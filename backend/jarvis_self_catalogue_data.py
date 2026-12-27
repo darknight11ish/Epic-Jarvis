@@ -104,6 +104,7 @@ SCREENS = (
     ('Stories', 'desktop'),
     ('Update window', 'desktop'),
     ('Watching badge', 'desktop'),
+    ("What's new", 'desktop'),
     ('Widget', 'desktop'),
     ('Appearance', 'phone'),
     ('Approvals', 'phone'),
