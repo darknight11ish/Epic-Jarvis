@@ -948,6 +948,10 @@ select:focus-visible {
   color: var(--bad-text);
 }
 
+.hotkey-switch {
+  grid-column: 2;
+}
+
 /* Shown only while a download is actually in flight — hidden the rest of the
    time, so it never reads as a stalled bar sitting at 0%. */
 .progress-track {

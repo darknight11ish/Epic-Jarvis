@@ -987,6 +987,13 @@ PIN or pattern is typed on the phone only). A key the app does not keep is never
 (the answer says where the setting lives instead), and each app ignores any key or
 value outside its list. A phone Security change that loosens asks for the fingerprint
 or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`.
+**`shortcut` and `shortcut_check`** (2026-12-26), PC app only, not in `APP_SETTINGS`:
+`shortcut` is `"<action id>:<on|off|keys>"` with the keys joined by `-`
+(`"toggle_quickbar:Control-Shift-Space"`), for any `hotkeys.rs` action except
+`stop_everything` ("turn off the ask box shortcut"). The app applies it with
+`set_shortcut`, keeps nothing if Windows refuses the keys, and then opens the clash
+check. `shortcut_check` is `"run"` ("check my shortcuts"): the app opens Settings,
+Shortcuts and runs `check_shortcuts`, which only reads. A phone gets words only.
 **`motion`** (2026-12-21), on both apps: `"still"`, `"calm"`, `"standard"` (the default),
 `"lively"`, `"liquid"`, `"scifi"` or `"custom"` - the one Motion setting ("set motion to
 calm", "turn off animations" means `"still"`), plus `motion_faces`, `motion_switches`,

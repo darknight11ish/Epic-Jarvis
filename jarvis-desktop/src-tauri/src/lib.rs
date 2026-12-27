@@ -199,6 +199,7 @@ pub mod setup_questionnaire;
 // JARVIS-API section 275): scan, presets as jobs, downloads, each job's own
 // tests and the check. Settings only; every download, test and lookup is the
 // PC's own existing card.
+pub mod shortcut_check;
 pub mod welcome_setup;
 // Wave B (2026-11-03): the one "Personalize Jarvis" offer - the toast, the tray
 // row, the HUD's "Not now" command and the first-run door (setup_offer.rs).
@@ -2055,6 +2056,8 @@ pub fn run() {
             hotkeys::reset_hotkeys,
             hotkeys::alt_space_status,
             hotkeys::reclaim_alt_space,
+            hotkeys::set_shortcut,
+            shortcut_check::check_shortcuts,
             commands::hide_widget,
             commands::resize_desktop_widget,
             commands::set_widget_always_on_top,

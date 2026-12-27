@@ -3,7 +3,7 @@
 The owner's feature list, as data: 208 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 247197a670842095183958540d5815b42bcc3ae6fe7389df1d730178053475e3); the apps' Features pages read their own
+`features/features.json` (sha256 75bc0f847ceefd5601ba0aa11f70b504456508cc9129ed92a7ff8118530056d1); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "247197a670842095183958540d5815b42bcc3ae6fe7389df1d730178053475e3"
+SOURCE_SHA256 = "75bc0f847ceefd5601ba0aa11f70b504456508cc9129ed92a7ff8118530056d1"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1719,9 +1719,9 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Keyboard shortcuts",
         "what": "Every PC shortcut in one measured list: 11 bindable Jarvis actions - Alt+Space the Jarvis bar, Alt+Shift+N quick note, Alt+Shift+S Look at this, Alt+Shift+X stop everything, Alt+Shift+W widget, Alt+Shift+F floating face, Alt+Shift+C clipboard history, Alt+Shift+T talk-to-type, Super+Shift+J attach the clipboard; Watch with me and Jarvis Live ship unbound - plus the notes editor's own formatting keys.",
-        "where": "PC: Settings, Shortcuts has the global keys and lets you change each one. The notes editor's Ctrl+B bold, Ctrl+I italic, Ctrl+K wikilink, Ctrl+E code, Ctrl+Shift+X strikethrough, Ctrl+Shift+Q quote, Ctrl+2/3 headings and Ctrl+Shift+7/8/9 lists work inside the Notes plate only.",
+        "where": "PC: Settings, Shortcuts has the global keys and lets you change each one. The notes editor's Ctrl+B bold, Ctrl+I italic, Ctrl+K wikilink, Ctrl+E code, Ctrl+Shift+X strikethrough, Ctrl+Shift+Q quote, Ctrl+2/3 headings and Ctrl+Shift+7/8/9 lists work inside the Notes plate only. Any global key but Stop everything can be turned off there or by asking, and Check for clashes shows what else on the PC may use one.",
         "asks": "No card.",
-        "limit": "Global keys can be changed in Settings, Shortcuts; a key another program already owns is refused, with the reason. The notes editor's keys are fixed. The phone has no keyboard shortcuts - they are on the PC.",
+        "limit": "Global keys can be changed in Settings, Shortcuts, or by asking in the PC app (for example change the ask box shortcut to Control Shift Space; turn off the quick note shortcut; check my shortcuts). Stop everything only changes in Settings. A key another program already owns is refused, with the reason; Windows does not say which program holds it, so the check names likely ones. The notes editor's keys are fixed. The phone has no keyboard shortcuts - they are on the PC.",
         "surface": "desktop",
         "surface_reason": "It is the PC keyboard's own shortcut list, with a key of your own for each, and the phone has no keyboard shortcuts to list.",
         "covers": ["settings.shortcuts", "how-it-talks", "pc-at-a-glance"],
