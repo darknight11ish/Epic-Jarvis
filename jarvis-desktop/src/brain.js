@@ -8583,7 +8583,7 @@ async function eraseFact(f) {
       : false;
   const out = await memoryWrite(
     "brain_memory_erase",
-    { id: Number(f.id), also_delete_conversation: alsoChat },
+    { id: Number(f.id), alsoDeleteConversation: alsoChat },
     // eraseSaid: when the PC could not rebuild the file it says so in `note`,
     // and THAT is what belongs on screen - not "Erased." (auto-learn.js).
     (reply) => eraseSaid(reply, reply && reply.chat_deleted ? ERASED_AND_CHAT_DELETED
@@ -16569,12 +16569,12 @@ function wireBudgetPickers() {
   fillBudgetPickers();
   if (dom.budgetPerDay) {
     dom.budgetPerDay.addEventListener("change", () =>
-      setAttentionLimit({ spoken_per_day: Number(dom.budgetPerDay.value) })
+      setAttentionLimit({ spokenPerDay: Number(dom.budgetPerDay.value) })
     );
   }
   if (dom.budgetHour) {
     dom.budgetHour.addEventListener("change", () =>
-      setAttentionLimit({ digest_hour: Number(dom.budgetHour.value) })
+      setAttentionLimit({ digestHour: Number(dom.budgetHour.value) })
     );
   }
 }
