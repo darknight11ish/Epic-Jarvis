@@ -1476,12 +1476,14 @@ object JarvisRuntime {
             return com.jarvis.client.localai.PhonePhotos.NEED_MODEL
         }
         if (app != null && on && !hasFile) {
-            val system = if (photo == null) {
-                phoneOnlySystem()
-            } else {
-                phoneOnlySystem() + "\n" + com.jarvis.client.localai.PhonePhotos.SYSTEM_LINE
-            }
-            val words = runCatching { phoneFallback(app).answerPlain(message, system, photo) }.getOrNull()
+            val words = runCatching {
+                if (photo == null) {
+                    phoneFallback(app).answerPlain(message, phoneOnlySystem())
+                } else {
+                    val system = phoneOnlySystem() + "\n" + com.jarvis.client.localai.PhonePhotos.SYSTEM_LINE
+                    phoneFallback(app).answerPlain(message, system, photo)
+                }
+            }.getOrNull()
             if (!words.isNullOrBlank()) {
                 val (said, tool) = com.jarvis.client.offline.PhoneSuggest.split(words)
                 if (said.isNotBlank()) {
