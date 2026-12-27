@@ -285,7 +285,14 @@ def t_the_real_recycle_bin():
         else:
             check("the file left the folder by way of the Recycle Bin", not p.exists())
     finally:
-        shutil.rmtree(folder, ignore_errors=True)
+        # This folder is under the home folder, so no tree delete here
+        # (tools/check_safe_rmtree.py): only the one file made above, then the
+        # empty folder.
+        (folder / "old.png").unlink(missing_ok=True)
+        try:
+            folder.rmdir()
+        except OSError:
+            pass
 
 
 def t_the_records_are_in_step():
