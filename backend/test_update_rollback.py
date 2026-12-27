@@ -729,6 +729,50 @@ def t_late_checks_report_a_failure_and_only_a_real_one():
           code == 0 and not problem and not told, (doc, problem))
 
 
+def t_an_undone_update_is_never_said_to_be_kept():
+    root, repo, backend = _managed()
+    with patched(installed_desktop_version=lambda: "0.2.487"):
+        _run_update(root, repo, backend, pin=_pin_a)
+    record = R.read_record(backend)
+    commit = str(record.get("commit") or "")
+    U.write_later(backend, {"state": "failed", "commit": commit,
+                            "version": "0.2.487", "suites": ["test_one.py"],
+                            "plain": "an extra check failed, the update was kept"})
+    R.write_problem(backend, ["one"], version="0.2.487", commit=commit,
+                    undone=False)
+    with patched(installed_desktop_version=lambda: "0.2.487"):
+        ok = U.undo_update(backend, record, "you asked for it",
+                           say=lambda line: None)
+    problem = R._read_dict(backend / R.PROBLEM_REL)
+    check("the late result is forgotten, so no notice can say 'kept'",
+          ok and commit and not U.later_path(backend).exists(), (ok, commit))
+    check("the remembered problem now says it was undone",
+          problem.get("undone") is True and problem.get("checks") == ["one"]
+          and "was kept" not in problem.get("plain", ""), problem)
+
+
+def t_a_check_the_runner_skips_by_name_did_not_fail():
+    root, repo, backend = _managed()
+    U.write_later(backend, {"state": "running", "commit": "a" * 40,
+                            "version": "0.2.487",
+                            "suites": ["test_one.py", "test_two.py"]})
+    said, told = [], []
+
+    def run(cmd, cwd, on_line):
+        on_line("ok    test_one.py   1.0s")
+        on_line("skip  test_two.py                       needs the owner's x.py")
+        return 0
+
+    with patched(installed_commit=lambda b: "a" * 40):
+        code = U.run_later_checks(repo, backend, "a" * 40, say=said.append,
+                                  run=run, pin=_pin_a, tell=told.append)
+    check("nothing is reported as failed",
+          code == 0 and U.read_later(backend)["state"] == "passed" and not told,
+          said)
+    check("but it is not called a pass of all of them",
+          "1 could not run here" in said[-1], said[-1:])
+
+
 def t_late_checks_run_at_once_when_they_cannot_be_started():
     root, repo, backend = _managed()
     ran = []

@@ -1825,6 +1825,9 @@ def restore_backup(backend) -> dict:
 # ---------------------------------------------------------------------------
 
 _SUITE_LINE = re.compile(r"^(ok|FAIL)\s+(\S+)\s+([0-9]+(?:\.[0-9]+)?)s\b")
+#: A suite the runner left out by name ("skip  test_x.py  needs ..."). Not a
+#: pass, and not a failure either.
+_SUITE_SKIP = re.compile(r"^skip\s+(test_\S+\.py)\b")
 _SUMMARY = re.compile(r"^(\d+) passed, (\d+) skipped, (\d+) failed$")
 _ITEM = re.compile(r"^\s+(ok|FAIL|skip)\s+(\S+\.(?:patch|py))\b")
 
@@ -4113,6 +4116,14 @@ def write_later(backend, doc: dict) -> bool:
     return True
 
 
+def drop_later(backend) -> None:
+    """Forget the late checks: what they were about is not installed any more."""
+    try:
+        later_path(backend).unlink()
+    except OSError:
+        pass
+
+
 def split_later(plan: list) -> tuple:
     """(checks to run now, suite names to run after Atlas is back)."""
     later = [row for row in plan if row.get("suite") and row.get("on_fail") == "keep"]
@@ -4159,8 +4170,12 @@ def start_later_checks(repo, backend, later: dict, *, say=print,
     return False
 
 
-def _failed_suites(tree, names: list, workers: int, *, say, run) -> list:
-    """The names that did not pass. A run that cannot be read fails them all."""
+def _failed_suites(tree, names: list, workers: int, *, say, run,
+                   skipped=None) -> list:
+    """The names that failed. A run that cannot be read fails them all.
+
+    A suite the runner skips by name did not fail; it is added to `skipped`.
+    """
     failed, seen = [], set()
 
     def on_line(line: str) -> None:
@@ -4170,6 +4185,11 @@ def _failed_suites(tree, names: list, workers: int, *, say, run) -> list:
             seen.add(match.group(2))
             if match.group(1) == "FAIL":
                 failed.append(match.group(2))
+        match = _SUITE_SKIP.match(line)
+        if match:
+            seen.add(match.group(1))
+            if skipped is not None:
+                skipped.add(match.group(1))
 
     code = _call(run, suites_command(tree, workers) + list(names), tree, on_line)
     unread = [name for name in names if name not in seen]
@@ -4206,15 +4226,18 @@ def run_later_checks(repo, backend, commit: str, *, say=print, run=_run,
     os.environ["OLLAMA_URL"] = LATER_NO_MODEL_URL
     why = ""
     failed: list = []
+    skipped: set = set()
     try:
         with (pin or deploy_source)(repo, ref=commit, say=say) as source:
             if source.get("why"):
                 why = str(source["why"])
             else:
                 tree = Path(source["tree"])
-                failed = _failed_suites(tree, names, LATER_WORKERS, say=say, run=run)
+                failed = _failed_suites(tree, names, LATER_WORKERS, say=say, run=run,
+                                        skipped=skipped)
                 if failed:
-                    failed = _failed_suites(tree, failed, 1, say=say, run=run)
+                    failed = _failed_suites(tree, failed, 1, say=say, run=run,
+                                            skipped=skipped)
     except Exception as exc:                      # noqa: BLE001 - say it, never crash
         why = f"{type(exc).__name__}: {exc}"
     finally:
@@ -4227,6 +4250,8 @@ def run_later_checks(repo, backend, commit: str, *, say=print, run=_run,
     moved = bool(installed) and not (installed.startswith(commit)
                                      or commit.startswith(installed))
     if now.get("commit") != commit or moved:
+        if now.get("commit") == commit:
+            drop_later(backend)       # or it would sit at "running" for ever
         say(LATER_PREFIX + "a different version is installed now, so this result "
             "is not kept.")
         return 0
@@ -4239,7 +4264,8 @@ def run_later_checks(repo, backend, commit: str, *, say=print, run=_run,
         return 1
     if not failed:
         write_later(backend, dict(now, state="passed"))
-        say(LATER_PREFIX + "all of them passed.")
+        say(LATER_PREFIX + (f"none failed; {len(skipped)} could not run here and "
+                            "were skipped." if skipped else "all of them passed."))
         return 0
     ids = [name[len("test_"):-len(".py")] for name in failed]
     # A check that already failed during this same update is not forgotten.
@@ -5354,6 +5380,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                               undone=False, result=bounded_result)
         else:
             undo_lib.clear_problem(backend)
+        drop_later(backend)                  # an older update's result is stale
         prune_old_backups(backend, say=say)
         if later_names:
             outcome["later"] = {"suites": later_names, "commit": target_commit,
@@ -6296,6 +6323,8 @@ def undo_update(backend, record: dict, why: str, *, say=print, repo=None) -> boo
                 f"({type(exc).__name__}); it was like that before the update.")
     for line in report["failed"][:10]:
         say(UNDO_PREFIX + "NOT put back - " + line)
+    if ok or report["restored"] or report["removed"]:
+        _no_longer_kept(backend, record)
     if not ok:
         saved = ", ".join(record.get("backups") or []) or "none recorded"
         say(UNDO_PREFIX + f"Saved copies are in: {saved} (inside {backend}).")
@@ -6311,6 +6340,21 @@ def undo_update(backend, record: dict, why: str, *, say=print, repo=None) -> boo
         say(UNDO_PREFIX + f"Update undone: Atlas is back on {old or 'the version before'}. "
             "Your data was not touched.")
     return True
+
+
+def _no_longer_kept(backend, record: dict) -> None:
+    """After an undo, nothing may still say that update "was kept"."""
+    drop_later(backend)
+    old = undo_lib._read_dict(Path(backend) / undo_lib.PROBLEM_REL)
+    undone = str(record.get("commit") or "")
+    commit = str(old.get("commit") or "")
+    if not old or old.get("undone") or not (undone and commit) or not (
+            undone.startswith(commit) or commit.startswith(undone)):
+        return
+    checks = [str(c) for c in old.get("checks") or []]
+    undo_lib.write_problem(backend, checks, version=str(old.get("version") or ""),
+                           commit=commit, undone=True,
+                           lines=[f"{c}: failed after the update" for c in checks])
 
 
 def wait_for_hud(backend, *, seconds: float = RESTART_SECONDS, port=None,
