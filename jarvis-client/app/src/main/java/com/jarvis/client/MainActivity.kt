@@ -6916,6 +6916,7 @@ class MainActivity : FragmentActivity() {
         if (JarvisRuntime.isPaired()) {
             // Cheap, and safe to call on resume — the doc says so explicitly.
             lifecycleScope.launch { JarvisRuntime.refreshStatus() }
+            JarvisRuntime.resumeHandsfree()
             // Battery both ways: tell the PC how full this phone is. A number
             // and charging or not; quiet if the PC says no.
             lifecycleScope.launch { JarvisRuntime.reportBattery(this@MainActivity) }
