@@ -47,8 +47,11 @@
  *   * the launcher: in a browser there is no Windows quickbar to open, so the
  *     one "Open the Atlas bar" control focuses the page's own chat input.
  *   * web voice: the client-side `SpeechRecognition` path has been removed
- *     from the page (a client must not do speech-to-text). The mic here says
- *     so plainly; browser voice waits for the HTTPS/AudioWorklet slice.
+ *     from the page (a client must not do speech-to-text). Over the https
+ *     address (jarvis_browser.py) the mic records a clip, sends it to the PC's
+ *     own `/api/voice/utterance`, and puts the PC's words in the chat box for
+ *     the owner to check and send. Over plain http a browser gives no
+ *     microphone, and the mic says so.
  *
  * No token is ever logged, put in a URL, or written to disk. No second HTML
  * shell is created: one pairing overlay and one status line are added to the
@@ -804,9 +807,13 @@
     this.onerror = null;
     this.onopen = null;
     this._listeners = { message: [], open: [], error: [] };
-    this._open = false;
+    // No instance field called `_open`: it would hide the `_open()` method.
     esInstances.push(this);
     if (!state.started && state.session) startStream();
+    else if (state.reader) {                 // the stream is already up
+      var late = this;
+      window.setTimeout(function () { late._open(); }, 0);
+    }
   }
   BridgeEventSource.CONNECTING = 0;
   BridgeEventSource.OPEN = 1;
@@ -945,11 +952,159 @@
    * 10. Boot
    * ---------------------------------------------------------------- */
 
+  /* ---------------------------------------------------------------- *
+   * 9b. Voice: record here, the PC writes the words
+   * ---------------------------------------------------------------- */
+
+  var MAX_CLIP_MS = 60000;
+  var WAV_RATE = 16000;
+  var recording = null;     // { recorder, stream, context, timer, parts }
+  var micBusy = false;
+
+  function micAvailable() {
+    return Boolean(window.isSecureContext && window.MediaRecorder &&
+      navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  }
+
+  function insecureMicWords() {
+    return "A browser only allows the microphone on an https address. On your PC run " +
+      "jarvis_browser.py --make-certificate (see the guide), then open https://" +
+      window.location.hostname + ":" + (Number(window.location.port || 80) + 1) + " here.";
+  }
+
+  function paintMic(on) {
+    var mic = document.getElementById("mic");
+    if (mic) mic.setAttribute("aria-pressed", on ? "true" : "false");
+    var readout = document.getElementById("r-stt");
+    if (readout) readout.textContent = on ? "listening" : "ready";
+  }
+
+  /** A 16-bit mono WAV from samples in -1..1. */
+  function wavBytes(samples, rate) {
+    var view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+    var text = function (at, s) { for (var i = 0; i < s.length; i += 1) view.setUint8(at + i, s.charCodeAt(i)); };
+    text(0, "RIFF"); view.setUint32(4, 36 + samples.length * 2, true); text(8, "WAVE");
+    text(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true); view.setUint32(24, rate, true);
+    view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    text(36, "data"); view.setUint32(40, samples.length * 2, true);
+    for (var i = 0; i < samples.length; i += 1) {
+      var v = Math.max(-1, Math.min(1, samples[i]));
+      view.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+    }
+    return view.buffer;
+  }
+
+  /** Whatever the browser recorded (mp4 on an iPad, webm elsewhere) as 16 kHz mono WAV. */
+  function toWav(context, blob) {
+    return blob.arrayBuffer().then(function (bytes) {
+      return new Promise(function (resolve, reject) {
+        context.decodeAudioData(bytes, resolve, reject);
+      });
+    }).then(function (audio) {
+      var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      var off = new Offline(1, Math.max(1, Math.ceil(audio.duration * WAV_RATE)), WAV_RATE);
+      var source = off.createBufferSource();
+      source.buffer = audio;
+      source.connect(off.destination);
+      source.start();
+      return off.startRendering();
+    }).then(function (mono) { return wavBytes(mono.getChannelData(0), WAV_RATE); });
+  }
+
+  function heard(body) {
+    var text = String((body && body.text) || "").trim();
+    var input = document.getElementById("input");
+    if (body && body.ok && text && input) {
+      input.value = input.value ? input.value + " " + text : text;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      focusChatInput();
+      note("Check the words, then press send.");
+    } else if (body && body.is_owner === false && Number(body.threshold) > 0) {
+      note("Your PC did not recognise that as your voice. Nothing was written.");
+    } else {
+      note(String((body && (body.reason || body.error)) || "Your PC did not hear any words."));
+    }
+  }
+
+  function sendClip(wav) {
+    return window.fetch("/api/voice/utterance?source=push_to_talk", {
+      method: "POST", credentials: "same-origin", cache: "no-store",
+      headers: authHeaders({ "Content-Type": "audio/wav" }), body: wav,
+    }).then(function (r) { return r.json(); }).then(heard);
+  }
+
+  function releaseMic(session) {
+    window.clearTimeout(session.timer);
+    session.stream.getTracks().forEach(function (track) { track.stop(); });
+  }
+
+  function stopRecording() {
+    if (recording && recording.recorder.state !== "inactive") recording.recorder.stop();
+  }
+
+  function startRecording() {
+    micBusy = true;
+    // Made inside the tap: an iPad will not start audio outside one.
+    var Context = window.AudioContext || window.webkitAudioContext;
+    var context = new Context();
+    return navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+    }).then(function (stream) {
+      var recorder = new window.MediaRecorder(stream);
+      var session = { recorder: recorder, stream: stream, parts: [], timer: 0 };
+      recorder.addEventListener("dataavailable", function (e) {
+        if (e.data && e.data.size) session.parts.push(e.data);
+      });
+      recorder.addEventListener("stop", function () {
+        releaseMic(session);
+        recording = null;
+        paintMic(false);
+        micBusy = true;
+        note("Writing it down on your PC…");
+        toWav(context, new Blob(session.parts, { type: recorder.mimeType }))
+          .then(sendClip)
+          .catch(function () { note("That recording could not be sent to your PC."); })
+          .then(function () { micBusy = false; context.close(); });
+      });
+      session.timer = window.setTimeout(stopRecording, MAX_CLIP_MS);
+      recorder.start();
+      recording = session;
+      micBusy = false;
+      paintMic(true);
+      note("Listening. Tap the microphone again when you are done.");
+    }).catch(function () {
+      micBusy = false;
+      context.close();
+      paintMic(false);
+      note("The microphone is off for this page. Allow it in the browser's settings.");
+    });
+  }
+
+  function onMicClick(event) {
+    var target = event.target && event.target.closest && event.target.closest("#mic");
+    if (!target) return;
+    // The page's own handler only says web voice is missing: this replaces it.
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    if (!micAvailable()) { note(insecureMicWords()); return; }
+    if (recording) stopRecording();
+    else if (!micBusy) startRecording();
+  }
+
+  function bootMic() {
+    window.addEventListener("click", onMicClick, true);
+    var mic = document.getElementById("mic");
+    var words = micAvailable() ? "Tap to talk. Your PC writes the words." : insecureMicWords();
+    if (mic) { mic.title = words; mic.setAttribute("aria-label", words); }
+    var readout = document.getElementById("r-stt");
+    if (readout) readout.textContent = micAvailable() ? "ready" : "needs https";
+  }
+
   function boot() {
-    wrapFetch();
-    replaceEventSource();
     ensureStatusLine();
     bootLauncher();
+    bootMic();
     dropKeyIfHostChanged();
     pushLink(linkConnecting());
     probeSession();
@@ -1005,6 +1160,13 @@
   if (window.isSecureContext && "serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
   }
+
+  // NOW, not at DOMContentLoaded: the page's own inline scripts run while it is
+  // still loading and open their EventSource then. Swapping it later left them
+  // holding the browser's own one, which sends no header and is refused (403),
+  // so live updates never started.
+  wrapFetch();
+  replaceEventSource();
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot, { once: true });
