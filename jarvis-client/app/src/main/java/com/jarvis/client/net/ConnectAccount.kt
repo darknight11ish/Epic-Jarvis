@@ -34,6 +34,13 @@ object ConnectAccount {
         val note: String,
         val modelNote: String,
         val fields: List<Field>,
+        /** The short version of [summary] and [note]; empty on an older PC. */
+        val points: List<String> = emptyList(),
+        /** What to have or do before the boxes open, and the rarer cases. */
+        val before: List<String> = emptyList(),
+        val beforeMore: List<String> = emptyList(),
+        /** The provider's page for those steps, or "". */
+        val link: String = "",
     ) {
         /** A Google sign-in is finished in the PC's browser. */
         val finishOnPc: Boolean get() = kind == "signin_account"
@@ -55,6 +62,11 @@ object ConnectAccount {
     private fun JsonObject.text(key: String): String =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
 
+    private fun JsonObject.lines(key: String): List<String> =
+        (this[key] as? JsonArray).orEmpty().mapNotNull {
+            (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content?.takeIf(String::isNotBlank)
+        }
+
     /** `GET /api/connect-account/pending`: the newest card first; unreadable rows are dropped. */
     fun cards(body: JsonObject?): List<Card> =
         (body?.get("cards") as? JsonArray).orEmpty().mapNotNull { el ->
@@ -69,6 +81,10 @@ object ConnectAccount {
                 summary = o.text("summary"),
                 note = o.text("note"),
                 modelNote = o.text("agent_claimed_note"),
+                points = o.lines("points"),
+                before = o.lines("before"),
+                beforeMore = o.lines("before_more"),
+                link = o.text("link").takeIf { it.startsWith("https://") }.orEmpty(),
                 fields = (o["fields"] as? JsonArray).orEmpty().mapNotNull { f ->
                     val x = f as? JsonObject ?: return@mapNotNull null
                     val name = x.text("name")

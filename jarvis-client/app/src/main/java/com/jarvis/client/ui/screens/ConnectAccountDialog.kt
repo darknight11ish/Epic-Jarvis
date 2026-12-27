@@ -20,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -85,15 +86,51 @@ fun ConnectAccountHost(
     val typed = remember(card.id) { mutableStateMapOf<String, String>() }
     var status by remember(card.id) { mutableStateOf("") }
     var busy by remember(card.id) { mutableStateOf(false) }
+    // Two steps (2026-12-27): what to do first, then the boxes. Nothing private
+    // is on the first, so it may be screenshotted and followed.
+    var ready by remember(card.id) { mutableStateOf(card.before.isEmpty()) }
+    var more by remember(card.id, ready) { mutableStateOf(false) }
 
     // Back or a tap outside only hides it; "Cancel" is what says no.
-    ConnectFrame(onDismiss = { typed.clear(); hidden = hidden + card.id }) {
+    ConnectFrame(
+        onDismiss = { typed.clear(); hidden = hidden + card.id },
+        secure = ready,
+    ) {
         Kicker(card.title)
         Gap(6)
-        Text(card.summary)
-        if (card.note.isNotBlank()) {
+        if (!ready) {
+            BeforeYouStart(card, more, onMore = { more = !more })
+            Gap()
+            Primary("I'm ready") { ready = true }
             Gap(6)
-            Text(card.note, style = MaterialTheme.typography.bodySmall)
+            Secondary("Cancel") {
+                hidden = hidden + card.id
+                scope.launch { JarvisRuntime.connectCancel(card) }
+            }
+            return@ConnectFrame
+        }
+        if (card.points.isEmpty()) {
+            Text(card.summary)
+            if (card.note.isNotBlank()) {
+                Gap(6)
+                Text(card.note, style = MaterialTheme.typography.bodySmall)
+            }
+        } else {
+            card.points.forEach { Text("• $it") }
+            if (more) {
+                Gap(6)
+                Text(card.summary, style = MaterialTheme.typography.bodySmall)
+                if (card.note.isNotBlank()) {
+                    Gap(6)
+                    Text(card.note, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Gap(6)
+            Secondary(if (more) "Show less" else "Show more") { more = !more }
+        }
+        if (card.before.isNotEmpty()) {
+            Gap(6)
+            Secondary("Show the steps again") { ready = false }
         }
         if (card.modelNote.isNotBlank()) {
             Gap(6)
@@ -154,10 +191,42 @@ fun ConnectAccountHost(
 }
 
 @Composable
-private fun ConnectFrame(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+private fun BeforeYouStart(card: ConnectAccount.Card, more: Boolean, onMore: () -> Unit) {
+    val uris = LocalUriHandler.current
+    Text("Before you start")
+    card.before.forEachIndexed { i, step ->
+        Gap(6)
+        Text("${i + 1}. $step")
+    }
+    if (card.link.isNotBlank()) {
+        Gap()
+        Secondary("Open the page") { runCatching { uris.openUri(card.link) } }
+    }
+    if (card.beforeMore.isNotEmpty()) {
+        if (more) {
+            card.beforeMore.forEach {
+                Gap(6)
+                Text("• $it", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Gap(6)
+        Secondary(if (more) "Show less" else "Show more", onClick = onMore)
+    }
+}
+
+@Composable
+private fun ConnectFrame(
+    onDismiss: () -> Unit,
+    secure: Boolean = true,
+    content: @Composable () -> Unit,
+) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
+        // Inherit, not "off": with the app lock or private lists on, the whole
+        // window is already secure and the dialog stays so.
+        properties = DialogProperties(
+            securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit,
+        ),
     ) {
         Column(
             Modifier

@@ -1414,6 +1414,11 @@ html.hud-window-hidden *::after{
 }
 :is(#secret-handoff,#connect-account) .sh-go{ background:var(--ok-fill); border-color:var(--ok-edge); color:var(--ok-text); }
 :is(#secret-handoff,#connect-account) .sh-hint{ font-size:12px; line-height:1.45; color:var(--text-muted); }
+:is(#secret-handoff,#connect-account) .sh-list{ margin:4px 0 0; padding-left:20px; font-size:13px; line-height:1.5; }
+:is(#secret-handoff,#connect-account) .sh-list li{ margin:3px 0; }
+:is(#secret-handoff,#connect-account) :is(.sh-list,.sh-value)[hidden]{ display:none; }
+:is(#secret-handoff,#connect-account) .sh-link{ margin-top:6px; font-size:12.5px; overflow-wrap:anywhere; user-select:text; }
+:is(#secret-handoff,#connect-account) .sh-more{ background:none; border:0; padding:4px 0; margin-top:2px; color:var(--text-muted); text-decoration:underline; cursor:pointer; font-size:12.5px; }
 :is(#secret-handoff,#connect-account) .sh-status{ margin-top:8px; font-size:12.5px; color:var(--text-muted); }
 /* Watching a website job (2026-12-20): one quiet line, and a picture on Watch. */
 #web-job{ margin:8px 0; padding:8px 10px; border:1px solid var(--line); border-radius:10px; }
@@ -4142,15 +4147,25 @@ html.jarvis-asleep *::after {
         <span class="sh-title" id="ca-title">Connect an account</span>
         <span class="sh-kind" id="ca-service"></span>
       </div>
-      <div class="sh-box sh-target">
+      <div class="sh-box sh-target" id="ca-before-box" hidden>
+        <div class="sh-label">Before you start</div>
+        <ol class="sh-list" id="ca-before"></ol>
+        <div class="sh-link" id="ca-link" hidden></div>
+        <ul class="sh-list" id="ca-before-more" hidden></ul>
+        <button id="ca-before-toggle" class="sh-more" type="button" aria-expanded="false" hidden>Show more</button>
+      </div>
+      <div class="sh-box sh-target" id="ca-summary-box">
         <div class="sh-label">What this PC will do</div>
+        <ul class="sh-list" id="ca-points" hidden></ul>
         <div class="sh-value" id="ca-summary"></div>
+        <button id="ca-summary-toggle" class="sh-more" type="button" aria-expanded="false" hidden>Show more</button>
       </div>
       <div class="sh-box sh-purpose" id="ca-note-box" hidden>
         <div class="sh-label">Atlas's note (unverified):</div>
         <div class="sh-value" id="ca-note"></div>
       </div>
       <div id="ca-fields"></div>
+      <button id="ca-steps-again" class="sh-more" type="button" hidden>Show the steps again</button>
       <div class="sh-btns">
         <button id="ca-save" class="sh-go" type="button">Save it on this PC</button>
         <button id="ca-cancel" type="button">Cancel</button>
@@ -11824,7 +11839,8 @@ async function shCancel(){
  * tests the service once. The values are never logged, never put in the DOM
  * after submit (every box is cleared), never sent to the model and never kept
  * in this window. The receipt this card prints is the host's own words. */
-const CA = { inflight:false, pollTimer:null, card:null };
+const CA = { inflight:false, pollTimer:null, card:null,
+             ready:{}, open:{} };
 function caCards(){ return (window.__caCards || []); }
 function caFieldId(name){ return "ca-f-" + String(name || ""); }
 function caInputs(){ return Array.prototype.slice.call(document.querySelectorAll("#ca-fields input")); }
@@ -11871,10 +11887,9 @@ function caPaint(){
   box.hidden = false;
   const changed = !CA.card || CA.card.card_id !== card.card_id;
   CA.card = card;
+  if(changed){ CA.ready = {}; CA.open = {}; }
   const svc = document.getElementById("ca-service");
   if(svc) svc.textContent = String(card.service_label || card.service || "");
-  const summary = document.getElementById("ca-summary");
-  if(summary) summary.textContent = String(card.summary || "");
   const noteBox = document.getElementById("ca-note-box");
   const note = document.getElementById("ca-note");
   const said = String(card.agent_claimed_note || "");
@@ -11898,6 +11913,76 @@ function caPaint(){
   }
   const lab = noteBox ? noteBox.querySelector(".sh-label") : null;
   if(lab) lab.textContent = plain ? "Good to know:" : "Atlas's note (unverified):";
+  caFold(card, btn);
+}
+function caList(id, items){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const said = (items || []).map(String);
+  const key = said.join("\n");
+  if(el.dataset.said === key) return;
+  el.dataset.said = key;
+  el.textContent = "";
+  said.forEach(function(line){
+    const li = document.createElement("li");
+    li.textContent = line;
+    el.appendChild(li);
+  });
+}
+function caShow(id, on){
+  const el = document.getElementById(id);
+  if(el) el.hidden = !on;
+}
+function caMore(id, open){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.textContent = open ? "Show less" : "Show more";
+  el.setAttribute("aria-expanded", open ? "true" : "false");
+}
+/* Two steps, and no long paragraph (2026-12-27). A card with things to do
+ * first shows those alone, with "I'm ready", so no box opens before the owner
+ * has what goes in it. Then: short points, the full words behind Show more. */
+function caFold(card, btn){
+  const before = card.before || [];
+  const points = card.points || [];
+  const waiting = before.length > 0 && !CA.ready[card.card_id];
+  caShow("ca-before-box", waiting);
+  caShow("ca-summary-box", !waiting);
+  caShow("ca-fields", !waiting);
+  caShow("ca-steps-again", !waiting && before.length > 0);
+  if(waiting){
+    if(btn) btn.textContent = "I'm ready";
+    const more = card.before_more || [];
+    const open = !!CA.open.before;
+    caList("ca-before", before);
+    caList("ca-before-more", more);
+    caShow("ca-before-more", open);
+    caShow("ca-before-toggle", more.length > 0);
+    caMore("ca-before-toggle", open);
+    const link = document.getElementById("ca-link");
+    if(link){
+      link.textContent = card.link ? "The page: " + String(card.link) : "";
+      link.hidden = !card.link;
+    }
+    return;
+  }
+  const open = !!CA.open.summary;
+  const folded = points.length > 0;
+  caList("ca-points", points);
+  caShow("ca-points", folded);
+  const summary = document.getElementById("ca-summary");
+  if(summary){
+    // A plain card already shows its note in its own box above.
+    const note = folded && card.kind === "connect_account" ? String(card.note || "") : "";
+    summary.textContent = String(card.summary || "") + (note ? "\n\n" + note : "");
+    summary.hidden = folded && !open;
+  }
+  caShow("ca-summary-toggle", folded);
+  caMore("ca-summary-toggle", open);
+}
+function caToggle(which){
+  CA.open[which] = !CA.open[which];
+  caPaint();
 }
 async function caPoll(){
   if(CA.inflight || document.hidden) return;
@@ -11915,6 +12000,14 @@ async function caPoll(){
 async function caSave(){
   const card = caCards()[0];
   if(!card) return;
+  if((card.before || []).length && !CA.ready[card.card_id]){
+    // "I'm ready": open the boxes. Nothing is sent.
+    CA.ready[card.card_id] = true;
+    caPaint();
+    const first = caInputs()[0];
+    if(first) first.focus();
+    return;
+  }
   const values = {};
   let empty = "";
   if(card.kind === "remove_account"){ values.confirm = "remove"; }
@@ -11973,6 +12066,15 @@ async function caCancel(){
   const save = document.getElementById("ca-save");
   const cancel = document.getElementById("ca-cancel");
   if(save) save.addEventListener("click", caSave);
+  [["ca-before-toggle", "before"], ["ca-summary-toggle", "summary"]].forEach(function(pair){
+    const el = document.getElementById(pair[0]);
+    if(el) el.addEventListener("click", function(){ caToggle(pair[1]); });
+  });
+  const again = document.getElementById("ca-steps-again");
+  if(again) again.addEventListener("click", function(){
+    if(CA.card) CA.ready[CA.card.card_id] = false;
+    caPaint();
+  });
   if(cancel) cancel.addEventListener("click", caCancel);
   caPoll();
   CA.pollTimer = setInterval(caPoll, 2000);

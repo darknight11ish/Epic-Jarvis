@@ -75,4 +75,25 @@ class ConnectAccountTest {
             ConnectAccount.saveWords(200, json("""{"saved_to": ["x"], "verify_words": "It works."}""")),
         )
     }
+
+    @Test
+    fun `the steps to do first are read, and only a secure page link is kept`() {
+        val card = ConnectAccount.cards(
+            json(
+                """{"cards": [{"card_id": "ca_1", "service_label": "Gmail",
+                    "points": ["Read-only."], "before": ["Turn on 2-Step Verification."],
+                    "before_more": ["No option? Work accounts hide it."],
+                    "link": "https://myaccount.google.com/apppasswords"}]}""",
+            ),
+        ).single()
+        assertEquals(listOf("Read-only."), card.points)
+        assertEquals(listOf("Turn on 2-Step Verification."), card.before)
+        assertEquals(1, card.beforeMore.size)
+        assertEquals("https://myaccount.google.com/apppasswords", card.link)
+        val odd = ConnectAccount.cards(
+            json("""{"cards": [{"card_id": "ca_2", "service_label": "x", "link": "http://x.test"}]}"""),
+        ).single()
+        assertEquals("", odd.link)
+        assertTrue(odd.before.isEmpty())
+    }
 }
