@@ -26118,6 +26118,8 @@ CHANGE_BY_ASKING = frozenset({
     # deleted. Its reader (`_read_notify("tools_full_list_fallback")`) reads
     # the same line back, so the receipt is a read and not a claim.
     "full_tool_list",
+    # 2026-12-27: steadier tool picking and the missed-tool line: the same shape.
+    "steady_tool_picking", "say_missed_tool",
     # 2026-12-26: a dropped file send carries on. A limits row with loosening
     # "none": instant both ways, and its reader reads the same line back.
     "upload_resume",

@@ -12774,6 +12774,39 @@
       "reason": "typed switch works and both apps draw it in the \"A new conversation starts after\" card, but each card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
     },
     {
+      "key": "steady_tool_picking",
+      "names": [
+        "steadier tool picking",
+        "steady tool picking",
+        "steadier tools"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on steadier tool picking",
+      "turn_off": "turn off steadier tool picking",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "say_missed_tool",
+      "names": [
+        "saying when a tool would have helped",
+        "missed tool hints",
+        "switched-off tool hints",
+        "the missed tool line"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on missed tool hints",
+      "turn_off": "turn off missed tool hints",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
       "key": "full_tool_list",
       "names": [
         "the full tool list",

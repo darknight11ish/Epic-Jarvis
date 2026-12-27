@@ -946,6 +946,19 @@ LIMITS: tuple = (
           note="Off by default: a question that matches no tool gets a short list, "
                "which answers faster. On sends every allowed tool, which is slower "
                "but finds an unusual tool more often."),
+    # Steadier tool picking and the "switched-off tool might have helped" line
+    # (the owner, 2026-12-27). Neither lets anything new through, so neither
+    # direction asks.
+    Limit("steady_tool_picking", "tools", "steady_picking",
+          "Steadier tool picking", "bool", True, app="both",
+          note="On by default: while Atlas is choosing a tool it answers less "
+               "randomly, so it picks the right one more often. Off uses your "
+               "usual creativity setting everywhere."),
+    Limit("say_missed_tool", "tools", "say_missed_tool",
+          "Say when a switched-off tool might have helped", "bool", True,
+          app="both",
+          note="On by default: one short line, at most once a day for each "
+               "tool. Nothing is turned on for you."),
     # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): a browser plan that
     # ends in the click that sends a form may follow a web search or a web page
     # in the same request - never a mail, a file, a note or memory - and only on a site

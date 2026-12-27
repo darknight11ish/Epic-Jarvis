@@ -53,6 +53,9 @@ object LimitsGroups {
         "chat_history_exchanges" to MEMORY,
         "memory_total_chars" to MEMORY,
         "tools_full_list_fallback" to MEMORY,
+        // Steadier tool picking and the switched-off tool line (2026-12-27).
+        "steady_tool_picking" to MEMORY,
+        "say_missed_tool" to MEMORY,
     )
 
     /** The heading one row goes under. */

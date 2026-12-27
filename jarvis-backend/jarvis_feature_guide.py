@@ -955,6 +955,8 @@ STATE_READERS = {
     "pc_quiet_hours": lambda: _read_notify("notif_quiet_enabled"),
     # The shorter tool list's switch (2026-12-13), read through its limits row.
     "full_tool_list": lambda: _read_notify("tools_full_list_fallback"),
+    "steady_tool_picking": lambda: _read_notify("steady_tool_picking"),
+    "say_missed_tool": lambda: _read_notify("say_missed_tool"),
     # Model auto-pick (2026-12-13), read through its own limits rows.
     "model_switch_every_time": lambda: _read_notify("model_pick_every_time"),
 

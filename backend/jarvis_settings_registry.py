@@ -1569,6 +1569,36 @@ def set_full_tool_list(on: bool, *, peer=None, local=None) -> Outcome:
                                   "every tool, which is slower." if on else
                                   "Done. A question that matches no tool gets the "
                                   "short list again."))
+def set_steady_picking(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Steadier tool picking" (2026-12-27): `[tools] steady_picking`, through
+    jarvis_limits.change. No card either way: it changes only how random the
+    model is while it chooses a tool."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the steadier tool picking switch")
+    code, out = LIM.change({"key": "steady_tool_picking", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. Atlas now chooses tools more steadily." if on else
+                                  "Done. Atlas chooses tools with your usual creativity "
+                                  "setting."))
+
+
+def set_missed_tool_line(on: bool, *, peer=None, local=None) -> Outcome:
+    """The "a switched-off tool might have helped" line (2026-12-27):
+    `[tools] say_missed_tool`. No card either way: it only says something."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the switched-off tool line")
+    code, out = LIM.change({"key": "say_missed_tool", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. Atlas will say when a switched-off tool might "
+                                  "have helped." if on else
+                                  "Done. Atlas will not mention switched-off tools that "
+                                  "might have helped."))
+
+
 # --- model auto-pick (jarvis_model_pick.py, 2026-12-13) --------------------
 #
 # The owner's ask: the quick model (Everyday's, the 9B when built) for quick
@@ -4239,6 +4269,13 @@ BOOL_SETTINGS: tuple = (
                ("the full tool list", "full tool list", "every tool",
                 "all the tools", "the whole tool list", "full tool list fallback"),
                None, set_full_tool_list),
+    BoolSetting("steady_tool_picking",
+               ("steadier tool picking", "steady tool picking", "steadier tools"),
+               None, set_steady_picking),
+    BoolSetting("say_missed_tool",
+               ("saying when a tool would have helped", "missed tool hints",
+                "switched-off tool hints", "the missed tool line"),
+               None, set_missed_tool_line),
     # Model auto-pick (2026-12-13): both rows on the Limits screen of both apps.
     # Auto-pick's "switch every time" mode (the owner's pick, 2026-12-14).
     BoolSetting("model_switch_every_time",
@@ -9962,6 +9999,7 @@ _OFF_AT_ONCE = frozenset("""
     smartwatch_notifications phone_notifications screen_picture headless_browser sandbox_exec
     media_index pictures briefing_senders big_coder pc_alarm_sounds pc_reminder_sounds
     pc_briefing_notification pc_handoff_notification pc_setup_notification full_tool_list
+    steady_tool_picking say_missed_tool
     model_switch_every_time live_wake_alone_starts forms_after_search website_logins auto_tools
     live_view background_web_jobs pay_saved_card keep_next_model_ready humor match_style
     read_moment pick_up learn_corrections follow_through voice_follows_face better_voice
