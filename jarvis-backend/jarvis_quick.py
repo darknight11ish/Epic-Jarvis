@@ -31604,6 +31604,8 @@ def _run_voice_ask() -> Result:
 # Settings jump the Devices card already has. The one limit the owner kept is
 # exactly this: creating a credential stays terminal-only, and Remove stays on
 # the Settings, Devices card.
+# 2026-12-26: the owner's "Sign in a browser" (the desktop button, then a card
+# on the PC) is now named first for an iPad; chat still makes no credential.
 
 PAIR_PHONE_WORDS = (
     "Two screens, one on each device. On this PC: Settings, Devices, then press "
@@ -31614,8 +31616,12 @@ PAIR_PHONE_WORDS = (
 )
 
 PAIR_BROWSER_WORDS = (
-    "A laptop, tablet, iPad or a browser is paired with a key made at this PC's "
-    "own terminal. In the backend folder on this PC, run: py -3 jarvis_devices.py "
+    "For an iPad, a tablet or another web browser, the easy way is on this PC: "
+    "Settings, Devices, then \"Sign in a browser\". Point that device's camera at "
+    "the QR code, check both screens show the same four words, and approve the "
+    "card on this PC. Nothing is typed. The other way, and the one for a laptop "
+    "running Atlas Desktop, is a key made at this PC's own terminal. In the "
+    "backend folder on this PC, run: py -3 jarvis_devices.py "
     "--add-device \"<name>\" --kind laptop (use --kind tablet for a tablet). It "
     "prints a jdk1... key ONCE, and this PC keeps only a scrambled copy, so it "
     "cannot be shown again. Then open this PC's mesh address with :4719 on the "
@@ -31639,8 +31645,9 @@ PAIR_SECOND_PC_WORDS = (
 PAIR_DEVICE_WORDS = (
     "It depends on the device. A phone is paired from both screens: on this PC, "
     "Settings, Devices, then \"Pair a phone\"; on the phone, Settings, Devices, "
-    "then \"Pair with your PC\". A laptop, tablet, iPad or a browser is paired "
-    "with a key made at this PC's own terminal - py -3 jarvis_devices.py "
+    "then \"Pair with your PC\". An iPad or another browser can sign in by "
+    "scanning: Settings, Devices, \"Sign in a browser\". A laptop, tablet, iPad "
+    "or a browser can also be paired with a key made at this PC's own terminal - py -3 jarvis_devices.py "
     "--add-device \"<name>\" --kind laptop (or tablet) - pasted into that "
     "device's browser at http://<this PC's mesh address>:4719/. A second PC "
     "running the Atlas desktop app is not supported yet. The key is a "
