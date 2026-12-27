@@ -514,7 +514,7 @@ mod tests {
         ] {
             assert!(body_of(&json!({ "do": verb })).is_ok(), "{verb}");
         }
-        assert_eq!(DOS.len(), 43);
+        assert_eq!(DOS.len(), 44);
         for (verb, key) in [
             ("notice", "keep"),
             ("notice", "remove"),
