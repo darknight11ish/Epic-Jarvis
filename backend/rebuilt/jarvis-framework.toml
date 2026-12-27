@@ -2618,6 +2618,11 @@ enabled = ["web_search", "change_setting", "feature_guide", "phone_apps", "calcu
 # default) or every allowed tool (true). Settings, Limits, or say
 # "turn on the full tool list" in chat or Atlas Live (2026-12-13).
 full_list_fallback = false
+# While choosing a tool, answer less randomly (on by default). Settings,
+# Limits, or say "turn off steadier tool picking" (2026-12-27).
+steady_picking = true
+# One short line when a switched-off tool might have helped (on by default).
+say_missed_tool = true
 
 # A file sent from your phone that loses its connection carries on where it
 # stopped, instead of starting again. The PC keeps the part it already has

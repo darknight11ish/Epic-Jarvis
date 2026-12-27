@@ -14192,6 +14192,40 @@ def needs_a_tool(question: str, offered) -> bool:
     return not got.get("fallback") and bool(got.get("tools"))
 
 
+# --- steadier tool picking (2026-12-27) ------------------------------------
+# A lower temperature (less randomness) while the model is choosing a tool. A
+# measurement noted in this file: qwen3.5:9b called change_setting 18 of 21
+# times at temperature 0 and 13 of 21 at 1.0. Only for a turn whose words match
+# a switched-on tool, only until the first tool has run, and never for a request
+# that asks for creative writing. The owner's switch: Settings, Limits.
+STEADY_TEMPERATURE = 0.2
+_CREATIVE_ASK = re.compile(
+    r"\b(?:poem|poetry|haiku|story|stories|joke|song|lyrics|brainstorm|ideas?|imagine|"
+    r"creative|role-?play|pretend)\b", re.I)
+
+
+def _limit_on(key: str) -> bool:
+    """A jarvis_limits switch, or its default (on) when the module cannot say."""
+    try:
+        import jarvis_limits as JL
+        return JL.value_of(JL.find(key)) is not False
+    except Exception:                                        # noqa: BLE001
+        return True
+
+
+def _steady_for_picking(body: dict, question: str, offered, steps) -> None:
+    """Lower `body`'s temperature, in place, for a tool-picking round."""
+    if any(isinstance(st, dict) and st.get("ran") for st in steps or ()):
+        return
+    if _CREATIVE_ASK.search(str(question or "")) or not needs_a_tool(question, offered):
+        return
+    if not _limit_on("steady_tool_picking"):
+        return
+    have = body.get("temperature")
+    body["temperature"] = (min(float(have), STEADY_TEMPERATURE)
+                           if isinstance(have, (int, float)) else STEADY_TEMPERATURE)
+
+
 def tool_trouble(steps) -> bool:
     """True when a tool step this turn went wrong in a way a stronger model may
     avoid: it ran and failed, it was the same call again, or it named a tool
@@ -25396,6 +25430,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                          offer["schemas"] if offer_tools else None,
                          spoken=watch.spoken, question=question_text, role="everyday",
                          ollama_url=base_url, per_turn=think_per_turn)
+        if offer_tools and offer["schemas"]:
+            _steady_for_picking(body, question_text, names, steps)
         # THE WINDOW THIS TURN NAMES (2026-11-15). The pooled lane's preset gives
         # it a window, and `/v1/chat/completions` ignores the field that names it
         # (measured twice: 2026-11-09 and 2026-11-15, where a resident 49,152
@@ -25483,6 +25519,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                  spoken=watch.spoken, question=question_text,
                                  role="everyday", ollama_url=base_url,
                                  per_turn=think_per_turn)
+                if offer_tools and offer["schemas"]:
+                    _steady_for_picking(body, question_text, names, steps)
                 _sent_est = _estimate_this_request()
                 if _sent_est > _check_window:
                     raise UpstreamError(WINDOW_OVERFLOW_REFUSAL.format(
@@ -28024,6 +28062,82 @@ def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
     return out
 
 
+# --- "a switched-off tool might have helped" (the owner, 2026-12-27) ---------
+# _OFF_TOOL_ASKS above covers ten requests whose answer must say nothing ran.
+# These are the other switched-off tools: one short line after the answer. It
+# offers no button, turns nothing on, is said at most once a day per tool, and
+# the owner can switch it off (Settings, Limits). The patterns are narrow on
+# purpose: the tool picker's own word hints are too loose to tell the owner a
+# tool was missed ("my light is bright" matches the smart-home hints).
+# (pattern, the tools that would have covered it, the one whose label is named)
+_GITHUB_TOOLS = tuple(t for t in ("github_search", "github_list", "github_pr_detail",
+                                  "github_pr_scan", "github_read_file",
+                                  "github_ci_status", "github_issue_labels"))
+_MISSED_ASKS = (
+    (r"\b(?:read|check|search|find|summari[sz]e|show|any new)\b[^.!?\n]{0,30}?"
+     r"\b(?:my )?(?:e-?mails?|inbox)\b|\bin my inbox\b",
+     ("email_check",), "email_check"),
+    (r"\b(?:what(?:'s| is| do i have)|check|read|show me)\b[^.!?\n]{0,20}?"
+     r"\bmy (?:calendar|schedule|agenda)\b|\bam i free\b",
+     ("calendar_read",), "calendar_read"),
+    (r"\b(?:add|put|schedule|book)\b[^.!?\n]{0,60}?\b(?:to|on|in) my calendar\b",
+     ("calendar_write",), "calendar_write"),
+    (r"\b(?:turn|switch)\b[^.!?\n]{0,25}?\b(?:on|off)\b[^.!?\n]{0,25}?"
+     r"\b(?:lights?|lamp|fan|heater|plug|tv)\b"
+     r"|\b(?:turn|switch)\b[^.!?\n]{0,25}?\b(?:lights?|lamp|fan|heater|plug|tv)\b"
+     r"[^.!?\n]{0,10}?\b(?:on|off)\b"
+     r"|\b(?:lock|unlock)\b[^.!?\n]{0,20}?\bdoor\b|\bset the thermostat\b",
+     ("home_control",), "home_control"),
+    (r"\bis the (?:front |back )?(?:door|garage)(?: door)? (?:open|locked|closed)\b",
+     ("home_read",), "home_read"),
+    (r"\b(?:check|show|list|review|what(?:'s| is)|status of|any)\b[^.!?\n]{0,40}?"
+     r"\b(?:pull requests?|github (?:issues?|actions?|repo(?:sitory)?)|PR ?#?\d+)\b",
+     _GITHUB_TOOLS, "github_list"),
+    (r"\b(?:read|open|summari[sz]e|what(?:'s| is) (?:on|in)|what does)\b[^\n]{0,40}?"
+     r"\bhttps?://\S+", ("read_web_page", "read_web_pages"), "read_web_page"),
+    (r"\b(?:fill (?:in|out)|sign me up|log ?in)\b[^.!?\n]{0,40}?"
+     r"\b(?:website|site|web ?page|form)\b", ("browser_control",), "browser_control"),
+    (r"\b(?:search|find|look (?:in|through))\b[^.!?\n]{0,30}?\bmy notes\b",
+     ("notes_search", "vault_read"), "notes_search"),
+    (r"\bhow much (?:did|have) i sp[ae]n[dt]\b", ("my_spending",), "my_spending"),
+)
+_MISSED_ASKS = tuple((re.compile(rx, re.I), tools, named) for rx, tools, named in _MISSED_ASKS)
+
+MISSED_TOOL_LINE = (
+    "(The \"{label}\" tool is switched off, so I did not use it here. It might have "
+    "helped: Settings, What asks first. I will not turn it on myself.)")
+
+#: {tool: the day it was last said}. In memory only: a restart may say it again.
+_MISSED_SAID: dict = {}
+
+
+def _missed_tool_line(owner_words: str, steps, enabled, answer: str = "",
+                      said=(), today: Optional[str] = None) -> str:
+    """The one "that switched-off tool might have helped" line, or "". Never raises."""
+    try:
+        words = str(owner_words or "")
+        if not words or enabled is None or not _limit_on("say_missed_tool"):
+            return ""
+        if any(isinstance(st, dict) and st.get("ran") and st.get("ok") for st in steps or ()):
+            return ""
+        if any("switched off" in str(line) for line in said):
+            return ""
+        if "switched off" in str(answer or "").lower() or _HOW_TO_ASK.search(words):
+            return ""
+        on = set(enabled)
+        day = today or time.strftime("%Y-%m-%d")
+        for rx, tools, named in _MISSED_ASKS:
+            if on.intersection(tools) or not rx.search(words):
+                continue
+            if _MISSED_SAID.get(named) == day:
+                return ""
+            _MISSED_SAID[named] = day
+            return MISSED_TOOL_LINE.format(label=_settings_tool_label(named, named))
+        return ""
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
 #: An answer that says the settings tool changes a setting "directly" or
 #: "without asking", with no card. THE PASS-3 SENTENCE, measured: "my
 #: change_setting tool changes a setting directly whenever I hear the request,
@@ -28363,6 +28477,11 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
         line = _appointment_line(watch, steps, enabled_tools)
         if line:
             kinds.append(("offer", line))
+    if watch is not None and not crisis:
+        line = _missed_tool_line(words, list(steps or ()), enabled_tools, text,
+                                 said=[said_line for _k, said_line in kinds])
+        if line:
+            kinds.append(("hint", line))
     if crisis:
         line = ""
         try:
