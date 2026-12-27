@@ -371,6 +371,11 @@ body:not(.settings-short) .settings-more-note { display: none; }
   border-top: none;
 }
 
+/* The line under each group name, the phone's own words. A search hides the
+   names, so it hides these with them. */
+.settings-group-hint { margin: -4px 0 12px; }
+body.searching .settings-group-hint { display: none; }
+
 /* Ease-of-use audit #18: the pairing key shown in groups of 4, purely for
    reading it back - the real value (settings.js `dom.pairingToken.value`)
    never has spaces added, so nothing that ever reads that field back gets a

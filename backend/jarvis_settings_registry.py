@@ -2952,322 +2952,6 @@ SETTINGS_ROWS: tuple = (
         "desktop",
         indent=8,
         span_on_own_line=True),
-    SettingRow(
-        "sp-switch",
-        "screen_picture",
-        "",
-        "sp-switch-label",
-        "",
-        'Turn on Picture mode (slow)',
-        "",
-        23,
-        "screen-look",
-        "desktop",
-        indent=10,
-        label_span_is_wrapper=True),
-    SettingRow(
-        "ws-enabled",
-        "web_search",
-        "",
-        "ws-enabled-label",
-        "ws-enabled-detail",
-        'Web search',
-        '',
-        24,
-        "web-search",
-        "desktop",
-        indent=10,
-        has_detail=True,
-        fallback=True),
-    SettingRow(
-        "ws-archive",
-        "web_archive",
-        "",
-        "ws-archive-label",
-        "ws-archive-detail",
-        'Look up old pages in the web archive',
-        '',
-        25,
-        "web-search",
-        "desktop",
-        indent=10,
-        has_detail=True,
-        fallback=True),
-    SettingRow(
-        "ws-ask",
-        "ask_before_every_search",
-        "",
-        "ws-ask-label",
-        "ws-ask-detail",
-        'Ask before every web search',
-        '',
-        26,
-        "web-search",
-        "desktop",
-        indent=10,
-        has_detail=True,
-        fallback=True),
-    SettingRow(
-        "dk-auto-box",
-        None,
-        "",
-        "dk-auto-label",
-        "dk-auto-detail",
-        'Start web search by itself',
-        '',
-        27,
-        "docker",
-        "desktop",
-        indent=12,
-        has_detail=True,
-        fallback=True),
-    SettingRow(
-        "be-switch",
-        "headless_browser",
-        "",
-        "be-switch-label",
-        "",
-        'Let Atlas use the windowless browser (Obscura)',
-        "",
-        28,
-        "browser-engine",
-        "desktop",
-        indent=10,
-        label_span_is_wrapper=True),
-    SettingRow(
-        "spd-accept",
-        None,
-        "spd-accept-wrap",
-        "spd-accept-text",
-        "",
-        '',
-        "",
-        29,
-        "spending",
-        "desktop",
-        indent=12,
-        input_open='<input type="checkbox" id="spd-accept" />',
-        label_span_inline=True,
-        label_span_is_wrapper=True,
-        setting_row=False,
-        hidden=True),
-    # "Data and maths sandbox" (LM-1C, 2026-10-18). The row's own label is this
-    # page's; the state line under it is the PC's (GET /api/sandbox), so both
-    # apps show the same sentence and the same card result. The row is last on
-    # the page and sits in its own card, id="sandbox".
-    SettingRow(
-        "sbx-switch",
-        "sandbox_exec",
-        "",
-        "sbx-switch-label",
-        "",
-        'Let Atlas run small Python scripts for sums and averages',
-        "",
-        30,
-        "sandbox",
-        "desktop",
-        indent=10,
-        label_span_is_wrapper=True),
-    SettingRow(
-        "follow-system",
-        None,
-        "",
-        "",
-        "follow-system-detail",
-        'Match Windows light or dark mode',
-        (
-        'Daylight when Windows is light, your dark theme when it is dark.\n'
-        'A switch waits until Jarvis is idle, never mid-approval.\n'),
-        31,
-        "appearance-card",
-        "desktop",
-        indent=8,
-        has_detail=True),
-    SettingRow(
-        "floating-enabled",
-        None,
-        "",
-        "",
-        "floating-detail",
-        'Floating face',
-        (
-        "A small window, always on top, that shows only Jarvis's face -\n"
-        'no text box. Drag it anywhere. Say "open a chat", or press\n'
-        'Alt+Space, to bring up the real Jarvis bar. Alt+Shift+F shows\n'
-        'or hides this face (see Shortcuts below to change either key).\n'),
-        32,
-        "appearance-card",
-        "desktop",
-        indent=8,
-        has_detail=True),
-    # "Click through to what is behind" (2026-10-10, the integration
-    # evaluation, docs/INTEGRATION-EVAL-2026-10-10.md): the floating face stops
-    # taking clicks everywhere except on the animal itself. Off by default and
-    # applied at once, and it has no spoken "adjust" of its own - it is a
-    # cosmetic switch on the row below "Floating face", so it needs no entry
-    # in BOOL_SETTINGS (see that list's own note).
-    SettingRow(
-        "floating-click-through",
-        None,
-        "",
-        "floating-click-through-label",
-        "floating-click-through-detail",
-        'Click through to what is behind',
-        (
-        "Clicks on the floating face go to whatever is behind it, except on\n"
-        'the animal itself - so it can still be dragged, and the face stops\n'
-        'getting in the way of whatever is underneath. Off to start.\n'),
-        33,
-        "appearance-card",
-        "desktop",
-        indent=8,
-        has_detail=True),
-    # The floating progress box (2026-12-04): this computer's own switch.
-    SettingRow(
-        "progress-box-show",
-        None,
-        "",
-        None,
-        "progress-box-detail",
-        'Floating progress box',
-        (
-        "A small box in the bottom right corner, shown only while Atlas is\n"
-        'working on something. On to start.\n'),
-        34,
-        "appearance-card",
-        "desktop",
-        indent=8,
-        has_detail=True),
-    # 2026-12-14 ("the atlas background job window even when blank remains
-    # open in the bottom right corner even though nothing is running"): the box
-    # now hides when nothing is really running; this keeps it up anyway.
-    SettingRow(
-        "progress-box-always",
-        None,
-        "",
-        None,
-        "progress-box-always-detail",
-        'Keep the progress box on screen when nothing is running',
-        (
-        'Off to start: the box hides itself once nothing is running, and\n'
-        'comes back when Atlas starts on something.\n'),
-        35,
-        "appearance-card",
-        "desktop",
-        indent=8,
-        has_detail=True),
-    # 2026-12-14 ("two powershell windows always open when i restart my
-    # computer. i want this to not be visible"): the model servers' console
-    # windows, hidden by default (model_windows.rs, scripts/hide-lane-window.ps1).
-    SettingRow(
-        "model-windows-show",
-        None,
-        "",
-        None,
-        "model-windows-detail",
-        "Show the model servers' windows",
-        (
-        'The two black windows the model servers run in at start-up. Off\n'
-        'to start, so they run out of sight; their logs are kept either\n'
-        'way. On is only for fixing a problem.\n'),
-        36,
-        "appearance-card",
-        "desktop",
-        indent=8,
-        has_detail=True),
-    SettingRow(
-        "sky-show",
-        None,
-        "",
-        "sky-show-label",
-        "sky-show-detail",
-        'Show the sun and moon behind the face',
-        '',
-        37,
-        "animal-options",
-        "desktop",
-        indent=12,
-        has_detail=True,
-        fallback=True),
-    SettingRow(
-        "face-auto",
-        None,
-        "",
-        "",
-        "",
-        'Auto adjust',
-        (
-        'Picks quality and frame rate for this computer, and steps down\n'
-        'if the face runs slow. On a capable graphics chip an animal can\n'
-        'go up to Maximum.\n'),
-        38,
-        "animal-options",
-        "desktop",
-        indent=10,
-        has_detail=True),
-    SettingRow(
-        "hud-open-bar-show",
-        None,
-        "",
-        "",
-        "hud-open-bar-detail",
-        'Show the "Open the Atlas bar" button',
-        (
-        "On: the button sits beside the big window's own chat box, and\n"
-        'opens the Jarvis bar ready to type. Off: the button is not drawn\n'
-        'there. The chat box, its Send and the microphone button are\n'
-        'unchanged, and Alt+Space still opens the Jarvis bar.\n'),
-        39,
-        "hud-window",
-        "desktop",
-        indent=8,
-        has_detail=True),
-    SettingRow(
-        "sec-app-lock",
-        None,
-        "",
-        "",
-        "sec-app-lock-detail",
-        'App lock',
-        '',
-        40,
-        "security",
-        "desktop",
-        indent=8,
-        has_detail=True,
-        fallback=True),
-    SettingRow(
-        "sec-private",
-        None,
-        "",
-        "",
-        "sec-private-detail",
-        'Windows Hello for memory lists and chat history',
-        '',
-        41,
-        "security",
-        "desktop",
-        indent=8,
-        has_detail=True,
-        fallback=True),
-    SettingRow(
-        "sec-hide-capture",
-        None,
-        "",
-        "",
-        "sec-hide-capture-detail",
-        'Hide Atlas from screen capture',
-        (
-        "Off by default. On: Atlas is left out of\n"
-        'screenshots, recordings and screen sharing while a pairing code or\n'
-        'recovery code is showing, or while a lock has something hidden. On\n'
-        'a remote screen it then looks black or missing. Off: anything that\n'
-        'can see your screen can see those too.'),
-        42,
-        "security",
-        "desktop",
-        indent=8,
-        has_detail=True),
     # "Making pictures" (the owner's decision of 2026-09-27; pictures.patch,
     # JARVIS-API section 129). The one switch that belongs to the Pictures card
     # and, with the record button above it, the one row on the page whose
@@ -3292,11 +2976,327 @@ SETTINGS_ROWS: tuple = (
         "",
         'Making pictures',
         "",
-        43,
+        23,
         "pictures",
         "desktop",
         indent=10,
         label_span_is_wrapper=True),
+    SettingRow(
+        "sp-switch",
+        "screen_picture",
+        "",
+        "sp-switch-label",
+        "",
+        'Turn on Picture mode (slow)',
+        "",
+        24,
+        "screen-look",
+        "desktop",
+        indent=10,
+        label_span_is_wrapper=True),
+    SettingRow(
+        "ws-enabled",
+        "web_search",
+        "",
+        "ws-enabled-label",
+        "ws-enabled-detail",
+        'Web search',
+        '',
+        25,
+        "web-search",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True),
+    SettingRow(
+        "ws-archive",
+        "web_archive",
+        "",
+        "ws-archive-label",
+        "ws-archive-detail",
+        'Look up old pages in the web archive',
+        '',
+        26,
+        "web-search",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True),
+    SettingRow(
+        "ws-ask",
+        "ask_before_every_search",
+        "",
+        "ws-ask-label",
+        "ws-ask-detail",
+        'Ask before every web search',
+        '',
+        27,
+        "web-search",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True),
+    SettingRow(
+        "dk-auto-box",
+        None,
+        "",
+        "dk-auto-label",
+        "dk-auto-detail",
+        'Start web search by itself',
+        '',
+        28,
+        "docker",
+        "desktop",
+        indent=12,
+        has_detail=True,
+        fallback=True),
+    SettingRow(
+        "be-switch",
+        "headless_browser",
+        "",
+        "be-switch-label",
+        "",
+        'Let Atlas use the windowless browser (Obscura)',
+        "",
+        29,
+        "browser-engine",
+        "desktop",
+        indent=10,
+        label_span_is_wrapper=True),
+    SettingRow(
+        "spd-accept",
+        None,
+        "spd-accept-wrap",
+        "spd-accept-text",
+        "",
+        '',
+        "",
+        30,
+        "spending",
+        "desktop",
+        indent=12,
+        input_open='<input type="checkbox" id="spd-accept" />',
+        label_span_inline=True,
+        label_span_is_wrapper=True,
+        setting_row=False,
+        hidden=True),
+    # "Data and maths sandbox" (LM-1C, 2026-10-18). The row's own label is this
+    # page's; the state line under it is the PC's (GET /api/sandbox), so both
+    # apps show the same sentence and the same card result. The row is last on
+    # the page and sits in its own card, id="sandbox".
+    SettingRow(
+        "sbx-switch",
+        "sandbox_exec",
+        "",
+        "sbx-switch-label",
+        "",
+        'Let Atlas run small Python scripts for sums and averages',
+        "",
+        31,
+        "sandbox",
+        "desktop",
+        indent=10,
+        label_span_is_wrapper=True),
+    SettingRow(
+        "follow-system",
+        None,
+        "",
+        "",
+        "follow-system-detail",
+        'Match Windows light or dark mode',
+        (
+        'Daylight when Windows is light, your dark theme when it is dark.\n'
+        'A switch waits until Jarvis is idle, never mid-approval.\n'),
+        32,
+        "appearance-card",
+        "desktop",
+        indent=8,
+        has_detail=True),
+    SettingRow(
+        "floating-enabled",
+        None,
+        "",
+        "",
+        "floating-detail",
+        'Floating face',
+        (
+        "A small window, always on top, that shows only Jarvis's face -\n"
+        'no text box. Drag it anywhere. Say "open a chat", or press\n'
+        'Alt+Space, to bring up the real Jarvis bar. Alt+Shift+F shows\n'
+        'or hides this face (see Shortcuts below to change either key).\n'),
+        33,
+        "appearance-card",
+        "desktop",
+        indent=8,
+        has_detail=True),
+    # "Click through to what is behind" (2026-10-10, the integration
+    # evaluation, docs/INTEGRATION-EVAL-2026-10-10.md): the floating face stops
+    # taking clicks everywhere except on the animal itself. Off by default and
+    # applied at once, and it has no spoken "adjust" of its own - it is a
+    # cosmetic switch on the row below "Floating face", so it needs no entry
+    # in BOOL_SETTINGS (see that list's own note).
+    SettingRow(
+        "floating-click-through",
+        None,
+        "",
+        "floating-click-through-label",
+        "floating-click-through-detail",
+        'Click through to what is behind',
+        (
+        "Clicks on the floating face go to whatever is behind it, except on\n"
+        'the animal itself - so it can still be dragged, and the face stops\n'
+        'getting in the way of whatever is underneath. Off to start.\n'),
+        34,
+        "appearance-card",
+        "desktop",
+        indent=8,
+        has_detail=True),
+    # The floating progress box (2026-12-04): this computer's own switch.
+    SettingRow(
+        "progress-box-show",
+        None,
+        "",
+        None,
+        "progress-box-detail",
+        'Floating progress box',
+        (
+        "A small box in the bottom right corner, shown only while Atlas is\n"
+        'working on something. On to start.\n'),
+        35,
+        "appearance-card",
+        "desktop",
+        indent=8,
+        has_detail=True),
+    # 2026-12-14 ("the atlas background job window even when blank remains
+    # open in the bottom right corner even though nothing is running"): the box
+    # now hides when nothing is really running; this keeps it up anyway.
+    SettingRow(
+        "progress-box-always",
+        None,
+        "",
+        None,
+        "progress-box-always-detail",
+        'Keep the progress box on screen when nothing is running',
+        (
+        'Off to start: the box hides itself once nothing is running, and\n'
+        'comes back when Atlas starts on something.\n'),
+        36,
+        "appearance-card",
+        "desktop",
+        indent=8,
+        has_detail=True),
+    # 2026-12-14 ("two powershell windows always open when i restart my
+    # computer. i want this to not be visible"): the model servers' console
+    # windows, hidden by default (model_windows.rs, scripts/hide-lane-window.ps1).
+    SettingRow(
+        "model-windows-show",
+        None,
+        "",
+        None,
+        "model-windows-detail",
+        "Show the model servers' windows",
+        (
+        'The two black windows the model servers run in at start-up. Off\n'
+        'to start, so they run out of sight; their logs are kept either\n'
+        'way. On is only for fixing a problem.\n'),
+        37,
+        "appearance-card",
+        "desktop",
+        indent=8,
+        has_detail=True),
+    SettingRow(
+        "sky-show",
+        None,
+        "",
+        "sky-show-label",
+        "sky-show-detail",
+        'Show the sun and moon behind the face',
+        '',
+        38,
+        "animal-options",
+        "desktop",
+        indent=12,
+        has_detail=True,
+        fallback=True),
+    SettingRow(
+        "face-auto",
+        None,
+        "",
+        "",
+        "",
+        'Auto adjust',
+        (
+        'Picks quality and frame rate for this computer, and steps down\n'
+        'if the face runs slow. On a capable graphics chip an animal can\n'
+        'go up to Maximum.\n'),
+        39,
+        "animal-options",
+        "desktop",
+        indent=10,
+        has_detail=True),
+    SettingRow(
+        "hud-open-bar-show",
+        None,
+        "",
+        "",
+        "hud-open-bar-detail",
+        'Show the "Open the Atlas bar" button',
+        (
+        "On: the button sits beside the big window's own chat box, and\n"
+        'opens the Jarvis bar ready to type. Off: the button is not drawn\n'
+        'there. The chat box, its Send and the microphone button are\n'
+        'unchanged, and Alt+Space still opens the Jarvis bar.\n'),
+        40,
+        "hud-window",
+        "desktop",
+        indent=8,
+        has_detail=True),
+    SettingRow(
+        "sec-app-lock",
+        None,
+        "",
+        "",
+        "sec-app-lock-detail",
+        'App lock',
+        '',
+        41,
+        "security",
+        "desktop",
+        indent=8,
+        has_detail=True,
+        fallback=True),
+    SettingRow(
+        "sec-private",
+        None,
+        "",
+        "",
+        "sec-private-detail",
+        'Windows Hello for memory lists and chat history',
+        '',
+        42,
+        "security",
+        "desktop",
+        indent=8,
+        has_detail=True,
+        fallback=True),
+    SettingRow(
+        "sec-hide-capture",
+        None,
+        "",
+        "",
+        "sec-hide-capture-detail",
+        'Hide Atlas from screen capture',
+        (
+        "Off by default. On: Atlas is left out of\n"
+        'screenshots, recordings and screen sharing while a pairing code or\n'
+        'recovery code is showing, or while a lock has something hidden. On\n'
+        'a remote screen it then looks black or missing. Off: anything that\n'
+        'can see your screen can see those too.'),
+        43,
+        "security",
+        "desktop",
+        indent=8,
+        has_detail=True),
     SettingRow(
         "supervise",
         None,

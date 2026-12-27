@@ -95,7 +95,7 @@ object SettingsJump {
     )
     val LOOK = Group(
         "look", "Look",
-        "Theme, Home screen, menus, ways to reach Atlas, tiles.",
+        "Theme, the face, menus and ways to reach Atlas.",
         listOf(
             "appearance", "approval-cards", "edit-hud", "menu-visibility", "reach-atlas",
             "floating-avatar", "pip-mode", "quick-tiles", "screen-rate",
