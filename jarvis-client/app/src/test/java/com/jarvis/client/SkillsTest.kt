@@ -130,6 +130,13 @@ class SkillsTest {
     }
 
     @Test
+    fun aDraftSendsOnlyTheRequestAndShowsTheText() {
+        assertEquals(setOf("want"), obj(Skills.draftBody(" plan my week ")).keys)
+        val said = Skills.draftSaid(obj("""{"words":"Drafted.","text":"# Plan"}"""))
+        assertEquals("Drafted.\n\n# Plan", said)
+    }
+
+    @Test
     fun theStateBodyIsTheDesktopsAndNeverRemoves() {
         val body = obj(Skills.stateBody("weather", false))
         assertEquals(setOf("name", "on"), body.keys)

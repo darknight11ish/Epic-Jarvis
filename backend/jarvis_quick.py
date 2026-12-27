@@ -8030,6 +8030,14 @@ _SR_MARK = re.compile(r"(?P<want>i\s+want|keep|yes\s+to)\s+suggestion\s+(?:numbe
 
 
 def _atlas_review(s: str) -> Optional[Intent]:
+    # "Draft a skill that plans my week" (jarvis_skill_draft.py, 2026-12-27).
+    try:
+        import jarvis_skill_draft as _SD
+        drafted = _SD.parse(s)
+    except Exception:                        # noqa: BLE001 - not on this PC
+        drafted = None
+    if drafted:
+        return Intent("atlas_review", dict(drafted, act="draft"))
     # "Self-test the weather skill" (jarvis_tool_trial.py, 2026-12-27).
     try:
         import jarvis_tool_trial as _TT
@@ -8068,6 +8076,9 @@ def _atlas_review(s: str) -> Optional[Intent]:
 def _run_atlas_review(f: dict) -> Result:
     n = "atlas_review"
     try:
+        if f.get("act") == "draft":
+            import jarvis_skill_draft as SD
+            return Result(SD.chat_answer(f), n)
         if f.get("act") == "trial":
             import jarvis_tool_trial as TT
             return Result(TT.chat_answer(f), n)

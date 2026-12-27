@@ -1359,6 +1359,9 @@ SHIPPED = (
     # runs with real look-ups for four on-PC read-only tools only. Its routes
     # ride on jarvis_skill_menu's.
     "jarvis_tool_trial.py",
+    # The local model drafts a skill into the owner's private folder
+    # (2026-12-27): nothing installed or turned on.
+    "jarvis_skill_draft.py",
     # The owner's uncensored opt-ins, both halves (2026-10-10, Decision 5):
     # ONE clearly-labelled opt-in for fiction and role-play that is never the
     # everyday assistant and never a default, AND the abliterated models

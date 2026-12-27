@@ -103,6 +103,9 @@ const el = {
   tryAsk: $("sk-try-ask"),
   tryGo: $("sk-try"),
   tryWords: $("sk-try-words"),
+  draftWant: $("sk-draft-want"),
+  draftGo: $("sk-draft"),
+  draftWords: $("sk-draft-words"),
 };
 
 let view = null;
@@ -412,7 +415,8 @@ function showPick(scanned, source) {
     el.pickNeeds.hidden = !needs;
   }
   const rows = [];
-  for (const f of scanned.blocking) rows.push(node("li", "", `Refused: ${f.message}`));
+  const refused = scanned.ownOverride ? "Refused if downloaded" : "Refused";
+  for (const f of scanned.blocking) rows.push(node("li", "", `${refused}: ${f.message}`));
   for (const f of scanned.warnings) rows.push(node("li", "", `Warning: ${f.message}`));
   el.pickFindings.replaceChildren(...rows);
   el.pickFindings.hidden = rows.length === 0;
@@ -468,10 +472,19 @@ async function pickAndScan(which) {
     say("");
     return;
   }
+  await scanAt(chosen.path);
+}
+
+async function scanAt(path) {
+  if (!live()) {
+    say(WAITING_LINK, "bad");
+    return;
+  }
+  clearPick();
   const scanned = scanView(await working("Reading it, and scanning it…", () =>
-    ask("scan", { path: chosen.path })));
+    ask("scan", { path })));
   if (!scanned) return;
-  showPick(scanned, { path: chosen.path });
+  showPick(scanned, { path });
   if (!scanned.ok) {
     say(scanned.reason || "That is not a skill.", "bad");
     announce(scanned.reason || "That is not a skill.");
@@ -485,9 +498,13 @@ async function installPicked() {
   const { scanned, source } = pending;
   const asked = scanned.needsWarnings;
   if (asked) {
+    const shown = scanned.ownOverride ? [...scanned.blocking, ...scanned.warnings] : scanned.warnings;
+    const lead = scanned.ownOverride
+      ? "This is your own skill. A downloaded copy would be refused:"
+      : "This skill has warnings:";
     const go = globalThis.confirm
       ? globalThis.confirm(
-          `This skill has warnings:\n\n${scanned.warnings.map((w) => w.message).join("\n")}\n\n` +
+          `${lead}\n\n${shown.map((w) => w.message).join("\n")}\n\n` +
             "Read it before you say yes. Install it anyway?",
         )
       : true;
@@ -586,8 +603,17 @@ async function saveEditor() {
     return;
   }
   el.editSave.disabled = true;
-  const out = await working("Waiting for your answer on the PC…", () =>
+  let out = await working("Waiting for your answer on the PC…", () =>
     ask("edit", { name: editing, text: el.editText.value }));
+  if (out && out.needs === "accept_warnings") {
+    const go = globalThis.confirm
+      ? globalThis.confirm(`${out.reason}\n\nSave it anyway?`)
+      : true;
+    out = go
+      ? await working("Waiting for your answer on the PC…", () =>
+          ask("edit", { name: editing, text: el.editText.value, acceptWarnings: true }))
+      : null;
+  }
   el.editSave.disabled = false;
   if (!out) return;
   const words = answerWords(out);
@@ -742,7 +768,44 @@ async function selfTest(name, asked) {
   el.tryWords.scrollIntoView?.({ block: "nearest" });
 }
 
+/* ── Draft a skill (2026-12-27, `jarvis_skill_draft.py`) ───────────────── */
+
+async function draftSkill(want) {
+  if (!live()) {
+    say(WAITING_LINK, "bad");
+    return;
+  }
+  if (!want) {
+    say("Say what the skill should do.", "bad");
+    return;
+  }
+  el.draftWords.replaceChildren();
+  const out = await working("Writing the draft. This can take a minute.", async () => {
+    let answer = await ask("draft", { text: want });
+    for (let i = 0; answer.state === "working" && i < 450; i += 1) {
+      await new Promise((done) => setTimeout(done, 2000));
+      answer = await ask("draft_status");
+    }
+    return answer;
+  });
+  if (!out) return;
+  const words = String(out.words || out.why || "No answer came back.");
+  const rows = [node("p", "note", words)];
+  if (out.ok && out.path) {
+    const text = node("pre", "note", String(out.text || ""));
+    text.style.whiteSpace = "pre-wrap";
+    const add = node("button", "btn small", "Read and add…");
+    add.type = "button";
+    add.addEventListener("click", () => scanAt(out.path));
+    rows.push(text, add);
+  }
+  el.draftWords.replaceChildren(...rows);
+  say("");
+  announce(words);
+}
+
 if (el.section) {
+  el.draftGo?.addEventListener("click", () => draftSkill(el.draftWant.value.trim()));
   el.tryGo?.addEventListener("click", () =>
     selfTest(el.tryName.value.trim(), el.tryAsk.value.trim()));
   el.checkGo?.addEventListener("click", () => runCheck("check", el.checkSource.value.trim()));

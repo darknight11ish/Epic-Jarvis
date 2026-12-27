@@ -77,6 +77,24 @@ object Skills {
         put("ask", ask.trim())
     }.toString()
 
+    /**
+     * Ask the PC's model to draft a skill into the owner's private folder
+     * (`jarvis_skill_draft.py`, 2026-12-27). Nothing is installed by it, so
+     * there is no card; adding it is the PC's scan and one card.
+     */
+    const val DRAFT_PATH = "/api/skills/draft"
+
+    fun draftBody(want: String): String = buildJsonObject {
+        put("want", want.trim())
+    }.toString()
+
+    /** The PC's words, then the draft itself once it is written. */
+    fun draftSaid(o: JsonObject?): String {
+        val words = readCheck(o).words
+        val text = o?.text("text")
+        return if (text == null) words else "$words\n\n$text"
+    }
+
     /** Turn one skill off or back on. */
     const val STATE_PATH = "/api/skills/state"
 

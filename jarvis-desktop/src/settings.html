@@ -4856,6 +4856,20 @@
           <div id="sk-check-words"></div>
           <button class="btn small" id="sk-check-add" type="button" hidden>Add it (turned off)</button>
 
+          <h3 class="subhead">Draft a skill</h3>
+          <!-- 2026-12-27, jarvis_skill_draft.py, /api/skills/draft. The model on
+               this PC writes a draft into the private folder; nothing is
+               installed until "Read and add" and its card. -->
+          <p class="note">Say what it should do. The model on this PC writes a draft into your private folder. It stays off until you read it and add it.</p>
+          <label class="field">
+            <span>What the skill should do</span>
+            <input id="sk-draft-want" type="text" autocomplete="off">
+          </label>
+          <div class="row">
+            <button class="btn small" id="sk-draft" type="button">Draft</button>
+          </div>
+          <div id="sk-draft-words"></div>
+
           <h3 class="subhead">Self-test a skill or tool</h3>
           <!-- "Does Atlas use it properly?" (2026-12-27, jarvis_tool_trial.py,
                /api/skills/try). Four read-only look-ups on this PC really run;

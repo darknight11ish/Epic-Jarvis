@@ -77,6 +77,7 @@ const CHECK_PATH: &str = "/api/skills/check";
 /// Self-test one skill or tool (2026-12-27, `jarvis_tool_trial.py`): pretend
 /// runs with real look-ups for four read-only tools on the PC. No card.
 const TRY_PATH: &str = "/api/skills/try";
+const DRAFT_PATH: &str = "/api/skills/draft";
 
 /// What a backend without `jarvis_skill_menu.py` is told. The same sentence the
 /// Settings card shows, so the window and the page cannot drift.
@@ -288,6 +289,18 @@ pub(crate) fn plan(
             ))
         }
         "try_status" => Ok(Plan::Get(TRY_PATH.to_string(), READ_TIMEOUT)),
+        "draft" => {
+            let want = text(body);
+            if want.is_empty() {
+                return Err("Say what the skill should do.".to_string());
+            }
+            Ok(Plan::Post(
+                DRAFT_PATH,
+                serde_json::json!({ "want": want }),
+                WRITE_TIMEOUT,
+            ))
+        }
+        "draft_status" => Ok(Plan::Get(DRAFT_PATH.to_string(), READ_TIMEOUT)),
         other => Err(format!("There is no such skills action ({other}).")),
     }
 }
@@ -389,7 +402,7 @@ fn stale(app: &AppHandle) -> bool {
     app.state::<crate::stream::StreamState>().link().stale
 }
 
-/// The skills menu and Creator mode: one command, seventeen actions, all of them
+/// The skills menu and Creator mode: one command, nineteen actions, all of them
 /// the PC's.
 #[tauri::command]
 pub async fn skills_menu(
@@ -440,7 +453,10 @@ pub async fn skills_menu(
             let body = response.text().await.unwrap_or_default();
             if action.starts_with("creator_") {
                 creator_answer(status, &body)
-            } else if action == "check_status" || action == "try_status" {
+            } else if matches!(
+                action.as_str(),
+                "check_status" | "try_status" | "draft_status"
+            ) {
                 change_answer(status, &body)
             } else {
                 menu_answer(status, &body)
@@ -497,6 +513,8 @@ mod tests {
             "check_status",
             "try",
             "try_status",
+            "draft",
+            "draft_status",
         ] {
             assert!(
                 plan(

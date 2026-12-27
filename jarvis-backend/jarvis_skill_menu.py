@@ -161,10 +161,11 @@ _NOT_A_MEMBER = re.compile(r"^(?:[A-Za-z]:|[\\/]|.*(?:^|[\\/])\.\.(?:[\\/]|$))")
 
 #: Routes this module answers. Nothing here duplicates `GET /api/skills` or
 #: `POST /api/skills/decide` - those already exist and both apps use them.
-GET_ROUTES = ("/api/skills/menu", "/api/skills/check", "/api/skills/try")
+GET_ROUTES = ("/api/skills/menu", "/api/skills/check", "/api/skills/try",
+              "/api/skills/draft")
 POST_ROUTES = ("/api/skills/install", "/api/skills/import/scan",
                "/api/skills/state", "/api/skills/edit", "/api/skills/check",
-               "/api/skills/try")
+               "/api/skills/try", "/api/skills/draft")
 
 _NO_SKILLS = ("jarvis_skills.py is not beside this file, so there is no skill "
               "library to open")
@@ -261,6 +262,84 @@ def private_skills(have=None) -> dict:
         "how": ("To switch one on, choose install from a folder and pick it: the "
                 "same safety check and ONE approval card as any other skill."),
     }
+
+
+def _is_own(folder: Path) -> bool:
+    """A skill folder sitting directly in the owner's private skills folder
+    (jarvis_private_addons.py). The owner chose (2026-12-27) that what the
+    check refuses there becomes warnings he can accept on the card. A link
+    pointing out of that folder does not count: it is resolved first."""
+    try:
+        import jarvis_private_addons as PA
+        return Path(folder).resolve().parent == Path(PA.skills_dir()).resolve()
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
+def _refused_words(name: str, report: dict) -> str:
+    said = [f.get("message", "") for f in report.get("findings", [])
+            if f.get("severity") == "block"]
+    return (f"{name} is your own skill. The safety check would refuse it if it "
+            f"were downloaded, because it " + "; and it ".join(said[:3]) + ".")
+
+
+def _install_own(sk, folder: Path, note: str = "") -> dict:
+    """Add a skill of the owner's own that the check refuses, after ONE card
+    that says so. The same steps as `jarvis_skills.install()` after its scan
+    (test_own_skills.py holds the two together); anything not refused goes to
+    that function unchanged."""
+    try:
+        skill = sk.parse_skill(Path(folder).resolve(), trust="third_party")
+    except Exception as exc:                            # noqa: BLE001
+        return {"ok": False, "installed": False, "reason": str(exc),
+                "verdict": "malformed"}
+    report = sk.vet(skill)
+    if report["verdict"] != "refuse":
+        return sk.install(folder, trust="third_party", note=note)
+    words = _refused_words(skill.name, report)
+    v = sk._gate("modify_own_code",
+                 {"skill": skill.name, "trust": skill.trust,
+                  "files": len(skill.files), "sha256": skill.sha256,
+                  "verdict": "your own skill; refused if downloaded",
+                  "warnings": report["warnings"], "note": note},
+                 prompt=(f"Add your own skill {skill.name!r}? {words} Say yes "
+                         f"only if you wrote it or have read every line."
+                         + (f"\n\n{note}" if note else "")))
+    tier = getattr(v, "tier", "unknown")
+    if tier != "ask":
+        return {"ok": False, "installed": False, "report": report, "asked": False,
+                "tier": tier,
+                "reason": ("adding a skill needs a person to answer for it, and "
+                           f"modify_own_code is tier {tier!r}.")}
+    if not getattr(v, "allowed", False):
+        return {"ok": False, "installed": False, "report": report, "asked": True,
+                "reason": getattr(v, "reason", "refused")}
+    try:
+        dest = sk._safe_dest(skill.name)
+        if dest.exists():
+            shutil.rmtree(dest)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(folder, dest)
+    except Exception as exc:                            # noqa: BLE001
+        return {"ok": False, "installed": False, "report": report,
+                "reason": f"could not copy the skill in ({exc})"}
+    sk._pin_skill(skill)
+    ix = sk._read_index()
+    ix[skill.name] = {"trust": skill.trust, "sha256": skill.sha256,
+                      "description": skill.description,
+                      "installed": time.time(), "uses": 0,
+                      "verdict": report["verdict"], "notes": [],
+                      "own_override": True}
+    sk._write_index(ix)
+    sk._lock_after_install(skill, report)
+    try:
+        import jarvis_packs as _packs
+        _packs.repin_after_install(skill.name)
+    except Exception:                                   # noqa: BLE001
+        pass
+    return {"ok": True, "installed": True, "skill": skill.name, "report": report,
+            "asked": True, "own_override": True,
+            "reason": f"{skill.name} installed"}
 
 
 def inert_line(n: int) -> str:
@@ -995,9 +1074,15 @@ def preview(folder: Path, trust: str = "third_party") -> dict:
         return {"ok": False, "verdict": "malformed", "reason": why,
                 "inert": "", "scripts": 0, "needs_warnings": False}
     report = sk.vet(skill)
+    own = report["verdict"] == "refuse" and _is_own(folder)
+    if own:
+        report = dict(report, verdict="review",
+                      summary=_refused_words(skill.name, report)
+                      + " It is yours, so you may add it after reading it.")
     n = len([f for f in skill.files
              if f.replace("\\", "/").split("/")[0] == "scripts"])
     return {
+        "own_override": own,
         "ok": True,
         "name": skill.name,
         "description": skill.description,
@@ -1118,9 +1203,18 @@ def install_source(body: dict) -> tuple:
         n = len(_scripts_in(folder))
         note = card_note(folder, n)
         header = _header_of(folder)
-        out = sk.install(folder, trust=trust,
-                         accept_warnings=bool(body.get("accept_warnings")),
-                         note=note)
+        looked = preview(folder, trust=trust) if _is_own(folder) else {}
+        if looked.get("own_override"):
+            if body.get("accept_warnings"):
+                out = _install_own(sk, folder, note)
+            else:
+                out = {"ok": False, "installed": False, "asked": False,
+                       "needs": "accept_warnings", "reason": looked["summary"],
+                       "findings": looked["findings"]}
+        else:
+            out = sk.install(folder, trust=trust,
+                             accept_warnings=bool(body.get("accept_warnings")),
+                             note=note)
         out["source"] = kind
         out["scripts"] = n
         out["inert"] = inert_line(n)
@@ -1268,6 +1362,15 @@ def _discard_off(name: str) -> tuple:
                             f"PC, and there is no undo.")}
 
 
+def _same_text(sk, folder: Path, row: dict) -> bool:
+    """The skill is still the one the owner said yes to."""
+    try:
+        return sk.parse_skill(folder, trust=row.get("trust", "third_party")).sha256 \
+            == row.get("sha256")
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
 def set_state(body: dict) -> tuple:
     """POST /api/skills/state. (status, payload).
 
@@ -1335,9 +1438,12 @@ def set_state(body: dict) -> tuple:
     n = len(_scripts_in(src))
     note = card_note(src, n, " Turning it back on lets the model read it again "
                              "from now on.")
-    out = sk.install(src, trust=trust,
-                     accept_warnings=bool(body.get("accept_warnings")),
-                     note=note)
+    if stored.get("own_override") and _same_text(sk, src, stored):
+        out = _install_own(sk, src, note)
+    else:
+        out = sk.install(src, trust=trust,
+                         accept_warnings=bool(body.get("accept_warnings")),
+                         note=note)
     out["name"] = name
     out["scripts"] = n
     out["inert"] = inert_line(n) if n else ""
@@ -1424,7 +1530,14 @@ def edit(body: dict) -> tuple:
     # is quarantined, and says what the finding was.
     blocking = [f.as_dict() for f in sk.scan_text(text, "SKILL.md")
                 if getattr(f, "severity", "") == "block"]
-    if blocking:
+    own = bool((_index().get(name) or {}).get("own_override"))
+    if blocking and own and not body.get("accept_warnings"):
+        return 200, {"ok": False, "asked": False, "changed": False,
+                     "needs": "accept_warnings", "findings": blocking,
+                     "reason": ("this is your own skill; the check would refuse "
+                                "this edit if it were downloaded: "
+                                + blocking[0].get("message", "a block finding"))}
+    if blocking and not own:
         return 200, {"ok": False, "asked": False, "changed": False,
                      "reason": ("that edit contains something the scanner "
                                 "refuses to store in a skill: "
@@ -1450,9 +1563,12 @@ def edit(body: dict) -> tuple:
         note = card_note(work, n, f" This REPLACES the SKILL.md of the installed "
                                   f"skill {name!r} ({before} -> "
                                   f"{len(text.encode('utf-8'))} bytes).")
-        out = sk.install(work, trust=trust,
-                         accept_warnings=bool(body.get("accept_warnings")),
-                         note=note)
+        if blocking and own:
+            out = _install_own(sk, work, note)
+        else:
+            out = sk.install(work, trust=trust,
+                             accept_warnings=bool(body.get("accept_warnings")),
+                             note=note)
         out["name"] = name
         out["edited"] = True
         out["scripts"] = n
@@ -1498,6 +1614,9 @@ def handle_get(route: str, query: str = "") -> tuple:
     if route == "/api/skills/try":
         import jarvis_tool_trial
         return 200, jarvis_tool_trial.status()
+    if route == "/api/skills/draft":
+        import jarvis_skill_draft
+        return 200, jarvis_skill_draft.status()
     return 404, {"error": "no such read"}
 
 
@@ -1519,6 +1638,9 @@ def handle_post(route: str, body: Any) -> tuple:
     if route == "/api/skills/try":
         import jarvis_tool_trial
         return jarvis_tool_trial.request(body)
+    if route == "/api/skills/draft":
+        import jarvis_skill_draft
+        return jarvis_skill_draft.request(body)
     return 404, {"error": "no such command"}
 
 

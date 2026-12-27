@@ -1389,7 +1389,8 @@ export const MENUS = [
       "hermes skills",
       "install a skill",
       "check an add-on",
-      "self-test a skill"
+      "self-test a skill",
+      "draft a skill"
     ]
   },
   {
@@ -3373,6 +3374,7 @@ export const ALIASES = {
   "docker": "settings.docker",
   "docker settings": "settings.docker",
   "does the browser window come to the front": "settings.handoff-front",
+  "draft a skill": "settings.skills-menu",
   "drawing pictures": "settings.pictures",
   "email sending": "settings.email-sending",
   "everyday chat runs on": "settings.second-card.chat-card",

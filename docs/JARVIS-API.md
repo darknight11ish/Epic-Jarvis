@@ -37142,7 +37142,7 @@ words and is a patch of its own - `backend/skill-install-note.patch`:
 |---|---|---|
 | `GET /api/skills/menu` | every installed skill (verdict, trust, uses, `scripts/` count), every turned-off one, whether `%USERPROFILE%\.hermes\skills` exists, and (2026-12-15) `private`: the owner's private skills folder (`<settings>\private\skills`), each skill folder in it by name with `installed` - names only, nothing scanned or installed by the read | none |
 | `GET /api/skills/menu?name=<skill>` | ONE skill, plus its own `SKILL.md` text so the owner can read and edit it | none |
-| `POST /api/skills/install` | `{"path"}` a folder or `.zip` on this PC, or `{"hermes"}` a folder the scan named; `"dry_run": true` stops after the scanner; `"accept_warnings"` for a warning-level skill | **ONE** `modify_own_code` card |
+| `POST /api/skills/install` | `{"path"}` a folder or `.zip` on this PC, or `{"hermes"}` a folder the scan named; `"dry_run": true` stops after the scanner; `"accept_warnings"` for a warning-level skill. A skill in the owner's private skills folder that the scanner would refuse answers like a warning-level one (`own_override: true`), and `accept_warnings` then raises a card that says a downloaded copy would be refused (2026-12-27) | **ONE** `modify_own_code` card |
 | `POST /api/skills/import/scan` | a READ-ONLY scan of `%USERPROFILE%\.hermes\skills`: every `SKILL.md`, its verdict, its `scripts/` count. Copies, moves and installs nothing | none |
 | `POST /api/skills/state` | `{"name", "on"}`: off moves the folder to `skills-off\` and drops its index row; on runs the scanner and the card again. `{"name", "remove": true}` deletes ONE skill that is ALREADY turned off - the parked copy `uninstall` cannot see - and refuses an installed name | on: **ONE**; off and remove: none |
 
@@ -37152,6 +37152,8 @@ words and is a patch of its own - `backend/skill-install-note.patch`:
 | `POST /api/skills/try` | (2026-12-27, `jarvis_tool_trial.py`) `{"name", "ask"?}`: self-test one skill or tool in the background (202; 409 while one runs). The local model gets up to 3 sample requests (or `ask`). Only `calculator`, `memory_search`, `notes_search` and `coming_up` really run, and only while their tier is `auto`; every other call, and every plug-in program's tool, is pretend. A cloud model is refused. Also by chat: "self-test the weather skill", "how did the self-test go?" | none |
 | `GET /api/skills/try` | `state` and `words`, the report in plain text (tool names and verdicts only, never what a look-up returned) | none |
 | `GET /api/skills/check` | how the last one went: `state` (`idle`, `working`, `done`), `words` (plain text to show as it is), `headline`, `verdict` (`ok`, `careful`, `dont`), `left_out`, `swapped`, `wont_work`, `can_add`, `source` | none |
+| `POST /api/skills/draft` | (2026-12-27, `jarvis_skill_draft.py`) `{"want"}`: the model on this PC drafts a skill into `<settings>/private/skills/<name>/SKILL.md` (202; 409 while one runs). Only the request and a fixed instruction reach the model; secrets are scrubbed; an existing folder is never written over; nothing is installed or turned on. A cloud model is refused. Also by chat: "draft a skill that plans my week", "show me the skill draft" | none |
+| `GET /api/skills/draft` | `state`, `words`, and when done `name`, `path`, `text` (the SKILL.md) | none |
 
 `GET /api/skills` (the list) and `POST /api/skills/decide` (removal, with its
 "are you sure?") are unchanged and still the only routes both apps call: the

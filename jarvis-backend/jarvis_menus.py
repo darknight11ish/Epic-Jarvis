@@ -541,7 +541,8 @@ MENUS: tuple = (
        "The skills Jarvis may follow: check one is safe, install one, import "
        "your Hermes skills, turn one off and back on, and edit one.", (DESKTOP,),
        names=("skills", "the skills menu", "my skills", "hermes skills",
-              "install a skill", "check an add-on", "self-test a skill")),
+              "install a skill", "check an add-on", "self-test a skill",
+              "draft a skill")),
     # "Data and maths sandbox" (LM-1C, 2026-10-18): the switch that offers the
     # small read-only Python tool to the AI model. A card on the desktop and a
     # row on the phone, both from GET /api/sandbox; the plugin folder

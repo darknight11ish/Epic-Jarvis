@@ -17056,6 +17056,32 @@ object JarvisRuntime {
     }
 
     /**
+     * Has the PC's model draft a skill ([com.jarvis.client.net.Skills.DRAFT_PATH])
+     * and waits for it. The draft is a file in the owner's private folder on
+     * the PC; adding it is done there.
+     */
+    suspend fun draftSkill(want: String): String {
+        actionBlocker()?.let { return it }
+        val path = com.jarvis.client.net.Skills.DRAFT_PATH
+        var body = when (val r = api.goalsWrite(path, com.jarvis.client.net.Skills.draftBody(want))) {
+            is ApiResult.Ok ->
+                if (r.value.code == 404) return "Your PC's Atlas cannot draft skills yet."
+                else r.value.body
+            is ApiResult.Failed -> return describe(r.error)
+        }
+        var tries = 0
+        while (com.jarvis.client.net.Skills.readCheck(body).working && tries < 450) {
+            delay(2_000)
+            tries += 1
+            body = when (val r = api.probe(path)) {
+                is ApiResult.Ok -> r.value
+                is ApiResult.Failed -> return describe(r.error)
+            }
+        }
+        return com.jarvis.client.net.Skills.draftSaid(body)
+    }
+
+    /**
      * Turns one skill off or back on ([com.jarvis.client.net.Skills]), the
      * same `POST /api/skills/state` the desktop's Skills card sends. OFF is
      * immediate and deletes nothing; ON makes the PC scan it again and raise

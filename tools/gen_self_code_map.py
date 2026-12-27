@@ -484,6 +484,7 @@ SUBSYSTEMS = (
             "jarvis_skill_hub", "jarvis_skill_menu", "jarvis_mcp",
             "jarvis_skill_import", "jarvis_addon_check",
             "jarvis_tool_trial",
+            "jarvis_skill_draft",
         ),
         "paths": ("plugins/*", "skills/*"),
         "key_modules": ("jarvis_plugins", "jarvis_packs", "jarvis_mcp",

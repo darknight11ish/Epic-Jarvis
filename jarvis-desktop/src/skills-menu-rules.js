@@ -53,6 +53,8 @@ export const ACTIONS = [
   "check_status",
   "try",
   "try_status",
+  "draft",
+  "draft_status",
 ];
 
 /** The actions that raise a card on the PC, and so wait for a live link. */
@@ -200,6 +202,7 @@ export function scanView(raw) {
     warnings: pick("warn"),
     blocking: pick("block"),
     needsWarnings: raw.needs_warnings === true,
+    ownOverride: raw.own_override === true,
     scripts,
     inert: typeof raw.inert === "string" && raw.inert ? raw.inert : inertLine(scripts),
     ...needsLines(raw),

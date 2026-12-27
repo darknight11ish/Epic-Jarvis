@@ -155,7 +155,46 @@ internal fun SkillsSection(data: JsonObject?, menu: JsonObject? = null, fallback
             AddonCheckBlock()
             Gap(12)
             SelfTestBlock()
+            Gap(12)
+            DraftBlock()
         }
+    }
+}
+
+/** The desktop's "Draft a skill". Adding the draft is done on the PC. */
+@Composable
+private fun DraftBlock() {
+    val chrome = LocalChrome.current
+    val scope = rememberCoroutineScope()
+    var want by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var said by remember { mutableStateOf<String?>(null) }
+
+    Text("Draft a skill", style = MaterialTheme.typography.labelSmall, color = chrome.textHi)
+    Text(
+        "The model on your PC writes a draft into your private folder. It stays off until " +
+            "you read it and add it on the PC.",
+        style = MaterialTheme.typography.labelSmall,
+        color = chrome.textLo,
+    )
+    OutlinedTextField(
+        value = want,
+        onValueChange = { want = it.take(1000) },
+        label = { Text("What the skill should do") },
+        enabled = !busy,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Quiet("Draft", enabled = !busy && want.isNotBlank(), onClick = {
+        busy = true
+        said = "Writing the draft. This can take a minute."
+        scope.launch {
+            said = JarvisRuntime.draftSkill(want)
+            busy = false
+        }
+    })
+    said?.let {
+        Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textHi,
+            modifier = Modifier.liveStatus())
     }
 }
 
