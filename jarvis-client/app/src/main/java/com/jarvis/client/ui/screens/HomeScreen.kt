@@ -1206,14 +1206,14 @@ data class HomeActions(
      * ([com.jarvis.client.net.ChatSession.tryCloudForLast]) - a genuinely
      * new turn, one tap, never a standing choice.
      */
-    val onTryCloud: () -> Unit = {},
+    val onTryCloud: (String) -> Unit = {},
     /**
      * "Send it, and yes for this session" (2026-12-19): the same question, and
      * the owner's yes kept by the PC for this kind in this conversation
      * ([com.jarvis.client.net.ChatSession.tryCloudForSession]). The kind comes
      * from the route, never from the screen.
      */
-    val onTryCloudSession: (String) -> Unit = {},
+    val onTryCloudSession: (String, String) -> Unit = { _, _ -> },
     /** A tap on one of [HomeState.choices], and their five minutes running out. */
     val onPickChoice: (String) -> Unit = {},
     val onChoicesExpired: () -> Unit = {},
@@ -4667,8 +4667,8 @@ private fun Reply(
     // already tapped "Try the cloud model" or dismissed it.
     cloudOffer: String? = null,
     cloudCard: com.jarvis.client.net.CloudOffer.Card? = null,
-    onTryCloud: () -> Unit = {},
-    onTryCloudSession: (String) -> Unit = {},
+    onTryCloud: (String) -> Unit = {},
+    onTryCloudSession: (String, String) -> Unit = { _, _ -> },
     onDismissCloudOffer: () -> Unit = {},
     // "Think harder and try again" (2026-12-12): the local second try.
     thinkAgain: Boolean = false,

@@ -237,6 +237,8 @@ CLASSIFICATION = {
     # /api/presets and never writes it.
     # Cloud help (2026-12-27, backend/jarvis_cloud_kinds.py).
     "/api/cloud/kinds": ("ported", "The one Cloud help choice, its rows and where code goes: the desktop HUD's Presets menu (hud_cloud_kinds, hud_cloud_kind) and the phone's Cloud help card (CloudHelp.kt), same card when turned up, instant when turned down."),
+    "/api/cloud/check": ("ported", "What is private in the words about to go to the cloud: the HUD and quickbar send card (cloud_check) and the phone's answer card (CloudHelp.kt) show the same line, offer the same words with the details taken out, and stop a never-send word."),
+    "/api/cloud/never-send": ("ported", "The never-send list: the HUD's Presets menu (cloud_never, cloud_never_change) and the phone's Cloud help card read, add to and take from the one list on the PC; taking off raises one card. Chat does the same."),
     "/api/cloud/session-yes": ("ported", "The owner's yes for this session on a cloud offer: the HUD and the quickbar (cloud_session_yes) and the phone's answer card (JarvisApi.cloudSessionYes) send the same ONE conversation id and ONE of two kinds."),
     "/api/work/cloud-escalate": ("deliberate", "Kept for older apps, the chat sentences and the model's tool; both apps change Cloud help through /api/cloud/kinds instead (ARCHITECTURE section 8, JARVIS-API section 145)."),
     # The start-up preset (2026-11-22; on both apps since 2026-12-12). `GET

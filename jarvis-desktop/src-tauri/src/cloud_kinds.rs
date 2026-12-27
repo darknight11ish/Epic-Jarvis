@@ -18,6 +18,14 @@
 //!   one conversation and kind; every privacy gate still runs on every turn.
 //!   Held on a stale link.
 //!
+//! And, since 2026-12-27, the three privacy commands:
+//!
+//! * [`cloud_check`] - `POST /api/cloud/check {"text"}`: what private things
+//!   are in the words a send card shows. A read; nothing is stored or sent on.
+//! * [`cloud_never`] - `GET /api/cloud/never-send`: the owner's never-send list.
+//! * [`cloud_never_change`] - `POST /api/cloud/never-send`, ONE word added
+//!   (stricter, at once) or removed (the PC raises its card, held on a stale link).
+//!
 //! Each value is checked here as a short plain id before anything is sent, so
 //! a page cannot put a lane, a provider or a long string into a stored
 //! setting; whether the id is a real kind is the PC's answer, never a guess.
@@ -32,6 +40,13 @@ use crate::commands::{
 
 pub(crate) const KINDS_PATH: &str = "/api/cloud/kinds";
 pub(crate) const SESSION_YES_PATH: &str = "/api/cloud/session-yes";
+pub(crate) const CHECK_PATH: &str = "/api/cloud/check";
+pub(crate) const NEVER_PATH: &str = "/api/cloud/never-send";
+
+/// The longest words a send card can hold (a chat message's own cap).
+const MAX_CHECK_CHARS: usize = 20_000;
+/// The PC's own cap on one never-send entry.
+const MAX_NEVER_CHARS: usize = 80;
 
 /// The two kinds a session yes may cover (the PC refuses any other too).
 pub(crate) const SESSION_KINDS: [&str; 2] = ["question", "second_try"];
@@ -189,9 +204,106 @@ pub async fn cloud_session_yes(
     answer(status, &text)
 }
 
+/// The body of one never-send change: exactly one of add or remove, one
+/// entry of visible characters.
+pub(crate) fn never_body(
+    add: Option<&str>,
+    remove: Option<&str>,
+) -> Result<serde_json::Value, String> {
+    let word = |v: &str| -> Result<String, String> {
+        let v = v.trim();
+        if v.is_empty() || v.chars().count() > MAX_NEVER_CHARS || v.chars().any(char::is_control) {
+            return Err(format!(
+                "Type a name or a word, up to {MAX_NEVER_CHARS} characters."
+            ));
+        }
+        Ok(v.to_string())
+    };
+    match (add, remove) {
+        (Some(a), None) => Ok(serde_json::json!({ "add": [word(a)?] })),
+        (None, Some(r)) => Ok(serde_json::json!({ "remove": word(r)? })),
+        _ => Err("Nothing to change.".to_string()),
+    }
+}
+
+/// `POST /api/cloud/check` - what a send card's words hold.
+#[tauri::command]
+pub async fn cloud_check(app: AppHandle, text: String) -> Result<serde_json::Value, String> {
+    if text.chars().count() > MAX_CHECK_CHARS {
+        return Err("That is too long to check.".to_string());
+    }
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(READ_TIMEOUT))?
+        .post(format!("{base}{CHECK_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .json(&serde_json::json!({ "text": text }))
+        .send()
+        .await
+        .map_err(|e| backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    answer(status, &body)
+}
+
+/// `GET /api/cloud/never-send`.
+#[tauri::command]
+pub async fn cloud_never(app: AppHandle) -> Result<serde_json::Value, String> {
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(READ_TIMEOUT))?
+        .get(format!("{base}{NEVER_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .send()
+        .await
+        .map_err(|e| backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    answer(status, &body)
+}
+
+/// `POST /api/cloud/never-send` - ONE entry added or removed.
+#[tauri::command]
+pub async fn cloud_never_change(
+    app: AppHandle,
+    add: Option<String>,
+    remove: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let body = never_body(add.as_deref(), remove.as_deref())?;
+    // Adding can only keep more on the PC, so it is not held back.
+    if remove.is_some() && app.state::<crate::stream::StreamState>().link().stale {
+        return Err(STALE.to_string());
+    }
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(CARD_TIMEOUT))?
+        .post(format!("{base}{NEVER_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let text = response.text().await.unwrap_or_default();
+    answer(status, &text)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_never_send_change_is_one_word_one_way() {
+        assert_eq!(
+            never_body(Some(" Priya "), None).unwrap(),
+            serde_json::json!({ "add": ["Priya"] })
+        );
+        assert_eq!(
+            never_body(None, Some("Priya")).unwrap(),
+            serde_json::json!({ "remove": "Priya" })
+        );
+        assert!(never_body(None, None).is_err());
+        assert!(never_body(Some("a"), Some("b")).is_err());
+        assert!(never_body(Some("   "), None).is_err());
+        assert!(never_body(Some(&"x".repeat(81)), None).is_err());
+    }
 
     #[test]
     fn a_plain_id_is_short_lowercase_words_only() {

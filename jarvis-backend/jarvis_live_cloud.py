@@ -662,6 +662,13 @@ def _stays_here(question: str) -> str:
     except Exception:                                           # noqa: BLE001
         return "this PC could not check Lockdown"
     try:
+        import jarvis_cloud_kinds as CK                         # noqa: PLC0415
+        hit = CK.never_hit(question)
+        if hit:
+            return CK.never_reason(hit)
+    except Exception:                                           # noqa: BLE001
+        return "this PC could not check your never-send list"
+    try:
         if R.is_private(question):
             return "it touches something private"
         if R.looks_like_a_secret(question):
@@ -669,6 +676,15 @@ def _stays_here(question: str) -> str:
     except Exception:                                           # noqa: BLE001
         return "this PC could not run its privacy checks"
     return ""
+
+
+def _has_private(question) -> bool:
+    """A name, a contact detail or "don't send ..." in the words: always asked."""
+    try:
+        import jarvis_cloud_check as CC                         # noqa: PLC0415
+        return bool(CC.leave_out(question)["asked"] or CC.find_private(question))
+    except Exception:                                           # noqa: BLE001
+        return True
 
 
 def plan_turn(question, *, session="", tainted: bool = False,
@@ -705,7 +721,7 @@ def plan_turn(question, *, session="", tainted: bool = False,
         paid = _paid_rule(q, session)
         if paid.get("ok"):
             out.update({"route": "paid", "service": {"name": paid.get("service", "")},
-                        "needs_card": not paid.get("session"),
+                        "needs_card": (not paid.get("session")) or _has_private(q),
                         "leaves": "the words of this one question"})
             return out
         out["why"] = paid.get("why", "")
@@ -716,7 +732,8 @@ def plan_turn(question, *, session="", tainted: bool = False,
         return out
     # Only an earlier tap in this Live session skips the tap (2026-12-27: the
     # old "no tap" choice is gone, and an old value of it asks).
-    needs = not (s.get("approval") == "once_per_session" and session_yes(session, now))
+    needs = (not (s.get("approval") == "once_per_session" and session_yes(session, now))
+             or _has_private(q))
     out.update({"route": "free", "service": svc, "needs_card": needs,
                 "leaves": "the words of this one question"})
     return out

@@ -4399,6 +4399,29 @@ class JarvisApi(
     /** `GET /api/cloud/kinds`: Cloud help ([CloudHelp]); 404 on an older PC. */
     suspend fun cloudHelp(): ApiResult<JsonObject> = probe(CloudHelp.PATH)
 
+    /** `GET /api/cloud/never-send`: the owner's never-send list. */
+    suspend fun cloudNever(): ApiResult<JsonObject> = probe(CloudHelp.NEVER_PATH)
+
+    /**
+     * `POST /api/cloud/check` or `/api/cloud/never-send` ([path]) with [json].
+     * Taking a word off waits on the PC's card, so it rides [cardCall]. Returns
+     * (status, body); 0 when the PC could not be reached.
+     */
+    suspend fun cloudPrivacy(path: String, json: String): Pair<Int, JsonObject?> = withContext(Dispatchers.IO) {
+        val target = url(path) ?: return@withContext 0 to null
+        val req = Request.Builder()
+            .post(json.toRequestBody("application/json".toMediaType()))
+            .url(target)
+            .authed()
+            .build()
+        runCatching {
+            cardCall.newCall(req).execute().use { resp ->
+                val text = resp.body?.string().orEmpty()
+                resp.code to runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
+            }
+        }.getOrElse { 0 to null }
+    }
+
     /**
      * `POST /api/cloud/kinds`: ONE Cloud help change ([CloudHelp.body]). More
      * cloud waits on the PC's approval card, so it rides [cardCall]. Returns

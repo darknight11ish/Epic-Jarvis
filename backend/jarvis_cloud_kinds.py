@@ -116,6 +116,7 @@ import json
 import os
 import re
 import threading
+import unicodedata
 import time
 from pathlib import Path
 from typing import Optional
@@ -218,6 +219,16 @@ GRANTS_FILE = "cloud-session-grants.json"
 KINDS_PATH = "/api/cloud/kinds"
 SESSION_YES_PATH = "/api/cloud/session-yes"
 SESSION_END_PATH = "/api/cloud/session-end"
+NEVER_PATH = "/api/cloud/never-send"
+CHECK_PATH = "/api/cloud/check"
+
+#: The owner's never-send list (2026-12-27): words and names that never go to a
+#: cloud AI. Adding one is at once; taking one off is one card.
+NEVER_FILE = "never-send.json"
+MAX_NEVER = 200
+MAX_NEVER_CHARS = 80
+#: What `never_hit` answers when the list cannot be read: nothing may go.
+NEVER_UNREADABLE = "(the list cannot be read)"
 
 CARD_ACTION = "change_own_config"
 
@@ -694,6 +705,176 @@ def chosen_service() -> str:
 
 
 # ---------------------------------------------------------------------------
+#   The never-send list
+# ---------------------------------------------------------------------------
+
+def _never_path() -> Path:
+    return _config_dir() / NEVER_FILE
+
+
+def never_words() -> tuple:
+    """(words, readable). A missing file is an empty list. Anything else wrong
+    is unreadable, and then nothing may be sent (fail closed)."""
+    path = _never_path()
+    try:
+        if not path.exists():
+            return [], True
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        words = doc["words"]
+        if not isinstance(words, list) or not all(isinstance(w, str) for w in words):
+            return [], False
+    except Exception:                                       # noqa: BLE001
+        return [], False
+    return [w for w in words if w.strip()], True
+
+
+def _fold(text) -> str:
+    t = unicodedata.normalize("NFKD", str(text or "")).casefold()
+    return " ".join("".join(c for c in t if not unicodedata.combining(c)).split())
+
+
+def has_word(text, word) -> bool:
+    """Is `word` in `text` as whole words? Accents, capitals and spacing do
+    not matter; "Sam" is not found inside "same"."""
+    w = _fold(word)
+    if not w:
+        return False
+    return re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", _fold(text)) is not None
+
+
+def never_hit(text) -> str:
+    """"" when nothing on the never-send list is in `text`, else the word (or
+    NEVER_UNREADABLE when the list cannot be read)."""
+    words, readable = never_words()
+    if not readable:
+        return NEVER_UNREADABLE
+    for w in words:
+        if has_word(text, w):
+            return w
+    return ""
+
+
+def never_reason(hit: str) -> str:
+    if hit == NEVER_UNREADABLE:
+        return ("your never-send list cannot be read, so nothing is sent to a cloud "
+                "AI until it can")
+    return f"it has a word from your never-send list (\"{hit}\")"
+
+
+def never_state() -> dict:
+    words, readable = never_words()
+    return {"ok": True, "words": words, "readable": readable, "max": MAX_NEVER}
+
+
+def _clean_never(raw) -> list:
+    if isinstance(raw, str):
+        raw = [raw]
+    if not isinstance(raw, list) or not all(isinstance(w, str) for w in raw):
+        raise ValueError("send the words as a list of text")
+    out = []
+    for w in raw:
+        w = " ".join(w.split()).strip(" \"'.,;:")
+        if not w:
+            continue
+        if len(w) > MAX_NEVER_CHARS:
+            raise ValueError(f"each entry can be up to {MAX_NEVER_CHARS} characters")
+        out.append(w)
+    if not out:
+        raise ValueError("there was nothing to add")
+    return out
+
+
+def never_add(raw) -> tuple:
+    """Add words: more stays on the PC, so it happens at once."""
+    try:
+        new = _clean_never(raw)
+    except ValueError as exc:
+        return 400, {"ok": False, "error": str(exc)}
+    with _LOCK:
+        words, readable = never_words()
+        if not readable:
+            return 503, {"ok": False, "error": "your never-send list cannot be read, so it "
+                                               "was not changed (nothing is sent meanwhile)"}
+        have = {_fold(w) for w in words}
+        added = []
+        for w in new:
+            if _fold(w) not in have:
+                have.add(_fold(w))
+                added.append(w)
+        if len(words) + len(added) > MAX_NEVER:
+            return 400, {"ok": False, "error": f"the list holds up to {MAX_NEVER} entries"}
+        if added and not _write_json(_never_path(), {"words": words + added}):
+            return 503, {"ok": False, "error": "the list could not be saved on this PC"}
+        end_all_sessions()
+    return 200, {"ok": True, "changed": bool(added), "card": False, "added": added,
+                 "message": "Added to your never-send list." if added
+                 else "That is already on your never-send list.",
+                 "state": never_state()}
+
+
+def never_remove(word, *, gate_check=None) -> tuple:
+    """Take one word off: more may go, so it is ONE card first."""
+    words, readable = never_words()
+    if not readable:
+        return 503, {"ok": False, "error": "your never-send list cannot be read, so it "
+                                           "was not changed"}
+    want = _fold(word)
+    hit = next((w for w in words if _fold(w) == want), None)
+    if hit is None:
+        return 404, {"ok": False, "error": "that is not on your never-send list"}
+    verdict = (gate_check or _gate)(
+        CARD_ACTION,
+        {"text": f"Take \"{hit}\" off your never-send list, so it may go to a cloud AI "
+                 "(you are still shown the words first)."},
+        "take a word off the never-send list")
+    if not getattr(verdict, "allowed", False):
+        return 200, {"ok": False, "changed": False, "card": True,
+                     "outcome": str(getattr(verdict, "outcome", "refused")),
+                     "message": "Not changed.", "state": never_state()}
+    with _LOCK:
+        words, readable = never_words()
+        if not readable:
+            return 503, {"ok": False, "error": "your never-send list cannot be read"}
+        left = [w for w in words if _fold(w) != want]
+        if not _write_json(_never_path(), {"words": left}):
+            return 503, {"ok": False, "error": "the list could not be saved on this PC"}
+        end_all_sessions()
+    return 200, {"ok": True, "changed": True, "card": True,
+                 "message": "Taken off your never-send list.", "state": never_state()}
+
+
+def check_words(text) -> dict:
+    """What the card shows before a send: what private things are in the words,
+    the words with them taken out, and whether they may go at all."""
+    import jarvis_cloud_check as CC
+    q = str(text or "")
+    try:
+        out = CC.what_leaves(q)
+        names = CC.known_names()
+        leave = CC.leave_out(q)
+        found = CC.find_private(CC.without_instruction(q, leave) if leave["asked"] else q, names)
+        out.update(found=[{"kind": f["kind"], "text": f["text"]} for f in found],
+                   says=CC.private_sentence(found),
+                   redacted=CC.cleaned(q, leave, names),
+                   asked_leave_out=leave["asked"])
+        left = CC.still_there(q, leave, names) if leave["asked"] else ""
+        if out["can_send"] and left:
+            out.update(can_send=False, why=left[0].upper() + left[1:] + ".")
+        hit = never_hit(q)
+        if hit:
+            why = never_reason(hit)
+            out.update(can_send=False, never=hit, why=why[0].upper() + why[1:] + ".")
+        else:
+            out["never"] = ""
+    except Exception:                                       # noqa: BLE001
+        out = {"words": q, "found": [], "says": "", "redacted": q, "never": "",
+               "can_send": False, "asked_leave_out": False,
+               "why": "The privacy check could not run, so nothing is sent."}
+    out["ok"] = True
+    return out
+
+
+# ---------------------------------------------------------------------------
 #   "Yes for this session"
 # ---------------------------------------------------------------------------
 
@@ -972,6 +1153,14 @@ def from_body(path: str, body) -> tuple:
     """One POST route's body -> (status, answer)."""
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "expected a JSON object"}
+    if path == CHECK_PATH:
+        return 200, check_words(body.get("text"))
+    if path == NEVER_PATH:
+        if "add" in body:
+            return never_add(body.get("add"))
+        if "remove" in body:
+            return never_remove(body.get("remove"))
+        return 400, {"ok": False, "error": "send add or remove"}
     if path == KINDS_PATH:
         return set_kind(body.get("kind"), level=body.get("level"),
                         route=body.get("route"), amount=body.get("amount"))
@@ -994,7 +1183,7 @@ def install(Handler, *, origin_ok, token_ok, read_body) -> str:
 
     def do_GET(self):
         path = str(getattr(self, "path", "") or "").split("?", 1)[0]
-        if path != KINDS_PATH:
+        if path not in (KINDS_PATH, NEVER_PATH):
             if original_get is None:
                 return self._send(404, {"error": "There is no page at that address; nothing was changed."})
             return original_get(self)
@@ -1002,11 +1191,12 @@ def install(Handler, *, origin_ok, token_ok, read_body) -> str:
             return self._send(403, {"error": "cross-origin request refused"})
         if not token_ok(self):
             return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
-        return self._send(200, state())
+        return self._send(200, never_state() if path == NEVER_PATH else state())
 
     def do_POST(self):
         path = str(getattr(self, "path", "") or "").split("?", 1)[0]
-        if path not in (KINDS_PATH, SESSION_YES_PATH, SESSION_END_PATH):
+        if path not in (KINDS_PATH, SESSION_YES_PATH, SESSION_END_PATH, NEVER_PATH,
+                        CHECK_PATH):
             if original_post is None:
                 return self._send(404, {"error": "There is no page at that address; nothing was changed."})
             return original_post(self)
@@ -1023,4 +1213,5 @@ def install(Handler, *, origin_ok, token_ok, read_body) -> str:
 
     Handler.do_GET = do_GET
     Handler.do_POST = do_POST
-    return f"cloud kinds {KINDS_PATH}, {SESSION_YES_PATH}, {SESSION_END_PATH}"
+    return (f"cloud kinds {KINDS_PATH}, {SESSION_YES_PATH}, {SESSION_END_PATH}, "
+            f"{NEVER_PATH}, {CHECK_PATH}")

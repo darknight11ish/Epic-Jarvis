@@ -8,12 +8,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +89,7 @@ internal fun CloudHelpSection(canAct: Boolean) {
             modifier = Modifier.liveStatus(),
         )
     }
+    CloudNeverSection(canAct, busy)
     if (help.rows.isEmpty()) return
 
     Gap(8)
@@ -112,6 +117,46 @@ internal fun CloudHelpSection(canAct: Boolean) {
                 }
             }
         }
+    }
+}
+
+/** The words and names that never go to a cloud AI (2026-12-27). */
+@Composable
+private fun CloudNeverSection(canAct: Boolean, busy: Boolean) {
+    val chrome = LocalChrome.current
+    val never by JarvisRuntime.cloudNever.collectAsState()
+    var typed by remember { mutableStateOf("") }
+    Gap(8)
+    Kicker(CloudHelp.NEVER_TITLE, Modifier.semantics { heading() })
+    Gap(2)
+    val list = never
+    if (list == null) {
+        Text(CloudHelp.NEVER_UNAVAILABLE, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+        return
+    }
+    Text(
+        if (list.readable) CloudHelp.NEVER_HOW else CloudHelp.NEVER_BROKEN,
+        style = MaterialTheme.typography.labelSmall,
+        color = chrome.textMid,
+    )
+    list.words.forEach { word ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(word, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+            Quiet("Remove", color = chrome.textMid, enabled = canAct && !busy) {
+                JarvisRuntime.changeCloudNeverNow(remove = word)
+            }
+        }
+    }
+    OutlinedTextField(
+        value = typed,
+        onValueChange = { typed = it.take(80) },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        label = { Text("A name or word") },
+    )
+    Quiet("Add", enabled = !busy && typed.isNotBlank()) {
+        JarvisRuntime.changeCloudNeverNow(add = typed.trim())
+        typed = ""
     }
 }
 

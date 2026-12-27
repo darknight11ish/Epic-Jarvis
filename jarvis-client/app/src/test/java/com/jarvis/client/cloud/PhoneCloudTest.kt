@@ -312,6 +312,29 @@ class PhoneCloudTest {
     }
 
     @Test
+    fun aNameOrContactDetailIsAskedAboutEvenWithASessionYes() {
+        val g = CloudGrant { 0L }
+        g.answer(CloudGrant.Answer.SESSION)
+        assertTrue(g.allows("why is the sky blue"))
+        assertFalse(g.allows("why is my tenant Priya late"))
+        assertFalse(g.allows("call 425-555-0142 back"))
+        g.answer(CloudGrant.Answer.ONCE, "why is my tenant Priya late")
+        assertTrue(g.allows("why is my tenant Priya late"))
+        assertFalse(CloudPrivate.found("how do I read a CSV in Windows"))
+        assertTrue(CloudPrivate.found("write to Dr. Patel"))
+    }
+
+    @Test
+    fun aWordOnTheNeverSendListIsNeverSent() {
+        val route = CloudRoutes.ALL.first()
+        fun check(q: String, never: List<String>?) =
+            CloudPermit.check(route, q, open.copy(neverSend = never))
+        assertTrue(check("tell me about project falcon", listOf("Project Falcon")) is CloudPermit.Verdict.Refused)
+        assertTrue(check("say the same thing", listOf("Sam")) is CloudPermit.Verdict.Allowed)
+        assertTrue(check("why is the sky blue", null) is CloudPermit.Verdict.Refused)
+    }
+
+    @Test
     fun onlyAPermitReachesTheNetwork() {
         val client = source("PhoneCloudClient.kt")
         assertTrue(client.contains("suspend fun send(permit: CloudPermit)"))

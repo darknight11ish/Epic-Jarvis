@@ -588,6 +588,21 @@ def _what_it_does_words() -> str:
             f"{_NEVER_SENT} Right now it is \"{CK.MODE_WORDS[CK.mode()]}\".")
 
 
+def _never_list_words() -> str:
+    CK = _kinds()
+    if CK is None:
+        return "Cloud help is not set up on this PC."
+    words, readable = CK.never_words()
+    if not readable:
+        return ("Your never-send list cannot be read, so nothing is sent to a cloud AI "
+                "until it can.")
+    if not words:
+        return ("Your never-send list is empty. Say \"never send Priya to the cloud\" "
+                "to add a name or a word. Names and contact details are already asked "
+                "about before anything goes.")
+    return "Never sent to a cloud AI: " + ", ".join(words) + "."
+
+
 def answer(shape: str) -> str:
     """The one fixed answer for a shape `prompt()` returned. Never a model."""
     shape = str(shape or "")
@@ -605,6 +620,8 @@ def answer(shape: str) -> str:
         return _spend_words()
     if shape == "what_it_does":
         return _what_it_does_words()
+    if shape == "never_list":
+        return _never_list_words()
     return ""
 
 
@@ -663,6 +680,19 @@ def set_mode(mode: str) -> tuple:
         return 503, {"ok": False, "changed": False,
                      "error": "the cloud settings are not set up on this PC"}
     return CK.set_mode(mode)
+
+
+def change_never(kind: str, word: str) -> tuple:
+    """Add at once; taking one off raises ONE card."""
+    CK = _kinds()
+    if CK is None:
+        return 503, {"ok": False, "changed": False,
+                     "error": "the cloud settings are not set up on this PC"}
+    if kind == "never_add":
+        return CK.never_add([word])
+    if kind == "never_remove":
+        return CK.never_remove(word)
+    return 200, {"ok": True, "changed": False}
 
 
 def set_row(row: str, level: str = None, route: str = None) -> tuple:
@@ -748,6 +778,22 @@ def change_words(kind: str, status, body, *, provider: str = "") -> str:
     provider and the standing switch runners in jarvis_quick.py already keep.
     """
     body = body if isinstance(body, dict) else {}
+    if kind == "never_kind":
+        return ("Names and contact details are already asked about before anything goes "
+                "to a cloud AI. To block a particular one, say \"never send Priya to "
+                "the cloud\".")
+    if kind in ("never_add", "never_remove"):
+        if body.get("outcome") and body.get("changed") is not True:
+            return f"Not changed - the approval card was not approved ({body['outcome']})."
+        if body.get("error"):
+            return f"Nothing was changed: {body['error']}."
+        word = provider or "that"
+        if kind == "never_remove":
+            return f"\"{word}\" is off your never-send list."
+        if body.get("changed") is not True:
+            return f"\"{word}\" is already on your never-send list."
+        return (f"Added \"{word}\" to your never-send list. It never goes to a cloud AI, "
+                "even if you tap Send.")
     if kind in ("mode", "row", "route"):
         said = str(body.get("message") or body.get("error") or "").strip()
         if body.get("outcome") and body.get("changed") is not True:
@@ -891,7 +937,52 @@ _Q_SETTINGS = re.compile(
     r"(?:help\s+)?settings?\b.*"
     r"|what\s+is\s+(?:my\s+)?cloud\s+help\b(?:\s+set\s+to)?\s*\??")
 
+# The never-send list (2026-12-27): read it, add to it, or take one off.
+_Q_NEVER = re.compile(
+    r"(?:what(?:'s|\s+is)\s+on|show(?:\s+me)?|list|read(?:\s+me)?)\s+(?:my|the)\s+"
+    r"never[\s-]send\s+list\??")
+_CLOUD_DEST = (r"(?:to|with)\s+(?:the\s+)?(?:cloud(?:\s+(?:ai|model|brain))?|deepseek|"
+               r"openai|chat\s?gpt|online\s+ai)")
+_NEVER_ADD = (
+    re.compile(r"(?:please\s+)?never\s+(?:ever\s+)?(?:send|share|tell)\s+"
+               r"(?:anything\s+about\s+)?(?P<what>[^.?!]{1,80}?)\s+" + _CLOUD_DEST +
+               r"(?:\s+(?:again|please))?[.!]?", re.I),
+    re.compile(r"(?:please\s+)?add\s+(?P<what>[^.?!]{1,80}?)\s+to\s+(?:my|the)\s+"
+               r"never[\s-]send\s+list[.!]?", re.I),
+)
+_NEVER_REMOVE = re.compile(
+    r"(?:please\s+)?(?:take|remove|delete)\s+(?P<what>[^.?!]{1,80}?)\s+(?:off|from)\s+"
+    r"(?:my|the)\s+never[\s-]send\s+list[.!]?", re.I)
+#: "never send this to the cloud" is the chat's keep-it-here, not a list word.
+_NOT_A_WORD = re.compile(r"(?:this|that|it|these|those|them|anything|everything|"
+                         r"any of (?:this|that|it)|this (?:chat|conversation))", re.I)
+_A_KIND = re.compile(r"(?:(?:my|our|any|the|people'?s|other people'?s)\s+)*"
+                     r"(?:names?|e-?mails?|email addresses|phone numbers?|addresses|"
+                     r"contact (?:details|info)|personal (?:details|info))", re.I)
+
+
+def _change_never(raw: str) -> Optional[dict]:
+    """"never send Priya to the cloud" and friends, read from the owner's own
+    words so the capitals stay as typed."""
+    text = " ".join(str(raw or "").replace("\u2019", "'").split())
+    text = re.sub(r"^(?:hey\s+)?atlas[,:]?\s+", "", text, flags=re.I)
+    m = _NEVER_REMOVE.fullmatch(text)
+    if m:
+        return {"kind": "never_remove", "word": m.group("what").strip(" \"'")}
+    for rx in _NEVER_ADD:
+        m = rx.fullmatch(text)
+        if m:
+            what = m.group("what").strip(" \"'")
+            if _NOT_A_WORD.fullmatch(what):
+                return None
+            if _A_KIND.fullmatch(what):
+                return {"kind": "never_kind", "word": what}
+            return {"kind": "never_add", "word": what}
+    return None
+
+
 _Q_QUESTION_SHAPES = (
+    ("never_list", _Q_NEVER),
     ("settings", _Q_SETTINGS),
     ("what_it_does", _Q_WHAT_IT_DOES),
     ("escalation", _Q_ESCALATION),
@@ -1096,6 +1187,10 @@ def prompt(normalized: str, raw: str = "") -> Optional[dict]:
         for shape, rx in _Q_QUESTION_SHAPES:
             if rx.fullmatch(form):
                 return {"intent": ANSWER, "shape": shape}
+    never = _change_never(raw or normalized)
+    if never is not None:
+        never["intent"] = CHANGE
+        return never
     if _is_question(raw or normalized):
         return None
     for form in forms:

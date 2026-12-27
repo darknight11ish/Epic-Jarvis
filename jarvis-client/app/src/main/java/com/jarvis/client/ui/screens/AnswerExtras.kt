@@ -2,8 +2,10 @@ package com.jarvis.client.ui.screens
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,8 +16,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.AnswerChoices
 import com.jarvis.client.net.CloudCheck
+import com.jarvis.client.net.CloudHelp
 import com.jarvis.client.net.CloudOffer
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Quiet
@@ -57,12 +61,21 @@ internal fun CloudSecondLook(
     offer: String,
     card: CloudOffer.Card?,
     answer: String,
-    onSend: () -> Unit,
-    onSendForSession: (String) -> Unit,
+    onSend: (String) -> Unit,
+    onSendForSession: (String, String) -> Unit,
     onNotNow: () -> Unit,
 ) {
     val chrome = LocalChrome.current
     var confirming by remember(offer, answer) { mutableStateOf(false) }
+    // The owner may send only a part, or take out what the PC says is private.
+    var words by remember(offer, answer) { mutableStateOf(card?.words.orEmpty()) }
+    var checked by remember(offer, answer) { mutableStateOf<CloudHelp.Checked?>(null) }
+    LaunchedEffect(confirming, words) {
+        if (confirming && words.isNotBlank()) {
+            delay(400)
+            checked = JarvisRuntime.cloudCheck(words)
+        }
+    }
     Gap(6)
     if (!confirming) {
         Text(
@@ -88,11 +101,20 @@ internal fun CloudSecondLook(
             color = chrome.textLo,
         )
         Gap(2)
-        Text(
-            card?.words.orEmpty(),
-            style = MaterialTheme.typography.bodySmall,
-            color = chrome.textMid,
+        OutlinedTextField(
+            value = words,
+            onValueChange = { words = it; checked = null },
+            modifier = Modifier.fillMaxWidth(),
+            textStyle = MaterialTheme.typography.bodySmall,
+            maxLines = 8,
         )
+        val line = checked?.line().orEmpty()
+        if (line.isNotEmpty()) {
+            Text(line, style = MaterialTheme.typography.labelSmall, color = chrome.warnInk)
+        }
+        checked?.takeIf { it.canTakeOut(words) }?.let { found ->
+            Quiet("Take them out", onClick = { words = found.redacted; checked = null })
+        }
         Gap(2)
         Text(
             CloudCheck.notSentLine(),
@@ -101,7 +123,11 @@ internal fun CloudSecondLook(
         )
         Gap(2)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Quiet(CloudCheck.SEND, onClick = onSend)
+            Quiet(
+                CloudCheck.SEND,
+                enabled = words.isNotBlank() && checked?.canSend != false,
+                onClick = { onSend(words) },
+            )
             Spacer(Modifier.width(4.dp))
             Quiet(CloudCheck.CANCEL, color = chrome.textLo, onClick = { confirming = false })
         }
@@ -109,7 +135,11 @@ internal fun CloudSecondLook(
         // (`session_ok`, 2026-12-19).
         val sessionKind = card?.sessionKind
         if (sessionKind != null) {
-            Quiet(CloudOffer.SESSION_BUTTON, onClick = { onSendForSession(sessionKind) })
+            Quiet(
+                CloudOffer.SESSION_BUTTON,
+                enabled = words.isNotBlank() && checked?.canSend != false,
+                onClick = { onSendForSession(sessionKind, words) },
+            )
         }
     }
 }

@@ -199,6 +199,11 @@ fn main() {
             "hud_cloud_kinds",
             "hud_cloud_kind",
             "cloud_session_yes",
+            // Cloud privacy (2026-12-27): check the words a send card shows, and
+            // read or change the never-send list. backend/jarvis_cloud_kinds.py.
+            "cloud_check",
+            "cloud_never",
+            "cloud_never_change",
             // The Settings page's "Startup preset" row (2026-11-22, the same
             // feature as `GET /api/work`'s `startup_preset` block): ONE preset
             // id, `POST /api/work/startup-preset`, the empty string clearing it.

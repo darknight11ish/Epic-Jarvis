@@ -46403,6 +46403,43 @@ for code", "only use the cloud for writing when I ask", "send code to OpenAI".
 Hardware, under Focus presets. Real answers both apps test against:
 `cloud-help-cases.json`, written by `backend/test_cloud_help.py --write`.
 
+### What never goes to a cloud AI (added 2026-12-27)
+
+The owner's "All of the above": ask before names or contact details go, a
+never-send list, and send only a part. All of it runs on the PC before anything
+leaves, and the phone applies the same rules to its own cloud help.
+
+**Names and contact details.** Email addresses, phone numbers, street
+addresses and names (a list of common first names, titles like "Dr", relations
+like "my tenant Bob", and the people in memory). With "Ask once per chat", a
+question holding one is held for a tap; Atlas Live shows a card; the phone's
+free cloud does the same. The send card shows what was found, lets the owner
+edit the words, and offers "Take them out". This is a plain pattern check: it
+can miss an unusual name, so the words shown are always the real safeguard.
+
+**"Don't send my names to the cloud"** (in the message itself) refuses the
+send while such a detail is still in the words: the route says `gate:
+"leave_out"`. "Keep this local" still keeps the whole message here.
+
+**The never-send list** (`never-send.json` on the PC, up to 200 entries of 80
+characters). Whole words, whatever the capitals or accents. A message holding
+one stays on the PC, even on a tap: chat (`gate: "never_send"`), Atlas Live,
+and the shared outgoing check (`jarvis_egress_gate`, reason `never_send`). A
+list that cannot be read stops every cloud send and says so.
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `GET /api/cloud/never-send` | - | `words`, `readable`, `why`, `max` |
+| `POST /api/cloud/never-send` | `{"add": [..]}` or `{"remove": ".."}` | Adding is instant. Taking one off raises ONE `change_own_config` card. `{ok, changed, card, message, state}` |
+| `POST /api/cloud/check` | `{"text"}` | `{ok, what_leaves, found, says, redacted, asked_leave_out, never, can_send, why}`. Nothing is sent or saved. |
+
+**In chat:** "never send Priya to the cloud", "what is on my never-send
+list?", "take Priya off the never-send list".
+
+**Not covered.** The spoken audio of Atlas Live cannot be searched for words.
+A phone used with no PC keeps the last list it read and cannot edit it. Not
+field-tested.
+
 ## Phone quiet hours (added 2026-12-13)
 
 **No new route.** The phone follows the PC's own quiet-hours window - the

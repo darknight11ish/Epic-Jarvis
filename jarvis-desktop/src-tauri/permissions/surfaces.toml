@@ -2996,14 +2996,18 @@ permissions = [
   "allow-hud-cloud-kinds",
   "allow-hud-cloud-kind",
   "allow-cloud-session-yes",
+  "allow-cloud-check",
+  "allow-cloud-never",
+  "allow-cloud-never-change",
 ]
 
 # The quickbar's cloud card: the owner's "yes for this session" only.
 [[set]]
 identifier = "cloud-session-yes"
-description = "Send the owner's \"yes for this session\" on a cloud offer: ONE conversation id and ONE of two kinds (hard questions, second tries), `POST /api/cloud/session-yes`. The PC keeps it 120 minutes and every privacy gate still runs on every turn. Held on a stale link."
+description = "Send the owner's \"yes for this session\" on a cloud offer: ONE conversation id and ONE of two kinds (hard questions, second tries), `POST /api/cloud/session-yes`. The PC keeps it 120 minutes and every privacy gate still runs on every turn. Held on a stale link. Also checks the words a send card shows for names and contact details (`POST /api/cloud/check`, a read)."
 permissions = [
   "allow-cloud-session-yes",
+  "allow-cloud-check",
 ]
 
 # The HUD's own Live button (2026-10-27). The owner asked for "a live mode

@@ -1263,6 +1263,56 @@ def note_keep_local(query, conversation: str = "") -> str:
     return ""
 
 
+_OFFERED: dict = {}
+_OFFER_SECONDS = 600.0
+
+
+def _note_offer(conversation) -> None:
+    """This chat was just offered the cloud (in memory, ten minutes)."""
+    if not str(conversation or "").strip():
+        return                                 # no chat id: nothing to tie a tap to
+    with _KEPT_LOCK:
+        _OFFERED[str(conversation)] = time.time()
+        while len(_OFFERED) > _KEPT_MAX:
+            _OFFERED.pop(next(iter(_OFFERED)), None)
+
+
+def _had_offer(conversation) -> bool:
+    with _KEPT_LOCK:
+        when = _OFFERED.get(str(conversation or ""))
+    return when is not None and time.time() - when < _OFFER_SECONDS
+
+
+def _never_why(query) -> str:
+    """Why the never-send list keeps this here, or "". Fails closed."""
+    try:
+        import jarvis_cloud_kinds as CK
+        hit = CK.never_hit(query)
+        return CK.never_reason(hit) if hit else ""
+    except Exception:
+        return "your never-send list could not be checked, so nothing is sent"
+
+
+def _private_hold(query) -> tuple:
+    """(why the owner is asked first, or ""; why a tap is refused, or "").
+    Fails toward asking."""
+    try:
+        import jarvis_cloud_check as CC
+        names = CC.known_names()
+        leave = CC.leave_out(query)
+        rest = CC.without_instruction(query, leave) if leave["asked"] else str(query or "")
+        found = CC.find_private(rest, names)
+        if leave["asked"]:
+            left = CC.still_there(query, leave, names)
+            return ("you asked to leave something out" + (f" (it {CC.private_sentence(found)[5:-1]})"
+                    if found else ""), left)
+        if found:
+            return "it " + CC.private_sentence(found)[5:-1], ""
+        return "", ""
+    except Exception:
+        return "the words could not be checked for names and contact details", ""
+
+
 def _end_cloud_yeses(conversation: str) -> None:
     """A "stay local" ends the session yeses for this conversation."""
     for name, call in (("jarvis_cloud_kinds", "end_session"),
@@ -1854,6 +1904,25 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # everything that could offer or send, Atlas Live's free brain included.
     if kept_why:
         return local_decision("kept_local", kept_why)
+    # GATE 3a2 - THE OWNER'S NEVER-SEND LIST (2026-12-27). A word on it keeps
+    # the turn here whatever was asked or tapped; an unreadable list keeps
+    # everything here. Atlas Live included.
+    never_why = _never_why(query)
+    if never_why:
+        return local_decision("never_send", never_why)
+    # Names, contact details and "don't send my names" (2026-12-27): a send
+    # that would go without a tap is held so the owner is asked first; a tap
+    # that still carries something the message said to leave out is refused.
+    # Read only when a send is actually on the table (it reads memory's names).
+    holding: list = []
+
+    def private() -> tuple:
+        if not holding:
+            holding.append(_private_hold(query))
+        return holding[0]
+
+    if owner_said_yes is True and private()[1]:
+        return local_decision("leave_out", private()[1])
     # GATE 3b - THE QUESTION IS ABOUT THIS MACHINE ITSELF (2026-11-22, ruling
     # 5.3). A cloud lane carries no tools and no private files, so a question
     # about Atlas's own repository, its pull requests, CI or defects, or the
@@ -1914,6 +1983,7 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         if r.get("offer"):
             d = local_decision("offer", str(r.get("why") or ""))
             d.offer = lanes[0]
+            _note_offer(conversation)
             # "A tap every time" needs a button to tap: without this the apps
             # show an offer only under an answer that failed its quick check.
             d.show_words = True
@@ -1924,6 +1994,13 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         if not r.get("go"):
             return local_decision(str(r.get("gate") or "live_local"),
                                   str(r.get("why") or "it stays on this PC"))
+        if owner_said_yes is not True and private()[0]:
+            d = local_decision("offer", f"{private()[0]}, so you are asked before "
+                                        "anything goes")
+            d.offer = lanes[0]
+            _note_offer(conversation)
+            d.show_words = True
+            return d
         _router_yes(lanes[0])
         return Decision(lanes[0], str(r.get("why") or ""), "escalate", c,
                         inject_memory=False, tainted=conversation_tainted,
@@ -1963,7 +2040,12 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
             return local_decision("checked", f"the local answer passed its check: {_v.words}")
         if _v is not None and not _v.ok:
             answer_failed = _v.words
-    if c < threshold and not fallback and not asked and not answer_failed:
+    # The owner's tap on a send card, shortly after this chat was offered the
+    # cloud: they may have cut the words down to a part (2026-12-27), so an
+    # easy-looking part is not held back by this "worth it?" pre-gate. It is
+    # not a privacy rule; every gate above has run.
+    tapped_card = owner_said_yes is True and _had_offer(conversation)
+    if c < threshold and not fallback and not asked and not answer_failed and not tapped_card:
         d = local_decision("complexity", f"complexity {c} is under the threshold")
         # The quiet offer (2026-12-12): name a lane the app may offer IF the
         # local answer then fails its check. Only when the budget has room, so
@@ -2031,6 +2113,7 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
             "offer", f"{lead}: {lane} could answer this, but the cloud is used "
                      f"only when you say yes for this question")
         d.offer = lane
+        _note_offer(conversation)
         d.kind = kind
         d.session_ok = bool(kind_rule.get("session_ok"))
         return d
@@ -2039,6 +2122,18 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # the cloud" (2026-12-22: the tap was held a second time and nothing could
     # be sent).
     auto = not clicked and not session and bool(asked)
+    # Something private in the words: never sent without the owner seeing them
+    # and tapping, even under "Ask once per chat".
+    if not clicked and (session or asked) and private()[0]:
+        d = local_decision(
+            "offer", f"{lead}: {lane} could answer this, but {private()[0]}, so you "
+                     f"are asked before anything goes")
+        d.offer = lane
+        _note_offer(conversation)
+        d.show_words = True
+        d.kind = kind
+        d.session_ok = bool(kind_rule.get("session_ok"))
+        return d
     # THE WORDS ARE SHOWN FIRST (2026-12-11 ruling: always, even with the
     # standing switch on). Only a caller that says `words_shown=True` has shown
     # the owner the exact words; anything else is held as an offer with
@@ -2050,6 +2145,7 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
             "offer", f"{lead}: {lane} could answer this, but the exact words are "
                      f"shown to you before anything is sent")
         d.offer = lane
+        _note_offer(conversation)
         d.show_words = True
         d.kind = kind
         d.session_ok = bool(kind_rule.get("session_ok"))

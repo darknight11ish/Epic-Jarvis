@@ -19,6 +19,15 @@ import kotlinx.serialization.json.contentOrNull
  */
 object CloudHelp {
     const val PATH = "/api/cloud/kinds"
+    const val CHECK_PATH = "/api/cloud/check"
+    const val NEVER_PATH = "/api/cloud/never-send"
+
+    const val NEVER_TITLE = "Never send to the cloud"
+    const val NEVER_HOW =
+        "Names and words your PC never sends, even if you tap Send. Names and contact details " +
+            "are asked about anyway. Atlas Live's cloud voice hears your voice itself, so it cannot be filtered."
+    const val NEVER_BROKEN = "The list cannot be read, so nothing is sent to the cloud until it can."
+    const val NEVER_UNAVAILABLE = "Your never-send list could not be read from your PC."
     const val TITLE = "Cloud help"
     const val ADVANCED = "Advanced"
     const val CODE_GOES_TO = "Code goes to"
@@ -52,6 +61,60 @@ object CloudHelp {
         val money: String,
         val lockdown: Boolean,
     )
+
+    /** What `POST /api/cloud/check` says about a send card's words. */
+    data class Checked(
+        val says: String,
+        val redacted: String,
+        val canSend: Boolean,
+        val why: String,
+        val askedLeaveOut: Boolean,
+        val hasPrivate: Boolean,
+    ) {
+        /** The line under the words; "" when there is nothing to say. */
+        fun line(): String = listOf(
+            says,
+            if (askedLeaveOut) "You asked to leave something out." else "",
+            if (!canSend) why else "",
+        ).filter { it.isNotEmpty() }.joinToString(" ")
+
+        /** Whether "Take them out" would change anything. */
+        fun canTakeOut(words: String): Boolean =
+            redacted.isNotEmpty() && redacted != words && (hasPrivate || askedLeaveOut)
+    }
+
+    fun checkedOf(payload: JsonObject?): Checked? {
+        if (payload == null || (payload["ok"] as? JsonPrimitive)?.booleanOrNull != true) return null
+        fun text(k: String) = (payload[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
+        fun flag(k: String, fallback: Boolean) = (payload[k] as? JsonPrimitive)?.booleanOrNull ?: fallback
+        return Checked(
+            says = text("says"),
+            redacted = text("redacted"),
+            canSend = flag("can_send", true),
+            why = text("why"),
+            askedLeaveOut = flag("asked_leave_out", false),
+            hasPrivate = (payload["found"] as? JsonArray)?.isNotEmpty() == true,
+        )
+    }
+
+    data class Never(val words: List<String>, val readable: Boolean)
+
+    fun neverOf(payload: JsonObject?): Never? {
+        val words = (payload?.get("words") as? JsonArray) ?: return null
+        return Never(
+            words.mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+            (payload["readable"] as? JsonPrimitive)?.booleanOrNull != false,
+        )
+    }
+
+    fun checkBody(words: String): String =
+        JsonObject(mapOf("text" to JsonPrimitive(words))).toString()
+
+    /** Exactly one of [add] or [remove]. */
+    fun neverBody(add: String? = null, remove: String? = null): String = JsonObject(
+        if (add != null) mapOf("add" to JsonArray(listOf(JsonPrimitive(add))))
+        else mapOf("remove" to JsonPrimitive(remove.orEmpty())),
+    ).toString()
 
     sealed interface Read {
         data object NotAsked : Read

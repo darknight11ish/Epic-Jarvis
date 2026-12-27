@@ -490,6 +490,8 @@ const dom = {
   cloudOfferDismiss: $("cloud-offer-dismiss"),
   cloudConfirm: $("answer-cloud-confirm"),
   cloudConfirmWords: $("cloud-confirm-words"),
+  cloudConfirmPrivate: $("cloud-confirm-private"),
+  cloudConfirmRemove: $("cloud-confirm-remove"),
   cloudConfirmNotSent: $("cloud-confirm-notsent"),
   cloudConfirmSend: $("cloud-confirm-send"),
   cloudConfirmSession: $("cloud-confirm-session"),
@@ -5310,7 +5312,9 @@ function tryCloudModel() {
   // The words come first (2026-12-11): this tap only OPENS the card that shows
   // the exact text; "Send it" below is the owner's yes for this one question.
   if (!state.lastPrompt || !dom.cloudConfirm) return;
-  dom.cloudConfirmWords.textContent = state.lastPrompt;
+  dom.cloudConfirmWords.value = state.lastPrompt;
+  paintCloudCheck(null);
+  runCloudCheck();
   dom.cloudConfirmNotSent.textContent = "Not sent: " + NOT_SENT.join(", ") + ".";
   if (dom.cloudConfirmSession) dom.cloudConfirmSession.hidden = !state.cloudSessionKind;
   dom.answerCloudOffer.hidden = true;
@@ -5328,13 +5332,66 @@ async function sendToCloudForSession() {
   sendToCloud();
 }
 
-/** "Send it" on the card: the owner's yes for this one question. */
+/** What the PC says is private in the card's words (names, contact details,
+ *  a never-send word). Shown only; the PC re-checks whatever is sent. */
+function paintCloudCheck(got) {
+  const note = dom.cloudConfirmPrivate;
+  if (!note) return;
+  const bits = [];
+  if (got) {
+    if (got.says) bits.push(got.says);
+    if (got.asked_leave_out) bits.push("You asked to leave something out.");
+    if (got.can_send === false && got.why) bits.push(got.why);
+  }
+  note.textContent = bits.join(" ");
+  note.hidden = bits.length === 0;
+  const takeOut = dom.cloudConfirmRemove;
+  if (takeOut) {
+    const useful = Boolean(got) && typeof got.redacted === "string"
+      && got.redacted !== dom.cloudConfirmWords.value
+      && ((got.found && got.found.length) || got.asked_leave_out);
+    takeOut.hidden = !useful;
+    takeOut.dataset.words = useful ? got.redacted : "";
+  }
+  const stopped = Boolean(got) && got.can_send === false;
+  if (dom.cloudConfirmSend) dom.cloudConfirmSend.disabled = stopped;
+  if (dom.cloudConfirmSession) dom.cloudConfirmSession.disabled = stopped;
+}
+
+/** Ask the PC about the words as they stand. An older PC (no check) leaves the
+ *  note empty; sending is still checked there. */
+async function runCloudCheck() {
+  const words = dom.cloudConfirmWords ? dom.cloudConfirmWords.value : "";
+  if (!words.trim()) return paintCloudCheck({ can_send: false, why: "There is nothing to send." });
+  let got = null;
+  try { got = await invoke("cloud_check", { text: words }); } catch { got = null; }
+  if (dom.cloudConfirmWords.value !== words) return; // changed meanwhile
+  paintCloudCheck(got && typeof got === "object" ? got : null);
+}
+
+let cloudCheckTimer = 0;
+function cloudWordsChanged() {
+  clearTimeout(cloudCheckTimer);
+  cloudCheckTimer = setTimeout(runCloudCheck, 400);
+}
+
+function takeThemOut() {
+  const words = dom.cloudConfirmRemove?.dataset.words;
+  if (!words) return;
+  dom.cloudConfirmWords.value = words;
+  runCloudCheck();
+}
+
+/** "Send it" on the card: the owner's yes for this one question, or for the
+ *  part of it they left in the box. */
 function sendToCloud() {
-  const again = state.lastPrompt;
+  const words = dom.cloudConfirmWords ? dom.cloudConfirmWords.value.trim() : "";
+  const changed = Boolean(words) && words !== String(state.lastPrompt || "").trim();
+  const again = changed ? words : state.lastPrompt;
   const asked = state.lastAsked || "typed";
   // The quiet offer sends the failed local answer back for the PC's own
-  // re-check; an ordinary offer sends nothing extra, exactly as before.
-  const localAnswer = state.cloudOfferQuiet ? String(state.buffer || "") : null;
+  // re-check; an ordinary offer (or a cut-down part) sends nothing extra.
+  const localAnswer = state.cloudOfferQuiet && !changed ? String(state.buffer || "") : null;
   state.cloudOffer = null;
   state.cloudOfferHeld = false;
   state.cloudOfferQuiet = false;
@@ -5366,6 +5423,8 @@ if (dom.thinkAgainTry) dom.thinkAgainTry.addEventListener("click", thinkAgain);
 if (dom.cloudOfferTry) dom.cloudOfferTry.addEventListener("click", tryCloudModel);
 if (dom.cloudOfferDismiss) dom.cloudOfferDismiss.addEventListener("click", dismissCloudOffer);
 if (dom.cloudConfirmSend) dom.cloudConfirmSend.addEventListener("click", sendToCloud);
+if (dom.cloudConfirmWords) dom.cloudConfirmWords.addEventListener("input", cloudWordsChanged);
+if (dom.cloudConfirmRemove) dom.cloudConfirmRemove.addEventListener("click", takeThemOut);
 if (dom.cloudConfirmSession) dom.cloudConfirmSession.addEventListener("click", sendToCloudForSession);
 if (dom.cloudConfirmCancel) dom.cloudConfirmCancel.addEventListener("click", cancelCloudSend);
 

@@ -1765,6 +1765,9 @@ pub fn run() {
             cloud_kinds::hud_cloud_kinds,
             cloud_kinds::hud_cloud_kind,
             cloud_kinds::cloud_session_yes,
+            cloud_kinds::cloud_check,
+            cloud_kinds::cloud_never,
+            cloud_kinds::cloud_never_change,
             // The Settings page's "Startup preset" row (2026-11-22): ONE preset
             // id, `POST /api/work/startup-preset`, empty to clear it. Setting one
             // is a standing change to what this PC does on its own every time it

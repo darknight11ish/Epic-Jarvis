@@ -1795,14 +1795,16 @@ class ChatSession(
      * to ask again (a new conversation was started since the offer, or the
      * owner already moved on to a different question).
      */
-    suspend fun tryCloudForLast(): Boolean {
+    suspend fun tryCloudForLast(words: String? = null): Boolean {
         val (message, provenance, shared) = lastAsked ?: return false
+        // The owner may have cut the words down to a part on the card.
+        val part = words?.trim()?.takeIf { it.isNotEmpty() && it != message.trim() }
         // The quiet offer sends the failed local answer back for the PC's own
         // re-check (2026-12-12); an ordinary offer sends nothing extra.
-        val failed = if (_cloudCard.value?.quiet == true) _reply.value else null
+        val failed = if (part == null && _cloudCard.value?.quiet == true) _reply.value else null
         _cloudCard.value = null
         send(
-            message, provenance = provenance, shared = shared, cloudYes = true, localAnswer = failed,
+            part ?: message, provenance = provenance, shared = shared, cloudYes = true, localAnswer = failed,
             live = lastAskedLive,
         )
         return true
@@ -1933,9 +1935,9 @@ class ChatSession(
      * question is sent whether or not the PC kept the yes; returns whether it
      * did, so the screen can say so.
      */
-    suspend fun tryCloudForSession(kind: String): Boolean {
+    suspend fun tryCloudForSession(kind: String, words: String? = null): Boolean {
         val kept = api.cloudSessionYes(conversationId, kind) is ApiResult.Ok
-        tryCloudForLast()
+        tryCloudForLast(words)
         return kept
     }
 

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cloud-never"
+description = "Enables the cloud_never command without any pre-configured scope."
+commands.allow = ["cloud_never"]
+
+[[permission]]
+identifier = "deny-cloud-never"
+description = "Denies the cloud_never command without any pre-configured scope."
+commands.deny = ["cloud_never"]

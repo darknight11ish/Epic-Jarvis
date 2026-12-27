@@ -6152,9 +6152,9 @@ class MainActivity : FragmentActivity() {
                                 // rather than the runtime's - a rotation
                                 // mid-answer already cancels an ordinary
                                 // question the same way.
-                                onTryCloud = { scope.launch { chat.tryCloudForLast() } },
+                                onTryCloud = { words -> scope.launch { chat.tryCloudForLast(words) } },
                                 // "Send it, and yes for this session" (2026-12-19).
-                                onTryCloudSession = { kind -> scope.launch { chat.tryCloudForSession(kind) } },
+                                onTryCloudSession = { kind, words -> scope.launch { chat.tryCloudForSession(kind, words) } },
                                 onThinkAgain = { scope.launch { chat.thinkAgainForLast() } },
                                 onPickChoice = { id -> scope.launch { chat.pickChoice(id) } },
                                 onChoicesExpired = { chat.dismissChoices() },

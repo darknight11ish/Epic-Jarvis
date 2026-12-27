@@ -1749,6 +1749,10 @@ html[data-state="error"] .pulse {
   white-space: pre-wrap; overflow-wrap: anywhere;
   border-left: 2px solid var(--text-faint); color: var(--text);
 }
+textarea.answer-cloud-confirm-words {
+  display: block; width: 100%; box-sizing: border-box; resize: vertical;
+  font: inherit; background: transparent; border-width: 0 0 0 2px;
+}
 .answer-cloud-offer-micro { margin: 4px 0 0; color: var(--text-faint); }
 
 /* The PC is answering and its own model is not (2026-10-13). The same quiet

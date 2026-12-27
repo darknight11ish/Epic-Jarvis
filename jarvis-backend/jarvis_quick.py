@@ -22696,6 +22696,9 @@ def _run_cloud_settings_change(f: dict, *, peer=None, local=None) -> Result:
     elif kind == "cap":
         status, body = CS.set_cap(f.get("dollars"), provider=provider,
                                   peer=peer, local=local)
+    elif kind.startswith("never_"):
+        provider = str(f.get("word") or "")
+        status, body = CS.change_never(kind, provider)
     else:
         return Result("Nothing was changed.", "cloud_settings_change")
     return Result(CS.change_words(kind, status, body, provider=provider),

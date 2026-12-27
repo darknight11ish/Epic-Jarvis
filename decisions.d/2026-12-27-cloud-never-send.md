@@ -1,0 +1,1 @@
+- **2026-12-27 — What never goes to the cloud:** asked which privacy gaps to fix, the owner chose "All of the above": ask before sending names and contact details, a never-send list on the PC and the phone, and sending only a part. A never-send word stays on the PC even on a tap; adding one is instant and taking one off raises one card. Rules: none.

@@ -737,6 +737,10 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
         if (window.__invokeFails && window.__invokeFails[cmd]) {
           throw new Error(window.__invokeFails[cmd]);
         }
+        // A test may answer a command itself (window.__answers[cmd]).
+        if (window.__answers && Object.prototype.hasOwnProperty.call(window.__answers, cmd)) {
+          return window.__answers[cmd];
+        }
         switch (cmd) {
           case "get_hud_layout":
             return { layout: window.__hudLayout,

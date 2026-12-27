@@ -36,6 +36,24 @@ object PhoneCloudAndroid {
 
     private fun keys(context: Context) = CloudKeyStore(context)
 
+    private const val NEVER_KEY = "cloud_never_send"
+
+    private fun prefs(context: Context) = context.applicationContext
+        .getSharedPreferences(com.jarvis.client.localai.LocalAiSettings.PREFS, Context.MODE_PRIVATE)
+
+    /** The PC's never-send list as last heard; null when the saved copy is broken. */
+    fun neverSend(context: Context): List<String>? {
+        val saved = prefs(context).getString(NEVER_KEY, null) ?: return emptyList()
+        return runCatching {
+            val array = org.json.JSONArray(saved)
+            (0 until array.length()).map { array.getString(it) }
+        }.getOrNull()
+    }
+
+    fun noteNeverSend(context: Context, words: List<String>) {
+        prefs(context).edit().putString(NEVER_KEY, org.json.JSONArray(words).toString()).apply()
+    }
+
     /** The first service that would be tried now, or null when none is ready. */
     fun firstUsable(context: Context): CloudRoute? {
         val k = keys(context)
@@ -77,7 +95,7 @@ object PhoneCloudAndroid {
         val result = PhoneCloudBackup(
             roster,
             { k.has(it.id) },
-            { q -> CloudState(s.enabled, s.pcLockdown, incognito, grant.allows(q), pcOffline) },
+            { q -> CloudState(s.enabled, s.pcLockdown, incognito, grant.allows(q), pcOffline, neverSend(context)) },
             client::send,
         ).answer(question)
         grant.spend()

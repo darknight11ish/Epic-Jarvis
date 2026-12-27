@@ -3632,7 +3632,8 @@ html[data-hud-shell="split-stage"] .dock-label{
 
   .answer-cloud-offer{margin-top:8px;font-size:.85em;opacity:.9}
   .answer-cloud-offer p{margin:0 0 4px}
-  .answer-cloud-words{margin:4px 0;padding:6px 8px;max-height:8em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border-left:2px solid currentColor}
+  .answer-cloud-words{display:block;width:100%;box-sizing:border-box;resize:vertical;font:inherit;color:inherit;background:transparent;margin:4px 0;padding:6px 8px;border:0;border-left:2px solid currentColor}
+  .answer-cloud-private{margin:4px 0;opacity:.85}
   .act[hidden]{display:none}
   .followups{margin:0 0 6px;font-size:.85em}
   .followups[hidden]{display:none}
@@ -8768,18 +8769,49 @@ function offerCloud(node, route, question){
   const card = document.createElement("div");
   card.hidden = true;
   const ask = document.createElement("p");
-  ask.textContent = "This exact text would be sent to the cloud:";
-  const words = document.createElement("blockquote");
+  ask.textContent = "This exact text would be sent to the cloud. Cut it down to send only a part:";
+  // Editable (2026-12-27): the owner may send only a part, or take out what
+  // the PC says is private. The PC re-checks whatever is sent.
+  const words = document.createElement("textarea");
   words.className = "answer-cloud-words";
-  words.textContent = question;
+  words.rows = 4;
+  words.setAttribute("aria-label", "The words to send to the cloud");
+  words.value = question;
+  const found = document.createElement("p");
+  found.className = "answer-cloud-private";
+  found.setAttribute("role", "status");
+  found.hidden = true;
   const never = document.createElement("p");
   never.textContent = "Not sent: your saved memory, your earlier messages in this chat, files, email, notes and the calendar, your screen or any picture, passwords, keys and account details, anything the tools on this PC read.";
   const cardRow = document.createElement("div");
   cardRow.className = "answer-choices";
+  const sendButtons = [];
+  let redacted = "";
+  const takeOut = mk("Take them out", () => { if(redacted){ words.value = redacted; check(); } });
+  takeOut.hidden = true;
+  let checkTimer = 0;
+  async function check(){
+    const text = words.value;
+    const got = text.trim() ? await cloudCheck(text) : { can_send: false, why: "There is nothing to send." };
+    if(words.value !== text) return;
+    const bits = [];
+    if(got){
+      if(got.says) bits.push(got.says);
+      if(got.asked_leave_out) bits.push("You asked to leave something out.");
+      if(got.can_send === false && got.why) bits.push(got.why);
+    }
+    found.textContent = bits.join(" ");
+    found.hidden = bits.length === 0;
+    redacted = got && typeof got.redacted === "string" && got.redacted !== text
+      && ((got.found && got.found.length) || got.asked_leave_out) ? got.redacted : "";
+    takeOut.hidden = !redacted;
+    for(const b of sendButtons) b.disabled = Boolean(got) && got.can_send === false;
+  }
+  words.addEventListener("input", () => { clearTimeout(checkTimer); checkTimer = setTimeout(check, 400); });
   cardRow.appendChild(mk("Send it", () => {
     box.remove();
     const draft = $("input").value;
-    $("input").value = question;
+    $("input").value = words.value.trim() || question;
     S.inputTag = "typed";
     S.cloudYesOnce = true;
     send();
@@ -8799,7 +8831,7 @@ function offerCloud(node, route, question){
       }catch(err){ kept = false; }
       box.remove();
       const draft = $("input").value;
-      $("input").value = question;
+      $("input").value = words.value.trim() || question;
       S.inputTag = "typed";
       S.cloudYesOnce = true;
       send();
@@ -8812,15 +8844,34 @@ function offerCloud(node, route, question){
       }
     }));
   }
+  sendButtons.push(...cardRow.querySelectorAll("button"));
+  cardRow.appendChild(takeOut);
   cardRow.appendChild(mk("Cancel", () => { card.hidden = true; row.hidden = false; }));
-  card.append(ask, words, never, cardRow);
-  row.appendChild(mk("Try the cloud model", () => { row.hidden = true; card.hidden = false; }));
+  card.append(ask, words, found, never, cardRow);
+  row.appendChild(mk("Try the cloud model", () => { row.hidden = true; card.hidden = false; check(); }));
   row.appendChild(mk("Not now", () => box.remove()));
   const micro = document.createElement("p");
   micro.textContent = "Sends only this question - nothing else from this conversation.";
   box.append(label, row, card, micro);
   bubble.appendChild(box);
   $("log").scrollTop = $("log").scrollHeight;
+}
+/** What the PC says is private in a card's words (`POST /api/cloud/check`,
+ *  2026-12-27). null when it cannot be asked; sending is checked anyway. */
+async function cloudCheck(text){
+  try{
+    const tauri = window.__TAURI__;
+    if(tauri && tauri.core && typeof tauri.core.invoke === "function"){
+      // Spelled `__TAURI__.core.invoke(` for tools/check_invoke_grants.py.
+      return await window.__TAURI__.core.invoke("cloud_check", { text });
+    }
+    const r = await jfetch("/api/cloud/check", {
+      method: "POST",
+      headers: {"Content-Type":"application/json", "X-Jarvis-Client":"hud"},
+      body: JSON.stringify({ text })
+    });
+    return r.ok ? await r.json() : null;
+  }catch(err){ return null; }
 }
 /** The owner's "yes for this session" for one kind in this conversation
  *  (`POST /api/cloud/session-yes`, 2026-12-19). In the shell the HUD's own

@@ -224,6 +224,114 @@ object CloudKeepLocal {
     }
 }
 
+/**
+ * Names and contact details in a question (2026-12-27), the same rules as the
+ * PC's `jarvis_cloud_check.find_private`. A question with one is never sent on
+ * a "Yes for this session": each one is asked about on its own. It will miss
+ * some names; the card still shows every word.
+ */
+object CloudPrivate {
+    private val FIRST_NAMES: Set<String> = (
+        "aaron abdul abigail adam adrian ahmed aidan aisha alan albert alejandro alex alexander " +
+        "alexis alice alicia alison allan allison amanda amber amelia amir amy ana andrea andrew " +
+        "angela anita ann anna anne annie anthony antonio aria ariana arthur ashley ashok audrey " +
+        "austin ava barbara beatriz becky ben benjamin beth betty beverly bianca blake bob bobby " +
+        "brandon brenda brian brianna bridget brittany brooke bruce bryan caleb cameron camila carl " +
+        "carla carlos carmen carol caroline carrie casey catherine cathy cecilia charles charlie " +
+        "charlotte chelsea chen cheryl chloe chris christian christina christine christopher cindy " +
+        "claire clara claudia cody colin connor courtney craig cristina crystal cynthia daisy dakota " +
+        "dana daniel daniela danielle darren dave david deborah debra delia denise dennis derek diana " +
+        "diane diego dolores dominic don donald donna dora dorothy doug douglas dustin dylan eddie " +
+        "edgar edward eileen elaine eleanor elena eli elijah elisa elizabeth ella ellen ellie elliot " +
+        "emily emma enrique eric erica erik erin ernest esther ethan eugene eva evan evelyn fatima " +
+        "felicia felix fernando fiona florence frances francesca francisco frederick gabriel gabriela " +
+        "gail gary gavin gemma geoffrey george gerald gina gloria gordon graham grant greg gregory " +
+        "gwen hailey hannah harold harper harriet harry hassan hayden hazel heather heidi helen henry " +
+        "holly howard hugh hunter ian ibrahim imani imran irene isaac isabel isabella isaiah ivan " +
+        "jack jackie jackson jacob jacqueline jade jake james jamie jan jane janet janice jared " +
+        "jasmine jason javier jay jayden jean jeff jeffrey jenna jennifer jenny jeremy jerome jerry " +
+        "jesse jessica jesus jill jim jimmy joan joanna jocelyn jodie joe joel joey john johnny jon " +
+        "jonathan jordan jorge jose joseph josephine josh joshua juan juanita judith judy julia " +
+        "julian juliana julie julio justin kaitlyn kara karen karina kate katelyn katherine kathleen " +
+        "kathryn kathy katie katrina kayla keith kelly kelsey ken kendra kenneth kevin kim kimberly " +
+        "kirsten krista kristen kristin kristina kyle lacey lara larry latoya laura lauren lawrence " +
+        "leah lee leo leon leonard leslie levi liam lila lillian lily linda lindsay lisa liz logan " +
+        "lois lorena lori lorraine louis louise lucas lucia lucille lucy luis luke lydia lynn mabel " +
+        "mackenzie maddie madeline madison maggie malcolm mandy manuel marc marcia marco marcus " +
+        "margaret margarita maria mariah marie marilyn mario marisa marissa marjorie marlene marsha " +
+        "martha martin marvin mary mason mateo matilda matt matthew maureen maurice maxine maya megan " +
+        "meghan melanie melinda melissa melody mercedes meredith mia michael michaela michelle miguel " +
+        "mikayla mike mila mildred miles miranda miriam misty mitchell mohamed mohammed molly mona " +
+        "monica morgan muhammad murray nadia nancy naomi natalia natalie natasha nathan nathaniel " +
+        "neil nelson nia nicholas nick nicole nikki nina noah noel nora norma norman olga oliver " +
+        "olivia omar oscar owen paige pam pamela paola parker pat patricia patrick paul paula pauline " +
+        "pedro peggy penny perry peter philip phillip phoebe phyllis pippa preston priya quentin " +
+        "quinn rachel rafael raj ralph ramon randall randy raquel raul ray raymond reba rebecca reed " +
+        "reese regina renee reuben rex rhonda ricardo richard rick ricky rita rob robert roberta " +
+        "roberto robin rochelle rodney rodrigo roger roland roman ron ronald rosa rosalie rosemary " +
+        "ross rowan roxanne roy ruben ruby rudy russell ruth ryan sabrina sadie sally salma sam " +
+        "samantha samir samuel sandra sandy sanjay santiago sara sarah sasha savannah scarlett scott " +
+        "sean sebastian selena serena sergio seth shane shannon shari sharon shaun shawn sheila " +
+        "shelby shelly sheri sherry shirley sidney sierra silvia simon sofia sonia sonya sophia " +
+        "sophie spencer stacey stacy stanley stefan stella stephanie stephen sterling steve steven " +
+        "stuart sue summer susan suzanne sydney sylvia tabitha tamara tami tammy tanisha tanya tara " +
+        "tasha taylor ted teresa teri terrance terrence terri terry tess tessa thelma theodore " +
+        "theresa thomas tiffany tim timothy tina toby todd tom tommy toni tony tonya tracey traci " +
+        "tracy travis trent trevor tricia trisha tristan troy tucker tyler tyrone ursula valentina " +
+        "valerie vanessa vera vernon veronica vicki vickie vicky victor victoria vince vincent violet " +
+        "virginia vivian wade walter wanda warren wayne wendy wesley whitney wilbur wiley william " +
+        "willie willow wilma winifred winston wyatt xavier ximena yasmin yolanda yusuf yvette yvonne " +
+        "zachary zack zane zara zoe zoey"
+        ).split(' ').filter { it.isNotEmpty() }.toSet()
+
+    private const val NAME = "[A-Z][a-z]+(?:['-][A-Z]?[a-z]+)?"
+    private val CONTACT = listOf(
+        Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"""),
+        Regex("""(?<![\w.])\+?\d(?:[\s().-]{0,2}\d){8,}(?!\w)"""),
+        Regex("""(?<![\w.$£€-])\d{3}[-.]\d{4}(?![\w.-]*\d)"""),
+        Regex(
+            """\b\d{1,5}[A-Za-z]?\s+(?:[A-Za-z][A-Za-z'-]*\s+){1,3}(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd|court|ct|way|place|pl|terrace|close|crescent|parkway|pkwy|highway|hwy)\b""",
+            RegexOption.IGNORE_CASE,
+        ),
+        Regex("""\b[A-Z]{1,2}\d[A-Z\d]?\s+\d[A-Z]{2}\b"""),
+    )
+    private val TITLED = Regex("""\b(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof)\.?\s+$NAME""")
+    private val RELATION = Regex(
+        "\\b(?i:my|our|his|her|their)\\s+(?:(?i:new|old|former|ex)\\s+)?(?i:son|daughter|child|kid|wife|husband|" +
+            "partner|girlfriend|boyfriend|fiance|fiancee|mum|mom|dad|mother|father|sister|brother|aunt|uncle|" +
+            "cousin|niece|nephew|grandma|grandpa|grandmother|grandfather|friend|neighbou?r|boss|manager|" +
+            "colleague|coworker|assistant|client|customer|tenant|landlord|doctor|dentist|teacher|student|" +
+            "roommate|flatmate|nanny|babysitter)(?:'s)?,?\\s+" + NAME,
+    )
+    private val WORD = Regex("""\b$NAME\b""")
+
+    /** True when [question] holds a name or a contact detail. */
+    fun found(question: String): Boolean =
+        CONTACT.any { it.containsMatchIn(question) } || TITLED.containsMatchIn(question) ||
+            RELATION.containsMatchIn(question) ||
+            WORD.findAll(question).any { it.value.lowercase() in FIRST_NAMES }
+}
+
+/**
+ * The owner's never-send list (the PC's `jarvis_cloud_kinds.never_hit`), as
+ * this phone last heard it: whole words, capitals and accents aside.
+ */
+object CloudNeverList {
+    private fun fold(text: String): String =
+        java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKD)
+            .replace(Regex("\\p{Mn}+"), "").lowercase().split(Regex("\\s+"))
+            .filter { it.isNotEmpty() }.joinToString(" ")
+
+    fun hit(question: String, words: List<String>): String? {
+        val said = fold(question)
+        return words.firstOrNull { w ->
+            val f = fold(w)
+            f.isNotEmpty() && Regex("(?<![\\p{L}\\p{N}_])" + Regex.escape(f) + "(?![\\p{L}\\p{N}_])")
+                .containsMatchIn(said)
+        }
+    }
+}
+
 /** The owner's answer on the card, and how long a "Yes for this session" lasts. */
 class CloudGrant(private val clock: () -> Long = System::currentTimeMillis) {
 
@@ -236,7 +344,8 @@ class CloudGrant(private val clock: () -> Long = System::currentTimeMillis) {
     val active: Boolean get() = clock() < until
 
     /** True when the owner's tap covers [question]: a session yes, or "Send once" for these words. */
-    fun allows(question: String): Boolean = active || once == question
+    fun allows(question: String): Boolean =
+        once == question || (active && !CloudPrivate.found(question))
 
     /** "Send once" is used up by the one send it was tapped for. */
     fun spend() { once = null }
@@ -270,6 +379,8 @@ data class CloudState(
     val granted: Boolean,
     /** The PC's offline mode (Atlas stops using the internet), as last heard. */
     val pcOffline: Boolean = false,
+    /** The never-send list as last heard from the PC; null: it cannot be read. */
+    val neverSend: List<String>? = emptyList(),
 )
 
 /**
@@ -289,6 +400,8 @@ class CloudPermit private constructor(val route: CloudRoute, val question: Strin
         fun check(route: CloudRoute, question: String, state: CloudState): Verdict {
             if (CloudKeepLocal.asked(question)) return Verdict.Refused(CloudWords.KEPT_HERE)
             CloudPrivacy.reason(question)?.let { return Verdict.Refused(CloudWords.stays(it)) }
+            val never = state.neverSend ?: return Verdict.Refused(CloudWords.NEVER_UNREADABLE)
+            if (CloudNeverList.hit(question, never) != null) return Verdict.Refused(CloudWords.ON_NEVER_LIST)
             return when {
                 !state.enabled -> Verdict.Refused(CloudWords.SAID_OFF)
                 state.pcLockdown -> Verdict.Refused(CloudWords.LOCKDOWN)
@@ -525,6 +638,8 @@ object CloudWords {
     const val INCOGNITO = "Not sent: an Incognito chat never uses the cloud."
     const val PC_OFFLINE = "Not sent: offline mode was on the last time this phone heard from your PC."
     const val KEPT_HERE = "Not sent: you asked to keep this off the cloud. It waits for your PC."
+    const val ON_NEVER_LIST = "Not sent: it has a word from your never-send list. It waits for your PC."
+    const val NEVER_UNREADABLE = "Not sent: your never-send list could not be read on this phone."
     const val NONE_READY = "No free cloud service is ready: add a key in Home, More, Local AI."
     const val ALL_FAILED =
         "The free cloud services didn't answer just now (busy or out of free questions). Try again in a minute."

@@ -748,6 +748,32 @@ export async function readCloudKindsOnPc(win) {
   return response.json();
 }
 
+/** `GET /api/cloud/never-send` - the owner's never-send list (2026-12-27). */
+export async function readNeverOnPc(win) {
+  const core = shellCoreOf(win);
+  if (core) return call("cloud_never", {}, "read", win);
+  const response = await win.fetch(apiUrlFor(win, "/api/cloud/never-send"), {
+    cache: "no-store", headers: apiHeadersFor(win),
+  });
+  if (!response.ok) throw new Error(`the PC answered ${response.status}`);
+  return response.json();
+}
+
+/** `POST /api/cloud/never-send` - ONE word added (at once) or removed (the
+ *  PC raises its card). */
+export async function changeNeverOnPc(win, change) {
+  const add = typeof change?.add === "string" ? change.add : null;
+  const remove = typeof change?.remove === "string" ? change.remove : null;
+  const core = shellCoreOf(win);
+  if (core) return call("cloud_never_change", { add, remove }, "action", win);
+  const response = await win.fetch(apiUrlFor(win, "/api/cloud/never-send"), {
+    method: "POST",
+    headers: apiHeadersFor(win, { "Content-Type": "application/json" }),
+    body: JSON.stringify(add !== null ? { add: [add] } : { remove }),
+  });
+  return readWriteAnswer(response);
+}
+
 /** The body of ONE kind change: `kind` and only the fields given. */
 export function cloudKindBody(kind, change) {
   const body = { kind: String(kind || "") };
@@ -1020,6 +1046,7 @@ export function mountHudPresets(options = {}) {
   let pcBusy = { preset: "", personality: "", provider: "", context: 0, kind: "" };
   let pcKinds = null;     // GET /api/cloud/kinds answer, read when the Cloud menu opens
   let pcKindsFailed = false;
+  let pcNever = null;     // GET /api/cloud/never-send answer
   // Is the Cloud section's provider submenu open? ONE at a time, and Escape
   // closes it before the menu (2026-10-27).
   let cloudOpen = false;
@@ -1172,6 +1199,66 @@ export function mountHudPresets(options = {}) {
       pcBusy.kind = "";
       renderMenu();
     }
+  }
+
+  /** ONE never-send change, then draw from the PC's refetched list. */
+  async function changeNever(change) {
+    if (pcBusy.kind) return;
+    pcBusy.kind = "never";
+    renderMenu();
+    if (change.remove) {
+      announce("Asked the PC to take it off. Nothing changes until you answer its approval card.");
+    }
+    try {
+      const answer = await changeNeverOnPc(win, change);
+      announce(answer && answer.changed ? "Saved." : "Nothing was changed.");
+    } catch (error) {
+      announce(`That did not work: ${errorTextOf(error)}`);
+    } finally {
+      pcNever = await readNeverOnPc(win).catch(() => pcNever);
+      pcBusy.kind = "";
+      renderMenu();
+    }
+  }
+
+  /** The words and names that never go to a cloud AI. */
+  function renderNeverList() {
+    const part = el(doc, "div", "hud-cloud-never");
+    part.appendChild(el(doc, "p", "hud-presets-head", "Never send to the cloud"));
+    const words = pcNever && Array.isArray(pcNever.words) ? pcNever.words : null;
+    if (!words) {
+      part.appendChild(el(doc, "p", "hud-presets-empty", "Your never-send list could not be read."));
+      return part;
+    }
+    part.appendChild(el(doc, "p", "hud-presets-empty", pcNever.readable === false
+      ? "The list cannot be read, so nothing is sent to the cloud until it can."
+      : "Names and words the PC never sends, even if you tap Send. Names and contact details are asked about anyway. Atlas Live's cloud voice hears your voice itself, so it cannot be filtered."));
+    for (const word of words) {
+      const line = el(doc, "div", "hud-presets-check");
+      line.appendChild(el(doc, "span", "", word));
+      const off = el(doc, "button", "hud-presets-item", "Remove");
+      off.type = "button";
+      off.setAttribute("aria-label", `Take ${word} off the never-send list`);
+      off.addEventListener("click", () => { changeNever({ remove: word }); });
+      line.appendChild(off);
+      part.appendChild(line);
+    }
+    const form = el(doc, "div", "hud-presets-check");
+    const input = doc.createElement("input");
+    input.type = "text";
+    input.id = "hud-cloud-never-add";
+    input.maxLength = 80;
+    input.setAttribute("aria-label", "A name or word to never send");
+    input.placeholder = "A name or word";
+    const add = el(doc, "button", "hud-presets-item", "Add");
+    add.type = "button";
+    const go = () => { const w = input.value.trim(); if (w) changeNever({ add: w }); };
+    add.addEventListener("click", go);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+    form.appendChild(input);
+    form.appendChild(add);
+    part.appendChild(form);
+    return part;
   }
 
   /** ONE personality click: immediate, NO card (wording only - the PC's own
@@ -1475,6 +1562,7 @@ export function mountHudPresets(options = {}) {
     }
 
     box.appendChild(renderCloudHelp());
+    box.appendChild(renderNeverList());
 
     const back = menuItem("Back", "Close the cloud providers",
       () => { toggleCloud(false); });
@@ -1565,6 +1653,9 @@ export function mountHudPresets(options = {}) {
       readCloudKindsOnPc(win)
         .then((answer) => { pcKinds = answer; renderMenu(); })
         .catch(() => { pcKinds = null; pcKindsFailed = true; renderMenu(); });
+      readNeverOnPc(win)
+        .then((answer) => { pcNever = answer; renderMenu(); })
+        .catch(() => { pcNever = null; renderMenu(); });
     }
     renderMenu();
     if (!menu) return;

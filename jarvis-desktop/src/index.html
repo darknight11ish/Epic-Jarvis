@@ -1320,8 +1320,10 @@
                  question this bar already holds. Same sentences as the phone's
                  net/CloudCheck.kt and the HUD page. -->
             <div class="answer-cloud-confirm" id="answer-cloud-confirm" role="group" aria-label="What would be sent to the cloud" hidden>
-              <p class="answer-cloud-offer-label">This exact text would be sent to the cloud:</p>
-              <blockquote class="answer-cloud-confirm-words" id="cloud-confirm-words"></blockquote>
+              <p class="answer-cloud-offer-label">This exact text would be sent to the cloud. Cut it down to send only a part:</p>
+              <textarea class="answer-cloud-confirm-words" id="cloud-confirm-words" rows="4" aria-label="The words to send to the cloud"></textarea>
+              <p class="answer-cloud-offer-micro" id="cloud-confirm-private" role="status" hidden></p>
+              <button class="text-button" type="button" id="cloud-confirm-remove" hidden>Take them out</button>
               <p class="answer-cloud-offer-micro" id="cloud-confirm-notsent"></p>
               <button class="text-button" type="button" id="cloud-confirm-send">Send it</button>
               <!-- "Yes for this session" (2026-12-19): shown only when the

@@ -129,7 +129,7 @@ await check('"Try the cloud model" resends the same question with cloud_yes, the
   await page.waitForTimeout(100);
   const midCalls = await page.evaluate(() => window.__calls.filter(([c]) => c === "stream_chat").length);
   assert.equal(midCalls, 1, "the first tap sent the question before the words were shown");
-  assert.equal(await page.locator("#cloud-confirm-words").textContent(),
+  assert.equal(await page.locator("#cloud-confirm-words").inputValue(),
     "what is the airspeed velocity of an unladen swallow", "the card did not show the exact words");
   await page.locator("#cloud-confirm-send").click();
   await page.waitForTimeout(400);
@@ -208,7 +208,7 @@ await check("the card shows the exact words and the never-sent list, and Cancel 
   await page.waitForTimeout(100);
   const card = await page.evaluate(() => ({
     hidden: document.getElementById("answer-cloud-confirm").hidden,
-    words: document.getElementById("cloud-confirm-words").textContent,
+    words: document.getElementById("cloud-confirm-words").value,
     html: document.getElementById("cloud-confirm-words").innerHTML,
     never: document.getElementById("cloud-confirm-notsent").textContent,
     offerHidden: document.getElementById("answer-cloud-offer").hidden,
@@ -229,6 +229,52 @@ await check("the card shows the exact words and the never-sent list, and Cancel 
   assert.equal(after.hidden, true, "Cancel left the card up");
   assert.equal(after.offerHidden, false, "Cancel did not bring the offer back");
   assert.equal(after.calls, 1, "Cancel sent a request");
+});
+
+await check("the card says what is private, can take it out, and sends only what is left", async () => {
+  const page = await K.open(browser, base, "index.html", {
+    chatReplies: [
+      [routeChunk(OFFERED.header), ...pumpLines(failBody)],
+      [routeChunk(PLAIN.header), ...pumpLines(okBody)],
+    ],
+  }, { width: 750, height: 700 });
+  await page.evaluate(() => {
+    window.__answers = { cloud_check: { ok: true, says: "This has a name (Priya).",
+      found: [{ kind: "name", text: "Priya" }], redacted: "why is [name] late",
+      can_send: true, why: "", asked_leave_out: false } };
+  });
+  await ask(page, "why is Priya late");
+  await page.locator("#cloud-offer-try").click();
+  await page.waitForTimeout(100);
+  assert.match(await page.locator("#cloud-confirm-private").textContent(), /a name \(Priya\)/);
+  await page.locator("#cloud-confirm-remove").click();
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator("#cloud-confirm-words").inputValue(), "why is [name] late");
+  await page.locator("#cloud-confirm-send").click();
+  await page.waitForTimeout(400);
+  const sent = await page.evaluate(() =>
+    window.__calls.filter(([c]) => c === "stream_chat").map(([, a]) => a));
+  await page.close();
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1].cloudYes, true);
+  const last = sent[1].messages[sent[1].messages.length - 1];
+  assert.match(JSON.stringify(last), /why is \[name\] late/);
+  assert.doesNotMatch(JSON.stringify(last), /Priya/);
+});
+
+await check("words the PC would refuse cannot be sent from the card", async () => {
+  const page = await K.open(browser, base, "index.html",
+    { chatReplies: [[routeChunk(OFFERED.header), ...pumpLines(failBody)]] }, { width: 750, height: 700 });
+  await page.evaluate(() => {
+    window.__answers = { cloud_check: { ok: true, says: "", found: [], redacted: "x",
+      can_send: false, why: "It has a word from your never-send list (\"x\")." } };
+  });
+  await ask(page, "tell me about x");
+  await page.locator("#cloud-offer-try").click();
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator("#cloud-confirm-send").isDisabled(), true);
+  assert.match(await page.locator("#cloud-confirm-private").textContent(), /never-send/);
+  await page.close();
 });
 
 await browser.close();

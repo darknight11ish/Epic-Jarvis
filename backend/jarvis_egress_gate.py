@@ -82,6 +82,7 @@ from __future__ import annotations
 import contextlib
 import contextvars
 import ipaddress
+import json
 import urllib.parse
 from dataclasses import dataclass
 from typing import Optional
@@ -94,6 +95,8 @@ LOCAL_ONLY = "local_only"
 LOCKDOWN = "lockdown"
 OFFLINE = "offline"
 ESCALATE_OFF = "escalate_off"
+#: A word on the owner's never-send list is in the words (2026-12-27).
+NEVER_SEND = "never_send"
 NO_DECISION = "no_router_decision"
 MONEY_LIMIT = "money_limit"
 UNKNOWN_SERVICE = "unknown_service"
@@ -200,6 +203,40 @@ def keep_router_yes():
         _ROUTER_YES.set(before)
 
 
+def _payload_words(payload) -> str:
+    """Every text value in the payload (the JSON is decoded, so escaped names
+    are found too), or the payload itself."""
+    text = (bytes(payload).decode("utf-8", "replace")
+            if isinstance(payload, (bytes, bytearray)) else str(payload or ""))
+    try:
+        doc = json.loads(text)
+    except ValueError:
+        return text
+    found: list = []
+    stack = [doc]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            found.append(item)
+        elif isinstance(item, dict):
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+    return "\n".join(found)
+
+
+def _never_refusal(payload) -> str:
+    """"" or why the never-send list stops this payload. Never raises."""
+    if not payload:
+        return ""
+    try:
+        import jarvis_cloud_kinds as CK
+        hit = CK.never_hit(_payload_words(payload))
+        return CK.never_reason(hit) if hit else ""
+    except Exception:
+        return "your never-send list could not be checked"
+
+
 def _cloud_help_saved_off() -> bool:
     """A saved "Off" (or a saved choice that cannot be read). The main chat
     already has the router's yes, so only that stops it here."""
@@ -273,7 +310,8 @@ def check_egress(caller, target_url, payload, surface,
 
     `caller` and `surface` are names for the record ("jarvis_chatbot_api",
     "quiz_cloud"); `target_url` is the exact address the sender is about to
-    open; `payload` is what would be sent (only its size is read);
+    open; `payload` is what would be sent (its size is recorded, and its words are
+    checked against the never-send list);
     `local_only=True` means the caller already knows the words must stay here.
 
     `no_money_cap` is the ONE named exception (see the module docstring): pass
@@ -317,6 +355,11 @@ def check_egress(caller, target_url, payload, surface,
                                         "address Jarvis can check.", **where)
         if _is_loopback(host):
             return Decision(True, LOOPBACK, "", **where)
+        # The owner's never-send list, over every word of the payload. An
+        # unreadable list stops everything (fail closed).
+        never = _never_refusal(payload)
+        if never:
+            return _refuse(NEVER_SEND, f"Nothing was sent: {never}.", **where)
         try:
             import jarvis_offline
         except ImportError:

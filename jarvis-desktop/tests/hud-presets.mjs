@@ -202,6 +202,8 @@ async function openHud(browser, options = {}) {
     cloud: structuredClone(CLOUD_HELP.off),
     cloudMode: options.cloudMode || "ok",       // ok | refuse
     cloudPosts: [],
+    never: ["Priya"],                           // the never-send list (2026-12-27)
+    neverPosts: [],
     pending: [],
     decisions: [],
     chats: [],
@@ -350,6 +352,15 @@ async function openHud(browser, options = {}) {
         state.payload.cloud.escalate.on = body.on === true;
         return json(route, 200, { ok: true, changed: true, on: body.on === true,
           said: body.on === true ? "Escalating when the work is complex is on." : "Escalating is off." });
+      }
+      if (url.pathname === "/api/cloud/never-send" && req.method() === "GET") {
+        return json(route, 200, { ok: true, words: state.never, readable: true });
+      }
+      if (url.pathname === "/api/cloud/never-send" && req.method() === "POST") {
+        const body = JSON.parse(req.postData() || "{}");
+        state.neverPosts.push(body);
+        if (body.add) state.never = [...state.never, ...body.add];
+        return json(route, 200, { ok: true, changed: Boolean(body.add) });
       }
       if (url.pathname === "/api/cloud/kinds" && req.method() === "GET") {
         return json(route, 200, state.cloud);
@@ -1353,6 +1364,23 @@ await check("a refused Cloud help card leaves the old choice marked and says so"
   assert.match(menu.line, /Not changed/i, `the refusal is not said: ${menu.line}`);
   assert.deepEqual(menu.model.filter((r) => r.disabled), [],
     "a refused card disabled the preset rows");
+  assert.deepEqual(problems, []);
+});
+
+await check("the never-send list is the PC's own, and Add posts one word", async () => {
+  const { page, state, problems } = await openHud(browser, {});
+  await openPresetMenu(page);
+  await page.click('[data-cloud-action="open"]');
+  await page.waitForTimeout(300);
+  const before = await page.locator(".hud-cloud-never").textContent();
+  await page.fill("#hud-cloud-never-add", "Project Falcon");
+  await page.press("#hud-cloud-never-add", "Enter");
+  await page.waitForTimeout(600);
+  const after = await page.locator(".hud-cloud-never").textContent();
+  await page.close();
+  assert.match(before, /Priya/);
+  assert.deepEqual(state.neverPosts, [{ add: ["Project Falcon"] }]);
+  assert.match(after, /Project Falcon/);
   assert.deepEqual(problems, []);
 });
 

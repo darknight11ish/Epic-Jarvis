@@ -1646,6 +1646,8 @@ object JarvisRuntime {
     val cloudHelp: StateFlow<CloudHelp.Read> = _cloudHelp.asStateFlow()
     private val _cloudHelpBusy = MutableStateFlow(false)
     val cloudHelpBusy: StateFlow<Boolean> = _cloudHelpBusy.asStateFlow()
+    private val _cloudNever = MutableStateFlow<CloudHelp.Never?>(null)
+    val cloudNever: StateFlow<CloudHelp.Never?> = _cloudNever.asStateFlow()
     private val _cloudHelpNotice = MutableStateFlow<String?>(null)
     val cloudHelpNotice: StateFlow<String?> = _cloudHelpNotice.asStateFlow()
 
@@ -4790,6 +4792,44 @@ object JarvisRuntime {
 
     suspend fun refreshCloudHelp() {
         _cloudHelp.value = CloudHelp.readOf(api.cloudHelp())
+        refreshCloudNever()
+    }
+
+    /** The PC's never-send list, kept for the free cloud's check too. */
+    suspend fun refreshCloudNever() {
+        val read = (api.cloudNever() as? ApiResult.Ok)?.let { CloudHelp.neverOf(it.value) }
+        _cloudNever.value = read
+        val app = appContext ?: return
+        if (read != null && read.readable) {
+            com.jarvis.client.cloud.PhoneCloudAndroid.noteNeverSend(app, read.words)
+        }
+    }
+
+    /** What the PC says is private in a send card's words; null when it cannot say. */
+    suspend fun cloudCheck(words: String): CloudHelp.Checked? {
+        val (code, body) = api.cloudPrivacy(CloudHelp.CHECK_PATH, CloudHelp.checkBody(words))
+        return if (code in 200..299) CloudHelp.checkedOf(body) else null
+    }
+
+    /** ONE word added (at once) or removed (the PC raises its card). */
+    fun changeCloudNeverNow(add: String? = null, remove: String? = null) {
+        if (_cloudHelpBusy.value) return
+        if (remove != null) actionBlocker()?.let { _cloudHelpNotice.value = it; return }
+        _cloudHelpBusy.value = true
+        if (remove != null) _cloudHelpNotice.value = CloudHelp.ASKED
+        scope.launch {
+            try {
+                val (code, body) = api.cloudPrivacy(CloudHelp.NEVER_PATH, CloudHelp.neverBody(add, remove))
+                _cloudHelpNotice.value = if (code == 401 || code == 403) {
+                    noticeFor(com.jarvis.client.net.ApiError.BadToken)
+                } else {
+                    CloudHelp.said(code, body)
+                }
+                runCatching { refreshCloudNever() }
+            } finally {
+                _cloudHelpBusy.value = false
+            }
+        }
     }
 
     /**

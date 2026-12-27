@@ -302,8 +302,8 @@ fun LiveScreen(
                 if (offer != null && cloudWorthShowing(cloudCard, answerAt, reply)) {
                     CloudSecondLook(
                         offer, cloudCard, reply,
-                        onSend = { scope.launch { JarvisRuntime.chat.tryCloudForLast() } },
-                        onSendForSession = { kind -> scope.launch { JarvisRuntime.chat.tryCloudForSession(kind) } },
+                        onSend = { words -> scope.launch { JarvisRuntime.chat.tryCloudForLast(words) } },
+                        onSendForSession = { kind, words -> scope.launch { JarvisRuntime.chat.tryCloudForSession(kind, words) } },
                         onNotNow = { JarvisRuntime.chat.dismissCloudOffer() },
                     )
                 }
