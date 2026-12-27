@@ -194,6 +194,13 @@ enum class Screen {
      * studio". Last, for the same reason as every entry above it.
      */
     FACE_STUDIO,
+
+    /**
+     * "Modes" (ui/screens/ModesScreen.kt, 2026-12-27): one mode for this phone
+     * and the PC - pick, make, change and hide them. Opened from Home's mode
+     * label. Last, for the same reason as every entry above it.
+     */
+    MODES,
 }
 
 /**

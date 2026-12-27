@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 208,
+  "feature_count": 209,
   "features": [
     {
       "id": "typing",
@@ -57,6 +57,57 @@
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
         "example_phrase": "what is the weather today",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "modes",
+      "name": "Modes",
+      "group": "Talking",
+      "surface": "both",
+      "where": "PC: the Modes tab in the Brain window. Phone: the mode label on Home. Or say \"start study mode\", or \"make a mode called gym with short answers\".",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Modes",
+        "turn_off": "turn off Modes",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "Brain, Modes.",
+        "search": [
+          "Modes"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Home, the mode label.",
+        "search": [
+          "modes"
+        ],
+        "found": true
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "start study mode",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -18686,7 +18737,7 @@
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 113,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 114,
     "Switchable / Adjustable (Typed & Settings)": 66,
     "PC-Only Setting (Honest Refusal on Phone)": 15,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,

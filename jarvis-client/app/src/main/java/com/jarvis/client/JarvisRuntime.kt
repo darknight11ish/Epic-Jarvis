@@ -3581,6 +3581,9 @@ object JarvisRuntime {
             // a replay - a reconnect must not post yesterday's quote again.
             com.jarvis.client.net.Quotes.EVENT -> if (!replayed) onQuoteEvent(event.data)
             com.jarvis.client.net.DayCounters.EVENT -> if (!replayed) onCounterEvent(event.data)
+            // A mode started, stopped or changed, here or on the PC
+            // (`{"changed": true}` only - a doorbell): read them again.
+            com.jarvis.client.net.Modes.EVENT -> scope.launch { refreshModes() }
             // A timer, alarm or reminder went off on the PC, or Coming up
             // changed (`{"id", "kind", "state"}` only - a doorbell, never the
             // words). The list on Mind reads itself again; a job that went
@@ -3798,6 +3801,8 @@ object JarvisRuntime {
         runCatching { liveRead() }
         // ...and a video being watched together, so its sign is never missed.
         runCatching { refreshWatchAlong() }
+        // The mode that is on, which may have changed on the PC while apart.
+        runCatching { refreshModes() }
     }
 
     /**
@@ -17191,6 +17196,39 @@ object JarvisRuntime {
             com.jarvis.client.net.DayCounters.idBody(id),
             "Removed.",
         )
+    }
+
+    // ------------------------------------------------------------- modes ----
+    // docs/JARVIS-API.md "Modes"; net/Modes.kt and ui/screens/ModesScreen.kt.
+    // One mode for both apps, kept on the PC. Every write is held on a stale
+    // link (rule 4). A mode never makes Atlas ask less or do more.
+
+    private val _modes = MutableStateFlow<com.jarvis.client.net.Modes.View?>(null)
+
+    /** The PC's modes; null until read, or when this PC has no modes route. */
+    val modes: StateFlow<com.jarvis.client.net.Modes.View?> = _modes
+
+    suspend fun refreshModes() {
+        when (val r = api.probe(com.jarvis.client.net.Modes.PATH)) {
+            is ApiResult.Ok -> _modes.value = com.jarvis.client.net.Modes.read(r.value)
+            // Unreachable: what was last read stays; the writes are held.
+            is ApiResult.Failed -> Unit
+        }
+    }
+
+    /** One change; the PC's own sentence. */
+    suspend fun modesWrite(json: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        return when (val r = api.goalsWrite(com.jarvis.client.net.Modes.PATH, json)) {
+            is ApiResult.Ok -> {
+                val body = r.value.body
+                val worked = r.value.code in 200..299 &&
+                    (body?.get("ok") as? JsonPrimitive)?.booleanOrNull == true
+                com.jarvis.client.net.Modes.read(body)?.let { _modes.value = it }
+                worked to com.jarvis.client.net.Modes.said(body, if (worked) "Done." else "Not changed.")
+            }
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
     }
 
     /** The lock list ([com.jarvis.client.net.LockSettings]) as the PC says it, or null when unreadable. */

@@ -247,6 +247,7 @@ words (`stream.rs:18-20`, `JarvisRuntime.kt:662-665`).
 | `step` | Rendered in Brain → Now (the tab was "Live" until 2026-09-28; `brain.js`, `stepText`); counted for the private-answer rule (`private-speech.js` `createToolWatch`) | Counted for the private-answer rule: `tool_started` / `tool_finished` mean a tool ran while an answer was written, and a private one unless `tool` is `web_search`, `home_read`, `read_screen`, `read_camera`, `read_web_page` or `feature_guide` (Jarvis's own feature list, 2026-11-02) (§16, §62, §63; `voice/PrivateAloud.kt`, `JarvisRuntime.onEvent`) |
 | `voices` | Re-reads `/api/voice/voices` while Settings shows Jarvis's voice (`voice-panel.js`) | Re-reads the custom voices once the Voices screen has asked for them (`JarvisRuntime.onEvent`) |
 | `appearance` | Re-reads `/api/appearance` and repaints the tray, every window and the HUD (`stream.rs` → `appearance::refresh_from_server`; before 2026-09-23 it did nothing, so a phone change arrived only on reopen). Since 2026-09-28 it also rings when an animal switch changes (`{"part": "animal", "animal": {...}}`, §93); the document then carries the new `animal` values, and every window keeps them for its face frames (`jarvis-link.js`, `animal-shared.js`) | Re-reads the shared document (`JarvisRuntime.refreshAppearance`), `animal` included (`AppearanceStore.animal`) |
+| `modes` | **Since 2026-12-27** (`jarvis_modes.py`, §289): `{"changed": true}` only, on every change to the modes or to which one is on | Reads `GET /api/modes` again (`JarvisRuntime.onEvent` -> `refreshModes`) |
 | `sky` | **Since 2026-09-28** (`jarvis_sky.py`, §89): `{"changed": true}` only - never the town, a position or the weather - on every change that lands (and a card raised or answered). Fanned out; `sky-feed.js` (Settings, the Widget, the floating face) and Settings' own section read `GET /api/sky` again at once | Reads `GET /api/sky` again (`JarvisRuntime.onEvent` -> `sky()`), so the face and Appearance show it now |
 | `memory_saved` | Brain: the quiet "Jarvis remembered N things" line; re-reads the auto list and `memory_facts` (`brain.js` `noteMemorySaved`/`onEvent`). Automatic learning saved facts without a card (`auto-learn.patch`; §19); the data is flat, `{"ids": [<fact id>, ...]}` - fact ids only, never the words. The animal faces nod once (the Widget, the floating face and the HUD relay it into their face frames, `face-moments.js`) - never while App lock or "Hide memory lists and chat history" is on, or before the app knows (`get_lock_flags`) | The same line on the phone's Brain screen; the list re-reads (`JarvisRuntime.onMemorySaved`), and the animal nods once (`face/AnimalNow.kt`) - never while App lock or "Hide memory lists" is on. Never a notification. |
 | `schedule` | A timer, alarm or reminder went off, or Coming up changed: `{"id", "kind", "state": "fired" \| "changed" \| "ready", "late"?, "done"?}` only, never the words. `done: true` rides a `changed` event only when the owner ticked a to-do off (`act("done")`, 2026-12-12), and the faces give one small cheer for it (`face-moments.js`, `AnimalNow.scheduleEvent`) (`jarvis_schedule.py`, section 21). On `fired` the Rust reads the job by id and shows a Windows toast (`brain/schedule.rs` `toast_fired`, only the kind's lock-screen words while App lock or hiding is on) - except for a briefing, whose toast comes on `ready` (`brain/briefing.rs` `toast_ready`, always only "Jarvis: your morning briefing is ready.", section 22); the Brain reads Coming up again, and the briefing too for kind `briefing` (`brain.js`) | the Brain's Coming up reads itself again; on `fired` the job is read by id and shown as a notification, the lock screen showing only the kind (`JarvisRuntime.onScheduleEvent`, `ScheduleNotifier`). For kind `briefing`: the Brain's Morning briefing reads itself again, and on `ready` (not `fired`) a notification with only the fixed words, which opens the Brain (`JarvisRuntime.onBriefingReady`) |
@@ -47901,3 +47902,33 @@ anywhere.** Every route needs the normal origin and key checks AND the
   Someone else's words, stored encrypted; they reach a chat only when the
   owner attaches them as a file.
 - `POST /api/share/replies/delete` `{reply_id}` - `{ok}`.
+
+## 289. Modes: one mode for both apps (2026-12-27)
+
+A **mode** is a named bundle the owner switches on with one tap or one
+sentence. The PC keeps the modes and which one is on (`modes.json`), so it is
+the same mode in both apps, and a `modes` event (section 7) tells the other app
+to read again. While the link is stale both apps hold changes (rule 4).
+
+A mode may hold only these (`jarvis_modes.KEYS`); anything else is dropped:
+
+| Key | What it does | Card |
+|---|---|---|
+| `style`, `words`, `brevity`, `formality`, `humor` | how answers are worded, put back when the mode ends | none |
+| `layout` | the desktop screen; `"simple"` also means Simple Home on the phone | none |
+| `colour` | what both apps mark the mode with | none |
+| `face` | the face both apps draw, put back when the mode ends | none |
+| `preset` | a model preset on this PC, never `cloud` | the model switch's own `switch_model` card; the model stays loaded after the mode ends; a rule never asks for it |
+| `tools_off` | groups of tools the AI model is not offered while the mode is on; the owner's switches are not rewritten | none (only takes away) |
+| `security` | `"moderate"` or `"maximum"`, applied only if stricter, never lowered again by a mode; only on a PC with security levels | none (stricter only) |
+
+**A mode never makes Atlas ask less or do more.**
+
+| Route | Who | Answer |
+|---|---|---|
+| `GET /api/modes` | any paired device | `{"ok", "modes": [{"name", "title", "about", "builtin", "changed", "hidden", "values", "colour", "lines"}], "active": {"name", "title", "colour", "layout", "by_rule"} \| null, "removed", "rules", "choices", "labels"}` - hidden modes are included and marked |
+| `POST /api/modes` | any paired device | `{"action", "name", ...}` with `action` one of `start`, `off`, `save` (`values`, `new_name`), `hide`, `show`, `remove` (recoverable 30 days; a built-in is only hidden), `reset` (a built-in), `copy` (`new_name`), `unrule`. **200** `{"ok", "said", ...the GET's fields}`, **404** an unknown mode, **400** an unknown action |
+
+Chat keeps its sentences ("start study mode", "make a mode called gym with short
+answers, no email and a green colour"). The routes are installed by the `modes`
+ready plug-in; no patch.

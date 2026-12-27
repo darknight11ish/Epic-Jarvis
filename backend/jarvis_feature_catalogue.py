@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 208 rows from features/features.json.
+The owner's feature list, as data: 209 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff); the apps' Features pages read their own
+`features/features.json` (sha256 24ca4c35b492e591798b2aca7eee0107f38259c25b1bd1c7b53cc6ff521082e6); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff"
+SOURCE_SHA256 = "24ca4c35b492e591798b2aca7eee0107f38259c25b1bd1c7b53cc6ff521082e6"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -31,6 +31,18 @@ FEATURES = (
         "limit": "The answer comes from a model running on your own PC, so a long answer can take a while.",
         "surface": "both",
         "aliases": ["type a question and jarvis answers in the box"],
+        "covers": [],
+    },
+    {
+        "id": "modes",
+        "group": "Talking",
+        "title": "Modes",
+        "what": "One tap changes how Atlas talks and looks, for the PC and phone at once. Use the ones that come with it, change them, or make your own.",
+        "where": "PC: the Modes tab in the Brain window. Phone: the mode label on Home. Or say \"start study mode\", or \"make a mode called gym with short answers\".",
+        "asks": "Switching needs no card. A mode that loads a model raises the model switch's card. A mode never lets Atlas ask less.",
+        "limit": "A mode does not change the chat screen itself yet. A model a mode loads stays loaded after the mode ends.",
+        "surface": "both",
+        "aliases": ["switch how atlas talks and looks with one tap"],
         "covers": [],
     },
     {

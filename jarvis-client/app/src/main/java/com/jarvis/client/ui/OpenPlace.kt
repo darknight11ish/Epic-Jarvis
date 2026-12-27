@@ -424,6 +424,7 @@ object OpenPlace {
         "appearance" to Where.Go(Screen.APPEARANCE, null),
         "face-studio" to Where.Go(Screen.FACE_STUDIO, null),
         "faces" to Where.Go(Screen.FACE_STUDIO, null),
+        "modes" to Where.Go(Screen.MODES, null),
         "voice-check" to Where.Go(Screen.VOICE_CHECK, null),
         "train-voice" to Where.Go(Screen.VOICE, null),
         "lock" to Where.Go(Screen.SECURITY, null),

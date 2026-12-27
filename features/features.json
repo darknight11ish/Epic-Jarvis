@@ -14,6 +14,20 @@
     ]
   },
   {
+    "id": "modes",
+    "group": "Talking",
+    "title": "Modes",
+    "what": "One tap changes how Atlas talks and looks, for the PC and phone at once. Use the ones that come with it, change them, or make your own.",
+    "where": "PC: the Modes tab in the Brain window. Phone: the mode label on Home. Or say \"start study mode\", or \"make a mode called gym with short answers\".",
+    "asks": "Switching needs no card. A mode that loads a model raises the model switch's card. A mode never lets Atlas ask less.",
+    "limit": "A mode does not change the chat screen itself yet. A model a mode loads stays loaded after the mode ends.",
+    "surface": "both",
+    "covers": [],
+    "aliases": [
+      "switch how atlas talks and looks with one tap"
+    ]
+  },
+  {
     "id": "chat-tools",
     "group": "Talking",
     "title": "Ask again, reply, or start a side chat from an answer",

@@ -120,8 +120,7 @@ class FaceStudioTest {
     }
 
     @Test
-    fun it_is_the_newest_screen_and_can_be_asked_for_by_name() {
-        assertEquals(Screen.FACE_STUDIO, Screen.entries.last())
+    fun it_can_be_asked_for_by_name() {
         assertEquals(OpenPlace.Where.Go(Screen.FACE_STUDIO, null), OpenPlace.whereFor("face-studio"))
     }
 }

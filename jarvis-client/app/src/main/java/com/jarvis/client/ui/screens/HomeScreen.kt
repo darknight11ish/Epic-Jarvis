@@ -911,6 +911,10 @@ data class HomeState(
      * [com.jarvis.client.JarvisRuntime.lockdown].
      */
     val lockdown: Boolean = false,
+    /** The mode label ([com.jarvis.client.net.Modes.chipWords]); null when the PC has none. */
+    val modeChip: String? = null,
+    /** The colour name of the mode that is on. */
+    val modeColour: String = "grey",
     /** Trusted mode's line or summary ([com.jarvis.client.JarvisRuntime.trusted]). */
     val trusted: com.jarvis.client.net.AsksFirst.Trusted? = null,
     /**
@@ -1312,6 +1316,8 @@ data class HomeActions(
     val onOpenUsageAccess: () -> Unit = {},
     /** Open the release page in the browser. Downloads nothing itself. */
     val onOpenUpdate: () -> Unit = {},
+    /** Open the Modes screen (the label under Home's status line). */
+    val onOpenModes: () -> Unit = {},
     /**
      * Open Android's own screen-lock settings - offered beside the notice
      * that a risky approval was refused because this phone has no screen
@@ -1688,6 +1694,16 @@ fun HomeScreen(
         // Notices, Lockdown, approvals off, updates: one line, the rest a tap
         // away (HomeStatus.kt). The signs below are never folded into it.
         HomeStatusBlock(state, actions, lean)
+        // The mode that is on, the same as on the PC. A tap opens Modes.
+        if (!chatOnly && !lean) state.modeChip?.let { words ->
+            Row(
+                Modifier.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ModeDot(state.modeColour)
+                Quiet("  $words", onClick = actions.onOpenModes)
+            }
+        }
         // Jarvis Live's sign on Home while it is on (here or on the PC) -
         // the review's C2: Live was invisible here, and hard to find. It stays
         // on Simple Home, because it says the microphone is open.

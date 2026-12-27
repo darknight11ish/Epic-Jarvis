@@ -388,6 +388,8 @@ INTERNAL = {
 #: renamed there cannot be left behind in a `covers` list, and a feature cannot
 #: claim a lesson that does not exist.
 LESSON_EXEMPT = {
+    # Modes (2026-12-27): the Modes screen shows each mode's own lines and the editor.
+    "modes": "the Modes screen lists what each mode changes and its editor names every choice; nothing more to teach",
     # Reading texts (2026-12-26): one phone switch; the chat words are the lesson.
     "read-texts": "one switch on the phone, then ask in your own words; its own section says how",
     "chat-tools": "a few named buttons in an answer's own menu; each says what it does",
