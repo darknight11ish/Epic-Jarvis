@@ -47919,7 +47919,7 @@ Request: `{"items": [...]}`, at most 50. Each item:
 | `made` | when, epoch seconds |
 | `due` | for the three that ring, epoch seconds |
 | `answer` | for `chat`, what the phone's model said |
-| `retry` | `true` after the owner tapped "Try again" on a refused note |
+| `retry` | `true` after the owner tapped "Try again" on a refused or unsure item |
 
 Answer: `{"ok": true, "results": [{"id", "state", "why"?, "job"?, "due"?}]}`.
 
@@ -47931,7 +47931,7 @@ Answer: `{"ok": true, "results": [{"id", "state", "why"?, "job"?, "due"?}]}`.
 | `kept` | keeps it and tries again next time (`why`: no note app set up, too many jobs, ...) |
 | `refused` | keeps it, sends it again only on "Try again" (no on the card, or no answer) |
 | `dropped` | drops it: it will never be saved (chat history off, unreadable) |
-| `unsure` | keeps it, never resends: an earlier try broke half way |
+| `unsure` | keeps it, resends only on "Try again": an earlier try broke half way, or the PC restarted before it saw how a note's card ended |
 
 A ledger (`phone-sync.json` in the settings folder) holds each id's kind, state
 and time - never a word - so a repeated send adds nothing. A note is filed by
@@ -47941,6 +47941,9 @@ reminder, alarm or timer is a one-off `jarvis_schedule` job (no card). A chat
 answered by the phone is recorded in chat history when history is on, as
 `device: "phone"`, provenance `unknown`, so automatic learning never takes a
 fact from it, in one conversation per day (`phone-YYYYMMDD`).
+
+The phone lists only what was typed: nothing heard by its own talk button, and
+nothing from an Incognito chat.
 
 A PC without this route answers 404: the phone keeps everything and says to
 update Atlas on the PC.

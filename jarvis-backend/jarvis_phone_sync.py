@@ -15,8 +15,9 @@ item, so the phone knows what it may forget:
              keeps its copy and only sends it again when the owner taps.
     dropped  it will never be saved (the PC's chat history is off, or the
              item cannot be read); `why` says why.
-    unsure   an earlier try broke half way. It is NOT done again, because it
-             may already be there; the owner can look.
+    unsure   an earlier try broke half way, or the PC restarted before it saw
+             how a note's card ended. It is NOT done again by itself, because
+             it may already be there; the owner can look, then tap "Try again".
 
 NEVER TWICE. Each item carries an id made on the phone. A small ledger
 (phone-sync.json) remembers what happened to each id, so a send that is
@@ -69,7 +70,7 @@ _LOCK = threading.Lock()
 
 HISTORY_OFF = "chat history is off on your PC, so it was not kept"
 NO_NOTE_APP = "no note app is set up on your PC"
-UNSURE = "an earlier try broke half way, so look on your PC before adding it again"
+UNSURE = "it may already be there, so look on your PC before sending it again"
 
 
 def _config_dir() -> Path:
@@ -187,12 +188,11 @@ class Sync:
             return {"id": iid, "state": "dropped",
                     "why": "this copy of Atlas on your PC does not know that kind"}
         seen = book.get(iid)
-        if seen is not None and seen.get("state") == "refused" and raw.get("retry") is True:
+        if (seen is not None and raw.get("retry") is True
+                and seen.get("state") in ("refused", "unsure", "started")):
             seen = None                 # the owner tapped "Try again"
         if seen is not None:
-            answer = self._again(iid, seen, book)
-            if answer is not None:
-                return answer
+            return self._again(iid, seen, book)
         now = self._clock()
         book[iid] = {"kind": kind, "state": "started", "at": now}
         self.ledger.write(book)
@@ -209,18 +209,22 @@ class Sync:
         self.ledger.write(book)
         return {"id": iid, **out}
 
-    def _again(self, iid: str, seen: dict, book: dict) -> Optional[dict]:
-        """The answer for an id already met, or None to do it now."""
+    def _again(self, iid: str, seen: dict, book: dict) -> dict:
+        """The answer for an id already met."""
         state = seen.get("state")
-        if state == "started":
+        if state in ("started", "unsure"):
             return {"id": iid, "state": "unsure", "why": UNSURE}
         if state != "waiting":
             return {"id": iid, **{k: seen[k] for k in ("state", "job", "due", "why")
                                   if k in seen}}
         code, job = self.notes().capture_status(str(seen.get("job") or ""))
-        if code == 404:                 # the PC restarted: the card went with it
-            book.pop(iid, None)
-            return None
+        if code == 404:
+            # The PC restarted (or forgot the job) before it saw how this note
+            # ended. It may have been filed after the owner's yes, so it is
+            # never filed again by itself.
+            book[iid] = {"kind": seen.get("kind"), "at": seen.get("at"), "state": "unsure"}
+            self.ledger.write(book)
+            return {"id": iid, "state": "unsure", "why": UNSURE}
         out = self._note_answer(code, job)
         if out["state"] == "kept":
             book.pop(iid, None)

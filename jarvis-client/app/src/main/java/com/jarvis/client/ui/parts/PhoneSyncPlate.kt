@@ -24,8 +24,8 @@ import com.jarvis.client.ui.theme.LocalChrome
 /**
  * What is waiting to go to the PC, and the one "what synced" line after it
  * went (2026-12-27, `offline/PhoneSync.kt`). Draws nothing when there is
- * neither. A note the owner said no to on the PC is listed with "Try again";
- * anything else waits its turn by itself.
+ * neither. A note the owner said no to on the PC, or one that may already be
+ * there, is listed with "Try again"; anything else waits its turn by itself.
  */
 @Composable
 fun PhoneSyncPlate(canSend: Boolean) {
@@ -84,7 +84,7 @@ private fun HeldItems(held: List<PhoneSyncList.Item>) {
                         Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                     }
                 }
-                if (item.held == "refused") {
+                if (item.held == "refused" || item.held == "unsure") {
                     Quiet(
                         PhoneSyncWords.TRY_AGAIN,
                         color = chrome.textMid,

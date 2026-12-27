@@ -168,7 +168,12 @@ notes.next = (202, {"id": "note_lost", "state": "waiting"})
 one(sync, id="note-0000004", kind="note", text="z", made=now)
 del notes.jobs["note_lost"]
 r = one(sync, id="note-0000004", kind="note", text="z", made=now)
-check("PC restarted while a card waited: asked again", r["state"] == "saved", r)
+check("PC restarted before it saw how a card ended: unsure, not filed again",
+      r["state"] == "unsure" and len(notes.filed) == 3, (r, len(notes.filed)))
+r = one(sync, id="note-0000004", kind="note", text="z", made=now)
+check("and it stays unsure by itself", r["state"] == "unsure" and len(notes.filed) == 3, r)
+r = one(sync, id="note-0000004", kind="note", text="z", made=now, retry=True)
+check("'Try again' after looking files it", r["state"] == "saved" and len(notes.filed) == 4, r)
 
 print("chats")
 chats = Chats()

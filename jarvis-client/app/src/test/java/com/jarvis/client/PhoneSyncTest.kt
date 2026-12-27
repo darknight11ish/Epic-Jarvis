@@ -36,7 +36,7 @@ class PhoneSyncTest {
     fun ringsGoFirstThenNotesThenChats() {
         val l = list()
         l.addChat("q", "a")
-        l.adoptNotes(listOf(PhoneNotes.Note("milk", 5L)))
+        l.addNote(PhoneNotes.Note("milk", 5L))
         l.addRing("reminder", "call Mom", now + 60_000)
         assertEquals(listOf("reminder", "note", "chat"), l.nextBatch().map { it.kind })
     }
@@ -45,8 +45,8 @@ class PhoneSyncTest {
     fun aNoteKeepsOneIdAndIsListedOnce() {
         val note = PhoneNotes.Note("milk", 5L)
         val l = list()
-        l.adoptNotes(listOf(note))
-        l.adoptNotes(listOf(note))
+        l.addNote(note)
+        l.addNote(note)
         assertEquals(1, l.state.value.items.size)
         assertEquals(PhoneSyncList.noteId(note), l.state.value.items[0].id)
         assertTrue(Regex("[A-Za-z0-9_-]{8,64}").matches(PhoneSyncList.noteId(note)))
@@ -64,17 +64,16 @@ class PhoneSyncTest {
     }
 
     @Test
-    fun aNoIsHeldUntilTryAgainAndDontSendKeepsANoteOnThePhone() {
+    fun aNoIsHeldUntilTryAgainAndDontSendDropsIt() {
         val note = PhoneNotes.Note("x", 1L)
         val l = list()
-        l.adoptNotes(listOf(note))
+        l.addNote(note)
         val id = PhoneSyncList.noteId(note)
         l.apply(listOf(ok(id, "refused", why = "you said no on the card")))
         assertTrue(l.nextBatch().isEmpty())
         l.tryAgain(id)
         assertTrue(l.nextBatch().single().retry)
         l.forget(id)
-        l.adoptNotes(listOf(note))
         assertTrue(l.state.value.items.isEmpty())
     }
 
@@ -132,12 +131,11 @@ class PhoneSyncTest {
     }
 
     @Test
-    fun aDroppedNoteStaysOnThePhoneAndIsNotSentAgain() {
-        val note = PhoneNotes.Note("x", 1L)
+    fun unpairingDropsWhatWasWaiting() {
         val l = list()
-        l.adoptNotes(listOf(note))
-        l.apply(listOf(ok(PhoneSyncList.noteId(note), "dropped", why = "it could not be read")))
-        l.adoptNotes(listOf(note))
+        l.addNote(PhoneNotes.Note("x", 1L))
+        l.addChat("q", "a")
+        l.clear()
         assertTrue(l.state.value.items.isEmpty())
     }
 }

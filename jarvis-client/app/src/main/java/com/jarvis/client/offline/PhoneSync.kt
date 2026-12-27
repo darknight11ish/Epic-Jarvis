@@ -25,8 +25,9 @@ import kotlinx.serialization.json.put
  * the PC says it has it. The PC (backend/jarvis_phone_sync.py) remembers every
  * id, so sending twice adds nothing.
  *
- * Nothing from an Incognito chat is ever listed (callers check), and nothing
- * here goes anywhere but the owner's own PC, over the same private link as
+ * Nothing from an Incognito chat is ever listed, and nothing the phone itself
+ * heard (the talk button while the PC is off sends nothing, the owner's rule):
+ * callers check both. Nothing here goes anywhere but the owner's own PC, over the same private link as
  * everything else.
  *
  * Kept in one private file in the no-backup folder. Pure JVM: `PhoneSyncTest`
@@ -68,8 +69,6 @@ class PhoneSyncList(
         /** The last "what synced" line, until the owner taps OK. */
         val summary: String? = null,
         val rung: List<Rung> = emptyList(),
-        /** Note ids the owner chose not to send; the notes stay on the phone. */
-        val notSent: Set<String> = emptySet(),
         /** The PC answered 404: its copy of Atlas cannot take these yet. Said once. */
         val pcOld: Boolean = false,
     )
@@ -104,13 +103,10 @@ class PhoneSyncList(
         add(Item(newId(), CHAT, question.trim().take(MAX_TEXT), now(), answer = answer.trim().take(MAX_TEXT)))
     }
 
-    /** Lists every phone note not yet listed (also ones saved before this existed). */
-    fun adoptNotes(notes: List<PhoneNotes.Note>): Unit = synchronized(lock) {
-        val s = _state.value
-        val have = s.items.map { it.id }.toSet()
-        val fresh = notes.map { Item(noteId(it), NOTE, it.text, it.savedAtMillis) }
-            .filter { it.id !in have && it.id !in s.notSent }
-        if (fresh.isNotEmpty()) commit(s.copy(items = (s.items + fresh).takeLast(MAX_ITEMS)))
+    /** A note the owner typed while the PC was off. It stays in the phone's notes until the PC has it. */
+    fun addNote(note: PhoneNotes.Note): Unit = synchronized(lock) {
+        val id = noteId(note)
+        if (_state.value.items.none { it.id == id }) add(Item(id, NOTE, note.text, note.savedAtMillis))
     }
 
     private fun add(item: Item) {
@@ -131,7 +127,13 @@ class PhoneSyncList(
             .take(MAX_PER_SEND)
     }
 
-    /** The owner's "Try again" on a refused note. */
+    /**
+     * The phone was unpaired: what was waiting was for that PC, so it is
+     * dropped. Notes stay in the phone's own notes.
+     */
+    fun clear(): Unit = synchronized(lock) { commit(State()) }
+
+    /** The owner's "Try again" on a refused or unsure item. */
     fun tryAgain(id: String): Unit = synchronized(lock) {
         val s = _state.value
         commit(s.copy(items = s.items.map { if (it.id == id) it.copy(held = null, retry = true) else it }))
@@ -141,8 +143,7 @@ class PhoneSyncList(
     fun forget(id: String): Unit = synchronized(lock) {
         val s = _state.value
         val hit = s.items.firstOrNull { it.id == id } ?: return
-        val notSent = if (hit.kind == NOTE) s.notSent + id else s.notSent
-        commit(s.copy(items = s.items - hit, notSent = notSent))
+        commit(s.copy(items = s.items - hit))
     }
 
     fun dismissSummary(): Unit = synchronized(lock) { commit(_state.value.copy(summary = null)) }
@@ -157,7 +158,6 @@ class PhoneSyncList(
         val saved = ArrayList<Item>()
         val items = ArrayList<Item>()
         val rung = ArrayList(s.rung)
-        val notSent = s.notSent.toMutableSet()
         for (item in s.items) {
             val r = byId[item.id]
             when (r?.state) {
@@ -166,9 +166,8 @@ class PhoneSyncList(
                     saved.add(item)
                     if (r.job != null && r.due != null) rung.add(Rung(r.job, r.due))
                 }
-                "rang" -> Unit
-                // The note itself stays on the phone; only the send is given up.
-                "dropped" -> if (item.kind == NOTE) notSent.add(item.id)
+                // A dropped note itself stays in the phone's notes.
+                "rang", "dropped" -> Unit
                 "refused", "unsure" ->
                     items.add(item.copy(held = r.state, why = r.why, retry = false, waiting = false))
                 else -> items.add(item.copy(why = r.why ?: r.state, retry = false, waiting = r.state == "waiting"))
@@ -178,7 +177,6 @@ class PhoneSyncList(
         commit(
             s.copy(
                 items = items,
-                notSent = notSent,
                 rung = rung.filter { it.due > keep }.takeLast(MAX_ITEMS),
                 pcOld = false,
             ),

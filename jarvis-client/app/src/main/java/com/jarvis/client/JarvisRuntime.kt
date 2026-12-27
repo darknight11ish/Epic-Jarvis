@@ -1026,7 +1026,7 @@ object JarvisRuntime {
      * words are an ordinary question for the PC. Nothing is sent when a line
      * comes back, so a model can never flip one of these switches.
      */
-    fun phoneLocalCommand(text: String?): String? {
+    fun phoneLocalCommand(text: String?, spoken: Boolean = false): String? {
         readMemoriesLocalCommand(text)?.let { return it }
         com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { return wakeAwayCommand(it) }
         com.jarvis.client.data.NotificationDigestCommand.command(text)?.let {
@@ -1042,7 +1042,7 @@ object JarvisRuntime {
         // Timers, alarms, reminders and notes on the phone alone - ONLY while
         // the PC cannot be reached (2026-12-14). With the link up the words go
         // to the PC, whose own tools and cards own these jobs.
-        if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text)?.let { return it }
+        if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text, spoken)?.let { return it }
         return null
     }
 
@@ -1135,25 +1135,12 @@ object JarvisRuntime {
 
     /**
      * Notes, reminders and phone-answered chats waiting to go to the PC
-     * (2026-12-27, [com.jarvis.client.offline.PhoneSyncList]). One private
-     * file in the no-backup folder, like [pcWait].
+     * (2026-12-27, [com.jarvis.client.offline.PhoneSyncList]). One file in the
+     * no-backup folder, locked with a Keystore key because it holds chats.
      */
     val phoneSync = com.jarvis.client.offline.PhoneSyncList(
-        object : com.jarvis.client.offline.PcWaitStore {
-            private fun file(): java.io.File? =
-                appContext?.let { java.io.File(it.noBackupFilesDir, PHONE_SYNC_FILE) }
-
-            override fun read(): String? = file()?.takeIf { it.isFile }?.readText()
-
-            override fun write(text: String) {
-                val target = file() ?: return
-                val temp = java.io.File(target.parentFile, "$PHONE_SYNC_FILE.tmp")
-                temp.writeText(text)
-                if (!temp.renameTo(target)) {
-                    target.writeText(text)
-                    temp.delete()
-                }
-            }
+        com.jarvis.client.offline.PhoneSyncFile {
+            appContext?.let { java.io.File(it.noBackupFilesDir, PHONE_SYNC_FILE) }
         },
     )
 
@@ -1182,7 +1169,6 @@ object JarvisRuntime {
 
     private suspend fun sendPhoneItems(app: Context) {
         val notes = com.jarvis.client.offline.PhoneToolsAndroid.notes(app)
-        phoneSync.adoptNotes(notes.all())
         val before = phoneSync.state.value.items
         val tried = HashSet<String>()
         val answers = ArrayList<com.jarvis.client.offline.PhoneSyncRules.Result>()
@@ -1225,7 +1211,9 @@ object JarvisRuntime {
                 com.jarvis.client.offline.PhoneSyncRules.alarmDue(action.hour, action.minute, action.tomorrow, now),
             )
             is com.jarvis.client.offline.PhoneTools.Action.Note ->
-                appContext?.let { phoneSync.adoptNotes(com.jarvis.client.offline.PhoneToolsAndroid.notes(it).all()) }
+                appContext?.let { app ->
+                    com.jarvis.client.offline.PhoneToolsAndroid.notes(app).all().lastOrNull()?.let(phoneSync::addNote)
+                }
             else -> return
         }
         kickPhoneSync()
@@ -1362,8 +1350,8 @@ object JarvisRuntime {
             // The PC cannot be reached: the phone's own update still works.
             if (startPhoneUpdate(text)) return "Checking for a newer version of this phone's app."
             updateAtlasWords(text)?.let { return it }
-            val line = phoneLocalCommand(text)
-                ?: phoneToolAnswer(text)
+            val line = phoneLocalCommand(text, spoken = true)
+                ?: phoneToolAnswer(text, spoken = true)
                 ?: run {
                     val on = com.jarvis.client.localai.LocalAiSettings(
                         com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
@@ -1374,7 +1362,6 @@ object JarvisRuntime {
                     val system = if (phoneOnlyNow()) phoneOnlySystem() else phoneSystem(app)
                     runCatching { phoneFallback(app).answer(text, system) { tool = it } }
                         .getOrNull()?.takeIf { it.isNotBlank() }
-                        ?.also { if (!phoneOnlyNow()) keepChatForPc(text, it) }
                         // Spoken words are never kept for the PC, so no such offer.
                         .also { offerPhoneTool(tool, text, com.jarvis.client.net.Provenance.VOICE, chat.temporary.value, false) }
                 }
@@ -1470,7 +1457,7 @@ object JarvisRuntime {
         return com.jarvis.client.offline.PhoneOnlyWords.NO_MODEL
     }
 
-    private fun phoneToolAnswer(text: String?): String? {
+    private fun phoneToolAnswer(text: String?, spoken: Boolean = false): String? {
         val app = appContext ?: return null
         val action = com.jarvis.client.offline.PhoneToolsAndroid.parse(text)
             // Dates and "can you ...?" are worked out by code, never by the model.
@@ -1479,8 +1466,10 @@ object JarvisRuntime {
         if (action is com.jarvis.client.offline.PhoneTools.Action.Note && chat.temporary.value) {
             return com.jarvis.client.offline.PcWaitWords.INCOGNITO_NOTE
         }
+        // Words this phone heard are never sent to the PC, so what they made
+        // stays on the phone.
         return runCatching {
-            com.jarvis.client.offline.PhoneToolsAndroid.run(app, action, ::rememberForPc)
+            com.jarvis.client.offline.PhoneToolsAndroid.run(app, action) { if (!spoken) rememberForPc(it) }
         }.getOrNull()
     }
 
@@ -2487,10 +2476,6 @@ object JarvisRuntime {
         // the link comes back and is fresh.
         pcWait.load()
         phoneSync.load()
-        // Notes kept on this phone before the to-send list existed join it.
-        appContext?.let {
-            runCatching { phoneSync.adoptNotes(com.jarvis.client.offline.PhoneToolsAndroid.notes(it).all()) }
-        }
         scope.launch {
             combine(_link, _stale) { link, stale -> link == LinkState.CONNECTED && !stale }
                 .distinctUntilChanged()
@@ -9794,6 +9779,8 @@ object JarvisRuntime {
         tokens.clear()
         // Another PC's reminders must not go on ringing here.
         appContext?.let { runCatching { com.jarvis.client.service.PhoneAlarms.clear(it) } }
+        // Nor may chats and reminders waiting for it go to another one.
+        phoneSync.clear()
         settings.setHost("")
         settings.clearResumePoint()
         com.jarvis.client.net.KeyRefusal.clear()
@@ -13724,7 +13711,11 @@ object JarvisRuntime {
         _phoneOffer.value = null
         val action = offer.action
         val said = if (action != null) {
-            runCatching { com.jarvis.client.offline.PhoneToolsAndroid.run(app, action, ::rememberForPc) }.getOrNull()
+            runCatching {
+                com.jarvis.client.offline.PhoneToolsAndroid.run(app, action) {
+                    if (offer.provenance != com.jarvis.client.net.Provenance.VOICE) rememberForPc(it)
+                }
+            }.getOrNull()
         } else {
             when (pcWait.add(offer.question, offer.provenance)) {
                 com.jarvis.client.offline.PcWaitList.Add.ADDED ->
