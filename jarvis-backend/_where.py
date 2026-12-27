@@ -624,10 +624,13 @@ SHIPPED = (
     # The PC card for the subscription list and Facebook drafts (2026-12-26):
     # GET/POST /api/my_lists from its own install(), called by plugins/ready/my-lists.
     "jarvis_my_lists.py",
+    # jarvis_story_typing.py (2026-12-26) types out a photo of a handwritten page with a
+    # model on this PC, and saves the words beside the photo.
     "jarvis_story_desk.py",
     "jarvis_story_people.py",
     "jarvis_story_cover.py",
     "jarvis_story_publish.py",
+    "jarvis_story_typing.py",
     # The face reacting to what you talk about (2026-12-24): reads Atlas's own
     # finished answer by fixed rules and sends one word, "laugh", "cheer" or
     # "soft". No route, no patch, no model, nothing kept. jarvis_agent.py and

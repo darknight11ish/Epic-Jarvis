@@ -401,6 +401,71 @@ async function addFiles(list) {
   await S.refresh();
 }
 
+/* ---- typing out a handwritten page ------------------------------------ */
+
+/** The photo, and under it the words the PC read from it, for correcting. The PC does the
+ *  reading in the background, so this asks again every few seconds until it is done. */
+function typedPanel(f) {
+  const id = me();
+  const photo = el("div", { class: "st-typed-photo" }, "Fetching the picture…");
+  const status = el("p", { class: "st-quiet-text", role: "status" });
+  const rest = el("div", { class: "st-stack" });
+  const panel = el("div", { class: "st-typed" }, photo, status, rest);
+  S.drawer("Type out this page", quiet(f.name), panel);
+  S.picture(f.id, id).then((url) => url && photo.replaceChildren(el("img", { src: url, alt: f.about || f.name })));
+  let waited = false;
+
+  const start = async () => {
+    const res = await S.do({ do: "type_start", person: id, file: f.id });
+    status.textContent = res.said;
+    if (res.ok) look();
+  };
+
+  async function look() {
+    if (!panel.isConnected) return;
+    const got = await S.get({ what: "typed", person: id, file: f.id });
+    if (!panel.isConnected) return;
+    status.textContent = got.said || "";
+    if (!got.ok) return;
+    if (got.state === "reading") {
+      waited = true;
+      rest.replaceChildren();
+      setTimeout(look, 3000);
+      return;
+    }
+    if (waited) {
+      waited = false;
+      S.refresh();
+    }
+    if (got.state !== "done" && !got.text) {
+      rest.replaceChildren(btn("Type it out", start));
+      return;
+    }
+    let was = got.sha;
+    const words = el("textarea", { rows: 16, maxlength: 400000, "aria-label": "The typed words",
+      id: "st-typed-words" });
+    words.value = got.text;
+    const left = el("p", { class: "st-quiet-text" });
+    const count = (n) => (left.textContent = n ? `${n} place${n === 1 ? "" : "s"} marked to check.`
+      : "No marks left.");
+    count(Number(got.marks) || 0);
+    const keep = async () => {
+      const res = await S.do({ do: "typed_save", person: id, file: f.id, text: words.value, was });
+      S.say(res);
+      if (res.ok) {
+        was = res.sha;
+        count(Number(res.marks) || 0);
+      }
+    };
+    rest.replaceChildren(left, words, el("div", { class: "st-row" }, btn("Save corrections", keep),
+      S.confirmButton("Read it again", "Make a new copy?", start)),
+    quiet("Reading it again makes a new text file. The one you corrected is kept."));
+  }
+
+  status.textContent = "";
+  look();
+}
+
 function fileTile(f) {
   const frame = el("div", { class: "st-thumb" }, f.picture ? "Photo" : f.name.split(".").pop().toUpperCase());
   if (f.picture) {
@@ -409,6 +474,9 @@ function fileTile(f) {
   const about = line(`file-${f.id}`, f.about, 500, { "aria-label": `About ${f.name}`, placeholder: "What is it?" });
   return el("li", { class: "st-file" }, frame, el("strong", {}, f.name),
     el("div", { class: "st-field-row" }, about, S.talkButton(about)),
+    f.picture ? btn(f.typed ? "Typed words" : "Type out this page", () => typedPanel(f), "st-btn",
+      { "data-k": `typed-${f.id}`, "aria-label": `${f.typed ? "Typed words from" : "Type out"} ${f.name}` })
+      : null,
     el("div", { class: "st-row" },
       btn("Save words", () => save({ do: "file_set", file: f.id, about: about.value }, [`file-${f.id}`]), "st-btn",
         { "aria-label": `Save the words for ${f.name}` }),

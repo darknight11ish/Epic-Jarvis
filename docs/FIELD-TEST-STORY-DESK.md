@@ -97,6 +97,20 @@ to being recorded and to you testing a new tool.
 
 **Good if:** they felt in charge, and you'd do it again. **Result:** ______
 
+### 11. A handwritten page (20 min)
+*Story: you have pages in cursive and want them typed out, without them leaving home.*
+
+Pick 5 pages: the neatest, the messiest, a faded one, one full of names and dates, and one from your oldest writer.
+Photograph one page at a time, flat, in daylight, with no shadows. These are real pages, so **do this one yourself and
+only tell Claude the counts.**
+
+- [ ] Choose the **Tasks & Documents** preset. If "Pictures" on the second graphics card is on, turn it off for now.
+- [ ] On the Story desk, add each photo to a person's "Photos and papers" and press **Type out this page**.
+- [ ] Count wrong words per page, and how many of them had no mark.
+- [ ] Do the same pages again with the **General** preset ("Read it again").
+
+**Good if:** about 5 wrong words in 100 or fewer, and most wrong words were marked. **Result:** ______
+
 ## Is it ready for your family?
 
 Score 1 (no) to 5 (very much): I knew what to do ___ · Voice was as easy as typing ___ · I trust it with private things

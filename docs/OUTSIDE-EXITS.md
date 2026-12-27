@@ -119,6 +119,7 @@ those. The rest are what appears in the list.
 - `jarvis_skill_import.py`
 - `jarvis_sky.py`
 - `jarvis_speed.py`
+- `jarvis_story_typing.py`
 - `jarvis_tellme.py`
 - `jarvis_thinking.py`
 - `jarvis_tidy.py`

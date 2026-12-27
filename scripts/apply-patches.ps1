@@ -2448,6 +2448,7 @@ $SHIPPED = @(
     'jarvis_story_people.py'     # the Story desk's other half: profiles, board, go gently notes, help with asking, the last check
     'jarvis_story_cover.py'      # the Story desk's book cover help: a prompt built from the teller's answers, which the person copies; sends nothing
     'jarvis_story_publish.py'    # the Story desk's print help: a list and a message the owner copies; orders, pays and sends nothing
+    'jarvis_story_typing.py'     # the Story desk's "Type out this page" (2026-12-26): a photo of a handwritten page read by a model on this PC only; nothing is sent
     'jarvis_chat_react.py'       # the face reacting to what you talk about (2026-12-24): reads Atlas's own finished answer by fixed rules and sends one word on the event stream - no route, no patch, no model, nothing kept. jarvis_agent.py and jarvis_face_extras.py read it lazily
     'jarvis_emoji.py'            # emojis in chats (2026-12-26): Atlas's mark, the reply limit and your reaction - fixed rules, nothing kept on disk
     'jarvis_about_card.py'     # the owner-approved "About you" card and the owner-typed style card (2026-12-06): one file beside the memory store, off by default, and not read by any chat yet. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports 'jarvis_about_card.py was not copied in' without this line

@@ -47442,6 +47442,7 @@ Success is `{"ok": true, ...}`, often with `said`.
 | `audio` | `person`, `rec`, `from` (seconds) | `{from, seconds, last, wav}`: 15 seconds of base64 WAV |
 | `file` | `person`, `file`, `from` (byte) | one piece of a photo: `{type, size, from, next, data}`; `next` 0 means done. Only photos are shown |
 | `page` | `person`, `page` | `title`, `text`, `sha`, `sizes`, `editor` `{stage, say, try[]}` |
+| `typed` | `person`, `file` (a photo) | the words read from that photo: `state` `none`, `reading`, `failed` or `done`; `said`, `text`, `sha`, `marks` |
 
 ### `POST /api/stories` `{"do": ..., ...}`
 
@@ -47480,6 +47481,8 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 | `note` | `id`, `words`, `mine`, `remove` | `mine` is hidden while "Family is here" is on |
 | `sitting` | `went`, `words` | answers one kind next step |
 | `file_set` | `file`, `about`, `aside` | |
+| `type_start` (model) | `file` (a photo) | reads the writing on the photo in the background and saves it as `<photo> - typed.txt` beside it; poll `what=typed`. One page at a time (409). Never writes over an earlier typed file |
+| `typed_save` | `file` (the photo), `text`, `was` | the owner's corrections; 409 if changed elsewhere; the old version is saved first |
 | `plan` | `minutes` 20 or 45 | `steps[]`, built by code |
 | `prepare` (model) | `topic`, `tender` | `help`, `first`, `easy[]`, `deeper[]`, `way_out` |
 | `spark` (model) | `cards[]` | `questions`, `together`, `angle`; never puts a card on the board |
@@ -47489,6 +47492,13 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 | `cover_prompt` | - | `prompt` (with lettering), `plain` (without), `look[]` (what to check first), `sent`, `missing`, `next[]`, `how[]`. Built by code. **Atlas sends nothing**; the person copies it |
 | `publish_set` | any of `size`, `binding`, `art`, `copies` (1 to 2000), `name` with `answer`, `photo` (file id) with `ok`, `own_words` | saves the owner's choices and ticks; Atlas never ticks anyone's agreement |
 | `publish_check` | - | `rows[]` `{ok, say, do}`, `ready`, `people[]`, `photos[]`, `kept`, `pages` (a rough count), `quote` (a message to copy to a printer), `notices[]`, `tips[]`, `said`. No prices, not legal advice; **orders, pays and sends nothing** |
+
+**Typing out a handwritten page** (`jarvis_story_typing.py`, 2026-12-26). Only models on this PC: the one answering
+chats now when it can see pictures, and the Pictures lane when it is running; nothing else is loaded and nothing is
+sent online. The photo goes through the same safety door as every picture (`jarvis_screen.clean_picture`), and the
+words go into the person's files, never into a story page. The page is read twice and the differences are marked
+`[? or: ...]`, the model's doubts `[?]` and words it cannot read `[unreadable]`. A word with no mark can still be wrong.
+Each row of `files[]` carries `typed: true` when a photo has typed words. **Not yet tried with a real model or page.**
 
 **In chat:** "how is Nana's story coming along?", "check in every week about my story", "stop asking about Nana's story". Read by plain code (no model); the answer holds no recording, quote, note or page text.
 
