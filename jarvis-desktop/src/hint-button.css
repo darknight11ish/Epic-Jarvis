@@ -1,0 +1,35 @@
+/* The "?" button and its box (hint-button.js). */
+.hint-button {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hint-box {
+  position: fixed;
+  right: 16px;
+  bottom: 54px;
+  z-index: 40;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.hint-box .hint-line {
+  margin: 0 0 8px;
+}
+.hint-button[hidden],
+.hint-box[hidden] {
+  display: none;
+}

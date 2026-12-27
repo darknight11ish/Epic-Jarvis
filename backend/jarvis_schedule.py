@@ -4498,13 +4498,37 @@ class Scheduler:
                                    # A snooze copy of a tainted row inherits
                                    # the mark even after the latch expired.
                                    source_taint=_row_taint(row) or None)
+            late = self._late_daily(jid)
             with self._db() as c:
                 c.execute("UPDATE jobs SET snoozed_to = ?, changed = ? WHERE id = ?",
                           (copy_id, now, jid))
         _audit("schedule.snooze", {"id": jid, "kind": kind, "copy": copy_id})
+        if late:
+            # Outside this list's lock: the offers module reads the list back.
+            try:
+                import jarvis_offers
+                jarvis_offers.note_snooze(late[0], late[1], now + length)
+            except Exception:  # noqa: BLE001 - a suggestion is never worth a failed snooze
+                pass
         self._changed(jid, kind)
         return 200, {"ok": True, "id": jid, "job": self.job(copy_id),
                      "said": f"Snoozed for {length_words(length)} - until {clock(now + length)}."}
+
+    def _late_daily(self, jid: str) -> Optional[tuple]:
+        """(id, when it went off) of the daily reminder that `jid` is, or is a
+        snoozed copy of; None for anything else, or a tainted one."""
+        with self._db() as c:
+            row = self._row(c, jid)
+            for _ in range(5):
+                if row is None or not row["snooze_of"]:
+                    break
+                row = self._row(c, row["snooze_of"])
+            if row is None or row["kind"] != "reminder" or row["fired_at"] is None or _row_taint(row):
+                return None
+            rule = json.loads(row["rule"]) if row["rule"] else {}
+            if rule.get("every") != "day" or rule.get("until"):
+                return None
+            return row["id"], float(row["fired_at"])
 
     def went_off(self, now: Optional[float] = None) -> list:
         """What went off in the last WENT_OFF_SHOWN seconds and could be

@@ -66,6 +66,8 @@
     "view-copy",
     "my-lists",
     "share-copy",
-    "share-copy-ask"
+    "share-copy-ask",
+    "offers-read",
+    "make-chat"
   ]
 }

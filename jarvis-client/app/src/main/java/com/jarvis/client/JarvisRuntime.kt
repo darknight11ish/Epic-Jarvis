@@ -10278,6 +10278,7 @@ object JarvisRuntime {
             }
             val live = liveOnHere()
             val got = api.offers(offerPause(conversation, live)) as? ApiResult.Ok ?: return@launch
+            keepHints(o.parseHints(got.value))
             val offer = o.parseOffer(got.value) ?: return@launch
             offerConversation = conversation
             _offer.value = offer
@@ -10320,11 +10321,25 @@ object JarvisRuntime {
     /** The two switches, for Settings: null when the PC has no such route or cannot be read. */
     suspend fun offersStatus(): com.jarvis.client.net.Offers.Status? =
         (api.offersStatus() as? ApiResult.Ok)?.let { com.jarvis.client.net.Offers.parseStatus(it.value) }
+            .also { keepHints(it?.hints) }
+
+    /** The "?" button follows the PC's answer, and keeps it while the PC is away. */
+    private fun keepHints(mode: String?) {
+        val context = appContext ?: return
+        if (mode != null) com.jarvis.client.data.OffersPrefs.of(context).setHints(mode)
+    }
+
+    /** Which hints: immediate, no card. */
+    suspend fun setHints(mode: String): Pair<com.jarvis.client.net.Offers.Status?, String> =
+        sendOffers(com.jarvis.client.net.Offers.hintsBody(mode))
 
     /** Turn one of them on or off: immediate, no card. What the PC now has, and the sentence to show. */
     suspend fun setOffers(which: String, on: Boolean): Pair<com.jarvis.client.net.Offers.Status?, String> =
-        when (val r = api.offers(com.jarvis.client.net.Offers.switchBody(which, on))) {
-            is ApiResult.Ok -> com.jarvis.client.net.Offers.parseStatus(r.value) to
+        sendOffers(com.jarvis.client.net.Offers.switchBody(which, on))
+
+    private suspend fun sendOffers(body: String): Pair<com.jarvis.client.net.Offers.Status?, String> =
+        when (val r = api.offers(body)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Offers.parseStatus(r.value).also { keepHints(it?.hints) } to
                 com.jarvis.client.net.PromiseOffer.said(r.value)
             is ApiResult.Failed -> null to
                 if (r.error == ApiError.NotFound) com.jarvis.client.net.Offers.MISSING else describe(r.error)

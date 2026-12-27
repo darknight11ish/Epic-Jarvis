@@ -3,7 +3,7 @@
 The owner's feature list, as data: 209 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 b68c0aa56767f380667f650fe24681e9667cbc5e995f68bed98cc5539b3b4420); the apps' Features pages read their own
+`features/features.json` (sha256 c7ac39efaf52172aee63743a340a35f7106693cef9cdd9234ff1734ca6c0ac64); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "b68c0aa56767f380667f650fe24681e9667cbc5e995f68bed98cc5539b3b4420"
+SOURCE_SHA256 = "c7ac39efaf52172aee63743a340a35f7106693cef9cdd9234ff1734ca6c0ac64"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -402,8 +402,8 @@ FEATURES = (
         "id": "speaks-up",
         "group": "Talking",
         "title": "When Atlas speaks up",
-        "what": "A few seconds after an answer, Atlas may bring up one thing by itself: ask whether you like a feature you have been using and whether to adjust it, or point out a tool that fits what you're doing. At most one a day, everything together, typed or in Atlas Live. It remembers your answer and does not ask about the same thing again.",
-        "where": "Settings, How Jarvis talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
+        "what": "A few seconds after an answer, Atlas may bring up one thing by itself: ask whether you like a feature you have been using and whether to adjust it, or point out a tool that fits what you're doing. It can also give one short tip, offer a new time for a reminder you keep snoozing, or offer to quieten down when you say you are busy (off until you turn it on). At most one a day, everything together, typed or in Atlas Live. It remembers your answer and does not ask about the same thing again. Screens also have a \"?\" button with a tip.",
+        "where": "Settings, How Jarvis talks, When Atlas speaks up, in both apps: switches for the questions, the tool suggestions, noticing when you are busy and showing them on this device, and a choice for hints. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\", \"turn off hints\" or \"why did you ask that?\".",
         "asks": "No card. The switches work at once, and your answer to a question changes only the setting it was about.",
         "limit": "Never in a private or temporary chat, in the middle of a task, or after a hard moment. It goes only by what you do with Atlas, never by your screen or other apps. Nothing is set up or sent until you say yes.",
         "surface": "both",

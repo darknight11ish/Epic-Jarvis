@@ -155,19 +155,30 @@ pub async fn offers_status(app: AppHandle) -> Result<serde_json::Value, String> 
     switch_answer(status, &answer)
 }
 
-/// One switch: "questions" or "ideas". Immediate either way, no card.
+/// The body one settings control sends, or `None` for anything else.
+pub(crate) fn switch_body(which: &str, on: bool) -> Option<serde_json::Value> {
+    match which {
+        "questions" => Some(serde_json::json!({ "questions": on })),
+        "ideas" => Some(serde_json::json!({ "ideas": on })),
+        "notice_busy" => Some(serde_json::json!({ "notice_busy": on })),
+        "hints-off" => Some(serde_json::json!({ "hints": "off" })),
+        "hints-ask" => Some(serde_json::json!({ "hints": "ask" })),
+        "hints-daily" => Some(serde_json::json!({ "hints": "daily" })),
+        _ => None,
+    }
+}
+
+/// One switch, or which hints to show. Immediate either way, no card.
 #[tauri::command]
 pub async fn set_offers(
     app: AppHandle,
     which: String,
     on: bool,
 ) -> Result<serde_json::Value, String> {
-    if which != "questions" && which != "ideas" {
+    let Some(body) = switch_body(&which, on) else {
         return Err("That is not one of these switches.".to_string());
-    }
-    let mut body = serde_json::Map::new();
-    body.insert(which, serde_json::Value::Bool(on));
-    let (status, answer) = call(&app, Some(body.into()), WRITE_TIMEOUT).await?;
+    };
+    let (status, answer) = call(&app, Some(body), WRITE_TIMEOUT).await?;
     switch_answer(status, &answer)
 }
 
@@ -207,6 +218,19 @@ mod tests {
         assert!(!claim_answer(200, r#"{"ok":true,"may":false}"#));
         assert!(claim_answer(200, r#"{"ok":true,"may":true}"#));
         assert!(claim_answer(404, ""));
+    }
+
+    #[test]
+    fn only_the_known_switches_are_sent() {
+        assert_eq!(
+            switch_body("hints-ask", true),
+            Some(serde_json::json!({ "hints": "ask" }))
+        );
+        assert_eq!(
+            switch_body("notice_busy", false),
+            Some(serde_json::json!({ "notice_busy": false }))
+        );
+        assert_eq!(switch_body("approve_all", true), None);
     }
 
     #[test]

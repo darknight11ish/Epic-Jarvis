@@ -76,6 +76,7 @@ import com.jarvis.client.ui.parts.Meter
 import com.jarvis.client.ui.parts.Notice
 import com.jarvis.client.ui.parts.Pill
 import com.jarvis.client.ui.parts.Plate
+import com.jarvis.client.ui.parts.HintButton
 import com.jarvis.client.ui.parts.Quiet
 import com.jarvis.client.ui.parts.Refuse
 import com.jarvis.client.ui.parts.Rule
@@ -3330,6 +3331,7 @@ fun TopBar(
                 )
             }
         }
+        HintButton()
         trailing?.invoke()
     }
 }

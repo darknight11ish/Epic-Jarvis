@@ -54,7 +54,7 @@ def check(name, cond, detail=""):
     print(("ok    " if cond else "FAIL  ") + name + (f"\n        {detail}" if detail and not cond else ""))
 
 
-def fresh(per_day=1, on=("face",)):
+def fresh(per_day=1, on=("face",), hints="ask"):
     """A new PC: nothing used, nothing said."""
     fresh.n = getattr(fresh, "n", 0) + 1
     folder = _TMP / f"config{fresh.n}"
@@ -69,6 +69,7 @@ def fresh(per_day=1, on=("face",)):
     FX.reset(False)
     O.path().unlink(missing_ok=True)
     O._reset_for_tests()
+    O.set_hints(hints)          # off the daily tip, so each test sees only its own offer
     O._in_the_middle = lambda: ""
     # Not a holiday today: the clock must not change what these tests expect (it
     # failed every test on 25 December).
@@ -570,6 +571,83 @@ def t_ordinary_sentences_get_nothing():
         if O.command(s) is not None:
             hits.append((s, "command"))
     check("not one of them brings up a tool or changes how often Atlas suggests", not hits, hits)
+
+
+
+def after(words, now):
+    say(words, now)
+    return pause(now + 5)
+
+
+def t_hints_one_tip_and_the_off_switches():
+    fresh(hints="daily")
+    offer = after("set a timer for 5 minutes", T0)["offer"]
+    check("a tip when nothing else is due", offer and offer["text"].startswith("Tip: "), str(offer))
+    check("with Try it and No more hints",
+          offer and [b["label"] for b in offer["buttons"]] == ["Try it", "No more hints"], str(offer))
+    check("No more hints keeps the ? but stops the tips",
+          "?" in say("No more hints", T0 + 30).reply and O.hints_mode() == "ask")
+    check("turn off hints", "off" in say("turn off hints", T0 + 60).reply and O.hints_mode() == "off")
+    check("turn on hints", say("turn on hints", T0 + 90).reply and O.hints_mode() == "daily")
+    check("the app can set it", O.handle_post({"hints": "ask"})[1]["hints"] == "ask")
+    check("a wrong value is refused", O.handle_post({"hints": "maybe"})[0] == 400)
+
+
+def t_hints_json_copies_match():
+    want = json.loads(json.dumps(O.HINTS))
+    for p in (HERE.parent / "jarvis-desktop" / "src" / "hints.json",
+              HERE.parent / "jarvis-client" / "app" / "src" / "main" / "assets" / "hints.json"):
+        if p.parent.is_dir():
+            check(f"{p.name} in {p.parent.name} matches HINTS",
+                  p.is_file() and json.loads(p.read_text(encoding="utf-8")) == want, str(p))
+
+
+def t_busy_words_only_when_asked():
+    fresh()
+    got = after("I'm so stressed today, what's the time", T0)["offer"]
+    check("off until turned on", got is None, str(got))
+    fresh()
+    say("notice when I'm busy or stressed", T0 - 600)
+    check("it turned on", O.status()["notice_busy"] is True)
+    got = after("I'm in a rush, what's the time", T0)["offer"]
+    check("offers to quieten", got and [b["label"] for b in got["buttons"]]
+          == ["Hold until tomorrow", "Keep answers short", "No thanks"], str(got))
+    reply = say("Hold suggestions until tomorrow", T0 + 30).reply
+    check("and holds them till morning", "tomorrow" in reply and O._read()["quiet_until"] > T0 + 30, reply)
+    check("nothing of what was said is kept",
+          "rush" not in O.path().read_text(encoding="utf-8"))
+
+
+def t_a_reminder_pushed_back_on_three_days():
+    fresh()
+    import jarvis_schedule as S
+    job = {"id": "j1", "kind": "reminder", "state": "active", "text": "take the bins out",
+           "rule": {"every": "day", "at": "09:00"}}
+    keep = S.get
+    S.get = lambda: type("Fake", (), {"listed": lambda self: [job], "jobs_of": lambda self, k: ["j1"]})()
+    try:
+        nine = time.mktime((2026, 12, 20, 9, 0, 0, 0, 0, -1))
+        for d in range(3):
+            O.note_snooze("j1", nine + d * DAY, nine + d * DAY + 30 * 60)
+        got = after("what time is it", T0)["offer"]
+        check("offers the new time", got and got["buttons"][0]["label"] == "Move it" and "09:30" in got["text"], str(got))
+        check("its button says it in words",
+              got and got["buttons"][0]["send"] == "Change my take the bins out reminder to every day at 09:30", str(got))
+        check("the fast path leaves those words for the usual card",
+              got and O.answer(got["buttons"][0]["send"], "chat-one", T0 + 30) is None)
+    finally:
+        S.get = keep
+
+
+def t_two_unused_suggestions_offer_fewer():
+    fresh(per_day=3)
+    st = O._read()
+    st["skips"] = 2
+    O._write(st)
+    got = after("set a timer for 5 minutes", T0)["offer"]
+    check("asks to speak up less", got and got["buttons"][0]["label"] == "Yes, fewer", str(got))
+    say("Fewer suggestions", T0 + 30)
+    check("and the usual words do it", BO.daily_cap() == 1, str(BO.daily_cap()))
 
 
 TESTS = [v for k, v in list(globals().items()) if k.startswith("t_") and callable(v)]

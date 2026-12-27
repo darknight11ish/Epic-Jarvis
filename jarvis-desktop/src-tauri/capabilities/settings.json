@@ -55,6 +55,7 @@
     "mic-press-write",
     "wifi-reconnect-read",
     "wifi-reconnect-write",
-    "offers-switches"
+    "offers-switches",
+    "make-chat"
   ]
 }

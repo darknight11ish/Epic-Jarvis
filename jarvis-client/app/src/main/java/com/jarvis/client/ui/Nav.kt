@@ -23,6 +23,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.jarvis.client.ui.parts.LocalScreenHint
+import com.jarvis.client.ui.parts.screenHint
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -429,7 +432,9 @@ fun NavScreens(
                     }
                 },
         ) {
-            content(screen)
+            CompositionLocalProvider(LocalScreenHint provides screenHint(screen.name)) {
+                content(screen)
+            }
         }
     }
 }

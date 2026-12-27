@@ -1,0 +1,81 @@
+[
+  {
+    "id": "make",
+    "screens": [
+      "features",
+      "make"
+    ],
+    "text": "Describe an idea in your own words, and Atlas shows how to build it.",
+    "try": "what can I build with you?",
+    "intents": [
+      "make_own"
+    ]
+  },
+  {
+    "id": "memory",
+    "screens": [
+      "brain"
+    ],
+    "text": "Atlas remembers facts you tell it about yourself. You can see them and forget any of them.",
+    "try": "what do you remember about me",
+    "intents": [
+      "memory_talk"
+    ]
+  },
+  {
+    "id": "reminders",
+    "screens": [
+      "reminders",
+      "calendar"
+    ],
+    "text": "Say what and when, like \"remind me to stretch in 1 hour\". When one goes off, you can snooze it.",
+    "try": "what reminders do I have",
+    "intents": [
+      "reminder_list",
+      "reminder_set"
+    ]
+  },
+  {
+    "id": "face",
+    "screens": [
+      "faces",
+      "appearance"
+    ],
+    "text": "You can change the face just by asking: calmer, livelier or smaller.",
+    "try": "make the face calmer",
+    "intents": [
+      "animal_device"
+    ]
+  },
+  {
+    "id": "routines",
+    "screens": [],
+    "text": "Say \"when I say study time, focus for 30 minutes\" to make your own routine.",
+    "try": "what routines do I have",
+    "intents": [
+      "routine_list"
+    ]
+  },
+  {
+    "id": "timeline",
+    "screens": [
+      "history"
+    ],
+    "text": "Ask what you were doing on a day, and Atlas puts it together from what's on your PC.",
+    "try": "what was I doing yesterday",
+    "intents": [
+      "timeline_phrase"
+    ]
+  },
+  {
+    "id": "settings",
+    "screens": [
+      "settings"
+    ],
+    "text": "You can change most settings just by asking, like \"keep your answers short\".",
+    "try": "keep your answers short",
+    "intents": [
+      "personality_dial"
+    ]
+  }
+]

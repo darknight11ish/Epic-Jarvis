@@ -306,6 +306,53 @@ IDEAS = {
 _MORNING = ("weather_now", "local_calendar_read", "next_up", "briefing_now")
 
 # --------------------------------------------------------------------------
+#   Hints (2026-12-27): the "?" button on a screen, and at most one tip a day
+# --------------------------------------------------------------------------
+#: "off" (no "?" and no tips), "ask" (the "?" only), "daily" (both).
+HINT_MODES = ("off", "ask", "daily")
+
+#: In the order the daily tip tries them. "screens" says which screen's "?"
+#: shows it (both apps use the same names), "try" is a sentence the owner can
+#: send, and "intents" are the chat intents that show they know it already.
+#: The apps carry a copy (hints.json); test_offers.py holds it equal.
+HINTS = (
+    {"id": "make", "screens": ["features", "make"],
+     "text": "Describe an idea in your own words, and Atlas shows how to build it.",
+     "try": "what can I build with you?", "intents": ["make_own"]},
+    {"id": "memory", "screens": ["brain"],
+     "text": "Atlas remembers facts you tell it about yourself. You can see them and forget any of them.",
+     "try": "what do you remember about me", "intents": ["memory_talk"]},
+    {"id": "reminders", "screens": ["reminders", "calendar"],
+     "text": "Say what and when, like \"remind me to stretch in 1 hour\". When one goes off, you can snooze it.",
+     "try": "what reminders do I have", "intents": ["reminder_list", "reminder_set"]},
+    {"id": "face", "screens": ["faces", "appearance"],
+     "text": "You can change the face just by asking: calmer, livelier or smaller.",
+     "try": "make the face calmer", "intents": ["animal_device"]},
+    {"id": "routines", "screens": [],
+     "text": "Say \"when I say study time, focus for 30 minutes\" to make your own routine.",
+     "try": "what routines do I have", "intents": ["routine_list"]},
+    {"id": "timeline", "screens": ["history"],
+     "text": "Ask what you were doing on a day, and Atlas puts it together from what's on your PC.",
+     "try": "what was I doing yesterday", "intents": ["timeline_phrase"]},
+    {"id": "settings", "screens": ["settings"],
+     "text": "You can change most settings just by asking, like \"keep your answers short\".",
+     "try": "keep your answers short", "intents": ["personality_dial"]},
+)
+
+#: A repeating reminder pushed back on this many different days in 14 offers a new time.
+SNOOZED_DAYS = 3
+
+#: "Notice when I'm busy or stressed" (off until turned on): only when they say
+#: so about themselves, in their own words. Nothing about it is kept: the flag
+#: lives as long as that one turn, and it is never put in a prompt or sent on.
+_BUSY_WORDS = re.compile(
+    r"\b(?:(?:i'?m|i am|i'?ve been|i have been) (?:so |really |very |super |a bit |a little |kind of |pretty )?"
+    r"(?:busy|swamped|slammed|stressed(?: out)?|overwhelmed|in a (?:rush|hurry)|rushing|running late)"
+    r"|(?:crazy|hectic|busy|stressful) (?:day|week|morning|afternoon|evening))\b", re.I)
+#: After one "you sound busy" suggestion, not again for this long.
+BUSY_AGAIN_DAYS = 7
+
+# --------------------------------------------------------------------------
 #   What is kept
 # --------------------------------------------------------------------------
 
@@ -332,7 +379,8 @@ def path() -> Path:
 def _blank() -> dict:
     return {"version": 1, "questions": True, "ideas": True, "one_a_day": False,
             "uses": {}, "settled": {}, "asked": {}, "family": {}, "idea": {}, "known": {},
-            "repeat": {}, "skips": 0, "quiet_until": 0.0}
+            "repeat": {}, "skips": 0, "quiet_until": 0.0,
+            "hints": "daily", "snoozes": {}, "notice_busy": False}
 
 
 def _read() -> dict:
@@ -469,6 +517,8 @@ def new_turn(conversation, words, *, now: Optional[float] = None) -> None:
                     t["why_not"] = "hard_moment"
                 else:
                     _find_ideas(t, words)
+                    if _BUSY_WORDS.search(str(words).replace("\u2019", "'")):
+                        t["busy_words"] = True
     except Exception:  # noqa: BLE001
         pass
 
@@ -535,6 +585,10 @@ def note_turn(conversation, *, live: bool = False, private: bool = False, crisis
                 return
             for iid, row in IDEAS.items():
                 if intent and intent in row[4] and iid not in st["known"]:
+                    st["known"][iid], dirty = _day(now), True
+            for h in HINTS:
+                iid = "hint:" + h["id"]
+                if intent and intent in h["intents"] and iid not in st["known"]:
                     st["known"][iid], dirty = _day(now), True
             dirty = _note_repeats(st, t, intent, fields or {}, now) or dirty
             if dirty:
@@ -689,6 +743,111 @@ def _idea(st: dict, t: dict, now: float) -> Optional[dict]:
                    "I suggested it because you've done the same thing on three different days."}
 
 
+def _tip(iid: str, text: str, label: str, send: str, score: int, why: str, **extra) -> dict:
+    """An offer answered like a tool idea: the button sends `send`; "no" is kept."""
+    return dict({"kind": "tool_idea", "score": score, "id": iid, "text": text, "say": text, "run": send,
+                 "fp": "tool_idea:" + iid, "why": why,
+                 "buttons": [{"label": label, "send": send}, {"label": "No thanks", "send": "No thanks"}]}, **extra)
+
+
+def _hint(st: dict) -> Optional[dict]:
+    """The next tip not seen yet, and not about something they already use."""
+    if st["hints"] != "daily":
+        return None
+    for h in HINTS:
+        iid = "hint:" + h["id"]
+        if iid in st["known"] or st["idea"].get(iid):
+            continue
+        out = _tip(iid, "Tip: " + h["text"], "Try it", h["try"], 30,
+                   "Hints are on. Say \"turn off hints\" to hide them.")
+        out["buttons"][1] = {"label": "No more hints", "send": "No more hints"}
+        return out
+    return None
+
+
+def _quieter(st: dict) -> Optional[dict]:
+    """Two suggestions in a row went unused, and they are set to more than one a day."""
+    import jarvis_backoff as BO
+    if st["skips"] < 2 or st["idea"].get("quieter") or BO.daily_cap() <= 1:
+        return None
+    return _tip("quieter", "You haven't used my last two suggestions. Want at most one a day?",
+                "Yes, fewer", "Fewer suggestions", 80,
+                "I asked because the last two went unused.", say_back=True)
+
+
+def _hhmm(minutes: int) -> str:
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def note_snooze(jid: str, fired: float, due: float) -> None:
+    """A daily reminder that went off at `fired` was pushed back to `due`
+    (jarvis_schedule.snooze). Only the job's number and the times are kept,
+    never its words. Never raises."""
+    try:
+        late = int(round((float(due) - float(fired)) / 60.0))
+        if not 0 < late < 12 * 60:
+            return
+        at, day = time.localtime(float(fired)), _day(float(fired))
+        with _LOCK:
+            st = _read()
+            row = st["snoozes"].pop(str(jid), None) or {"days": {}}
+            row["at"] = _hhmm(at.tm_hour * 60 + at.tm_min)
+            row["days"][day] = late                     # the last push of that day counts
+            row["days"] = dict(sorted(row["days"].items())[-14:])
+            st["snoozes"][str(jid)] = row
+            for k in list(st["snoozes"])[:-30]:
+                st["snoozes"].pop(k)
+            _write(st)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _busy(st: dict, t: dict, now: float) -> Optional[dict]:
+    """They said they are busy or stressed, and asked to have that noticed."""
+    seen = st["idea"].get("busy", [0, 0.0])
+    if not st["notice_busy"] or not t.get("busy_words") or (seen[0] and now - seen[1] < BUSY_AGAIN_DAYS * DAY):
+        return None
+    out = _tip("busy", "Sounds like a busy one. Want me to hold my suggestions until tomorrow?",
+               "Hold until tomorrow", "Hold suggestions until tomorrow", TIMELY + 1,
+               "You asked me to notice when you're busy or stressed, and you said so just now.",
+               say_back=True)
+    out["buttons"].insert(1, {"label": "Keep answers short", "send": "Keep your answers short"})
+    return out
+
+
+def _timing(st: dict, now: float) -> Optional[dict]:
+    """A daily reminder keeps being pushed back by about the same time: offer to
+    move it there. Only a suggestion - moving it is their own sentence, with the
+    ordinary card."""
+    today = _dt.date.fromisoformat(_day(now))
+    for jid, row in st["snoozes"].items():
+        late = sorted(v for d, v in row.get("days", {}).items()
+                      if (today - _dt.date.fromisoformat(d)).days <= 14)
+        if len(late) < SNOOZED_DAYS:
+            continue
+        usual = late[len(late) // 2]
+        if usual < 10 or sum(1 for v in late if abs(v - usual) <= 15) < SNOOZED_DAYS:
+            continue
+        import jarvis_schedule as S
+        job = next((j for j in S.get().listed() if j.get("id") == jid), None)
+        rule = (job or {}).get("rule") or {}
+        if not job or job.get("kind") != "reminder" or job.get("state") != "active" \
+                or rule.get("every") != "day" or rule.get("until") or rule.get("at") != row.get("at"):
+            continue
+        h, m = rule["at"].split(":")
+        new = int(h) * 60 + int(m) + 5 * round(usual / 5)
+        text = " ".join(str(job.get("text") or "").split())
+        iid = f"timing:{jid}:{_hhmm(new % 1440)}"
+        if new >= 1440 or not text or len(text) > 60 or iid in st["known"] or st["idea"].get(iid):
+            continue
+        return _tip(iid, f"You've pushed your \"{text}\" reminder back about {5 * round(usual / 5)} minutes "
+                         f"on {len(late)} days. Move it to {_hhmm(new)}?",
+                    "Move it", f"Change my {text} reminder to every day at {_hhmm(new)}", 70,
+                    "I suggested it because you've snoozed it by about that long on different days.",
+                    say_back=True)
+    return None
+
+
 _SINCE = ((60, "a while"), (28, "a month"), (14, "two weeks"), (0, "a week"))
 
 
@@ -724,13 +883,21 @@ def _story(st: dict, now: float) -> Optional[dict]:
             "why": "I asked because you told me how often to check in about that story."}
 
 
+def hints_mode() -> str:
+    try:
+        mode = _read()["hints"]
+    except Unreadable:
+        return "off"
+    return mode if mode in HINT_MODES else "daily"
+
+
 def pause(body: dict, now: Optional[float] = None) -> dict:
     """{"ok": true, "offer": {...} or null, "why"}: the answer to an app that
     says the owner has paused. At most one offer, and it is counted here."""
     now = _now(now)
 
     def no(why):
-        return {"ok": True, "offer": None, "why": why}
+        return {"ok": True, "offer": None, "why": why, "hints": hints_mode()}
 
     conv = str(body.get("conversation_id") or "")
     with _LOCK:
@@ -757,7 +924,15 @@ def pause(body: dict, now: Optional[float] = None) -> dict:
         device_on = [x for x in body.get("on") or () if isinstance(x, str)][:20]
         cands = list(t["held"])
         off = [x for x in body.get("off") or () if isinstance(x, str)][:20]
-        for got in (_idea(st, t, now), _feature(st, now, device_on), _extras(st, off, now), _story(st, now)):
+        def safe(fn):
+            try:
+                return fn()
+            except Exception:  # noqa: BLE001 - one broken suggestion never hides the rest
+                return None
+
+        for got in (_idea(st, t, now), _feature(st, now, device_on), _extras(st, off, now), _story(st, now),
+                    safe(lambda: _quieter(st)), safe(lambda: _busy(st, t, now)),
+                    safe(lambda: _timing(st, now)), _hint(st)):
             if got:
                 cands.append(got)
         if live:
@@ -801,8 +976,9 @@ def pause(body: dict, now: Optional[float] = None) -> dict:
             elif c["kind"] in ("tool_idea", "story_checkin"):
                 st["idea"][c["id"]] = [st["idea"].get(c["id"], [0, 0.0])[0] + 1, now]
             _write(st)
-            return {"ok": True, "why": "", "offer": {"id": c["id"], "kind": c["kind"], "text": c["text"],
-                                                     "say": c["say"], "buttons": c["buttons"]}}
+            return {"ok": True, "why": "", "hints": hints_mode(),
+                    "offer": {"id": c["id"], "kind": c["kind"], "text": c["text"],
+                              "say": c["say"], "buttons": c["buttons"]}}
         return no(why)
 
 
@@ -860,10 +1036,19 @@ _GRAMMAR = {
     "questions_on": _rx(r"(?:start|keep) asking (?:me )?(?:about|if i like) (?:the )?new features(?: again)?|(?:turn|switch) on (?:the )?(?:new )?feature questions"),
     "ideas_off": _rx(r"stop suggesting (?:your )?tools|(?:don'?t|do not) suggest (?:your )?tools"),
     "ideas_on": _rx(r"(?:start|keep) suggesting (?:your )?tools(?: again)?"),
+    "hints_ask": _rx(r"no more hints|stop (?:the |giving me )?(?:daily )?hints|(?:only )?(?:give me )?hints (?:only )?when i ask"),
+    "hints_off": _rx(r"(?:turn|switch) off (?:the |all |your )?hints|(?:turn|switch) (?:the )?hints off|hide (?:the )?hints"),
+    "hints_daily": _rx(r"(?:turn|switch) on (?:the |your )?(?:daily )?hints|(?:turn|switch) (?:the )?hints on"),
+    "hold_today": _rx(r"(?:hold|pause) (?:your |the )?suggestions (?:until tomorrow|for (?:today|the rest of the day))"),
+    "busy_on": _rx(r"notice when i(?:'?m| am) (?:busy|stressed)(?: or (?:busy|stressed))?"),
+    "busy_off": _rx(r"(?:stop noticing|(?:don'?t|do not) notice) when i(?:'?m| am) (?:busy|stressed)(?: or (?:busy|stressed))?"),
     "why": _rx(r"why (?:did|are) you (?:just )?(?:suggest(?:ing)?|offer(?:ing)?|ask(?:ing)?)(?: me)? (?:that|this|it)(?: just now)?"),
 }
 
 ON_WORDS = {
+    "notice_busy": ("I'll notice when you say you're busy or stressed, and offer to quieten down. "
+                    "I won't keep any of it, and nothing changes unless you tap.",
+                    "I won't notice when you're busy or stressed."),
     "questions": ("I'll ask now and then whether you like a new feature, at most one thing a day.",
                   "I won't ask about new features any more. Say \"start asking about new features\" to bring it back."),
     "ideas": ("I'll point out a tool when it clearly fits, at most one thing a day.",
@@ -883,6 +1068,39 @@ def set_on(which: str, on: bool) -> str:
             st["quiet_until"], st["skips"] = 0.0, 0
         _write(st)
     return ON_WORDS[which][0 if on else 1]
+
+
+HINT_WORDS = {
+    "off": "Hints are off. Say \"turn on hints\" to bring them back.",
+    "ask": "No more daily tips. The ? button still has them.",
+    "daily": "Hints are on: a ? button on screens, and at most one tip a day.",
+}
+
+
+def hold_today(now: Optional[float] = None) -> str:
+    """No suggestions or tips until 7 tomorrow morning."""
+    now = _now(now)
+    day = _dt.date.fromisoformat(_day(now)) + _dt.timedelta(days=1)
+    morning = time.mktime((day.year, day.month, day.day, 7, 0, 0, 0, 0, -1))
+    with _LOCK:
+        try:
+            st = _read()
+        except Unreadable:
+            st = _blank()
+        st["quiet_until"] = max(st["quiet_until"], morning)
+        _write(st)
+    return "Okay, no suggestions until tomorrow morning."
+
+
+def set_hints(mode: str) -> str:
+    with _LOCK:
+        try:
+            st = _read()
+        except Unreadable:
+            st = _blank()
+        st["hints"] = mode
+        _write(st)
+    return HINT_WORDS[mode]
 
 
 def is_on(which: str) -> bool:
@@ -922,7 +1140,13 @@ def command(words, *, peer=None, local=None, now: Optional[float] = None) -> Opt
         if not _WHY["why"] or _now(now) - _WHY["at"] > DAY:
             return SAID["why_none"]
         return _WHY["why"] + SAID["why_tail"]
+    if act == "hold_today":
+        return hold_today(now)
     which, on = act.split("_")
+    if which == "busy":
+        return set_on("notice_busy", on == "on")
+    if which == "hints":
+        return set_hints(on)
     return set_on(which, on == "on")
 
 
@@ -1011,6 +1235,15 @@ def _answer_feature(o: dict, said: str, conv: str, now: float) -> Optional[dict]
 
 
 def _answer_idea(o: dict, said: str, now: float) -> Optional[dict]:
+    if o.get("say_back"):
+        # The fast path cannot run these itself: the button's words go on as an
+        # ordinary message (so any card is raised as usual).
+        if any(said.lower() == _norm(b["send"]).lower() for b in o["buttons"]
+               if not _NO.fullmatch(_norm(b["send"]))):
+            _engaged(now, ideas=(o["id"],) if o["id"].startswith("timing:") else ())
+            return None
+        if _YES.fullmatch(said):
+            return {"say": f"Say \"{o['run']}\" and I'll do it."}
     if said.lower() == _norm(o["buttons"][0]["send"]).lower() or _YES.fullmatch(said) or said.lower() == o["run"].lower():
         return {"run": o["run"], "ok": lambda: _engaged(now, ideas=(o["id"],))}
     if _LATER.fullmatch(said) or _NO.fullmatch(said):
@@ -1069,6 +1302,7 @@ def status() -> dict:
     except Unreadable:
         st, damaged = dict(_blank(), questions=False, ideas=False), True
     return {"ok": True, "per_day": BO.daily_cap(), "questions": st["questions"], "ideas": st["ideas"],
+            "hints": "off" if damaged else st["hints"], "notice_busy": False if damaged else st["notice_busy"],
             "resting_until": st["quiet_until"] if st["quiet_until"] > time.time() else None, "damaged": damaged}
 
 
@@ -1091,13 +1325,18 @@ def handle_post(body, now: Optional[float] = None) -> tuple:
         if ok:
             BO.said("project_offer", now)
         return 200, {"ok": True, "may": ok}
-    for which in ("questions", "ideas"):
+    if "hints" in body:
+        if body["hints"] not in HINT_MODES:
+            return 400, {"ok": False, "error": "\"hints\" must be off, ask or daily."}
+        said = set_hints(body["hints"])
+        return 200, dict(status(), said=said, message=said)
+    for which in ("questions", "ideas", "notice_busy"):
         if which in body:
             if not isinstance(body[which], bool):
                 return 400, {"ok": False, "error": f"\"{which}\" must be true or false."}
             said = set_on(which, body[which])
             return 200, dict(status(), said=said, message=said)
-    return 400, {"ok": False, "error": "Send \"pause\", \"claim\", \"questions\" or \"ideas\"."}
+    return 400, {"ok": False, "error": "Send \"pause\", \"claim\", \"questions\", \"ideas\", \"notice_busy\" or \"hints\"."}
 
 
 def one_a_day() -> bool:

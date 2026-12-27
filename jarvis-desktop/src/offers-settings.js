@@ -14,7 +14,12 @@ if (here) {
   const invoke = globalThis.__TAURI__?.core?.invoke;
   const status = $("atlas-offers-status");
   const count = $("atlas-offers-count");
-  const pc = { questions: $("atlas-offers-questions"), ideas: $("atlas-offers-ideas") };
+  const pc = {
+    questions: $("atlas-offers-questions"),
+    ideas: $("atlas-offers-ideas"),
+    notice_busy: $("atlas-offers-busy"),
+  };
+  const hints = $("atlas-offers-hints");
   const say = (text) => { if (status) status.textContent = text; };
 
   here.checked = shownHere();
@@ -31,6 +36,12 @@ if (here) {
     for (const [key, el] of Object.entries(pc)) {
       el.disabled = !ok;
       el.checked = ok && st[key] === true;
+    }
+    const mode = ok && typeof st.hints === "string" ? st.hints : "";
+    hints.disabled = !mode;
+    if (mode) {
+      hints.value = mode;
+      globalThis.localStorage?.setItem("atlas-hints", mode);
     }
     if (count) count.textContent = ok ? perDayLine(st.per_day) : WORDS.MISSING;
   };
@@ -54,6 +65,16 @@ if (here) {
       }
     });
   }
+  hints.addEventListener("change", async () => {
+    try {
+      const st = await invoke("set_offers", { which: `hints-${hints.value}`, on: true });
+      paint(st);
+      say(String(st.said || ""));
+    } catch (e) {
+      say(String((e && e.message) || e || "Not saved."));
+      await read();
+    }
+  });
   paint(null);
   if (count) count.textContent = "";
   if (invoke) {

@@ -47377,10 +47377,10 @@ changes it, at once, with no card. It is one change per request.
 
 | Call | Body | Answer |
 |---|---|---|
-| `GET /api/offers` | - | `{"ok", "per_day": 0, 1 or 3, "questions": bool, "ideas": bool, "resting_until": seconds or null, "damaged": bool}` |
-| `POST /api/offers` | `{"pause": true, "conversation_id", "device": "desktop" or "phone", "live": bool, "on": [ids], "off": [ids], "tips_off": bool}` | `{"ok", "offer": {"id", "kind", "text", "say", "buttons": [{"label", "send"}]} or null, "why"}` |
+| `GET /api/offers` | - | `{"ok", "per_day": 0, 1 or 3, "questions": bool, "ideas": bool, "hints": "off", "ask" or "daily", "notice_busy": bool, "resting_until": seconds or null, "damaged": bool}` |
+| `POST /api/offers` | `{"pause": true, "conversation_id", "device": "desktop" or "phone", "live": bool, "on": [ids], "off": [ids], "tips_off": bool}` | `{"ok", "offer": {"id", "kind", "text", "say", "buttons": [{"label", "send"}]} or null, "why", "hints"}` |
 | `POST /api/offers` | `{"claim": "project_offer"}` | `{"ok", "may": bool}` - may the app's own "Chat about this in your project?" show; a yes counts it |
-| `POST /api/offers` | `{"questions": bool}` or `{"ideas": bool}` | the status with `said`; at once, no card |
+| `POST /api/offers` | `{"questions": bool}`, `{"ideas": bool}`, `{"notice_busy": bool}` or `{"hints": "off"/"ask"/"daily"}` | the status with `said`; at once, no card |
 
 **When the apps ask:** once per finished answer, 6 seconds after it (3 in Atlas Live, after the voice ends), only while the owner is not typing, nothing else is being answered, no card waits and the screen can be seen. Never in an Incognito or temporary chat. `on` and `off` are ids of looks that app shows (`face`, `glass`, `tab_dots`, `job_card`), never a word of the chat; `off` is sent by the phone alone, for a look saved before the extras started on, and leaves out any the owner set themselves.
 
@@ -47390,9 +47390,17 @@ changes it, at once, with no card. It is one change per request.
 
 **What it goes by:** what the owner typed or said to Atlas, and which Atlas features they used. Never the screen, other apps or old chats. **Kept:** `offers.json` - feature ids with days, idea ids with times, the switches. Never a word they said.
 
+**Hints and suggestions (added 2026-12-27).** All of them are offers like any other: the same one a day, the same quiet times, and nothing changes unless a button is tapped.
+
+- **The "?" button** on a screen: two lines and "Try it" (puts the sentence in the chat box, sends nothing). The words are `jarvis_offers.HINTS`, copied to both apps as `hints.json`, so it works with the PC away. Desktop: `src/hint-button.js` on Settings, Brain, Faces, "Everything Atlas can do" and "Make your own". Phone: the top bar (`ui/parts/HintButton.kt`).
+- **One tip a day** (`hints: "daily"`, the default): only when nothing else is due, each tip once, never about something already used. "No more hints" keeps the "?" (`ask`); "turn off hints" hides both.
+- **A reminder pushed back:** a daily reminder snoozed by about the same time on three days in two weeks: "Move it to 09:30?". The button's words go to the model, so the change raises its usual card. Only the job's id and the times are kept; a reminder that came from outside content is never counted.
+- **Fewer:** two suggestions in a row unused while set to more than one a day.
+- **Busy or stressed** (`notice_busy`, off until turned on; "notice when I'm busy or stressed"): when the owner says so in their own words, offer to hold suggestions until tomorrow morning or to keep answers short. Nothing about it is kept or sent anywhere. Voice tone is not read.
+
 **Adding a feature to it:** a module lists a row in `CHECK_INS` (the shape is above `FEATURES` in the module). Anything that listens, looks at the screen, sends something out, costs money, messages people, controls a device or needs a phone permission still starts off and is not asked about.
 
-**By asking:** "stop asking about new features", "stop suggesting tools", "fewer suggestions", "no suggestions", "why did you ask that?", "turn on the visual extras" (glass, tab dots and job cards together, on the app they are using).
+**By asking:** "stop asking about new features", "stop suggesting tools", "fewer suggestions", "no suggestions", "why did you ask that?", "turn on hints", "no more hints", "turn off hints", "notice when I'm busy or stressed", "hold suggestions until tomorrow", "turn on the visual extras" (glass, tab dots and job cards together, on the app they are using).
 
 **Where it does not show:** the main window's own chat and answers from a cloud model, on purpose: the bar and the phone are where the owner talks to Atlas, and a cloud answer passes no conversation to the PC's own brain.
 

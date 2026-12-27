@@ -52,8 +52,24 @@ object Offers {
 
     data class Offer(val text: String, val say: String, val buttons: List<Button>)
 
-    /** The PC's two switches and how many a day. */
-    data class Status(val questions: Boolean, val ideas: Boolean, val perDay: Int?)
+    const val SETTINGS_BUSY = "Notice when I say I'm busy or stressed, and offer to quieten down"
+    const val SETTINGS_HINTS = "Hints"
+
+    /** The PC's switches, how many a day and which hints. Null: an older PC does not say. */
+    data class Status(
+        val questions: Boolean,
+        val ideas: Boolean,
+        val perDay: Int?,
+        val hints: String? = null,
+        val noticeBusy: Boolean? = null,
+    )
+
+    /** Which hints: one of [Hints.MODES]. */
+    fun hintsBody(mode: String): String = buildJsonObject { put("hints", mode) }.toString()
+
+    /** "hints" in any answer from [PATH], or null. */
+    fun parseHints(body: JsonObject?): String? =
+        body?.text("hints")?.takeIf { mode -> Hints.MODES.any { it.first == mode } }
 
     private fun JsonObject.text(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
@@ -110,6 +126,8 @@ object Offers {
             flag("questions") ?: return null,
             flag("ideas") ?: return null,
             (b["per_day"] as? JsonPrimitive)?.intOrNull,
+            parseHints(b),
+            flag("notice_busy"),
         )
     }
 

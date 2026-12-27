@@ -2,6 +2,7 @@ package com.jarvis.client.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.jarvis.client.net.Hints
 import com.jarvis.client.net.Offers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,18 @@ class OffersPrefs private constructor(context: Context) {
     )
     val shown: StateFlow<Boolean> = _shown.asStateFlow()
 
+    /** Which hints the PC last said are on ([Hints.MODES]); "daily" until it says. */
+    private val _hints = MutableStateFlow(
+        runCatching { prefs.getString(HINTS, null) }.getOrNull() ?: Hints.DAILY,
+    )
+    val hints: StateFlow<String> = _hints.asStateFlow()
+
+    fun setHints(mode: String) {
+        if (mode == _hints.value) return
+        runCatching { prefs.edit { putString(HINTS, mode) } }
+        _hints.value = mode
+    }
+
     /** False when the phone could not keep it. */
     fun setShown(on: Boolean): Boolean {
         val saved = runCatching { prefs.edit { putString(KEY, Offers.hereJson(on)) } }.isSuccess
@@ -42,6 +55,7 @@ class OffersPrefs private constructor(context: Context) {
         private const val PREFS = "jarvis_ability_tips"
         private const val KEY = "state"
         private const val CHOSEN = "chosen_extras"
+        private const val HINTS = "hints_mode"
 
         @Volatile private var instance: OffersPrefs? = null
 

@@ -1872,6 +1872,18 @@
           <input id="atlas-offers-here" type="checkbox" />
           <span>Show these on this computer</span>
         </label>
+        <label class="offers-toggle toggle">
+          <input id="atlas-offers-busy" type="checkbox" />
+          <span>Notice when I say I'm busy or stressed, and offer to quieten down</span>
+        </label>
+        <label class="offers-hints">
+          <span>Hints</span>
+          <select id="atlas-offers-hints">
+            <option value="daily">A "?" button, and at most one tip a day</option>
+            <option value="ask">Only the "?" button</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
         <p class="note" id="atlas-offers-status" role="status"></p>
       </div>
         </section>
@@ -5228,5 +5240,7 @@
     <script type="module" src="setup-settings.js"></script>
     <script type="module" src="welcome-settings.js"></script>
     <script type="module" src="skills-menu-settings.js"></script>
+    <link rel="stylesheet" href="hint-button.css" />
+    <script type="module" src="hint-button.js" data-hint="settings"></script>
   </body>
 </html>

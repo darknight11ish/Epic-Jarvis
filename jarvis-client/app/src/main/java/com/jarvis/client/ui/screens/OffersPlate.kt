@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.OffersPrefs
+import com.jarvis.client.net.Hints
 import com.jarvis.client.net.Offers
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Quiet
@@ -118,6 +119,20 @@ internal fun OffersPlate() {
         }
         OfferSwitch(Offers.SETTINGS_QUESTIONS, s.questions) { set("questions", it) }
         OfferSwitch(Offers.SETTINGS_IDEAS, s.ideas) { set("ideas", it) }
+        s.noticeBusy?.let { on -> OfferSwitch(Offers.SETTINGS_BUSY, on) { set("notice_busy", it) } }
+        s.hints?.let { mode ->
+            Gap(8)
+            Text(Offers.SETTINGS_HINTS, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+            Hints.MODES.forEach { (id, label) ->
+                Quiet(if (id == mode) "• $label" else label, color = if (id == mode) null else chrome.textMid) {
+                    scope.launch {
+                        val (now, line) = JarvisRuntime.setHints(id)
+                        if (now != null) status = now
+                        said = line
+                    }
+                }
+            }
+        }
     }
     OfferSwitch(Offers.SETTINGS_SWITCH, here) { on ->
         said = when {

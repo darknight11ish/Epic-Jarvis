@@ -1966,6 +1966,15 @@ permissions = [
   "allow-set-offers",
 ]
 
+# The "?" button (hint-button.js, 2026-12-27) only needs to read which hints
+# are on.
+[[set]]
+identifier = "offers-read"
+description = "Read whether hints are on, for the \"?\" button."
+permissions = [
+  "allow-offers-status",
+]
+
 # Reminder offers for a promise in chat (2026-12-13; jarvis_promise.py,
 # the ready plug-in promise-offer): the bar sends the ONE line the owner just
 # typed, the PC reads it with plain code and PROPOSES a reminder; only the

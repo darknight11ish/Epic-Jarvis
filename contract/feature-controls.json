@@ -1814,7 +1814,7 @@
       "name": "When Atlas speaks up",
       "group": "Talking",
       "surface": "both",
-      "where": "Settings, How Jarvis talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
+      "where": "Settings, How Jarvis talks, When Atlas speaks up, in both apps: switches for the questions, the tool suggestions, noticing when you are busy and showing them on this device, and a choice for hints. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\", \"turn off hints\" or \"why did you ask that?\".",
       "control": {
         "type": "section_switch",
         "setting_keys": [
