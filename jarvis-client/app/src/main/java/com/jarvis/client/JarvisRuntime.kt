@@ -1092,7 +1092,7 @@ object JarvisRuntime {
         }
         val app = appContext ?: return w.NONE
         // A draft is stored for later, which an Incognito chat never does.
-        if (chat.temporary.value) return com.jarvis.client.offline.PcWaitWords.INCOGNITO_NOTE
+        if (chat.temporary.value) return w.INCOGNITO
         val store = com.jarvis.client.data.PhoneAutomationStore(app)
         return when (val added = com.jarvis.client.data.PhoneAutomations.add(store.all(), draft)) {
             is com.jarvis.client.data.PhoneAutomations.Added.Yes -> {

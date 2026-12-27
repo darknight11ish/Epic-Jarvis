@@ -310,6 +310,7 @@ object PhoneAutomationWords {
     const val APPROVED_REMINDER = "Approved. It is kept below with your place reminders."
     const val REMINDERS_HEADING = "Your place reminders"
     const val FINDING = "Finding where you are…"
+    const val INCOGNITO = "This is an Incognito chat, so the automation was not saved."
     const val TOO_LONG = "That is too long for an automation, so nothing was saved. Keep it shorter."
     const val FULL = "You have the most automations this phone keeps. Delete one first."
     const val NONE = "There are no automations on this phone."

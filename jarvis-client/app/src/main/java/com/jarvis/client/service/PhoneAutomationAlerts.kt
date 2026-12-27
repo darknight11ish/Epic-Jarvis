@@ -79,14 +79,13 @@ object PhoneAutomationAlerts {
 
     /**
      * At every app start, after a restart and after a change: Android forgets
-     * the alerts and the timers, so they are handed back to it.
+     * the alerts and the timers, so they are handed back to it. Places are
+     * watched even while automations are switched off, so that switching them
+     * on again knows whether the phone is inside one; nothing runs while off.
      */
     fun registerAll(context: Context) {
         val store = PhoneAutomationStore(context)
-        val on = store.enabled
-        store.all().forEach { a ->
-            if (on && a.approved) register(context, a) else unregister(context, a.id)
-        }
+        store.all().filter { it.approved }.forEach { register(context, it) }
         val now = System.currentTimeMillis()
         // One that came due while the phone was off rings now; a day later it is dropped.
         val keep = store.timers().filter { it.atMs > now - 24L * 60L * 60L * 1000L }
@@ -100,11 +99,12 @@ object PhoneAutomationAlerts {
         val store = PhoneAutomationStore(context)
         val list = store.all()
         val a = list.firstOrNull { it.id == id }
-        if (a == null || !store.enabled || !a.approved) {
+        if (a == null || !a.approved) {
             unregister(context, id)
             return
         }
-        val (runs, kept) = PhoneAutomations.crossed(a, entering)
+        val (due, kept) = PhoneAutomations.crossed(a, entering)
+        val runs = due && store.enabled
         if (runs && !a.everyTime) {
             store.save(PhoneAutomations.remove(list, id))
             unregister(context, id)
