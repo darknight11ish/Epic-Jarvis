@@ -1,0 +1,1 @@
+- **The Anti-Slop audit no longer crashes on ordinary text.** Asking it to check anything that was not a web page stopped with an error; it now works on notes, code and style sheets too.
