@@ -47665,11 +47665,18 @@ yet tried on the owner's PC or phone.**
 | Trusted mode, "searches in this chat", full GitHub mode | allowed | allowed | off |
 | Plug-in program starts | as today | as today | card at every start |
 | Sending, paying, deleting, adding | one yes | your settings | two yeses |
-| Small cards approved on the PC | your settings | your settings | Windows Hello too |
+| Small cards (PC and phone) | your settings | your settings | Windows Hello on the PC, the phone's own check on the phone |
 
 A level never rewrites the settings file and never makes a line looser. A choice on one item (What asks first, the
 lights switch, app notes) wins over the level until the level changes. Kept in `security_level.json`; a file that
-cannot be read counts as Maximum. Chat and Atlas Live ("set security level to maximum") raise it and never lower it.
+cannot be read counts as Maximum. Chat and Atlas Live ("set security level to maximum") change it the same way: up at
+once, down through the same one card (the owner's pick of 2026-12-27).
+
+**The phone on Maximum.** `GET /api/version`'s `capabilities.security_level` is `{"level": <id>}` (false on an older PC),
+and the `security_level` event (`{"level": <id>}`, nothing else) says when it changes. While it is `maximum` the phone
+turns its small and card-only skips off (`SecurityRules.underLevel`); its saved setting is not changed. The PC holds a
+phone with its own key to the same rule: an unsigned small card is refused (403). A phone still on the old shared key is
+held by the app alone.
 
 **The gate (fixed 2026-12-27).** `jarvis_gate.check()` reads the settings file's tiers itself, so Lockdown reached only
 the modules that ask `jarvis_framework.action_tier()`, not a chat's own tool call.

@@ -9956,7 +9956,8 @@ def _run_trusted(intent: Intent, peer, local, messages) -> Result:
 
 
 #: The security level (jarvis_security_level.py, 2026-12-26). Whole sentences
-#: only. Chat and voice may RAISE it (at once); lowering is in the apps.
+#: only. Chat and voice may raise it (at once) or lower it (one card, the same
+#: route the apps use; the owner's pick of 2026-12-27).
 _LEVEL_ASK = re.compile(
     r"(?:what(?:'s| is)\s+(?:my|the|your)\s+security\s+level|which\s+security\s+level"
     r"(?:\s+am\s+i\s+on)?|security\s+level)")
@@ -9979,7 +9980,7 @@ def _security_level(s: str) -> Optional[Intent]:
     return None
 
 
-def _run_security_level(intent: Intent) -> Result:
+def _run_security_level(intent: Intent, peer=None, local=None) -> Result:
     n = intent.name
     try:
         import jarvis_security_level as SL
@@ -9992,7 +9993,15 @@ def _run_security_level(intent: Intent) -> Result:
     if want not in SL.LEVELS:
         return Result(SL.BAD, n)
     if SL.LEVELS.index(want) < SL.LEVELS.index(now):
-        return Result(SL.LOWER_IN_APP, n)
+        # The same route both apps use: ONE card, Windows Hello on the PC or
+        # the phone's own fingerprint. Refused while Lockdown is on.
+        try:
+            import jarvis_asks_first as AF
+            code, out = AF.request_tier({"action": "security_level", "level": want},
+                                        peer=peer, local=local)
+        except Exception as exc:                            # noqa: BLE001
+            return Result(f"That did not work ({type(exc).__name__}). Nothing was changed.", n)
+        return Result(str(out.get("message") or out.get("error") or ""), n)
     try:
         out = SL.raise_to(want)
     except Exception as exc:                                # noqa: BLE001
@@ -52792,7 +52801,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n.startswith("lockdown_"):
         return _run_lockdown(intent, peer, local)
     if n.startswith("security_level_"):
-        return _run_security_level(intent)
+        return _run_security_level(intent, peer, local)
     if n.startswith("trusted_"):
         return _run_trusted(intent, peer, local, messages)
     if n.startswith("screen_"):

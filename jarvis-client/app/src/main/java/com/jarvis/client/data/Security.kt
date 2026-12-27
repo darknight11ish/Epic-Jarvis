@@ -385,6 +385,17 @@ object SecurityRules {
     }
 
     /**
+     * The phone's settings as they apply while the PC's security level is
+     * Maximum (the owner's pick of 2026-12-27: the phone asks on every card
+     * the PC would). The small and card-only skips are off; a stricter
+     * choice ([ApprovalCheck.EVERY]) stays. Used only to decide what Approve
+     * asks for - never saved, so the owner's own setting comes back when the
+     * level goes down.
+     */
+    fun underLevel(s: Security, maximum: Boolean): Security =
+        if (maximum && s.approvals == ApprovalCheck.SMALL) s.copy(approvals = ApprovalCheck.RISKY) else s
+
+    /**
      * Whether pressing Approve on [item] takes the SIGNED path - the phone's
      * approval key, unlocked by the fingerprint (net/SignedApproval.kt).
      *

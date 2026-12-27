@@ -68,6 +68,8 @@ fun SecurityScreen(
      * switch, opened from Settings, Picture mode). Anything else is a no-op.
      */
     initialSection: String? = null,
+    /** True while the PC's security level is Maximum: the small-card skip is off. */
+    pcAtMaximum: Boolean = false,
     onSectionConsumed: () -> Unit = {},
 ) {
     val chrome = LocalChrome.current
@@ -206,6 +208,15 @@ fun SecurityScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = chrome.textLo,
                         )
+                        if (pcAtMaximum && security.approvals == ApprovalCheck.SMALL) {
+                            Gap(6)
+                            Text(
+                                "Your PC's security level is Maximum, so the cards approved by " +
+                                    "the card alone ask here too.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textHi,
+                            )
+                        }
                         Gap(12)
                         SwitchRow(
                             title = SecurityRules.SWIPE_TITLE,

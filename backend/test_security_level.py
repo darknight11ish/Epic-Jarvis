@@ -204,6 +204,22 @@ def t_maximum_elsewhere():
           AP.approval_needs("calendar_read")["confirmations"] == 1)
     check("Maximum: small cards on this PC ask Windows Hello",
           OC._level_checks_small() is True)
+    small = {"id": "s1", "action": "search_the_web",
+             "risk": {"reversible": "yes", "reach": "outbound", "classified": True},
+             "at": 1.0}
+
+    def from_phone():
+        real = OC._still_waiting
+        OC._still_waiting = lambda *a: True
+        try:
+            return OC.approve_check({"id": "s1"}, peer="100.64.0.9", local="100.64.0.1",
+                                    pending=lambda: [small], device="phone-1")
+        finally:
+            OC._still_waiting = real
+
+    got = from_phone()
+    check("Maximum: a phone's own key must sign a small card",
+          got is not None and got[0] == 403, got)
     check("Maximum: plug-ins ask at every start", MCP.card_every_start() is True)
     said = JT.request_open("someone/something", here=True,
                            gate_check=lambda *a, **k: Verdict("approved"),
@@ -247,9 +263,32 @@ def t_chat():
     check("chat hears it", got and got.name == "security_level_set")
     Q._run_security_level(got)
     check("chat raises it", SL.level() == "maximum")
-    said = Q._run_security_level(Q._security_level("set security level to minimal"))
-    check("chat never lowers it", SL.level() == "maximum"
-          and SL.LOWER_IN_APP in str(said))
+    real = AF.request_tier
+    cards = []
+
+    def request_tier(body, *, peer=None, local=None, **_):
+        def gate(action, detail, prompt):
+            cards.append((action, detail, prompt))
+            return Verdict("denied")
+        return SL.request(body["level"], gate=gate, tier_of=lambda a: "ask",
+                          spawn=lambda f: f(), armed=lambda: True, lockdown=lambda: False,
+                          here=False)
+
+    AF.request_tier = request_tier
+    try:
+        said = Q._run_security_level(Q._security_level("set security level to minimal"))
+    finally:
+        AF.request_tier = real
+    check("chat asks to lower it with one card", len(cards) == 1
+          and cards[0][0] == AF.LOOSEN_ACTION and "Minimal" in cards[0][2], cards)
+    check("saying no keeps the level", SL.level() == "maximum")
+    check("chat says the card is waiting", SL.WAITING_PHONE in str(said), str(said))
+    import jarvis_events
+    check("the handshake carries the level",
+          jarvis_events._security_level() == {"level": "maximum"})
+    check("a change rings the phone's doorbell",
+          any(e.kind == "security_level" and e.data == {"level": "maximum"}
+              for e in jarvis_events.BUS._events))
     check("asking says the level",
           "Maximum" in str(Q._run_security_level(Q._security_level(
               "what is my security level"))))

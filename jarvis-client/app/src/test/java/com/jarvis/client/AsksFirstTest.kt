@@ -411,6 +411,17 @@ class AsksFirstTest {
     }
 
     @Test
+    fun `the PC's level is read from the handshake or its event, and an unknown one asks more`() {
+        fun level(name: String) = buildJsonObject { put("level", name) }
+        assertEquals(true, AsksFirst.maximumFrom(level("maximum")))
+        assertEquals(false, AsksFirst.maximumFrom(level("moderate")))
+        assertEquals(false, AsksFirst.maximumFrom(level("minimal")))
+        assertEquals(true, AsksFirst.maximumFrom(level("something newer")))
+        assertNull(AsksFirst.maximumFrom(buildJsonObject {}))
+        assertNull(AsksFirst.maximumFrom(null))
+    }
+
+    @Test
     fun `the security level is read, and only lowering waits for a live link`() {
         val now = requireNotNull(view("pc_level_maximum").level)
         assertEquals("maximum", now.level)

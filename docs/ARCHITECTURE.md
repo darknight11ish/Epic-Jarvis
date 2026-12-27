@@ -3125,7 +3125,7 @@ and in this paragraph.
 
 ### One-sided on purpose
 
-**Security levels (2026-12-26, JARVIS-API §279), on both sides**, with one difference: on Maximum, small cards approved on the PC also ask Windows Hello, while the phone keeps its own "Fingerprint for approvals" setting. The PC cannot ask a phone for a fingerprint on a card the phone's own setting skips without the phone app learning the level too; that is left for the owner to decide.
+**Security levels (2026-12-26, JARVIS-API §279), on both sides.** Since 2026-12-27 the phone on Maximum asks on every card the PC would. A phone on the old shared key is held to that by the app alone, because the PC cannot tell its signature apart.
 
 **The Story desk (2026-12-25, JARVIS-API §268), on both sides**, with these differences: "Family is here" also goes full screen and hides Atlas's other windows on the PC only (a phone shows one screen at a time); the optional local grammar checker is the PC's only. Both hide the same private things, and on both it is a tidy view, not a lock. The desk sends nothing out: only the PC's own model is asked, and the book cover prompt is copied by a person.
 

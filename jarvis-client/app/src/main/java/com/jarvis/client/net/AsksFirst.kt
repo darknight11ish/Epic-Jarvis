@@ -668,6 +668,17 @@ object AsksFirst {
      */
     fun lockdownFrom(o: JsonObject?): Boolean? = o?.flag("on")
 
+    /**
+     * Whether the PC's security level is Maximum, from `/api/version`'s
+     * `capabilities.security_level` or the `security_level` event's data
+     * (`{"level": str}`) - null for anything else (an older PC). A level this
+     * phone does not know is treated as Maximum, so it asks more, not less.
+     */
+    fun maximumFrom(o: JsonObject?): Boolean? {
+        val level = (o?.get("level") as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        return level != "moderate" && level != "minimal"
+    }
+
     /** What Home says about trusted mode: the PC's own words. [open] is false
      *  for the summary of a window that has ended. */
     data class Trusted(val text: String, val open: Boolean)

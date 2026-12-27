@@ -26,7 +26,8 @@ THE THREE LEVELS
               * a plug-in program asks at every start;
               * sending, paying, deleting and adding take two yeses
                 (TWO_YES_ACTIONS);
-              * on the PC, small cards ask Windows Hello too.
+              * small cards ask Windows Hello on the PC and the phone's own
+                check on the phone.
 
 WHAT NO LEVEL DOES (CLAUDE.md, rules 3 and 4). No level removes the card for
 paying, sending, posting, deleting, adding code, or changing an account or a
@@ -45,10 +46,16 @@ card, as before. Web searches, trusted mode, plug-in starts, two yeses and
 Windows Hello on small cards have no per-item switch: choose Moderate.
 
 DIRECTION. Raising the level (more asking) is at once, no card, from either
-app or by chat or voice. Lowering it is ONE card of the existing loosening
-action (jarvis_asks_first.LOOSEN_ACTION, so Windows Hello on the PC or the
-phone's own fingerprint), refused while Lockdown is on. Lowering is asked for
-in the apps only; chat says where.
+app or by chat or voice. Lowering it, from either app or by chat or voice, is
+ONE card of the existing loosening action (jarvis_asks_first.LOOSEN_ACTION, so
+Windows Hello on the PC or the phone's own fingerprint), refused while
+Lockdown is on.
+
+THE PHONE (the owner's pick of 2026-12-27). At Maximum the phone asks its own
+check on every card this PC would ask Windows Hello for: its small and
+card-only skips are off. The PC says the level in /api/version
+(capabilities.security_level) and in a `security_level` event, and
+jarvis_owner_check holds a phone's own key to the same rule.
 
 KEPT in security_level.json in the Jarvis settings folder: {"level", "items":
 {"<item>": "ask"|"allow"}, "changed"}. No file: moderate. A file that cannot
@@ -114,8 +121,9 @@ SAYS = {
     MAXIMUM: ("Asks about almost everything. Reading your calendar, email, notes, files and "
               "home asks first, so the morning briefing and \"tell me when\" leave them out. "
               "Every web search and every light asks. Plug-ins ask at every start. Sending, "
-              "paying, deleting and adding things take two yeses. On the PC, small cards "
-              "ask Windows Hello too. Trusted mode and full GitHub mode stay off."),
+              "paying, deleting and adding things take two yeses. Small cards ask for "
+              "Windows Hello or your phone's fingerprint too. Trusted mode and full "
+              "GitHub mode stay off."),
 }
 FLEXIBLE = ("You can still change one item in the list below. That choice stays until you "
             "change the level.")
@@ -131,8 +139,6 @@ LOCKDOWN_NO_LOWER = ("Lockdown is on, so the security level cannot be lowered. T
 NO_OWNER_CHECK = ("Your PC's Jarvis cannot ask Windows Hello itself yet, so the level cannot "
                   "be lowered. Run apply-patches.ps1 on the PC.")
 CARD_ALREADY = "A card to lower the security level is already waiting - answer it first."
-LOWER_IN_APP = ("Lowering the security level needs an approval card, and it is done in "
-                "Settings, What asks first, Security level.")
 LAST_WORDS = {
     "lowered": "The security level was changed.",
     "denied": "You said no, so the security level did not change.",
@@ -444,6 +450,16 @@ def _decide(pid: str, old: str, new: str, gate: Callable, tier_of: Callable) -> 
             return _finish(pid, "failed", type(exc).__name__)
     _audit("security_level.changed", {"from": old, "to": new})
     _finish(pid, "lowered")
+    _publish(new)
+
+
+def _publish(level_now: str) -> None:
+    """A doorbell for both apps: {"level": str}, never anything else."""
+    try:
+        import jarvis_events
+        jarvis_events.BUS.publish("security_level", {"level": str(level_now)})
+    except Exception:
+        pass
 
 
 def withdraw_card() -> None:
@@ -467,6 +483,7 @@ def raise_to(new: str) -> dict:
         withdraw_card()
         set_level(new)
     _audit("security_level.changed", {"from": now["level"], "to": new})
+    _publish(new)
     try:
         import jarvis_asks_first as AF
         AF.withdraw_loosening_cards()

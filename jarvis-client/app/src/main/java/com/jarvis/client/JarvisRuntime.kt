@@ -1725,6 +1725,16 @@ object JarvisRuntime {
     val lockdown: StateFlow<Boolean> = _lockdown.asStateFlow()
 
     /**
+     * Whether the PC's security level is Maximum (2026-12-27):
+     * `capabilities.security_level` at every handshake, then the
+     * `security_level` event. Approve then asks as
+     * [com.jarvis.client.data.SecurityRules.underLevel] says. False from a PC
+     * without levels.
+     */
+    private val _securityMaximum = MutableStateFlow(false)
+    val securityMaximum: StateFlow<Boolean> = _securityMaximum.asStateFlow()
+
+    /**
      * Trusted mode (backend jarvis_trusted.py, 2026-12-23): the PC's line
      * while the hour is open, then its summary until dismissed. Read at every
      * handshake, then from the `trusted` event.
@@ -2779,6 +2789,9 @@ object JarvisRuntime {
                 )
                 heardLockdown?.let(::noteLockdownForCloud)
                 _lockdown.value = heardLockdown ?: false
+                _securityMaximum.value = com.jarvis.client.net.AsksFirst.maximumFrom(
+                    result.value.detail("security_level"),
+                ) ?: false
                 _notice.value = null
                 // A new handshake may be a different (or upgraded) server:
                 // ask it about the appearance route afresh.
@@ -3510,6 +3523,8 @@ object JarvisRuntime {
             // line follows it; "What asks first" reads itself again when shown.
             "lockdown" -> com.jarvis.client.net.AsksFirst.lockdownFrom(event.data as? JsonObject)
                 ?.let { _lockdown.value = it; noteLockdownForCloud(it) }
+            "security_level" -> com.jarvis.client.net.AsksFirst.maximumFrom(event.data as? JsonObject)
+                ?.let { _securityMaximum.value = it }
             "trusted" -> _trusted.value =
                 com.jarvis.client.net.AsksFirst.trustedFrom(event.data as? JsonObject)
             // A focus session started, changed (locked on, a drift began or

@@ -2069,9 +2069,10 @@ def _second_yes(request_id) -> bool:
 
 
 def _level_checks_small() -> bool:
-    """Security level Maximum (jarvis_security_level.py): small cards approved
-    on this PC ask Windows Hello too. The phone keeps its own setting. False
-    without that module; True if it cannot be read."""
+    """Security level Maximum (jarvis_security_level.py): no small or card-only
+    skip, on this PC (Windows Hello) or from a phone with its own key (its
+    signature; the owner's pick of 2026-12-27). False without that module;
+    True if it cannot be read."""
     try:
         import jarvis_security_level
     except Exception:
@@ -2167,7 +2168,7 @@ def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
     small_skips = ((is_small(row) or is_card_only(row)
                     or here and is_card_only_at_this_pc(row))
                    and not asks_for_small() and not need_hello
-                   and not (here and _level_checks_small()))
+                   and not _level_checks_small())
     if not here and (must_sign or is_risky(row) and not small_skips):
         # `_signed_check` passes the shared key and an unknown caller through,
         # which is fine for an ordinary card and never for one of these.

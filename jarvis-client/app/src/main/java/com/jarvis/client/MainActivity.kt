@@ -1927,6 +1927,9 @@ class MainActivity : FragmentActivity() {
         // The lock and fingerprint settings, and the lock clock. `lockTick`
         // is read here so that every change to the clock recomposes.
         val security by JarvisRuntime.settings.security.collectAsState()
+        // The PC's security level (2026-12-27): at Maximum, Approve asks on
+        // every card the PC would, so the card's line says so too.
+        val securityMaximum by JarvisRuntime.securityMaximum.collectAsState()
         // True only while the pairing screen shows the typed token in plain
         // letters. Plain `remember`: never saved, starts hidden.
         var pairingKeyShown by remember { mutableStateOf(false) }
@@ -4862,6 +4865,7 @@ class MainActivity : FragmentActivity() {
                         }
                         SecurityScreen(
                             security = security,
+                            pcAtMaximum = securityMaximum,
                             availability = availability,
                             onChange = ::changeSecurity,
                             onChangeOwnLock = ::changeOwnLock,
@@ -5459,7 +5463,7 @@ class MainActivity : FragmentActivity() {
                             // The same settings, for the one line a card draws
                             // about what its Approve will ask (the owner's
                             // ruling of 2026-10-30; SecurityRules.approveCheckWords).
-                            security = security,
+                            security = SecurityRules.underLevel(security, securityMaximum),
                             // ...and the signed-approval state, so a risky
                             // card whose approve can only offer to turn signing
                             // on says that instead (DEF-022).
@@ -6360,7 +6364,7 @@ class MainActivity : FragmentActivity() {
      * 2026-09-25; it used to let a risky approval through unchecked).
      */
     private suspend fun confirmed(item: PendingItem): Boolean {
-        val s = currentSecurity()
+        val s = approvalSecurity()
         if (!SecurityRules.approvalNeedsCheck(s, item)) return true
         val outcome = withOwnerCheck { BiometricGate.confirm(this, item, s.method) }
         return when (val verdict = SecurityRules.afterApprovalCheck(s, outcome)) {
@@ -6399,7 +6403,7 @@ class MainActivity : FragmentActivity() {
         // after a fingerprint - so it goes the plain way, and the PC accepts
         // that because it reads the same rule (jarvis_owner_check.is_small).
         // Every other risky card keeps today's signed path.
-        val signed = SecurityRules.approveTakesSignedPath(currentSecurity(), item)
+        val signed = SecurityRules.approveTakesSignedPath(approvalSecurity(), item)
         // needsChoice cards are refused in decide() with their own words.
         val read = if (signed && !item.needsChoice) JarvisRuntime.signedApprovalRead() else null
         return when (val path = SignedApproval.pathFor(signed, read?.state)) {
@@ -6641,6 +6645,10 @@ class MainActivity : FragmentActivity() {
         JarvisRuntime.decide(item, approve = false) is ApiResult.Ok
 
     private fun currentSecurity(): Security = JarvisRuntime.settings.security.value
+
+    /** [currentSecurity] as Approve applies it: Maximum on the PC turns the small-card skip off. Never saved. */
+    private fun approvalSecurity(): Security =
+        SecurityRules.underLevel(currentSecurity(), JarvisRuntime.securityMaximum.value)
 
     /**
      * Runs one fingerprint or PIN check with the lock clock told about it:

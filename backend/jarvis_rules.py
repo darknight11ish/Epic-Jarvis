@@ -336,10 +336,12 @@ RULES = (
        "one approval card.",
        "So you can turn my caution up in one step, and nobody can quietly turn it down.",
        "you", "You asked for the three levels on 26 December 2026.",
-       "Pick a level in Settings, What asks first, or ask me to raise it.",
+       "Pick a level in Settings, What asks first, or ask me to change it.",
        ("decisions.d/2026-12-26-security-levels.md", "Three security levels"),
        r"(?:security )?levels?|minimal security|moderate security|maximum security",
-       changed=(("2026-12-26", "The three levels were added."),)),
+       changed=(("2026-12-26", "The three levels were added."),
+                ("2026-12-27", "You can also ask me to lower it, with the same card. On "
+                               "Maximum your phone asks on every card your PC would."))),
     _r("scheduled", "asking", "Scheduled modes run on one approval",
        "For a scheduled mode, one card lists every step and the steps it marks then run "
        "by themselves. Steps that use the Internet still ask each time. This is the only "

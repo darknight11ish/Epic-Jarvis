@@ -134,6 +134,22 @@ class SecurityRulesTest {
     }
 
     @Test
+    fun `Maximum on the PC turns the small-card skip off and never saves it`() {
+        val mine = Security()
+        val max = SecurityRules.underLevel(mine, true)
+        assertEquals(ApprovalCheck.RISKY, max.approvals)
+        assertEquals(ApprovalCheck.SMALL, mine.approvals)
+        // The web search the default waves through now asks, and takes the signed path.
+        assertTrue(SecurityRules.approvalNeedsCheck(max, search))
+        assertTrue(SecurityRules.approveTakesSignedPath(max, search))
+        assertNotNull(SecurityRules.approveCheckWords(max, search))
+        // A stricter choice of the owner's stays, and no other level changes anything.
+        val every = Security(approvals = ApprovalCheck.EVERY)
+        assertEquals(every, SecurityRules.underLevel(every, true))
+        assertEquals(mine, SecurityRules.underLevel(mine, false))
+    }
+
+    @Test
     fun `a card that must not ask is never signed either`() {
         // A signature can only be made after a fingerprint, so the signed path
         // follows the check, not the risk flag.

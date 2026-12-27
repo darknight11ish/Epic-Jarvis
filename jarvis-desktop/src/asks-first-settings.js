@@ -777,5 +777,5 @@ document.addEventListener("visibilitychange", () => {
 });
 // Lockdown turned on or off - from the phone, by voice, or its card decided.
 onEvent((frame) => {
-  if (frame && frame.kind === "lockdown") load();
+  if (frame && (frame.kind === "lockdown" || frame.kind === "security_level")) load();
 });

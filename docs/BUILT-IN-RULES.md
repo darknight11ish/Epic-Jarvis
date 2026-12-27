@@ -43,7 +43,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
   *Change it:* You can ask in chat to loosen a line; you still have to approve the card.
 - **You can choose how much I ask.** There are three security levels: Minimal, Moderate and Maximum. Moderate is your own settings. No level lets me send, pay, delete, add a skill or plug-in or change an account without your yes. Raising the level happens at once; lowering it takes one approval card.  
   *Who and when:* You asked for the three levels on 26 December 2026.  
-  *Change it:* Pick a level in Settings, What asks first, or ask me to raise it.
+  *Change it:* Pick a level in Settings, What asks first, or ask me to change it.
 - **Scheduled modes run on one approval.** For a scheduled mode, one card lists every step and the steps it marks then run by themselves. Steps that use the Internet still ask each time. This is the only standing approval of this kind.  
   *Who and when:* You decided it on 22 December 2026.  
   *Change it:* Delete the schedule to stop it. Loosening it further needs your decision.
@@ -116,6 +116,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 27 December 2026, You can choose how much I ask: You can also ask me to lower it, with the same card. On Maximum your phone asks on every card your PC would.
 - 26 December 2026, Old chats are for you, not the AI: You allowed topic notes made from saved chats, off until you switch them on. Planned, not built yet.
 - 26 December 2026, You can choose how much I ask: The three levels were added.
 - 26 December 2026, Your PC turns speech into words: You allowed the same on a phone with no PC at all, when you chose all of step 1 of the phone-only plan.

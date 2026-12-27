@@ -1189,6 +1189,11 @@ def _capability_probe() -> dict:
         # on" from the handshake; the `lockdown` event says when it changes.
         # False on a backend without it.
         "lockdown": _lockdown(),
+        # The security level (jarvis_security_level.py, 2026-12-26): {"level":
+        # "minimal"|"moderate"|"maximum"} - the phone asks its own check on
+        # every card at Maximum. The `security_level` event says when it
+        # changes. False on a backend without it.
+        "security_level": _security_level(),
         # Pairing a phone by QR code, with a key per device (devices.patch,
         # jarvis_devices.py; docs/PAIRING-DESIGN.md 5.5): {"version": 1}
         # once the running server checks device keys and answers
@@ -1265,6 +1270,16 @@ def _lockdown():
     try:
         import jarvis_asks_first
         return {"on": bool(jarvis_asks_first.lockdown_on())}
+    except Exception:
+        return False
+
+
+def _security_level():
+    """{"level": str} from jarvis_security_level.level() (which reads a damaged
+    file as maximum), or False without that module."""
+    try:
+        import jarvis_security_level
+        return {"level": str(jarvis_security_level.level())}
     except Exception:
         return False
 
