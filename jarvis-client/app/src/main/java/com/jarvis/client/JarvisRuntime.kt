@@ -5370,6 +5370,27 @@ object JarvisRuntime {
     }
 
     /**
+     * The security level (2026-12-26): a higher one is at once and never held;
+     * a lower one raises ONE card, so it is held on a stale link.
+     * @return the sentence to show.
+     */
+    suspend fun securityLevel(level: String, lower: Boolean): String {
+        // Only lowering raises a card, so only lowering waits for a live link.
+        if (lower) actionBlocker()?.let { return it }
+        val body = com.jarvis.client.net.AsksFirst.levelBody(level)
+            ?: return "Not changed. That is not something this phone sends."
+        return when (val r = writeNoticingCards { api.securityLevel(body) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.AsksFirst.said(r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.AsksFirst.missing(r.error)) {
+                    com.jarvis.client.net.AsksFirst.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
+
+    /**
      * One "Reading a website you named" choice from the phone's buttons
      * (2026-12-20). "ask" is [browserAlwaysAsk]. "app" and "file" ask the PC
      * for ONE always-checked card, approved here with the phone's own

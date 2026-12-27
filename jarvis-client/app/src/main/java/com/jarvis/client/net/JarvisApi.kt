@@ -3266,6 +3266,14 @@ class JarvisApi(
         postWrite(AsksFirst.LIGHTS_PATH, AsksFirst.lightsBody(on))
 
     /**
+     * `POST /api/asks_first/tier {"action": "security_level", "level"}` -
+     * Minimal, Moderate or Maximum (2026-12-26). Higher is at once; lower
+     * raises ONE card. Only a body [AsksFirst.levelBody] made is sent.
+     */
+    suspend fun securityLevel(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, body)
+
+    /**
      * `POST /api/asks_first/tier {"action": "lockdown", "ask": true}` - turn
      * Lockdown ON (2026-09-28). At once, no card. The phone never sends the
      * other direction: turning it off is the PC's alone ([AsksFirst]).

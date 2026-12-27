@@ -108,6 +108,34 @@ internal fun AsksFirstSection(canAct: Boolean) {
                     color = if (err != null) chrome.warnInk else chrome.textLo,
                 )
                 else -> {
+                    // The security level (2026-12-26): a higher one is at once;
+                    // a lower one raises a card, so it is held on a stale link.
+                    v.level?.let { l ->
+                        Gap(8)
+                        Text(l.title, style = MaterialTheme.typography.labelMedium,
+                            color = chrome.textMid)
+                        Text(l.detail, style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo)
+                        l.choices.forEach { c ->
+                            val on = c.id == l.level
+                            Gap(6)
+                            Text((if (on) "● " else "○ ") + c.label,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (on) chrome.textHi else chrome.textMid)
+                            Text(c.says, style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                            if (!on) {
+                                Quiet("Use ${c.label}",
+                                    enabled = !busy && AsksFirst.levelCanPick(l, c, canAct),
+                                    onClick = { change { JarvisRuntime.securityLevel(c.id, c.lower) } })
+                            }
+                        }
+                        AsksFirst.levelLines(l).forEach {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                        }
+                        Text(l.flexible, style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo)
+                    }
                     // Offline mode (2026-12-22): on at once; off raises a card,
                     // so it is held while the link is stale.
                     v.offline?.let { o ->

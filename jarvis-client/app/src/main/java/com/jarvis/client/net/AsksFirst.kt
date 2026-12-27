@@ -490,7 +490,64 @@ object AsksFirst {
         val tools: Tools? = null,
         val browser: Browser? = null,
         val appNotes: AppNotes? = null,
+        val level: Level? = null,
     )
+
+    /** The security level's action name (2026-12-26, `jarvis_security_level.NAME`). */
+    const val SECURITY_LEVEL_ACTION = "security_level"
+    val SECURITY_LEVELS = listOf("minimal", "moderate", "maximum")
+
+    /** One level as the PC describes it. [lower] is true when picking it needs a card. */
+    data class LevelChoice(val id: String, val label: String, val says: String, val lower: Boolean)
+
+    /** `view.level`, as the PC says it; null from a PC without security levels. */
+    data class Level(
+        val level: String,
+        val title: String,
+        val detail: String,
+        val flexible: String,
+        val why: String,
+        val waiting: String,
+        val last: String,
+        val choices: List<LevelChoice>,
+    )
+
+    private fun level(o: JsonObject): Level? {
+        val now = o.text("level")?.takeIf { it in SECURITY_LEVELS } ?: return null
+        val choices = (o["choices"] as? JsonArray)?.mapNotNull { el ->
+            val c = el as? JsonObject ?: return@mapNotNull null
+            val id = c.text("id")?.takeIf { it in SECURITY_LEVELS } ?: return@mapNotNull null
+            LevelChoice(id, c.text("label") ?: id, c.text("says") ?: "", c.flag("lower") == true)
+        } ?: return null
+        return Level(
+            level = now,
+            title = o.text("title") ?: "Security level",
+            detail = o.text("detail") ?: "",
+            flexible = o.text("flexible") ?: "",
+            why = o.text("why") ?: "",
+            waiting = (o["waiting"] as? JsonObject)?.text("said") ?: "",
+            last = (o["last"] as? JsonObject)?.text("message") ?: "",
+            choices = choices,
+        )
+    }
+
+    /** The lines under the three choices: why, then the waiting card or what happened last. */
+    fun levelLines(l: Level): List<String> = buildList {
+        if (l.why.isNotEmpty()) add(l.why)
+        if (l.waiting.isNotEmpty()) add(l.waiting) else if (l.last.isNotEmpty()) add(l.last)
+    }
+
+    /**
+     * Whether [c] can be pressed: never the level in force. A higher level is
+     * never held (it only makes Atlas ask more); a lower one raises a card, so
+     * it needs a live link and no card already waiting.
+     */
+    fun levelCanPick(l: Level, c: LevelChoice, live: Boolean): Boolean =
+        c.id != l.level && (!c.lower || (live && l.waiting.isEmpty()))
+
+    /** The body of one level change, or null for a word that is not a level. */
+    fun levelBody(level: String): String? =
+        if (level in SECURITY_LEVELS) "{\"action\":\"$SECURITY_LEVEL_ACTION\",\"level\":\"$level\"}" else null
 
     /** `GET /api/asks_first`, read - or null when it is not one (an older PC). */
     fun parse(body: JsonObject): View? {
@@ -513,6 +570,7 @@ object AsksFirst {
             waiting = w?.let { Waiting(it.text("action") ?: "", it.text("title") ?: "", it.text("said") ?: WAITING) },
             last = l?.let { Last(it.text("outcome") ?: "", it.text("action") ?: "", it.text("message") ?: "") },
             lights = (body["lights"] as? JsonObject)?.let(::lights),
+            level = (body["level"] as? JsonObject)?.let(::level),
             lockdown = (body["lockdown"] as? JsonObject)?.let(::lockdown),
             offline = (body["offline"] as? JsonObject)?.let(::offline),
             tools = (body["tools"] as? JsonObject)?.let(::tools),

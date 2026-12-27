@@ -409,4 +409,21 @@ class AsksFirstTest {
         assertTrue(AsksFirst.missing(ApiError.NotFound))
         assertTrue(AsksFirst.missing(ApiError.NotAvailable))
     }
+
+    @Test
+    fun `the security level is read, and only lowering waits for a live link`() {
+        val now = requireNotNull(view("pc_level_maximum").level)
+        assertEquals("maximum", now.level)
+        assertEquals(AsksFirst.SECURITY_LEVELS, now.choices.map { it.id })
+        assertEquals(listOf(true, true, false), now.choices.map { it.lower })
+        assertEquals(listOf(true, true, false), now.choices.map { AsksFirst.levelCanPick(now, it, true) })
+        assertEquals(listOf(false, false, false), now.choices.map { AsksFirst.levelCanPick(now, it, false) })
+        val shipped = requireNotNull(view("pc_shipped").level)
+        assertEquals(listOf(false, false, true), shipped.choices.map { AsksFirst.levelCanPick(shipped, it, false) })
+        val waiting = requireNotNull(view("pc_level_lower_waiting").level)
+        assertTrue(AsksFirst.levelLines(waiting).isNotEmpty())
+        assertFalse(waiting.choices.any { AsksFirst.levelCanPick(waiting, it, true) })
+        assertEquals("{\"action\":\"security_level\",\"level\":\"maximum\"}", AsksFirst.levelBody("maximum"))
+        assertNull(AsksFirst.levelBody("off"))
+    }
 }
