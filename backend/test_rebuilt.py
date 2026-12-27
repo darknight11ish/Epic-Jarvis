@@ -1164,6 +1164,23 @@ class Router(unittest.TestCase):
                       "ya29 is a prefix"):
             self.assertIsNone(RT.looks_like_a_secret(plain), plain)
 
+    def test_groq_xai_and_tailscale_keys_are_recognised(self):
+        """All three went unnoticed (audit, 2026-12-20): two are services Atlas
+        connects to, the third is how the phone reaches the PC."""
+        # Fake keys, split in two so GitHub's secret scanner does not block the push.
+        for key, kind in (
+                ("gsk_" + "FAKEgroqKey0123456789abcdefghij0123456789ABCD", "Groq"),
+                ("xai-" + "FAKEgrokKey0123456789abcdefghij0123456789ABCD", "xAI"),
+                ("tskey-" + "auth-kFAKE12CNTRL-abcdefghij0123456789", "Tailscale"),
+                ("tskey-" + "api-kFAKE12CNTRL-abcdefghij0123456789", "Tailscale")):
+            found = RT.looks_like_a_secret(f"here is my config: {key} thanks")
+            self.assertIsNotNone(found, key[:8])
+            self.assertIn(kind, found)
+            self.assertNotIn(key, found, "the finding must not repeat the key")
+        for plain in ("see xai-org/xai-sdk-python", "gsk_ is how a Groq key starts",
+                      "a tskey-auth key lets a machine join"):
+            self.assertIsNone(RT.looks_like_a_secret(plain), plain)
+
     def test_taint_pins_the_turn_local(self):
         long_q = ("explain in detail and compare the trade-offs, step by step, "
                   "why this design was chosen " * 4)

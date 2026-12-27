@@ -17386,6 +17386,9 @@
       "section": "manner",
       "options": {
         "warm_peer": "warm_peer",
+        "The Keeper": "warm_peer",
+        "keeper": "warm_peer",
+        "the keeper": "warm_peer",
         "Warm Collaborator": "warm_peer",
         "warm": "warm_peer",
         "warm collaborator": "warm_peer",

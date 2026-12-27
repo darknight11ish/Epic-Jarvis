@@ -449,8 +449,8 @@
       "options": [
         {
           "id": "warm_peer",
-          "label": "Warm Collaborator",
-          "detail": "Friendly and on your side - the default."
+          "label": "The Keeper",
+          "detail": "Calm, warm and brief - the default."
         },
         {
           "id": "classic_butler",

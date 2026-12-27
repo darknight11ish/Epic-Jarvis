@@ -652,8 +652,8 @@ QUESTIONS: tuple = (
                  "Personality control in Settings makes."),
         "multi": False,
         "options": (
-            {"id": "warm_peer", "label": "Warm Collaborator",
-             "detail": "Friendly and on your side - the default.",
+            {"id": "warm_peer", "label": "The Keeper",
+             "detail": "Calm, warm and brief - the default.",
              "changes": (_choice("personality", "warm_peer"),)},
             {"id": "classic_butler", "label": "Classic British Butler",
              "detail": "Formal, precise and discreet.",

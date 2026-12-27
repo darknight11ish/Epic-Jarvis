@@ -6458,6 +6458,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # request ("what is the pull request ..."), and it did in the unit suite.
     # The PR worker's cardless priority command (2026-12-18) is asked first:
     # it owns the "priority" sentences; the status/about lane owns the rest.
+    got = _deepseek_review_intent(s)
+    if got is not None:
+        return got
     got = _pr_worker_priority_intent(s)
     if got is not None:
         return got
@@ -29883,6 +29886,48 @@ def _pr_worker_priority_numbers(text: str) -> list:
         if number not in out:
             out.append(number)
     return out
+
+
+#: A DeepSeek look at one of this project's own pull requests (2026-12-27, the
+#: owner's pick of 2026-12-20). Whole sentences only, and a number is required,
+#: so an ordinary question that mentions DeepSeek is left to the model. The
+#: sending, the off switch and the card are all jarvis_cloud_review's.
+_DS = r"deep\s?seek"
+_DS_PR = r"(?:pull\s*request|pr)\s*(?:number\s*)?#?\s*(\d{1,6})"
+_DEEPSEEK_REVIEW = re.compile(
+    r"(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?(?:"
+    r"(?:ask|have|get|tell)\s+" + _DS + r"\s+(?:to\s+)?(?:review|check|look\s+at)\s+" + _DS_PR
+    + r"|(?:send|give)\s+" + _DS_PR + r"\s+to\s+" + _DS + r"(?:\s+(?:to|for)\s+(?:a\s+)?review)?"
+    + r")(?:\s+please)?")
+# The number is required here too: "what did DeepSeek say?" after an ordinary
+# cloud answer is about that answer, not about a pull request.
+_DEEPSEEK_ANSWER = re.compile(
+    r"what\s+did\s+" + _DS + r"\s+(?:say|find|think)\s+(?:about|of|on|in)\s+" + _DS_PR)
+
+
+def _deepseek_review_intent(s: str) -> Optional[Intent]:
+    text = " ".join(str(s or "").split()).lower().rstrip(" ?.!")
+    if "deep" not in text:
+        return None
+    m = _DEEPSEEK_REVIEW.fullmatch(text)
+    if m:
+        return Intent("deepseek_review", {"number": m.group(1) or m.group(2)})
+    m = _DEEPSEEK_ANSWER.fullmatch(text)
+    if m:
+        return Intent("deepseek_review_answer", {"number": m.group(1)})
+    return None
+
+
+def _run_deepseek_review(name: str, f: dict) -> Result:
+    try:
+        import jarvis_cloud_review as CR
+        if name == "deepseek_review":
+            return Result(CR.request_pr_review(f.get("number")), name)
+        # DeepSeek's words are outside text, so the chat counts as having read it.
+        return Result(CR.pr_review_words(f.get("number")), name, read=["read_web_page"])
+    except Exception:                                    # noqa: BLE001
+        return Result("I could not reach the code review on this PC, so nothing was "
+                      "sent.", name)
 
 
 def _pr_worker_priority_intent(s: str) -> Optional[Intent]:
@@ -54044,6 +54089,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_connected(intent)
     if n == "github_self":
         return _run_github_self(f, peer=peer, local=local)
+    if n in ("deepseek_review", "deepseek_review_answer"):
+        return _run_deepseek_review(n, f)
     if n == "pr_worker_priority":
         return _run_pr_worker_priority(f)
     if n == "pr_worker_status":
@@ -54944,6 +54991,8 @@ _PRIVATE_DETERMINISTIC_READS = frozenset({
     # The PR worker's status/about answer reads only this PC's own record
     # (jarvis_pr_worker.status()), so a private chat gets the truth too.
     "pr_worker_status",
+    # What DeepSeek said is kept on this PC (2026-12-27).
+    "deepseek_review_answer",
     # The Notion/file answers are fixed local words, so a private chat gets
     # them from this PC too rather than handing them to a model that would
     # deny the import exists (the owner's phone finding, 2026-11-07).
@@ -55110,6 +55159,8 @@ READ_ONLY_INTENTS = frozenset({
     # The PR worker's status/about answer (2026-12-17): reads the local worker
     # record and writes nothing, so it must not clear what "cancel that" undoes.
     "pr_worker_status",
+    # What DeepSeek said about a pull request: a read of this PC's memory.
+    "deepseek_review_answer",
 
     # "What reminders do I have" (2026-12-12) only reads the scheduler.
     "reminder_list", "opening_list",
