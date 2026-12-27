@@ -23,9 +23,6 @@ object SmsDispatch {
     private const val TAG = "JarvisSms"
     private const val SMS_SENT = "com.jarvis.client.SMS_SENT"
 
-    /** One SMS part is 160 GSM characters; anything longer is divided. */
-    private const val SMS_ONE_PART = 160
-
     /** How long to wait for the SMS service's own verdict before saying so. */
     private const val SMS_RESULT_TIMEOUT_MS = 20_000L
 
@@ -82,9 +79,13 @@ object SmsDispatch {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
                 val queued = runCatching {
-                    if (text.length > SMS_ONE_PART) {
+                    // Android's own count, never a length of ours: one part holds
+                    // 160 plain characters but only 70 once the text has an
+                    // emoji or a curly quote, and Android refuses an over-long part.
+                    val parts = manager.divideMessage(text)
+                    if (parts.size > 1) {
                         manager.sendMultipartTextMessage(
-                            number, null, manager.divideMessage(text), arrayListOf(pi), null,
+                            number, null, parts, arrayListOf(pi), null,
                         )
                     } else {
                         manager.sendTextMessage(number, null, text, pi, null)

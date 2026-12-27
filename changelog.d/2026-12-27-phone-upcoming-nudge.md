@@ -1,0 +1,1 @@
+- **The quiet "coming up" note keeps working when you have not opened its screen (2026-12-27).** It only knew the list from the last time you opened Coming up, and went silent a day later. Once you have opened that screen, the phone now refreshes its copy whenever it reconnects to the PC or the list changes.

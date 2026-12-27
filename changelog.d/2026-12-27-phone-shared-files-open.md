@@ -1,0 +1,1 @@
+- **Files and picture cards shared from the phone open again (2026-12-27).** "View" on a file your PC sent, and Share on a picture card, handed other apps an address Android looked up in the wrong place, so they could not open it. Each kind of file now has its own address. Found by reading the code; not yet tried on a phone.
