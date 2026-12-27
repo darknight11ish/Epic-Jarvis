@@ -695,6 +695,10 @@
       "title": "Atlas wants to let it read pictures of your screen (slow, uses your main chip)"
     },
     {
+      "action": "search_index_on",
+      "title": "Atlas wants to keep a searchable copy on this PC"
+    },
+    {
       "action": "search_the_web",
       "title": "Atlas wants to search the web"
     },
@@ -2900,6 +2904,18 @@
         "full": "lets \"Look at this\" and \"Watch with me\" also look at the picture of your screen, slowly, using a small model in a separate copy of Ollama that runs on this PC's processor - or, when you have turned on Pictures on an extra graphics card and it is running, that card's picture model is used instead - and only this PC can reach (127.0.0.1); secrets in the picture are blacked out first, nothing is saved or sent anywhere, the model is downloaded by you, not by this card, and turning it off again is instant. nothing has happened yet.",
         "body": "lets \"Look at this\" and \"Watch with me\" also look at the picture of your screen, slowly, using a small model in a separate copy of Ollama that runs on this PC's processor - or, when you have turned on Pictures on an extra graphics card and it is running, that card's picture model is used instead - and only this PC can reach (127.0.0.1); secrets in the picture are blacked out first, nothing is saved or sent anywhere, the model is downloaded by you, not by this card, and turning it off again is instant. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "search_index_on",
+      "notice": {
+        "title": "Atlas wants to keep a searchable copy on this PC",
+        "summary": "Atlas wants to copy your items so you can search them.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

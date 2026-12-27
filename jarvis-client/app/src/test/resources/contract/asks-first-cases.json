@@ -3752,6 +3752,24 @@
        "windows_hello": false
       },
       {
+       "action": "search_index_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "search_index_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable copy on this PC",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -9119,6 +9137,24 @@
        "windows_hello": false
       },
       {
+       "action": "search_index_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "search_index_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable copy on this PC",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -14479,6 +14515,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
+       "action": "search_index_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "search_index_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable copy on this PC",
        "windows_hello": false
       },
       {
@@ -19858,6 +19912,24 @@
        "windows_hello": false
       },
       {
+       "action": "search_index_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "search_index_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable copy on this PC",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -25234,6 +25306,24 @@
        "windows_hello": false
       },
       {
+       "action": "search_index_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "search_index_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable copy on this PC",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -30602,6 +30692,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
+       "action": "search_index_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "search_index_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable copy on this PC",
        "windows_hello": false
       },
       {
@@ -35978,6 +36086,24 @@
        "windows_hello": false
       },
       {
+       "action": "search_index_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "search_index_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable copy on this PC",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -41346,6 +41472,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
+       "action": "search_index_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "search_index_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable copy on this PC",
        "windows_hello": false
       },
       {
@@ -46731,6 +46875,24 @@
        "windows_hello": false
       },
       {
+       "action": "search_index_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "search_index_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable copy on this PC",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -52107,6 +52269,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
+       "action": "search_index_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "search_index_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable copy on this PC",
        "windows_hello": false
       },
       {
@@ -57490,6 +57670,24 @@
        "windows_hello": false
       },
       {
+       "action": "search_index_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "search_index_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable copy on this PC",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -62858,6 +63056,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
+       "action": "search_index_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "search_index_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable copy on this PC",
        "windows_hello": false
       },
       {
