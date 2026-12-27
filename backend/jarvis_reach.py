@@ -198,7 +198,7 @@ TOOL_NAMES = {
     # on. Listed here because test_reach.py requires every tool to have plain
     # words for the "What can Jarvis reach" page.
     "feature_guide": "Explaining and checking one of Jarvis's own features (read-only)",
-    "show_visual": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+    "show_visual": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
     # Send one file to the phone (2026-10-31, the owner's ask; Gemini Q7): the
     # reach page lists every tool the model can offer, so this one has plain
     # words too. It SENDS (outbound) - one file, one card, up to 2 GB, fetched

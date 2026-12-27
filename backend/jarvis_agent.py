@@ -3756,8 +3756,8 @@ def _gate_prompt(name: str, args: dict, *, plan_step: bool = False) -> str:
 #   A picture card in the answer (jarvis_visuals.py, connected 2026-12-26)
 # --------------------------------------------------------------------------
 # The model writes a small description (flashcards, a chart, a flowchart, a
-# quiz or a step-by-step guide); jarvis_visuals checks it against its closed
-# menu; the app fetches and draws it, and can save or share it. It changes
+# quiz, a step-by-step guide, a checklist or a plan); jarvis_visuals checks
+# it against its closed menu; the app fetches and draws it, and can save or share it. It changes
 # nothing and sends nothing anywhere, so there is no card: it is decided under
 # the gate's own `skill_list` action (tier "auto"), like feature_guide.
 SHOW_VISUAL_TOOL = "show_visual"
@@ -9736,15 +9736,17 @@ TOOLS: dict = {
         "{label,value}. flowchart: nodes {id,text,shape "
         "start/step/decision/end}, edges {from,to,label}. quiz: questions "
         "{question,choices,answer (0=first),explain}. steps: steps "
-        "{text,detail}. No links or code. Real numbers only.",
+        "{text,detail}. checklist: items {text,detail}. plan: items "
+        "{when,text,detail}. No links or code. Real numbers only.",
         {"type": "object", "properties": {
             "type": {"type": "string",
-                     "enum": ["flashcards", "chart", "flowchart", "quiz", "steps"]},
+                     "enum": ["flashcards", "chart", "flowchart", "quiz", "steps",
+                              "checklist", "plan"]},
             "title": {"type": "string"}, "kind": {"type": "string"},
             "unit": {"type": "string"}, "cards": {"type": "array"},
             "points": {"type": "array"}, "nodes": {"type": "array"},
             "edges": {"type": "array"}, "questions": {"type": "array"},
-            "steps": {"type": "array"}},
+            "steps": {"type": "array"}, "items": {"type": "array"}},
          "required": ["type", "title"]},
         _prepare_show_visual, _run_show_visual,
         gate_lookup_name=lambda args: "skill_list",
@@ -13037,7 +13039,7 @@ _NUDGE_TOOL_WORDS = {
     "work_item_add": ("work item", "work list", "to the project"),
     "work_item_update_status": ("work item", "status", "mark"),
     "quiz_me": ("quiz", "test you", "questions", "teach me", "lesson"),
-    "show_visual": ("chart", "graph", "flowchart", "diagram", "flashcards"),
+    "show_visual": ("chart", "graph", "flowchart", "diagram", "flashcards", "checklist"),
     "github_edit_pr": ("pull request", "pr title", "title", "rename"),
     "github_issue_labels": ("label",),
     "github_issue_state": ("close the issue", "reopen", "close issue"),
@@ -17546,7 +17548,8 @@ TOOL_HINTS = {
     # 2026-12-13, the Live end-to-end run of every voice tool: "how does hands-free mode work?" was shown only the calendar.
     "show_visual": (r"\bflash ?cards?\b", r"\bcharts?\b", r"\bgraph\b", r"\bflow ?chart\b",
                     r"\bdiagram\b", r"\bstep[- ]by[- ]step\b", r"\bvisuali[sz]",
-                    r"\b(?:visual|picture|quiz) cards?\b", r"\bmultiple[- ]choice\b"),
+                    r"\b(?:visual|picture|quiz) cards?\b", r"\bmultiple[- ]choice\b",
+                    r"\bcheck ?list\b", r"\bday plan\b", r"\bplan (?:my|the) (?:day|week|weekend)\b"),
     "feature_guide": (r"\bhow does\b[\s\S]{1,40}\bwork\b",
                       r"\bfeatures?\b", r"\bexplain\b", r"prompt coach",
                       r"what does .* do\b", r"how do i (?:turn|switch|enable|disable)",
