@@ -65,7 +65,8 @@ WHAT IT NEVER DOES
   * Keep a picture, or log a typed character: the audit line carries counts
     and the key's name for special keys, never text.
   * Run while nothing is paused at an owner page. No route answers a picture
-    or passes an input otherwise (test_handoff.py checks that, in code and in
+    (preview(), for the phone's alert, included: captcha only, one at most
+    every few seconds) or passes an input otherwise (test_handoff.py checks that, in code and in
     behaviour).
   * Solve a captcha, or add any spoofing of its own: it is the same visible
     window (a real browser), no script injected into the page, no captcha
@@ -113,6 +114,17 @@ JPEG_QUALITY = 60
 #: setting: the safe direction, "Stop early", and the ceiling both share.
 STOP_AFTER_FALLBACK_S = 60.0
 CEILING_FALLBACK_S = 15 * 60.0
+#: At most one picture for the phone's alert in this many seconds.
+PREVIEW_EVERY_S = 5.0
+#: An address with one of these may be a sign-in page: no picture for the alert.
+_SIGNIN_ADDRESS = ("login", "signin", "sign-in", "sign_in", "log-in", "logon", "/auth",
+                   "/sso", "oauth", "accounts.", "password")
+#: Does a frame hold a password box, or anything typed into it?
+_PRIVATE_JS = """() => !!document.querySelector('input[type=password]') ||
+  Array.from(document.querySelectorAll('input,textarea')).some(e =>
+    !['hidden','submit','button','reset','image','checkbox','radio','range','color']
+      .includes((e.type || '').toLowerCase())
+    && !/captcha|turnstile/i.test(e.name || '') && !!e.value)"""
 #: Typed characters in one input.
 TEXT_MOST = 200
 #: One scroll, in page pixels, either way.
@@ -233,6 +245,7 @@ _ENDED: dict = {}
 _ENDED_AT: dict = {}
 _ENDED_KIND: dict = {}
 _clock: Callable[[], float] = time.monotonic
+_PREVIEWED = -1e18
 
 
 def _audit(event: str, detail: dict) -> None:
@@ -665,6 +678,62 @@ def frame(hid) -> tuple:
                  "width": w, "height": ht, "seq": seq, "site": h.site, "reason": h.reason}
 
 
+def _private_page(page, adapter) -> bool:
+    """Could a picture of this page show a sign-in or typed details? A captcha
+    often sits ON a sign-in page, so "captcha" alone does not rule it out. Any
+    doubt, or a frame that cannot be looked at, counts as yes."""
+    url = str(page.url or "").lower()
+    if any(w in url for w in _SIGNIN_ADDRESS):
+        return True
+    host = _host_of(url) if tuple(getattr(adapter, "sign_in_hosts", ()) or ()) else ""
+    if host and host in adapter.sign_in_hosts:
+        return True
+    try:
+        return any(frame.evaluate(_PRIVATE_JS) is not False for frame in list(page.frames))
+    except Exception:
+        return True
+
+
+def preview(kind, target) -> tuple:
+    """ONE picture of a window waiting at a captcha, for the phone's alert
+    (the owner's ask of 2026-12-27). Only a captcha: a sign-in or code page may
+    show his own account details. It starts no hand-off, passes no input and
+    keeps nothing; the phone does not ask while its app lock or "Hide memory
+    lists and chat history" is on."""
+    global _PREVIEWED
+    row = _target(str(kind or ""), str(target or ""))
+    if row is None or row[3] != "captcha":
+        return 409, {"ok": False, "error": "No captcha is waiting in that window."}
+    now = _clock()
+    with _LOCK:
+        wait = _PREVIEWED + PREVIEW_EVERY_S - now
+        if wait > 0:
+            return 429, {"ok": False, "retry_ms": int(wait * 1000) + 1,
+                         "error": "Too soon for another picture."}
+        _PREVIEWED = now
+    adapter = row[4]
+
+    def shot():
+        if not adapter._page_alive():
+            raise _Left("closed")
+        if _private_page(adapter._page, adapter):
+            return None
+        return adapter._page.screenshot(type="jpeg", quality=JPEG_QUALITY, scale="css",
+                                        timeout=8000)
+    try:
+        data = adapter._call(shot, 20.0)
+    except Exception as exc:
+        return 503, {"ok": False, "error": f"The picture could not be taken "
+                                           f"({type(exc).__name__})."}
+    if data is None:
+        return 409, {"ok": False, "error": "No picture: that page may show sign-in details."}
+    data = bytes(data)
+    w, ht = jpeg_size(data)
+    _audit("preview", {"kind": str(kind)})
+    return 200, {"ok": True, "jpeg": base64.b64encode(data).decode("ascii"),
+                 "width": w, "height": ht}
+
+
 def _event(body: dict, h: Handoff):
     """The one input, checked: (kind, args) or raises ValueError."""
     kind = str(body.get("type") or "")
@@ -765,9 +834,10 @@ def _stop_everything() -> Optional[str]:
 
 
 def _reset_for_tests(clock: Optional[Callable[[], float]] = None) -> None:
-    global _CURRENT, _clock
+    global _CURRENT, _clock, _PREVIEWED
     with _LOCK:
         _CURRENT = None
+        _PREVIEWED = -1e18
         _ENDED.clear()
         _ENDED_AT.clear()
         _NOTIFIED_TARGETS.clear()

@@ -256,13 +256,16 @@ _SIGNIN_ONLY_HINT = re.compile(
 _USER_BOX = re.compile(r"\b(e-?mail|username|user ?name|user id|login|phone|mobile)\b", re.I)
 _CHALLENGE_WORDS = re.compile(
     r"\b(captcha|are you (?:a )?(?:human|robot|bot)|verify (?:that )?you are (?:a )?human|"
-    r"verify(?:ing)? (?:that )?you(?:'re| are) (?:not a |a )?(?:human|robot|bot)|"
+    r"verify(?:ing)? (?:that )?you(?:['’]re| are) (?:not a |a )?(?:human|robot|bot)|"
     r"confirm (?:that )?you are (?:a )?human|just a moment|attention required|"
     r"checking (?:your browser|if the site connection is secure)|unusual traffic|"
     r"enable javascript and cookies to continue|pardon our interruption|human verification|"
     r"(?:robot|bot) check|please (?:wait|stand by) while (?:we|your browser) (?:verif|check)\w*|"
     r"complete the security check|"
-    r"press (?:and|&) hold|not a robot|access denied|request blocked)\b", re.I)
+    r"press (?:and|&) hold|not a robot|access denied|request blocked|"
+    r"slide (?:right )?to verify|slide to complete the puzzle|"
+    r"drag the (?:slider|puzzle piece) to (?:verify|complete|fit|fill)|"
+    r"select all (?:images|squares|pictures) (?:with|containing))\b", re.I)
 #: Weaker phrases, counted only in the title or the very first words of a page (an
 #: article about airport security is not a challenge page).
 _CHALLENGE_WEAK = re.compile(r"\b(security check|one more step)\b", re.I)

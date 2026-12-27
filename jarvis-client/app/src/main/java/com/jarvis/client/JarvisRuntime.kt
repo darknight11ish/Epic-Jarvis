@@ -3470,6 +3470,10 @@ object JarvisRuntime {
                 refreshBigModel()
             }
             "attention" -> refreshAttention()
+            // A page is waiting for the owner (backend jarvis_handoff.py) -
+            // a tab of Jarvis's own browser has no other way to tell this
+            // phone. A doorbell: the status is read again and alerts from that.
+            "handoff" -> scope.launch { api.chatbotStatus(null).onOk { noteHandoff(it) } }
             // A background job changed (`backend/jarvis_jobs.py`'s `_emit`,
             // 2026-11-16): `{id, state, progress, label, note, tainted}` - a
             // label and a state, never the result and never the params. This
@@ -15205,8 +15209,52 @@ object JarvisRuntime {
         }
         if (handoffAlerted == o.key) return
         handoffAlerted = o.key
-        val security = settings.security.value
-        com.jarvis.client.service.HandoffNotifier.post(ctx, o, locked = notificationsLocked(security))
+        val locked = notificationsLocked(settings.security.value)
+        com.jarvis.client.service.HandoffNotifier.post(ctx, o, locked = locked)
+        addHandoffPicture(ctx, o)
+        watchHandoff()
+    }
+
+    /**
+     * The alert is already up with its words; a picture of the check joins it
+     * when the PC can give one. Not asked for while the words are hidden.
+     */
+    private fun addHandoffPicture(ctx: android.content.Context, o: com.jarvis.client.net.Handoff.Offer) {
+        val notifier = com.jarvis.client.service.HandoffNotifier
+        fun hidden() = notifier.mustHide(ctx, notificationsLocked(settings.security.value))
+        if (!com.jarvis.client.net.Handoff.wantsPreview(o, hidden())) return
+        scope.launch {
+            val r = api.handoffPreview(o)
+            if (r !is ApiResult.Ok) return@launch
+            val jpeg = com.jarvis.client.net.Handoff.previewJpeg(r.value.code, r.value.body) ?: return@launch
+            val picture = notifier.picture(jpeg) ?: return@launch
+            // Solved or locked while the picture was on its way: leave the alert be.
+            if (handoffAlerted != o.key || hidden()) return@launch
+            notifier.post(ctx, o, locked = false, picture = picture)
+        }
+    }
+
+    private var handoffWatcher: kotlinx.coroutines.Job? = null
+
+    /**
+     * While the alert is up: look again now and then, so solving it on the PC
+     * takes it away. Stops after the PC could not be read five times running.
+     */
+    private fun watchHandoff() {
+        if (handoffWatcher?.isActive == true) return
+        handoffWatcher = scope.launch {
+            var misses = 0
+            while (handoffAlerted != null && misses < 5) {
+                delay(com.jarvis.client.net.Handoff.ALERT_CHECK_MS)
+                val r = api.chatbotStatus(null)
+                if (r is ApiResult.Ok) {
+                    misses = 0
+                    noteHandoff(r.value)
+                } else {
+                    misses++
+                }
+            }
+        }
     }
 
     /**
