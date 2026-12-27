@@ -66,6 +66,18 @@ License 2.0. Copyright 2025 Google LLC.
 https://github.com/google-ai-edge/LiteRT-LM
   Runs .litertlm models (such as Gemma 4 E2B) on the phone's Local AI screen.
 
+Tesseract4Android 4.9.0 (cz.adaptech.tesseract4android:tesseract4android) -
+Apache License 2.0. Copyright Robert Pösel and tess-two contributors.
+https://github.com/adaptech-cz/Tesseract4Android
+  Reads the words in this phone's screenshots, on the phone. It includes
+  Tesseract OCR (Apache-2.0, https://github.com/tesseract-ocr/tesseract),
+  Leptonica (BSD-2-Clause, http://www.leptonica.org), libjpeg (the Independent
+  JPEG Group licence) and libpng (libpng licence).
+
+Tesseract English reading data (tessdata_fast 4.1.0, assets/tessdata/
+eng.traineddata) - Apache License 2.0. Copyright 2006-2022 Google Inc.
+https://github.com/tesseract-ocr/tessdata_fast
+
 ZXing ("Zebra Crossing") core 3.5.3 (com.google.zxing:core) - Apache License
 2.0. Copyright ZXing authors. https://github.com/zxing/zxing
   Finds the pairing QR code in a camera picture, on the phone.

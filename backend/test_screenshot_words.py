@@ -170,6 +170,40 @@ def t_the_chat_words():
     check("taking a screenshot is not a search", got("take a screenshot") is None)
 
 
+def t_sorting_and_dates():
+    shots, log = world()
+    a = picture(shots, "receipt.png", "Corner Cafe\nTotal $12.50\nPaid by card")
+    picture(shots, "park.png", "Elm Street Garage\nParking code 4417")
+    picture(shots, "party.png", "Birthday party\nSaturday, March 14 at 6 pm\n12 Oak Street")
+    old = 1_600_000_000
+    os.utime(a, (old, old))
+    say("read", log=log)
+    words, quoted = say("sort", log=log)
+    check("sorting counts each kind",
+          "Receipts: 1" in words and "Codes: 1" in words and "Dates: 1" in words and not quoted, words)
+    words, quoted = say("sort", log=log, kind="receipt")
+    check("one kind lists its newest", "receipt.png" in words and "park.png" not in words and quoted, words)
+    words, _q = say("sort", log=log, since_days=7)
+    check("a date filter leaves the old one out", "Receipts" not in words and "Codes: 1" in words, words)
+    words, _q = say("find", "corner cafe", log=log, since_days=7)
+    check("... in a search too", "receipt.png" not in words, words)
+
+    import jarvis_quick as Q
+
+    def got(said):
+        i = Q._screenshot_words_phrase(said)
+        return dict(i.f) if i else None
+    check("sort my screenshots", got("sort my screenshots") == {"do": "sort", "since_days": 0})
+    check("show my receipt screenshots",
+          got("show my receipt screenshots") == {"do": "sort", "kind": "receipt", "since_days": 0})
+    check("from last week narrows a search",
+          got("search my screenshots from last week for the parking code")
+          == {"do": "find", "query": "the parking code", "since_days": 7})
+    check("the PC's screenshots can be named",
+          got("search my pc screenshots for the wifi password")
+          == {"do": "find", "query": "the wifi password"})
+
+
 def t_the_records_are_in_step():
     repo = HERE.parent
     for path in ("backend/_where.py", "scripts/apply-patches.ps1"):
@@ -182,7 +216,7 @@ def t_the_records_are_in_step():
 def main() -> int:
     tests = (t_off_until_turned_on, t_read_search_and_quote, t_only_new_or_changed_and_deleted,
              t_no_reader_reads_nothing_and_fails_nothing, t_left_out_and_forget, t_no_folder,
-             t_it_is_a_reading_log_source, t_the_chat_words, t_the_records_are_in_step)
+             t_it_is_a_reading_log_source, t_the_chat_words, t_sorting_and_dates, t_the_records_are_in_step)
     for fn in tests:
         print(f"\n--- {fn.__name__} ---")
         try:

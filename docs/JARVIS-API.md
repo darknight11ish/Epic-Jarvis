@@ -48103,6 +48103,12 @@ chat recall or saved as facts. In chat: "turn on email notes", "show my email no
 | "search my screenshots for ...", "find the screenshot that says ..." | Up to six pictures: file name, date and the matching line. |
 | "how is the screenshot reading going", "stop reading my screenshots" | What it says. |
 | "forget my screenshot words" | Deletes everything read from them. The pictures are not touched. |
+| "sort my screenshots" | How many look like receipts, codes, dates, places and links, with the newest of each. Plain word rules, no model (added 2026-12-27). |
+| "show my receipt screenshots" (or code, date, place, link) | The newest six of that kind. |
+| "... from last week / month / year" | Added to a search or a sort: only pictures that new. |
+| "search my PC screenshots for ..." | The same search. The phone answers "search my screenshots" from its own pictures when its Screenshots switch is on, so naming the PC reaches the PC. |
+
+**Never to a cloud model (2026-12-27).** `backend/jarvis_screenshot_lock.py` keeps fingerprints of every screenshot word read (hashes in memory only). `jarvis_egress_gate` refuses a payload or address holding them (reason `screenshot`), `jarvis_router` keeps such a message local (gate `screenshot`) and counts "my/this/that screenshot(s)" as private, and Atlas Live's cloud route and its cards never release a screenshot file or its words.
 
 **Which folder:** one called `[screenshot_search] folder_name` ("screenshots") that is on the Folders Jarvis may look in, or sits directly inside one. The words come from the PC's own picture-text reader (`jarvis_ocr`): no model, no graphics card, nothing leaves the PC. Passwords, keys and card numbers are hidden (`jarvis_secrets`) before anything is kept; a picture that cannot be checked keeps nothing. The words are sealed in `reading-log.db`. A line quoted in a reply has any web address cut to the site's name and marks the turn as having read outside text (`my_files`). **Built and tested with stand-ins only: not yet tried on a real PC.**
 

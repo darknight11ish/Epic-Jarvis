@@ -133,6 +133,11 @@
 # consumer rules of its own (checked by unzipping it: no proguard.txt).
 -keep class ai.onnxruntime.** { *; }
 
+# Tesseract (screenshot reading, 2026-12-27). Its native code looks these
+# classes and fields up by name from C++, which R8 cannot see.
+-keep class com.googlecode.tesseract.android.** { *; }
+-keep class com.googlecode.leptonica.android.** { *; }
+
 # A HOME-SCREEN WIDGET'S CLASS NAME IS ITS IDENTITY TO GLANCE - R8 MUST NOT
 # MERGE THESE SEVEN CLASSES INTO ONE. (Measured 2026-10-30, from the shipped
 # APK and the library it uses, not inferred.)

@@ -533,6 +533,12 @@ dependencies {
     // the same rule as ONNX Runtime above.
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
 
+    // Tesseract4Android (Apache-2.0): reads the words in the phone's own
+    // screenshots, on the phone (screenshots/ScreenshotReader.kt, 2026-12-27).
+    // No Google service and no network code; its English reading data is in
+    // assets/tessdata. The single-threaded build, from JitPack (settings file).
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
+
     // Scanning the pairing QR code on the PC (docs/PAIRING-DESIGN.md §8.3,
     // ui/screens/QrScanScreen.kt). CameraX (Apache-2.0) shows the camera
     // and hands over frames; it does not need Google Play Services. 1.4.2,

@@ -93,6 +93,8 @@ KEPT_PRIVATE = ("This result stays on the person's PC because it may be "
 KEPT_SECRET = ("This result stays on the person's PC because it looks like it "
                "holds a password, key or card number.")
 KEPT_REFUSED = "The person kept this result on their PC."
+KEPT_SCREENSHOT = ("This result comes from the person's screenshots, which never leave their PC. "
+                   "Tell them Atlas will answer that part on their PC.")
 
 
 def _lc():
@@ -130,6 +132,20 @@ def _stays_here(question: str) -> str:
 
 def _gate(action: str, detail: dict, prompt: str):
     return _lc()._gate(action, detail, prompt)
+
+
+def _screenshot(name: str, content: str, args: str) -> bool:
+    """True when this result is from a screenshot: its words are known, or a
+    file or email tool named a screenshot file. No card can release it
+    (2026-12-27: screenshots never go to a cloud model)."""
+    try:
+        import jarvis_screenshot_lock as lock                   # noqa: PLC0415
+        if lock.carries(content) or lock.carries(args):
+            return True
+        return name in EMAIL_AND_FILE_TOOLS and (lock.from_screenshot_file(content)
+                                                 or lock.from_screenshot_file(args))
+    except Exception:                                           # noqa: BLE001
+        return True                                             # cannot check: keep it here
 
 
 def card_detail(name: str, text: str, cut: bool) -> dict:
@@ -190,10 +206,12 @@ class Relay:
         self.fell_back = ""
 
     # -- the clean request -------------------------------------------------
-    def _result(self, name: str, content: str, call: str = "") -> str:
+    def _result(self, name: str, content: str, call: str = "", args: str = "") -> str:
         full = str(content or "")
         if _secret(full):               # the whole result: a cut can split a key
             return KEPT_SECRET
+        if _screenshot(name, full, args):
+            return KEPT_SCREENSHOT
         if self.mode == "private_safe":
             if name not in SAFE_TOOLS or _private(full):
                 return KEPT_PRIVATE
@@ -241,6 +259,7 @@ class Relay:
         out = [{"role": "system", "content": INSTRUCTION},
                {"role": "user", "content": question}]
         names = {}
+        asked = {}
         for at, m in enumerate(msgs[last + 1:]):
             if not isinstance(m, dict):
                 continue
@@ -252,6 +271,8 @@ class Relay:
                         continue
                     cid = str(c.get("id") or f"call_{len(names)}")
                     names[cid] = str(fn["name"])
+                    asked[cid] = (fn.get("arguments") if isinstance(fn.get("arguments"), str)
+                                  else json.dumps(fn.get("arguments") or {}))
                     calls.append({"id": cid, "type": "function",
                                   "function": {"name": str(fn["name"]),
                                                "arguments": fn.get("arguments")
@@ -264,7 +285,7 @@ class Relay:
                 name = names.get(cid) or str(m.get("name") or m.get("tool_name") or "")
                 out.append({"role": "tool", "tool_call_id": cid,
                             "content": self._result(name, _text_of(m.get("content")),
-                                                    f"{at}:{cid}")})
+                                                    f"{at}:{cid}", asked.get(cid, ""))})
         tools = payload.get("tools")
         offered = []
         allowed = allowed_tools(None, self.mode)

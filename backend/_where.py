@@ -455,6 +455,9 @@ SHIPPED = (
     "jarvis_transcripts.py",
     "jarvis_file_cleaner.py",
     "jarvis_screenshot_words.py",
+    # Screenshots never go to a cloud model (2026-12-27): fingerprints of screenshot words, asked by the
+    # outgoing check, the router and Live before anything leaves - no patch
+    "jarvis_screenshot_lock.py",
     # Atlas's trash bin (2026-12-13): anything Atlas deletes waits there for the owner's keep time
     # (default, per type, per item), then goes for good; GET/POST /api/trash from its own install(),
     # called by plugins/ready/trash - no patch; hourly look on jarvis_schedule

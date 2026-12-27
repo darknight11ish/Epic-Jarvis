@@ -1149,6 +1149,9 @@ object JarvisRuntime {
         com.jarvis.client.cloud.CloudBackupCommand.command(text)?.let { return cloudBackupCommand(it) }
         com.jarvis.client.offline.PhoneOfflineCommand.command(text)?.let { return phoneOfflineCommand(it) }
         com.jarvis.client.localai.ConnectedHelpCommand.command(text)?.let { return connectedHelpCommand(it) }
+        com.jarvis.client.screenshots.ScreenshotCommand.parse(text)?.let { asked ->
+            screenshotCommand(asked)?.let { return it }
+        }
         // Timers, alarms, reminders and notes on the phone alone - ONLY while
         // the PC cannot be reached (2026-12-14). With the link up the words go
         // to the PC, whose own tools and cards own these jobs.
@@ -1313,6 +1316,49 @@ object JarvisRuntime {
     /** A typed question from a screen that may close before the answer (the assistant panel). */
     fun sendTypedChatSoon(words: String) {
         scope.launch { sendTypedChat(words) }
+    }
+
+    /**
+     * "Search my screenshots for ..." and friends
+     * ([com.jarvis.client.screenshots.ScreenshotCommand]): this phone's own
+     * screenshots, so the words go no further than the phone. While they are
+     * off and the PC is connected, the words go to the PC, which searches its
+     * own Screenshots folder.
+     */
+    private fun screenshotCommand(asked: com.jarvis.client.screenshots.ScreenshotCommand.Asked): String? {
+        val app = appContext ?: return null
+        val w = com.jarvis.client.screenshots.ScreenshotWords
+        val store = com.jarvis.client.screenshots.ScreenshotStore
+        val asks = com.jarvis.client.screenshots.ScreenshotAsks
+        if (!store.isOn(app)) {
+            if (_link.value == LinkState.CONNECTED) return null
+            asks.ask(com.jarvis.client.screenshots.ScreenshotAsks.Show())
+            return w.NOT_ON
+        }
+        return when (asked) {
+            is com.jarvis.client.screenshots.ScreenshotCommand.Asked.Search -> {
+                asks.ask(com.jarvis.client.screenshots.ScreenshotAsks.Show(query = asked.query))
+                w.searching(asked.query)
+            }
+            is com.jarvis.client.screenshots.ScreenshotCommand.Asked.Show -> {
+                asks.ask(com.jarvis.client.screenshots.ScreenshotAsks.Show(kind = asked.kind))
+                w.SHOWING_ALL
+            }
+            com.jarvis.client.screenshots.ScreenshotCommand.Asked.ReadNew -> {
+                asks.ask(com.jarvis.client.screenshots.ScreenshotAsks.Show())
+                w.READING
+            }
+            // Notes and collections go too, so a tap on the screen confirms it.
+            com.jarvis.client.screenshots.ScreenshotCommand.Asked.Forget -> {
+                asks.ask(com.jarvis.client.screenshots.ScreenshotAsks.Show(forget = true))
+                w.CONFIRM_FORGET
+            }
+            com.jarvis.client.screenshots.ScreenshotCommand.Asked.TurnOff -> {
+                store.setOn(app, false)
+                com.jarvis.client.screenshots.ScreenshotWorker.sync(app)
+                w.OFF_NOW
+            }
+        }
     }
 
     /** "turn on/off the free cloud" / "is the free cloud on?" ([com.jarvis.client.cloud.CloudBackupCommand]). */
@@ -14345,6 +14391,8 @@ object JarvisRuntime {
         val app = appContext ?: return null
         // The phone's Offline switch: the cloud is never offered while it is on.
         if (com.jarvis.client.offline.PhoneOfflineAndroid.isOn(app)) return null
+        // Words from this phone's screenshots never reach a cloud model (2026-12-27).
+        if (com.jarvis.client.screenshots.ScreenshotStore.carries(app, question)) return null
         val cloud = com.jarvis.client.cloud.PhoneCloudAndroid
         val route = cloud.firstUsable(app)
         val ok = com.jarvis.client.cloud.PhoneCloudPolicy.offer(

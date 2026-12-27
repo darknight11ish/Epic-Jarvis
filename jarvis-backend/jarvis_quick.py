@@ -61537,7 +61537,7 @@ _PS_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|remove|erase|clear)
 
 
 # Screenshot word search (2026-12-26, jarvis_screenshot_words). Whole sentences only.
-_SHOT_NOUN = r"(?:screen\s*shots?|screen\s*grabs?|screen\s*captures?)"
+_SHOT_NOUN = r"(?:(?:pc|computer|desktop)\s+)?(?:screen\s*shots?|screen\s*grabs?|screen\s*captures?)"
 _SHOT_FIND = re.compile(
     r"^\W*(?:please\s+)?(?:can\s+you\s+)?(?:"
     r"(?:search|look)\s+(?:through\s+|in\s+)?(?:my|the)\s+" + _SHOT_NOUN + r"\s+for\s+(.{2,200}?)"
@@ -61555,11 +61555,31 @@ _SHOT_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|remove|erase|clea
                         r"screenshot\s+(?:words|index|text|search\s+index)\s*[.!]*$", re.I)
 
 
+# Sorting (2026-12-27): "sort my screenshots", "show my receipt screenshots".
+_SHOT_SORT = re.compile(r"^\W*(?:please\s+)?(?:sort|organi[sz]e|group)\s+(?:my|the)\s+" + _SHOT_NOUN +
+                        r"\s*[?.!]*$", re.I)
+_SHOT_KIND = re.compile(r"^\W*(?:please\s+)?(?:show|list|find)\s+(?:me\s+)?(?:my|the)\s+(receipt|code|date|place|link)\s+" +
+                        _SHOT_NOUN + r"\s*[?.!]*$", re.I)
+# "... from last week", "from the past month", "from this year": kept out of the search words.
+_SHOT_SINCE = re.compile(r"\s+from\s+(?:the\s+)?(?:last|past|this)\s+(week|month|year)\b", re.I)
+_SHOT_DAYS = {"week": 7, "month": 31, "year": 366}
+
+
 def _screenshot_words_phrase(text) -> Optional[Intent]:
     try:
         head = str(text or "").strip()
         if not head or len(head) > 260:
             return None
+        since = 0
+        m = _SHOT_SINCE.search(head)
+        if m and re.search(_SHOT_NOUN, head, re.I):
+            since = _SHOT_DAYS[m.group(1).lower()]
+            head = head[:m.start()] + head[m.end():]
+        if _SHOT_SORT.match(head):
+            return Intent("screenshot_words", {"do": "sort", "since_days": since})
+        m = _SHOT_KIND.match(head)
+        if m:
+            return Intent("screenshot_words", {"do": "sort", "kind": m.group(1).lower(), "since_days": since})
         for rx, do in ((_SHOT_READ, "read"), (_SHOT_STOP, "stop"), (_SHOT_STATUS, "status"),
                        (_SHOT_FORGET, "forget")):
             if rx.match(head):
@@ -61568,7 +61588,10 @@ def _screenshot_words_phrase(text) -> Optional[Intent]:
         if m:
             query = next((g for g in m.groups() if g), "").strip(" \"'")
             if query:
-                return Intent("screenshot_words", {"do": "find", "query": query})
+                found = {"do": "find", "query": query}
+                if since:
+                    found["since_days"] = since
+                return Intent("screenshot_words", found)
     except Exception:                                        # noqa: BLE001
         return None
     return None
@@ -61582,7 +61605,8 @@ def _run_screenshot_words(f: dict) -> Result:
         return Result("Screenshot search is not on this backend yet.", "screenshot_words",
                       private=True)
     f = f or {}
-    said, quotes = SW.chat(f.get("do") or "status", f.get("query") or "")
+    said, quotes = SW.chat(f.get("do") or "status", f.get("query") or "",
+                           since_days=int(f.get("since_days") or 0), kind=str(f.get("kind") or ""))
     # Words from a picture are somebody else's words: mark the turn as having
     # read outside text, as when a file is read.
     return Result(said, "screenshot_words", private=True,

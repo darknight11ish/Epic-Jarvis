@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 210 rows from features/features.json.
+The owner's feature list, as data: 211 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 4b3f2f8876f8a5ec4e8293c582e3dda4b58c04f1e5b6dc542492d00122dcd696); the apps' Features pages read their own
+`features/features.json` (sha256 1696d9c34df1a3ed78d96670d3d59d835a5fe9f520bfa0aab5a789df56563730); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "4b3f2f8876f8a5ec4e8293c582e3dda4b58c04f1e5b6dc542492d00122dcd696"
+SOURCE_SHA256 = "1696d9c34df1a3ed78d96670d3d59d835a5fe9f520bfa0aab5a789df56563730"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1089,11 +1089,24 @@ FEATURES = (
         "group": "Notes and files",
         "title": "Screenshot search",
         "what": "Atlas reads the words in the pictures in your Screenshots folder and keeps them on your PC, so you can find a screenshot by what is written in it.",
-        "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"read my screenshots\", and \"search my screenshots for the parking code\". The folder is one called Screenshots that is on the Folders list on the PC, or directly inside one that is. The Reading new things card can pause it or leave a folder out.",
+        "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"read my screenshots\", and \"search my screenshots for the parking code\". Say \"sort my screenshots\" or \"show my receipt screenshots\" to see them by kind, and add \"from last week\" to narrow a search. The folder is one called Screenshots that is on the Folders list on the PC, or directly inside one that is. The Reading new things card can pause it or leave a folder out.",
         "asks": "One card when you turn it on. Searching asks nothing.",
-        "limit": "Off until you turn it on. Passwords and card numbers are hidden before anything is kept. A letter or number can be misread. \"Forget my screenshot words\" deletes what was read. Windows only.",
+        "limit": "Off until you turn it on. It searches the PC's folder; the phone has its own Screenshots on this phone. Words from screenshots are never sent to a cloud model. Passwords and card numbers are hidden before anything is kept. A letter or number can be misread. \"Forget my screenshot words\" deletes what was read. Windows only.",
         "surface": "both",
-        "aliases": ["search my screenshots", "screenshot search", "find a screenshot", "find the screenshot that says", "read my screenshots"],
+        "aliases": ["search my screenshots", "screenshot search", "find a screenshot", "find the screenshot that says", "read my screenshots", "sort my screenshots", "show my receipt screenshots"],
+        "covers": [],
+    },
+    {
+        "id": "screenshots-phone",
+        "group": "Notes and files",
+        "title": "Screenshots on this phone",
+        "what": "The phone reads the words in its own screenshots, so you can search them, sort them by kind and date, put them in collections, add notes and add a date to your calendar.",
+        "where": "On the phone: tap Screenshots on this phone in Settings under Security (or find it by name), then Turn on. Or say \"search my screenshots for the parking code\" or \"show my receipt screenshots\". It works with no PC.",
+        "asks": "Android asks to see your photos; choose Allow all. No approval card: nothing leaves the phone.",
+        "limit": "Screenshots folder only. A letter or number can be misread. Reading happens when you open the screen and while charging, not the instant you take one. Nothing is sent to the PC or a cloud model.",
+        "surface": "phone",
+        "surface_reason": "The phone reads the pictures on the phone itself; the PC searches its own Screenshots folder by chat.",
+        "aliases": ["screenshots on this phone", "phone screenshots", "search my phone screenshots", "sort my screenshots on my phone"],
         "covers": [],
     },
     {

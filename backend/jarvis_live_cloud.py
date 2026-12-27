@@ -639,6 +639,9 @@ def _stays_here(question: str) -> str:
     except Exception:                                           # noqa: BLE001
         return "this PC could not check Lockdown"
     try:
+        import jarvis_screenshot_lock                           # noqa: PLC0415
+        if jarvis_screenshot_lock.carries(question):
+            return "it holds words from your screenshots"
         if R.is_private(question):
             return "it touches something private"
         if R.looks_like_a_secret(question):

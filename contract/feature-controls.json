@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 210,
+  "feature_count": 211,
   "features": [
     {
       "id": "typing",
@@ -5024,7 +5024,7 @@
       "name": "Screenshot search",
       "group": "Notes and files",
       "surface": "both",
-      "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"read my screenshots\", and \"search my screenshots for the parking code\". The folder is one called Screenshots that is on the Folders list on the PC, or directly inside one that is. The Reading new things card can pause it or leave a folder out.",
+      "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"read my screenshots\", and \"search my screenshots for the parking code\". Say \"sort my screenshots\" or \"show my receipt screenshots\" to see them by kind, and add \"from last week\" to narrow a search. The folder is one called Screenshots that is on the Folders list on the PC, or directly inside one that is. The Reading new things card can pause it or leave a folder out.",
       "control": {
         "type": "section_switch",
         "setting_keys": [
@@ -5070,6 +5070,57 @@
       "own_keys": [
         "screenshot_search"
       ],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "screenshots-phone",
+      "name": "Screenshots on this phone",
+      "group": "Notes and files",
+      "surface": "phone",
+      "where": "On the phone: tap Screenshots on this phone in Settings under Security (or find it by name), then Turn on. Or say \"search my screenshots for the parking code\" or \"show my receipt screenshots\". It works with no PC.",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Screenshots on this phone",
+        "turn_off": "turn off Screenshots on this phone",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "No desktop screen: the PC searches its own folder by chat.",
+        "search": [
+          "screenshots on this phone"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Settings, Screenshots on this phone.",
+        "search": [
+          "screenshots on this phone"
+        ],
+        "found": true
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "Turned on with the phone's own Turn on button, because Android asks for the photo permission there. Searching, showing a kind, reading new ones, forgetting and turning off are asked for in chat on the phone.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Screenshots on this phone",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "Turned on with the phone's own Turn on button, because Android asks for the photo permission there. Searching, showing a kind, reading new ones, forgetting and turning off are asked for in chat on the phone.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
       "own_intents": [],
       "own_actions": {},
       "label_note": ""
@@ -5850,7 +5901,7 @@
         "search": [
           "trackers"
         ],
-        "found": false
+        "found": true
       },
       "status": "not-a-setting",
       "owner": "none-needed",
@@ -13629,6 +13680,16 @@
       "in_phone_catalog": false
     },
     {
+      "id": "adblock-switch",
+      "label": "Block ads and trackers",
+      "section": "browser-engine",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
       "id": "supervise",
       "label": "Let Atlas Desktop start and stop Atlas",
       "section": "start-jarvis",
@@ -18810,7 +18871,7 @@
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 115,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 116,
     "Switchable / Adjustable (Typed & Settings)": 66,
     "PC-Only Setting (Honest Refusal on Phone)": 15,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,

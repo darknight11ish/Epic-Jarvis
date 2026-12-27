@@ -233,6 +233,8 @@ fun SettingsScreen(
     /** The same sentence "Platform checks" shows above its own Security card. */
     securitySummary: String,
     onOpenSecurity: () -> Unit,
+    /** "Screenshots on this phone" (2026-12-27), drawn with the Security row. */
+    onOpenScreenshots: () -> Unit = {},
     /**
      * Null until a desktop is paired - Appearance can push the shared face
      * and colours to it, and (like the app's own pairing gate) is not shown
@@ -953,6 +955,13 @@ fun SettingsScreen(
                             "Lock and fingerprint settings",
                             modifier = Modifier.fillMaxWidth(),
                             onClick = onOpenSecurity,
+                        )
+                        Gap(8)
+                        // Read on this phone only; no cloud model sees them.
+                        Secondary(
+                            com.jarvis.client.screenshots.ScreenshotWords.TITLE,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onOpenScreenshots,
                         )
                     }
                 }

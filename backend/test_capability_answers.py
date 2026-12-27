@@ -820,6 +820,7 @@ CORE_OWNER_WORDED = (
     ('What is Read your text messages?', 'read-texts'),
     ('What is File cleaner?', 'file-cleaner'),
     ('What is Screenshot search?', 'screenshot-search'),
+    ('What is Screenshots on this phone?', 'screenshots-phone'),
     ('What is When Atlas speaks up?', 'speaks-up'),
     ('What is Ask again, reply, or start a side chat from an answer?', 'chat-tools'),
     ('What is Set up Jarvis?', 'first-run'),

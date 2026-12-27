@@ -145,6 +145,11 @@ _PRIVATE_TERMS = [
     r"\b(?:my|our)\s+(?:(?:new|unread|latest|recent|last)\s+)?(?:texts|messages|text message)\b",
     r"\btext messages?\b", r"\bsms\b", r"\btext(?:s|ed) (?:me|us)\b",
     r"\b(?:did|has) [\w'-]+ text (?:me|us)\b",
+    # The owner's screenshots (2026-12-27: "I don't want my screenshots to be
+    # scanned by a cloud model"): "my screenshots", "that screenshot", "what
+    # the screenshot says". Not "how do I take a screenshot".
+    r"\b(?:my|our|this|that|these|those)\s+(?:(?:new|latest|recent|last|old)\s+)?screen[ -]?shots?\b",
+    r"\bscreen[ -]?shots?\s+(?:says?|said|folder)\b",
     # Mood, mental health and crisis words (cutting-edge round 4, "Keep
     # distress off the cloud offer" - CLAUDE.md, 2026-09-27): missing here
     # entirely before this. A long distress message could otherwise reach
@@ -327,6 +332,19 @@ class _PrivateMatcher:
 
 
 _PRIVATE = _PrivateMatcher()
+
+
+def _screenshot_words(text: str) -> bool:
+    """True when `text` holds words read from the owner's screenshots. A check
+    that cannot run keeps the message here."""
+    try:
+        import jarvis_screenshot_lock as _lock
+    except ImportError:
+        return False                    # no screenshot reading on this install
+    try:
+        return _lock.carries(text)
+    except Exception:                                           # noqa: BLE001
+        return True
 
 
 def is_private(text: str) -> bool:
@@ -1313,6 +1331,7 @@ def take_held_ask_reply(messages) -> str:
                 "Start a new chat and ask there.")
     plain = {
         "private": "this looks private, so it stays on this PC",
+        "screenshot": "it holds words from your screenshots, which never leave this PC",
         "secret": "this looks like it holds a password or key, so it stays on this PC",
         "unavailable": "no cloud model is available for this chat",
         "offline": "offline mode is on, so Atlas cannot ask a cloud model",
@@ -1843,6 +1862,14 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
             "screen",
             "the message carries words read from your screen, which can show "
             "anything, so it stays on this machine")
+    # WORDS READ FROM THE OWNER'S SCREENSHOTS NEVER LEAVE (2026-12-27), even
+    # when the question says nothing about a screenshot: they are recognised by
+    # their fingerprints (jarvis_screenshot_lock).
+    if _screenshot_words(query):
+        return local_decision(
+            "screenshot",
+            "the message holds words read from your screenshots, so it stays on "
+            "this machine")
     if is_private(query):
         return local_decision("private", "the question matches the private-topic backstop")
     secret = looks_like_a_secret(query)
