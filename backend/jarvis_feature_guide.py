@@ -3201,6 +3201,11 @@ ADJUST_SECTIONS = {
     # really writes `[voicestudio] enabled`. It is a plain on/off, so the kind
     # is "switch".
     "voicestudio": (("turn on voicestudio", "switch"),),
+    # "Reading new things" (2026-12-26, jarvis_reading_log.py): its three
+    # named choices, each changed by saying it.
+    "reading-new": (("set reading new things to only when i ask", "choice"),
+                    ("change new finds to notify me", "choice"),
+                    ("set re-reading old things to never", "choice")),
 }
 
 #: Stable reason codes for a feature that cannot be changed by typing.
@@ -3702,6 +3707,8 @@ OWN_CONTROLS = {
     # this row's control.
     "voicestudio": (("voicestudio.enabled",),
                     ("voicestudio_set", "voicestudio_state"), {}),
+    "reading-new": (("reading_how_often", "reading_on_find", "reading_redo"),
+                    ("settings_choice",), {}),
 }
 OWN_ACTIONS = {
     "email-read": {"settings_asks_first": {"email_read"}},

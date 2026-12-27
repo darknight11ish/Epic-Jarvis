@@ -2350,6 +2350,7 @@ $SHIPPED = @(
     'jarvis_deep_research.py'    # deep research (2026-12-12): a report with sources behind two cards (search words, then pages); local model; on unless [deep_research] enabled is off
     'jarvis_helpers.py'          # helpers (2026-12-19): one long job split into read-only helpers behind ONE card; one after another on the loaded model; on unless [helpers] enabled is off
     'jarvis_photo_search.py'     # photo search (2026-12-12): descriptions of one owner-named photos folder, written on this PC; off unless [photo_search] enabled is on
+    'jarvis_reading_log.py'      # what Atlas has already read (2026-12-26): only new or changed things are read; sealed reading-log.db
     'jarvis_audio_episode.py'    # audio episodes (2026-12-12): a script and a spoken .wav made on this PC; nothing leaves it
     'jarvis_wake_pc.py'          # wake my PC (2026-12-12): says this PC's network card address for the phone; changes nothing
     'jarvis_private_link.py'     # Tailscale by chat (2026-12-25): says whether it is on and this PC's name; changes nothing
@@ -2627,6 +2628,7 @@ $SHIPPED = @(
     'jarvis_face_ask.py'         # the Face studio in everyday words (2026-12-24): changes and reads every face option, the animal switches and the calm colors, typed and in Atlas Live; no route, no card
     # --- pairing a phone by QR code, a key per device (2026-09-28, devices.patch) ---
     'jarvis_devices.py'          # devices.patch: every request's key checked (a device key never falls back to the shared one), the registry of key hashes, ONE pairing at a time, the pair_device card (PC only, Windows Hello), Remove and Retire
+    'jarvis_browser.py'          # a browser with no app (an iPad): the sign-in page, mesh names, and https only if the owner made a certificate
     # --- "Quiz me on a text" (2026-09-30, quiz.patch) ---
     'jarvis_quiz.py'             # quiz.patch: questions written from a pasted text and answers marked against the passage, by the local model only; in memory only, no card, never learned from
     # --- Study P1 (2026-12-02) ---

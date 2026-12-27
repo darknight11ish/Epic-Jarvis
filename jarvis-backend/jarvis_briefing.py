@@ -1515,6 +1515,20 @@ def _learned_week_section(now: float) -> Optional[dict]:
                     [_clean(x) for x in (sec.get("items") or [])])
 
 
+def _reading_section(now: float) -> Optional[dict]:
+    """"New since last time" (jarvis_reading_log.py, 2026-12-26): counts of what
+    Atlas read since the last briefing, never a name. None unless the owner's
+    "When Atlas finds something new" is the briefing and there is something."""
+    try:
+        import jarvis_reading_log as RL
+        line = RL.briefing_line(now=now)
+    except Exception:                       # noqa: BLE001 - absent or unreadable: left out
+        return None
+    if not line:
+        return None
+    return _section("reading", "Read lately", "ok", _clean(line, 300), [])
+
+
 def _ai_news_section(now: float) -> Optional[dict]:
     """"AI news" (jarvis_ai_news.py, 2026-12-21): the weekly round-up on the
     owner's chosen day and any new big story, from sources the owner approved.
@@ -1687,6 +1701,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     ai_news = _ai_news_section(now)
     if ai_news is not None:
         sections.append(ai_news)
+    reading = _reading_section(now)
+    if reading is not None:
+        sections.append(reading)
     overnight = _overnight_section(now)
     if overnight is not None:
         sections.append(overnight)

@@ -21935,6 +21935,23 @@ Hello and then calls:
   turn it back on and adds nothing - a preference, not a lock, because anyone
   at this PC's terminal can already edit the device list.
 
+**A browser with no app** (`jarvis_browser.py`, 2026-12-26). It wraps the
+server after `jarvis_devices`:
+
+| What | Who | Answers |
+|---|---|---|
+| `GET /` with no good key | this PC or a mesh peer | **401** with a small self-contained sign-in page (nonce-only content security policy), which posts the key to `web-session`. Anyone else gets the plain 401 as before. |
+| `GET /?token=<device key>` | a live device key | **303** to `/` with the `jarvis_token` cookie, so the key leaves the address bar. |
+| `GET /manifest.webmanifest`, `/apple-touch-icon.png`, `/icons/*` | this PC or a mesh peer | the Home Screen name and icons, which a browser asks for without the sign-in. |
+| `GET /atlas-certificate.crt` | this PC or a mesh peer | the public certificate authority, only when one was made. |
+| `Origin` ending `.nord` / `.ts.net` | this PC or a mesh peer | accepted when it is exactly `http(s)://` + the request's `Host`; remembered (10 at most) in `browser-https/names.json`. A key is still needed. |
+
+`py -3 jarvis_browser.py --make-certificate <name> <100.x address>` makes a
+name-constrained authority (its private key is never written) and a server
+certificate whose key is encrypted, with the passphrase in Credential Manager.
+The server then also listens with https on the next port (4720), same address,
+same checks, `Secure` cookie. There is no route that makes a certificate.
+
 ### 90.6 Failing safe
 
 - No `jarvis_devices.py`, or its block fails: nothing is replaced - only the
@@ -47257,7 +47274,35 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 "Family is here" is done by the apps: they hide the "go gently" notes, notes with `mine`, `noticed` rows with `wait`,
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
 
-## 269. The file cleaner: old screenshots to the Recycle Bin, details kept first (2026-12-26, off by default)
+## 269. Reading new things (added 2026-12-26)
+
+`backend/jarvis_reading_log.py`; the route is installed by `jarvis_brain_reads` (no patch). Design:
+`docs/READING-ONLY-NEW-DESIGN.md`. **Built and tested with stand-ins only: not yet tried on the owner's PC or phone.**
+Same token and origin checks as every route. No approval card: nothing here lets Atlas read more than each source's
+own switch already allows. Today the one source is photo search.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/reading` | - | `{"ok", "settings": [{"key","label","value","choices": [{"id","label","help"}]}], "sources": [{"id","label","things","on","paused","read","could_not_read","older","last_read","leave_out": []}]}`. A reading log that cannot be opened answers `{"ok": false, "error"}` |
+| `POST /api/reading` | ONE change (below) | `{"ok": true, "words", "message"}` (the same sentence), or 400 `{"ok": false, "error"}` |
+
+**One change:** `{"setting": "how_often" | "on_find" | "redo", "value": <choice id>}`, or
+`{"source": id, "paused": bool}`, `{"source": id, "leave_out": "folder/inside", "add": bool}`,
+`{"source": id, "action": "read" | "redo" | "forget"}`. `read` and `redo` start in the background. `forget` drops
+everything remembered and made from that source, the owner's corrections too; both apps ask for a second tap.
+
+**Values:** `how_often` `nightly` (default: once in the quiet hours while the PC is idle, and when asked), `arrival`
+(about hourly), `ask`; `on_find` `briefing` (default: one line in the morning briefing), `quiet`, `notify`; `redo`
+`ask` (default: old items are read with a newer reader only when asked), `nightly`, `never`.
+
+**Stored:** `reading-log.db` in the settings folder, each item's name, what was made from it and any correction sealed
+with AES-GCM under its own key in Windows Credential Manager; items and fingerprints are keyed hashes.
+`reading-log.json` holds the three settings, paused sources and left-out folders.
+
+**In chat and Atlas Live:** "set reading new things to only when I ask", "change new finds to notify me",
+"set re-reading old things to never", "redo my photo descriptions", "change the description of beach.jpg to ...".
+
+## 270. The file cleaner: old screenshots to the Recycle Bin, details kept first (2026-12-26, off by default)
 
 `backend/jarvis_file_cleaner.py`. **No new route**: it is reached by chat and Atlas Live (`jarvis_quick`), so both apps get it, and its two settings are Limits rows: `file_cleaner` (`[file_cleaner] enabled`, off; turning it on asks one `raise_a_limit` card) and `file_cleaner_days` (`older_than_days`, 30).
 

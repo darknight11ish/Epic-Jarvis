@@ -420,6 +420,7 @@ SHIPPED = (
     # Photo search (2026-12-12): descriptions of the owner's own photos folder, written by the Pictures
     # lane after the screen-safety door, searched on this PC; off by default; chat door - no patch
     "jarvis_photo_search.py",
+    "jarvis_reading_log.py",
     # Audio episodes (2026-12-12): a script written by the everyday model and read by Atlas's own
     # voice, saved as a new .wav and .txt on this PC; chat door - no patch
     "jarvis_audio_episode.py",
@@ -1013,6 +1014,8 @@ SHIPPED = (
     # docs/PAIRING-DESIGN.md phase 1): the check on every request's key,
     # the registry of key hashes, the pairing session and its card
     "jarvis_devices.py",
+    # a browser with no app (an iPad): sign-in page, mesh names, optional https
+    "jarvis_browser.py",
     # "Quiz me on a text" (2026-09-30; quiz.patch): questions from a pasted
     # text, marked by the local model, in memory only.
     "jarvis_quiz.py",
