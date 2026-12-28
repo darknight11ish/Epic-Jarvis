@@ -116,7 +116,8 @@ check("desktop training records the wake phrase this PC answers to (field test 2
   assert.ok(wake.length >= 2, "at least two clips carry the wake phrase");
   assert.ok(wake.every((i) => i.text.startsWith(`${VT.phraseOf(S.strong_ready)}, `)));
   assert.deepEqual(wake.map((i) => i.id), ["wake-1", "wake-2", "wake-3"]);
-  // A PC left on the old phrase is trained on the phrase it really answers to.
+  // The page follows the PC: an old PC that still says the retired phrase is
+  // trained on what it answers to. A current PC always says "Hey Atlas".
   const old = JSON.parse(JSON.stringify(S.strong_ready));
   old.wake = { ...(old.wake || {}), phrase: "hey_jarvis", title: "Hey Jarvis" };
   const oldWake = VT.trainingPlan(old).rounds.flatMap((r) => r.items).filter((i) => i.kind === "wake");
