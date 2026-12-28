@@ -29,19 +29,22 @@ const HAVE_GLSLANG = toolOnPath("glslangValidator");
 
 const { base, close } = await K.serve();
 let browser = await K.launch();
-// On CI this suite has, several times, reached a point after which every later
-// page load of faces.html timed out until the suite ended (main and #2617,
-// 2026-12-27). The cause is not known. A fresh browser and ONE more try, said
-// out loud; a page that really will not load still fails on the second.
+// On CI this suite has, several times, reached a point where page loads of
+// faces.html timed out (main, #2617 and #2618, 2026-12-27/28). The cause is not
+// known. A fresh browser and up to two more tries, each said out loud; a page
+// that really will not load still fails on the third. The stuck browser is
+// closed first (for at most 10 s) so it does not go on using the machine.
 async function openPage(...args) {
-  try {
-    return await K.open(browser, ...args);
-  } catch (e) {
-    if (!/page\.goto: Timeout/.test(e.message)) throw e;
-    console.log("      (a page load hung - starting a fresh browser and trying once more)");
-    browser.close().catch(() => {});
-    browser = await K.launch();
-    return K.open(browser, ...args);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await K.open(browser, ...args);
+    } catch (e) {
+      if (attempt >= 3 || !/page\.goto: Timeout/.test(e.message)) throw e;
+      console.log("      (a page load hung - starting a fresh browser and trying again)");
+      await Promise.race([browser.close().catch(() => {}),
+                          new Promise((done) => setTimeout(done, 10000))]);
+      browser = await K.launch();
+    }
   }
 }
 const fails = [];
