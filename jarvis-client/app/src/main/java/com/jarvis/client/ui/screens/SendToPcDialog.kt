@@ -75,6 +75,15 @@ fun searchPhoneFolder(context: Context, tree: Uri, query: String): List<FoundFil
     return found
 }
 
+/** Gives back the read access Android granted for [tree]. */
+private fun forgetFolder(context: Context, tree: String) {
+    runCatching {
+        context.contentResolver.releasePersistableUriPermission(
+            Uri.parse(tree), Intent.FLAG_GRANT_READ_URI_PERMISSION,
+        )
+    }
+}
+
 /**
  * The questions, one at a time: the name, the phone folder (asked once), which
  * file, and the PC folder. The send itself is the ordinary upload.
@@ -89,6 +98,8 @@ fun SendToPcDialog(first: String, onDone: () -> Unit) {
     var chosen by remember { mutableStateOf<FoundFile?>(null) }
     var folders by remember { mutableStateOf<List<Folders.Folder>?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
+    var foldersFailed by remember { mutableStateOf(false) }
+    var tries by remember { mutableStateOf(0) }
     var sent by remember { mutableStateOf(false) }
     val uploadNow by JarvisRuntime.uploadNow.collectAsState()
     val uploadSaid by JarvisRuntime.uploadSaid.collectAsState()
@@ -97,6 +108,7 @@ fun SendToPcDialog(first: String, onDone: () -> Unit) {
         ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
         if (uri != null) {
+            if (tree.isNotBlank() && tree != uri.toString()) forgetFolder(context, tree)
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             JarvisRuntime.settings.phoneSearchFolder = uri.toString()
             tree = uri.toString()
@@ -112,10 +124,14 @@ fun SendToPcDialog(first: String, onDone: () -> Unit) {
         }
         if (found == null) said = "I could not read that folder. Choose it again."
     }
-    LaunchedEffect(chosen) {
+    LaunchedEffect(chosen, tries) {
         if (chosen == null) return@LaunchedEffect
+        folders = null
+        foldersFailed = false
+        // No answer is not the same as an answer with no folders in it.
         val body = (JarvisRuntime.folders() as? ApiResult.Ok)?.value
-        folders = body?.let { Folders.parse(it) }?.folders.orEmpty()
+        val read = body?.let { Folders.parse(it) }
+        if (read == null) foldersFailed = true else folders = read.folders
     }
 
     AlertDialog(
@@ -138,7 +154,10 @@ fun SendToPcDialog(first: String, onDone: () -> Unit) {
                     )
                 } else if (file != null) {
                     val list = folders
-                    if (list == null) {
+                    if (foldersFailed) {
+                        Text("I could not reach your PC to ask which folders it has.")
+                        TextButton(onClick = { tries += 1 }) { Text("Try again") }
+                    } else if (list == null) {
                         Text("Reading your PC's folders…")
                     } else if (list.isEmpty()) {
                         Text("Your PC lists no folders Atlas may look in. Add one on the PC first.")
@@ -182,6 +201,13 @@ fun SendToPcDialog(first: String, onDone: () -> Unit) {
                     }
                     TextButton(onClick = { pickFolder.launch(null) }) {
                         Text(if (tree.isBlank()) "Choose a phone folder" else "Look in a different folder")
+                    }
+                    if (tree.isNotBlank()) {
+                        TextButton(onClick = {
+                            forgetFolder(context, tree)
+                            JarvisRuntime.settings.phoneSearchFolder = ""
+                            tree = ""
+                        }) { Text("Stop looking there") }
                     }
                 }
                 said?.let { Text(it) }
