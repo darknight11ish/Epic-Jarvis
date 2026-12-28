@@ -1010,7 +1010,18 @@ pub fn show_brain(app: &AppHandle) -> Result<(), String> {
 /// `"projects"` is the fourth (2026-12-11): "open my projects" / "show the Atlas
 /// project" said in chat. It is `VIEWS.projects` in `brain.js`, so the page
 /// needs nothing new. Navigation only.
-pub(crate) const BRAIN_PLACES: [&str; 4] = ["history", "tutorials", "work", "projects"];
+///
+/// `"tasks"` and `"coming-up"` (2026-12-27): a finished job's toast opens
+/// `"tasks"` (the Tasks page), and the HUD's "Coming up" card, when its panel
+/// is hidden, opens `"coming-up"` - the card on the My day page.
+pub(crate) const BRAIN_PLACES: [&str; 6] = [
+    "history",
+    "tutorials",
+    "work",
+    "projects",
+    "tasks",
+    "coming-up",
+];
 
 /// The event an open Brain hears a place by.
 pub(crate) const BRAIN_PLACE_EVENT: &str = "brain-place";
@@ -1197,10 +1208,11 @@ pub const FEATURES_LABEL: &str = "features";
 ///
 /// Built on demand, like Faces: most sessions never open it. It reads one
 /// bundled JSON file (`src/features.json`, held byte-identical to the phone's
-/// copy by tools/check_feature_list.py) and draws it. It calls no command of its
-/// own, listens to no event and reaches no network, so
-/// `capabilities/features.json` grants it the core window calls and the theme,
-/// and nothing else. Its size is not remembered: `window_memory.rs` tracks the
+/// copy by tools/check_feature_list.py) and draws it. The same window shows
+/// "Make your own" (`make.html`), whose one command, `make_in_chat`, only puts
+/// a sentence in the chat box. It listens to no event and reaches no network,
+/// so `capabilities/features.json` grants it the core window calls and that one
+/// set, and nothing else. Its size is not remembered: `window_memory.rs` tracks the
 /// four windows that place themselves, and this one centres like the
 /// walkthrough, so a stray entry in that store cannot move a window that has no
 /// business being there.

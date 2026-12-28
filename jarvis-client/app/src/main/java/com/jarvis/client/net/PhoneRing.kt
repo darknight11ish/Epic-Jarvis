@@ -101,20 +101,32 @@ object PhoneRing {
      * [kept] is what was set before: a snooze made on this phone survives for
      * as long as the PC still lists its job.
      */
-    fun plan(view: Schedule.View, phoneNowMs: Long, kept: List<Entry>): List<Entry> {
+    fun plan(
+        view: Schedule.View,
+        phoneNowMs: Long,
+        kept: List<Entry>,
+        /** (job, due) this phone's Clock app already rings (offline/PhoneSync.kt): not set again. */
+        elsewhere: List<Pair<String, Double>> = emptyList(),
+    ): List<Entry> {
         val off = offsetMs(view.now, phoneNowMs)
         val out = ArrayList<Entry>()
         for (job in view.jobs) {
             if (!rung(job)) continue
             for (due in listOfNotNull(job.due) + job.later) {
                 val at = (due * 1000).toLong() + off
-                if (at > phoneNowMs) out.add(Entry(job.id, job.kind, due, at))
+                if (at > phoneNowMs && !rungElsewhere(elsewhere, job.id, due)) {
+                    out.add(Entry(job.id, job.kind, due, at))
+                }
             }
         }
         val known = Schedule.knownIds(view)
         out.addAll(kept.filter { it.here && it.atMs > phoneNowMs && it.jobId in known })
         return out.sortedBy { it.atMs }
     }
+
+    /** Whether the Clock app already rings [jobId] at [due] (a time moved on the PC rings again). */
+    fun rungElsewhere(elsewhere: List<Pair<String, Double>>, jobId: String, due: Double?): Boolean =
+        due != null && elsewhere.any { it.first == jobId && abs(it.second - due) < 1.0 }
 
     /** The words for every job [plan] can set a time for, snoozes included. */
     fun words(view: Schedule.View, kept: Map<String, Words>, entries: List<Entry>): Map<String, Words> {

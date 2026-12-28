@@ -47,7 +47,6 @@ import sys
 import tempfile
 import threading
 import time
-from copy import deepcopy
 from pathlib import Path
 from typing import Any, Optional
 
@@ -366,6 +365,22 @@ def _warn_once(msg: str, key: Optional[str] = None) -> None:
     print(f"jarvis_framework: {msg}", file=sys.stderr)
 
 
+def _fresh(value: Any) -> Any:
+    """A new copy of parsed TOML: tables and arrays copied, values shared.
+
+    `deepcopy` did this and was the slowest part of an instant answer that
+    changes something: the config is loaded over a thousand times in one.
+    Parsed TOML is a plain tree (no shared or self-referring containers)
+    whose values cannot be changed in place, so walking the two containers
+    is the same copy.
+    """
+    if isinstance(value, dict):
+        return {k: _fresh(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_fresh(v) for v in value]
+    return value
+
+
 def load_framework(*_args: Any, **_kwargs: Any) -> dict:
     """The parsed config, as a plain dict of sections.
 
@@ -405,7 +420,7 @@ def load_framework(*_args: Any, **_kwargs: Any) -> dict:
                 key = (str(path), None, None)
 
         if _CACHE is not None and key == _CACHE_KEY:
-            return deepcopy(_CACHE)
+            return _fresh(_CACHE)
 
         data: dict = {}
         if path is None:
@@ -453,7 +468,7 @@ def load_framework(*_args: Any, **_kwargs: Any) -> dict:
                 data = {}
 
         _CACHE, _CACHE_KEY = data, key
-        return deepcopy(data)
+        return _fresh(data)
 
 
 def reload_framework() -> dict:

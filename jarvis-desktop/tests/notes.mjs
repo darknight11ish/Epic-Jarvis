@@ -258,7 +258,7 @@ await check("widget: only the note apps that are set up get a button", async () 
   const errors = page.__errors;
   await page.close();
   assert.deepEqual(buttons, { log: false, jop: false, obs: true });
-  assert.equal(target, "#obs");
+  assert.equal(target, "Obsidian");
   assert.deepEqual(calls, [{ cmd: "capture_note", target: "obsidian", text: "tea with Sam" }]);
   assert.deepEqual(errors, [], JSON.stringify(errors));
 });
@@ -271,7 +271,7 @@ await check("widget: the capture target cycles through the set-up apps only", as
     seen.push(await page.locator("#capture-target").innerText());
   }
   await page.close();
-  assert.deepEqual(seen, ["#log", "#jop", "#obs", "#log"]);
+  assert.deepEqual(seen, ["Logseq", "Joplin", "Obsidian", "Logseq"]);
 });
 
 await check("widget: nothing set up - no field, and a line that says so", async () => {

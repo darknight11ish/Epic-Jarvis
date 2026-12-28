@@ -296,7 +296,7 @@ await check("jobs in the phone's field names still read, and the retired Undo sh
   const jobs = { available: true, jobs: [
     { id: "pj", label: "weekly digest", state: "running", capabilities: ["memory.read"],
       private: true, progress: 0.5 }] };
-  const page = await tab("work", { jobs });
+  const page = await tab("tasks", { jobs });
   // ATTENTION-FIRST (2026-11-04): a job nothing is waiting on is folded under
   // the "Quiet / healthy" bar, so its row is hidden until the bar is opened.
   const bar = page.locator("#jobs .quiet-bar");

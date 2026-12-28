@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 16 and later would offer this widget on the lock screen; it shows words, so it
+     says no (2026-12-27). Otherwise the same as res/xml/widget_quicklink_info.xml. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/widget_initial"
+    android:previewLayout="@layout/widget_preview_quicklink"
+    android:previewImage="@drawable/widget_preview_quicklink"
+    android:description="@string/widget_quicklink_desc"
+    android:minWidth="180dp"
+    android:minHeight="60dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="1"
+    android:maxResizeWidth="400dp"
+    android:maxResizeHeight="110dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen|not_keyguard" />

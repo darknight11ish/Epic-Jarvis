@@ -173,6 +173,7 @@ check("every row's place exists on the page it opens", () => {
         assert.equal(place.card, "", `${row.id} is a tab and names a card as well`);
       } else if (m.kind === "card") {
         assert.equal(place.card, row.id, `${row.id} is a card and opens something else`);
+        assert.ok(brainIds.has(row.id), `${row.id} is a card the Brain page does not have`);
       } else if (m.kind === "entry") {
         // A Brain ENTRY is a way in, not a card (`entry.help` since 2026-10-08:
         // the Help row opens the Brain's "Tutorials and the FAQ" tab; the

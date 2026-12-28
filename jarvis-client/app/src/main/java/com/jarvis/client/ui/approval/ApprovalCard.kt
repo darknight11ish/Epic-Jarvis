@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -46,12 +47,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.Security
 import com.jarvis.client.data.SecurityRules
 import com.jarvis.client.net.CardDetail
+import com.jarvis.client.net.CardBodyWords
+import com.jarvis.client.net.CardRisk
 import com.jarvis.client.net.CardSummary
 import com.jarvis.client.net.CardWords
 import com.jarvis.client.net.FormReview
@@ -122,6 +126,7 @@ fun ApprovalCard(
     cardMode: String = CardSummary.DEFAULT,
     moreLabel: String = CardSummary.MORE_LABEL,
     lessLabel: String = CardSummary.LESS_LABEL,
+    cardLook: CardSummary.Look = CardSummary.Look(),
 ) = ApprovalCard(
     item = item,
     blocker = blocker,
@@ -140,6 +145,7 @@ fun ApprovalCard(
     cardMode = cardMode,
     moreLabel = moreLabel,
     lessLabel = lessLabel,
+    cardLook = cardLook,
 )
 
 @Composable
@@ -242,6 +248,8 @@ fun ApprovalCard(
     /** The control's own words, as the PC last sent them. */
     moreLabel: String = CardSummary.MORE_LABEL,
     lessLabel: String = CardSummary.LESS_LABEL,
+    /** Where the risk rating sits, its reasons and the text size (2026-12-27). */
+    cardLook: CardSummary.Look = CardSummary.Look(),
 ) {
     // Nothing may sit over a card while it can be seen (2026-12-24).
     ShieldApprovalCard()
@@ -258,9 +266,15 @@ fun ApprovalCard(
     // different card is a different key, so it starts folded, and the state is
     // dropped when the card leaves the queue instead of being carried onto the
     // next one that reuses a slot in the list.
-    var showMore by rememberSaveable(item.id) { mutableStateOf(false) }
+    // A card that cannot be undone, leaves the PC or was rushed starts open
+    // (the owner's pick of 2026-12-27): it is read without a tap.
+    var showMore by rememberSaveable(item.id) { mutableStateOf(item.isHeavy) }
+    val rating = remember(item.rating) { CardRisk.read(item.rating) }
+    // A heavy or High card is always open: nothing essential (who it goes to,
+    // the amount, attachments) may be folded away.
+    val mustStayOpen = item.isHeavy || rating?.level == CardRisk.HIGH
     val shown = CardSummary.shown(
-        mode = cardMode,
+        mode = if (mustStayOpen) CardSummary.ALWAYS_FULL else cardMode,
         summary = item.notice?.summary,
         full = item.notice?.full,
         detail = item.detail,
@@ -325,12 +339,9 @@ fun ApprovalCard(
     val canDeny = denyBlocker == null && !expired && swapGuardElapsed
 
     // Feasibility I110, "Slower Approve on risky cards": a heavy card's
-    // Approve stays disabled for HEAVY_APPROVE_DELAY_MS AND until the card's
-    // whole text has been in view. On this screen the whole text starts folded
-    // behind "Explain more" rather than in a scrolling box - see the control
-    // further down - so "in view" here means "opened at least once"; a card
-    // with nothing folded away has nothing hidden, so that half is satisfied
-    // from the start. Deny is never gated by this.
+    // Approve stays disabled for HEAVY_APPROVE_DELAY_MS. Its whole text is
+    // open from the start (above), so there is nothing to open first. Deny is
+    // never gated by this.
     val heavy = item.isHeavy
     var heavyDelayElapsed by remember(item.id) { mutableStateOf(!heavy) }
     LaunchedEffect(item.id, heavy) {
@@ -338,10 +349,7 @@ fun ApprovalCard(
         delay(HEAVY_APPROVE_DELAY_MS)
         heavyDelayElapsed = true
     }
-    var heavyTextSeen by remember(item.id) {
-        mutableStateOf(!heavy || !shown.control)
-    }
-    val heavyGateOk = !heavy || (heavyDelayElapsed && heavyTextSeen)
+    val heavyGateOk = !heavy || heavyDelayElapsed
 
     // A proposal with several options needs one named alongside the approval,
     // and the phone's approve route carries none yet (AUTONOMY-PROPOSALS §3b's
@@ -521,6 +529,14 @@ fun ApprovalCard(
         else -> null
     }
 
+    // "Card text: larger" (Settings, Approval cards) scales this card only.
+    val density = LocalDensity.current
+    val cardDensity = if (cardLook.largeText) {
+        Density(density.density, density.fontScale * 1.2f)
+    } else {
+        density
+    }
+    CompositionLocalProvider(LocalDensity provides cardDensity) {
     // The shared card shape and tokens, not a literal 14dp and the old `T`
     // shim. `clip` before `background` so the fill follows the shape exactly;
     // the border is drawn on the same shape.
@@ -575,7 +591,13 @@ fun ApprovalCard(
             )
         }
         Spacer(Modifier.height(6.dp))
-        ReachBadge(item)
+        // The rating says where it goes and whether it can be undone, so the
+        // old badges are only for a PC that sends none.
+        if (rating == null) {
+            ReachBadge(item)
+        } else if (!cardLook.ratingAtBottom) {
+            RiskBlock(rating, item.id, cardLook.reasonsOnCard, item.risk.why)
+        }
 
         // HIDDEN BYTES (2026-11-06, the owner's ruling, Hermes borrow #1). One
         // warning pill per entry the PC found in this card's own text: a
@@ -683,11 +705,6 @@ fun ApprovalCard(
                 modifier = Modifier.offset(x = (-10).dp),
                 onClick = {
                     showMore = !showMore
-                    // Feasibility I110: read once, satisfied for good - closing
-                    // it again afterwards must not re-lock Approve. "The whole
-                    // text has been in view" is what unlocking means, and the
-                    // control is how it gets in view now.
-                    heavyTextSeen = true
                 },
             )
         }
@@ -697,12 +714,17 @@ fun ApprovalCard(
             // outside text pushed it up, that nothing has happened yet) and the
             // row's own `detail` (the exact line, command or value being agreed
             // to). Both together are everything a person is agreeing to.
+            // Words the PC wrote for a person read in the ordinary face; a
+            // command, a diff or a plan keeps the code face.
+            val written = remember(item.detail) { CardBodyWords.isWritten(item.detail) }
             Text(
                 text = shown.body,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = JarvisType.mono,
-                ),
-                color = chrome.textMid,
+                style = if (written) {
+                    MaterialTheme.typography.bodyMedium
+                } else {
+                    MaterialTheme.typography.bodySmall.copy(fontFamily = JarvisType.mono)
+                },
+                color = if (written) chrome.textHi else chrome.textMid,
                 modifier = Modifier
                     .padding(top = 2.dp)
                     .heightIn(max = 320.dp)
@@ -743,7 +765,8 @@ fun ApprovalCard(
         // meant), so this line drops the approve half rather than repeat it.
         // Left-to-deny is never dropped: it works whenever `item.swipeable`
         // does, `needsChoice` or not.
-        if (item.risk.why.isNotBlank()) {
+        // With a rating, why is inside its details; only the swipe help is left.
+        if (item.risk.why.isNotBlank() && (rating == null || swipeOn)) {
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Drawn marks, not "↔" and "✋". The hand was a full-colour
@@ -758,7 +781,7 @@ fun ApprovalCard(
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = when {
+                    text = (when {
                         swipeOn && canApprove && !replace ->
                             "Swipe right to approve, left to deny — ${item.risk.why}"
                         swipeOn && canApprove ->
@@ -768,6 +791,8 @@ fun ApprovalCard(
                             "Swipe left to deny — this card replaces what is there, so approve it with its button, twice — ${item.risk.why}"
                         swipeOn -> "Swipe left to deny — ${item.risk.why}"
                         else -> item.risk.why
+                    }).let { words ->
+                        if (rating == null) words else words.removeSuffix(" — ${item.risk.why}")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid,
@@ -798,6 +823,11 @@ fun ApprovalCard(
             }
         }
 
+        if (rating != null && cardLook.ratingAtBottom) {
+            Spacer(Modifier.height(10.dp))
+            RiskBlock(rating, item.id, cardLook.reasonsOnCard, item.risk.why)
+        }
+
         if (why != null) {
             Spacer(Modifier.height(10.dp))
             // Announced, politely, when it appears or changes. This is the
@@ -823,13 +853,7 @@ fun ApprovalCard(
         if (why == null && heavy && !heavyGateOk) {
             Spacer(Modifier.height(6.dp))
             Text(
-                // 2026-12-06 field test: the owner met a GREY Approve and could not
-                // tell why - this line was there, but small, grey and easy to read as
-                // a footnote. It now says what is switched off and what to press.
-                if (!heavyTextSeen) "Approve is switched off until you open \"Explain more\" " +
-                    "and read the details. This card cannot be undone, leaves this PC, " +
-                    "or was pushed up by outside text."
-                else "Approve unlocks in a moment.",
+                "Approve unlocks in a moment.",
                 style = MaterialTheme.typography.labelMedium,
                 color = chrome.textHi,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -989,6 +1013,7 @@ fun ApprovalCard(
                 color = chrome.textMid,
             )
         }
+    }
     }
 }
 

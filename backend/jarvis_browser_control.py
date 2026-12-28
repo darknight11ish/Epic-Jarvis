@@ -1277,6 +1277,34 @@ _FULL_PAGE_HTML_JS = r"""
 
 # Runs in the page after a step: resolves once nothing in the DOM has
 # changed for `quiet` ms, or after `max` ms whatever happens.
+# Is the page broken by ad blocking: its visible words and how much can be
+# clicked or typed into (jarvis_adblock.broken_reason).
+_BROKEN_JS = r"""() => ({
+  text: ((document.body && document.body.innerText) || "").slice(0, 20000),
+  controls: document.querySelectorAll(
+    'a[href],button,input,select,textarea,[role=button]').length
+})"""
+# Has a person (or Atlas's keyboard) done anything in this document? A reload
+# would throw it away. Typed boxes alone are not enough: a rich-text box, a
+# chat widget in a frame or a page that copies what you type into the box's own
+# default all look untouched (_untouched). The name is random for each run so a
+# site cannot look for it.
+_WATCH_MARK = "__w" + _secrets.token_hex(6)
+_WATCH_INPUT_JS = """(() => {
+  window.%(m)s = window.%(m)s || {touched: false};
+  const touch = e => { if (e.isTrusted) window.%(m)s.touched = true; };
+  for (const k of ['input', 'change', 'keydown', 'pointerdown', 'paste', 'drop'])
+    window.addEventListener(k, touch, true);
+})()""" % {"m": _WATCH_MARK}
+_WATCHED_JS = "() => [!!window.%(m)s, !!(window.%(m)s && window.%(m)s.touched)]" % {
+    "m": _WATCH_MARK}
+# Has anything been typed or chosen here? A second look, beside the watch above.
+_TYPED_INTO_JS = r"""() => Array.from(document.querySelectorAll('input,textarea,select')).some(
+  e => e.tagName === 'SELECT'
+    ? Array.from(e.options).some(o => o.selected !== o.defaultSelected) && e.selectedIndex > 0
+    : e.type === 'checkbox' || e.type === 'radio' ? e.checked !== e.defaultChecked
+    : e.type !== 'hidden' && e.value !== e.defaultValue)"""
+
 _DOM_QUIET_JS = r"""
 ([quiet, max]) => new Promise((resolve) => {
   let t = null, m = null;
@@ -1374,6 +1402,159 @@ def _drain(session: str) -> list:
     return _events.pop(session, [])
 
 
+# --------------------------------------------------------------------------
+#   Ads and trackers (jarvis_adblock.py, 2026-12-27)
+# --------------------------------------------------------------------------
+# Blocked with Chrome's own Network.setBlockedURLs, on a DevTools connection
+# kept open for the page - NOT with a Playwright route: a route's handler only
+# runs while Python is inside a Playwright call, so a window the owner is using
+# by hand would freeze. Everything here fails open and silently: a browser
+# that cannot be told simply loads the page as it always did.
+_ads: dict = {}   # session -> {"cdp", "blocked": count, "applied": bool, "manual": bool}
+
+
+def _adblock():
+    try:
+        import jarvis_adblock
+        return jarvis_adblock
+    except Exception:
+        return None
+
+
+def _apply_blocking(session: str, page, url: str, *, off: bool = False,
+                    manual: bool = False) -> None:
+    """Tell the browser what not to load while on `url`. `off` blocks nothing;
+    `manual` keeps it that way while the owner uses the window."""
+    ab = _adblock()
+    if ab is None:
+        return
+    try:
+        patterns = [] if off else ab.patterns_for(url)
+        state = _ads.get(session)
+        if state is None:
+            if not patterns:
+                return
+            cdp = page.context.new_cdp_session(page)
+            cdp.send("Network.enable", {"maxTotalBufferSize": 0, "maxResourceBufferSize": 0})
+            state = _ads[session] = {"cdp": cdp, "blocked": 0, "applied": False,
+                                     "manual": False}
+        state["cdp"].send("Network.setBlockedURLs", {"urls": patterns})
+        state["applied"] = bool(patterns)
+        state["manual"] = manual
+    except Exception:
+        _ads.pop(session, None)
+
+
+def _was_blocked(failure) -> bool:
+    """Did our own blocking stop this? Chromium words it two ways: the older
+    ERR_BLOCKED_BY_CLIENT, and "inspector" for a request DevTools blocked."""
+    words = str(failure or "")
+    return "ERR_BLOCKED_BY_CLIENT" in words or words == "inspector"
+
+
+def _page_broken(session: str, page) -> Optional[str]:
+    """Why the loaded page looks broken by the blocking, or None."""
+    ab = _adblock()
+    state = _ads.get(session)
+    if ab is None or not state or state.get("blocked", 0) <= 0:
+        return None
+
+    def look():
+        seen = page.evaluate(_BROKEN_JS)
+        return ab.broken_reason(state["blocked"], seen.get("text", ""),
+                                int(seen.get("controls", 0)))
+    try:
+        why = look()
+        if why and "blank" in why:      # a slow page is not a broken one
+            page.wait_for_timeout(1500)
+            why = look()
+        return why
+    except Exception:
+        return None
+
+
+def _open_address(session: str, page, url: str, *, timeout_ms: int = _NAV_TIMEOUT_MS) -> None:
+    """Open one address with ads and trackers blocked, and if that visibly
+    broke it, once more without - keeping that only if it helped."""
+    try:
+        _load_with_blocking(session, page, url, timeout_ms)
+    finally:
+        # Where Atlas's own load ended up, with nothing done on it yet
+        # (_untouched): the only page a later plan may reload.
+        state = _ads.get(session)
+        if state:
+            state["loaded"] = getattr(page, "url", "")
+            state["acted"] = False
+
+
+def _load_with_blocking(session: str, page, url: str, timeout_ms: int) -> None:
+    ab = _adblock()
+
+    def go(off: bool) -> None:
+        # `manual` while off, so a navigation event does not switch it back on.
+        _apply_blocking(session, page, url, off=off, manual=off)
+        if session in _ads:
+            _ads[session]["blocked"] = 0
+        page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
+        _settle(page, "navigate")
+
+    def tell(words: str) -> None:
+        if words:
+            _record(session, {"kind": "adblock", "message": words})
+
+    try:
+        go(False)
+    except Exception as exc:
+        if ab is None or not _was_blocked(exc) or not ab.may_turn_off(url):
+            raise
+        go(True)
+        tell(ab.turn_off_by_atlas(url, "the page would not load at all"))
+        _apply_blocking(session, page, url)
+        return
+    why = _page_broken(session, page)
+    if not why:
+        return
+    # After a redirect the switch that matters is the one of the site the page
+    # is on, not of the address that was asked for.
+    landed = page.url if str(page.url).startswith(("http://", "https://")) else url
+    if not ab.blocking_for(landed):
+        # Already off there, but the old site's list was still in force while
+        # it loaded: load it again with nothing blocked.
+        go(True)
+        _apply_blocking(session, page, landed)
+        return
+    if not ab.may_turn_off(landed):
+        tell(f"this page may be broken by ad blocking ({why}), and blocking is kept on for "
+             "it because you set it that way")
+        return
+    blocked = _ads[session]["blocked"]
+    go(True)
+    _ads.get(session, {})["blocked"] = blocked     # judge the reload the same way
+    still = _page_broken(session, page)
+    if not still:
+        tell(ab.turn_off_by_atlas(landed, why))
+    _apply_blocking(session, page, landed)         # the switch as it now stands
+
+
+def _untouched(session: str, page) -> bool:
+    """May this page be reloaded without losing anything? Only if Atlas's own
+    navigate loaded it, Atlas has done nothing on it since, and nobody has
+    typed, clicked, pasted or dropped anything in it or in any frame of it.
+    Anything that cannot be checked means no."""
+    state = _ads.get(session) or {}
+    if state.get("acted") or not state.get("loaded") or state.get("loaded") != page.url:
+        return False
+    try:
+        main = page.main_frame
+        for frame in page.frames:
+            watching, touched = frame.evaluate(_WATCHED_JS)
+            if touched or (frame == main and not watching):
+                return False
+        return not page.evaluate(_TYPED_INTO_JS)
+    except Exception:
+        return False
+
+
 def _wire_page(session: str, page) -> None:
     """Listen for the things that must stop a run.
 
@@ -1438,6 +1619,17 @@ def _wire_page(session: str, page) -> None:
         try:
             if frame == page.main_frame:
                 _record(session, {"kind": "navigation", "url": frame.url})
+                # A link can lead to another site, with its own switch.
+                state = _ads.get(session)
+                if state and not state.get("manual"):
+                    _apply_blocking(session, page, frame.url)
+        except Exception:
+            pass
+
+    def on_request_failed(request):
+        try:
+            if session in _ads and _was_blocked(request.failure):
+                _ads[session]["blocked"] += 1
         except Exception:
             pass
 
@@ -1447,6 +1639,11 @@ def _wire_page(session: str, page) -> None:
     page.on("crash", lambda *_: _record(session, {"kind": "crash"}))
     page.on("close", lambda *_: _record(session, {"kind": "closed"}))
     page.on("framenavigated", on_nav)
+    page.on("requestfailed", on_request_failed)
+    try:                    # before the first load, so every frame gets it
+        page.add_init_script(_WATCH_INPUT_JS)
+    except Exception:
+        pass
 
 
 def _make_guard(session: str):
@@ -1604,6 +1801,7 @@ def close(session: Optional[str] = None) -> None:
         _events.pop(name, None)
         _fences.pop(name, None)
         _guards.pop(name, None)
+        _ads.pop(name, None)
         _SIGNED_IN.pop(name, None)
         if page is not None:
             try:
@@ -1735,9 +1933,9 @@ def read_page_html(session: str, url: str, *,
     target = str(url or "").strip()
     if not re.match(r"^https?://", target, re.I):
         raise RuntimeError("read_page_html needs one http(s) address")
-    page = _reader_page(str(session or "default"))
-    page.goto(target, wait_until="domcontentloaded", timeout=int(timeout_ms))
-    _settle(page, "navigate")
+    name = str(session or "default")
+    page = _reader_page(name)
+    _open_address(name, page, target, timeout_ms=int(timeout_ms))
     html = page.evaluate(_FULL_PAGE_HTML_JS, int(max_chars))
     return html if isinstance(html, str) else ""
 
@@ -1756,6 +1954,9 @@ def open_page_for_owner(session: str, url: str, *,
     if not re.match(r"^https?://", target, re.I):
         raise RuntimeError("open_page_for_owner needs one http(s) address")
     page = _reader_page(str(session or "default"))
+    # The owner is about to sign in here by hand: block nothing, so a sign-in
+    # is never broken with nobody watching.
+    _apply_blocking(str(session or "default"), page, target, off=True, manual=True)
     page.goto(target, wait_until="domcontentloaded", timeout=int(timeout_ms))
     _settle(page, "navigate")
     return str(getattr(page, "url", "") or target)
@@ -1783,6 +1984,37 @@ def _probe(page) -> list:
     except Exception as exc:
         gone = _page_gone_events(page, exc)
         return gone or [{"kind": "unresponsive"}]
+
+
+@_browser_thread
+def _unblock_for_missing(session: str, missing: list) -> bool:
+    """A control the plan needs is not on the page and something was blocked:
+    reload without blocking and see whether it appears. True if the page was
+    reloaded (so it must be read again). Only a page nothing has happened on
+    since Atlas loaded it is ever reloaded (_untouched)."""
+    ab = _adblock()
+    page = _sessions.get(session)
+    state = _ads.get(session)
+    if ab is None or page is None or not state or not state.get("applied") \
+            or state.get("blocked", 0) <= 0:
+        return False
+    try:
+        url = page.url
+        if not ab.may_turn_off(url) or not _untouched(session, page):
+            return False
+        _apply_blocking(session, page, url, off=True, manual=True)
+        page.goto(url, wait_until="domcontentloaded", timeout=_NAV_TIMEOUT_MS)
+        _settle(page, "navigate")
+        found = any(page.get_by_role(role, name=name, exact=True).count() > 0
+                    for role, name in missing)
+    except Exception:
+        return False
+    if found:
+        words = ab.turn_off_by_atlas(url, "a button or box Atlas needed was missing")
+        if words:
+            _record(session, {"kind": "adblock", "message": words})
+    _apply_blocking(session, page, url)
+    return True
 
 
 @_browser_thread
@@ -1828,7 +2060,9 @@ def _default_read(session: str) -> dict:
         return {"url": "", "title": "", "elements": [],
                 "events": _drain(session) + gone}
     elements, omitted = _elements_from_cdp(ax.get("nodes") or [], snap)
+    seen = _challenge_look(page)
     return {"url": url, "title": title, "elements": elements,
+            "challenge_text": seen.get("challenge_text", ""), "widgets": seen["widgets"],
             "omitted": omitted, "events": _drain(session)}
 
 
@@ -1848,7 +2082,7 @@ def _default_observe(session: str) -> dict:
     gone = _probe(page)
     if gone:
         return {"url": "", "events": _drain(session) + gone}
-    return {"url": page.url, "events": _drain(session)}
+    return {"url": page.url, **_challenge_look(page), "events": _drain(session)}
 
 
 def _settle(page, action: str) -> None:
@@ -1913,8 +2147,7 @@ def _default_act(step: Step) -> Optional[str]:
             "- see _default_read"
         ) from exc
     if step.action == "navigate":
-        page.goto(step.value or "", wait_until="domcontentloaded", timeout=_NAV_TIMEOUT_MS)
-        _settle(page, "navigate")
+        _open_address(step.session, page, step.value or "")
         return None
     if step.action == "read_page":
         page_html = page.evaluate(_MAIN_CONTENT_JS, _MAX_PAGE_HTML_CHARS)
@@ -1926,6 +2159,8 @@ def _default_act(step: Step) -> Optional[str]:
         _settle(page, "scroll")
         return None
     locator = _locate(page, step)
+    if step.action in ("click", "type", "select") and step.session in _ads:
+        _ads[step.session]["acted"] = True      # never reload over this
     if step.action == "click":
         # no_wait_after: a click that leaves the fence is answered with a 204
         # (see _make_guard), a navigation Playwright never sees finish - with
@@ -2008,6 +2243,8 @@ def _event_text(ev: dict) -> str:
                 "Jarvis blocked it before it loaded")
     if kind == "navigation":
         return f"the page went to {ev.get('url')}"
+    if kind == "adblock":
+        return str(ev.get("message") or "")
     return f"the page did something unexpected ({kind})"
 
 
@@ -2038,7 +2275,8 @@ def _engine_reject(engine: str, request) -> Optional[str]:
 def plan(goal: str, session: str, requests: list, *,
          allowed_domains: Optional[list] = None,
          read: Optional[Callable[[str], dict]] = None,
-         engine: str = "visible", engine_why: str = "") -> Plan:
+         engine: str = "visible", engine_why: str = "",
+         _unblocked: Optional[list] = None) -> Plan:
     """Work out the concrete steps. Reads the current page; sends no input.
 
     `requests` is a list of dicts, each naming what the caller wants to
@@ -2102,6 +2340,14 @@ def plan(goal: str, session: str, requests: list, *,
     if omitted:
         notices.append(f"this page has {omitted} more element(s) than Jarvis reads at once "
                        f"(the limit is {_MAX_ELEMENTS}); those cannot be steps")
+    notices += _unblocked or []
+    if read is None and hooks is None and _unblocked is None:
+        missing = [(str(r.get("role", "")), _norm(r.get("name"))) for r in requests
+                   if isinstance(r, dict) and r.get("action") in _ELEMENT_ACTIONS
+                   and not _candidates(elements, str(r.get("role", "")), _norm(r.get("name")))]
+        if missing and _unblock_for_missing(session, missing):
+            return plan(goal, session, requests, allowed_domains=allowed_domains,
+                        engine=engine, engine_why=engine_why, _unblocked=notices)
     steps, unmatched = [], []
     origin: list = []      # the request each step came from, in step order
     for r in requests:
@@ -2323,6 +2569,10 @@ def describe(p: Plan) -> str:
     if signed:
         lines += [f"Atlas stays signed in to {', '.join(signed)}, so these steps run "
                   "inside your account there.", ""]
+    ab = _adblock() if p.engine == "visible" else None
+    unblocked = ab.off_sites_among(_plan_hosts(p)) if ab else []
+    if unblocked:
+        lines += [f"Ad and tracker blocking is off for {', '.join(unblocked)}.", ""]
     lines.append(f"{len(p.steps)} step(s), {CARD_WEIGHT_LINE}")
     has_final = any(s.final for s in p.steps)
     if has_final:
@@ -2441,6 +2691,9 @@ def _page_problem(look: dict, allowed: Callable[[str], bool],
     for ev in look.get("events") or []:
         kind = ev.get("kind")
         if kind == "dialog" and ev.get("type") == "alert":
+            notes.append(_event_text(ev))
+            continue
+        if kind == "adblock":
             notes.append(_event_text(ev))
             continue
         if kind == "navigation":
@@ -2848,12 +3101,16 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
                 return stopped(f"before step {i} ({label}): {refusal} - stopping", i - 1,
                                code="sensitive_tab")
             challenge = _owner_challenge(current)
+            # An unanswered tick box beside the form's send button: the site
+            # would refuse it, so hand it over before pressing.
+            if not challenge and step.final and "box" in (current.get("widgets") or ()):
+                challenge = "captcha"
             signing_in = challenge == "login" and _may_sign_in(
                 p.steps, i - 1, str(current.get("url") or ""), secrets, typed_on)
             if not challenge or signing_in:
                 _clear_waiting(step.session)
             else:
-                _mark_waiting(step.session, challenge, str(current.get("url") or ""))
+                _mark_waiting(step.session, challenge, str(current.get("url") or ""), current)
                 return stopped(f"before step {i} ({label}): the page is waiting for you "
                                f"({_challenge_words(challenge)}) - stopping rather than "
                                "acting on it", i - 1, code="needs_owner",
@@ -3010,7 +3267,7 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
             _clear_waiting(step.session)
             challenge = ""
         if challenge:
-            _mark_waiting(step.session, challenge, str(after.get("url") or ""))
+            _mark_waiting(step.session, challenge, str(after.get("url") or ""), after)
             return stopped(f"after step {i} ({label}): the page is now waiting for you "
                            f"({_challenge_words(challenge)}) - stopping", i,
                            code="needs_owner",
@@ -3122,12 +3379,47 @@ _SENSITIVE_TABS = (
                 "kaiser", "webmd.com", "goodrx.com")),
 )
 
-# Words that mean the page is asking a person to prove they are one. Looked for
-# in the tab's address, the page's title, the page's own text and every
-# element's name.
-_CAPTCHA_WORDS = ("captcha", "recaptcha", "hcaptcha", "i'm not a robot",
-                  "i am not a robot", "not a robot", "are you human",
-                  "prove you are human", "verify you are human", "unusual traffic")
+# Phrases that mean the page is asking a person to prove they are one. Each
+# says so itself: "press and hold to record" or "select all images" on an
+# ordinary page must not count. Looked for in the tab's title and the page's own
+# text (see _is_human_check, which also says when each of those counts).
+_HUMAN = (r"\bnot a (?:ro)?bot\b|are you (?:a )?(?:human|robot|bot)\b|"
+          r"(?:verify|confirm|prove)(?:ing)?\s+(?:that\s+)?you(?:['’]re|\s+are)\s+"
+          r"(?:a\s+)?human\b")
+_CHECK_PHRASES = re.compile(
+    _HUMAN + r"|human verification|press\s+(?:and|&)\s+hold\s+to\s+(?:confirm|verify)|"
+    r"slide\s+(?:right\s+)?to\s+verify|slide to complete the puzzle|"
+    r"drag the (?:slider|puzzle piece) to (?:verify|complete|fit|fill)|"
+    r"select all (?:images|squares|pictures) (?:with|containing)|"
+    r"complete the security check|"
+    r"(?:complete|solve|enter|type|pass) (?:the |this |a )?(?:re|h)?captcha|"
+    r"(?:enter|type) the (?:characters|letters) (?:you see|shown|in the (?:image|picture))|"
+    r"checking (?:your browser|if the site connection is secure)|"
+    r"unusual traffic|pardon our interruption", re.IGNORECASE)
+#: The only control names that are a check on their own: a tick box or button
+#: that asks you to say you are a person ...
+_CHECK_CONTROL = re.compile(_HUMAN, re.IGNORECASE)
+#: ... and a box to type a captcha's letters into.
+_CHECK_FIELD = re.compile(
+    r"^\W*(?:(?:enter|type) (?:the )?)?(?:re|h)?captcha(?: code| text| characters)?\W*$",
+    re.IGNORECASE)
+#: The bare word in a title, on a short page only.
+_CAPTCHA_RE = re.compile(r"captcha", re.IGNORECASE)
+#: Titles a check page uses (Cloudflare's "Just a moment..." and the like).
+#: Only counted on a short page.
+_CHECK_TITLES = re.compile(
+    r"^\s*(?:just a moment|attention required|security check|one more step|robot check)\b",
+    re.IGNORECASE)
+#: The legal line under many ordinary forms. It is not a check.
+_CHECK_BOILERPLATE = re.compile(
+    r"(?:this (?:site|form|page) is )?protected by (?:re|h)captcha[^\n]*|"
+    r"(?:re|h)captcha (?:privacy|terms)[^\n]*", re.IGNORECASE)
+#: A page with less text than this is short enough to be a check page itself.
+_SHORT_PAGE = 1500
+#: ... and with less than this, and nothing to type into, a tick box is the page.
+_GATE_PAGE = 300
+_CHECK_PATH = re.compile(r"(?:^|/)(?:captcha|recaptcha|hcaptcha|challenge)(?:[/.]|$)",
+                         re.IGNORECASE)
 # Words that mean a SECOND FACTOR is being asked for - something only the owner
 # has. Deliberately not "security code" or "passcode": a card form calls the
 # number printed on the card one of those, and that is a payment field the
@@ -3136,6 +3428,12 @@ _STEP_UP_WORDS = ("two-factor", "two factor", "2fa", "mfa", "one-time code",
                   "one time code", "one-time passcode", "one-time password",
                   "authentication code", "verification code",
                   "authenticator app")
+# The same, in a page's own words: only an instruction, and only on a short page
+# (an article that mentions two-factor sign-in is not a code page).
+_STEP_UP_TEXT = re.compile(
+    r"enter (?:the|your) (?:\d[- ]digit )?(?:verification|authentication|one[- ]time) code|"
+    r"we(?:['’]ve| have)? (?:sent|texted|emailed) (?:you )?(?:a|the|your) "
+    r"(?:verification |one[- ]time )?code", re.IGNORECASE)
 # A sign-in PAGE, by its address only. Element names are deliberately NOT
 # searched for these: "Log in" is the name of an ordinary button on a page
 # Jarvis may already be working on (the secret tests use exactly that), and
@@ -3147,7 +3445,6 @@ _SIGNIN_URLS = ("/login", "/signin", "/sign-in", "/log-in", "/auth/", "/sso/",
 # The two word lists, as regexes with word boundaries. Word boundaries matter
 # for the short ones: "mfa" is inside no word we want, but substring matching
 # would also fire on a page that merely contains those three letters in a row.
-_CAPTCHA_RE = re.compile("|".join(re.escape(w) for w in _CAPTCHA_WORDS), re.IGNORECASE)
 _STEP_UP_RE = re.compile("|".join(re.escape(w) for w in _STEP_UP_WORDS), re.IGNORECASE)
 
 # What each of jarvis_handoff.OWNER_CODES means in plain words. A fallback only
@@ -3758,6 +4055,42 @@ def _token_problem(step: Step, look: dict) -> Optional[dict]:
 #   A page that is waiting for the owner - routed to jarvis_handoff.py
 # --------------------------------------------------------------------------
 
+def _is_human_check(url: str, title: str, text: str, elements: list, widgets) -> bool:
+    """Is this page asking for proof that a person is there? Words alone count
+    only where a check would put them: a short page, or a control that is itself
+    the check (never a link). A check box drawn by another company inside its own frame
+    has no words here; _challenge_widgets finds those."""
+    widgets = set(widgets or ())
+    if widgets & {"popup", "block"}:
+        return True            # a puzzle is open, or the whole page is one
+    parts = urlparse(str(url or ""))
+    host = (parts.hostname or "").lower()
+    if host == "challenges.cloudflare.com" or host.endswith("captcha-delivery.com") \
+            or "/cdn-cgi/challenge" in parts.path \
+            or (host.startswith(("google.", "www.google.")) and parts.path.startswith("/sorry")):
+        return True
+    for e in elements:
+        role, name = str(e.get("role") or "").lower(), str(e.get("name") or "")
+        if role != "link" and _CHECK_CONTROL.search(name):
+            return True
+        if role in ("textbox", "searchbox") and (
+                _CHECK_FIELD.search(name) or _CHECK_PHRASES.search(name)):
+            return True
+    text = str(text or "")
+    if len(text) >= _SHORT_PAGE:
+        return False
+    body = _CHECK_BOILERPLATE.sub(" ", text)
+    if _CHECK_PHRASES.search(str(title or "")) or _CHECK_PHRASES.search(body) \
+            or _CAPTCHA_RE.search(str(title or "")):
+        return True
+    if _CHECK_TITLES.search(str(title or "")) or _CHECK_PATH.search(parts.path):
+        return True
+    if "box" in widgets and len(body.strip()) < _GATE_PAGE:
+        return not any(e.get("password") or str(e.get("role") or "") == "textbox"
+                       for e in elements)
+    return False
+
+
 def _owner_challenge(look: dict) -> str:
     """Which owner-only step this look at a page is asking for, as one of
     jarvis_handoff.OWNER_CODES - "captcha", "login", "unusual" - or "" for
@@ -3766,19 +4099,115 @@ def _owner_challenge(look: dict) -> str:
         return ""
     url = str(look.get("url") or "")
     lower_url = url.lower()
-    names = " ".join(str(e.get("name") or "") for e in (look.get("elements") or []))
-    hay = (f"{_tab_host(url)} {look.get('title') or ''} "
-           f"{str(look.get('text') or '')[:4000]} {names}").lower()
-    if _CAPTCHA_RE.search(hay):
+    elements = [e for e in (look.get("elements") or []) if isinstance(e, dict)]
+    title = str(look.get("title") or "")
+    text = str(look.get("challenge_text") or look.get("text") or "")[:4000]
+    if _is_human_check(url, title, text, elements, look.get("widgets")):
         return "captcha"
-    if _STEP_UP_RE.search(hay):
+    names = " ".join(str(e.get("name") or "") for e in elements)
+    if _STEP_UP_RE.search(f"{title} {names}") or (
+            len(text) < _SHORT_PAGE and _STEP_UP_TEXT.search(text)):
         return "unusual"
-    if "captcha" in lower_url or "/challenge" in lower_url:
-        return "captcha"
     for word in _SIGNIN_URLS:
         if word in lower_url:
             return "login"
     return ""
+
+
+# --------------------------------------------------------------------------
+#   What a look at a real page adds for the check above
+# --------------------------------------------------------------------------
+
+#: The most frames looked at on one page.
+_MAX_FRAMES = 40
+
+
+def _widget_kind(url: str) -> str:
+    """What a frame's address says it is: "box" (a tick box or small widget),
+    "popup" (a puzzle that opened), "block" (a whole-page block) or ""."""
+    u = str(url or "").lower()
+    if "recaptcha/api2/bframe" in u or "recaptcha/enterprise/bframe" in u:
+        return "popup"
+    if "recaptcha/api2/anchor" in u or "recaptcha/enterprise/anchor" in u:
+        return "" if "size=invisible" in u else "box"
+    if "hcaptcha.com" in u:
+        if "frame=challenge" in u:
+            return "popup"
+        return "box" if "frame=checkbox" in u else ""
+    if "challenges.cloudflare.com" in u:
+        return "box"
+    if "arkoselabs.com" in u or "funcaptcha.com" in u:
+        return "popup"
+    if "captcha-delivery.com" in u:
+        return "block"
+    return ""
+
+
+def _challenge_widgets(page) -> list:
+    """The kinds of check VISIBLE on this page now. Only looks: nothing is
+    clicked, typed or changed. A tick box already answered is left out."""
+    found: set = set()
+    try:
+        frames = list(page.frames)[:_MAX_FRAMES]
+    except Exception:
+        return []
+    for frame in frames:
+        try:
+            kind = _widget_kind(frame.url)
+            if not kind:
+                continue
+            el = frame.frame_element()
+            if not el.is_visible():
+                continue
+            box = el.bounding_box() or {}
+        except Exception:
+            continue
+        # An unopened puzzle is parked far off the page; a hidden widget is tiny.
+        small = box.get("width", 0) < 100 or box.get("height", 0) < 50
+        if kind in ("popup", "block"):
+            small = box.get("width", 0) < 200 or box.get("height", 0) < 150
+        if small or box.get("y", 0) < -5000:
+            continue
+        found.add(kind)
+    try:
+        hold = page.query_selector("#px-captcha")      # "press and hold"
+        if hold is not None and hold.is_visible():
+            found.add("block")
+    except Exception:
+        pass
+    if "box" in found:
+        try:
+            if page.evaluate(
+                    "() => Array.from(document.querySelectorAll("
+                    "'[name=g-recaptcha-response],[name=h-captcha-response],"
+                    "[name=cf-turnstile-response]')).some(e => !!e.value)") is True:
+                found.discard("box")
+        except Exception:
+            pass
+    return sorted(found)
+
+
+def _challenge_look(page) -> dict:
+    """The page's title, first words and visible checks, for _owner_challenge."""
+    out: dict = {}
+    try:
+        out["title"] = str(page.title() or "")
+        out["challenge_text"] = str(page.evaluate(
+            "() => document.body ? document.body.innerText.slice(0, 4000) : ''") or "")
+    except Exception:
+        pass
+    out["widgets"] = _challenge_widgets(page)
+    return out
+
+
+def _check_shows(look: dict) -> str:
+    """What a look with no element scan still sees of a check: "captcha", "box"
+    (only an unanswered tick box) or ""."""
+    seen = {k: (look or {}).get(k)
+            for k in ("url", "title", "challenge_text", "text", "widgets")}
+    if _owner_challenge(seen) == "captcha":
+        return "captcha"
+    return "box" if "box" in (seen.get("widgets") or ()) else ""
 
 
 #: The sign-in page addresses a saved website login may be typed on. The other
@@ -3920,7 +4349,8 @@ class _Window:
         return _sessions.get(self.session)
 
 
-def _mark_waiting(session: str, code: str, url: str = "") -> None:
+def _mark_waiting(session: str, code: str, url: str = "",
+                  look: Optional[dict] = None) -> None:
     """A run stopped at a page only the owner may pass. Remember the tab and
     let both apps hear of it. Jarvis types and solves nothing."""
     with _WAITING_LOCK:
@@ -3929,6 +4359,10 @@ def _mark_waiting(session: str, code: str, url: str = "") -> None:
             _WAITING[session] = {"id": "br_" + _secrets.token_hex(4), "code": code,
                                  "url": url, "at": time.monotonic(), "checked": 0.0,
                                  "window": _Window(session)}
+        if look is not None:
+            # A check can be solved without the address changing. Look again at
+            # the same address only when a plain look can see this one.
+            _WAITING[session]["same_url"] = _check_shows(look) if code == "captcha" else ""
     try:
         import jarvis_handoff as HO
         HO.offer()
@@ -3942,18 +4376,23 @@ def _clear_waiting(session: str) -> None:
 
 
 def _still_waiting(session: str, row: dict) -> bool:
-    """Looks again only when the tab's address changed: the owner is past it
-    when the new page asks nothing of them."""
+    """Looks again when the tab's address changed, or - for a check that a plain
+    look can see - at the same address too: the owner is past it when the page
+    asks nothing of them."""
     def look():
         page = _sessions.get(session)
         if page is None or page.is_closed():
             return False
         if page.url == row["url"]:
-            return True
-        text = page.evaluate("() => document.body ? document.body.innerText : ''")
-        seen = {"url": page.url, "title": page.title(), "text": str(text or "")}
+            before = row.get("same_url")
+            if not before:
+                return True
+            now = _check_shows({"url": page.url, **_challenge_look(page)})
+            return now == "captcha" or now == before
+        seen = {"url": page.url, **_challenge_look(page)}
         if not _owner_challenge(seen):
             return False
+        row["same_url"] = _check_shows(seen)
         row["url"] = page.url
         return True
     try:

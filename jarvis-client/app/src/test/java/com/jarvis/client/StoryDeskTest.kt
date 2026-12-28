@@ -41,6 +41,17 @@ class StoryDeskTest {
         assertNull(StoryDesk.desk(null))
     }
 
+    @Test fun readsWhatAtlasAsksInsteadOfGuessing() {
+        val p = StoryDesk.person(
+            obj("""{"ok":true,"id":"p_1","unsure":[{"id":"speaker:r_1:Speaker 1","kind":"speaker",
+                "question":"Who is Speaker 1?","choices":["Rosa"],"rec":"r_1","speaker":"Speaker 1",
+                "sample":"We lived by the river.","at":9}]}"""),
+        )!!
+        assertEquals("Speaker 1", p.unsure.single().speaker)
+        assertEquals("Rosa", p.unsure[0].choices[0])
+        assertTrue(StoryDesk.person(obj("""{"ok":true,"id":"p_1"}"""))!!.unsure.isEmpty())
+    }
+
     @Test fun readsTypedWordsAndWhichPhotoHasThem() {
         val p = StoryDesk.person(
             obj("""{"ok":true,"id":"p_1","files":[{"id":"x_1","name":"a.jpg","picture":true,"typed":true},
@@ -232,5 +243,42 @@ class StoryDeskTest {
             obj("{\"from\":0,\"seconds\":0.1,\"last\":true,\"wav\":\"${Base64.getEncoder().encodeToString(wav)}\"}"),
         )!!
         assertEquals(wav.size, piece.wav.size)
+    }
+
+    @Test fun readsABookAndTheChatAskForOne() {
+        val b = StoryDesk.book(
+            obj(
+                """{"ok":true,"width":396,"height":612,"font":"Times New Roman","size":"digest","said":"2 pages.",
+                "warnings":["Ask Tomas."],"pages":[{"kind":"cover","lines":[{"y":180.5,"s":26.4,
+                "r":[[60.2,40,1,"Rosa"],[1,2]]}]},{"kind":"blank","lines":[]}]}""",
+            ),
+        )!!
+        assertEquals(2, b.pages.size)
+        val run = b.pages[0][0].runs.single()
+        assertEquals("Rosa", run.text)
+        assertEquals(1, run.style)
+        assertEquals(60.2f, run.x, 0.01f)
+        assertEquals(listOf("Ask Tomas."), b.warnings)
+        assertNull(StoryDesk.book(obj("{}")))
+        assertEquals(
+            "story-book:p_75f9577a1637cf7a",
+            StoryDesk.bookFromRoute("""{"open_brain":"stories","story_book":"p_75f9577a1637cf7a"}"""),
+        )
+        assertNull(StoryDesk.bookFromRoute("""{"story_book":"../x"}"""))
+        assertNull(StoryDesk.bookFromRoute("""{"quick":"story_checkin"}"""))
+        assertNull(StoryDesk.bookFromRoute(null))
+    }
+
+    @Test fun copyingStopsAtTheMostThePcTakes() {
+        fun copy(size: Int, max: Long): Pair<Boolean, Int> {
+            val out = java.io.ByteArrayOutputStream()
+            val fitted = StoryDesk.copyUpTo(ByteArray(size).inputStream(), out, max)
+            return fitted to out.size()
+        }
+        assertEquals(true to 100, copy(100, 100))
+        assertEquals(false to 0, copy(101, 100))
+        val (fitted, kept) = copy(500_000, 200_000)
+        assertFalse(fitted)
+        assertTrue(kept <= 200_000)
     }
 }

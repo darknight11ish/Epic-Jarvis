@@ -42,16 +42,16 @@ export const PRESETS = Object.freeze([
   Object.freeze({
     id: "warm_peer",
     badge: "Default",
-    title: "Warm Collaborator",
-    description: "Friendly and on your side, like a good colleague who is already up to speed.",
-    quote: "Two visits; latest May 12. Open it?",
+    title: "The Keeper",
+    description: "Calm, warm and brief. Says what it did, asks before it acts, and keeps your world at home.",
+    quote: "Done. Milk's on the list.",
     voice: Object.freeze({
       blend: "af_heart:0.75+af_bella:0.25",
       fallback: "af_heart",
       speed: 1.0,
       label: "Warm American Blend",
     }),
-    switchAck: "Switched to Warm Collaborator - I\'m right here with you.",
+    switchAck: "The Keeper it is. I\'ve got it from here.",
   }),
   Object.freeze({
     id: "classic_butler",

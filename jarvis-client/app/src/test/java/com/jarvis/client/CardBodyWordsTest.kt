@@ -354,4 +354,54 @@ class CardBodyWordsTest {
         assertFalse("no closing brace in: $text", text.contains("}"))
         assertFalse("no JSON quote in: $text", text.contains("\""))
     }
+
+    // --------------------------------- a card that carries its own words ----
+
+    @Test
+    fun aCardWithItsOwnWordsDrawsThoseWordsAndNoRecordFields() {
+        // The owner's screenshot of 2026-12-27: "Text: …", "Count: 7",
+        // "Leaves this pc: false", "Raised by: update".
+        val body = CardBodyWords.words(
+            """{"text":"Add 7 missing ratings on this PC?\n\n* Look at your Story desk: easy to undo","count":7,"leaves_this_pc":false,"raised_by":"update"}""",
+        )
+        assertEquals("Add 7 missing ratings on this PC?\n\n\u2022 Look at your Story desk: easy to undo", body)
+    }
+
+    @Test
+    fun aFieldTheWordsDoNotSayIsStillShown() {
+        val body = CardBodyWords.words(
+            """{"text":"Back up into one more folder?","what":"add a folder","setting":"backup folder","to":"D:\\Backups","leaves_this_pc":false}""",
+        )
+        assertEquals("Back up into one more folder?\n\nTo: D:\\Backups", body)
+        // Already in the words, or only on/off: not said twice.
+        assertEquals(
+            "Copy to D:\\Backups?",
+            CardBodyWords.words("""{"text":"Copy to D:\\Backups?","to":"D:\\Backups","on":true}"""),
+        )
+        // Something leaving the PC is never dropped silently.
+        assertTrue(
+            CardBodyWords.words("""{"text":"Trust this news source?","leaves_this_pc":true}""")
+                .endsWith("This sends something off your PC."),
+        )
+    }
+
+    @Test
+    fun moneyIsSaidAndARecordNumberIsNot() {
+        assertEquals(
+            "Let Atlas ask OpenAI?\n\nThis costs money.",
+            CardBodyWords.words("""{"text":"Let Atlas ask OpenAI?","costs_money":"cloud","pid":"openai"}"""),
+        )
+        assertEquals(
+            "It is billed to your account.",
+            CardBodyWords.words("""{"text":"It is billed to your account.","costs_money":"cloud"}"""),
+        )
+    }
+
+    @Test
+    fun onlyWordsWrittenForAPersonLeaveTheCodeFace() {
+        assertTrue(CardBodyWords.isWritten("""{"text":"Turn it on?","leaves_this_pc":false}"""))
+        assertFalse(CardBodyWords.isWritten("""{"text":"1. run the script"}"""))
+        assertFalse(CardBodyWords.isWritten("rm -rf build"))
+        assertFalse(CardBodyWords.isWritten(null))
+    }
 }

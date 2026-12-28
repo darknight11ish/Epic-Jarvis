@@ -96,6 +96,17 @@ RULES = (
                               "Atlas Live may go to an online AI, after a card every time."),),
        why_asks=r"(?:send|share|upload)\b.{0,40}\b(?:my|our)\b.{0,30}\b(?:data|memory|memories|email|emails|files|facts)\b.{0,30}\b(?:cloud|online|anywhere|company|companies|internet)"
                 r"|(?:memory|memories|data|files|facts)\b.{0,20}\bstay\b.{0,20}\b(?:pc|computer|local)"),
+    _r("screenshots_local", "fixed", "Screenshots never go to a cloud model",
+       "Atlas reads your screenshots only on your own phone or PC. Neither the pictures nor "
+       "the words read from them are sent to a cloud model or an online service, and no card "
+       "can approve it.",
+       "So what is in your screenshots is not scanned by a company.",
+       "you", "You said on 27 December 2026 that you don't want your screenshots scanned by "
+       "a cloud model.", _KEEP,
+       ("backend/jarvis_screenshot_lock.py", "screenshots, and words read from them, never leave this PC"),
+       r"screen ?shots?",
+       changed=(("2026-12-27", "You said screenshots are never to be scanned by a cloud model."),),
+       why_asks=r"(?:send|upload|share|scan|read)\b.{0,30}\bscreen ?shots?\b.{0,30}\b(?:cloud|online|internet|company)"),
     _r("no_tunnel", "fixed", "Never open to the public internet",
        "Your phone reaches your PC only over your own private network, Tailscale or "
        "NordVPN Meshnet. Atlas never makes a public link to itself.",
@@ -335,16 +346,19 @@ RULES = (
        why_asks=r"(?:turn off|switch off|disable)\b.{0,14}\block ?down|stop asking\b.{0,20}\b(?:from|on) (?:my |the )?phone",
        changed=(("2026-12-13", "The phone may now ask to loosen what asks first, with a "
                                "checked card."),)),
-    _r("scheduled", "asking", "Scheduled modes run on one approval",
-       "For a scheduled mode, one card lists every step and the steps it marks then run "
-       "by themselves. Steps that use the Internet still ask each time. This is the only "
-       "standing approval of this kind.",
-       "So a morning routine does not need a tap every day.",
-       "you", "You decided it on 22 December 2026.",
-       "Delete the schedule to stop it. Loosening it further needs your decision.",
+    _r("scheduled", "asking", "A schedule asks when you set it up",
+       "When something you schedule needs your yes, one card asks as you set it up. "
+       "It then runs without asking unless something differs from what you approved; "
+       "then it waits and asks. You can allow some differences. A repeat asks again "
+       "after 30 days.",
+       "So a plan does not stall at the moment it should run.",
+       "you", "You decided it on 27 December 2026.",
+       "Delete it under Coming up to stop it. Loosening what may differ takes a card.",
        ("CLAUDE.md", "scheduled modes run under one standing"),
-       r"scheduled modes?|standing approvals?|schedules?",
-       changed=(("2026-12-22", "New: one approval card can cover a scheduled mode."),)),
+       r"scheduled (?:modes?|tasks?)|standing approvals?|schedules?|approved? ahead",
+       changed=(("2026-12-22", "New: one approval card can cover a scheduled mode."),
+                ("2026-12-27", "You widened it: everything you schedule asks when you set "
+                               "it up, and waits if something differs."))),
 
     _r("phone_limits", "limits", "The phone may do more than it used to",
        "The phone may browse the model list, edit the memory map and edit deep settings, "

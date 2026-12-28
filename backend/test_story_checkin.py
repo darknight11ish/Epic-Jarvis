@@ -216,6 +216,20 @@ for q in ("start a story about my dad", "start a story about Grandpa Joe", "star
     check(f"never opens a program: {q}", res is None or res.intent != "open_app",
           None if res is None else res.reply)
 
+# Relatives by any of their usual words, names typed without their accent, and the two
+# questions that have no "story" in them.
+gran = person("Ines Peña", relation="grandmother")
+for q in ("how is grandma's story coming along", "how is my grandmas story", "how is Ines Pena's story going"):
+    got = SP.hear(q)
+    check(f"finds her: {q}", bool(got) and len(got["found"]) == 1 and got["found"][0][1] == "Ines Peña", got)
+for q in ("how do I record my grandpa", "help me interview my dad"):
+    check(f"points to the desk: {q}", SP.hear(q) == {"desk_help": True}, SP.hear(q))
+res = Q.answer("where are my story files?")
+check("says where the files are", res is not None and res.private and str(D.root()) in res.reply,
+      None if res is None else res.reply)
+for q in ("record my screen", "where are my files", "interview me for a job"):
+    check(f"not the desk's: {q}", SP.hear(q) is None, SP.hear(q))
+
 # What is still missing: one fixed question at a time, never filled in.
 for q in ("what's missing from Nana's story", "what do you still need to know about Nana's story"):
     res = Q.answer(q)

@@ -159,6 +159,9 @@ const AUTO_INSTALL: &str = "updates.auto_install_signed";
 /// failing install can never loop.
 const AUTO_INSTALL_TRIED: &str = "updates.auto_install_tried";
 
+/// The last version the startup look raised a toast about.
+const UPDATE_ANNOUNCED: &str = "updates.announced_version";
+
 /// How long a check may take before it is treated as "not now".
 ///
 /// Short on purpose: this runs at startup and nothing downstream of it matters
@@ -3151,8 +3154,12 @@ pub fn spawn_startup_check(app: &AppHandle) {
             // says where to go; it cannot install anything and neither can the
             // tray row it points at. It also says, BEFORE anyone presses that
             // button, that Jarvis closes while the install runs.
-            commands::notify(
+            // Once per version: the tray row and Settings keep showing it,
+            // and the same toast at every start was a repeat.
+            commands::notify_once(
                 &handle,
+                UPDATE_ANNOUNCED,
+                version,
                 "Atlas Desktop update available",
                 &format!("Version {version} is ready to install from Settings. {INSTALL_CLOSES_AND_RESTARTS}"),
             );

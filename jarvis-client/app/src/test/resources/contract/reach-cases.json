@@ -1541,7 +1541,7 @@
     },
     {
      "id": "calendar_write",
-     "name": "Adding, changing and removing Atlas calendar events (one card each)"
+     "name": "Adding, changing and removing calendar events, Atlas or Google (one card each)"
     },
     {
      "id": "story_look",
@@ -1725,7 +1725,7 @@
     },
     {
      "id": "show_visual",
-     "name": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+     "name": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
     },
     {
      "id": "setup_quiz",

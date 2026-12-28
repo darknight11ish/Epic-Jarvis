@@ -193,6 +193,10 @@ ALLOWED = {
     # made-up offer whose card words are checked; nothing is opened.
     "backend/test_helpers.py":
         "a suite; the address is a made-up offer printed on a card, and nothing is opened",
+    # A SUITE (2026-12-27): the addresses check pages are served from, as
+    # strings given to the check-spotting code; nothing is opened.
+    "backend/test_handoff_browser.py":
+        "a suite; its addresses are strings the check-spotting code reads, and nothing is opened",
     # THE PHONE'S SEARCH ADDRESSES (2026-12-09). SEARCH_LINKS holds https templates
     # that `am start -d <url> -p <package>` hands to ONE app on the owner's own
     # phone over adb. This PC never opens them: the phone's own app does, and

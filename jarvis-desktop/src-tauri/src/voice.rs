@@ -626,6 +626,13 @@ struct HeardRaw {
     lead: String,
     #[serde(default)]
     words: Vec<serde_json::Value>,
+    /// Tidied talk-to-type and dictation (jarvis_polish.py): `rewrite` says
+    /// `text` replaces what was typed just before; `command` names a spoken
+    /// edit ("shorter", "undo") for the words already in a box.
+    #[serde(default)]
+    rewrite: bool,
+    #[serde(default)]
+    command: String,
     /// May an answer that uses what Jarvis remembers be read aloud, when
     /// nothing else about it is private? True by default on the PC (the
     /// owner's choice, 2026-09-24). Missing (an older PC) is read as `false`.
@@ -728,6 +735,9 @@ pub struct HeardReply {
     pub question_private: bool,
     pub lead: String,
     pub words: Vec<serde_json::Value>,
+    /// See `HeardRaw::rewrite` and `HeardRaw::command`.
+    pub rewrite: bool,
+    pub command: String,
     /// Answers that use remembered facts may be read aloud (private-speech.js).
     pub memory_aloud: bool,
     /// Answers that use a sensitive saved fact may be read aloud too
@@ -773,6 +783,8 @@ impl HeardReply {
             question_private: false,
             lead: String::new(),
             words: Vec::new(),
+            rewrite: false,
+            command: String::new(),
             memory_aloud: false,
             sensitive_aloud: false,
             screen_aloud: false,
@@ -810,6 +822,8 @@ impl From<HeardRaw> for HeardReply {
             question_private: raw.question_private,
             lead: raw.lead,
             words: raw.words,
+            rewrite: raw.rewrite,
+            command: raw.command,
             memory_aloud: raw.memory_aloud,
             sensitive_aloud: raw.sensitive_aloud,
             screen_aloud: raw.screen_aloud,
@@ -1302,7 +1316,7 @@ pub async fn stop_voice_capture(
         &base,
         spec,
         &raw_samples,
-        capture_source(source.as_deref()),
+        crate::tidy::source_for(&app, capture_source(source.as_deref())),
         waited,
     )
     .await

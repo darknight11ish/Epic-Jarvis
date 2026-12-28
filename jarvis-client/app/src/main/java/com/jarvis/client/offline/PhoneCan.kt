@@ -39,6 +39,7 @@ object PhoneCan {
         Ability("How you like your phone", "What you tell Atlas you prefer. You can see and delete it.", always(Status.WORKS)),
         Ability("Crisis help, app lock, Offline", "All on this phone.", always(Status.WORKS)),
         Ability("Faces, colours and Home screen", "Change how Atlas looks.", always(Status.WORKS)),
+        Ability("Screenshots on this phone", "Reads the words in your screenshots and sorts them.", always(Status.WORKS)),
         Ability("Memory of you", "Beyond your preferences, nothing is remembered between chats.", always(Status.NOT_YET)),
         Ability("Saved chats", "Chats are gone when the app closes.", always(Status.NOT_YET)),
         Ability("Cloud help", "A free cloud model, with your own free key. You choose how much it is used.") {

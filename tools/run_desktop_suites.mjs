@@ -24,6 +24,13 @@ export const NOT_SUITES = new Set([
 // 16.7 ms budget, which it cannot meet while other suites use the processors.
 export const ALONE = new Set(["bar-face.mjs", "home-cards.mjs", "hud.mjs"]);
 
+// The face and animal suites draw in software on a GitHub runner, and one of
+// them takes most of its processors. Three at once left pages still loading
+// after 30 seconds, so they take turns: never two of them at the same time.
+// a11y.mjs opens the Faces picker (20+ animated cards): beside a face suite its
+// page load passed 30 s twice on 2026-12-27.
+export const takesTurns = (name) => /^(a11y\.mjs$|faces\.mjs$|face-|animal-)/.test(name);
+
 // Seconds each slow suite took on ubuntu-latest (measured 2026-12-26). Only
 // used to share the work out and to start the long ones first: a stale or
 // missing number never drops or repeats a suite.
@@ -93,7 +100,18 @@ export async function run(names, jobs) {
   const failed = [];
   const go = async (name) => { if (!(await runOne(name))) failed.push(name); };
   const queue = names.filter((n) => !ALONE.has(n)).sort(heaviestFirst);
-  const worker = async () => { while (queue.length) await go(queue.shift()); };
+  let drawing = false;
+  const worker = async () => {
+    for (;;) {
+      const next = queue.findIndex((n) => !(drawing && takesTurns(n)));
+      // Nothing left, or only drawing suites: the worker drawing one takes them.
+      if (next < 0) return;
+      const [name] = queue.splice(next, 1);
+      if (takesTurns(name)) drawing = true;
+      await go(name);
+      if (takesTurns(name)) drawing = false;
+    }
+  };
   await Promise.all(Array.from({ length: jobs }, worker));
   for (const name of names.filter((n) => ALONE.has(n))) await go(name);
   return failed.sort();

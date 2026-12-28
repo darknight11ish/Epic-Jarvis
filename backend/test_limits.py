@@ -395,7 +395,11 @@ def t_every_entry_says_which_direction_loosens():
     `helpers_cloud_help` joined them on 2026-12-26 (jarvis_helpers.py): ON lets
     a mini agent that did not finish offer to send its piece to a cloud service,
     so ON asks one card and OFF is immediate. Every send still asks its own
-    `helpers_cloud_help` card."""
+    `helpers_cloud_help` card.
+
+    `bedtime_mode` joined them on 2026-12-27 (jarvis_bedtime.py): only choosing
+    Prep plus code asks (`loosens_at`), because it lets a night's work try code
+    fixes with nobody there; Safe prep and Just a list are immediate."""
     directions = {limit.key: limit.loosening for limit in L.LIMITS}
     check("every entry names a direction this module understands",
           bool(directions) and set(directions.values()) <= {"up", "down", "none"},
@@ -406,7 +410,7 @@ def t_every_entry_says_which_direction_loosens():
           directions)
     check("... and nothing else does",
           sorted(k for k, d in directions.items() if d == "up")
-          == ["approval_wait", "file_cleaner", "helpers_cloud_help", "memory_people", "model_pick_mode",
+          == ["approval_wait", "bedtime_mode", "file_cleaner", "helpers_cloud_help", "memory_people", "model_pick_mode",
               "screenshot_search", "trusted_actions",
               "undo_window", "voice_graphics_card_auto", "voice_on_graphics_card",
               "web_auto_tools", "web_book_after_search", "web_live_view",

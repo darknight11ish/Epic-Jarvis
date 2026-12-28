@@ -81,6 +81,12 @@ fun ModelFromLinkPlate(enabled: Boolean, onLanded: () -> Unit) {
             Gap(10)
             when (current) {
                 is ModelDownloadAndroid.State.Downloading -> {
+                    com.jarvis.client.ui.parts.StatusArt(
+                        com.jarvis.client.ui.theme.MotionArea.FILL,
+                        size = 32.dp,
+                        progress = current.total?.takeIf { it > 0 }?.let { current.copied.toFloat() / it },
+                    )
+                    Gap(4)
                     Text(
                         ModelDownloadWords.progress(current.copied, current.total),
                         style = MaterialTheme.typography.bodyMedium,

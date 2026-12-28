@@ -1,0 +1,1 @@
+- **No more doubled question mark on "Pick up where we left off"**: when the last chat's title already ends in a question mark, full stop or exclamation mark, the offer no longer adds another one (desktop and phone).

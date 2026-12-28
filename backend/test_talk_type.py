@@ -35,6 +35,7 @@ sys.path.insert(0, str(HERE / "rebuilt"))
 sys.path.insert(0, str(HERE))
 
 import test_voice_strict as T  # noqa: E402  (its helpers; its own suite runs only as __main__)
+import jarvis_polish as P  # noqa: E402
 from test_voice_strict import (V, E, S, Gate, HeldGate, OWNER, STRANGER, Table,  # noqa: E402
                                Temp, Verdict, _clip, check)
 
@@ -281,10 +282,38 @@ def t_dictate_into_the_apps_own_boxes():
         check("status advertises dictate", S.status()["dictate"]["available"] is True)
 
 
+def t_dictate_tidied():
+    """source=dictate_polished (2026-12-27): the model tidies the words first,
+    and a whole edit command comes back as `command`, not as words."""
+    with Temp():
+        small = _owner_setup()
+        P.forget()
+        P.configure(call=lambda system, user: {"text": "Meet me Wednesday at the barn."})
+        with mock.patch.object(V, "EcapaEmbedder", lambda: small), \
+                mock.patch.object(V, "strong_embedder", lambda *a: None), \
+                mock.patch.object(S, "_speech_span", return_value="skip"), \
+                mock.patch.object(S, "_stt_engine", return_value=object()):
+            said = "um meet me Tuesday no Wednesday at the barn"
+            with mock.patch.object(S, "_transcribe", return_value=said):
+                h = S.hear(_clip("owner", 2.0), source="dictate_polished", mic="phone")
+            check("the words come back tidied",
+                  h.text == "Meet me Wednesday at the barn." and h.polished and h.command == "", h)
+            with mock.patch.object(S, "_transcribe", return_value="Make it shorter."):
+                h = S.hear(_clip("owner", 2.0), source="dictate_polished", mic="phone")
+            check("an edit command is named, not typed",
+                  h.text == "" and h.command == "shorter" and h.as_dict()["ok"], h)
+            with mock.patch.object(S, "_transcribe", return_value="Make it shorter."):
+                h = S.hear(_clip("owner", 2.0), source="dictate", mic="phone")
+            check("plain dictation still writes those words", h.text == "Make it shorter.", h)
+        P.configure()
+        P.forget()
+        check("status says tidy is there", S.status()["dictate"]["tidy"] is True)
+
+
 if __name__ == "__main__":
     for fn in (t_off_by_default, t_on_is_one_card, t_off_is_immediate_and_withdraws,
                t_hear_refuses_while_off, t_hear_while_on, t_status_carries_the_switch,
-               t_clean_dictation, t_dictate_into_the_apps_own_boxes):
+               t_clean_dictation, t_dictate_into_the_apps_own_boxes, t_dictate_tidied):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

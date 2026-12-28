@@ -138,6 +138,11 @@ def t_low_risk():
     clean()
     check("off: a re-run asks", not look(*RERUN)["run"])
     clean(skip_low_risk=True)
+    real = GH.rerun_is_safe
+    GH.rerun_is_safe = lambda repo, run_id, **kw: False
+    check("on: a run that could publish, passed or cannot be read asks",
+          not look(*RERUN)["run"])
+    GH.rerun_is_safe = lambda repo, run_id, **kw: True
     got = look(*RERUN)
     check("on: a re-run has no card, and says so",
           got["run"] and "by your setting" in got["line"], str(got))
@@ -162,6 +167,28 @@ def t_low_risk():
     STATE["fresh"] = True
     STATE["lockdown"] = True
     check("Lockdown asks", not look(*RERUN)["run"])
+    GH.rerun_is_safe = real
+
+
+def t_only_a_failed_pull_request_run_is_safe_to_rerun():
+    def run(**change):
+        doc = {"status": "completed", "conclusion": "failure", "event": "pull_request",
+               "head_repository": {"full_name": REPO}}
+        doc.update(change)
+
+        def fetch(method, url, *, headers=None, body=None, timeout=None):
+            return 200, json.dumps(doc)
+        return GH.rerun_is_safe(REPO, "77", fetch=fetch, token="ghp_testtoken_0001")
+    check("a failed pull request run is safe", run())
+    check("a run on a branch push is not (a release is made there)",
+          not run(event="push"))
+    check("pull_request_target is not", not run(event="pull_request_target"))
+    check("a passed run is not", not run(conclusion="success"))
+    check("a run still going is not", not run(status="in_progress"))
+    check("a run of a fork's code is not",
+          not run(head_repository={"full_name": "stranger/x"}))
+    check("cannot read it: not", not GH.rerun_is_safe(
+        REPO, "77", fetch=lambda *a, **k: (500, ""), token="ghp_testtoken_0001"))
 
 
 def fix(stage, **kw):
@@ -179,6 +206,11 @@ def t_job_card():
     words = T.job_lines("github_fix_and_push", fix("prepare")[2])
     check("on: the first card says what else a yes covers",
           "WHOLE JOB" in words and "#12" in words and "never merges" in words, words)
+    GH.save_auto_merge(REPO, True)
+    words = T.job_lines("github_fix_and_push", fix("prepare")[2])
+    check("with merging by itself on, the card says a push can merge",
+          "never merges" not in words and "can reach the main branch" in words, words)
+    GH.save_auto_merge(REPO, False)
     check("only the first step", T.job_lines("github_fix_and_push", fix("push")[2]) == ""
           and T.job_lines("github_merge_pr", MERGE[2]) == "")
     check("nothing approved yet: asks", not look(*fix("push"))["run"])
@@ -371,6 +403,11 @@ def t_merging_by_itself():
     check("and it is listed", len(lines) == 1 and "#1" in lines[0]
           and "by itself" in lines[0], str(lines))
     check("... in the news", PW.take_news() == lines)
+    merged.clear()
+    batch = pr(1, body=GH.BATCH_INTRO + "\n\n- #2 something")
+    PW.auto_merge_sweep(fetch=Hub([batch], {"1": OK}), token="ghp_testtoken_0001",
+                        merger=merger)
+    check("a batch Atlas combined waits for its own merge card", not merged)
     merged.clear()
     PW.auto_merge_sweep(
         fetch=Hub([pr(1)], {"1": OK}, {"1": [{"state": "failure"}]}),

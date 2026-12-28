@@ -245,7 +245,7 @@ object PcWaitWords {
     const val AUTO_LABEL = "Send them by themselves when my PC is back"
     const val AUTO_DETAIL =
         "Off: they wait until you tap Send. A message kept for more than a day always waits " +
-            "for your tap."
+            "for your tap. The same switch covers reminders, notes and chats made on this phone."
 
     fun saved(auto: Boolean): String =
         if (auto) "Kept for your PC. It goes by itself when your PC is back." else "Kept for your PC. Tap Send when it is back."

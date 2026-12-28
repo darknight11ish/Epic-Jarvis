@@ -309,6 +309,7 @@ GITHUB_PROJECTS: tuple = (
     "m4rc1e/Chakra-Petch",
     "met4citizen/HeadTTS",
     "met4citizen/TalkingHead",
+    "adaptech-cz/Tesseract4Android",
     "microsoft/markitdown",
     "microsoft/onnxruntime",
     "microsoft/playwright-python",
@@ -383,6 +384,7 @@ PHONE_LIBRARIES: tuple = (
     "com.microsoft.onnxruntime:onnxruntime-android",
     "com.squareup.okhttp3:okhttp",
     "com.squareup.okio:okio",
+    "cz.adaptech.tesseract4android:tesseract4android",
     "org.jetbrains.kotlinx:kotlinx-coroutines-android",
     "org.jetbrains.kotlinx:kotlinx-serialization-json",
 )

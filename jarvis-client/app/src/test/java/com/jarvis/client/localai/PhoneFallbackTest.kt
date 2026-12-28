@@ -1,5 +1,6 @@
 package com.jarvis.client.localai
 
+import com.jarvis.client.phonemodel.TestOutcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -116,6 +117,22 @@ class PhoneFallbackTest {
             assertNull(f.answer("hi"))
             assertEquals(0, engine.loadCalls)
         } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun aSpeedTestLoadsTheNamedModelAndReportsIt() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val engine = FakeLocalEngine()
+        val f = fallback(on = true, engine = engine, scope = scope)
+        try {
+            val outcome = f.speedTest("small.gguf")
+            assertTrue(outcome.toString(), outcome is TestOutcome.Ok)
+            assertEquals("small.gguf", (outcome as TestOutcome.Ok).result.modelName)
+            assertEquals(1, engine.loadCalls)
+        } finally {
+            f.release()
             scope.cancel()
         }
     }

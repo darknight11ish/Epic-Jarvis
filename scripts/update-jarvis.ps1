@@ -902,6 +902,7 @@ function Install-DesktopFromRelease($Release, $Repo, [switch] $DryRun) {
     }
     $dest = Join-Path ([IO.Path]::GetTempPath()) $leaf
     Info "downloading $leaf from the project's own release page"
+    $took = [Diagnostics.Stopwatch]::StartNew()
     try {
         Invoke-WebRequest -Uri $Release.Url -OutFile $dest -UseBasicParsing -TimeoutSec 900
     } catch {
@@ -913,13 +914,16 @@ function Install-DesktopFromRelease($Release, $Repo, [switch] $DryRun) {
     $size = (Get-Item -LiteralPath $dest).Length
     $hash = (Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash
     Ok ("downloaded {0:N1} MB" -f ($size / 1MB))
+    Say ("TIME  downloading the app: {0:N0} s" -f $took.Elapsed.TotalSeconds)
     Info "SHA-256 of what was downloaded: $hash"
     if (-not (Test-InstallerSignature $dest $Release.Signature $Repo)) {
         Remove-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue
         Info "the app was not changed; the download was removed."
         return $false
     }
+    $took.Restart()
     if (-not (Invoke-SilentInstaller $dest)) { return $false }
+    Say ("TIME  installing the app: {0:N0} s" -f $took.Elapsed.TotalSeconds)
     Ok "the desktop app was replaced with version $($Release.Version)"
     # The installer has run, so the copy in %TEMP% has done its job. Best
     # effort: a leftover file is not worth failing a finished update over.
@@ -1203,9 +1207,27 @@ if (-not $SkipPatches) {
         $want = ([string](Get-Content -LiteralPath $deployVersion -Raw)).Trim()
         $have = Get-InstalledDesktop
         if ($have -and $have.Version -eq $want) {
-            Ok "the desktop app is already $want, the same as the backend"
-            $script:DesktopState = 'done'
-            Finish-Run 'done'
+            # The same number is not proof. When the backend tool cannot read
+            # the published release it deploys the newest code and keeps the
+            # OLD number (measured 2026-12-27: HTTP 404, "ALL DONE", app never
+            # updated). So ask what is published before calling this done.
+            $newest = $null
+            if (-not $FromSource) { $newest = Get-DesktopRelease (Get-UpdateEndpoint $RepoRoot) }
+            if (-not $FromSource -and -not $newest) {
+                $script:DesktopState = 'failed'
+                Add-Problem "NOT CHECKED: the backend and the desktop app both say $want, but the published release could not be read, so there may be a newer one. Run this again in a few minutes."
+                Finish-Run 'done'
+            }
+            $older = $false
+            if ($newest) {
+                try { $older = [version]"$($newest.Version)" -gt [version]$want } catch { $older = $false }
+            }
+            if (-not $older) {
+                Ok "the desktop app is already $want, the same as the backend"
+                $script:DesktopState = 'done'
+                Finish-Run 'done'
+            }
+            Warn "version $($newest.Version) is published, newer than $want, so the desktop app is updated"
         }
         Step 5 $Total 'Updating the desktop app'
         # Only the published installer: this folder may be older than the

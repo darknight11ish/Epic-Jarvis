@@ -255,16 +255,10 @@ MENUS: tuple = (
        names=("animal options", "animal settings")),
     # "Approval cards" (the owner's request of 2026-10-09: "a more simple
     # summary, with an explain more button ... and approval card preferences
-    # such as this should be changeable in the settings"). PHONE only for now,
-    # because that is where the row is built today: the desktop's own card in
-    # settings.html is the other conversation's surface (jarvis-desktop/ and
-    # src-tauri/ are not this branch's to edit) and is written up for them in
-    # docs/DESKTOP-APPROVAL-CARD-PREF.md. The setting itself is the PC's
-    # (GET/POST /api/card-prefs), so the desktop only needs the switch; when it
-    # lands, this row becomes BOTH with one word changed here.
+    # such as this should be changeable in the settings"). Both apps since
+    # 2026-12-20; the setting is the PC's (GET/POST /api/card-prefs).
     _m("settings.approval-cards", "Approval cards",
        "How much of a card is shown at first: a short summary, or everything.",
-       (PHONE,),
        names=("approval cards", "the approval cards", "explain more",
               "the explain more button", "how much of a card is shown")),
     _m("settings.voice", "Voice", "Talk, read aloud, hands-free and sounds.",
@@ -538,10 +532,10 @@ MENUS: tuple = (
     # MenuVisibilityTest/FindAnythingTest must not treat it as a phone menu it
     # cannot reach (OpenPlace.kt has the same decision in PC_ONLY).
     _m("settings.skills-menu", "Skills",
-       "The skills Jarvis may follow: install one, import your Hermes skills, "
-       "turn one off and back on, and edit one.", (DESKTOP,),
+       "The skills Jarvis may follow: check one is safe, install one, import "
+       "your Hermes skills, turn one off and back on, and edit one.", (DESKTOP,),
        names=("skills", "the skills menu", "my skills", "hermes skills",
-              "install a skill")),
+              "install a skill", "check an add-on")),
     # "Data and maths sandbox" (LM-1C, 2026-10-18): the switch that offers the
     # small read-only Python tool to the AI model. A card on the desktop and a
     # row on the phone, both from GET /api/sandbox; the plugin folder
@@ -705,7 +699,15 @@ MENUS: tuple = (
        area="brain", view="history", kind="tab", names=("history", "chat history")),
     _m("brain.tab.faculties", "Model", "The models, compute and skills.", (DESKTOP,),
        area="brain", view="faculties", kind="tab", names=("model",)),
-    _m("brain.tab.work", "Work", "Focus, chatbots, today, quiz and the rest.", (DESKTOP,),
+    _m("brain.tab.tasks", "Tasks", "Running, scheduled, finished and approved.", (DESKTOP,),
+       area="brain", view="tasks", kind="tab", hide=False,
+       why="A job or a reminder that needs you shows here; it must stay reachable.",
+       names=("tasks",)),
+    _m("brain.tab.myday", "My day", "Today, the briefing, the calendar and Coming up.",
+       (DESKTOP,), area="brain", view="myday", kind="tab", hide=False,
+       why="A reminder that is due shows here; it must stay reachable.",
+       names=("my day",)),
+    _m("brain.tab.work", "Work", "Focus, chatbots, coaches, quiz and the rest.", (DESKTOP,),
        area="brain", view="work", kind="tab", names=("work",)),
     _m("brain.tab.projects", "Projects", "Projects, their notes, benchmarks and goals.",
        area="brain", view="projects", kind="tab", group="goals-projects", names=("projects",)),
@@ -850,12 +852,12 @@ MENUS: tuple = (
     _m("brain.work.support", "Chat with customer support for me",
        "Customer-support chats, one card per offer.", area="brain", view="work",
        group="chatbots", names=("customer support", "support chats")),
-    _m("brain.work.today", "Today", "Your own cards for the day.", area="brain", view="work",
+    _m("brain.work.today", "Today", "Your own cards for the day.", area="brain", view="myday",
        names=("today",)),
     _m("brain.work.widgets", "Widgets", "Widgets you described.", area="brain", view="work",
        names=("widgets",)),
     _m("brain.work.coming-up", "Coming up", "Reminders, alarms, timers and repeating jobs.",
-       area="brain", view="work", hide=False,
+       area="brain", view="myday", hide=False,
        why="A reminder that is due shows here; it must stay reachable.",
        names=("coming up",)),
     _m("brain.work.goals", "Goals", "Plans you edit, with a weekly check-in.",
@@ -881,7 +883,7 @@ MENUS: tuple = (
     _m("brain.work.briefing", "Morning briefing", "What the morning briefing said.",
        area="brain", view="work", names=("morning briefing", "briefing")),
     _m("brain.work.jobs", "Background jobs", "Long jobs Jarvis is running.",
-       area="brain", view="work", names=("background jobs", "background work")),
+       area="brain", view="tasks", names=("background jobs", "background work")),
     # The Story desk (2026-12-25, jarvis_story_desk.py): a row that opens the desk -
     # its own window on the PC, its own screen on the phone.
     _m("brain.work.stories", "Story desk",
@@ -899,7 +901,7 @@ MENUS: tuple = (
     # never-hideable screen of its own and this is a row on it, the same shape
     # `settings.about` (above) and `brain.history.tags` (below) have.
     _m("brain.work.activity", "Activity", "What Jarvis did lately.", BOTH,
-       area="brain", view="work", hide=False, collapse=False,
+       area="brain", view="tasks", hide=False, collapse=False,
        why="On the phone it is one row on Jobs and approvals, which is never hideable; there is no separate row to hide.",
        names=("activity",)),
 
@@ -997,7 +999,7 @@ MENUS: tuple = (
 # A card inside a Brain view is contained by that view's tab (hidden with it); a
 # tab, a row and an entry cannot be folded (nothing to fold).
 _VIEW_TAB = {"memory": "brain.tab.memory", "history": "brain.tab.history",
-             "faculties": "brain.tab.faculties", "work": "brain.tab.work",
+             "faculties": "brain.tab.faculties", "work": "brain.tab.work", "tasks": "brain.tab.tasks",
              "projects": "brain.tab.projects", "galaxy": "brain.tab.galaxy",
              "now": "brain.tab.now", "trust": "brain.tab.trust", "watch": "brain.tab.watch"}
 

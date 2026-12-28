@@ -417,6 +417,19 @@ def _blob(p):
     return p["payload"] + "\n" + p["card"] + "\n" + json.dumps(p["detail"]) + "\n" + json.dumps(p["redactions"])
 
 
+def t_groq_xai_tailscale_keys_never_leave():
+    """Three key shapes went out as they were (audit, 2026-12-20)."""
+    # Fake keys, split in two so GitHub's secret scanner does not block the push.
+    keys = ["gsk_" + "FAKEgroqKey0123456789abcdefghij0123456789ABCD",
+            "xai-" + "FAKEgrokKey0123456789abcdefghij0123456789ABCD",
+            "tskey-" + "auth-kFAKE12CNTRL-abcdefghij0123456789"]
+    diff = ("diff --git a/c.py b/c.py\n--- a/c.py\n+++ b/c.py\n@@ -1 +1,4 @@\n old = 1\n"
+            + "".join(f'+v{i} = "{k}"\n' for i, k in enumerate(keys)))
+    out = CR.redact_diff(diff)
+    for k in keys:
+        check(f"the {k[:4]} key is hidden in a code change", k not in out["diff"], out["diff"])
+
+
 def t_redaction():
     p = plan_fake(make_request(diff=SECRET_DIFF, files=["backend/a.py", "backend/b.py"]))
     check("a diff full of secrets still plans", p["state"] == "planned" and p["offer"], str(p)[:300])
@@ -1100,10 +1113,119 @@ def t_code_route():
         CR._DEEPSEEK_SEND_FOR_TESTS = True
 
 
+# ------------------------------------------- this project's own pull requests
+import jarvis_cloud_kinds as KINDS  # noqa: E402
+
+OWN = "darknight11ish/Epic-Jarvis"
+
+
+def _github(head=OWN, files=None):
+    """A GitHub stand-in: one pull request and its files."""
+    calls = []
+    files = files if files is not None else [
+        {"filename": "backend/a.py", "patch": "@@ -1 +1,2 @@\n old = 1\n+x = 1"},
+        {"filename": "art.png"}]
+
+    def fetch(method, url, *, headers, body=None, timeout=0):
+        calls.append((method, url))
+        if "/files" in url:
+            return 200, json.dumps(files)
+        return 200, json.dumps({"title": "Fix the thing", "changed_files": len(files),
+                                "base": {"repo": {"full_name": OWN}},
+                                "head": {"repo": {"full_name": head}}})
+    return fetch, calls
+
+
+def _set_route(route):
+    (_TMP / KINDS.KINDS_FILE).write_text(json.dumps(
+        {"kinds": {"code_review": {"level": "offer", "route": route}}}), encoding="utf-8")
+
+
+def t_own_pull_requests():
+    CR._DEEPSEEK_SEND_FOR_TESTS = False
+    try:
+        r = fresh()
+        (_TMP / KINDS.KINDS_FILE).unlink(missing_ok=True)
+        fetch, calls = _github()
+        out = CR.request_pr_review(12, spawn=lambda fn: fn(), gate=r.gate,
+                                   fetch=fetch, token="tok")
+        check("off by default: nothing is read from GitHub or sent",
+              out == CR.PR_OFF_WORDS and calls == [] and r.cards == [] and r.reqs == [], out)
+
+        r = fresh()
+        _set_route(KINDS.OWN_REPO_ROUTE)
+        fetch, calls = _github()
+        CR.request_pr_review("12", spawn=lambda fn: fn(), gate=r.gate, fetch=fetch, token="tok")
+        words = CR.pr_review_words(12)
+        check("switched on: one card, then one send, and the findings are kept",
+              len(r.cards) == 1 and len(r.reqs) == 1 and "Value is wrong" in words, words)
+        check("only this project's repository was read",
+              calls and all("/repos/" + OWN + "/" in u for _m, u in calls), str(calls))
+
+        r = fresh()
+        _set_route(KINDS.OWN_REPO_ROUTE)
+        fetch, calls = _github(head="someone/Epic-Jarvis")
+        CR.request_pr_review(13, spawn=lambda fn: fn(), gate=r.gate, fetch=fetch, token="tok")
+        check("a pull request from someone else's copy is not sent",
+              r.cards == [] and r.reqs == [], CR.pr_review_words(13))
+
+        r = fresh(on_gate=lambda: _set_route("openrouter_zdr"))
+        _set_route(KINDS.OWN_REPO_ROUTE)
+        fetch, calls = _github()
+        CR.request_pr_review(14, spawn=lambda fn: fn(), gate=r.gate, fetch=fetch, token="tok")
+        check("switched off while the card waited: nothing is sent",
+              len(r.cards) == 1 and r.reqs == [], CR.pr_review_words(14))
+
+        r = fresh()
+        _set_route(KINDS.OWN_REPO_ROUTE)
+        many = [{"filename": f"backend/f{i}.py", "patch": "@@ -1 +1,2 @@\n old\n+new"}
+                for i in range(3)] + [{"filename": "art.png"}]
+        fetch, calls = _github(files=many)
+        plan = CR.plan_pr_review(16, fetch=fetch, token="tok")
+        check("the card says when not every file was read",
+              "only 3 of its 4 files were read" in plan["card"], plan.get("why", ""))
+
+        r = fresh(verdict=NO)
+        _set_route(KINDS.OWN_REPO_ROUTE)
+        fetch, calls = _github()
+        CR.request_pr_review(15, spawn=lambda fn: fn(), gate=r.gate, fetch=fetch, token="tok")
+        check("saying no sends nothing", len(r.cards) == 1 and r.reqs == [])
+
+        r = fresh()
+        _set_route(KINDS.OWN_REPO_ROUTE)
+        hand_made = CR.plan_cloud_review(make_request(repo=OWN))
+        out = CR.run(hand_made, approved=True, gate=r.gate)
+        check("a diff handed in by a caller still never goes to DeepSeek",
+              r.reqs == [] and out["error"] == "code_route", str(out)[:200])
+    finally:
+        CR._DEEPSEEK_SEND_FOR_TESTS = True
+        (_TMP / KINDS.KINDS_FILE).unlink(missing_ok=True)
+
+
+def t_asking_in_chat():
+    import jarvis_quick as Q
+    for words in ("have DeepSeek review PR #12", "ask deep seek to review pull request 12",
+                  "send pull request 12 to DeepSeek for a review",
+                  "Can you have DeepSeek look at PR 12, please?"):
+        got = Q.match(words)
+        check(f"'{words}' asks for the review",
+              got is not None and got.name == "deepseek_review" and got.f.get("number") == "12",
+              str(got))
+    got = Q.match("what did DeepSeek say about pull request 12?")
+    check("asking what it said reads the answer",
+          got is not None and got.name == "deepseek_review_answer" and got.f.get("number") == "12",
+          str(got))
+    for words in ("ask deepseek how to sort a list", "what is DeepSeek",
+                  "have deepseek review my cover letter", "what did deepseek say?"):
+        got = Q.match(words)
+        check(f"'{words}' is left alone",
+              got is None or not got.name.startswith("deepseek_review"), str(got))
+
+
 # ------------------------------------------------------------------ main
 def main():
-    tests = [t_triggers, t_redaction, t_card, t_real_shaped, t_gate, t_failures,
-             t_parse, t_gate_contract, t_code_route]
+    tests = [t_triggers, t_redaction, t_groq_xai_tailscale_keys_never_leave, t_card, t_real_shaped, t_gate, t_failures,
+             t_parse, t_gate_contract, t_code_route, t_own_pull_requests, t_asking_in_chat]
     for t in tests:
         print(f"\n--- {t.__name__}")
         try:

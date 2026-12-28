@@ -108,6 +108,50 @@ def t_anything_that_is_not_the_same_value_is_still_refused():
               (got, problem))
 
 
+def t_a_choice_written_another_way_is_accepted():
+    args, problem = _call("vault_write", {"op": "Create", "path": "a.md", "text": "x"})
+    check("\"Create\" is the choice \"create\"", problem is None and args["op"] == "create",
+          (args, problem))
+    schema = AG.TOOLS["browser_control"].parameters
+    out = AG._same_value_other_spelling(schema, {"requests": [{"action": "Read Page"}]})
+    check("\"Read Page\" inside a list is \"read_page\"",
+          out["requests"][0]["action"] == "read_page", out)
+    got, problem = _call("vault_write", {"op": "destroy"})
+    check("a choice that is not listed is still refused",
+          got is None and "must be one of" in problem, problem)
+
+
+def t_an_optional_value_left_blank_is_left_out():
+    args, problem = _call("memory_search", {"query": "dog", "k": ""})
+    check("k=\"\" is left out", problem is None and "k" not in args, (args, problem))
+    args, problem = _call("todo_add", {"text": "milk", "priority": "null"})
+    check("priority \"null\" is left out", problem is None and "priority" not in args,
+          (args, problem))
+    args, problem = _call("calendar_write", {"do": "add", "title": "x", "repeat": "None"})
+    check("\"None\" stays where \"none\" is a listed choice",
+          problem is None and args["repeat"] == "none", (args, problem))
+    got, problem = _call("memory_search", {"query": ""})
+    check("a blank REQUIRED value is still refused",
+          got is None and "'query' is required" in problem, problem)
+
+
+def t_a_list_or_object_sent_as_json_text_is_read():
+    args, problem = _call("read_web_pages", {"urls": '["https://example.com"]'})
+    check("a list in quotes is read", problem is None
+          and args["urls"] == ["https://example.com"], (args, problem))
+    got, problem = _call("read_web_pages", {"urls": "https://example.com"})
+    check("one bare word where a list is wanted is still refused",
+          got is None and "'urls' must be a list" in problem, problem)
+
+
+def t_a_wrong_tool_name_gets_a_hint_and_is_not_run():
+    got, problem = AG.check_call("WebSearch", "{}", ["web_search", "calculator"])
+    check("refused, with the right name offered",
+          got is None and "Did you mean web_search?" in problem, problem)
+    got, problem = AG.check_call("send_fax", "{}", ["web_search", "calculator"])
+    check("nothing close: no hint", got is None and "Did you mean" not in problem, problem)
+
+
 def t_nested_values_are_left_alone():
     # A plan's steps are checked as they were: only top-level fields change.
     schema = {"type": "object", "properties": {

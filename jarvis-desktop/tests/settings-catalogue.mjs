@@ -151,11 +151,11 @@ await check("the catalogue is the fixture, row for row and in order", async () =
   }
 });
 
-await check("the fixture says how many rows there are, and it is 45 desktop toggles", async () => {
-  assert.equal(FIX.counts.desktop, 45);
-  assert.equal(FIX.rows.filter((r) => r.owner === "desktop").length, 45);
+await check("the fixture says how many rows there are, and it is 46 desktop toggles", async () => {
+  assert.equal(FIX.counts.desktop, 46);
+  assert.equal(FIX.rows.filter((r) => r.owner === "desktop").length, 46);
   assert.equal(FIX.counts.phone, 3);
-  assert.equal(FIX.counts.all, 48);
+  assert.equal(FIX.counts.all, 49);
   // The number this whole feature was briefed with was wrong once already
   // ("all 19"): the 19 is the count of rows with a BARE `<label class="toggle">`,
   // and the seven rows that also carry a label id were left out of it.
@@ -187,7 +187,8 @@ await check("the fixture says how many rows there are, and it is 45 desktop togg
   // model servers' windows" (2026-12-14) are both bare: 33 to 35, 41 to 43.
   // "Look up old pages in the web archive" (2026-12-21) is bare: 35 to 36, 43 to 44.
   // "Start web search by itself" (2026-12-23) is bare: 36 to 37, 44 to 45.
-  assert.equal(bare, 37, "the bare-label count moved - re-read the 45 claim");
+  // "Block ads and trackers" (2026-12-27) is bare: 37 to 38, 45 to 46.
+  assert.equal(bare, 38, "the bare-label count moved - re-read the 46 claim");
   assert.equal(FIX.counts.desktop, bare + 8);
 });
 

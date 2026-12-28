@@ -1,0 +1,1 @@
+- **Three "Hey Atlas" fixes.** One failed attempt to turn speech into words no longer switches listening off on the phone or the PC. On the phone, a follow-up reply that could not be sent no longer makes it record again and again, and the "nothing was sent" notice clears once the PC is reachable.

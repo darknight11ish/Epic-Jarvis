@@ -1,0 +1,1 @@
+- **You can skip or move just one date of a repeating event (2026-12-26).** Say "skip gym on Friday", "skip the next standup" or "move gym on Monday to 6pm", by typing or in Atlas Live, and the other dates stay. If you don't say which date, Atlas asks once: just that date, or every week. The calendar screens in the apps still change the whole series.

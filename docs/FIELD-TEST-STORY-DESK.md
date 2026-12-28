@@ -80,6 +80,8 @@ helping you: the detailed checks, the test script and the answer key.
 - [ ] Read a page to "Rosa", change something she asks for, and mark it agreed.
 - [ ] Make the finished copy and open it.
 - [ ] Make the cover request. If you choose to, paste it into Gemini or similar.
+- [ ] Open "See it as a book" (Finish), turn the pages, try each page size, and press "Save as PDF". Open the PDF from the person's folder and check names with accents. On the phone, keep a copy and open it there.
+- [ ] Ask in chat "show me Nana's story as a book" (with their name): the desk should open on the book, on the PC and on the phone.
 - [ ] Open "Print family copies" and copy the printer message.
 
 **Good if:** you'd proudly hand this to someone. **Result:** ______

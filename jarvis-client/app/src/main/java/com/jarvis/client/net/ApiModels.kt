@@ -598,6 +598,12 @@ data class PendingItem(
      */
     @SerialName("sign_text") val signText: String = "",
     /**
+     * Fields on this card that this app does not know ([VersionMatch]), worked
+     * out by [normalisePendingRow]. Not empty means the PC is newer and Approve
+     * is paused here; Deny is not.
+     */
+    @SerialName("unknown_fields") val unknownFields: List<String> = emptyList(),
+    /**
      * Only on a "Suggested tag for a chat" card ([TagSuggest.CARD_ACTION]): the
      * PC's `text_hidden`, the card with the chat's title taken out. Set by
      * [normalisePendingRow]; null on every other card.
@@ -638,6 +644,12 @@ data class PendingItem(
      * borrow #7). Null on every other card.
      */
     val cost: CardCost? = null,
+    /**
+     * The PC's risk rating (`jarvis_card_risk.py`, 2026-12-27), read by
+     * [CardRisk.read]. Kept as raw JSON so a shape this app does not know can
+     * never make the whole card fail to read. Null from an older PC.
+     */
+    val rating: kotlinx.serialization.json.JsonElement? = null,
 ) {
     /**
      * The text under the card's title. A tag-suggestion card carries a chat's

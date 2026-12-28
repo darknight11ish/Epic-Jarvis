@@ -412,6 +412,54 @@ def t_hooks():
 
 # ---------------------------------------------------------------- 7 ----
 
+def t_slow_answers():
+    """Slow Live answers (the owner's pick of 2026-12-26: "All of them should
+    be built with ask me as the default")."""
+    S = E.SLOW_SECONDS
+    check("ask is the default, and an unknown choice reads as it",
+          E.SLOW_DEFAULT == "ask" and E.slow_step("junk", S) == "ask"
+          and E.slow_step(None, S) == "ask")
+    check("ask: asked once, at the seconds, not before",
+          E.slow_step("ask", S - 0.1) == "none" and E.slow_step("ask", S) == "ask"
+          and E.slow_step("ask", S + 30, offered=True) == "none")
+    check("hand off: moved at the seconds", E.slow_step("hand_off", S) == "hand_off")
+    check("only when I say: never acts on its own", E.slow_step("said", 999) == "none")
+    check("words already came, or a card waits on the owner: nothing",
+          E.slow_step("hand_off", 60, words_came=True) == "none"
+          and E.slow_step("hand_off", 60, card_shown=True) == "none"
+          and E.slow_step("ask", 60, card_shown=True) == "none")
+    check("a full errand list moves nothing",
+          E.slow_step("hand_off", 60, working=E.MAX_WORKING) == "none"
+          and E.slow_step("hand_off", 60, working=E.MAX_WORKING - 1) == "hand_off")
+    for text in ("Yes.", "okay", "Um, yes please", "Atlas, keep going please",
+                 "in the background", "Hand it off"):
+        check(f"a yes moves it: {text!r}", E.slow_reply(text) == "move", E.slow_reply(text))
+    for text in ("No.", "I'll wait", "I\u2019ll wait", "No thanks, Atlas", "not now"):
+        check(f"a no waits: {text!r}", E.slow_reply(text) == "wait", E.slow_reply(text))
+    for text in ("", "What's the weather in Paris?", "background music please",
+                 "yes but also check my calendar for tomorrow please", "please"):
+        check(f"anything else is an ordinary Live sentence: {text!r}",
+              E.slow_reply(text) is None, E.slow_reply(text))
+    every = " ".join(E.SAY[k] for k in ("slow_ask", "slow_moved", "slow_wait"))
+    check("the slow lines are fixed words, ending in a question only for ask",
+          E.SAY["slow_ask"].endswith("?") and not E.SAY["slow_moved"].endswith("?")
+          and "Jarvis" not in every)
+    import jarvis_live_cloud as LC
+    check("the setting is Live's own, ask by default, three choices least to most on its own",
+          [c for c, _ in LC.SETTINGS["slow"]] == list(E.SLOW_CHOICES)
+          and LC.DEFAULTS["slow"] == "ask" and "slow" in LC.LOOSER_NEEDS_CARD
+          and all(("slow", c) in LC.WIRED_NOW for c in E.SLOW_CHOICES))
+    import jarvis_settings_registry as R
+    check("telling Atlas changes it: a chat setting row for it",
+          R._LIVE_CLOUD_KEYS.get("live_slow_answers") == "slow"
+          and callable(getattr(R, "set_live_slow_answers", None)))
+    r = E._reset_for_tests(ask=lambda *a, **k: "x")
+    s = r.summary()
+    check("Live's status carries the choice and the seconds for both apps",
+          s.get("slow") in E.SLOW_CHOICES and s.get("slow_s") == S, s)
+    E._reset_for_tests()
+
+
 def t_twins_and_registration():
     for name in ("jarvis_live_errands.py", "jarvis_live.py", "jarvis_speech.py"):
         a = (REPO / "backend" / name).read_bytes()

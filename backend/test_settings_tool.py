@@ -1620,6 +1620,8 @@ class _Owners:
             "live_speak_up": "never",
             "live_cloud_tools": "on_pc",
             "live_cloud_results": "private_safe",
+            # 2026-12-26: what Atlas does when a Live answer is slow.
+            "live_slow_answers": "ask",
         }
         self.calls = []
         self._saved = {}
@@ -1823,7 +1825,8 @@ class _Owners:
                   "approval": ("live_cloud_approval", ("each_time", "once_per_session", "standing")),
                   "speak_up": ("live_speak_up", ("never", "pauses", "urgent")),
                   "tools": ("live_cloud_tools", ("on_pc", "cloud_asks")),
-                  "results": ("live_cloud_results", ("private_safe", "any_with_card"))}
+                  "results": ("live_cloud_results", ("private_safe", "any_with_card")),
+                  "slow": ("live_slow_answers", ("said", "ask", "hand_off"))}
 
     def _live_cloud_set(self, name, choice, *, gate_check=None):
         key, allowed = self.LIVE_CLOUD.get(name, ("", ()))

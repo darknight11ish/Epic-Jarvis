@@ -131,11 +131,11 @@ export const CONTROL_POINTS = {
   // honest from here.
   "prompt-field": { file: "index.html", id: "prompt-field", label: "The Atlas bar's own prompt field" },
   "approval-card": { file: "index.html", id: "approval", label: "The approval card in the Jarvis bar" },
-  "hotkeys": { file: "settings.html", id: "hotkey-rows", label: "Settings → Hotkeys" },
+  "hotkeys": { file: "settings.html", id: "hotkey-rows", label: "Settings → Shortcuts" },
   "asks-first": { file: "settings.html", id: "asks-first", label: "Settings → What asks first" },
   "faces": { file: "faces.html", id: "face-n", label: "The Faces window" },
   "hud-talk": { file: "jarvis_hud.html", id: "talk", label: "The HUD's own talk button" },
-  "stop-everything": { file: "settings.html", id: "hotkey-rows", label: "Settings → Hotkeys → Stop everything" },
+  "stop-everything": { file: "settings.html", id: "hotkey-rows", label: "Settings → Shortcuts → Stop everything" },
 };
 
 /** The two sections, in the order the backend sends them. */

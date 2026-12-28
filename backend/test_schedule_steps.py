@@ -88,6 +88,11 @@ import jarvis_quick as Q          # noqa: E402
 import jarvis_receipts as R       # noqa: E402
 import jarvis_schedule as S       # noqa: E402
 
+# A reminder saved BEFORE 2026-12-27 has no approve-ahead record and still
+# raises its card when it goes off. This suite proves that path, so new rows
+# here are saved the old way; approving ahead is test_preapproval.py.
+S._prepare_ahead = lambda action, steps, allow: (None, None, None)
+
 PASSED, FAILED, SKIPPED = [], [], []
 
 

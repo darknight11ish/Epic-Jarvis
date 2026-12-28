@@ -325,6 +325,13 @@ fun LocalAiScreen(
                     )
                 }
 
+                // Several models for different jobs (phonemodel/, 2026-12-27).
+                if (state.models.count { it.verdict.fits } > 1) {
+                    item(key = "which-model") {
+                        com.jarvis.client.phonemodel.PhoneModelChoicesPlate(state.models)
+                    }
+                }
+
                 if (state.engine == EngineState.UNAVAILABLE) {
                     item(key = "no-engine") {
                         Text(

@@ -89,4 +89,29 @@ object ApprovalNotificationPolicy {
         val live = pending.mapTo(HashSet()) { it.id }
         return assigned.filterTo(LinkedHashSet()) { it !in live }
     }
+
+    /**
+     * Whether a card's notification has to be posted (again): it is new, or
+     * what it says or how it arrives changed since [last] was posted.
+     *
+     * An unchanged card is left alone. `setOnlyAlertOnce` only stays quiet
+     * while the notification is still in the drawer, so re-posting one the
+     * owner had swiped away or opened brought it back with a second sound.
+     */
+    fun needsPost(last: String?, now: String): Boolean = last != now
+
+    /** Everything about one card's notification that a re-post would change. */
+    fun mark(title: String, body: String, loud: Boolean, deny: Boolean, locked: Boolean): String =
+        listOf(title, body, loud, deny, locked).joinToString("\u0001")
+
+    /**
+     * Whether the app should buzz by itself for newly arrived cards.
+     *
+     * No, when one of them posts on the loud channel and that channel vibrates:
+     * the notification already buzzes, and doing both was a double buzz.
+     *
+     * @param newInterrupts `shouldInterrupt` for each card that just arrived.
+     */
+    fun arrivalNeedsHaptic(newInterrupts: List<Boolean>, loudChannelVibrates: Boolean): Boolean =
+        newInterrupts.isNotEmpty() && !(loudChannelVibrates && newInterrupts.any { it })
 }

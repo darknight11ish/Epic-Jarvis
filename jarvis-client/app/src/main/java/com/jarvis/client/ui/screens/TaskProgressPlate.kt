@@ -59,9 +59,21 @@ import kotlinx.coroutines.launch
  * plate out then ([TaskProgress.Reading.isEmpty]).
  */
 @Composable
-internal fun TaskProgressSection() {
+internal fun TaskProgressSection(
+    /** The Tasks screen shows one half at a time (ui/screens/TasksScreen.kt). */
+    showNow: Boolean = true,
+    showRecent: Boolean = true,
+    /** Start with every recent task showing, not the folded few. */
+    allRecent: Boolean = false,
+    title: String = "Task progress",
+    /** A recent task's shown name, and a last line for its "See more". */
+    titleOf: (TaskProgress.Past) -> String = { it.title },
+    extraOf: (TaskProgress.Past) -> String? = { null },
+) {
     val reading by JarvisRuntime.taskProgress.collectAsState()
-    if (reading.isEmpty) return
+    val nowShown = showNow && reading.now.isNotEmpty()
+    val recentShown = showRecent && reading.history.isNotEmpty()
+    if (!nowShown && !recentShown) return
     val chrome = LocalChrome.current
     // "How long ago" is worked out from the phone's clock, ticked every
     // 30 seconds while the plate is drawn.
@@ -74,11 +86,11 @@ internal fun TaskProgressSection() {
     }
     // Which recent tasks are opened by "See more", and whether all are shown.
     var opened by remember { mutableStateOf(setOf<String>()) }
-    var showAll by remember { mutableStateOf(false) }
+    var showAll by remember { mutableStateOf(allRecent) }
 
-    Section("Task progress") {
+    Section(title) {
         Plate {
-            if (reading.now.isNotEmpty()) {
+            if (nowShown) {
                 Kicker("Now", Modifier.semantics { heading() })
                 Gap(4)
                 reading.now.forEachIndexed { i, item ->
@@ -91,8 +103,8 @@ internal fun TaskProgressSection() {
                     if (item.kind == MiniAgents.KIND) reading.agents.forEach { MiniAgentRow(it) }
                 }
             }
-            if (reading.history.isNotEmpty()) {
-                if (reading.now.isNotEmpty()) Gap(12)
+            if (recentShown) {
+                if (nowShown) Gap(12)
                 Kicker("Recent", Modifier.semantics { heading() })
                 Gap(4)
                 val shown = if (showAll) reading.history else reading.history.take(TaskProgress.RECENT_FOLDED)
@@ -109,6 +121,8 @@ internal fun TaskProgressSection() {
                     PastRow(
                         item = item,
                         nowSeconds = nowSeconds,
+                        title = titleOf(item),
+                        extra = extraOf(item),
                         open = key in opened,
                         onToggle = { opened = if (key in opened) opened - key else opened + key },
                     )
@@ -188,6 +202,8 @@ private fun NowRow(item: TaskProgress.Now) {
 @Composable
 private fun PastRow(
     item: TaskProgress.Past,
+    title: String,
+    extra: String?,
     nowSeconds: Double,
     open: Boolean,
     onToggle: () -> Unit,
@@ -197,7 +213,7 @@ private fun PastRow(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    item.title,
+                    title,
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textHi,
                     maxLines = 2,
@@ -213,7 +229,7 @@ private fun PastRow(
                 if (open) "See less" else "See more",
                 color = chrome.textMid,
                 modifier = Modifier.semantics {
-                    contentDescription = (if (open) "Hide details of " else "Show details of ") + item.title
+                    contentDescription = (if (open) "Hide details of " else "Show details of ") + title
                 },
                 onClick = onToggle,
             )
@@ -234,7 +250,10 @@ private fun PastRow(
                         color = chrome.textHi,
                     )
                 }
-                if (detail.isEmpty() && item.lines.isEmpty()) {
+                extra?.let {
+                    Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                }
+                if (detail.isEmpty() && item.lines.isEmpty() && extra == null) {
                     Text(
                         "Your PC kept no more detail about this one.",
                         style = MaterialTheme.typography.labelSmall,

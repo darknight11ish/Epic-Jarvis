@@ -185,7 +185,7 @@ const SIZE = { width: 1180, height: 1100 };
 
 async function workTab(data = {}) {
   const page = await K.open(browser, base, "brain.html", data, SIZE);
-  await page.locator("#tab-work").click();
+  await page.locator("#tab-myday").click();
   await page.waitForTimeout(500);
   return page;
 }
@@ -338,6 +338,9 @@ await check("a `schedule` event for a briefing reads it again; in Coming up it i
     { kind: "schedule", id: 9, data: { id: "s00000000b1", kind: "briefing", state: "ready" } }));
   await page.waitForTimeout(400);
   const after = await page.evaluate(() => window.__briefing.reads);
+  await page.locator("#tab-tasks").click();
+  await page.locator('[data-part-pick="scheduled"]').click();
+  await page.waitForTimeout(400);
   const row = await page.locator("#coming-up .row-item").first().innerText();
   await page.close();
   assert.ok(after > before, `${before} -> ${after}`);
