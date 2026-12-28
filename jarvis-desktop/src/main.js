@@ -5857,6 +5857,22 @@ async function openBranch(got) {
   focusInput({ selectAll: false });
 }
 
+// A chat turn in the main window asked for something this window does (keep a
+// setting, show a menu, open Settings or the Brain). Rust sends only the PC's
+// own route (hud_proxy.rs), and each reader below takes a fixed list of values.
+listen("hud-route", (event) => {
+  let route = null;
+  try {
+    route = JSON.parse(String(event.payload));
+  } catch {
+    return;
+  }
+  openSettingsFromRoute(route);
+  applyAppSettingFromRoute(route);
+  openBrainFromRoute(route);
+  menuVisibilityFromRoute(route);
+});
+
 listen("branch-chat", (event) => {
   let got = null;
   try { got = JSON.parse(event && event.payload); } catch { got = null; }

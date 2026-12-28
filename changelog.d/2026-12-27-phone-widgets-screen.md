@@ -1,0 +1,1 @@
+- **Tidier Widgets screen on the phone.** The colour buttons stay put when you pick one, the help text points to the slots in the right direction, and opening the screen from a home-screen widget should no longer bring up the keyboard.

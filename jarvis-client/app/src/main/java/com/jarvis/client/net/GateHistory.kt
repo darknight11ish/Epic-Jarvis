@@ -59,6 +59,24 @@ data class GateHistoryItem(
     val notice: Notice? = null,
     val summary: String? = null,
 ) {
+    /**
+     * [device] in plain words, or null. The gate stores which part of the app
+     * answered (`desktop_spotlight`, `hud`): that is never shown. Mirrors
+     * `decidedWhere` in the desktop's brain.js.
+     */
+    val deviceWords: String?
+        get() {
+            val raw = device?.trim().orEmpty()
+            val d = raw.lowercase()
+            return when {
+                d.isEmpty() -> null
+                d == "hud" || d.startsWith("desktop") -> "on the PC"
+                d == "phone" -> "on the phone"
+                "_" in d -> null
+                else -> raw
+            }
+        }
+
     /** What the card was, safe for a lock screen - same rule as a live card. */
     val title: String
         get() = notice?.title?.takeIf { it.isNotBlank() } ?: CardWords.fallbackTitle(action)

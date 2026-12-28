@@ -1294,6 +1294,43 @@ pub fn deploy_refusal(managed: bool, tool_is_file: bool, python: bool) -> Option
     None
 }
 
+/// The one release BOTH halves of an update must come from.
+///
+/// The update tool used to read `latest.json` when the backend half started,
+/// and the app read it again, minutes later, when it downloaded its own
+/// installer. A release published between the two reads left the halves on
+/// different versions (seen 2026-12-27: backend 0.2.1067, app 0.2.1068). Now
+/// the app decides once and hands the tool the answer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReleasePin {
+    /// The commit that release was built from: lower-case hex, 7 to 40.
+    pub commit: String,
+    /// The release's version, `0.2.<n>`.
+    pub version: String,
+}
+
+/// Environment variables, not options, for the reason `model_windows` uses one:
+/// an older tool ignores a variable it does not know, and refuses an option.
+pub const RELEASE_COMMIT_ENV: &str = "JARVIS_UPDATE_RELEASE_COMMIT";
+pub const RELEASE_VERSION_ENV: &str = "JARVIS_UPDATE_RELEASE_VERSION";
+
+impl ReleasePin {
+    /// `None` unless there is a real commit and a version: a guess is never
+    /// handed to the tool.
+    pub fn new(commit: Option<&str>, version: &str) -> Option<Self> {
+        let commit = commit?.trim().to_ascii_lowercase();
+        let version = version.trim();
+        let hex = commit.bytes().all(|b| b.is_ascii_hexdigit());
+        if !(7..=40).contains(&commit.len()) || !hex || version.is_empty() {
+            return None;
+        }
+        Some(Self {
+            commit,
+            version: version.to_string(),
+        })
+    }
+}
+
 /// The update tool's command line, relative to the two folders. Public and
 /// pure so the argument shape is a test: the tool must be asked for the SAME
 /// repo and backend folders the card shows, and with an explicit `--mode`.
@@ -1877,6 +1914,7 @@ pub async fn run(
     mode: &str,
     mode_label: &str,
     previous_release: Option<&str>,
+    pin: Option<ReleasePin>,
 ) -> Run {
     // S4/S5: this is the last check before the backend is touched. `update_both`
     // checks the same lock before calling here; doing it again inside `run`
@@ -1967,6 +2005,7 @@ pub async fn run(
             &label_owned,
             previous_owned.as_deref(),
             python.as_deref(),
+            pin.as_ref(),
         )
     })
     .await
@@ -1991,6 +2030,7 @@ pub async fn run(
 }
 
 /// The blocking half: spawn, watch, and read back what it printed.
+#[allow(clippy::too_many_arguments)] // one private caller; each is a separate fact
 fn run_script(
     repo: &Path,
     backend: &Path,
@@ -1999,6 +2039,7 @@ fn run_script(
     mode_label: &str,
     previous_release: Option<&str>,
     python: Option<&Path>,
+    pin: Option<&ReleasePin>,
 ) -> Run {
     let log_dir = Some(backend.join(LOG_DIR).to_string_lossy().to_string());
     let tool = repo.join(TOOL_REL);
@@ -2075,6 +2116,17 @@ fn run_script(
         // added to the owner's config, and only after the run proves itself.
         if let Some(previous) = previous_release.map(str::trim).filter(|p| !p.is_empty()) {
             command.arg("--previous-release").arg(previous);
+        }
+        // The release this run must deploy, when the app has chosen one.
+        // Cleared first, so a value inherited from this PC's environment can
+        // never steer an update.
+        command
+            .env_remove(RELEASE_COMMIT_ENV)
+            .env_remove(RELEASE_VERSION_ENV);
+        if let Some(pin) = pin {
+            command
+                .env(RELEASE_COMMIT_ENV, &pin.commit)
+                .env(RELEASE_VERSION_ENV, &pin.version);
         }
         // Whether the two model servers' windows show (2026-12-14). An
         // ENVIRONMENT variable, not an option: a program folder whose tool is
@@ -4024,5 +4076,20 @@ mod tests {
         let half = backend_failure_words(true);
         assert!(half.contains("WERE changed before it went wrong"), "{half}");
         assert!(half.contains("half updated"), "{half}");
+    }
+
+    #[test]
+    fn a_release_pin_needs_a_real_commit_and_a_version() {
+        let pin = super::ReleasePin::new(Some(" F64B109D7 "), "0.2.1068").expect("a pin");
+        assert_eq!(pin.commit, "f64b109d7");
+        assert_eq!(pin.version, "0.2.1068");
+        for (commit, version) in [
+            (None, "0.2.1"),
+            (Some("main"), "0.2.1"),
+            (Some("abc"), "0.2.1"),
+            (Some("f64b109d7"), " "),
+        ] {
+            assert_eq!(super::ReleasePin::new(commit, version), None, "{commit:?}");
+        }
     }
 }
