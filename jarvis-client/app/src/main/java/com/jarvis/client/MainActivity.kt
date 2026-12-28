@@ -3000,7 +3000,18 @@ class MainActivity : FragmentActivity() {
                 shownByChat = it
                 // In plain words, with its fix button and Details, when the
                 // chat put it that way (it always does now); else as it is.
-                val p = chat.problem.value
+                var p = chat.problem.value
+                // With no link, "took too long, a card may be waiting" is wrong:
+                // the PC simply can't be reached (the owner's phone, 2026-12-28).
+                if (p != null && p.text == it &&
+                    JarvisRuntime.link.value != LinkState.CONNECTED &&
+                    p.text == com.jarvis.client.net.PlainErrors.shown("timeout", "").text
+                ) {
+                    p = com.jarvis.client.net.PlainErrors.shown("pc_unreachable", "", p.details)
+                    shownByChat = p.text
+                    JarvisRuntime.setProblem(p)
+                    return@collectLatest
+                }
                 if (p != null && p.text == it) JarvisRuntime.setProblem(p) else JarvisRuntime.setNotice(it)
             }
         }
