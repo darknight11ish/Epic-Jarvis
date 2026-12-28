@@ -401,6 +401,8 @@ object PlayQueuePhone {
         )
         val notification = NotificationCompat.Builder(context, TAP_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
+            // What is queued is the owner's own business: never mirrored to a watch.
+            .setLocalOnly(true)
             .setContentTitle("Tap to play number ${q.index + 1}")
             .setContentText(q.current()?.words().orEmpty())
             .setContentIntent(
@@ -500,6 +502,7 @@ class PlayQueueService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
+            .setLocalOnly(true)
             .setContentTitle("Play queue")
             .setContentText(PlayQueuePhone.headline())
             .setOngoing(true)
