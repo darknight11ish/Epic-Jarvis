@@ -31,9 +31,9 @@ const READ_TIMEOUT: Duration = Duration::from_secs(15);
 const MAX_TEXT_BYTES: usize = 400_000;
 
 const OLDER_PC: &str =
-    "Share a copy needs a newer Jarvis on the PC. Update it there, then try again.";
+    "Share a copy needs a newer Atlas on the PC. Update it there, then try again.";
 const NOT_CONNECTED: &str =
-    "Not connected to Jarvis, so nothing was changed. Wait until it reconnects.";
+    "Not connected to Atlas, so nothing was changed. Wait until it reconnects.";
 
 /// The four things a copy can be made of; anything else is refused here
 /// before it reaches the PC.
@@ -49,7 +49,7 @@ fn check_kind(kind: &str) -> Result<(), String> {
 /// list and the Story desk themselves.
 fn require_shown(app: &AppHandle, kind: &str) -> Result<(), String> {
     if crate::lock::app_locked(app) {
-        return Err("Jarvis is locked. Unlock it first.".to_string());
+        return Err("Atlas is locked. Unlock it first.".to_string());
     }
     if kind == "chat" || kind == "page" {
         crate::lock::require_private_shown(app)?;

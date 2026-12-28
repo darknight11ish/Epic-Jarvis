@@ -7,7 +7,7 @@
  * - the words are the PC's and the phone's, word for word (the contract file's
  *   `words`, made by tools/gen_inbox_tidy_cases.py, and net/InboxTidy.kt);
  * - every real status reads, and the strip says what the contract's `strip`
- *   rows say for it: an ordinary one, Jarvis locked (only that the inbox was
+ *   rows say for it: an ordinary one, Atlas locked (only that the inbox was
  *   tidied, no count), the link stale (Undo held, and why), several tidies
  *   open (the newest, the others counted);
  * - the minutes run down while the link is down, and an Undo whose ten
@@ -16,8 +16,8 @@
  *   while locked (the button is off and the words say why); the PC's own
  *   sentence is shown after it; a refusal is shown as it is;
  * - a tidy's approval card is an email-shaped card: shown verbatim, and
- *   approved only in the Jarvis bar, never from the widget's one line;
- * - CONTROL: the two commands are the Jarvis bar's alone; Rust holds Undo on
+ *   approved only in the Atlas bar, never from the widget's one line;
+ * - CONTROL: the two commands are the Atlas bar's alone; Rust holds Undo on
  *   a stale link and while the words are hidden, and takes the words out of
  *   a read then; the strip holds no sender or subject.
  *
@@ -257,7 +257,7 @@ await check("watchQuickly reads again a few times, then stops", async () => {
 
 /* ── an approval card that lists the owner's mail ─────────────────────── */
 
-await check("a tidy's card is email-shaped: verbatim, approved only in the Jarvis bar", async () => {
+await check("a tidy's card is email-shaped: verbatim, approved only in the Atlas bar", async () => {
   assert.equal(isEmailCard({ action: "tidy_inbox" }), true);
   assert.equal(emailDetail({ action: "tidy_inbox" }), TIDY_DETAIL);
   assert.match(TIDY_DETAIL, /Atlas bar/);
@@ -270,7 +270,7 @@ await check("a tidy's card is email-shaped: verbatim, approved only in the Jarvi
 
 /* ── CONTROL: what the source promises ────────────────────────────────── */
 
-await check("CONTROL: the two commands are the Jarvis bar's alone, and Undo cannot start a tidy", async () => {
+await check("CONTROL: the two commands are the Atlas bar's alone, and Undo cannot start a tidy", async () => {
   const surfaces = read("src-tauri/permissions/surfaces.toml");
   const i = surfaces.indexOf('identifier = "inbox-tidy"');
   assert.ok(i > 0, "a permission set for it");

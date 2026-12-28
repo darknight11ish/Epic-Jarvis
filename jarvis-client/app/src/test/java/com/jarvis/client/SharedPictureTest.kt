@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A photo shared INTO Jarvis from another app's Share sheet is attached under
+ * A photo shared INTO Atlas from another app's Share sheet is attached under
  * exactly the rule the Photo button had and the Attach row's photo pick has:
  * only while the PC says Pictures on the second graphics card works - and\n * never dropped without a word.
  *

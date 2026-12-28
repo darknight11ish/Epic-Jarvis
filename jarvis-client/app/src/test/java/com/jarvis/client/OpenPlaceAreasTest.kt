@@ -127,7 +127,7 @@ class OpenPlaceAreasTest {
         // Plugins are chat-only on the phone; they may not open another screen.
         val plugins = OpenPlace.whereFor("plugins") as? OpenPlace.Where.OnPc
         assertTrue("plugins must be refused in words", plugins != null)
-        assertTrue(plugins!!.notice.contains("asking Jarvis in chat"))
+        assertTrue(plugins!!.notice.contains("asking Atlas in chat"))
         assertTrue(plugins.notice.contains("no Plugins screen"))
     }
 

@@ -140,7 +140,7 @@ internal object MoreMenuWords {
         "Old chats are in History, one tap away. New chat is in More, or under a finished answer."
 
     /**
-     * "Jarvis Presets" (the owner's words) - opens the Brain's Hardware plate.
+     * "Atlas Presets" (the owner's words) - opens the Brain's Hardware plate.
      *
      * NO LONGER DRAWN IN MORE (2026-10-30): Home already has a one-tap
      * "Presets →" door in ModelDoorsRow beside the Galaxy (2026-10-27), so this

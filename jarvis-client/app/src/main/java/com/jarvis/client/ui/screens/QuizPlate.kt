@@ -759,7 +759,7 @@ private fun StartForm(
 
 /**
  * A crisis answer's help words, in place of a mark: the PC's own text (the same
- * words chat shows), drawn calmly - no warning colour, no mark, no "Jarvis's
+ * words chat shows), drawn calmly - no warning colour, no mark, no "Atlas's
  * guess". `**bold**` in the text is drawn bold; nothing else is interpreted.
  */
 @Composable

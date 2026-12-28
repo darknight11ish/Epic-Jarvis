@@ -42,7 +42,7 @@ class BackgroundJobsTest {
     private val realGetBody = """
         {"available": true,
          "jobs": [
-           {"id": "j1", "label": "watch the jarvis repo", "state": "waiting_approval",
+           {"id": "j1", "label": "watch the atlas repo", "state": "waiting_approval",
             "progress": null, "capabilities": [], "private": false,
             "handler": "watch_github", "caps": [], "tainted": false, "created": 1700000000},
            {"id": "j2", "label": "tidy the notes", "state": "running",
@@ -50,7 +50,7 @@ class BackgroundJobsTest {
          ],
          "grants": [
            {"id": "g1", "job_id": "j1", "action": "send_email", "state": "pending",
-            "created": 1700000010, "label": "watch the jarvis repo", "handler": "watch_github"}
+            "created": 1700000010, "label": "watch the atlas repo", "handler": "watch_github"}
          ],
          "ticking": true,
          "status": {"enabled": true, "handlers": ["watch_github"],
@@ -181,7 +181,7 @@ class BackgroundJobsTest {
     fun `the two bodies are the contract's, letter for letter`() {
         assertEquals(
             """{"kind":"watch_github","text":"watch the jarvis repo","needs":[]}""",
-            Jobs.startBody("watch_github", "watch the jarvis repo"),
+            Jobs.startBody("watch_github", "watch the atlas repo"),
         )
         assertEquals("""{"id":"j1","approved":true}""", Jobs.answerBody("j1", true))
         assertEquals("""{"id":"j1","approved":false}""", Jobs.answerBody("j1", false))
@@ -358,7 +358,7 @@ class BackgroundJobsTest {
         // CardWords.fallbackTitle is the phone's existing wording for a card with
         // no title, so this reads like every other approval on this phone.
         assertTrue(line, line.contains("\"send email\""))
-        assertTrue(line, line.contains("Jarvis wants your OK"))
+        assertTrue(line, line.contains("Atlas wants your OK"))
         assertTrue(line, line.endsWith(Jobs.ONE_ANSWER))
         assertTrue(line, line.contains("this job only"))
         // A missing action is still a sentence, never "Allow once: " with nothing.

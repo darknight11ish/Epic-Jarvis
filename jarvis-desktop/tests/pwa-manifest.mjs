@@ -4,7 +4,7 @@
  * "Jarvis", one stand-in for a remote origin) and a real Chromium; no network.
  *
  * What is proven, one check each:
- *   1. manifest.webmanifest parses, names Jarvis, standalone, starts/scopes at
+ *   1. manifest.webmanifest parses, names Atlas, standalone, starts/scopes at
  *      "/", and its two colours are the HUD's own deep-space surface tokens
  *      (read from tokens/themes.tokens.json, not typed in here);
  *   2. the three icons exist as real PNGs with the declared sizes (180, 192 and
@@ -122,7 +122,7 @@ const swSource = fs.readFileSync(SW, "utf8");
 const iconOf = (file) => manifest.icons.find((icon) => icon.src === `icons/${file}`);
 
 /* ── 1. Manifest fields and colours ─────────────────────────────────── */
-await check("manifest: Jarvis, standalone, / start + scope, id and orientation", () => {
+await check("manifest: Atlas, standalone, / start + scope, id and orientation", () => {
   assert.equal(manifest.name, "Jarvis");
   assert.equal(manifest.short_name, "Jarvis");
   assert.equal(manifest.display, "standalone");

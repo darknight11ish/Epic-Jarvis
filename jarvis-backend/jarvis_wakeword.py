@@ -1,19 +1,19 @@
-"""jarvis_wakeword.py - listens for "hey Jarvis" in a clip, and for nothing else.
+"""jarvis_wakeword.py - listens for "hey Atlas" in a clip, and for nothing else.
 
 NEW MODULE, shipped whole beside jarvis_hud.py (apply-patches.ps1 copies it).
 jarvis_speech.hear() calls it for every clip that arrives as
 `source=wake_word`, BEFORE the owner check and before any speech-to-text:
 
-    clip -> [is "hey Jarvis" in it?] -> [is it the owner?] -> [words]
+    clip -> [is "hey Atlas" in it?] -> [is it the owner?] -> [words]
               this module                jarvis_voice        jarvis_speech
 
 A keyword spotter is not speech-to-text. It turns audio into ONE number - how
-much this sounds like "hey Jarvis" - and has no vocabulary, no words, nothing
+much this sounds like "hey Atlas" - and has no vocabulary, no words, nothing
 it could write down. That is why it may run before the owner check: it
 learns nothing about what was said.
 
 WHICH SPOTTER, AND WHY THIS ONE
-openWakeWord's pre-trained "hey jarvis" model (github.com/dscripka/openWakeWord,
+openWakeWord's pre-trained "hey atlas" model (github.com/dscripka/openWakeWord,
 release v0.5.1), and - for the product's own spoken name - the owner's trained
 "hey atlas" head. Either phrase is three small ONNX files:
 
@@ -55,7 +55,7 @@ since no phone code loads it: it is kept with the phone's TEST files, because th
 two wake-word suites build a fake PC model folder from it.
 
 THE OLD SPOKEN NAME IS A ONE-WAY ALIAS (2026-11-26). A PC configured
-`hey_atlas` also accepts a transcript that says "Hey Jarvis" - what the owner
+`hey_atlas` also accepts a transcript that says "Hey Atlas" - what the owner
 used to say stays a way to wake this product, with no expiry and no switch.
 It is one way only: a PC configured `hey_jarvis` runs the old acoustic model,
 so a transcript saying "Atlas" cannot be what it heard and is refused. An
@@ -91,7 +91,7 @@ logged. A clip goes in, one verdict comes out.
 
 THE OWNER'S OWN "HEY JARVIS" (added 2026-09-24). openWakeWord's answer to
 "it fires on other people" is a "custom verifier": a second, tiny model
-trained on ONE person's "hey Jarvis" that runs only when the first model
+trained on ONE person's "hey Atlas" that runs only when the first model
 is at least a little interested (score >= 0.1) and then decides instead of
 it. It is a logistic regression - 1,536 weights and a bias - over the same
 16 x 96 numbers the first model looks at. openWakeWord trains it with
@@ -101,9 +101,9 @@ dot product.
 
 What it learns from:
   positive  the moments the spotter fires in the owner's own "Train my
-            voice" sentences that start with "hey Jarvis"
+            voice" sentences that start with "hey Atlas"
   negative  everything else the owner said in the same training, and a
-            BANK of other voices saying "hey Jarvis" (jarvis_wakebank.py:
+            BANK of other voices saying "hey Atlas" (jarvis_wakebank.py:
             voices synthesised with Piper's LibriTTS-R model, never the
             owner, shipped as numbers, not audio)
 The bank is what makes it about the owner's VOICE rather than about the
@@ -121,11 +121,11 @@ No verifier file means the first model decides alone, exactly as before.
 
 "STOP" (added 2026-09-24, spot_stop). A second tiny model on the same 16 x
 96 window, openWakeWord's own head shape (1,536 -> 32 -> 32 -> 1), trained
-here for one word - "stop" (and "Jarvis, stop", "okay, stop") - on
+here for one word - "stop" (and "Atlas, stop", "okay, stop") - on
 synthetic voices (jarvis_stopword.py holds its numbers; the phone ships the
 same numbers in assets/wakeword/stop_head.bin). Like the wake word it hears
 sound and returns one number; it knows no other word. It is used only to
-silence Jarvis while it is speaking: stopping speech is harmless, so it may
+silence Atlas while it is speaking: stopping speech is harmless, so it may
 act before the voice check, and it does nothing else.
 """
 from __future__ import annotations
@@ -175,7 +175,7 @@ EMB_WINDOW = 16
 WARMUP_SCORES = 5
 SAMPLE_RATE = 16000
 #: Silence put in front of a clip before scoring it. The model looks at the
-#: last ~2 s, so a clip that starts with "hey Jarvis" needs something ahead
+#: last ~2 s, so a clip that starts with "hey Atlas" needs something ahead
 #: of it for the first scores to mean anything.
 LEAD_IN_SECONDS = 1.5
 
@@ -206,7 +206,7 @@ PHONE_PHRASES = ("hey_atlas",)
 #: a first-class phrase (`PHRASE_MODELS`, `PC_PHRASES`) - no PC is re-pointed.
 DEFAULT_PHRASE = "hey_atlas"
 
-#: Every wake-word file Jarvis ships, with its SHA-256, publisher, version
+#: Every wake-word file Atlas ships, with its SHA-256, publisher, version
 #: and licence. The SAME files are in the phone's APK
 #: (jarvis-client/app/src/main/assets/wakeword/; the old jarvis head is in
 #: app/src/test/resources/wakeword/ instead) and on the PC (the install
@@ -248,16 +248,16 @@ KNOWN_FILES = {
 }
 
 # --------------------------------------------------------------------------
-#   The candidate: a newer "hey Jarvis" detector (livekit-wakeword)
+#   The candidate: a newer "hey Atlas" detector (livekit-wakeword)
 # --------------------------------------------------------------------------
 #
 # livekit-wakeword (github.com/livekit/livekit-wakeword, Apache-2.0, v0.2,
 # pinned to commit LIVEKIT_COMMIT) trains a new LAST model - a
 # "conv-attention" head over the same 16 x 96 numbers - that its makers say
 # gives about 100 times fewer false wake-ups (measured on "hey livekit", not
-# on "hey Jarvis"). There is no ready-made "hey Jarvis" one: the owner trains
+# on "hey Atlas"). There is no ready-made "hey Atlas" one: the owner trains
 # it once on his PC (tools/train_wakeword.py, in its own Python, never
-# Jarvis's), which writes CANDIDATE_FILE and CANDIDATE_MANIFEST next to the
+# Atlas's), which writes CANDIDATE_FILE and CANDIDATE_MANIFEST next to the
 # files above.
 #
 # NOT SWITCHED ON. spot() never uses it. Only the bake-off
@@ -520,7 +520,7 @@ def verify_model(path, name: str = "") -> tuple:
         return False, (f"{p.name} is not a wake-word file this build knows, so it is "
                        f"not used")
     if not p.is_file():
-        return False, (f"{p.name} is not in {p.parent} - the file that ships with Jarvis "
+        return False, (f"{p.name} is not in {p.parent} - the file that ships with Atlas "
                        f"is missing, so nothing can listen for {PHRASE_TITLES.get(phrase(), phrase())}")
     try:
         got = sha256_file(p)
@@ -544,7 +544,7 @@ def status() -> dict:
             missing = missing or ["wake"]
     if ort is None or np is None:
         why = ("the onnxruntime package is not installed in the Python that "
-               "runs Jarvis (python -m pip install onnxruntime)")
+               "runs Atlas (python -m pip install onnxruntime)")
     elif not paths["wake"]:
         why = (f"there is no model for wake_phrase = {phrase()!r}. This build knows "
                + ", ".join(f'"{k}"' for k in PC_PHRASES)
@@ -733,7 +733,7 @@ def _clip_steps(models, samples, sample_rate: int):
 
 
 def spot(samples, sample_rate: int = SAMPLE_RATE, mic: str = "") -> Spot:
-    """Is "hey Jarvis" anywhere in this clip? `samples` are floats in -1..1.
+    """Is "hey Atlas" anywhere in this clip? `samples` are floats in -1..1.
 
     With the owner's verifier for `mic` (or the one without a mic), it has
     the last word on every step where the first model scored at least
@@ -862,7 +862,7 @@ def spot_stop(samples, sample_rate: int = SAMPLE_RATE) -> Spot:
 
 
 # --------------------------------------------------------------------------
-#   The owner's verifier: a second stage that knows the owner's "hey Jarvis"
+#   The owner's verifier: a second stage that knows the owner's "hey Atlas"
 # --------------------------------------------------------------------------
 
 #: The first model must score at least this for the verifier to be asked
@@ -870,12 +870,12 @@ def spot_stop(samples, sample_rate: int = SAMPLE_RATE) -> Spot:
 VERIFIER_GATE = 0.1
 #: The verifier's own bar. 0.4, not openWakeWord's 0.5: with every Kokoro
 #: voice in turn as "the owner", 0.4 let all 33 of the owners' own "hey
-#: Jarvis" clips through and 21 of 330 other voices'; 0.5 turned 4 of the
+#: Atlas" clips through and 21 of 330 other voices'; 0.5 turned 4 of the
 #: owners away (13 of 330 others through). Refusing the owner is the
 #: failure people notice, and the full voice check still follows.
 VERIFIER_THRESHOLD = 0.4
 VERIFIER_VERSION = 1
-#: Fewer "hey Jarvis" training sentences than this that the spotter heard,
+#: Fewer "hey Atlas" training sentences than this that the spotter heard,
 #: and no verifier is built - it would learn one recording, not a voice.
 MIN_VERIFIER_CLIPS = 2
 #: openWakeWord's own C for its verifier's logistic regression is 0.001 (a
@@ -884,7 +884,7 @@ MIN_VERIFIER_CLIPS = 2
 #: (0.2) to keep every owner that 38 of 330 others got through. Measured on
 #: synthetic voices - backend/README.md, "Voice, part two".
 VERIFIER_C = 0.01
-#: A "hey Jarvis" sentence's windows this many steps (80 ms each) after
+#: A "hey Atlas" sentence's windows this many steps (80 ms each) after
 #: the phrase are the owner saying something else - negatives.
 _AFTER_PHRASE = 20
 
@@ -937,7 +937,7 @@ _VER_CACHE: dict = {}
 
 
 def forget_verifiers() -> None:
-    """Drop every loaded "hey Jarvis" verifier (the 2026-10-20 #625 slice).
+    """Drop every loaded "hey Atlas" verifier (the 2026-10-20 #625 slice).
 
     A verifier is a speaker model: after the owner clears or replaces their
     voice training its file is deleted, and a process that already loaded it
@@ -998,7 +998,7 @@ def _verifier_for_current_phrase(ver: "Verifier") -> bool:
 
     A verifier is a logistic regression over the 16 x 96 windows of ONE
     phrase's sound. Switching `wake_phrase` to "hey_atlas" while a verifier
-    trained on "hey Jarvis" still decided would reject the new phrase it has
+    trained on "hey Atlas" still decided would reject the new phrase it has
     never heard - so a model id that does not match is not used, and the first
     model decides alone, exactly as when no verifier exists (2026-11-25).
     A verifier with no recorded model (older file) is trusted as before."""
@@ -1057,7 +1057,7 @@ def _fit_logistic(x, y, c: float = VERIFIER_C, iters: int = 3000):
 
 
 def _bank():
-    """Other voices' "hey Jarvis" windows (float32, n x 1536), or None."""
+    """Other voices' "hey Atlas" windows (float32, n x 1536), or None."""
     try:
         import jarvis_wakebank
         return jarvis_wakebank.windows()
@@ -1073,7 +1073,7 @@ def build_verifier(clips, sample_rate: int = SAMPLE_RATE, mic: str = "") -> dict
 
     Positives are the windows where the spotter fires (>= its threshold) in
     the clips it fires on at all; negatives are every window of the other
-    clips, the windows well after the phrase in the "hey Jarvis" ones, and
+    clips, the windows well after the phrase in the "hey Atlas" ones, and
     the bank of other voices."""
     if np is None:
         return {"built": False, "why": "numpy is not installed"}
@@ -1121,7 +1121,7 @@ import re  # noqa: E402
 #: How speech-to-text writes the name after "hey"/"hi"/"okay". The check is
 #: per PHRASE: the words have to agree with the model that fired, so a PC
 #: configured for one name does not wake on the other's word.
-_NAME = re.compile(r"^(j[ae]r?v[iu]s|jarvis's|jervis)$")
+_NAME = re.compile(r"^(j[ae]r?v[iu]s|atlas's|jervis)$")
 #: Speech-to-text also writes a quick "Atlas" as "Atlus", "Atlis" or
 #: "Adlas" (field test 2026-12-18, finding 3). Those are taken too: the
 #: acoustic model has already heard "Hey Atlas" before any words exist, and

@@ -31,7 +31,7 @@ interface LocalAiFlagStore {
  * the switch, or saying so in their own words ([LocalAiCommand]).
  *
  * The switch is stored on this phone only. It is not the PC's setting, it is
- * never sent anywhere, and it does not gate the rest of Jarvis: the ordinary
+ * never sent anywhere, and it does not gate the rest of Atlas: the ordinary
  * chat that uses the PC works exactly as before whether this is on or off.
  */
 class LocalAiSettings(private val store: LocalAiFlagStore) {

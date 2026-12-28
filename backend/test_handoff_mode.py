@@ -9,7 +9,7 @@ section 5). The captcha hand-off used to end after 45 s of no picture asked for
 with a 15-minute ceiling - both chosen, neither measured. It is now a setting:
 
   * "Stop early" (the DEFAULT, and the stricter one): about a minute of no
-    interaction ends the hand-off AND the PC says plainly that Jarvis is stuck
+    interaction ends the hand-off AND the PC says plainly that Atlas is stuck
     on a puzzle in that window, naming it, leaving the window for the owner to
     solve there.
   * "Keep offering it": the live picture stays on offer for the full
@@ -399,7 +399,7 @@ def session(code="captcha"):
 
 def t_default_ends_the_hand_off_at_about_a_minute_and_names_the_window():
     """The owner's first promise: under the default, an idle hand-off ends at
-    about a minute AND the PC says plainly that Jarvis is stuck in that window,
+    about a minute AND the PC says plainly that Atlas is stuck in that window,
     naming it."""
     fresh_settings_path()
     fresh_handoff()
@@ -421,7 +421,7 @@ def t_default_ends_the_hand_off_at_about_a_minute_and_names_the_window():
           code == 410 and out["ended"] == "idle", (code, out))
     off = HO.offer()
     stuck = off.get("stuck")
-    check("and the PC's own line names the window Jarvis is stuck on",
+    check("and the PC's own line names the window Atlas is stuck on",
           isinstance(stuck, dict) and "Gemini" in stuck["title"]
           and "captcha" in stuck["text"] and "this PC" in stuck["title"], off)
     check("... and says the hand-off to the phone has ended",

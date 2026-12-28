@@ -1,4 +1,4 @@
-# Jarvis Live over one persistent stream: design (Slice G)
+# Atlas Live over one persistent stream: design (Slice G)
 
 **Status: DESIGN ONLY. Nothing in this document is built, and no audio path
 changes.** The one thing that ships with it is a frozen, switched-off stub:
@@ -45,7 +45,7 @@ accidental:
   end-of-turn is decided;
 - a turn costs one full connection setup (the phone uses a small HTTP pool, so
   this is milliseconds warm - but on a cold or flaky link it is seconds);
-- barge-in and "Jarvis heard itself" are managed by the phone cutting audio,
+- barge-in and "Atlas heard itself" are managed by the phone cutting audio,
   not by the PC hearing frames as they arrive;
 - every stage is a separate request: clip in, words out, speech out. There is
   no one thing that knows "this is the current turn".
@@ -209,7 +209,7 @@ must not become a second speech pipeline.
 ## 5. The phone side
 
 - **Recording** stays `AudioRecord` at 16 kHz mono with the existing device
-  choice (voice-communication source while Jarvis speaks, voice-recognition
+  choice (voice-communication source while Atlas speaks, voice-recognition
   otherwise), 64 ms frames pushed to the socket; no file is ever written.
 - **Playback queue:** binary PCM16 speech chunks are appended to an `AudioTrack`
   queue (16 kHz mono, no decode step). The phone starts playing on the first
@@ -263,7 +263,7 @@ must not become a second speech pipeline.
 | failure | what happens | what the owner sees |
 |---|---|---|
 | link drops mid-turn | socket closes; **the unfinished sentence is DROPPED cleanly** - both ends zero the RAM ring, no stitching, new epoch on reconnect (Gemini ruling Q4) | `LINK_WORDS` while reconnecting, then **"Connection dropped - say that again"** |
-| PC busy / model loading | handshake accepted, `hello` answered `busy`; keepalive only, no audio accepted | "Jarvis is busy - Live will start when it is free" (existing busy wording), retry on the same socket |
+| PC busy / model loading | handshake accepted, `hello` answered `busy`; keepalive only, no audio accepted | "Atlas is busy - Live will start when it is free" (existing busy wording), retry on the same socket |
 | stale connection (phone slept, socket dead) | heartbeat every 5 s; no pong in 15 s → reconnect; new epoch | nothing at first; then the link words if reconnection fails |
 | replay of old audio / old epoch | frames carry the stream epoch in their first byte; the PC accepts only the current epoch and a monotonic sequence, and a closed stream's epoch is dead forever | "Live moved" / "link lost" wording, never a silent second answer |
 | token expires or is revoked | handshake or next frame `401`, socket closed; app re-pairs | "I've lost the link to your PC." (existing) |

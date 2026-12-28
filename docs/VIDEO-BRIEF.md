@@ -1,4 +1,4 @@
-# Brief for a /brag launch video about Jarvis
+# Brief for a /brag launch video about Atlas
 
 Paste everything below the line into the conversation that runs `/brag`.
 Best run from inside a clone of the Epic-Jarvis repository, so /brag can read
@@ -12,7 +12,7 @@ built right now**, what is **built and waiting for hardware**, and what is
 
 ---
 
-Make a /brag launch video for my project **Jarvis**: a private, local-first
+Make a /brag launch video for my project **Atlas**: a private, local-first
 personal assistant that runs on my own PC, with a Windows desktop app and an
 Android phone app. Use only the facts below. Do not add features, numbers or
 comparisons that are not here, and keep each feature in the group it is
@@ -23,17 +23,17 @@ Suggested invocation: `/brag --tone cinematic --format landscape`
 `--voice`.
 
 ## The one-line pitch
-Your own Jarvis: a voice assistant that lives on your PC, answers only to
+Your own Atlas: a voice assistant that lives on your PC, answers only to
 your voice, and never sends your private life to anyone else's cloud.
 
 ## The hook (pick one)
-- "Hey Jarvis." Nothing leaves the room.
+- "Hey Atlas." Nothing leaves the room.
 - An AI assistant that asks before it acts. Every time.
 - Your assistant. Your PC. Your rules.
 
 ## What makes it different (the story)
 1. **Private by design.** The AI model runs on the owner's own graphics card.
-   Email, files, passwords and memory never go to a cloud AI. Jarvis never
+   Email, files, passwords and memory never go to a cloud AI. Atlas never
    sends a question to a cloud AI by itself: at most it offers, and nothing
    private is ever offered.
 2. **It asks first.** Anything with real-world effects - a smart-home lock,
@@ -42,14 +42,14 @@ your voice, and never sends your private life to anyone else's cloud.
    desktop. One card, one decision. Nothing is ever approved automatically,
    voice can never approve anything, and it refuses to act if its live
    connection to the PC goes stale.
-3. **It learns you, and shows you everything.** From your own words only, Jarvis saves facts about you and lists every one with a Forget button; sensitive topics still wait for your yes.
+3. **It learns you, and shows you everything.** From your own words only, Atlas saves facts about you and lists every one with a Forget button; sensitive topics still wait for your yes.
 
 ## Works today - choose the 2-3 highlights from here
 Strong candidates for the video are marked with a star.
 
-- ★ **Voice:** say "Hey Jarvis" on the phone or PC and talk naturally. It
+- ★ **Voice:** say "Hey Atlas" on the phone or PC and talk naturally. It
   knows when you have finished a sentence rather than just paused. Say
-  "stop" (or "Hey Jarvis") to cut it off mid-sentence. It checks that the
+  "stop" (or "Hey Atlas") to cut it off mid-sentence. It checks that the
   voice is the owner's before it listens to the words, and speech is
   understood on the PC, not in a cloud.
 - ★ **Animated faces:** a living face on the desktop widget and the phone,
@@ -63,9 +63,9 @@ Strong candidates for the video are marked with a star.
 - **Notes from anywhere:** type `#obs` (or `#log`, `#joplin`) in chat on the
   phone or PC and it files straight into today's note in Obsidian, Logseq or
   Joplin. It can also search your own notes.
-- **Watches:** ask Jarvis to keep an eye on something and it reports what it
+- **Watches:** ask Atlas to keep an eye on something and it reports what it
   noticed, on both apps.
-- **See what it is doing:** a live list of each step Jarvis takes, on the PC
+- **See what it is doing:** a live list of each step Atlas takes, on the PC
   and the phone.
 - **Memory you can see:** a "Brain" window (and the phone's "Mind" screen)
   shows what it knows and how much, with an "as of" view of what it believed
@@ -74,16 +74,16 @@ Strong candidates for the video are marked with a star.
   for locks, alarms and garage doors.
 - **Runs your PC, with permission:** can operate apps, read files and run
   commands, each behind an approval card.
-- **Standby:** one tap frees the graphics card(s); Jarvis wakes when needed.
+- **Standby:** one tap frees the graphics card(s); Atlas wakes when needed.
 
 ## Being built right now - say "coming soon", never "does"
-- **Custom voices:** give Jarvis a voice of your choice from a short
+- **Custom voices:** give Atlas a voice of your choice from a short
   recording (about 5 seconds of someone reading a sentence). It will refuse
   to copy the owner's own voice, so it can never be mistaken for them.
 - **Even stricter "only my voice":** a "very strict" setting with longer
   voice training, and private answers (email, calendar, notes) shown on
   screen rather than read aloud unless you choose otherwise.
-- **Interrupt by just talking:** cut Jarvis off simply by speaking - your
+- **Interrupt by just talking:** cut Atlas off simply by speaking - your
   voice only, not the TV.
 - **A fingerprint / Windows Hello lock** on both apps, with a choice of how
   much needs a fingerprint.
@@ -92,7 +92,7 @@ Strong candidates for the video are marked with a star.
   a History view in both apps.
 - **Update notices that ask:** both apps say when a new version exists; the
   desktop installs one only when you press the button.
-- **Automatic learning:** Jarvis saves facts about you from your own words
+- **Automatic learning:** Atlas saves facts about you from your own words
   (never from web pages, emails or documents) without asking about each
   one, and lists every one in both apps with a Forget button. Sensitive
   topics - health, money, passwords, other people - still wait for your

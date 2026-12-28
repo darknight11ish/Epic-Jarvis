@@ -43,7 +43,7 @@ object PairingKey {
 
     /**
      * One desktop address reduced to scheme + lower-case host + port + path.
-     * [BaseUrl.normalise] fills in Jarvis's default port and trims a trailing
+     * [BaseUrl.normalise] fills in Atlas's default port and trims a trailing
      * slash; OkHttp then lower-cases the host and gives us the port as a
      * number, so "DESK.nord:4719/" and "desk.nord" are the same key.
      */

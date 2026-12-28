@@ -9,21 +9,21 @@ passing - they are what the fix must not break.
 
   B1   a question about a past time labels a CURRENT fact that only became
        true after that time: "(true since <date>)" when the owner's words
-       gave the date, "(known since <date>)" when it is only the day Jarvis
+       gave the date, "(known since <date>)" when it is only the day Atlas
        was told.
   B2   month names do not count towards the word floor ("What phone did I
        have in June?" finds "... a Pixel 8 in June 2026"), and are still
        framing words for names and nicknames ("May" is never a name).
   B3   the learner's candidate list finds the fact a correction is about,
        even after chatty messages.
-  B4   Jarvis's own memory_search tool recalls what chat recalls.
+  B4   Atlas's own memory_search tool recalls what chat recalls.
   B10  "I live in Leeds" and "Owner lives in Leeds" are one fact when
        compared (never when saved).
   B13  a fact saved after a sensitive card keeps its topic, so read-aloud
        and web search still treat it as sensitive.
   B15  a forgotten fact never comes back in a question about the past; a
        corrected one does, labelled.
-  B17  both memory models are kept in Jarvis's own folder, not %TEMP%.
+  B17  both memory models are kept in Atlas's own folder, not %TEMP%.
   I1   "boss" finds the manager, "GP" the doctor - on lookup only.
   I6   the distance floor is chosen on half the questions, like the word
        floor, and reported on the other half.
@@ -315,7 +315,7 @@ def t_b13_everyday_facts_about_people_stay_normal():
 # ================================================================ B17 ==
 
 def t_b17_the_models_are_kept_in_jarvis_own_folder():
-    """The models live in Jarvis's own data folder, not %TEMP% - and
+    """The models live in Atlas's own data folder, not %TEMP% - and
     FASTEMBED_CACHE_PATH still wins when it is set (B17).
 
     Both models are read from that one folder by the direct ONNX path, so the
@@ -326,7 +326,7 @@ def t_b17_the_models_are_kept_in_jarvis_own_folder():
     old_env = os.environ.pop("FASTEMBED_CACHE_PATH", None)
     try:
         want = str(Path(_fw.CONFIG_DIR) / "models")
-        check("B17: the meaning model and the re-ranker live in Jarvis's own folder, "
+        check("B17: the meaning model and the re-ranker live in Atlas's own folder, "
               "not the temp folder", M.model_cache_dir() == want,
               (M.model_cache_dir(), want))
         for label, model, models in (
@@ -467,7 +467,7 @@ def t_b15_a_forgotten_fact_never_comes_back_in_the_past():
     check("B15 (F-1): a forgotten fact is not brought back by \"what did I use to do?\"",
           not any("therapist" in t for t in got), got)
     old = texts(P.recall(st, "What did I tell you in June about Tuesdays?", k=5, now=NOW))
-    check("B15: nor by a question about what Jarvis was told then",
+    check("B15: nor by a question about what Atlas was told then",
           not any("therapist" in t for t in old), old)
     row = st.get(fid)
     check("B15: the row is kept (Forget never deletes) and marked forgotten",

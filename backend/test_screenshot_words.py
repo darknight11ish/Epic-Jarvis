@@ -148,7 +148,7 @@ def t_no_folder():
     log = RL.Log(TMP / "nofolder.db", key_provider=lambda: b"k" * 32)
     words, _q = say("find", "anything", log=log)
     check("with no Screenshots folder on the list, it says how to add one",
-          "Folders Jarvis may look in" in words, words)
+          "Folders Atlas may look in" in words, words)
 
 
 def t_it_is_a_reading_log_source():

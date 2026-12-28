@@ -1,5 +1,5 @@
 /**
- * Settings -> "How Jarvis talks" -> "Teaching" (2026-12-09; jarvis_tutor_prefs.py,
+ * Settings -> "How Atlas talks" -> "Teaching" (2026-12-09; jarvis_tutor_prefs.py,
  * GET/POST /api/tutor-settings).
  *
  * Four choices for "teach me": how big each piece is, how many hints before Atlas

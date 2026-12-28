@@ -33,11 +33,11 @@ WHAT THIS PROVES, and why it exists (2026-11-26, the awareness audit's H2):
     empty config against the file itself; this suite drives a corrupt TOML and
     requires "could not be parsed" rather than "no tool".
   - THE WAKE PHRASE IS READ FROM THIS PC (the audit's H3). The catalogue row's
-    title is a typed phrase ("Say \"Hey Jarvis\""), and an existing PC is never
+    title is a typed phrase ("Say \"Hey Atlas\""), and an existing PC is never
     re-pointed, so `jarvis_feature_guide.display_title()` reads `[voice]
     wake_phrase` at answer time. This suite drives three real files: the
     shipped template must say "Hey Atlas", a copy left on `hey_jarvis` must
-    say "Hey Jarvis", and a file with no `wake_phrase` line (or no settings
+    say "Hey Atlas", and a file with no `wake_phrase` line (or no settings
     module at all) must say it cannot read the phrase and name neither. It also
     pins that MATCHING still uses the catalogue's own title, so a live read
     cannot move which row a question reaches.
@@ -51,7 +51,7 @@ The two answers this work does NOT fix are pinned by name so a future lane
 cannot think this suite covers them (they need `jarvis_quick.py`, which a
 concurrent pull request is editing): `"how do I activate the wake word"` is
 built in `jarvis_quick._run_wake_word_howto` from the catalogue row directly
-and still says "Hey Jarvis"; and `"can you empty the trash"` still reaches
+and still says "Hey Atlas"; and `"can you empty the trash"` still reaches
 `note_empty_trash` with `ask=False`. They are reported, not asserted here - a
 check that the wrong answer stays wrong would block the fix.
 """

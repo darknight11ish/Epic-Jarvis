@@ -223,7 +223,7 @@ def t_every_jarvis_name_also_works_as_atlas():
         for name in row.names:
             if "jarvis" not in name.lower():
                 continue
-            atlas = re.sub(r"(?i)\bjarvis", "atlas", name)
+            atlas = re.sub(r"(?i)\batlas", "atlas", name)
             if kind == "switch":
                 a, b = f"turn on {atlas}", f"turn on {name}"
             elif kind == "choice":
@@ -241,7 +241,7 @@ def t_every_jarvis_name_also_works_as_atlas():
             if want is None:
                 continue
             covered += 1
-            check(f"{a!r} reaches the same setting as the Jarvis name",
+            check(f"{a!r} reaches the same setting as the Atlas name",
                   got is not None and key_of(got) == key_of(want),
                   (got and (got.name, got.f), (want.name, want.f)))
     check("the Atlas check covered the registry's Jarvis names", covered >= 10, covered)

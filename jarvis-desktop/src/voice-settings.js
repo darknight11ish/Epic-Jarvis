@@ -40,14 +40,14 @@ export function sentence(text) {
   return /[.!?]$/.test(raised) ? raised : `${raised}.`;
 }
 
-/** Is Jarvis trained on the owner's voice? The phone's `trained`. */
+/** Is Atlas trained on the owner's voice? The phone's `trained`. */
 export function isTrained(status) {
   const gate = obj(status.gate);
   return status.available !== false && yes(gate.enrolled) && !yes(gate.needs_retraining);
 }
 
 /**
- * One line: is Jarvis trained on the owner's voice. The phone's
+ * One line: is Atlas trained on the owner's voice. The phone's
  * `VoiceTraining.stateLine`, with "this phone" made "your phone".
  */
 export function summaryLine(status, approveWhere) {
@@ -289,13 +289,13 @@ export function verifierLine(status) {
   return { text: `Your own "${phrase}" check: not built.${why ? ` ${why}` : ""}`, tone: "" };
 }
 
-/** Saying "stop" while Jarvis talks (`wake.stop_word`). */
+/** Saying "stop" while Atlas talks (`wake.stop_word`). */
 export function stopWordLine(status) {
   const wake = obj(status.wake);
   if (!wake.stop_word || typeof wake.stop_word !== "object") return null;
   const s = obj(wake.stop_word);
   if (yes(s.available)) {
-    return { text: "The word \"stop\": this PC can hear it, to silence Jarvis while it talks.", tone: "ok" };
+    return { text: "The word \"stop\": this PC can hear it, to silence Atlas while it talks.", tone: "ok" };
   }
   const why = sentence(s.why);
   return { text: `The word "stop": this PC cannot hear it yet.${why ? ` ${why}` : ""}`, tone: "" };
@@ -312,7 +312,7 @@ export function wakeConfirmLine(status) {
   const phrase = phraseOf(status);
   const what = `Second "${phrase}" check (microWakeWord)`;
   if (yes(c.active)) {
-    return { text: `${what}: on. Both detectors must hear "${phrase}" before Jarvis wakes.`, tone: "ok" };
+    return { text: `${what}: on. Both detectors must hear "${phrase}" before Atlas wakes.`, tone: "ok" };
   }
   const note = sentence(c.note);
   if (note) return { text: `${what}: ${note}`, tone: "warn" };
@@ -343,7 +343,7 @@ export function speechDetectorLine(status) {
 
 /**
  * Smart Turn (`turn`): a small model that tells "I have finished" from "I
- * am only pausing", so Jarvis does not cut in at the first pause.
+ * am only pausing", so Atlas does not cut in at the first pause.
  */
 export function turnLine(status) {
   if (!status.turn || typeof status.turn !== "object") return null;
@@ -356,5 +356,5 @@ export function turnLine(status) {
     return { text: `${what}: on. Atlas waits until you have finished, not just paused.`, tone: "ok" };
   }
   const why = sentence(t.why);
-  return { text: `${what}: not installed on this PC, so Jarvis waits for a fixed pause instead.${why ? ` ${why}` : ""}`, tone: "" };
+  return { text: `${what}: not installed on this PC, so Atlas waits for a fixed pause instead.${why ? ` ${why}` : ""}`, tone: "" };
 }

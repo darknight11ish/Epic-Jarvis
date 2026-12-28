@@ -28,7 +28,7 @@ D4 (quiet threads, jarvis_email.py):
 7. A row carries the display name only - never a subject, a body or an address.
 
 D6 (owner-only completion, jarvis_schedule.py):
-8. "Ready for your review" is its own marker: Jarvis can propose it, the view
+8. "Ready for your review" is its own marker: Atlas can propose it, the view
    says it, and the item's state does not change. Only the owner's explicit
    act("done") marks it done and clears the marker. Only a to-do item can wait
    for review; the audit line carries ids only, never the item's words.
@@ -469,7 +469,7 @@ def t_d6_ready_for_review_is_never_done():
         jid = todo["id"]
         check("a new to-do starts active", sched.job(jid)["state"] == "active")
         code, out = sched.propose_ready(jid)
-        check("Jarvis can mark a to-do ready for review", code == 200
+        check("Atlas can mark a to-do ready for review", code == 200
               and out.get("ready_for_review") is True, (code, out))
         view = sched.job(jid)
         check("the view says so, with the one sentence",

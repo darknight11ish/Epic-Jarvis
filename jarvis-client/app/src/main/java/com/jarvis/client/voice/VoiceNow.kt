@@ -3,7 +3,7 @@ package com.jarvis.client.voice
 import com.jarvis.client.net.CustomVoices
 
 /**
- * Which voice Jarvis Live is speaking in on this phone, and the one line that
+ * Which voice Atlas Live is speaking in on this phone, and the one line that
  * says so. No Android in this file, so [VoiceNowTest] runs it.
  *
  * WHY THIS EXISTS (2026-10-28). The owner reported: *"when i change the jarvis

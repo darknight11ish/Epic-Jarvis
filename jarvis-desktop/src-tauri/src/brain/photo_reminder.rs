@@ -1,7 +1,7 @@
 //! "Photo to reminder" (the owner's choice, 2026-09-28; backend
 //! `jarvis_photo_remind.py`, photo-reminder.patch; JARVIS-API.md section 83).
 //!
-//! Two commands, for the Jarvis bar (a screen capture, Alt+Shift+S) and the
+//! Two commands, for the Atlas bar (a screen capture, Alt+Shift+S) and the
 //! Brain's Coming up (a picture file the owner chooses):
 //!
 //! * [`photo_scan`] - `POST /api/photo/scan {"image": "data:image/...;base64,"}`:
@@ -11,7 +11,7 @@
 //!   says `"outside": true`) and are held on the page only until it is
 //!   closed - never saved by this app.
 //! * [`photo_add_reminder`] - `POST /api/schedule/add {"kind": "reminder",
-//!   "date", "time", "text"}`: the owner's tap on "Add a Jarvis reminder",
+//!   "date", "time", "text"}`: the owner's tap on "Add an Atlas reminder",
 //!   with the words and times as the owner left them. The PC reads the date
 //!   and time on its own clock. No card, like any one-off reminder the
 //!   owner sets; held while the event stream is stale (rule 4), like every
@@ -36,7 +36,7 @@ const MAX_IMAGE_CHARS: usize = 4 * 1024 * 1024 - 1024;
 
 /// A PC without the route (the phone says the same, `PhotoReminder.MISSING`).
 pub(crate) const PHOTO_MISSING: &str =
-    "Your PC's Jarvis cannot read dates in pictures yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot read dates in pictures yet - run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
@@ -57,7 +57,7 @@ pub(crate) fn scan_body(image: &str) -> Result<serde_json::Value, String> {
         .collect::<String>()
         .to_ascii_lowercase();
     if !head.starts_with("data:image/") || !head.contains(";base64,") {
-        return Err("That is not a picture Jarvis can read.".to_string());
+        return Err("That is not a picture Atlas can read.".to_string());
     }
     if image.len() > MAX_IMAGE_CHARS {
         return Err("The picture is too big. Try a smaller screenshot or photo.".to_string());
@@ -111,7 +111,7 @@ pub(crate) fn reminder_body(
         return Err("A time looks like 14:00.".to_string());
     }
     if text.is_empty() {
-        return Err("A reminder needs some words: what should Jarvis remind you of?".to_string());
+        return Err("A reminder needs some words: what should Atlas remind you of?".to_string());
     }
     Ok(serde_json::json!({ "kind": "reminder", "date": date, "time": time, "text": text }))
 }

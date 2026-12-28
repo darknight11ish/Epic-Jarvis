@@ -1,7 +1,7 @@
 {
   "name": "jarvis-notes-bridge",
   "version": "0.1.3",
-  "description": "Obsidian plugin: ask the local Jarvis about the note or selection you are reading, and drive note edits through Jarvis's own one-card routes. Read-only in the vault: the plugin never writes a note and never approves a card.",
+  "description": "Obsidian plugin: ask the local Atlas about the note or selection you are reading, and drive note edits through Atlas's own one-card routes. Read-only in the vault: the plugin never writes a note and never approves a card.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs --watch",

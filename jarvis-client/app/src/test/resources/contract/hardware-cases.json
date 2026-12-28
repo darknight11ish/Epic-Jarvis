@@ -6,7 +6,7 @@
    "available": true,
    "cards": [
     {
-     "best_effort": "the AMD Radeon RX 6600 is an AMD card: Jarvis gives it safe settings, but it has not been tested",
+     "best_effort": "the AMD Radeon RX 6600 is an AMD card: Atlas gives it safe settings, but it has not been tested",
      "chat_first": true,
      "conversation_format": "f16",
      "desktop_share_gb": 0.9,
@@ -60,7 +60,7 @@
     "model": null,
     "on_card_percent": null,
     "preset": null,
-    "words": "Jarvis could not tell which model everyday chat uses."
+    "words": "Atlas could not tell which model everyday chat uses."
    },
    "ollama_version": "0.12.3",
    "pending": [],
@@ -80,7 +80,7 @@
      ],
      "best_effort": true,
      "best_effort_why": [
-      "the AMD Radeon RX 6600 is an AMD card: Jarvis gives it safe settings, but it has not been tested"
+      "the AMD Radeon RX 6600 is an AMD card: Atlas gives it safe settings, but it has not been tested"
      ],
      "chat": {
       "card": "AMD Radeon RX 6600",
@@ -158,7 +158,7 @@
      ],
      "best_effort": true,
      "best_effort_why": [
-      "the AMD Radeon RX 6600 is an AMD card: Jarvis gives it safe settings, but it has not been tested"
+      "the AMD Radeon RX 6600 is an AMD card: Atlas gives it safe settings, but it has not been tested"
      ],
      "chat": {
       "card": "AMD Radeon RX 6600",
@@ -233,7 +233,7 @@
      ],
      "best_effort": true,
      "best_effort_why": [
-      "the AMD Radeon RX 6600 is an AMD card: Jarvis gives it safe settings, but it has not been tested"
+      "the AMD Radeon RX 6600 is an AMD card: Atlas gives it safe settings, but it has not been tested"
      ],
      "chat": {
       "card": "AMD Radeon RX 6600",
@@ -1993,7 +1993,7 @@
     "model": "jarvis-primary",
     "on_card_percent": null,
     "preset": null,
-    "words": "jarvis-primary is qwen3:8b with room for 16,384 tokens; calculated about 1.74 GB over the card, so part of it is probably on the processor. Press Measure to check. (Worked out for the larger conversation format, Ollama's own default: Jarvis could not see which one Ollama uses here.)"
+    "words": "jarvis-primary is qwen3:8b with room for 16,384 tokens; calculated about 1.74 GB over the card, so part of it is probably on the processor. Press Measure to check. (Worked out for the larger conversation format, Ollama's own default: Atlas could not see which one Ollama uses here.)"
    },
    "ollama_version": "0.12.3",
    "pending": [],

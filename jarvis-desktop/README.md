@@ -1,16 +1,16 @@
 # Jarvis Desktop
 
-A native **Windows 11** client for the Jarvis stack: a Rust (Tauri v2) backend
+A native **Windows 11** client for the Atlas stack: a Rust (Tauri v2) backend
 driving a WebView2 frontend.
 
-* **The Jarvis bar** (the code calls it the quickbar) — a 750×80 frameless, transparent, always-on-top spotlight bar
-  summoned with `Alt+Space`. Streams answers from the local Jarvis server into
+* **The Atlas bar** (the code calls it the quickbar) — a 750×80 frameless, transparent, always-on-top spotlight bar
+  summoned with `Alt+Space`. Streams answers from the local Atlas server into
   an expandable card that the native window grows to fit.
 * **HUD** — a 1280×820 frameless window pointed at `http://127.0.0.1:4719`.
 * **Widget** — a 320px glass pane that lives on the desktop: a 44px mini-pill
   that expands to a telemetry panel, pending approval gates and a one-shot
   capture field.
-* **Tray** — five groups: what Jarvis is, what is waiting on you, the four
+* **Tray** — five groups: what Atlas is, what is waiting on you, the four
   windows, the machinery, and Quit. See the menu sketch in `src-tauri/src/tray.rs`.
 * **Vibrancy** — Windows 11 Acrylic behind the quickbar, Mica behind the HUD
   (Acrylic fallback on Windows 10).
@@ -48,12 +48,12 @@ why.
 
 The page used to be given the token too, so any script running in it could
 call the whole API, `POST /api/approve` included (apps security audit M2,
-2026-09-25). Now every request the page makes to Jarvis goes through Rust
+2026-09-25). Now every request the page makes to Atlas goes through Rust
 (`src-tauri/src/hud_proxy.rs`), which adds the token itself: the page's own
 reads from a fixed list (`hud_get`), its chat (`hud_chat`, streamed back over
 a channel) and the right/wrong mark (`mark_answer`). `hud_bootstrap.js`
 section 2c routes them. Approve and Deny are not answered in the HUD at all:
-its buttons are removed, and approvals are answered in the Jarvis bar or the
+its buttons are removed, and approvals are answered in the Atlas bar or the
 widget.
 
 ## Global hotkeys
@@ -63,7 +63,7 @@ widget.
 | `Alt` + `Space` | Toggle the quickbar. On show it is centred, focused, and the frontend receives `focus-input`. |
 | `Win` + `Shift` + `J` | Read the clipboard and inject it into the quickbar as context. |
 | `Alt` + `Shift` + `S` | Capture the primary display and attach it to the next prompt. |
-| `Alt` + `Shift` + `N` | Open the Jarvis bar pre-armed for a note (`#log `, or the first note app the PC is set up for). |
+| `Alt` + `Shift` + `N` | Open the Atlas bar pre-armed for a note (`#log `, or the first note app the PC is set up for). |
 | `Ctrl` + `+` / `-` / `0` | Text size, per window. Not a global hotkey — the window must have focus. |
 
 Every global combination in that table is a **default**, not a constant. They
@@ -127,7 +127,7 @@ nothing.
 | **Rust**, MSVC toolchain | `rustup default stable-x86_64-pc-windows-msvc` |
 | **Node 18+** | For the Tauri CLI. Nothing is bundled — there is no bundler. |
 | **WebView2 runtime** | Present on Windows 11. The installer carries a bootstrapper for Windows 10. |
-| **Python** | Only for the Jarvis backend itself, not for the desktop build. |
+| **Python** | Only for the Atlas backend itself, not for the desktop build. |
 
 ### Build
 
@@ -258,7 +258,7 @@ If the run fails at "Publish" with a 403: the repository's **Settings** →
 **Actions** → **General** → **Workflow permissions** → **Read and write
 permissions** → **Save**, then run it again.
 
-**How versions work:** Jarvis has one version number, in the `VERSION` file
+**How versions work:** Atlas has one version number, in the `VERSION` file
 at the top of the repository (0.2.0), shared by this app, the phone app and
 the backend files. Each published build is `0.2.<run number>`, so every
 build is newer than the one before. The updater only ever offers a higher
@@ -293,13 +293,13 @@ Commands exposed to the frontend (`invoke("<name>", …)`):
 
 | Command | Purpose |
 |---------|---------|
-| `stream_chat` | Open a chat stream against the Jarvis server and push each response line down a Tauri channel. Returns the stream's generation number. |
+| `stream_chat` | Open a chat stream against the Atlas server and push each response line down a Tauri channel. Returns the stream's generation number. |
 | `cancel_chat` | Abort the stream in flight; drops the socket, so the workstation stops generating. |
 | `decide_approval` | Answer a pending approval — `POST /api/approve` or `/api/deny` with `{id, by: "desktop_spotlight"}`. An Approve asks Windows Hello first when Settings' Security section says it should (`lock.rs`); Deny never does. |
 | `get_security_settings` / `set_security_settings` | Settings' Security section: the app lock, Windows Hello for approvals, and Windows Hello for memory lists and chat history. Loosening one asks Windows Hello first. Settings window only. |
 | `reveal_private_answers` | The Brain's Show button on its hidden memory lists: asks Windows Hello. Brain window only. |
 | `capture_screen` | Grab the primary display, return a base64 JPEG data URI. |
-| `check_server_health` | Probe Jarvis (`:4719/api/status`), Ollama (`:11434/api/tags`) and LiteLLM (`:4000/health`) concurrently; returns a structured report. |
+| `check_server_health` | Probe Atlas (`:4719/api/status`), Ollama (`:11434/api/tags`) and LiteLLM (`:4000/health`) concurrently; returns a structured report. |
 | `hide_quickbar` / `show_quickbar` | Dismiss or summon the spotlight. |
 | `toggle_hud` | Show/hide the HUD window. |
 | `resize_quickbar` | Grow the native window to fit the answer card. |
@@ -347,7 +347,7 @@ model — a URL containing `&` would become a second command.
 ## Quick notes: Logseq, Joplin, Obsidian
 
 A prefix at the head of the prompt files the rest as a note instead of asking
-Jarvis anything, and shows a chip beside the reactor while you type:
+Atlas anything, and shows a chip beside the reactor while you type:
 
 | Prefix | Target | Chip |
 |--------|--------|------|

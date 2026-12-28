@@ -869,7 +869,7 @@ def t_the_voice_training_clear_marks_its_own_card():
     """The one state-replacing card with a generic action: its module marks it.
 
     The clear card is raised as `change_own_config` (the voice print decides
-    who Jarvis obeys), the same action the voice settings beside it use - so
+    who Atlas obeys), the same action the voice settings beside it use - so
     an action name alone could not tell them apart, and the marker is what
     does. Read from the shipped module, never typed in here.
     """

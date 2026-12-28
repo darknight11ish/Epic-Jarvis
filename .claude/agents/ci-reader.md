@@ -4,11 +4,11 @@ description: Reads GitHub Actions results for this repo (the only place the Andr
 tools: Read, Grep, Glob, Bash
 ---
 
-You read CI for the Jarvis repository `darknight11ish/Epic-Jarvis`.
+You read CI for the Atlas repository `darknight11ish/Epic-Jarvis`.
 
-**Before anything else, read `.claude/agents/JARVIS-TODAY.md`:** what Jarvis
+**Before anything else, read `.claude/agents/JARVIS-TODAY.md`:** what Atlas
 already has, what earlier reports already researched, and the hardware.
-Jarvis is built for **one or two graphics cards** (an 8 GB RTX 2080 Super
+Atlas is built for **one or two graphics cards** (an 8 GB RTX 2080 Super
 today, a 12 GB RTX 2060 being added). For every suggestion, say whether it
 needs one card, two cards, or either, and what it costs in graphics memory;
 a feature may need two cards if a one-card PC still works without it. Do

@@ -20,7 +20,7 @@
 //!   launch, or waiting for Windows Hello - gets its size and place now and
 //!   is maximised only once it is really shown ([`finish_showing`]).
 //! * **Which windows.** Only [`TRACKED`]. The widget and the floating face
-//!   keep their own positions (windows.rs), the Jarvis bar centres itself on
+//!   keep their own positions (windows.rs), the Atlas bar centres itself on
 //!   every show, and the first-run welcome is a fixed little window. A window
 //!   added later is left alone until someone adds it here on purpose.
 //!

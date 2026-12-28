@@ -1,4 +1,4 @@
-//! Settings -> "How Jarvis talks" -> "Anti-Slop filter" (2026-10-28): the
+//! Settings -> "How Atlas talks" -> "Anti-Slop filter" (2026-10-28): the
 //! master switch, the three scopes, the During/After mode and the three
 //! Liveliness dials. One route, `GET`/`POST /api/antislop`
 //! (`jarvis_antislop.py`; JARVIS-API section 159).
@@ -43,7 +43,7 @@ pub(crate) const ANTISLOP_PATH: &str = "/api/antislop";
 /// What a backend without `jarvis_antislop.py` is told. The page carries the
 /// same sentence as its own fallback (`antislop.js`'s `MISSING`), so a PC that
 /// answers nothing at all still says something true.
-pub(crate) const ANTISLOP_MISSING: &str = "Your PC's Jarvis cannot filter AI slop yet - run \
+pub(crate) const ANTISLOP_MISSING: &str = "Your PC's Atlas cannot filter AI slop yet - run \
                                           apply-patches.ps1 on the PC.";
 
 /// A 2xx whose body this app cannot read. Never drawn as "off": a state that

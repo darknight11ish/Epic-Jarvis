@@ -1,19 +1,19 @@
-"""jarvis_local_calendar.py - the calendar Jarvis owns.
+"""jarvis_local_calendar.py - the calendar Atlas owns.
 
 NEW MODULE, shipped whole (the routes come from its own install(); no patch).
 
 THE OWNER'S DECISION (2026-10-29)
-  * "full fledged easy to use calendar built into Jarvis ... disabled but on
+  * "full fledged easy to use calendar built into Atlas ... disabled but on
     by default" - so this feature is ON when no settings file says otherwise,
     OFF hides every surface, and NOTHING is deleted when it is switched off.
-  * The calendar is Jarvis's own: events live in one SQLite file on this PC,
+  * The calendar is Atlas's own: events live in one SQLite file on this PC,
     are shown beside Google Calendar and iCal (never merged into them), and
     are NEVER synced out. Google's and iCal's readers are untouched modules;
     this is a third reader with its own store, its own routes and no gate
     (nothing leaves the PC, so there is no egress to approve).
 
 WHERE THE DATA LIVES
-  `calendar.db` in the Jarvis settings folder, beside `schedule.db` and
+  `calendar.db` in the Atlas settings folder, beside `schedule.db` and
   `memory.db` (`JARVIS_CALENDAR_DB` overrides it, for the tests). Plain SQLite,
   exactly like `schedule.db`: the boundary is the Windows account plus
   BitLocker, which is the boundary this project already accepts for reminders.

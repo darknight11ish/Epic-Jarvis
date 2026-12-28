@@ -352,7 +352,7 @@ await check("on, but not enough memory free right now: stays on, says why, and c
   assert.match(s.engine, /^Failed\. Not started: Qwen3\.6-35B-A3B needs 24 GB/);
 });
 
-await check("a refusal is the backend's own sentence, and the switch goes back to what Jarvis says", async () => {
+await check("a refusal is the backend's own sentence, and the switch goes back to what Atlas says", async () => {
   const refusal = "A card to turn on the big model is already waiting - approve or deny that one";
   const page = await open({ status: BM.status_ready_off, setFails: refusal });
   await page.locator("#bm-switch-master").click();
@@ -458,9 +458,9 @@ await check("an older backend (404, or 503 with no module): says to run apply-pa
   noRaw(s.state);
 });
 
-await check("Jarvis not answering: a sentence, never an error dump", async () => {
+await check("Atlas not answering: a sentence, never an error dump", async () => {
   const page = await open({ status: BM.status_ready_off,
-    getFails: "Jarvis is not answering at http://127.0.0.1:4719. Is it running?" });
+    getFails: "Atlas is not answering at http://127.0.0.1:4719. Is it running?" });
   const s = await section(page);
   await page.close();
   assert.equal(s.bodyHidden, true);

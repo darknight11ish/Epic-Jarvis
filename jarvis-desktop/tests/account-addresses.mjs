@@ -1,6 +1,6 @@
 /**
  * The account ADDRESSES on the desktop (the owner's decision of 2026-10-06:
- * "anything needing a key or a sign-in should be settable in the Jarvis app
+ * "anything needing a key or a sign-in should be settable in the Atlas app
  * itself", desktop only; backend/accounts.patch, backend/jarvis_accounts.py);
  * src/account-secrets.js, src/account-secrets-settings.js,
  * src-tauri/src/account_addresses.rs.
@@ -256,7 +256,7 @@ await check("Settings: a stale link greys every Save, and lets nothing be sent",
 });
 
 await check("Settings: a PC without the addresses route says so, and shows no dead boxes", async () => {
-  const a = { answer: { available: false, why: "Your PC's Jarvis does not have the account addresses yet - run apply-patches.ps1 on the PC." } };
+  const a = { answer: { available: false, why: "Your PC's Atlas does not have the account addresses yet - run apply-patches.ps1 on the PC." } };
   const page = await settings(a);
   const text = await page.locator("#as-addresses-state").innerText();
   const boxes = await page.locator("#as-addresses [data-address]").count();

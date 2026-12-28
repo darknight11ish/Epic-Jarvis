@@ -55,7 +55,7 @@ the loader is what makes the call a patch would have made.
 
 THE ONE PERMISSION MODEL, NOT A SECOND ONE
 
-A save is one more place where Jarvis CHANGES something on this PC, so it uses
+A save is one more place where Atlas CHANGES something on this PC, so it uses
 the project's one approval mechanism - `jarvis_gate.check()` under the action
 name **`edit_vault_note`**, whose tier line lives in the shipped
 `jarvis-framework.toml` (`[autonomy.tiers]`, `"ask"`):
@@ -110,7 +110,7 @@ WHAT IT WILL NOT DO
     they answer through the core's own origin + token checks; not one byte of
     a note's text is put in a message, an audit line or a log (the audit
     records the path, the sizes and the job id only).
-  - Touch a note the owner put on the "Protected from Jarvis" list (2026-10-31):
+  - Touch a note the owner put on the "Protected from Atlas" list (2026-10-31):
     a BLOCKED folder or file is never listed, never read and never saved; a
     READ-ONLY one is read normally and refused on save. The refusal is a plain
     sentence and raises NO card - it is a keep-out, not an approval question.
@@ -458,7 +458,7 @@ def _inside(root: Path, path: Path) -> bool:
 def _protection():
     """jarvis_protection, or None when that module is not on this backend.
 
-    The "Protected from Jarvis" list (2026-10-31) is a separate drop-in module.
+    The "Protected from Atlas" list (2026-10-31) is a separate drop-in module.
     On a backend that has it, `path_refusal` is the ONE keep-out check every
     door asks before it reads, writes, opens or controls anything; on a backend
     that does not (an older install, or this branch before the list merges) this
@@ -601,7 +601,7 @@ def handle_list(query: str = "") -> tuple:
     vault, why = _vault()
     if vault is None:
         return _error(503, "No notes list: " + why + ".")
-    # "Protected from Jarvis" (2026-10-31): the list is a READ of every note
+    # "Protected from Atlas" (2026-10-31): the list is a READ of every note
     # it names, and of the vault folder itself, so it asks before the walk.
     # A blocked vault refuses the whole answer; a blocked note is left out.
     _P = _protection()
@@ -621,7 +621,7 @@ def handle_list(query: str = "") -> tuple:
             dirnames[:] = [d for d in sorted(dirnames)
                            if not d.startswith(".")
                            and not _is_link_or_reparse(here / d)
-                           # "Protected from Jarvis": a blocked folder inside
+                           # "Protected from Atlas": a blocked folder inside
                            # the vault is not even listed, let alone walked.
                            and not (_P is not None and _P.blocked_path(here / d))]
             for name in filenames:
@@ -676,7 +676,7 @@ def handle_read(query: str = "") -> tuple:
     full, rel, why = _resolve_note(raw)
     if why:
         return _error(400, why)
-    # "Protected from Jarvis": a blocked note is not read; a read-only one is
+    # "Protected from Atlas": a blocked note is not read; a read-only one is
     # a read and is allowed. The check comes before `_stat_note`/`_read_bytes`.
     _P = _protection()
     if _P is not None:
@@ -927,7 +927,7 @@ def handle_save(body, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
     full, rel2, why = _resolve_note(raw_path)
     if why:
         return _error(400, why, state="refused")
-    # "Protected from Jarvis" (2026-10-31): a save is a WRITE. Blocked and
+    # "Protected from Atlas" (2026-10-31): a save is a WRITE. Blocked and
     # read-only are both refused, BEFORE the existing bytes are read and
     # before the job/card exists - a keep-out must never raise a card. The
     # File Guardian copy after the card stays as it is (one guarded door;
@@ -4031,7 +4031,7 @@ def handle_move(body, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
 #   Deleting notes, one or many, into the vault's own .trash (2026-11-23)
 # ---------------------------------------------------------------------------
 #
-# THE OWNER'S REQUEST, in their words: "i want Jarvis to be able to delete
+# THE OWNER'S REQUEST, in their words: "i want Atlas to be able to delete
 # obsidian notes , even multiple at a time. but it will always require a card
 # with fingerprint or windows hello confirmation", and "it will list the names
 # of the notes it wants to delete (from my request) in the card and the
@@ -5558,7 +5558,7 @@ def _dup_read_bodies(vault: Path, rows: list) -> list:
     here came from `handle_list`, which has already walked only inside the
     vault, skipped dot folders and symlinked folders, refused a symlinked file,
     enforced the same 2 MiB cap for the LIST, and dropped every note "Protected
-    from Jarvis" blocks (`blocked_path`) - that is the one protection check, and
+    from Atlas" blocks (`blocked_path`) - that is the one protection check, and
     repeating it per note was measured at 1.4 ms a note on this PC. This adds
     the file-level repeat a scan still needs (a link or an over-size file that
     appeared since the list), then reads. A note that fails any check is simply

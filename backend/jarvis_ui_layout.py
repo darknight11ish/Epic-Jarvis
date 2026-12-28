@@ -69,7 +69,7 @@ CARDS = {
     "approvals": ("Waiting for you", ("waiting for you", "approvals", "approval cards")),
     "voice_controls": ("Voice controls", ("voice controls", "voice buttons", "microphone")),
     "conversation": ("Conversation", ("conversation", "chat", "chat window")),
-    "composer": ("Ask Jarvis", ("ask atlas", "ask jarvis", "message box", "composer",
+    "composer": ("Ask Atlas", ("ask atlas", "ask atlas", "message box", "composer",
                                 "where i type")),
     "galaxy": ("Galaxy", ("galaxy",)),
     "reminders": ("Reminders", ("reminders",)),

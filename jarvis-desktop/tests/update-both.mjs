@@ -12,7 +12,7 @@
  *
  * 1. **Nothing runs without a press, and the press asks first.** Two halves in
  *    one go is a bigger thing than either half: the backend step writes into
- *    the folder Jarvis runs from. `a press asks before anything runs` and
+ *    the folder Atlas runs from. `a press asks before anything runs` and
  *    `cancelling changes nothing` are the two checks that hold that, and the
  *    question's own words are read rather than assumed.
  *
@@ -122,7 +122,7 @@ await check("the question says exactly what will happen", async () => {
   assert.match(q, /Update both halves/i, q);
   // The backend folder itself, by path — not "your backend folder".
   assert.ok(q.includes(UB.where.backend), `the question does not name the folder: ${q}`);
-  // ...and that it is the folder Jarvis runs from, and that a backup is kept.
+  // ...and that it is the folder Atlas runs from, and that a backup is kept.
   assert.match(q, /folder Atlas runs from/i, q);
   assert.match(q, /_jarvis-backup-<date>/, q);
   // ...and the signed half.
@@ -204,7 +204,7 @@ await check("a refusal is refused BEFORE the question, not after", async () => {
   await page.close();
   assert.equal(disabled, true, "a run that cannot work is still offered");
   assert.match(state, /Cannot update the backend on this PC yet/i, `said "${state}"`);
-  assert.match(found, /does not know where the Jarvis program folder is/i, `said "${found}"`);
+  assert.match(found, /does not know where the Atlas program folder is/i, `said "${found}"`);
   assert.match(found, /Nothing was changed/, `said "${found}"`);
   assert.ok(!seen.includes("__updatedBoth"), "a refused run still ran");
 });
@@ -650,7 +650,7 @@ await check("the card says where each folder was read from, rather than implying
   const found = await page.locator("#ub-found").innerText();
   await page.close();
   assert.ok(found.includes(UB.where.backend), `did not name the backend folder: ${found}`);
-  assert.match(found, /read from the folder this app starts Jarvis from/, found);
+  assert.match(found, /read from the folder this app starts Atlas from/, found);
   assert.ok(found.includes("apply-patches.ps1"), `did not name the patch program: ${found}`);
 });
 

@@ -17,7 +17,7 @@ import kotlinx.serialization.json.doubleOrNull
  *
  *  * "Stop early" ([STOP_EARLY]) - THE DEFAULT: about a minute with nobody
  *    looking, then the hand-off ends AND the PC says plainly which window
- *    Jarvis is stuck on, so the owner solves it there;
+ *    Atlas is stuck on, so the owner solves it there;
  *  * "Keep offering it" ([KEEP_OFFERING]): the full 15-minute ceiling, so the
  *    owner can pick their phone up late. A window of theirs stays on offer
  *    fifteen times longer - MORE exposure - so choosing it is ONE approval card
@@ -28,7 +28,7 @@ import kotlinx.serialization.json.doubleOrNull
  * anything itself, never taps or types, and holds no picture of its own.
  *
  * A PC whose backend is older than this setting answers 404 or 503, which
- * [com.jarvis.client.JarvisRuntime] reads as "not on this PC's Jarvis yet".
+ * [com.jarvis.client.JarvisRuntime] reads as "not on this PC's Atlas yet".
  *
  * Pure Kotlin (no Android), so HandoffModeTest runs it against the PC's real
  * answers (contract/handoff-cases.json, tools/gen_handoff_cases.py): the words
@@ -51,12 +51,12 @@ object HandoffMode {
 
     const val TITLE = "When the phone does not answer"
     const val DETAIL =
-        "When Jarvis is stuck on a captcha or a sign-in page, your phone can show a live picture " +
-            "of that one window. This chooses how long Jarvis keeps offering it."
+        "When Atlas is stuck on a captcha or a sign-in page, your phone can show a live picture " +
+            "of that one window. This chooses how long Atlas keeps offering it."
     const val STOP_EARLY_LABEL = "Stop early"
     const val STOP_EARLY_DETAIL =
         "After about a minute with nobody looking, the hand-off ends and the PC says which window " +
-            "Jarvis is stuck on, so you can solve it there."
+            "Atlas is stuck on, so you can solve it there."
     const val KEEP_OFFERING_LABEL = "Keep offering it"
     const val KEEP_OFFERING_DETAIL =
         "The live picture stays on offer for the full 15 minutes, so you can pick your phone up " +
@@ -78,8 +78,8 @@ object HandoffMode {
     const val WAITING_LINK = "Waiting for the connection to your PC."
     /** The PC has no such setting yet (an older backend). */
     const val MISSING =
-        "This PC's Jarvis is missing this feature. In PowerShell on the PC, in the Jarvis folder, " +
-            "run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis."
+        "This PC's Atlas is missing this feature. In PowerShell on the PC, in the Atlas folder, " +
+            "run: .\\scripts\\apply-patches.ps1 . Then restart Atlas."
 
     /** Every sentence this setting shows, under the PC's own keys (`mode_words`). */
     val WORDS: Map<String, String> = linkedMapOf(

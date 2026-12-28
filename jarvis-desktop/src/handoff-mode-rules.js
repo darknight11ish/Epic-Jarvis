@@ -9,7 +9,7 @@
  * setting is how long it keeps offering it:
  *
  *  - "Stop early" (the DEFAULT): about a minute with nobody looking, then the
- *    hand-off ends and the PC says which window Jarvis is stuck on, so the owner
+ *    hand-off ends and the PC says which window Atlas is stuck on, so the owner
  *    solves it there;
  *  - "Keep offering it": the full 15-minute ceiling, so the owner can pick their
  *    phone up late. More exposure for a window that may show the owner's own
@@ -27,10 +27,10 @@
 export const HANDOFF_MODE = Object.freeze({
   title: "When the phone does not answer",
   detail:
-    "When Jarvis is stuck on a captcha or a sign-in page, your phone can show a live picture of that one window. This chooses how long Jarvis keeps offering it.",
+    "When Atlas is stuck on a captcha or a sign-in page, your phone can show a live picture of that one window. This chooses how long Atlas keeps offering it.",
   stopEarly: "Stop early",
   stopEarlyDetail:
-    "After about a minute with nobody looking, the hand-off ends and the PC says which window Jarvis is stuck on, so you can solve it there.",
+    "After about a minute with nobody looking, the hand-off ends and the PC says which window Atlas is stuck on, so you can solve it there.",
   keepOffering: "Keep offering it",
   keepOfferingDetail:
     "The live picture stays on offer for the full 15 minutes, so you can pick your phone up late. That is more time for that window to be seen, so turning this on asks for your approval.",

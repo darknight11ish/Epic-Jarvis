@@ -169,7 +169,7 @@ internal fun HardwareSection(canAct: Boolean, onOpenApprovals: ((cardId: String?
         } else {
             Plate {
                 // The presets are first: this plate is the destination of
-                // More -> Jarvis Presets, so they are on screen when the anchor
+                // More -> Atlas Presets, so they are on screen when the anchor
                 // stops, not below the cards and "What runs now".
                 FocusPresetsSection(canAct)
                 Gap(12)

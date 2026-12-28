@@ -38,7 +38,7 @@
  *   and the whole list is one tap away.
  *
  * Drawn under a chat answer by visual-chat.js (JARVIS-API.md section 270):
- * the PC's `show_visual` tool makes the card and the Jarvis bar fetches it.
+ * the PC's `show_visual` tool makes the card and the Atlas bar fetches it.
  *
  * @module visual-card
  */

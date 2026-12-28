@@ -112,7 +112,7 @@ check("the card's own words, exactly, in both apps", () => {
 
 check("the four device words are the app's own, not a second copy", () => {
   assert.equal(card({ ...EVERY_MARK, device: "desktop" }).lines[0],
-    "Had in the Jarvis bar on this PC.");
+    "Had in the Atlas bar on this PC.");
   assert.equal(card({ ...EVERY_MARK, device: "hud" }).lines[0],
     "Had in the HUD window on this PC.");
   assert.equal(card({ ...EVERY_MARK, device: "phone" }).lines[0], "Had on your phone.");
@@ -138,7 +138,7 @@ check("a plain one: title, device, two dates, count - nothing else", () => {
   };
   const got = card(plain);
   assert.deepEqual(got.lines, [
-    "Had in the Jarvis bar on this PC.",
+    "Had in the Atlas bar on this PC.",
     `Started: ${startedWords}`,
     `Last used: ${updatedWords}`,
     "4 messages",
@@ -161,7 +161,7 @@ check("a time the PC did not send says so - never a guess, never silence", () =>
   // Started known, last used missing: the missing one is said, on its line.
   const half = card({ device: "desktop", started: STARTED, turns: 2 });
   assert.deepEqual(half.lines, [
-    "Had in the Jarvis bar on this PC.",
+    "Had in the Atlas bar on this PC.",
     `Started: ${startedWords}`,
     "Last used: The PC did not say when.",
     "2 messages",
@@ -169,7 +169,7 @@ check("a time the PC did not send says so - never a guess, never silence", () =>
   // Last used known, started missing.
   const otherHalf = card({ device: "desktop", updated: UPDATED, turns: 2 });
   assert.deepEqual(otherHalf.lines, [
-    "Had in the Jarvis bar on this PC.",
+    "Had in the Atlas bar on this PC.",
     "Started: The PC did not say when.",
     `Last used: ${updatedWords}`,
     "2 messages",
@@ -179,7 +179,7 @@ check("a time the PC did not send says so - never a guess, never silence", () =>
 check("one time, not two labels for it: used in the minute it started", () => {
   const oneMoment = card({ device: "desktop", started: STARTED, updated: STARTED, turns: 3 });
   assert.deepEqual(oneMoment.lines, [
-    "Had in the Jarvis bar on this PC.",
+    "Had in the Atlas bar on this PC.",
     `Started: ${startedWords}`,
     "3 messages",
   ]);
@@ -191,7 +191,7 @@ check("each mark is absent while its flag is false, present while true", () => {
   const base = { device: "desktop", started: STARTED, updated: UPDATED, turns: 5 };
   const without = card(base);
   assert.deepEqual(without.lines, [
-    "Had in the Jarvis bar on this PC.",
+    "Had in the Atlas bar on this PC.",
     `Started: ${startedWords}`,
     `Last used: ${updatedWords}`,
     "5 messages",

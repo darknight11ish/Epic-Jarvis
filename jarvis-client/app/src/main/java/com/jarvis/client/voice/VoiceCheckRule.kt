@@ -18,8 +18,8 @@ package com.jarvis.client.voice
  *  - [MIC_PRESS]: pressing the mic for one verbal input NEVER checks, whatever
  *    the setting says. (The PC's `_is_quick_message` is the enforcement; the
  *    phone only sends `source=push_to_talk`, which it already did.)
- *  - [WAKE_WORD]: "hi Jarvis" on a LOCKED phone checks - the only check left.
- *  - [LIVE_START]: starting Jarvis Live from an UNLOCKED phone does not check.
+ *  - [WAKE_WORD]: "hi Atlas" on a LOCKED phone checks - the only check left.
+ *  - [LIVE_START]: starting Atlas Live from an UNLOCKED phone does not check.
  *
  * THE SETTING, and which way OFF points. ON is the rule above - the EXEMPTION
  * for an unlocked phone. OFF withdraws the exemption and gives back the OLD,
@@ -76,7 +76,7 @@ object VoiceCheckRule {
             !settingOn -> true
             // (c) Live started on an unlocked phone: the unlock is the act.
             trigger == LIVE_START -> phoneLocked != false
-            // (b) "hi Jarvis" - a LOCKED phone checks, the only check left.
+            // (b) "hi Atlas" - a LOCKED phone checks, the only check left.
             trigger == WAKE_WORD -> phoneLocked != false
             // An unknown trigger is not this phone's to exempt: keep the check.
             else -> true

@@ -342,7 +342,7 @@ def t_capture_goes_through_the_gate():
 
 def t_a_typed_prefix_note_stays_instant():
     """The owner's decision of 2026-09-24 (note writes wait for a yes after
-    outside text) is about the CHAT's tool loop: a turn where Jarvis read an
+    outside text) is about the CHAT's tool loop: a turn where Atlas read an
     email, a page or a file. A #log / #obs / #joplin note or the quick-note
     field never goes through that loop - no model reads anything, the
     owner's words go straight to /api/notes/capture - so it is asked under
@@ -506,7 +506,7 @@ def t_a_spoken_sentence_is_never_a_note_name():
         check("a name that joins a second instruction is refused",
               "is a whole sentence" in NC.plan(
                   "joplin", "Buy milk and eggs on the way home").reason_empty)
-        check("a name that thanks Jarvis for a job is not the point; a command is",
+        check("a name that thanks Atlas for a job is not the point; a command is",
               "is an instruction" in NC.plan(
                   "joplin", "Pin the gym schedule").reason_empty)
         check("... including one that opens with 'remember'",
@@ -543,7 +543,7 @@ def t_an_explicit_create_phrase_names_the_note():
 
     Measured on the unmodified module (2026-11-26, JARVIS_BACKEND cleared):
     `note_name_problem("add a note titled Ideas 2027")` answered *the name ...
-    is an instruction, not a note name (it asks Jarvis to "add")*, because
+    is an instruction, not a note name (it asks Atlas to "add")*, because
     "add" is the first word and is in `_NAME_COMMANDS`; `plan()` therefore
     refused with `not_a_name` and nothing was filed. `new note called ...` was
     worse in its own way: it passed the check and filed the WHOLE PHRASE as the

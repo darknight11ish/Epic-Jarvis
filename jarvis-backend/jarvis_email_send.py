@@ -1,8 +1,8 @@
-"""jarvis_email_send.py - lets Jarvis SEND one email, from the owner's own
+"""jarvis_email_send.py - lets Atlas SEND one email, from the owner's own
 account, after the owner has read all of it on an approval card.
 
 THE OWNER'S DECISION (CLAUDE.md, "Decided 2026-09-25, after the audit against
-Meta's Muse"): Jarvis may send email, ONE approval card per email, the card
+Meta's Muse"): Atlas may send email, ONE approval card per email, the card
 showing the exact recipients, subject and full text; never an "always
 allow"; the card says plainly when the conversation has read outside text.
 Sending is its own named way out of the PC (docs/ARCHITECTURE.md section 4).
@@ -75,17 +75,17 @@ THE PASSWORD (CLAUDE.md rule 3)
   - never logged: smtplib's debug output stays off, the variable's name
     holds "PASSWORD" so jarvis_scrub hides its value by value, and the
     base64 forms SMTP login sends are registered with the scrubber too;
-  - never handed to a program Jarvis starts: jarvis_child_env drops every
+  - never handed to a program Atlas starts: jarvis_child_env drops every
     name holding PASSWORD, so a shell command never sees it.
 
 ATTACHMENTS (the owner's approval of 2026-12-24, which changes "no attachments")
-Only a file the owner named: it is in one of "Folders Jarvis may look in"
+Only a file the owner named: it is in one of "Folders Atlas may look in"
 (jarvis_send_file's own search and jarvis_documents' own door), and its name
 is in the owner's newest typed or said words - code checks both, so a name
 the model picked up from an email or a page attaches nothing. The card lists
 each file's exact name, size in bytes and folder; there is no preview. At
 most MAX_ATTACHMENTS files and MAX_ATTACHMENT_BYTES together, only the kinds
-in ATTACHABLE, nothing Jarvis never opens, and no text file holding what
+in ATTACHABLE, nothing Atlas never opens, and no text file holding what
 looks like a key or password. Pictures, PDFs and office documents are NOT
 looked inside, and the card says so. run() reads each file again and sends
 nothing if one changed, moved or became protected after the card.
@@ -102,7 +102,7 @@ WHAT THIS DOES NOT DO, said plainly
   - Never retries. A send that failed half way is reported as "may have
     been sent - check your Sent folder", never tried again: a retry could
     send the email twice.
-  - The copy is not saved to the Sent folder by Jarvis. Gmail files it there
+  - The copy is not saved to the Sent folder by Atlas. Gmail files it there
     by itself; other providers may not.
 
 Standard library only (smtplib, ssl, email). Opens nothing on import.
@@ -178,12 +178,12 @@ TLS_WORDS = {
 }
 
 #: What saying no costs. Always on the card.
-IF_REFUSED = "nothing is sent, and Jarvis tells you it was not sent."
+IF_REFUSED = "nothing is sent, and Atlas tells you it was not sent."
 
 #: What the result says when a send may or may not have gone through.
 MAYBE_SENT = ("The mail server stopped answering after the email was handed over, so "
-              "Jarvis cannot tell whether it was sent. Check your Sent folder before "
-              "asking again - Jarvis never retries, so it cannot go twice by itself.")
+              "Atlas cannot tell whether it was sent. Check your Sent folder before "
+              "asking again - Atlas never retries, so it cannot go twice by itself.")
 
 
 # --------------------------------------------------------------------------
@@ -294,7 +294,7 @@ def settings() -> Settings:
                  f"Manager either - sending uses the same account as reading email, "
                  f"and there is none")
     if not valid_address(sender):
-        return s(f"{USER_ENV} is not an email address, so Jarvis cannot tell which "
+        return s(f"{USER_ENV} is not an email address, so Atlas cannot tell which "
                  f"address to send from")
     if not has_password:
         return s(f"{PASSWORD_ENV} is not set, and nothing is saved in Windows "
@@ -349,9 +349,9 @@ def _read_file(real: str, name: str) -> bytes:
     import jarvis_agent
     import jarvis_documents
     if jarvis_agent.protected_name(name) or jarvis_documents.allowed_path(real) is None:
-        raise _Refused(f"\"{name}\" is not a file Jarvis may read")
+        raise _Refused(f"\"{name}\" is not a file Atlas may read")
     if os.path.splitext(name)[1].casefold() not in ATTACHABLE:
-        raise _Refused(f"\"{name}\" is a kind of file Jarvis does not attach (only "
+        raise _Refused(f"\"{name}\" is a kind of file Atlas does not attach (only "
                        f"pictures, PDFs, office documents and plain text)")
     try:
         with open(real, "rb") as fh:
@@ -388,7 +388,7 @@ def _one_attachment(wanted: str, owner_words: str) -> Attachment:
     exact = [h for h in hits if h["name"].casefold() == wanted.casefold()]
     hits = exact or hits
     if not hits:
-        raise _Refused(f"there is no file called \"{wanted[:80]}\" in your \"Folders Jarvis "
+        raise _Refused(f"there is no file called \"{wanted[:80]}\" in your \"Folders Atlas "
                        f"may look in\"")
     if len(hits) > 1:
         raise _Refused(f"more than one file matches \"{wanted[:80]}\", so none was attached: "
@@ -607,7 +607,7 @@ def _attachment_lines(p: Plan) -> list:
         return ["No attachments, no hidden (Bcc) recipients."]
     lines = [f"Attached files ({len(p.attachments)}), sent exactly as they are:"]
     lines += [f"  {a.name} - {a.size:,} bytes, from {a.folder}" for a in p.attachments]
-    lines.append("No preview here: open a file yourself to check it. Jarvis has not looked "
+    lines.append("No preview here: open a file yourself to check it. Atlas has not looked "
                  "inside pictures, PDFs or office documents (a card number in one would go "
                  "too). No hidden (Bcc) recipients.")
     return lines
@@ -617,7 +617,7 @@ def describe(p: Plan) -> str:
     """The card text: every recipient, the subject and the WHOLE email, word
     for word - never a summary - then how it travels and what no costs."""
     if not p.ready:
-        return (f"Jarvis would like to send an email, but {p.problem}. "
+        return (f"Atlas would like to send an email, but {p.problem}. "
                 f"Nothing would be sent.")
     lines = [
         "Send this email from your account? It goes only if you approve, exactly as "
@@ -637,7 +637,7 @@ def describe(p: Plan) -> str:
         "---------- end of the email ----------",
         "",
         *_attachment_lines(p),
-        f"It goes through {p.host}, port {p.port}, {TLS_WORDS[p.tls]}. Jarvis logs in "
+        f"It goes through {p.host}, port {p.port}, {TLS_WORDS[p.tls]}. Atlas logs in "
         f"there as {p.sender}; your password goes to that server and nowhere else.",
         "Once sent, an email cannot be taken back.",
         "",
@@ -726,7 +726,7 @@ def view(*, tools_enabled: Optional[Callable[[], set]] = None,
         said = f"Set up ({route}), but {tier_why}."
     elif not on:
         state = "tool_off"
-        said = (f"Set up ({route}). Jarvis does not offer to send until \"{TOOL}\" is "
+        said = (f"Set up ({route}). Atlas does not offer to send until \"{TOOL}\" is "
                 f"added to [tools].enabled in jarvis-framework.toml on the PC.")
     else:
         state = "ready"
@@ -804,7 +804,7 @@ def _smtp_send(p: Plan, data: bytes, password: str, phase: list) -> dict:
             phase[0] = "tls"
             if not conn.has_extn("starttls"):
                 raise _Refused("the mail server did not offer to encrypt the connection "
-                               "(STARTTLS), so Jarvis did not log in or send anything")
+                               "(STARTTLS), so Atlas did not log in or send anything")
             conn.starttls(context=ctx)
             conn.ehlo()
         elif p.tls == "off" and not _own_network(p.host, p.port):
@@ -837,9 +837,9 @@ def _failure(exc: BaseException, phase: str) -> dict:
     elif isinstance(exc, smtplib.SMTPSenderRefused):
         words = "the mail server refused to send from this address"
     elif isinstance(exc, smtplib.SMTPNotSupportedError):
-        words = "the mail server does not support what Jarvis needs (encryption or login)"
+        words = "the mail server does not support what Atlas needs (encryption or login)"
     elif isinstance(exc, ssl.SSLCertVerificationError):
-        words = ("the mail server's certificate could not be checked, so Jarvis did not "
+        words = ("the mail server's certificate could not be checked, so Atlas did not "
                  "log in or send anything")
     elif isinstance(exc, (TimeoutError, OSError)) and phase in ("connect", "tls"):
         words = "the mail server could not be reached"

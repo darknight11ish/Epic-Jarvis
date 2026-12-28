@@ -5,9 +5,9 @@ NEW MODULE, shipped whole (apps-in-projects.patch installs its routes and adds
 the gate lines).
 
 WHAT IT IS FOR, IN PLAIN WORDS
-The owner decided (CLAUDE.md, 2026-09-28) that an app Jarvis builds is a
+The owner decided (CLAUDE.md, 2026-09-28) that an app Atlas builds is a
 coding project whose tests are its benchmarks: one list, not two. Its files
-live in Jarvis's own `apps/<name>/` git folder (jarvis_app_workspace.py); the
+live in Atlas's own `apps/<name>/` git folder (jarvis_app_workspace.py); the
 project (jarvis_projects.py) is the record the owner sees. This module is the
 part between them: an app's open TASKS (one separate copy of the app per piece
 of work), reading a task's whole change, and the ONE approval card that lets a
@@ -244,12 +244,12 @@ def full(app: str) -> dict:
            "said": "", "main": None, "tasks": [],
            "merge": {"waiting": waiting, "last": _last(app)}}
     if not folder:
-        out.update(git_ok=False, said="This app's folder is missing from Jarvis's apps "
+        out.update(git_ok=False, said="This app's folder is missing from Atlas's apps "
                                       "folder, so its versions cannot be shown.")
         return out
     if not _git_present():
         out.update(git_ok=False, said=_sentence(W.GitUnavailable(
-            "git is not installed on this PC (https://git-scm.com), so Jarvis cannot keep "
+            "git is not installed on this PC (https://git-scm.com), so Atlas cannot keep "
             "app projects yet")))
         return out
     try:
@@ -341,7 +341,7 @@ def request_merge(pid: str, task: str, *, store=None, gate: Optional[Callable] =
     app, project_name = got
     if not _git_present():
         return _fail(503, _sentence(W.GitUnavailable(
-            "git is not installed on this PC (https://git-scm.com), so Jarvis cannot keep "
+            "git is not installed on this PC (https://git-scm.com), so Atlas cannot keep "
             "app projects yet")))
     try:
         if not _task_dir_ok(app, task):
@@ -426,7 +426,7 @@ def _need_git() -> Optional[tuple]:
     if _git_present():
         return None
     return _fail(503, _sentence(W.GitUnavailable(
-        "git is not installed on this PC (https://git-scm.com), so Jarvis cannot keep app "
+        "git is not installed on this PC (https://git-scm.com), so Atlas cannot keep app "
         "projects yet")))
 
 
@@ -480,7 +480,7 @@ def _paste(app: str, task: str, body: dict, here: bool) -> tuple:
             done = W.apply_change(app, task, changes, PASTE_SUMMARY)
             if done.get("changed", 0) > 0:
                 # Whatever was already in the task, the card now says the
-                # owner pasted it: it never claims Jarvis wrote what was typed.
+                # owner pasted it: it never claims Atlas wrote what was typed.
                 W.set_source(app, task, "pasted")
     except W.GitUnavailable as exc:
         return _fail(503, _sentence(exc))

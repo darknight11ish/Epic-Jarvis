@@ -145,7 +145,7 @@ check("a listening face falls to nothing, and invents no level", () => {
   V.stopVoice();
   V.setVoiceMode("listening");
   // Listening deliberately has no fallback: a synthetic microphone level would
-  // claim Jarvis can hear the room when nothing is being captured.
+  // claim Atlas can hear the room when nothing is being captured.
   const at = run(0.6, 0, V.setLevel);
   assert.ok(at < 0.01, `env=${at.toFixed(3)}, wanted silence`);
 });
@@ -195,7 +195,7 @@ check("CONTROL: the reactor consumes the envelope", () => {
 check("CONTROL: something sets the mode from the link", () => {
   const main = readFileSync(join(SRC, "main.js"), "utf8");
   assert.match(main, /setVoiceMode\(faceState\(link\)\)/,
-    "the envelope is never told what Jarvis is doing");
+    "the envelope is never told what Atlas is doing");
   assert.match(main, /startVoice\(/, "the envelope is never started");
 });
 

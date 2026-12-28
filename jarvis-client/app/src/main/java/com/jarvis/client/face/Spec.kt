@@ -15,7 +15,7 @@ import com.jarvis.client.FaceState
  * The one thing that must NOT be hardcoded is a state's colour. The user binds
  * those and can re-roll all seven with Randomise, so a constant would be wrong
  * the moment they touch it and the phone would then disagree with the desktop
- * about what Jarvis is doing. [Bindings] carries them; the values here are only
+ * about what Atlas is doing. [Bindings] carries them; the values here are only
  * the spec's defaults for a fresh install.
  */
 object Spec {
@@ -50,7 +50,7 @@ object Spec {
     const val MIC_RELEASE_S = 0.22f
     const val MIC_GATE = 0.04f
 
-    // speech — Jarvis's own voice.
+    // speech — Atlas's own voice.
     const val VOICE_ATTACK_S = 0.04f
     const val VOICE_RELEASE_S = 0.12f
     const val VOICE_GATE = 0.04f

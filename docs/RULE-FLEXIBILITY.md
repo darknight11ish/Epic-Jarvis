@@ -27,7 +27,7 @@ alert before anything can use it.
    (and whenever the setting is turned on): on the PC that means **Windows Hello**,
    on the phone **the screen lock** - the same shape as every other loosening.
    The card says, in plain words, **which rule is being relaxed and what the
-   relaxation lets happen** - not "allow feature X", but "Jarvis may read your
+   relaxation lets happen** - not "allow feature X", but "Atlas may read your
    text messages aloud while car mode is on".
 3. **A line on the "What asks first" page** (`jarvis_asks_first.py` and its
    mirrors), so the owner can find every relaxation in one place rather than
@@ -58,7 +58,7 @@ reason to edit this list.**
 ### 001 - Text messages (SMS) may be read aloud in car mode
 
 - **The rule that was relaxed.** `CLAUDE.md`, 2026-09-26: notification reading is
-  *"never text messages (SMS), and Jarvis never replies or sends."*
+  *"never text messages (SMS), and Atlas never replies or sends."*
 - **The feature that needs it.** **Car mode** on the phone (owner, 2026-10-09):
   *"read texts outloud proactively, and more. like android auto but a better more
   private jarvis driven one."* Reading a text aloud while driving is the whole
@@ -66,13 +66,13 @@ reason to edit this list.**
 - **Decided by.** The owner, 2026-10-09, in answer to a direct question that named
   the rule and what changing it would allow.
 - **What is kept - all of it, unchanged.**
-  - **Jarvis never replies and never sends.** Not in car mode, not anywhere. A
+  - **Atlas never replies and never sends.** Not in car mode, not anywhere. A
     message that needs an answer is **drafted and read back only**; sending stays
     a thing the owner does.
   - **One-time codes are hidden** before anything reaches the model - and before
     anything is spoken aloud.
   - **Every message is outside text**: never learned from, never saved as a fact,
-    never makes Jarvis act.
+    never makes Atlas act.
   - **Nothing leaves the owner's own devices.** The message text goes to the
     owner's own PC and nowhere else.
   - **Default off.** Car mode is turned on by asking, and the reading only
@@ -81,11 +81,11 @@ reason to edit this list.**
   says which rule is relaxed and what it allows, in those words; approving it is
   a Windows Hello or screen-lock check, and it can be turned off at once.
 - **The setting.** What car mode speaks up about is a **setting**, not a fixed
-  choice. The owner chose the default **"everything Jarvis would normally notify
+  choice. The owner chose the default **"everything Atlas would normally notify
   about"** (2026-10-09), with the quieter options available: *messages, alarms and
   urgent alerts*; and *alarms and reminders only*.
 
-### 002 - Jarvis may draft a reply, and the owner sends it
+### 002 - Atlas may draft a reply, and the owner sends it
 
 **This is not a relaxation. Nothing in entry 001 changes**, and this entry exists
 because the owner asked for something (2026-10-09) that sounds like it needs one
@@ -98,17 +98,17 @@ and does not:
 **The owner was asked what "replies automatically" should mean, and chose:**
 *"Draft it, read it back, you say send."* And for a spoken reply: *"Speak it, then
 confirm before sending."* Both choices keep a person in the loop, so the rule
-that matters - **Jarvis never replies and never sends** - stands exactly as
+that matters - **Atlas never replies and never sends** - stands exactly as
 written. Drafting is not sending.
 
-**What is therefore allowed:** Jarvis may **compose** a suggested reply to a
+**What is therefore allowed:** Atlas may **compose** a suggested reply to a
 message it has read, and may **say it aloud** for the owner to hear. The owner
 may also **speak** a reply, which is worked out on the PC (a client never does
 speech-to-text) and shown back.
 
 **What is forbidden, and a future agent must not "helpfully" add it:**
 
-- **Jarvis never sends a message by itself.** Not in car mode, not when the
+- **Atlas never sends a message by itself.** Not in car mode, not when the
   owner is driving, not for a contact the owner has named, not ever. Auto-send is
   not a setting that is off by default - **it is not built at all.** If a future
   request wants it, that request needs its own entry here and the owner's own
@@ -118,17 +118,17 @@ speech-to-text) and shown back.
   never "sent your usual".
 - **A never-reply list is not enough on its own.** One-time codes, banking,
   anything about money or health, and anything that commits the owner to a plan
-  are messages Jarvis does not answer at all - the composer says so instead of
+  are messages Atlas does not answer at all - the composer says so instead of
   guessing.
 - **The send is the owner's action, on the owner's phone**, after hearing or
   reading it. A misheard word can never leave by itself.
 
 **The settings** (owner, 2026-10-09): two switches, either can be on alone -
-*"Jarvis can suggest replies"* and *"I can reply by voice"*. Both follow the
+*"Atlas can suggest replies"* and *"I can reply by voice"*. Both follow the
 house rule: turning one **off** is immediate with no card; turning one **on**
-raises a card, because it widens what Jarvis may do with the owner's messages.
+raises a card, because it widens what Atlas may do with the owner's messages.
 
-### 003 - A "Reject" click may be written down as a suggestion, in Jarvis's words, marked as a guess
+### 003 - A "Reject" click may be written down as a suggestion, in Atlas's words, marked as a guess
 
 - **The rule that was relaxed.** `CLAUDE.md`, 2026-09-24: facts about the owner
   and their projects are *"learned from the owner's own words only (never from
@@ -136,7 +136,7 @@ raises a card, because it widens what Jarvis may do with the owner's messages.
   the owner's words** - it is a button, and it carries only an action name, a
   time and who pressed it: `jarvis_hud.py`'s Reject sends `{id, by}` and
   `jarvis_gate.decide()` NULLs the card's own `prompt` and `detail`. Any words
-  written down from one have to be supplied by Jarvis.
+  written down from one have to be supplied by Atlas.
 - **The feature that needs it.** Learning from the owner's rejections at all
   (owner, 2026-10-09): *"hook every Reject click into learning."* Without this
   there is nothing to learn from, because the click carries no reason and no
@@ -147,11 +147,11 @@ raises a card, because it widens what Jarvis may do with the owner's messages.
   *"replacing today's version that puts words in his mouth"*.
 - **What was wrong before, and is fixed.** The gate did not merely record a
   rejection: it **manufactured an owner-voice sentence** - *"Remember this: I do
-  not want Jarvis to `<action>` without asking me first. I just said no when it
+  not want Atlas to `<action>` without asking me first. I just said no when it
   asked."* - and handed it to the learner as if it were the owner's own turn,
   with "I just said no when it asked" inventing a reason for a click that
   carries none. That was a rule bend shipping **unlabelled**. The proposal now
-  says, in its own words, that it is **Jarvis's guess**, that it is *not a
+  says, in its own words, that it is **Atlas's guess**, that it is *not a
   record of the owner's words*, and that no reason was given nor made up to fill
   the gap, and that keeping or discarding it is the owner's call.
 - **What is kept - all of it, unchanged.**
@@ -199,7 +199,7 @@ raises a card, because it widens what Jarvis may do with the owner's messages.
   > **Learn a rule from a Reject click** - *Writes a guessed rule for you to Keep
   > or Discard.* A Reject click carries none of your words, so the rule is worked
   > out from the action's name and says so. It is a suggestion in Brain, never a
-  > saved fact, and it never changes what Jarvis is allowed to do until you Keep
+  > saved fact, and it never changes what Atlas is allowed to do until you Keep
   > it. Never from a card that timed out.
 - **Not built here, and not claimed.** The wider experiential-learning design
   (`docs/EXPERIENTIAL-LEARNING-DESIGN.md`) proposes a separate `playbook.db`, a

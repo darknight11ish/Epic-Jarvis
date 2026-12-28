@@ -111,7 +111,7 @@ await check("a light theme actually moves the neutral washes", async () => {
   assert.notEqual(sheen, "255 255 255", "paper still lifts its surfaces with white");
 });
 
-await check("the widget's Approve button matches the Jarvis bar's", async () => {
+await check("the widget's Approve button matches the Atlas bar's", async () => {
   // 2026-09-27 (Q7): the widget's Approve used to be solid bright green
   // (`background: var(--ok)`, `color: var(--text-on-accent)`), which pulled
   // the eye harder than the bar's own softer, tinted Approve

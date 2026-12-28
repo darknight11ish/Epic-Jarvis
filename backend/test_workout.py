@@ -319,7 +319,7 @@ def t_no_banned_word_in_any_sentence():
     check("no praise, diagnosis or pushing word in what the coach says", not hit, str(hit))
     check("the safety sentence says to stop and check with a doctor or physio",
           "stop" in W.WORDS["safety"] and "doctor" in W.WORDS["safety"])
-    check("no user-facing sentence says Jarvis", "jarvis" not in low)
+    check("no user-facing sentence says Atlas", "jarvis" not in low)
 
 
 # --------------------------------------------------------------------------

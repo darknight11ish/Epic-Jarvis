@@ -362,28 +362,28 @@ def t_the_utterance_reply_serves_both_clients():
                 mock.patch.object(S, "_transcribe", return_value="what is waiting for me"):
             cases["the owner, transcribed"] = S.hear(tone(220.0))
         # The wake word's shapes: on (through its card), a clip with the
-        # phrase, one without, and "hey Jarvis." alone.
+        # phrase, one without, and "hey Atlas." alone.
         import jarvis_wakeword as W
         S.set_wake_enabled(True, gate=lambda *a: type("V", (), {
             "allowed": True, "tier": "ask", "outcome": "approved", "request_id": "r"})(),
             tier_of=lambda a: "ask", spawn=lambda fn: fn())
         with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=False, score=0.01)):
-            cases["wake word, not addressed to Jarvis"] = S.hear(tone(220.0), source="wake_word")
-        # The two cases written for "hey Jarvis" pin the phrase: since
+            cases["wake word, not addressed to Atlas"] = S.hear(tone(220.0), source="wake_word")
+        # The two cases written for "hey Atlas" pin the phrase: since
         # 2026-11-25 the SHIPPED template says `hey_atlas`, and this contract is
         # about the wire shape, not about which phrase the machine's config
         # holds (a PC left on `hey_jarvis` is still a supported PC).
         with mock.patch.object(W, "phrase", return_value="hey_jarvis"), \
                 mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.98)), \
                 mock.patch.object(S, "_stt_engine", return_value=object()), \
-                mock.patch.object(S, "_transcribe", return_value="Hey Jarvis, what time is it?"):
+                mock.patch.object(S, "_transcribe", return_value="Hey Atlas, what time is it?"):
             cases["wake word, the owner"] = S.hear(tone(220.0), source="wake_word")
         with mock.patch.object(W, "phrase", return_value="hey_jarvis"), \
                 mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.98)), \
                 mock.patch.object(S, "_stt_engine", return_value=object()), \
-                mock.patch.object(S, "_transcribe", return_value="Hey Jarvis."):
+                mock.patch.object(S, "_transcribe", return_value="Hey Atlas."):
             cases["wake word, awake"] = S.hear(tone(220.0), source="wake_word")
-        # "Stop" while Jarvis talks: the desktop reads `stop`, the phone
+        # "Stop" while Atlas talks: the desktop reads `stop`, the phone
         # ignores it (a clip it sends is never one it wants stopped by).
         with mock.patch.object(W, "spot_stop", return_value=W.Spot(True, heard=True, score=0.93)):
             cases["wake word, stop"] = S.hear(tone(220.0), source="wake_word")
@@ -435,7 +435,7 @@ def t_the_utterance_reply_serves_both_clients():
         if w["wake_heard"] and w["owner"]:
             return "ANSWER"
         return "IGNORE"
-    for label, want in (("wake word, not addressed to Jarvis", "IGNORE"),
+    for label, want in (("wake word, not addressed to Atlas", "IGNORE"),
                         ("wake word, the owner", "ANSWER"),
                         ("wake word, awake", "AWAKE"),
                         ("wake word, switched off", "STOP")):
@@ -681,7 +681,7 @@ def t_the_desktop_fixture_is_fresh():
     # in jarvis_voice_flow's config folder (jarvis_voice_flow.settings_path()).
     # The producers must own THAT folder too, or a PC that once said "stop saying
     # one moment" - or a CI runner whose shared config folder an earlier suite
-    # wrote to - renders "switched off on the PC (you asked Jarvis to stop saying
+    # wrote to - renders "switched off on the PC (you asked Atlas to stop saying
     # it)" into every case, and the three comparisons below fail for a state this
     # run did not choose. Named here for the same reason as the two above.
     outside_flow = str(F._config_dir())

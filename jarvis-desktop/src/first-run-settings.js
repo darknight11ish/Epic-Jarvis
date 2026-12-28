@@ -1,5 +1,5 @@
 /**
- * Settings -> "Set up Jarvis": the handful of choices that actually matter on
+ * Settings -> "Set up Atlas": the handful of choices that actually matter on
  * the first run, in one card, in the order a person would make them.
  *
  * The owner's approved option 8A (2026-10-06): "a first-run setup page: the
@@ -18,8 +18,8 @@
  *   which card runs your everyday chat -> get_second_card / set_chat_card
  *     (the same pair the "Everyday chat runs on" radios use; pinning raises
  *     the chat_card_pin card and is held while the event stream is stale)
- *   start Jarvis for you              -> supervisor_status / set_supervision
- *     (the same pair the "Starting Jarvis for you" switch uses)
+ *   start Atlas for you              -> supervisor_status / set_supervision
+ *     (the same pair the "Starting Atlas for you" switch uses)
  *   let your phone reach this PC      -> get_api_settings / set_api_settings
  *     (the same pair the Connection card's save button uses)
  *   read aloud                        -> get_voice_status / set_voice_setting
@@ -29,7 +29,7 @@
  *
  * THE ONE THING IT DOES NOT OFFER, AND SAYS SO
  *
- * "Which model Jarvis uses" has no setting on the desktop at all: the model
+ * "Which model Atlas uses" has no setting on the desktop at all: the model
  * list lives in the Brain window's Model view (`brain_model`, brain.rs), and
  * the everyday model is `jarvis-primary` from the backend's own Modelfile.
  * Rather than build a second model picker here - which is the thing the
@@ -46,7 +46,7 @@
  * WHY A CARD AND NOT A WINDOW
  *
  * `onboarding.html` already exists: five static screens that TEACH what
- * Jarvis is, with no controls. `docs/CUTTING-EDGE-2026-09-26-round2-experience.md`
+ * Atlas is, with no controls. `docs/CUTTING-EDGE-2026-09-26-round2-experience.md`
  * section 5 designed a first-run CHECKLIST with "Fix" buttons and did not
  * build it. This card is that idea, cut down to the five things the owner
  * chose, and it lives in the settings window because that is where all five
@@ -288,7 +288,7 @@ async function chooseChatCard(box, input, value, label) {
   await paintChatCard(box, note).catch((error) => say(box, problemWords(error), "bad"));
 }
 
-/* ── Row 2: whether Jarvis starts Jarvis for you ─────────────────────────── */
+/* ── Row 2: whether Atlas starts Atlas for you ─────────────────────────── */
 
 async function paintSupervise(box, note) {
   const status = await invoke("supervisor_status");
@@ -396,7 +396,7 @@ async function savePhone(box, input) {
     // is null, which means "keep the one already there" - this card never
     // touches it, and never shows it.
     await invoke("set_api_settings", { base: null, token: null, bindAddress: address });
-    // The address only reaches Jarvis because the app starts Jarvis, and the
+    // The address only reaches Atlas because the app starts Atlas, and the
     // row above can be ON with no program set (`paintSupervise` says so two
     // rows up). So ask the PC rather than promising: an answer that assumed
     // supervision was configured would tell the owner his phone can reach the
@@ -636,7 +636,7 @@ async function paint() {
     // and that line would be the only thing left of them.
     const seen = paintSeen();
     if (dom.state && !seen) {
-      // The Connection card's own sentence: whether Jarvis can be asked at all
+      // The Connection card's own sentence: whether Atlas can be asked at all
       // decides what every row below can say.
       dom.state.hidden = false;
       delete dom.state.dataset.tone;

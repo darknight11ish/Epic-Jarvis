@@ -6,12 +6,12 @@ check"). The engine (`jarvis_product_research.py`), the read half
 (`jarvis_product_read.py`) and the capture seam (`jarvis_product_capture.py`)
 shipped between 2026-10-25 and 2026-10-26, and **nothing imported them**: no
 route, no chat tool, no approval card, no Settings row and no app screen. So
-the owner could not ask Jarvis to check a product at all. This module is the
+the owner could not ask Atlas to check a product at all. This module is the
 door, and nothing else: it adds no new analysis, no new rule and no new
 network code.
 
 WHAT THE OWNER GETS
-  1. They give Jarvis one Amazon product link.
+  1. They give Atlas one Amazon product link.
   2. ONE approval card names the page in full and says exactly what happens:
      "Read this product page in your own browser session? Read-only; nothing
      is bought or added to a cart." The card is PC-only (it is this PC's
@@ -102,7 +102,7 @@ CARD_QUESTION = ("Read this product page in your own browser session? "
 #: Plain words on purpose: the zero-jargon scanner counts a settings key named
 #: in a user-facing sentence as developer jargon (`tools/check_zero_jargon.py`,
 #: "config key"), and this sentence is shown to the owner.
-OFF_WORDS = ("The product check is switched off. Turn it on in Jarvis's settings "
+OFF_WORDS = ("The product check is switched off. Turn it on in Atlas's settings "
              "file on this PC, then try again. Nothing was opened and nothing "
              "was read.")
 
@@ -137,7 +137,7 @@ NO_SCORE_LINE = ("No trust score and no fake/real verdict for any review: these 
 #: The sentence a page that cannot be read gets. It names the one-time login
 #: and says what to do, never a credential.
 LOGIN_HINT = ("If Amazon asks you to sign in, sign in once in the browser window "
-              "that just opened; Jarvis never sees or types the password. Then "
+              "that just opened; Atlas never sees or types the password. Then "
               "ask for the check again.")
 
 #: How many characters of one snippet the plain answer shows.
@@ -586,7 +586,7 @@ def card_text(plan_obj: ProductPagePlan) -> str:
     return (
         CARD_QUESTION + "\n\n"
         "Page: " + plan_obj.url + "\n\n"
-        "Jarvis opens that one page in its own visible browser window, using the "
+        "Atlas opens that one page in its own visible browser window, using the "
         "signed-in profile you used once for Amazon. It reads the page and builds "
         "a reasons report. Nothing is typed, clicked, bought, ordered, added to a "
         "cart, saved or sent anywhere; no CAPTCHA is solved and no second page is "

@@ -59,7 +59,7 @@ export const TOO_LONG = `A Today card is at most ${MAX_TEXT} characters - say it
 export const NO_DAYS = "Pick at least one day.";
 export const BAD_TIME = "Write the time as HH:MM, like 07:00.";
 export const MISSING =
-  "Your PC's Jarvis cannot do Today cards yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas cannot do Today cards yet - run apply-patches.ps1 on the PC.";
 
 /** The kind on the scheduler, and its tag in Coming up. */
 export const KIND = "today";

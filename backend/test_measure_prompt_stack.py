@@ -161,7 +161,7 @@ def more_tools_schema(groups):
 
 
 _DESCRIPTIONS = {
-    "alpha": "Search the facts Jarvis remembers about the owner.",
+    "alpha": "Search the facts Atlas remembers about the owner.",
     "beta": "Read one file from the folders the owner listed.",
     "gamma": "Search the owner's own notes, read-only.",
     "delta": "Read one web page the owner named.",

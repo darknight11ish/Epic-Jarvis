@@ -202,7 +202,7 @@ object LiveErrands {
         return if (c == "ask") "ask" else "hand_off"
     }
 
-    private const val FILLER = "(?:hey|hi|ok|okay|so|alright|all right|um|uh|please|atlas|jarvis|and)"
+    private const val FILLER = "(?:hey|hi|ok|okay|so|alright|all right|um|uh|please|atlas|and)"
     private val SLOW_FILLER = Regex("^(?:$FILLER\\b[\\s,.:;!-]*)+", RegexOption.IGNORE_CASE)
     private val SLOW_YES = Regex(
         "^(?:yes|yeah|yep|yup|sure|ok|okay|please|go ahead|do it|do that|" +
@@ -217,7 +217,7 @@ object LiveErrands {
             "wait here|stay|stay here|keep it here|not now|no i'll wait|no wait|" +
             "no keep it here|i can wait|no i can wait)$",
     )
-    private val SLOW_TAIL = Regex("\\s*\\b(?:atlas|jarvis|please|thanks|thank you)$")
+    private val SLOW_TAIL = Regex("\\s*\\b(?:atlas|please|thanks|thank you)$")
     private val SPACES = Regex("\\s+")
     private val MARKS = Regex("[.!?,;:]+")
 

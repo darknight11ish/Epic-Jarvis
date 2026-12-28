@@ -86,7 +86,7 @@ await check("asking: the backend's own words, queued or refused", async () => {
   const blank = await askDeep(async () => { throw new Error("not called"); }, "   ");
   assert.equal(blank.text, "Type a question first.");
   const stale = await askDeep(async () => {
-    throw new Error("The connection to Jarvis is catching up, so nothing can be asked until it does.");
+    throw new Error("The connection to Atlas is catching up, so nothing can be asked until it does.");
   }, "x");
   assert.match(stale.text, /catching up/);
 });
@@ -310,13 +310,13 @@ await check("an older backend: says to run apply-patches.ps1, and offers no box"
   assert.doesNotMatch(s.all, /[{}]|undefined|null/);
 });
 
-await check("Jarvis not answering: a sentence", async () => {
+await check("Atlas not answering: a sentence", async () => {
   const page = await brain({ status: BM.deep_done,
-    getFails: "Jarvis is not answering at http://127.0.0.1:4719. Is it running?" });
+    getFails: "Atlas is not answering at http://127.0.0.1:4719. Is it running?" });
   const s = await plate(page);
   await page.close();
   assert.equal(s.askHidden, true);
-  assert.match(s.lead, /^Could not read the deep questions: Jarvis is not answering at/);
+  assert.match(s.lead, /^Could not read the deep questions: Atlas is not answering at/);
 });
 
 await check("a stale link greys Ask slowly (rule 4)", async () => {

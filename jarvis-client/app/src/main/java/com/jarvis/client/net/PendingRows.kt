@@ -149,7 +149,7 @@ private fun optionSanitised(o: JsonObject): JsonObject {
  * (jarvis-desktop/src/jarvis-link.js) already does or safer:
  *
  * - `id`: a string, or a number turned into one.
- * - `title`: what Jarvis wants to do, from `notice.title` (built by the
+ * - `title`: what Atlas wants to do, from `notice.title` (built by the
  *   PC from its own tables, backend/jarvis_card_words.py) or else the PC's
  *   fallback built from the action's name ([CardWords.fallbackTitle]). The server sends
  *   no `title`; this used to default to "Approval required" on every card and

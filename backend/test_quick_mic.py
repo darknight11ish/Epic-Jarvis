@@ -30,7 +30,7 @@ that says only what the test tells it, and a Live session that is on:
      typing a message). This is pinned so nobody discovers it by surprise.
   4. EVERY OTHER SURFACE STILL CHECKS EVERY CLIP: the desktop's talk button
      (`mic=desktop`), a clip that names no microphone (fail closed), the
-     phone's "hey Jarvis" (`source=wake_word`), and Jarvis Live
+     phone's "hey Atlas" (`source=wake_word`), and Atlas Live
      (`source=live`) - where a short clip is still put to the check and never
      transcribed, and a stranger is still refused with no words. The desktop
      button also still refuses a clip shorter than the command minimum, before
@@ -38,7 +38,7 @@ that says only what the test tells it, and a Live session that is on:
   5. The gate itself is untouched: the button's readiness rule
      (`_push_to_talk`: owner mode, a voice print, the voice-ID model, and
      speech-to-text) still answers exactly as before - this suite changes no
-     enrolment and no threshold. And a quick message cannot open Jarvis Live:
+     enrolment and no threshold. And a quick message cannot open Atlas Live:
      "let's talk" from the phone's press is an ordinary message, because the
      owner's "NO LIVE WITHOUT A REAL VOICE CHECK" rule is not loosened by the
      one surface that skips the check (the desktop's checked button still does
@@ -75,7 +75,7 @@ def check(name, cond, detail=""):
 
 
 class LiveSession:
-    """Jarvis Live, on for the phone, every clip to be checked.
+    """Atlas Live, on for the phone, every clip to be checked.
 
     Only the answers `hear()` reads: the session is on, so the clip is looked
     at; the session's trust rule says "check" (a fresh session's first
@@ -96,7 +96,7 @@ class LiveSession:
     def accepts(self, mic):
         if S._norm_mic(mic) == "phone":
             return {"ok": True}
-        return {"ok": False, "words": "Jarvis Live is not on for that device"}
+        return {"ok": False, "words": "Atlas Live is not on for that device"}
 
     def trust_decision(self, mic, seconds):
         return {"action": "check", "words": "", "strictness": ""}
@@ -316,18 +316,18 @@ def t_the_phone_wake_word_is_still_checked():
                                       return_value=W.Spot(True, heard=True, score=0.9)):
                 # This suite imports test_voice_strict, whose module-level pin
                 # (2026-11-25) keeps the phrase these fixtures are written for
-                # - "hey Jarvis" - so the clip's words stay in that phrase.
-                w.words = "Hey Jarvis, what time is it"
+                # - "hey Atlas" - so the clip's words stay in that phrase.
+                w.words = "Hey Atlas, what time is it"
                 h = S.hear(T._clip("owner", 2.5), source="wake_word",
                            mic="phone").as_dict()
-            check("the phone's 'hey Jarvis' clip is still checked",
+            check("the phone's 'hey Atlas' clip is still checked",
                   len(w.checks) >= 1 and h["ok"] and h["wake_heard"], h)
 
 
 # ------------------------------------------- 4. the rule is exactly one surface --
 
 def t_the_quick_press_does_not_open_live():
-    """The one clip without a check may not open Jarvis Live either: the
+    """The one clip without a check may not open Atlas Live either: the
     owner's 2026-09-28 rule is "NO LIVE WITHOUT A REAL VOICE CHECK", and a
     route that skips the check must not become a way in. The words are an
     ordinary message, and the app's own Start control is still there."""

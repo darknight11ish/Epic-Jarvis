@@ -1,10 +1,10 @@
-"""memory_tryout.py - try other memory-search models against Jarvis's own, on
-this PC. Standard library only. NOTHING SWITCHES: Jarvis keeps using
+"""memory_tryout.py - try other memory-search models against Atlas's own, on
+this PC. Standard library only. NOTHING SWITCHES: Atlas keeps using
 bge-small-en-v1.5 and its re-ranker setting stays as it is.
 
 The owner chose this on 2026-09-28 ("Model tryouts"; the research audit,
 docs/RESEARCH-AUDIT-2026-09-28.md section 6, item 5). Two kinds of model
-help Jarvis find a saved fact:
+help Atlas find a saved fact:
 
   - the MEANING model ("embedder"): turns each fact and each question into
     numbers, so "what should I cook?" finds "Owner is vegetarian". Today:
@@ -28,7 +28,7 @@ anything was measured (EMBED_RULE and RERANK_RULE below), then the rows for
 docs/MEMORY-SCOREBOARD.md.
 
 Each model is loaded once through jarvis_memory's own OnnxEmbedder or
-OnnxReranker before its run - the same classes Jarvis itself uses - so a
+OnnxReranker before its run - the same classes Atlas itself uses - so a
 model this build does not have, or one that cannot be downloaded on this PC,
 is said plainly in words and simply not run. Nothing crashes, and nothing is
 claimed for a model that never loaded.
@@ -65,7 +65,7 @@ RERANKERS = (RERANK_DEFAULT, "Xenova/ms-marco-MiniLM-L-12-v2",
 
 #: The two meaning models the 2026-09-28 tryout named that this build cannot
 #: run: they only arrived in fastembed 0.8.1, and the locked install never
-#: took 0.8.1 (its list is 0.8.0's). Jarvis now runs 0.8.0's own list on ONNX
+#: took 0.8.1 (its list is 0.8.0's). Atlas now runs 0.8.0's own list on ONNX
 #: Runtime directly, so a tryout of these is no longer possible - said plainly
 #: rather than dropped without a word.
 GONE_MEANING_MODELS = {
@@ -92,7 +92,7 @@ EMBED_RULE = (
 RERANK_RULE = (
     f"A re-ranker helps if, on the hardest test, it adds at least {RERANK_GAIN:g} point of "
     f"recall@5 or {RERANK_MRR_GAIN} of MRR over the same search without it, brings back no "
-    f"more old versions, and re-ranks within {RERANK_BUDGET_MS:g} ms (95 in 100) - Jarvis "
+    f"more old versions, and re-ranks within {RERANK_BUDGET_MS:g} ms (95 in 100) - Atlas "
     f"does not wait longer than that.")
 
 
@@ -203,7 +203,7 @@ def embed_verdict(base: dict, cand: dict) -> tuple:
     return "worth trying", (f"recall@5 {cand['recall5']}% against {base['recall5']}% "
                             f"({gain:+g} points) at distance floor {cand.get('distance')}; "
                             "switching means setting JARVIS_MEMORY_EMBED_MODEL and "
-                            f"JARVIS_MEMORY_MAX_DISTANCE={cand.get('distance')}, and Jarvis "
+                            f"JARVIS_MEMORY_MAX_DISTANCE={cand.get('distance')}, and Atlas "
                             "then embeds every saved fact again")
 
 
@@ -218,7 +218,7 @@ def rerank_verdict(r: dict) -> tuple:
     if r["old_versions"] > r["old_without"]:
         why.append(f"more old versions ({r['old_versions']} against {r['old_without']})")
     if (r.get("p95_ms") or 0) > RERANK_BUDGET_MS:
-        why.append(f"too slow: {r['p95_ms']} ms, and Jarvis waits at most "
+        why.append(f"too slow: {r['p95_ms']} ms, and Atlas waits at most "
                    f"{RERANK_BUDGET_MS:g}")
     if why:
         return "does not help", "; ".join(why)
@@ -296,8 +296,8 @@ def load_model(engine, model: str, *, rerank: bool = False) -> tuple:
 
     Loaded through the backend's OWN class - jarvis_memory.OnnxEmbedder or
     jarvis_memory.OnnxReranker - so the tryout can never disagree with what
-    Jarvis would load, and a model that is not on this PC yet is fetched by
-    the same code that fetches it for Jarvis (once; the run beside it then
+    Atlas would load, and a model that is not on this PC yet is fetched by
+    the same code that fetches it for Atlas (once; the run beside it then
     uses the cached copy). A model this build does not have, or one that
     cannot be downloaded or loaded, comes back as a plain sentence for the
     caller to print - never as a crash.
@@ -379,7 +379,7 @@ def main(argv=None, *, run=subprocess.run, engine=None, out_root=None, say=print
             return 2
     if not (hasattr(engine, "ONNX_EMBED_MODELS") and hasattr(engine, "ONNX_RERANK_MODELS")
             and hasattr(engine, "OnnxEmbedder") and hasattr(engine, "OnnxReranker")):
-        say("the jarvis_memory.py in your Jarvis folder is older than this tryout - it "
+        say("the jarvis_memory.py in your Atlas folder is older than this tryout - it "
             "does not run the memory models on ONNX Runtime directly, so there is "
             "nothing to try. Run apply-patches.ps1 first (docs/INSTALL.md).")
         return 2
@@ -400,7 +400,7 @@ def main(argv=None, *, run=subprocess.run, engine=None, out_root=None, say=print
         gone = [m for m in missing if m in GONE_MEANING_MODELS]
         if gone:
             say("That includes " + ", ".join(gone) + ": " + GONE_MEANING_MODELS[gone[0]]
-                + ". Jarvis now runs fastembed 0.8.0's own model list directly on ONNX "
+                + ". Atlas now runs fastembed 0.8.0's own model list directly on ONNX "
                 "Runtime, and those two are not in it - so no tryout of them is possible.")
     n = 1 + len([m for m in embedders[1:] if m in emb_have]) + \
         len([m for m in rerankers[1:] if m in rr_have])
@@ -408,14 +408,14 @@ def main(argv=None, *, run=subprocess.run, engine=None, out_root=None, say=print
         f"download once). Results go in {out}")
     ok, why = load_model(engine, EMBED_DEFAULT)
     if not ok:
-        say(f"\nThe meaning model Jarvis uses cannot be loaded on this PC, so there is "
+        say(f"\nThe meaning model Atlas uses cannot be loaded on this PC, so there is "
             f"nothing to compare against: {why}")
         return 2
     base_rr = RERANK_DEFAULT if RERANK_DEFAULT in rr_have else None
     if base_rr:
         ok, why = load_model(engine, RERANK_DEFAULT, rerank=True)
         if not ok:
-            say(f"\nThe re-ranker Jarvis uses cannot be loaded on this PC, so the first run "
+            say(f"\nThe re-ranker Atlas uses cannot be loaded on this PC, so the first run "
                 f"measures the meaning model without it: {why}")
             base_rr = None
     base_res = run_eval(out / "embed-bge-small", a.sizes, EMBED_DEFAULT, base_rr, run)
@@ -436,7 +436,7 @@ def main(argv=None, *, run=subprocess.run, engine=None, out_root=None, say=print
         if got.get("ok") and not str(got.get("embedder") or "").startswith(m):
             got = _not_run(f"the self-test used {got.get('embedder')} instead: "
                            "the model could not be loaded, or the jarvis_memory.py "
-                           "in your Jarvis folder is older than this tryout (run "
+                           "in your Atlas folder is older than this tryout (run "
                            "apply-patches.ps1 first)")
         emb_rows.append((m, got, res))
     rr_rows = [(RERANK_DEFAULT, read_rerank(base_res) if "_error" not in base_res
@@ -455,7 +455,7 @@ def main(argv=None, *, run=subprocess.run, engine=None, out_root=None, say=print
         got = read_rerank(res) if "_error" not in res else _not_run(res["_error"])
         if got.get("ok") and got.get("model") != m:
             got = _not_run(f"the self-test measured {got.get('model')} instead: the "
-                           "jarvis_memory.py in your Jarvis folder is older than "
+                           "jarvis_memory.py in your Atlas folder is older than "
                            "this tryout (run apply-patches.ps1 first)")
         rr_rows.append((m, got, res))
     date = datetime.date.today().isoformat()
@@ -493,7 +493,7 @@ def main(argv=None, *, run=subprocess.run, engine=None, out_root=None, say=print
     for m, r, _res in rr_rows:
         if r.get("ok"):
             lines.append(scoreboard_row(date, f"Tryout: re-ranker {m} (on)", r["scoreboard"]))
-    lines += ["", "Nothing was switched: Jarvis still uses bge-small-en-v1.5, and the "
+    lines += ["", "Nothing was switched: Atlas still uses bge-small-en-v1.5, and the "
               "re-ranker setting is as it was. Changing either is your decision; "
               "tools/model_tryout/README.md has the lines."]
     text = "\n".join(lines)

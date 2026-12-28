@@ -13,7 +13,7 @@ repository already ships (`backend/jarvis_sandbox_exec.py`, copied into the
 backend by `scripts\apply-patches.ps1` exactly as before); its route existed as
 no patch because it needs none. Copy this folder into the backend's
 `jarvis_plugins\` folder (or run `scripts\add-plugin.ps1 -Name sandbox`) and
-restart Jarvis.
+restart Atlas.
 
 - Module the loader calls: `jarvis_sandbox_exec.install()` (takes the core's Handler)
 - The patch this replaces: none - the feature was born as a folder
@@ -35,5 +35,5 @@ refused (403) before its body is read, and a wrong token is 401 - the same shape
 as every other route.
 
 An older backend that has the module but not this folder answers 404 on the
-route; both apps then disable the row and say the PC's Jarvis does not have the
+route; both apps then disable the row and say the PC's Atlas does not have the
 switch yet, rather than showing a switch that does nothing.

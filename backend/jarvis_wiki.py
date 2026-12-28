@@ -4,7 +4,7 @@ linked pages in their Obsidian vault by the model on the second card.
 NEW MODULE, shipped whole (apply-patches.ps1 copies it beside jarvis_hud.py).
 
 WHAT IT IS. The "LLM wiki" idea (a model reads a source document and keeps a
-folder of linked Markdown pages up to date from it), done the Jarvis way. The
+folder of linked Markdown pages up to date from it), done the Atlas way. The
 idea only: no code was taken from any other wiki project.
 
 WHERE THINGS LIVE - inside the owner's Obsidian vault (the same vault
@@ -13,7 +13,7 @@ jarvis_notes.obsidian_vault() finds: `JARVIS_OBSIDIAN_VAULT`, else
 
     <vault>/Jarvis Wiki/
         Sources/      the owner drops documents here. Only .md and .txt are
-                      read for now. Never changed by Jarvis.
+                      read for now. Never changed by Atlas.
         Pages/        one page per topic, person or thing, written by the
                       model: YAML frontmatter `sources: [...]`, then text
                       with [[wikilinks]].
@@ -27,7 +27,7 @@ jarvis_notes.obsidian_vault() finds: `JARVIS_OBSIDIAN_VAULT`, else
                       an unchanged source is not read twice.
 
 The owner makes `Jarvis Wiki/Sources` (a folder, in Obsidian or Explorer);
-Jarvis makes the rest the first time it writes. Every write stays inside
+Atlas makes the rest the first time it writes. Every write stays inside
 `<vault>/Jarvis Wiki/` - checked after resolving `..` and every link.
 
 WHEN IT RUNS. Only when jarvis_second_card.lane_for("wiki") returns a lane:
@@ -177,7 +177,7 @@ _LOOPBACK = ("127.0.0.1", "localhost", "::1")
 def _protection():
     """jarvis_protection, or None when that module is not on this backend.
 
-    The "Protected from Jarvis" list (2026-10-31) is a separate drop-in module;
+    The "Protected from Atlas" list (2026-10-31) is a separate drop-in module;
     on a backend that has it, `path_refusal` is the ONE keep-out check asked
     before anything is read or written. A missing module means the feature is
     absent (an older install), never a guess. Plain sentence, no card.
@@ -354,7 +354,7 @@ def where() -> Where:
     real = os.path.realpath(str(wiki))
     if not _inside(root, real):
         return Where(vault=root, why=(f'"{WIKI_DIR}" in your vault is a link to somewhere '
-                                     f"outside the vault, so Jarvis will not write there."))
+                                     f"outside the vault, so Atlas will not write there."))
     w = Where(vault=root, wiki=real)
     src = w.sub(SOURCES_DIR)
     if not src.is_dir():
@@ -380,7 +380,7 @@ def page_name_problem(name: str) -> str:
     if name.split(".")[0].lower() in _WINDOWS_DEVICES:
         return f'"{name}" is a name Windows keeps for a device'
     if not _NAME_OK.match(name):
-        return (f'the page name "{name}" has a character Jarvis does not put in a file '
+        return (f'the page name "{name}" has a character Atlas does not put in a file '
                 f"name (letters, digits, spaces and - _ . , ' ( ) & + only)")
     return ""
 
@@ -494,7 +494,7 @@ def read_source(w: Where, name: str, *, num_ctx: int, index_tokens: int,
     if not os.path.isfile(real):
         s.state, s.why = "unreadable", "there is no such file in Sources"
         return s
-    # "Protected from Jarvis" (2026-10-31): a blocked source is never read,
+    # "Protected from Atlas" (2026-10-31): a blocked source is never read,
     # and the refusal is the file's own plain sentence, before any card.
     _P = _protection()
     if _P is not None:
@@ -505,7 +505,7 @@ def read_source(w: Where, name: str, *, num_ctx: int, index_tokens: int,
     ext = os.path.splitext(name)[1].lower()
     if ext not in READABLE:
         s.state = "unreadable"
-        s.why = (f"Jarvis reads only .md and .txt files for now; this is "
+        s.why = (f"Atlas reads only .md and .txt files for now; this is "
                  f"{('a ' + ext) if ext else 'a file with no extension'}.")
         return s
     try:
@@ -901,7 +901,7 @@ def _html_problem(body: str) -> str:
         t = _TAG.match(body, at)
         if not t:
             return ("a page has something that starts like an HTML tag but is not a "
-                    "simple one Jarvis can check")
+                    "simple one Atlas can check")
         name = t.group(1).lower()
         if name not in _ALLOWED_TAGS:
             return (f"a page has a <{name}> tag, and only simple formatting tags are "
@@ -1220,7 +1220,7 @@ def plan(source: str, *, lane=None, call: Optional[Callable] = None) -> Plan:
 def describe(p: Plan) -> str:
     """The approval card. Every word from here."""
     if p.reason_empty:
-        return (f'Jarvis would add "{p.source}" to your wiki, but {p.reason_empty}. '
+        return (f'Atlas would add "{p.source}" to your wiki, but {p.reason_empty}. '
                 f"Nothing would be written.")
     creates = [c for c in p.changes if c.action == "create"]
     updates = [c for c in p.changes if c.action == "update"]
@@ -1361,7 +1361,7 @@ def run(p: Plan, *, approved: bool = False) -> dict:
         add = [f"- [[{c.name}]] - {c.summary}" for c, _, _ in targets
                if c.action == "create" and c.name.casefold() not in have]
         if not idx.exists():
-            _append(idx, f"# {WIKI_DIR}\n\nOne line per page. Written by Jarvis; "
+            _append(idx, f"# {WIKI_DIR}\n\nOne line per page. Written by Atlas; "
                          f"edit freely.\n\n")
         if add:
             _append(idx, "\n".join(add) + "\n")
@@ -1648,7 +1648,7 @@ def ingest(source, *, lane_for: Optional[Callable] = None, call: Optional[Callab
         return 409, {"ok": False, "state": "refused", "error": f'"{source}" is already in the wiki, unchanged.'}
     if s.state in ("too_big", "unreadable"):
         return 400, {"ok": False, "state": "refused", "error": f'"{source}" cannot be added: {s.why}'}
-    # "Protected from Jarvis": ingesting is an ACT on the source. A blocked
+    # "Protected from Atlas": ingesting is an ACT on the source. A blocked
     # source was already refused above; a READ-ONLY one is refused here, with
     # its own sentence, before a job or a wiki card exists.
     _P = _protection()

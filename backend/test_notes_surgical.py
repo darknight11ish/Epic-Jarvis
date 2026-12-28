@@ -2,7 +2,7 @@
 
     python -B backend/test_notes_surgical.py
 
-The owner's question (2026-10-31): "does Jarvis have the ability to ... add
+The owner's question (2026-10-31): "does Atlas have the ability to ... add
 something to a part of the note, or change the note in other specific ways -
 very specific (add something before this part, or in bold)?"
 

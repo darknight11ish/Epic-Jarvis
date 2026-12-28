@@ -35,7 +35,7 @@ import kotlinx.serialization.json.contentOrNull
  *
  * A route this old does not have (a PC without `phone-notifications.patch`)
  * answers 404, which [com.jarvis.client.JarvisRuntime] reads as "not on
- * this PC's version of Jarvis yet" - the same way every other switch here
+ * this PC's version of Atlas yet" - the same way every other switch here
  * degrades.
  *
  * THE PHONE STORES THE LAST KNOWN ANSWER ONLY, IN [com.jarvis.client.data.
@@ -101,7 +101,7 @@ object PhoneNotifications {
     fun stateLine(on: Boolean?): String = when (on) {
         true -> "Your phone may read notifications from apps you choose (none, until you " +
             "add one below) and offer them to Atlas only when you ask."
-        false -> "Jarvis never sees a phone notification."
+        false -> "Atlas never sees a phone notification."
         null -> "Couldn't tell whether your phone may read notifications."
     }
 

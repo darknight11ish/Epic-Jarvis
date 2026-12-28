@@ -6,7 +6,7 @@ What this proves, in the order the design asked for it:
      to the RIGHT symbols, ranked for a question - the file that declares the
      asked-about names comes first, and its lines are the ones printed.
   2. `.gitignore` is honoured, per directory, including `!` negation.
-  3. A folder that is not on "Folders Jarvis may look in" is refused in ONE
+  3. A folder that is not on "Folders Atlas may look in" is refused in ONE
      plain sentence, and nothing is listed - the walk never starts.
   4. The map is bounded: at most TOKENS_MAX (2,000) by the project's own token
      count (`jarvis_agent.estimate_tokens`, 3 characters a token), and a
@@ -49,7 +49,7 @@ def check(name, cond, detail=""):
 
 
 #: A disposable folder the real boundary accepts. The OS temp folder is NOT
-#: one on Windows: it lives under AppData, and Jarvis refuses everything under
+#: one on Windows: it lives under AppData, and Atlas refuses everything under
 #: AppData (keys, browser data), so this asks the boundary and falls back to a
 #: folder beside the user's home - the same shape test_documents.py uses.
 def _scratch_root(prefix="jarvis-repomap-") -> Path:
@@ -258,7 +258,7 @@ def t_3_an_unlisted_folder_is_refused_in_one_sentence():
     check("3. the refusal is ONE plain sentence",
           said == RM.REFUSED and said.count(".") == 1 and "\n" not in said, said)
     check("3. the refusal names what to do about it",
-          "Folders Jarvis may look in" in said and "Settings" in said, said)
+          "Folders Atlas may look in" in said and "Settings" in said, said)
     check("3. nothing was listed from a refused folder",
           "map" not in out and "files" not in out, json.dumps(out)[:300])
 

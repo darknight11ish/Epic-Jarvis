@@ -2,19 +2,19 @@
 //! 2026-09-28; backend `jarvis_inbox_tidy.py`, inbox-tidy.patch;
 //! JARVIS-API.md section 95).
 //!
-//! The owner says "archive the newsletters from last week". Jarvis finds the
+//! The owner says "archive the newsletters from last week". Atlas finds the
 //! emails on this PC and raises ONE approval card that lists every email it
-//! will touch (an ordinary card, approved in the Jarvis bar - never by voice,
+//! will touch (an ordinary card, approved in the Atlas bar - never by voice,
 //! never from the widget's one line: see `email_sending::is_email`). Approved,
 //! the PC does it and keeps a record for 10 minutes; the strip under the
-//! Jarvis bar's input offers Undo.
+//! Atlas bar's input offers Undo.
 //!
-//! Two commands, for the Jarvis bar (`permissions/surfaces.toml`,
+//! Two commands, for the Atlas bar (`permissions/surfaces.toml`,
 //! `inbox-tidy`):
 //!
 //! * [`inbox_tidy_read`] - `GET /api/email/tidy`: whether a tidy is open to
 //!   Undo, as counts and the PC's own words (never a sender or a subject).
-//!   A read, never held. While App lock has locked Jarvis, or "Windows
+//!   A read, never held. While App lock has locked Atlas, or "Windows
 //!   Hello for memory lists and chat history" hides the private lists, the
 //!   PC's words are taken out here (the strip says only that the inbox was
 //!   tidied) and `hidden` is true.
@@ -38,13 +38,13 @@ pub(crate) const UNDO_PATH: &str = "/api/email/tidy/undo";
 /// A PC without `jarvis_inbox_tidy.py` / `inbox-tidy.patch`. The phone and
 /// inbox-tidy.js say the same - all from the contract's `words.missing`.
 pub(crate) const INBOX_TIDY_MISSING: &str =
-    "Your PC's Jarvis cannot tidy your inbox yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot tidy your inbox yet - run apply-patches.ps1 on the PC.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
-/// Undo, while the words are hidden: the owner unlocks Jarvis first.
-pub(crate) const LOCKED: &str = "Unlock Jarvis to undo this.";
+/// Undo, while the words are hidden: the owner unlocks Atlas first.
+pub(crate) const LOCKED: &str = "Unlock Atlas to undo this.";
 
 /// The strip's only line while the words are hidden.
 pub(crate) const HIDDEN: &str = "Your inbox was tidied. You can undo it for a few minutes.";
@@ -96,7 +96,7 @@ pub(crate) fn undo_answer(status: u16, body: &str) -> Result<serde_json::Value, 
 }
 
 /// The status with the PC's words taken out, for while the words are hidden
-/// or Jarvis is locked: only that a tidy is open, and for how long. The
+/// or Atlas is locked: only that a tidy is open, and for how long. The
 /// count, the action and the sentence go; `hidden` says why.
 pub(crate) fn redact(mut answer: serde_json::Value) -> serde_json::Value {
     if let Some(obj) = answer.as_object_mut() {

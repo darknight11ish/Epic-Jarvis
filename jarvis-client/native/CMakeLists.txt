@@ -1,4 +1,4 @@
-# libjarvis_llama.so - CPU-only single-library build of llama.cpp for Jarvis Android.
+# libjarvis_llama.so - CPU-only single-library build of llama.cpp for Atlas Android.
 #
 # Derived from the MIT-licensed Android plugin in
 #   orailnoor/cross-platform-llm-client  (MIT (c) 2025 dragneel2074)

@@ -284,7 +284,7 @@ class VoiceStrictTest {
     fun `the settings use the desktop's labels and details`() {
         assertEquals("How strict", StrictVoice.STRICTNESS_TITLE)
         assertEquals("Private answers asked by voice", StrictVoice.PRIVACY_TITLE)
-        assertEquals("Answers that use what Jarvis remembers", StrictVoice.MEMORY_TITLE)
+        assertEquals("Answers that use what Atlas remembers", StrictVoice.MEMORY_TITLE)
         assertEquals(
             listOf("Very strict (recommended)", "Balanced"),
             StrictVoice.STRICTNESS.map { it.label },
@@ -1046,17 +1046,17 @@ class VoiceStrictTest {
         assertTrue(block, block.contains("choices = StrictVoice.HANDS_FREE_SCREEN"))
     }
 
-    // ------------------------------------------------------------ Jarvis Live --
+    // ------------------------------------------------------------ Atlas Live --
     //
     // The owner's answers of 2026-09-28 (docs/LIVE-DESIGN.md): under "Only
-    // trust the talk button", Jarvis Live is trusted like the talk button by
+    // trust the talk button", Atlas Live is trusted like the talk button by
     // default however it started; "Only when I start it with the button" and
     // "Be as careful as with Hey Atlas" are stricter and immediate; each
     // looser choice is the voice card. The fixture carries the PC's real
     // statuses and answers.
 
     @Test
-    fun `Jarvis Live - read from the PC's real status, damaged is the strictest`() {
+    fun `Atlas Live - read from the PC's real status, damaged is the strictest`() {
         assertEquals(VoiceStrict.LIVE_TRUST_FULLY, view("live_default").handsFreeLive)
         assertEquals(VoiceStrict.LIVE_BUTTON_START_ONLY, view("live_button_start_only").handsFreeLive)
         assertEquals(VoiceStrict.LIVE_LIKE_WAKE, view("live_caution").handsFreeLive)
@@ -1067,7 +1067,7 @@ class VoiceStrictTest {
     }
 
     @Test
-    fun `Jarvis Live - stricter is at once, looser asks, and only looser is held on a stale link`() {
+    fun `Atlas Live - stricter is at once, looser asks, and only looser is held on a stale link`() {
         val fully = view("live_default")
         val caution = view("live_caution")
         // The PC's REAL answers: stricter at once, looser a card.
@@ -1098,7 +1098,7 @@ class VoiceStrictTest {
     }
 
     @Test
-    fun `Jarvis Live - the same words as the desktop's, and the plate only when the PC reports it`() {
+    fun `Atlas Live - the same words as the desktop's, and the plate only when the PC reports it`() {
         assertEquals(
             listOf("Trust Live fully (default)", "Only when I start it with the button", "Be as careful as with \"Hey Atlas\""),
             StrictVoice.HANDS_FREE_LIVE.map { it.label },

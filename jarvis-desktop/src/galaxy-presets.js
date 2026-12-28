@@ -41,10 +41,10 @@
  *                    brains, clusters, tools + memories); this picture's nodes
  *                    are the people and things saved facts name (`galaxy-view.js`),
  *                    so the same four bands are filled with the nearest real
- *                    meaning, top to bottom: the core (the names Jarvis knows most
+ *                    meaning, top to bottom: the core (the names Atlas knows most
  *                    about), the beings (people and pets), the work
  *                    (organisations and projects), and the rest (places, things
- *                    and kinds Jarvis is not sure about). The SHAPE is the
+ *                    and kinds Atlas is not sure about). The SHAPE is the
  *                    blueprint's; the words are this picture's.
  *   - `zen-ring`   - Ultra-minimal: the first (best-known) name at the centre and
  *                    the others spaced evenly on one R=108 halo, with inward
@@ -515,7 +515,7 @@ export function cleanTreeRowFor(node, index = 0) {
  * work, the rest.
  *
  * The core row is the first `TREE_CORE` names in the list's ranked order (the
- * ones Jarvis knows most about); every other name goes to the row its kind
+ * ones Atlas knows most about); every other name goes to the row its kind
  * belongs to, centred on its own row. Rows are FIXED screen lines; neighbours in
  * a row are `TREE_COL_GAP` apart, so two rows can never overlap.
  */

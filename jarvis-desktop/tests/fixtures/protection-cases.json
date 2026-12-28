@@ -1,5 +1,5 @@
 {
-  "_comment": "The PC's answers for Settings' \"Protected from Jarvis\", written from .dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md (2026-10-31). The backend lane builds the same routes against that contract; this file pins the desktop's reading rules without a server, and CI is the authority on the real bytes once that lane lands.",
+  "_comment": "The PC's answers for Settings' \"Protected from Atlas\", written from .dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md (2026-10-31). The backend lane builds the same routes against that contract; this file pins the desktop's reading rules without a server, and CI is the authority on the real bytes once that lane lands.",
   "cases": {
     "view_list": {
       "status": 200,
@@ -114,7 +114,7 @@
       "status": 403,
       "body": {
         "ok": false,
-        "error": "only this PC may add to the protected list - ask Jarvis on the PC, or in chat for a card"
+        "error": "only this PC may add to the protected list - ask Atlas on the PC, or in chat for a card"
       }
     },
     "remove_waiting": {

@@ -1,6 +1,6 @@
-"""WebSocket endpoint for the Jarvis Mobile Android client.
+"""WebSocket endpoint for the Atlas Mobile Android client.
 
-LEGACY - NOT USED BY JARVIS. Nothing in Jarvis imports or starts this file.
+LEGACY - NOT USED BY JARVIS. Nothing in Atlas imports or starts this file.
 It serves the WebSocket protocol of the older `jarvis-android` app, which
 the real backend never spoke (the top-level CLAUDE.md, "What this project
 is"); `jarvis-client` talks to the backend over docs/JARVIS-API.md instead.

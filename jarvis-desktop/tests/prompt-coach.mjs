@@ -24,7 +24,7 @@
  * - the master switch still works exactly as it did, including for a PC that
  *   answers with none of the four;
  * - CONTROL: the write sits with the Settings window only, the read also with
- *   the Jarvis bar (its button asks whether the coach is on), the read is a GET
+ *   the Atlas bar (its button asks whether the coach is on), the read is a GET
  *   and the write is a POST to the settings route, and there is exactly ONE
  *   write call site.
  */
@@ -170,7 +170,7 @@ function coachBridge(data = {}) {
   core.invoke = async (cmd, args) => {
     if (cmd === "get_prompt_coach") {
       if (window.__coachView === "old") {
-        return { available: false, why: "Your PC's Jarvis cannot show the prompt coach yet - run apply-patches.ps1 on the PC." };
+        return { available: false, why: "Your PC's Atlas cannot show the prompt coach yet - run apply-patches.ps1 on the PC." };
       }
       return JSON.parse(JSON.stringify(window.__coachView));
     }

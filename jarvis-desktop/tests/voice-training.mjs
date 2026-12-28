@@ -232,7 +232,7 @@ await check("how a strictness, privacy or memory card ended: the words both apps
     assert.doesNotMatch(got, /training|recommended/i);
   }
   assert.equal(W.lastTrainingLine(card("memory", "memory_on_screen", "failed")),
-    "The change to answers that use what Jarvis remembers failed.");
+    "The change to answers that use what Atlas remembers failed.");
   // No status to name what stayed: still not a training's words.
   assert.equal(W.lastTrainingLine(card("memory", "memory_aloud", "denied")), "You said no, so nothing changed.");
   // The buttons say which is recommended; the sentences above do not.
@@ -399,7 +399,7 @@ await check("on a stale link the round that raises the card is held, and says wh
   const words = await text(page, "vt-train");
   await page.close();
   assert.equal(send, true);
-  assert.match(words, /The connection to Jarvis is catching up, so this cannot be sent until it does\./);
+  assert.match(words, /The connection to Atlas is catching up, so this cannot be sent until it does\./);
 });
 
 await check("rounds the PC already holds: carry on from the next, or delete them", async () => {
@@ -469,7 +469,7 @@ await check("the left-out recordings are offered again only after THIS PC's trai
   assert.doesNotMatch(laterWords, /left out/, "only the first outcome after this PC's training is its own");
 });
 
-await check("loosening is a card and says so; tightening is at once; the choice shows what Jarvis says", async () => {
+await check("loosening is a card and says so; tightening is at once; the choice shows what Atlas says", async () => {
   const page = await open(S.strong_ready);
   await page.click('#vt-strictness button[data-value="balanced"]');
   await page.waitForTimeout(150);

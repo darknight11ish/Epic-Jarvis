@@ -10,7 +10,7 @@
  *   never a note's full text, never a web page fetched to preview it;
  * - a web source shows its HOST only until the owner taps it, then opens
  *   as a real navigation, never inside the WebView;
- * - a quote Jarvis made that is not in what it read this turn is flagged,
+ * - a quote Atlas made that is not in what it read this turn is flagged,
  *   plainly, as a warning - it never changes the answer already shown;
  * - fetched once, quietly, as soon as the answer finishes (there is no
  *   cheap count the way "Used 2 memories" has one) - never on a temporary

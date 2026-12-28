@@ -17,7 +17,7 @@ possible - and slow. So this lane is for work nobody is waiting on:
 and NEVER for chat, voice or approvals. Only those two job ids may call
 lane_for(); any other id gets None.
 
-NOTHING FROM COLIBRI IS IN HERE. Jarvis starts `coli serve` and talks to its
+NOTHING FROM COLIBRI IS IN HERE. Atlas starts `coli serve` and talks to its
 OpenAI-compatible HTTP API on 127.0.0.1, the same way it talks to Ollama.
 No colibri code was copied.
 
@@ -36,7 +36,7 @@ WHAT COLIBRI'S DOCS SAY, and where (a clone read on 2026-09-24, v1.12.0):
     a schema is "a draft source, never a sampling constraint", and
     c/openai_server.py refuses `response_format` with HTTP 400 on every
     engine whose family lacks `grammar_payload` - which is every engine but
-    GLM (c/family_registry.py). So Jarvis never sends it: the schema goes in
+    GLM (c/family_registry.py). So Atlas never sends it: the schema goes in
     the instructions and jarvis_wiki's own strict validation decides.
   - Readiness. c/openai_server.py serve(): the port is bound BEFORE the model
     loads and requests are answered only after. So "connects but does not
@@ -65,7 +65,7 @@ and free disk on that drive.
 THE ENGINE PROCESS. Started ON DEMAND by lane_for() for a job, never kept
 resident (the medium model alone takes about 24 of the PC's 32 GB), and
 stopped after `[big_model] idle_minutes` (default 10) with no job, when the
-switches go off, and when Jarvis exits. Refused, with the numbers, when the
+switches go off, and when Atlas exits. Refused, with the numbers, when the
 PC does not have the model's memory free right now.
 
     <python> <colibri folder>/coli serve --model <dir> --host 127.0.0.1
@@ -73,7 +73,7 @@ PC does not have the model's memory free right now.
         --gpu none | 0                    (+ --ram <GB> for a giant model)
 
 `coli.cmd` itself is what docs/windows.md says to run; it only finds Python
-and runs `coli` beside it. Jarvis does that step itself, because a .cmd file
+and runs `coli` beside it. Atlas does that step itself, because a .cmd file
 is read by cmd.exe, which re-reads its arguments - a model folder with a & or
 % in its name could then run something else. coli.cmd is used only when the
 `coli` script is not beside it, and then no argument may hold such a
@@ -96,7 +96,7 @@ memory for this run only.
 
 DEEP QUESTIONS. POST /api/deep/ask queues one background job; it asks the
 big model the question with no tools, no memory and no web, and keeps the
-answer in memory until Jarvis stops - never on disk (security audit L2,
+answer in memory until Atlas stops - never on disk (security audit L2,
 see _keep). There is NO approval
 card per question, on purpose: the owner approved the switch, a question
 acts on nothing and nothing leaves this PC. Every job's speed is measured
@@ -125,7 +125,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
 
-#: What a program Jarvis starts may inherit (bug audit 3, CONN-2).
+#: What a program Atlas starts may inherit (bug audit 3, CONN-2).
 import jarvis_child_env
 
 try:
@@ -174,11 +174,11 @@ JOB_WHAT = {
              "to write the pages, or have no second card."),
     "deep_questions": ("Ask a question that deserves a careful answer. It is answered in "
                        "the background by the big model, and the answer stays for you to "
-                       "read until Jarvis stops or restarts."),
+                       "read until Atlas stops or restarts."),
 }
 
 UNVERIFIED = ("None of colibri's speed figures have been checked on this PC. The numbers "
-              "Jarvis records here, from your own jobs, are the first real ones.")
+              "Atlas records here, from your own jobs, are the first real ones.")
 
 _ID_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
 #: Characters cmd.exe gives a meaning to. Only matters on the coli.cmd route.
@@ -691,7 +691,7 @@ def _model_row(m: dict, total_gb: Optional[float], avail_gb: Optional[float]) ->
                            f"set by your disk\"), and your own plan says giant models on the "
                            f"SATA drive are too slow: keep it on the NVMe drive.")
         elif row["drive_type"] == "unknown":
-            row["note"] = (f"Jarvis could not tell what kind of drive {where} is. Your plan: "
+            row["note"] = (f"Atlas could not tell what kind of drive {where} is. Your plan: "
                            f"giant models on the NVMe drive only - on the SATA drive they are "
                            f"too slow.")
     if total_gb is not None and total_gb + 0.5 < need["total_gb"]:
@@ -710,7 +710,7 @@ def _model_row(m: dict, total_gb: Optional[float], avail_gb: Optional[float]) ->
     row["usable"] = True
     if avail_gb is None:
         row["can_start_now"] = True
-        row["why"] = ("Ready to use. Jarvis could not read how much memory is free, so it "
+        row["why"] = ("Ready to use. Atlas could not read how much memory is free, so it "
                       "will not check before starting.")
     elif avail_gb + 0.05 < start_gb:
         row["why"] = (f"Usable, but not right now: it needs {_gb(start_gb)} of free memory to "
@@ -725,7 +725,7 @@ def _giant_ram_gb(m: dict) -> int:
     """The `--ram` budget a giant model is started with (GB). Per model
     `ram_gb`, else [big_model] giant_ram_gb, else colibri's minimum (16).
     colibri's own default is ~88% of free memory (docs/SETTINGS.md), which
-    would leave the rest of Jarvis almost nothing."""
+    would leave the rest of Atlas almost nothing."""
     for v in (m.get("ram_gb"), _cfg("giant_ram_gb", None)):
         try:
             n = int(v)
@@ -878,7 +878,7 @@ def engine_command(model: dict, *, colibri: dict, python: Optional[list], port: 
     if not (1024 <= port <= 65535) or port in RESERVED_PORTS:
         raise ValueError(f"port {port} cannot be used for the big model")
     if not _ID_OK.match(str(model.get("id") or "")):
-        raise ValueError("the model id has characters Jarvis does not pass on")
+        raise ValueError("the model id has characters Atlas does not pass on")
     args = ["serve", "--model", str(model["dir"]), "--host", HOST, "--port", str(port),
             "--model-id", str(model["id"]), "--ctx", str(int(ctx)), "--gpu", gpu]
     if model.get("kind") == "giant":
@@ -904,7 +904,7 @@ def engine_env(key: str, *, cuda_uuid: Optional[str] = None,
 
     Built from an allowlist (jarvis_child_env.py, bug audit 3 CONN-2): what
     Windows needs to start a program, plus the CUDA_* settings the owner's
-    CUDA install may need to be found. Nothing else of Jarvis's environment -
+    CUDA install may need to be found. Nothing else of Atlas's environment -
     not the pairing token, not any other *_TOKEN, *_KEY, *_PASSWORD or
     *_SECRET - reaches colibri."""
     if not key:
@@ -1128,7 +1128,7 @@ class _Engine:
                               f"memory and {_gb(avail_gb)} is free right now. Close something "
                               f"big (a game, a browser with many tabs) and it tries again")
         if _port_taken(self.port):
-            return self._fail(f"another program is already using {HOST}:{self.port}; Jarvis "
+            return self._fail(f"another program is already using {HOST}:{self.port}; Atlas "
                               f"neither uses it nor stops it. Set another port under "
                               f"[big_model] in jarvis-framework.toml")
         uuid, cuda_why, ok = _cuda_plan()
@@ -1321,7 +1321,7 @@ def _reconcile(sw: dict) -> None:
 def shutdown() -> None:
     """Stops colibri if this module started it. At process exit."""
     try:
-        _ENGINE.stop("Jarvis is shutting down")
+        _ENGINE.stop("Atlas is shutting down")
     except Exception:
         pass
 
@@ -1329,7 +1329,7 @@ def shutdown() -> None:
 atexit.register(shutdown)
 
 
-def sleep(why: str = "Jarvis is on standby") -> dict:
+def sleep(why: str = "Atlas is on standby") -> dict:
     """Standby: stop colibri and free its memory (and, with cuda="on", the
     second card). {"stopped": bool, "sentence": str}. Never raises.
 
@@ -1652,7 +1652,7 @@ def status() -> dict:
         "unverified": UNVERIFIED,
         # How the last approval card ended (AP-6): {feature, outcome, why,
         # at} - `feature` is the switch's id - or null when none has ended
-        # since Jarvis started.
+        # since Atlas started.
         "last": last,
     }
 
@@ -1712,7 +1712,7 @@ def describe_on(switch: str, det: dict, sw: Optional[dict] = None) -> str:
     lines = []
     if switch == "master":
         rows = [r for r in det.get("models") or [] if r["usable"]]
-        lines.append("Let Jarvis use a big model (slow) for background jobs?")
+        lines.append("Let Atlas use a big model (slow) for background jobs?")
         lines.append("")
         lines.append("Which models: " + "; ".join(
             f"{r['name']} ({r['kind']}), in {r['dir']}" for r in rows) + ".")
@@ -1746,7 +1746,7 @@ def describe_on(switch: str, det: dict, sw: Optional[dict] = None) -> str:
         "",
         f"What runs: colibri, started only when a background job needs it, and stopped "
         f"{_idle_minutes()} minutes after the last one. It listens on {HOST}:{_port()} - this "
-        f"PC only, not your network or the internet - and answers only Jarvis, which holds "
+        f"PC only, not your network or the internet - and answers only Atlas, which holds "
         f"its key ({_key_where()}).",
         f"Graphics card: {cuda_why}.",
         "It is used only for the wiki builder and deep questions - never for chat, voice or "
@@ -1960,11 +1960,11 @@ def _keep(job: dict) -> None:
     "encrypted or not kept" (docs/ARCHITECTURE.md section 5), and outside
     its switch, its delete and its keep period. The smallest change that
     makes that sentence true is to keep them only in memory, for this run:
-    they are listed until Jarvis stops, as a question still waiting always
+    they are listed until Atlas stops, as a question still waiting always
     was. Keeping them encrypted, under the history switch, would reuse
     jarvis_chat_log's key - a larger change, left for when the owner wants
     answers to survive a restart. A deep-questions.jsonl written by an
-    older Jarvis is no longer read or written; backend/README.md says how
+    older Atlas is no longer read or written; backend/README.md says how
     to delete it."""
     return None
 
@@ -2011,7 +2011,7 @@ def ask(question, *, spawn: Optional[Callable] = None) -> tuple:
     approval card per question, on purpose: the owner approved the
     "deep_questions" switch with a card, a question acts on nothing (no
     tools, no memory writes, no web), and nothing leaves this PC - the
-    answer is kept in memory, on this PC, until Jarvis stops."""
+    answer is kept in memory, on this PC, until Atlas stops."""
     if not isinstance(question, str) or not question.strip():
         return 400, {"ok": False, "state": "refused",
                      "error": "say what to ask: {\"question\": \"...\"}"}

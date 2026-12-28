@@ -161,7 +161,7 @@ def main() -> int:
                 "jarvis-desktop/src-tauri/Cargo.toml",
                 "jarvis-desktop/src/settings.html",
                 "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/FaqScreen.kt"):
-        check(f"no 'Jarvis Labs' in {rel}", "Jarvis Labs" not in read(rel))
+        check(f"no 'Atlas Labs' in {rel}", "Atlas Labs" not in read(rel))
     faq = read("jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/FaqScreen.kt")
     check("the phone's About shows BuildConfig.VERSION_NAME, the maker and the notices",
           'AboutFact("Version", BuildConfig.VERSION_NAME)' in faq and "darknight11ish" in faq

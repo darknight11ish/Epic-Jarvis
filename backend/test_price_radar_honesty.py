@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Price/flight radar honesty (2026-10-31).
 
-Live Jarvis said it could not check real-time flight prices and offered travel
+Live Atlas said it could not check real-time flight prices and offered travel
 sites. Wrong: backend/jarvis_price_radar.py is a read-only flight engine + price
 history. It is OFF by default and has no chat route or app screen yet, and it
 never books. This suite pins the answers to a fake switch and the module's own

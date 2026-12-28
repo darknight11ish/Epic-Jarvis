@@ -3,7 +3,7 @@ package com.jarvis.client.localai
 /**
  * What the on-device engine is doing.
  *
- * The engine is a separate, local session: it never replaces the Jarvis chat
+ * The engine is a separate, local session: it never replaces the Atlas chat
  * that uses the PC, and it has no network path at all. These states are the
  * only vocabulary the screen uses, so "ready" can never be shown while a
  * model is still loading and "off" can never be shown while one is loaded.

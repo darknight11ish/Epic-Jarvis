@@ -6,7 +6,7 @@ NAME - a handle, `{{vault:github}}` - never the value.
 **Drop-in, and this one replaces NO patch.** Nothing about `jarvis_hud.py`
 changes to add this, and there is nothing in the core to take out: the feature
 was born as a folder. Copy this folder into the backend's `jarvis_plugins\`
-folder and restart Jarvis.
+folder and restart Atlas.
 
     Copy-Item plugins\ready\vault "$env:JARVIS_BACKEND\jarvis_plugins\" -Recurse
 

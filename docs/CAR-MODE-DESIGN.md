@@ -12,7 +12,7 @@ Written 2026-10-09, from the owner's own words:
 
 Car mode is **phone-based only**. A real car head unit needs Play distribution
 (Google requires it for the Car App Library), and rule 5 is sideload-only,
-never Play - so a Jarvis on a head unit is not reachable by design. This is not
+never Play - so an Atlas on a head unit is not reachable by design. This is not
 a limitation to work around; it is the shape of the feature.
 
 ## 1. Two modes, not one
@@ -20,7 +20,7 @@ a limitation to work around; it is the shape of the feature.
 The owner asked for both, and they are different things:
 
 **"Driving" - the screen mostly off, voice first.** The phone is dark and in a
-mount or a pocket. Jarvis listens, answers, and speaks up on its own. Nothing
+mount or a pocket. Atlas listens, answers, and speaks up on its own. Nothing
 needs to be looked at or touched. This is the mode for actually driving.
 
 **"Parked" - the screen on, built for a glance.** The screen stays awake, and
@@ -37,7 +37,7 @@ Live rule).
 - **No taps are needed to use it.** Every control in the driving mode has a
   spoken equivalent.
 - **The screen shows almost nothing** - a single line of state at most (for
-  example, that Jarvis is listening), never text to be read while moving.
+  example, that Atlas is listening), never text to be read while moving.
 - **Speech in, speech out.** Answers are kept to something safe to hear: short,
   no lists, no markdown - the spoken-style rule the app already applies to voice
   turns.
@@ -48,7 +48,7 @@ Live rule).
 
 ## 3. What it may speak up about - a setting, chosen by the owner
 
-The owner chose the default: **everything Jarvis would normally notify about**,
+The owner chose the default: **everything Atlas would normally notify about**,
 including email and briefings. The quieter options exist and are selectable:
 *messages, alarms and urgent alerts*; and *alarms and reminders only*.
 
@@ -60,9 +60,9 @@ sentence.
 **Reading text messages aloud is allowed in car mode only**, and is a
 deliberate relaxation of an earlier rule - recorded, with everything it keeps,
 in `docs/RULE-FLEXIBILITY.md` entry 001. In short, and unchanged from that
-entry: **Jarvis never replies and never sends**; **one-time codes are hidden**
+entry: **Atlas never replies and never sends**; **one-time codes are hidden**
 before anything reaches the model or the speaker; **every message is outside
-text** (never learned from, never a fact, never makes Jarvis act); **nothing
+text** (never learned from, never a fact, never makes Atlas act); **nothing
 leaves the owner's own devices**.
 
 ## 4. What may act without a tap
@@ -76,10 +76,10 @@ Car mode is hands-free by nature, so the honest split is:
   so at a moment when the car is still, at which point the card shows on the
   phone and is decided the way every card is: **by tapping, never by voice.**
 - **A card that needs a decision while driving is never spoken as if it were
-  answered.** If one arrives, Jarvis says a card is waiting, and nothing
+  answered.** If one arrives, Atlas says a card is waiting, and nothing
   happens until it is decided.
 
-## 5. Asking Jarvis to change any setting
+## 5. Asking Atlas to change any setting
 
 Today this is **partly** true and it would be dishonest to call it done. The
 backend matches a spoken phrase against the switch table (`jarvis_quick.py`
@@ -90,7 +90,7 @@ then fails.
 
 **So the work is:** every row in the settings table (`SETTINGS_ROWS`, added by
 the generator in PR #163) gains **the way to change it** - the route and the key
-the backend must call - and a row with no setter is a row Jarvis cannot change by
+the backend must call - and a row with no setter is a row Atlas cannot change by
 asking, which the table must say rather than pretend.
 
 **The rule for what asks, and this is the owner's "more intense" clause made
@@ -98,13 +98,13 @@ concrete:**
 
 | The change | What happens |
 |---|---|
-| Turning something **off**, or making Jarvis **stricter** | **Immediate, no card.** This is the house rule everywhere else and it applies here. |
+| Turning something **off**, or making Atlas **stricter** | **Immediate, no card.** This is the house rule everywhere else and it applies here. |
 | An everyday change - appearance, voice, faces, briefing, quiet hours | **Immediate, no card.** These are the settings the owner changes often, and a card for each would make asking useless. |
 | Turning something **on that loosens a rule** - remembering sensitive topics, hands-free trust, reading notifications, lights without a card | **A card, every time.** |
 | A change that **opens a way out of the PC**, or touches **security** - a new online service, App lock, a new device, the pairing rules | **A risky card**: Windows Hello on the PC, the screen lock on the phone. |
 | Anything in car mode that would **act** | **Waits until stopped** (§4). |
 
-**The card says what will change, in plain words** - "Jarvis will remember
+**The card says what will change, in plain words** - "Atlas will remember
 sensitive topics without asking" - never "allow setting X". And the tier comes
 from the **gate**, not from the chat code, so both apps and every route agree.
 

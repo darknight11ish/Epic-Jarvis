@@ -9,7 +9,7 @@ in the development container: it needs Windows.
                                                     # Never look at list painted black
 
 What it does, in plain words:
-  * says which text reader is in use - "inside Jarvis" (the pywinrt packages)
+  * says which text reader is in use - "inside Atlas" (the pywinrt packages)
     or "PowerShell" (the old way; it means the six pywinrt packages are not
     installed or one failed) - and how long the reading took;
   * reads the words in the picture WITH where each one sits, looks for keys,
@@ -17,10 +17,10 @@ What it does, in plain words:
     (never what they were);
   * writes the picture with those places painted SOLID BLACK next to yours (or
     in your temp folder) so you can look at it yourself. YOU can see the file;
-    Jarvis never saves one.
+    Atlas never saves one.
 With --screen it also says how many windows it could see, and which of them
 it painted black, by program name and title (this is on your own PC, in your
-own terminal - Jarvis never says these anywhere else).
+own terminal - Atlas never says these anywhere else).
 
 Nothing is sent anywhere. The made-up secrets are not real.
 
@@ -71,7 +71,7 @@ def report(image: bytes, out_png: Path, *, ocr=None, say=print) -> int:
     """Check one picture and write the cleaned copy. 0 when it worked."""
     import jarvis_ocr
     import jarvis_picture
-    say("Text reader: " + ("inside Jarvis (pywinrt)" if jarvis_ocr.winrt_usable()
+    say("Text reader: " + ("inside Atlas (pywinrt)" if jarvis_ocr.winrt_usable()
                             else "PowerShell (the pywinrt packages are not installed or would not load)"))
     t0 = time.time()
     res = jarvis_picture.clean(image, ocr=ocr or jarvis_ocr.read_text, want_png=True)

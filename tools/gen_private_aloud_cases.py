@@ -39,7 +39,7 @@ And the strict hands-free setting's part (the owner's decision of
 screen"): the utterance reply's `screen_aloud` says whether an answer about
 the screen may be read aloud for this clip (jarvis_voice.screen_aloud:
 true for the talk button and under "same as the talk button"; under "only
-trust the talk button", true for "hey Jarvis" only when the owner allowed
+trust the talk button", true for "hey Atlas" only when the owner allowed
 it with the voice setting `hands_free_screen: screen_aloud`). When the
 screen was read and `screen_aloud` is not true - missing counts as not
 true, as for every other `*_aloud` - the answer stays on screen. It is
@@ -49,7 +49,7 @@ aloud", so nothing else lets it through.
 And `read_camera` (the owner's answer of 2026-09-28 to docs/LIVE-DESIGN.md:
 "answers about what the camera sees are read aloud, like screen answers,
 unless a sensitive fact was used or the strict setting says otherwise"). The
-name a Jarvis Live question sent with a camera picture records
+name an Atlas Live question sent with a camera picture records
 (jarvis_live.CAMERA_TOOL), and it is governed by exactly the same rule as
 `read_screen`, `screen_aloud` included: both are "a look". The camera is
 switched off until the second card passes the photo test, so nothing sends
@@ -103,7 +103,7 @@ ON_SCREEN = "It's on your screen."
 #: saying so; it is one name here and the generated copies follow it.
 #:
 #: `feature_guide` is jarvis_agent.FEATURE_GUIDE_TOOL (2026-11-01): its answer
-#: is Jarvis's own shipped feature list and its own on/off switch reads, never
+#: is Atlas's own shipped feature list and its own on/off switch reads, never
 #: the owner's data, and it changes nothing (no card; it is in
 #: jarvis_agent._NOT_READING, the tools that read no outside text). The
 #: owner's decision of 2026-11-01 is that Live speaks an answer it can say
@@ -147,7 +147,7 @@ SCREEN_READ = "read_screen"
 #: The recorded read that is an answer about what the camera sees
 #: (jarvis_live.CAMERA_TOOL) - the same rule as the screen.
 CAMERA_READ = "read_camera"
-#: Every "look": an answer about something Jarvis was shown.
+#: Every "look": an answer about something Atlas was shown.
 LOOK_READS = (SCREEN_READ, CAMERA_READ)
 
 
@@ -201,7 +201,7 @@ STREAMS = ("live", "dropped", "stale_at_start", "stale_now")
 PLAIN = {"private_aloud": False, "question_private": False,
          "memory_aloud": True, "sensitive_aloud": False, "screen_aloud": True}
 ROUTE = {"gate": "offer", "injected_facts": 0, "injected_sensitive": 0}
-#: A "hey Jarvis" clip under "Only trust the talk button", with the screen
+#: A "hey Atlas" clip under "Only trust the talk button", with the screen
 #: setting at its default: the PC sends every *_aloud false.
 STRICT_WAKE = {"memory_aloud": False, "private_aloud": False,
                "sensitive_aloud": False, "screen_aloud": False}
@@ -307,33 +307,33 @@ def build_cases() -> list:
     add("the screen was read, stream dropped", ran("read_screen"), stream="dropped")
     add("a name that is not exact (Read_Screen) counts as unknown", ran("Read_Screen"))
 
-    # Under "Only trust the talk button" (owner, 2026-09-28): a "hey Jarvis"
+    # Under "Only trust the talk button" (owner, 2026-09-28): a "hey Atlas"
     # turn's answer about the screen stays on screen, unless the owner
     # allowed it (screen_aloud). Every earlier rule still comes first, and
     # the setting touches only the screen.
-    add("hey Jarvis under 'Only trust the talk button': the screen was read, stays on screen",
+    add("hey Atlas under 'Only trust the talk button': the screen was read, stays on screen",
         ran("read_screen"), heard=STRICT_WAKE)
-    add("hey Jarvis under 'Only trust the talk button', screen answers allowed aloud: read aloud",
+    add("hey Atlas under 'Only trust the talk button', screen answers allowed aloud: read aloud",
         ran("read_screen"), heard=STRICT_WAKE_SCREEN_ALLOWED)
-    add("hey Jarvis, screen answers allowed aloud, but a sensitive saved fact",
+    add("hey Atlas, screen answers allowed aloud, but a sensitive saved fact",
         ran("read_screen"), heard=STRICT_WAKE_SCREEN_ALLOWED,
         route={"gate": "screen", "injected_facts": 1, "injected_sensitive": 1})
-    add("hey Jarvis, screen answers allowed aloud, but the PC marked the question private",
+    add("hey Atlas, screen answers allowed aloud, but the PC marked the question private",
         ran("read_screen"), heard=dict(STRICT_WAKE_SCREEN_ALLOWED, question_private=True))
-    add("hey Jarvis, screen answers allowed aloud, then email_check",
+    add("hey Atlas, screen answers allowed aloud, then email_check",
         ran("read_screen") + ran("email_check"), heard=STRICT_WAKE_SCREEN_ALLOWED)
-    add("hey Jarvis, screen answers allowed aloud, with remembered facts (memory kept here)",
+    add("hey Atlas, screen answers allowed aloud, with remembered facts (memory kept here)",
         ran("read_screen"), heard=STRICT_WAKE_SCREEN_ALLOWED,
         route={"gate": "screen", "injected_facts": 2, "injected_sensitive": 0})
-    add("hey Jarvis, screen answers allowed aloud, stream dropped",
+    add("hey Atlas, screen answers allowed aloud, stream dropped",
         ran("read_screen"), heard=STRICT_WAKE_SCREEN_ALLOWED, stream="dropped")
-    add("hey Jarvis under 'Only trust the talk button': web_search then the screen was read",
+    add("hey Atlas under 'Only trust the talk button': web_search then the screen was read",
         ran("web_search") + ran("read_screen"), heard=STRICT_WAKE)
-    add("hey Jarvis under 'Only trust the talk button': web_search only (the screen setting "
+    add("hey Atlas under 'Only trust the talk button': web_search only (the screen setting "
         "does not touch it)", ran("web_search"), heard=STRICT_WAKE)
-    add("hey Jarvis under 'Only trust the talk button': only tool_finished was heard, for "
+    add("hey Atlas under 'Only trust the talk button': only tool_finished was heard, for "
         "read_screen", ran("read_screen")[1:], heard=STRICT_WAKE)
-    add("hey Jarvis under 'Only trust the talk button': a refused read_screen did not run",
+    add("hey Atlas under 'Only trust the talk button': a refused read_screen did not run",
         [{"phase": "tool_refused", "tool": "read_screen"}], heard=STRICT_WAKE)
     add("screen_aloud false comes before 'voice check is enough' (a reply no PC sends)",
         ran("read_screen"), heard={"private_aloud": True, "screen_aloud": False})
@@ -342,7 +342,7 @@ def build_cases() -> list:
     add("an older PC's reply with no screen_aloud field: web_search is read aloud",
         ran("web_search"), drop=("screen_aloud",))
 
-    # The camera in Jarvis Live (owner, 2026-09-28): read aloud like an
+    # The camera in Atlas Live (owner, 2026-09-28): read aloud like an
     # answer about the screen, under the same screen_aloud, with every
     # earlier rule first.
     add("the camera was read (read_camera)", ran("read_camera"))
@@ -353,9 +353,9 @@ def build_cases() -> list:
         ran("read_camera"), heard={"question_private": True})
     add("the camera was read, stream dropped", ran("read_camera"), stream="dropped")
     add("a name that is not exact (Read_Camera) counts as unknown", ran("Read_Camera"))
-    add("Live with the 'Hey Jarvis' caution under 'Only trust the talk button': the camera "
+    add("Live with the 'Hey Atlas' caution under 'Only trust the talk button': the camera "
         "was read, stays on screen", ran("read_camera"), heard=STRICT_WAKE)
-    add("Live with the 'Hey Jarvis' caution, screen answers allowed aloud: the camera is "
+    add("Live with the 'Hey Atlas' caution, screen answers allowed aloud: the camera is "
         "read aloud", ran("read_camera"), heard=STRICT_WAKE_SCREEN_ALLOWED)
     add("an older PC's reply with no screen_aloud field: the camera was read, on screen",
         ran("read_camera"), drop=("screen_aloud",))
@@ -379,10 +379,10 @@ def build() -> dict:
                      "are read aloud; email, calendar, notes, memory and any unknown tool "
                      "stay on screen. Owner, 2026-09-28: answers about the screen "
                      "(read_screen) are read aloud too, with every earlier rule first - "
-                     "and under 'Only trust the talk button' a 'Hey Jarvis' turn's screen "
+                     "and under 'Only trust the talk button' a 'Hey Atlas' turn's screen "
                      "answer stays on screen unless the utterance reply says "
                      "screen_aloud: true (missing = false). Owner, 2026-09-28: answers "
-                     "about what the camera sees in Jarvis Live (read_camera) follow "
+                     "about what the camera sees in Atlas Live (read_camera) follow "
                      "exactly the same rule as the screen. Owner, 2026-11-01: an answer "
                      "the PC gave from its own feature list (feature_guide) is read "
                      "aloud too - Live speaks an answer it can say."),

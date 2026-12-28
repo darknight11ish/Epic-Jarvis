@@ -36,13 +36,13 @@ class AutoLearnTest {
     fun theSwitchesUseTheSpecsWordsExactly() {
         assertEquals("Learn automatically", Which.AUTO.title)
         assertEquals(
-            "Jarvis saves facts about you and your projects from what you type or say to it - never " +
+            "Atlas saves facts about you and your projects from what you type or say to it - never " +
                 "from web pages, emails, documents or notes. You can forget any of them here.",
             Which.AUTO.under,
         )
         assertEquals("Also remember sensitive topics automatically", Which.SENSITIVE.title)
         assertEquals(
-            "Health, money, and private details about other people. When this is off, Jarvis asks " +
+            "Health, money, and private details about other people. When this is off, Atlas asks " +
                 "you first. Passwords, PINs, account and ID numbers, birthdays, phone numbers " +
                 "and email addresses always wait for your yes.",
             Which.SENSITIVE.under,
@@ -444,13 +444,13 @@ class AutoLearnTest {
             "Atlas keeps a record that it once knew this, but will not use it again. This cannot be undone.",
             AutoLearn.FORGET_CONFIRM,
         )
-        assertEquals("Forgotten. Jarvis will not use it again.", AutoLearn.FORGOTTEN)
+        assertEquals("Forgotten. Atlas will not use it again.", AutoLearn.FORGOTTEN)
     }
 
     @Test
     fun anOlderPcSaysSoInsteadOfAnError() {
         assertEquals(
-            "Your PC's Jarvis does not have automatic learning yet.",
+            "Your PC's Atlas does not have automatic learning yet.",
             AutoLearn.listFailure(ApiError.NotFound),
         )
         assertNull(AutoLearn.listFailure(ApiError.BadToken))
@@ -676,13 +676,13 @@ class AutoLearnTest {
 
     @Test
     fun theThirdSwitchIsTheSpecsOwnOffByDefaultOne() {
-        assertEquals("Save facts even when Jarvis had to reword them", Which.PARAPHRASE.title)
+        assertEquals("Save facts even when Atlas had to reword them", Which.PARAPHRASE.title)
         assertEquals("/api/memory/learning/paraphrase", Which.PARAPHRASE.path)
         assertEquals("learning_paraphrase_enable", Which.PARAPHRASE.action)
         assertEquals("paraphrase", Which.PARAPHRASE.key)
         assertEquals("paraphrase_waiting", Which.PARAPHRASE.waitingKey)
         assertEquals("paraphrase_last", Which.PARAPHRASE.lastKey)
-        assertEquals("Jarvis's own words", AutoLearn.REWORDED_MARK)
+        assertEquals("Atlas's own words", AutoLearn.REWORDED_MARK)
         // A PC that has never had this switch says nothing about it, and the
         // switch then reads unknown, never on (the same rule as the other two).
         val old = AutoLearn.status(obj("""{"auto": true, "auto_sensitive": false}"""))

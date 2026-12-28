@@ -19,7 +19,7 @@ What "Between us" is, and is not:
   * Never set automatically, and never by the model - only
     MemoryStore.shared(), called from the owner's own tap through
     POST /api/memory/shared.
-  * "Jarvis may use it in an answer when relevant, in Warm only":
+  * "Atlas may use it in an answer when relevant, in Warm only":
     without_shared_in_plain() takes a shared fact out of what a Plain-manner
     turn recalls - jarvis_agent._run_memory_search (the memory_search tool)
     already calls it; with_profile() takes an optional `manner` for the

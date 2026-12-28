@@ -15,7 +15,7 @@ package com.jarvis.client.data
  *  - a 10-minute timer (a plain timer needs no card, CLAUDE.md 2026-09-25),
  *  - "Open briefing" - only OPENS the app on the briefing; it never shows a
  *    word of it on the tile or the lock screen,
- *  - Stop everything (Home's button; it only makes Jarvis do less),
+ *  - Stop everything (Home's button; it only makes Atlas do less),
  *  - play or pause whatever is playing on the PC (no card, 2026-09-27).
  *
  * NEVER on a tile, whatever is added later: Approve or Deny (a card is read
@@ -97,7 +97,7 @@ object QuickTiles {
      * "Jarvis" - the app's own name - while its one tap mutes or unmutes
      * Jarvis's spoken interruptions ([muteCommand]). A tile labelled "Jarvis"
      * that silently mutes notifications is a trap: the owner taps the tile
-     * with their name on it and Jarvis stops speaking to them. The subtitle
+     * with their name on it and Atlas stops speaking to them. The subtitle
      * already says "Muted", so the label says what the tap does.
      */
     const val LINK_TILE_LABEL = "Mute Atlas"
@@ -135,7 +135,7 @@ object QuickTiles {
      * and the shade agree).
      *
      * IT NAMES THE ONE THING THAT TAP DOES (corrected 2026-10-11). These three
-     * were "Jarvis tile 1" to "Jarvis tile 3" - the only phone label the owner
+     * were "Atlas tile 1" to "Atlas tile 3" - the only phone label the owner
      * ever saw that could not be tested, because it said nothing to test. A
      * person choosing a tile in Android's editor could not tell what any of
      * them did, and neither could the shade, because a shape and a number are
@@ -194,7 +194,7 @@ object QuickTiles {
         /** Ask Android to unlock the phone first, then do it (App lock on, phone locked). */
         data object UnlockThenRun : Decision
 
-        /** Open Jarvis on the briefing: App lock, if on, asks first. */
+        /** Open Atlas on the briefing: App lock, if on, asks first. */
         data object OpenBriefing : Decision
 
         /** No action chosen for this slot: open Settings at this section. */
@@ -240,10 +240,10 @@ object QuickTiles {
     /**
      * A HOME-SCREEN WIDGET button only, never a tile (the owner, 2026-09-28:
      * "under App lock, the widgets' buttons open the locked app first ...
-     * they do not act on their own"). True when this button must open Jarvis
+     * they do not act on their own"). True when this button must open Atlas
      * - which asks for the unlock - instead of doing anything: App lock is
      * on (or cannot be read: [appLock] null fails closed). Stop everything is
-     * the one exception, as everywhere else here: it only makes Jarvis do
+     * the one exception, as everywhere else here: it only makes Atlas do
      * less, so it is never put behind an unlock. "Open briefing" already only
      * opens the app. Tiles keep [decide]'s own rule (they can ask Android for
      * the phone's unlock; a widget cannot).

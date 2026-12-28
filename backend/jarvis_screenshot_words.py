@@ -11,7 +11,7 @@ WHAT HAPPENS
     1. Off until the owner turns it on ([screenshot_search] enabled - a Limits
        row, so turning it on asks one card).
     2. The folder is one called "Screenshots" (folder_name) that is on the
-       Folders Jarvis may look in, or sits directly inside one.
+       Folders Atlas may look in, or sits directly inside one.
     3. A look reads only new or changed pictures, with the PC's own picture-text
        reader (jarvis_ocr) - no model, no graphics card, nothing leaves the PC.
        Passwords, keys and card numbers are hidden (jarvis_secrets) before the
@@ -91,7 +91,7 @@ def folder(framework: Optional[dict] = None) -> Optional[Path]:
 
 def no_folder_words(framework: Optional[dict] = None) -> str:
     return (f"I cannot find a folder called \"{folder_name(framework)}\". Add it, or the folder that holds "
-            "it, to Folders Jarvis may look in, on the PC.")
+            "it, to Folders Atlas may look in, on the PC.")
 
 
 # --------------------------------------------------------------------------

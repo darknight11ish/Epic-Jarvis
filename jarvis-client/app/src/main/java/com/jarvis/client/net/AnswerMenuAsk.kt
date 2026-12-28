@@ -5,7 +5,7 @@ package com.jarvis.client.net
  *
  * The owner's field test of 2026-11-01: they typed exactly this into the
  * phone's chat, and the phone sent it to the PC as an ordinary question -
- * Jarvis answered it conversationally, and the answer's own menu stayed shut.
+ * Atlas answered it conversationally, and the answer's own menu stayed shut.
  * The words are a request for the menu the chevron opens (the owner's request
  * of 2026-10-27: "put a carrot that opens a menu on each chat that has this"),
  * so the phone answers them itself and sends nothing.
@@ -13,7 +13,7 @@ package com.jarvis.client.net
  * Pure Kotlin, no Android types, so `AnswerMenuAskTest` runs it on a plain JVM.
  * Nothing here reads or writes the PC, and nothing here keeps a word.
  *
- * WHY THE LIST IS THIS SHORT. A miss is harmless - the words go to Jarvis as a
+ * WHY THE LIST IS THIS SHORT. A miss is harmless - the words go to Atlas as a
  * question, which is what happened before - but a hijack is not: a real
  * question must never be swallowed by a menu. So only whole sentences about
  * THIS answer are on the list. "was this right for you" and "was that right
@@ -43,7 +43,7 @@ object AnswerMenuAsk {
     )
 
     /** "hey atlas" or "atlas" (or the old "jarvis"), with an optional comma after it, at the start. */
-    private val WAKE = Regex("""^(hey\s+(atlas|jarvis)|atlas|jarvis)\s*[,:;-]?\s*""")
+    private val WAKE = Regex("""^(hey\s+(atlas)|atlas)\s*[,:;-]?\s*""")
 
     private val WHITESPACE = Regex("""\s+""")
 
@@ -118,7 +118,7 @@ object AnswerMenuAsk {
      *
      * True only for a whole sentence on [PHRASES], optionally after "hey
      * jarvis" / "jarvis". Everything else - a real question, a longer
-     * sentence, a near miss - is false, and is sent to Jarvis as before.
+     * sentence, a near miss - is false, and is sent to Atlas as before.
      */
     fun matches(text: String?): Boolean {
         val said = normalise(text)

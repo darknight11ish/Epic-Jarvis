@@ -4,8 +4,8 @@ three of his own buttons, and where an answer is written.
     python3 backend/test_schedule_ask.py
 
 The owner's requests of 2026-11-02, in his own words: *"I would like to tell
-Jarvis exactly how I want the reminder to appear and what interactive elements
-there are - e.g. 'hey Jarvis remind me to take a medication at 10:00 a.m.' -> at
+Atlas exactly how I want the reminder to appear and what interactive elements
+there are - e.g. 'hey Atlas remind me to take a medication at 10:00 a.m.' -> at
 10:00 a.m. a notification on my Android phone saying 'Did you take your
 medication?' with a Yes or No button"*, and then *"as much flexibility or options
 as I want"*. `DESIGN.md` answers it with ONE new action kind (`ask`) on the
@@ -33,7 +33,7 @@ folder:
     event and the question and the buttons are read back by id;
   - answering writes the log line, then does the one thing that button does:
     `record` (the chosen destinations), `done` (a one-off leaves the list; a
-    repeating one stops repeating - it only ever makes Jarvis quieter) or
+    repeating one stops repeating - it only ever makes Atlas quieter) or
     `snooze` (the same one-off copy every Snooze makes);
   - a destination this PC does not have is ONE truthful sentence and the answer
     is still kept: the goal's progress log and the habit tick are other lanes'

@@ -82,7 +82,7 @@ class YouTube:
         if self.state != "ready":
             return None
         self.taken = getattr(self, "taken", 0) + 1
-        return "Captions text. " * 20, "Lesson on a YouTube video", "This text looks like it is trying to instruct Jarvis."
+        return "Captions text. " * 20, "Lesson on a YouTube video", "This text looks like it is trying to instruct Atlas."
 
     def show(self, rid):
         q = None

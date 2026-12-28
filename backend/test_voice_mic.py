@@ -6,7 +6,7 @@ The phone and the desktop each have their own voice print since 2026-09-24
 (jarvis_voice.py, "ONE VOICE PRINT PER MICROPHONE"). The phone sends
 `/api/voice/utterance?...&mic=phone`, the desktop `&mic=desktop`;
 voice-mic.patch hands that to jarvis_speech.hear(), which hands it to the
-voice check and the "hey Jarvis" verifier. What it proves:
+voice check and the "hey Atlas" verifier. What it proves:
 
   1. hear(mic=...) passes the microphone on - and still works with a
      jarvis_voice.py / jarvis_wakeword.py from before it existed.

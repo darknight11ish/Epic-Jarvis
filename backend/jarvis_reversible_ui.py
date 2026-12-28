@@ -24,7 +24,7 @@ the list:
   * NO LOSS. Nothing is deleted, moved out of a backup, or forgotten.
   * NO SPEND. It costs no money and calls no paid service.
   * NO PRIVACY OR SECURITY DOWNGRADE. It turns no protection off and widens no
-    boundary. A change that gives Jarvis MORE reach is the opposite of
+    boundary. A change that gives Atlas MORE reach is the opposite of
     reversible-by-click, even when the click is easy.
 
 THE TRUSTED-UI SIGNAL IS THE ROUTE, NOT A FIELD. `install()` wraps ONE path
@@ -105,7 +105,7 @@ these needed no change at all):
 
   ALREADY CARDLESS IN THE SAFE DIRECTION ONLY, and deliberately left that way:
   turning such a switch OFF takes an ability away and is instant; turning it
-  ON gives Jarvis more reach and still raises its card, because that is a
+  ON gives Atlas more reach and still raises its card, because that is a
   privacy/security WIDENING and the owner's rule does not cover it:
     * `wifi_auto_reconnect` - OFF at `backend/jarvis_wifi.py:1448-1460` (no
       gate); ON raises ONE `change_own_config` at `:1464`.
@@ -222,15 +222,15 @@ EXCLUDED_UI_ACTIONS: Mapping[str, str] = {
                      "(jarvis_skills.py's modify_own_code card)",
     "edit_skill": "edits executable skill text (modify_own_code)",
     "install_plugin": "installs program code (modify_own_code)",
-    "apply_self_code": "changes Jarvis's own code (modify_own_code)",
+    "apply_self_code": "changes Atlas's own code (modify_own_code)",
     "run_update": "installs a new build of the program",
     "revert_files": "replaces files from a backup; the old state is gone",
-    "lockdown_off": "turning Lockdown OFF widens what Jarvis may do without "
+    "lockdown_off": "turning Lockdown OFF widens what Atlas may do without "
                     "asking - a security downgrade, never a toggle",
     "app_lock": "App Lock / Windows Hello settings are the lock itself",
     "credentials": "storing or changing a credential is a boundary change",
     "reveal_private_memory": "shows a list that was deliberately hidden",
-    "raise_spend_limit": "raises how much money Jarvis may spend",
+    "raise_spend_limit": "raises how much money Atlas may spend",
     "raise_safety_cap": "raises a cap that exists to stop harm",
     "github_create_repo": "creates a repository in the outside world",
     "send_email": "an email cannot be unsent",
@@ -274,7 +274,7 @@ ALREADY_CARDLESS_UI: Mapping[str, Mapping[str, str]] = {
 }
 
 #: Settings that are instantaneous when turned OFF (taking an ability away)
-#: and still raise ONE card when turned ON (giving Jarvis more reach). They
+#: and still raise ONE card when turned ON (giving Atlas more reach). They
 #: are NOT on the allow-list, because the ON direction is exactly the kind of
 #: widening the owner's rule does not cover.
 SAFE_DIRECTION_ONLY_UI: Mapping[str, Mapping[str, str]] = {

@@ -2,13 +2,13 @@
 "replace" or "keep what we have".
 
 NEW MODULE, shipped whole beside jarvis_hud.py (apply-patches.ps1 copies
-it). Nothing in Jarvis calls it. The owner runs it on his PC, in the
+it). Nothing in Atlas calls it. The owner runs it on his PC, in the
 backend's folder, with one line:
 
     cd "<the backend folder>"; py -3 jarvis_bakeoff.py
 
 WHY IT EXISTS. The owner chose two voice upgrades on 2026-09-26 - "a newer
-'Hey Jarvis' detector and a fast voice-copying voice, each measured before it
+'Hey Atlas' detector and a fast voice-copying voice, each measured before it
 replaces anything". The feasibility audit's guardrails
 (docs/FEASIBILITY-AUDIT-2026-09-26.md section 4) add: an invisible upgrade
 gets NO switch - it is measured, then shipped or dropped; and a winner
@@ -22,11 +22,11 @@ upgrades: the bake-off", says the same in plain words):
   1. "Hey Jarvis" - today's detector (openWakeWord's hey_jarvis_v0.1) against
      the candidate the owner trained with livekit-wakeword
      (tools/train_wakeword.py). Both run on the SAME front end and the SAME
-     clips: the owner's own "hey Jarvis" recordings, an hour of the room
+     clips: the owner's own "hey Atlas" recordings, an hour of the room
      (television, talking) in which nobody says it, and 110 sentences in the
-     11 built-in Kokoro voices (4 of each 10 start with "hey Jarvis"). Each
+     11 built-in Kokoro voices (4 of each 10 start with "hey Atlas"). Each
      is scored alone AND with the owner's own verifier ("is it you saying
-     hey Jarvis"), because a new detector changes when that is asked.
+     hey Atlas"), because a new detector changes when that is asked.
   2. The voice - ZipVoice (today) against Pocket TTS (the candidate), both on
      the processor, both copying the same recorded voice: time to first
      sound, how fast each makes speech (real-time factor), how much graphics
@@ -36,18 +36,18 @@ upgrades: the bake-off", says the same in plain words):
      which.
 
 NOTHING IS SWITCHED ON. This program never changes a setting, a model or a
-file of Jarvis's. A "replace" verdict says what a builder then changes (one
+file of Atlas's. A "replace" verdict says what a builder then changes (one
 line in jarvis_voices.py or jarvis_wakeword.py, and the phone's assets for the
-wake word) - and until then Jarvis runs exactly as before.
+wake word) - and until then Atlas runs exactly as before.
 
 WHAT IT KEEPS, AND WHERE. Everything goes in one folder,
 <config dir>/voice/bakeoff/<date-time>/ (normally
 C:\\Users\\<you>\\.openjarvis\\voice\\bakeoff\\...): results.txt (what was
 printed), results.json (every number), and listening\\ (the A/B pairs).
-The owner's "hey Jarvis" recordings are NOT kept: each is recorded into a
+The owner's "hey Atlas" recordings are NOT kept: each is recorded into a
 temporary file, read, and deleted at once, and scored from memory. A kept
-recording of the owner saying "hey Jarvis" is exactly what someone would
-need to wake Jarvis in his voice - and the voice check cannot tell a
+recording of the owner saying "hey Atlas" is exactly what someone would
+need to wake Atlas in his voice - and the voice check cannot tell a
 recording from the real voice. The room is recorded a minute at a time the
 same way: none of it is kept. WAV files the owner puts into
 <config dir>/voice/bakeoff/hey-jarvis/ himself are used too, and left where
@@ -112,11 +112,11 @@ WAKE_RULES = {
     "room_win_ratio": 0.5,
 }
 WAKE_RULE_WORDS = (
-    "At least 10 of your own \"hey Jarvis\" recordings, and at least 60 minutes of the room.",
+    "At least 10 of your own \"hey Atlas\" recordings, and at least 60 minutes of the room.",
     "Your recordings: the new detector hears at least as many as today's - alone, and with "
     "your own \"is it you\" check.",
     "The room: the new detector wakes up by mistake no more often than today's.",
-    "The 110 built-in-voice sentences: it hears at least as many \"hey Jarvis\" ones, and "
+    "The 110 built-in-voice sentences: it hears at least as many \"hey Atlas\" ones, and "
     "wakes on no more of the others.",
     "A clear win: it misses fewer of your recordings, or wakes by mistake at most half as "
     "often as today's in the room (today's must have woken at least once).",
@@ -158,33 +158,33 @@ VOICE_RULE_WORDS = (
 #   The test material
 # --------------------------------------------------------------------------
 
-#: What the owner reads when recording "hey Jarvis" (one per recording).
+#: What the owner reads when recording "hey Atlas" (one per recording).
 OWNER_LINES = (
-    "Hey Jarvis, what time is it?",
-    "Hey Jarvis, set a timer for ten minutes.",
-    "Hey Jarvis, what's the weather tomorrow?",
-    "Hey Jarvis, remind me to call Mum at six.",
-    "Hey Jarvis, turn off the kitchen light.",
-    "Hey Jarvis, what's on my calendar today?",
-    "Hey Jarvis.",
-    "Hey Jarvis, add milk to the shopping list.",
-    "Hey Jarvis, how long until the timer ends?",
-    "Hey Jarvis, play some music.",
-    "Hey Jarvis, what did I say about the dentist?",
-    "Hey Jarvis, stop.",
+    "Hey Atlas, what time is it?",
+    "Hey Atlas, set a timer for ten minutes.",
+    "Hey Atlas, what's the weather tomorrow?",
+    "Hey Atlas, remind me to call Mum at six.",
+    "Hey Atlas, turn off the kitchen light.",
+    "Hey Atlas, what's on my calendar today?",
+    "Hey Atlas.",
+    "Hey Atlas, add milk to the shopping list.",
+    "Hey Atlas, how long until the timer ends?",
+    "Hey Atlas, play some music.",
+    "Hey Atlas, what did I say about the dentist?",
+    "Hey Atlas, stop.",
 )
 #: The built-in voices' test: 4 with the phrase, 6 without (the same design
 #: as the 110-clip test in backend/README.md, "What was measured here").
 KOKORO_HEY = (
-    "Hey Jarvis, what time is it?",
-    "Hey Jarvis, set a timer for five minutes.",
-    "Hey Jarvis, what is the weather like tomorrow?",
-    "Hey Jarvis.",
+    "Hey Atlas, what time is it?",
+    "Hey Atlas, set a timer for five minutes.",
+    "Hey Atlas, what is the weather like tomorrow?",
+    "Hey Atlas.",
 )
 KOKORO_OTHER = (
     "Hey Jason, can you pass me the salt?",
     "Put the jar of jam back on the top shelf.",
-    "In that film, the computer was called Jarvis.",
+    "In that film, the computer was called Atlas.",
     "Harvest time is the busiest part of the year.",
     "Hey, do you know where I left my keys?",
     "The service starts at nine, so we should leave early.",
@@ -300,7 +300,7 @@ def wake_verdict(m: dict, rules: dict = WAKE_RULES) -> tuple:
                        f"an hour; today's {room.get('cur_per_hour'):.1f}.")
     if kok.get("hey", 0):
         if kok.get("cand_hey", 0) < kok.get("cur_hey", 0):
-            why.append(f"Of the built-in voices' {kok.get('hey')} \"hey Jarvis\" sentences it "
+            why.append(f"Of the built-in voices' {kok.get('hey')} \"hey Atlas\" sentences it "
                        f"heard {kok.get('cand_hey')}; today's heard {kok.get('cur_hey')}.")
         if kok.get("cand_other", 0) > kok.get("cur_other", 0):
             why.append(f"It woke on {kok.get('cand_other')} of the {kok.get('other')} other "
@@ -441,7 +441,7 @@ def record_wav(path, seconds: float) -> None:
 
 
 # --------------------------------------------------------------------------
-#   Part 1: "hey Jarvis"
+#   Part 1: "hey Atlas"
 # --------------------------------------------------------------------------
 
 
@@ -502,7 +502,7 @@ def owner_clip_dir() -> Path:
 
 
 def record_owner_clips(out: Out, n: int) -> list:
-    """[(samples, rate)] of the owner saying "hey Jarvis ...", held in memory
+    """[(samples, rate)] of the owner saying "hey Atlas ...", held in memory
     only: each is recorded into a temporary file that is read and deleted at
     once (see the module docstring for why none is kept)."""
     got: list = []
@@ -646,7 +646,7 @@ def wake_measure(out: Out, *, record: Optional[int], room_minutes: Optional[int]
     m["thresholds"] = {"today": heads.cur_thr, "candidate": heads.cand_thr}
     m["verifier"] = ver is not None
 
-    out("  Your own \"hey Jarvis\" recordings")
+    out("  Your own \"hey Atlas\" recordings")
     clips = []
     if record:
         out(f"    Recording up to {record} (3.5 seconds each); none is kept")
@@ -672,7 +672,7 @@ def wake_measure(out: Out, *, record: Optional[int], room_minutes: Optional[int]
 
     out("  The room")
     if room_minutes:
-        out(f"    Listening for {room_minutes} minutes. Do not say \"hey Jarvis\"; talking "
+        out(f"    Listening for {room_minutes} minutes. Do not say \"hey Atlas\"; talking "
             f"and the television are what it should hear.")
         m["room"] = listen_room(out, room_minutes, heads)
         r = m["room"]
@@ -687,7 +687,7 @@ def wake_measure(out: Out, *, record: Optional[int], room_minutes: Optional[int]
     m["kokoro"] = kokoro_set(out, heads)
     k = m["kokoro"]
     if k["hey"]:
-        out(f"    \"hey Jarvis\" heard: today's {k['cur_hey']} of {k['hey']}, the new one "
+        out(f"    \"hey Atlas\" heard: today's {k['cur_hey']} of {k['hey']}, the new one "
             f"{k['cand_hey']}; woke on the others: today's {k['cur_other']} of {k['other']}, "
             f"the new one {k['cand_other']}")
     else:
@@ -780,7 +780,7 @@ def ollama_loaded() -> Optional[list]:
 def reference_voice(out: Out, work: Path):
     """The voice both engines copy: the owner's chosen custom voice, else any
     custom voice, else a stand-in made by the built-in voice reading one of
-    Jarvis's own sentences (a synthetic voice - no person's)."""
+    Atlas's own sentences (a synthetic voice - no person's)."""
     import jarvis_voices as V
     st = V._read_state()
     ids = [st["active"]] if st["active"] != V.BUILTIN else []
@@ -997,7 +997,7 @@ def voice_measure(out: Out, work: Path, *, listen: bool, vram: Optional[Vram] = 
 #   them changes a setting; each ends in a verdict by rules fixed here first.
 # --------------------------------------------------------------------------
 
-#: The second "hey Jarvis" detector (microWakeWord), as a CONFIRMATION of
+#: The second "hey Atlas" detector (microWakeWord), as a CONFIRMATION of
 #: today's: is "both must agree" worth switching on?
 TURN_ON = "turn on both detectors"
 KEEP_ONE = "keep one detector"
@@ -1012,13 +1012,13 @@ WAKE2_RULES = {
     "room_win_ratio": 0.5,
 }
 WAKE2_RULE_WORDS = (
-    "At least 10 of your own \"hey Jarvis\" recordings, and at least 60 minutes of the room.",
+    "At least 10 of your own \"hey Atlas\" recordings, and at least 60 minutes of the room.",
     "Your recordings: with both detectors, at most 1 in 10 more of them are missed than with "
     "today's detector alone.",
     "The room: with both, at most half as many false wake-ups as today's alone (and today's "
     "must have woken by mistake at least once, or there is nothing to win).",
     "The 110 built-in-voice sentences: with both, no more wake-ups on the sentences without "
-    "\"hey Jarvis\" than today's alone.",
+    "\"hey Atlas\" than today's alone.",
 )
 
 
@@ -1129,7 +1129,7 @@ def wake2_measure(out: Out, *, record: Optional[int], room_minutes: Optional[int
         return {"first": bool(a.heard), "second": bool(b.ran and b.heard),
                 "both": bool(a.heard and M.agree(a.at, b, win))}
 
-    out("  Your own \"hey Jarvis\" recordings")
+    out("  Your own \"hey Atlas\" recordings")
     clips = []
     if record:
         out(f"    Recording up to {record} (3.5 seconds each); none is kept")
@@ -1153,7 +1153,7 @@ def wake2_measure(out: Out, *, record: Optional[int], room_minutes: Optional[int
     out("  The room")
     room = {"minutes": 0.0, "first_wakes": 0, "second_wakes": 0, "both_wakes": 0}
     if room_minutes:
-        out(f"    Listening for {room_minutes} minutes. Do not say \"hey Jarvis\"; talking "
+        out(f"    Listening for {room_minutes} minutes. Do not say \"hey Atlas\"; talking "
             f"and the television are what it should hear.")
         tmp = Path(tempfile.mkdtemp(prefix="jarvis-room2-"))
         try:
@@ -1203,7 +1203,7 @@ def wake2_measure(out: Out, *, record: Optional[int], room_minutes: Optional[int
     kok["voices"] = (kok["hey"] + kok["other"]) // max(1, len(KOKORO_HEY + KOKORO_OTHER))
     m["kokoro"] = kok
     if kok["hey"]:
-        out(f"    \"hey Jarvis\" heard (of {kok['hey']}): today's {kok['first_hey']}, the second "
+        out(f"    \"hey Atlas\" heard (of {kok['hey']}): today's {kok['first_hey']}, the second "
             f"{kok['second_hey']}, both {kok['both_hey']}; woke on the others (of "
             f"{kok['other']}): today's {kok['first_other']}, the second {kok['second_other']}, "
             f"both {kok['both_other']}")
@@ -1245,7 +1245,7 @@ USE_V6 = "use v6"
 KEEP_V4 = "keep v4"
 VAD_RULES = {
     "min_owner_clips": 10,
-    # A clip's speech counts as cut when the detector's span (with Jarvis's
+    # A clip's speech counts as cut when the detector's span (with Atlas's
     # own 0.3 s either side) misses more than this much of it.
     "cut_seconds": 0.15,
 }
@@ -1671,15 +1671,15 @@ def main(argv=None) -> int:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     work = results_root() / stamp
     work.mkdir(parents=True, exist_ok=True)
-    out("Jarvis's voice upgrades: the bake-off")
-    out("Nothing here changes Jarvis. It measures, then says \"replace\" or \"keep what we "
+    out("Atlas's voice upgrades: the bake-off")
+    out("Nothing here changes Atlas. It measures, then says \"replace\" or \"keep what we "
         "have\" by rules written down before it ran.")
     out(f"Results go in {work}")
     doc: dict = {"when": stamp, "wake_rules": WAKE_RULES, "voice_rules": VOICE_RULES}
 
     if do_wake:
         out("")
-        out("PART 1 - \"Hey Jarvis\": today's detector against the new one")
+        out("PART 1 - \"Hey Atlas\": today's detector against the new one")
         for r in WAKE_RULE_WORDS:
             out(f"  rule: {r}")
         record = None
@@ -1687,14 +1687,14 @@ def main(argv=None) -> int:
         import jarvis_wakeword as W
         if W.candidate_status()["ok"]:
             if can_record():
-                n = ask("  Record some of your own \"hey Jarvis\" now? How many? (the rules need "
+                n = ask("  Record some of your own \"hey Atlas\" now? How many? (the rules need "
                         "10; none is kept; Enter for 0): ", "0")
                 record = int(n) if n.isdigit() else 0
                 mins = ask("  Listen to the room for how many minutes? (60 is what the rules "
                            "need; Enter for 0): ", "0")
                 room = int(mins) if mins.isdigit() else 0
             else:
-                out(f"  (This system cannot record; put WAV files of you saying \"hey Jarvis\" "
+                out(f"  (This system cannot record; put WAV files of you saying \"hey Atlas\" "
                     f"in {owner_clip_dir()} instead.)")
         try:
             m = wake_measure(out, record=record, room_minutes=room)
@@ -1704,7 +1704,7 @@ def main(argv=None) -> int:
         verdict, why = wake_verdict(m)
         doc["wake"] = {"measured": _clean_for_json(m), "verdict": verdict, "why": why}
         out("")
-        out(f"  VERDICT (\"hey Jarvis\"): {verdict.upper()}")
+        out(f"  VERDICT (\"hey Atlas\"): {verdict.upper()}")
         for w in why:
             out(f"    - {w}")
 
@@ -1727,19 +1727,19 @@ def main(argv=None) -> int:
 
     if do_wake2:
         out("")
-        out("PART 3 - \"Hey Jarvis\": one detector, or two that must agree")
+        out("PART 3 - \"Hey Atlas\": one detector, or two that must agree")
         for r in WAKE2_RULE_WORDS:
             out(f"  rule: {r}")
         record = room = None
         if can_record():
-            n = ask("  Record some of your own \"hey Jarvis\" now? How many? (the rules need "
+            n = ask("  Record some of your own \"hey Atlas\" now? How many? (the rules need "
                     "10; none is kept; Enter for 0): ", "0")
             record = int(n) if n.isdigit() else 0
             mins = ask("  Listen to the room for how many minutes? (60 is what the rules "
                        "need; Enter for 0): ", "0")
             room = int(mins) if mins.isdigit() else 0
         else:
-            out(f"  (This system cannot record; put WAV files of you saying \"hey Jarvis\" "
+            out(f"  (This system cannot record; put WAV files of you saying \"hey Atlas\" "
                 f"in {owner_clip_dir()} instead.)")
         try:
             m = wake2_measure(out, record=record, room_minutes=room)
@@ -1754,7 +1754,7 @@ def main(argv=None) -> int:
         for w in why:
             out(f"    - {w}")
         if verdict == TURN_ON:
-            out("    You can turn it on in Settings, Voice, \"Second 'hey Jarvis' check\" - "
+            out("    You can turn it on in Settings, Voice, \"Second 'hey Atlas' check\" - "
                 "on the phone or the PC. That is at once; going back asks with a card.")
 
     if do_vad:
@@ -1781,7 +1781,7 @@ def main(argv=None) -> int:
             out(f"    - {w}")
         if verdict == USE_V6:
             out("    To use it: the line \"Use the newer speech detector\" in backend/README.md, "
-                "\"Better voice\", then restart Jarvis.")
+                "\"Better voice\", then restart Atlas.")
 
     if do_voice_id:
         out("")

@@ -149,7 +149,7 @@ def t_the_local_check_comes_first():
         return "{}"
 
     real = PC._local_check
-    PC._local_check = lambda url, model: "Jarvis could not confirm the model is on this PC."
+    PC._local_check = lambda url, model: "Atlas could not confirm the model is on this PC."
     try:
         PC.coach("summarise the quarterly report for me", ask=never,
                  url="http://127.0.0.1:11434", model="m")
@@ -754,8 +754,8 @@ def t_nothing_shown_says_jarvis_and_no_per_ai_notes_remain():
     st = PC.status()
     shown = json.dumps([st["label"], st["detail"], st["settings"], PC.OFF_LINE, PC.TOO_LONG,
                         PC.NOT_HERE])
-    got = re.findall(r".{20}Jarvis(?!_).{10}", shown)
-    check("nothing the owner reads calls it Jarvis", not got, got)
+    got = re.findall(r".{20}Atlas(?!_).{10}", shown)
+    check("nothing the owner reads calls it Atlas", not got, got)
     check("status() sends no list of AIs", "targets" not in st and "stale_days" not in st, st)
     PC.set_enabled(True)
     out = _run(reply=_answer())

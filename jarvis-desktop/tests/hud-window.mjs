@@ -172,7 +172,7 @@ function makeNode(tag = "") {
  * `base` replaces __JARVIS_BASE__ (the shell substitutes the real address),
  * `saved` is what this computer's localStorage holds, and `shell` is whether
  * window.__TAURI__ is there at all - false is the HUD page served on its own
- * in a plain browser, which has no Jarvis bar to open.
+ * in a plain browser, which has no Atlas bar to open.
  *
  * Returns the fake page and everything the run created.
  */
@@ -238,7 +238,7 @@ function runBootstrap({ saved = {}, shell = true, raw = null, layout = null, eve
     window.__invokes = invoked;
     // The shell's own feed, in the form hud_bootstrap.js defines it. The
     // shell pushes by evaluating a call to it - `__jarvisFeed("bar", true)`
-    // for the Jarvis bar coming on screen and `("bar", false)` for it going
+    // for the Atlas bar coming on screen and `("bar", false)` for it going
     // (lib.rs `push_to_hud`). Anything else is deliberately not delivered.
     window.__jarvisFeed = function (channel, payload) {
       if (channel === "bar") window.__barFeed = payload;
@@ -294,12 +294,12 @@ function runBootstrap({ saved = {}, shell = true, raw = null, layout = null, eve
     /** The button as the page has it now: null once it has been taken off. */
     button: () => inPage("hud-open-bar"),
     composer,
-    /** What a write in ANOTHER Jarvis window delivers to this one. */
+    /** What a write in ANOTHER Atlas window delivers to this one. */
     storageEvent(key) {
       window.dispatchEvent({ type: "storage", key, target: window });
     },
     /** What the shell's `push_to_hud(app, "bar", visible)` evaluates in this
-     *  page (src-tauri/src/windows.rs `publish_bar_state`): whether the Jarvis
+     *  page (src-tauri/src/windows.rs `publish_bar_state`): whether the Atlas
      *  bar is on screen. This is the state the label follows. */
     barState(visible) {
       feed("bar", visible);
@@ -367,7 +367,7 @@ await check("storage that cannot be read at all leaves the button showing", () =
 });
 
 await check("in a plain browser there is no button, whatever the setting says", () => {
-  // Served on its own (no shell) there is no Jarvis bar to open, so the button
+  // Served on its own (no shell) there is no Atlas bar to open, so the button
   // was never added; the page keeps its own composer. hud.mjs drives the same
   // case in the real browser.
   for (const saved of [{}, { [S.OPEN_BAR_KEY]: "true" }]) {
@@ -377,7 +377,7 @@ await check("in a plain browser there is no button, whatever the setting says", 
   }
 });
 
-await check("pressing the button asks the shell to open the Jarvis bar, and sends nothing else", async () => {
+await check("pressing the button asks the shell to open the Atlas bar, and sends nothing else", async () => {
   const run = runBootstrap({ shell: true });
   const button = run.button();
   const clicks = button.listeners.click || [];
@@ -844,7 +844,7 @@ await check("the version line says it is finishing the backend half now, then cl
   run.otherChannel("version", {
     state: "older",
     words: "MISMATCH: the backend 0.2.491, but this HUD expects 0.2.492. The update " +
-      "runs both halves - Jarvis finishes the backend half automatically after a " +
+      "runs both halves - Atlas finishes the backend half automatically after a " +
       "desktop-only update, so this usually clears on its own.",
   });
   assert.equal(log.rows.length, 1, "the mismatch was not shown at all");
@@ -881,10 +881,10 @@ await check("the version line says it is finishing the backend half now, then cl
   run.otherChannel("version", {
     state: "partial",
     words: "The patch run was ended by the silence bound after 48m 10s. The backend's " +
-      "files and version are updated. Restart Jarvis and it will read IN SYNC.",
+      "files and version are updated. Restart Atlas and it will read IN SYNC.",
   });
   assert.equal(log.rows.length, 1, "the partial ending was appended, not rewritten");
-  assert.match(log.text(), /Restart Jarvis and it will read IN SYNC/, log.text());
+  assert.match(log.text(), /Restart Atlas and it will read IN SYNC/, log.text());
   assert.doesNotMatch(log.text(), /MISMATCH/, log.text());
   // 5. A payload with no words (or no payload) changes nothing and cannot throw.
   run.otherChannel("version", null);

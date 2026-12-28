@@ -8,12 +8,12 @@ import kotlinx.serialization.json.contentOrNull
 
 /**
  * "Anti-Slop filter": the master switch and the During/After mode, under
- * Settings -> "How Jarvis talks" (2026-10-28; docs/JARVIS-API.md section 159;
+ * Settings -> "How Atlas talks" (2026-10-28; docs/JARVIS-API.md section 159;
  * backend `jarvis_antislop.py`).
  *
  * The rules it filters against are the MIT-licensed `miqdadbadjuber/anti-slop`
  * ruleset, distilled on the PC to the few that fit a local model's prompt
- * budget. ON changes only the WORDING of an answer - never what Jarvis does,
+ * budget. ON changes only the WORDING of an answer - never what Atlas does,
  * asks or remembers - so neither direction raises an approval card. OFF costs
  * 0 prompt tokens and rewrites nothing.
  *
@@ -21,7 +21,7 @@ import kotlinx.serialization.json.contentOrNull
  * master switch, the em-dash exemption and the During/After mode. The desktop's
  * card also carries the three scopes, the Delivery Gate switch and the three
  * Liveliness dials, and those stay there. That is a settings MIRROR, not a
- * second editor: it is the same shape the phone already keeps for "How Jarvis
+ * second editor: it is the same shape the phone already keeps for "How Atlas
  * talks" and Voice, in the same words. The em-dash exemption is on the phone
  * because it is the owner's own writing voice rather than tuning, and the same
  * one-line explanation rides with it (2026-10-28, Gemini review Q3). It adds no
@@ -47,7 +47,7 @@ object Antislop {
     const val DEFAULT_MODE = "during"
 
     const val DETAIL =
-        "Watches what Jarvis writes for the tells that read as machine-made: em-dashes in " +
+        "Watches what Atlas writes for the tells that read as machine-made: em-dashes in " +
             "prose, AI buzzwords, decorative comment banners, dead buttons and unreadable " +
             "contrast."
     const val OFF_NOTE =

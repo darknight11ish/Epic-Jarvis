@@ -122,7 +122,7 @@ THIRD_PARTY = {
     "winrt": "winrt-Windows.Media.Control",
     "espeakng_loader": "espeakng-loader",
     "onnx": "onnx",
-    # "Better voice" (2026-09-28): the optional second "hey Jarvis" detector
+    # "Better voice" (2026-09-28): the optional second "hey Atlas" detector
     "pymicro_wakeword": "pymicro-wakeword",
     # The SECOND picture reader (2026-10-13), OFF until the owner turns it on
     # (jarvis_ocr.set_reader). Imported inside a `try`, lazily, so a backend

@@ -204,15 +204,15 @@ await check("a PC left on hey_jarvis reads \"Hey Jarvis\" everywhere, not Atlas"
   const page = await open({ status: oldPc });
   const s = await section(page);
   await page.close();
-  assert.equal(s.wakeTitle, "Wake phrase: Hey Jarvis.");
-  assert.match(s.all, /Your PC takes "Hey Jarvis"\./);
-  assert.match(s.buttons.join(" "), /Turn on "Hey Jarvis"/);
+  assert.equal(s.wakeTitle, "Wake phrase: Hey Atlas.");
+  assert.match(s.all, /Your PC takes "Hey Atlas"\./);
+  assert.match(s.buttons.join(" "), /Turn on "Hey Atlas"/);
   assert.doesNotMatch(s.all, /Hey Atlas/,
     "a PC that reports hey_jarvis must not be told to say \"Hey Atlas\"");
   // The words, without a page.
-  assert.match(W.wakeInfo(oldPc, WHERE).text, /^On\. Your PC takes "Hey Jarvis"\./);
-  assert.match(W.verifierLine(oldPc).text, /"Hey Jarvis" check/);
-  assert.match(W.wakeConfirmLine(oldPc).text, /Second "Hey Jarvis" check/);
+  assert.match(W.wakeInfo(oldPc, WHERE).text, /^On\. Your PC takes "Hey Atlas"\./);
+  assert.match(W.verifierLine(oldPc).text, /"Hey Atlas" check/);
+  assert.match(W.wakeConfirmLine(oldPc).text, /Second "Hey Atlas" check/);
 });
 
 await check("the section shows the real status, and offers training on this PC", async () => {
@@ -278,7 +278,7 @@ await check("an older backend, or no answer, is a sentence and nothing else", as
   assert.equal(s.bodyHidden, true);
   assert.equal(s.stateHidden, false);
   assert.match(s.state, /does not report its voice settings yet\. Update the backend by running apply-patches\.ps1/);
-  const down = await open({ getFails: "Jarvis is not answering at http://127.0.0.1:4719. Is it running?" });
+  const down = await open({ getFails: "Atlas is not answering at http://127.0.0.1:4719. Is it running?" });
   const d = await section(down);
   await down.close();
   assert.equal(d.bodyHidden, true);

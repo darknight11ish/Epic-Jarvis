@@ -199,7 +199,7 @@ _MORE_TRUE_POSITIVES = [
     # leading "no,", so these four common lead-ins had silently stopped
     # matching - a real loss of coverage, not the false-positive fix's own
     # intended trade-off.
-    "Jarvis, that's wrong",
+    "Atlas, that's wrong",
     "nope, that's wrong",
     "hmm, that's not right",
     "actually it's wrong",
@@ -208,7 +208,7 @@ _MORE_TRUE_POSITIVES = [
 #: Ordinary chat that must NOT match - this is the whole point of the
 #: brief's warning against a blanket scan for the word "no". Every one of
 #: these contains "no" somewhere, or a word close to a true positive, and
-#: none of them is the owner correcting Jarvis's last answer.
+#: none of them is the owner correcting Atlas's last answer.
 _FALSE_POSITIVES = [
     "no thanks",
     "no worries",
@@ -237,7 +237,7 @@ _FALSE_POSITIVES = [
     "sorry, wrong chat",
     "I got the wrong bus this morning",
     # Bug audit 2026-09-27, finding #9: the owner describing something
-    # ELSE as wrong, mid-sentence, not Jarvis's answer. Anchoring the
+    # ELSE as wrong, mid-sentence, not Atlas's answer. Anchoring the
     # subject+judgement phrase to the start of the message (rather than
     # searching for it anywhere) catches this one - the judgement clause
     # is not at the start, it is after "my doctor says".
@@ -452,7 +452,7 @@ def t_never_offers_under_a_chosen_preset():
     "combined" mode the offer would turn on needs both cards to itself. The
     offer is gated on exactly that hard check (`_combined_capable`, called by
     _maybe_suggest_combined before it even looks at the counts), so with a
-    preset chosen the check must refuse - and, because it refuses, Jarvis
+    preset chosen the check must refuse - and, because it refuses, Atlas
     raises no offer card at all, however high the counts are."""
     import types
     with G.World(G.SMI["2080s_2060"]):

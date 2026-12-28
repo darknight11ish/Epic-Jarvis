@@ -1,5 +1,5 @@
 /**
- * Where the desktop's Jarvis Live sentence is posted - a source pin.
+ * Where the desktop's Atlas Live sentence is posted - a source pin.
  *
  * THE DETERMINISM AUDIT'S F18 (2026-11-08) could not prove the desktop Live
  * client path from the queued tree: the HUD page only ever sets `provenance`

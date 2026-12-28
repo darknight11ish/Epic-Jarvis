@@ -1,9 +1,9 @@
-"""jarvis_microwake.py - a SECOND "hey Jarvis" detector, used only to confirm.
+"""jarvis_microwake.py - a SECOND "hey Atlas" detector, used only to confirm.
 
 NEW MODULE, shipped whole beside jarvis_hud.py (apply-patches.ps1 copies it).
 Part of "Better voice", the owner's choice of 2026-09-28.
 
-WHAT IT IS. microWakeWord's own "hey Jarvis" model, run by the
+WHAT IT IS. microWakeWord's own "hey Atlas" model, run by the
 `pymicro-wakeword` package (Apache-2.0, github.com/OHF-Voice/pymicro-wakeword,
 version 2.5.0; its sound front end is `pymicro-features`, Apache-2.0). The
 package ships a 52 KB TensorFlow Lite model, hey_jarvis.tflite, by Kevin
@@ -12,7 +12,7 @@ repository (Apache-2.0), checked 2026-09-28 by SHA-256 - and a TensorFlow
 Lite runtime for Windows (tensorflowlite_c.dll) inside the wheel.
 
 Like openWakeWord (jarvis_wakeword.py) it hears SOUND and returns one
-number - how much this sounds like "hey Jarvis". It has no vocabulary and
+number - how much this sounds like "hey Atlas". It has no vocabulary and
 writes no words down, so it may run before the voice check, like the first
 detector.
 
@@ -21,10 +21,10 @@ features every 10 ms, from TensorFlow's micro front end) and a different
 model, trained on different data, from openWakeWord's (Google's speech
 embedding). Two detectors built differently rarely wake on the same wrong
 sound. So with the owner's setting `wake_confirm = "both"`
-(jarvis_voice.settings()), jarvis_speech.hear() takes a "hey Jarvis" only
+(jarvis_voice.settings()), jarvis_speech.hear() takes a "hey Atlas" only
 when BOTH heard it within AGREE_SECONDS of each other. Fewer false
 wake-ups; possibly more missed ones. Its authors publish no false-alarm
-numbers for "hey Jarvis", so it is measured on this PC first
+numbers for "hey Atlas", so it is measured on this PC first
 (jarvis_bakeoff.py --wake2) - and it is OFF until the owner chooses it.
 
 ONLY EVER A "NO". confirm() can turn a wake the first detector heard into
@@ -35,7 +35,7 @@ FAIL CLOSED ON THE MODEL, OPEN ON THE PACKAGE. The model file must be the
 pinned one (MODEL_SHA256): a different file is never used, and status()
 says why. When the package is missing (or the model is not the pinned one),
 the setting cannot be switched on (jarvis_voice.setting_blocker), and if it
-was on before, "hey Jarvis" works as it did before this module - openWakeWord
+was on before, "hey Atlas" works as it did before this module - openWakeWord
 alone - and status() says so plainly. The voice check still runs after
 either way: waking is not permission to do anything.
 
@@ -65,7 +65,7 @@ MODEL_SHA256 = "21a7976add39ee24ec96c63d96b7aaa18e24d1d9824b963e451da8feb4b78b77
 #: of the last few scores must be ABOVE it. Not changed here.
 CUTOFF = 0.97
 #: How far apart, in seconds, the two detectors' "heard it" may be and still
-#: count as hearing the same "hey Jarvis". openWakeWord's moment is where its
+#: count as hearing the same "hey Atlas". openWakeWord's moment is where its
 #: best score landed (about the end of the phrase); microWakeWord's are the
 #: 10 ms steps whose score was over its bar. Measured in the dev container on
 #: Kokoro's 11 voices (backend/README.md, "Better voice"): on all 42 clips
@@ -135,20 +135,20 @@ def status() -> dict:
     out = {"available": False, "why": "", "engine": "microWakeWord (pymicro-wakeword)",
            "version": "", "cutoff": CUTOFF, "agree_seconds": AGREE_SECONDS}
     if np is None:
-        out["why"] = "numpy is not installed in the Python that runs Jarvis"
+        out["why"] = "numpy is not installed in the Python that runs Atlas"
         return out
     try:
         _package()
     except Exception:
         out["why"] = ("the pymicro-wakeword package is not installed in the Python that "
-                      "runs Jarvis - backend/README.md, \"Better voice\", has the one line "
+                      "runs Atlas - backend/README.md, \"Better voice\", has the one line "
                       "that installs it")
         return out
     out["version"] = _version()
     p = model_path()
     if p is None or not p.is_file():
         out["why"] = (f"pymicro-wakeword {out['version'] or '?'} has no {MODEL_FILE} "
-                      f"model, so it cannot hear \"hey Jarvis\"")
+                      f"model, so it cannot hear \"hey Atlas\"")
         return out
     if _sha256(p) != MODEL_SHA256:
         out["why"] = (f"the {MODEL_FILE} inside pymicro-wakeword {out['version'] or '?'} is "
@@ -243,7 +243,7 @@ def scores(model, samples, sample_rate: int = SAMPLE_RATE) -> list:
 
 
 def spot(samples, sample_rate: int = SAMPLE_RATE) -> MicroSpot:
-    """Did microWakeWord hear "hey Jarvis" anywhere in this clip?"""
+    """Did microWakeWord hear "hey Atlas" anywhere in this clip?"""
     if np is None:
         return MicroSpot(False, why="numpy is not installed")
     with _LOCK:
@@ -262,7 +262,7 @@ def spot(samples, sample_rate: int = SAMPLE_RATE) -> MicroSpot:
 
 
 def agree(first_at: float, second: MicroSpot, window: float = AGREE_SECONDS) -> bool:
-    """Did the second detector hear "hey Jarvis" within `window` seconds of
+    """Did the second detector hear "hey Atlas" within `window` seconds of
     the moment the first one did (`first_at`, seconds into the same clip)?"""
     if not second.ran or not second.heard:
         return False
@@ -271,7 +271,7 @@ def agree(first_at: float, second: MicroSpot, window: float = AGREE_SECONDS) -> 
 
 def confirm(samples, sample_rate: int, first_at: float) -> tuple:
     """(verdict, MicroSpot) for a clip openWakeWord already heard "hey
-    Jarvis" in, at `first_at` seconds. verdict: "agreed", "disagreed", or
+    Atlas" in, at `first_at` seconds. verdict: "agreed", "disagreed", or
     "unavailable" (the detector could not run - the caller then decides as
     before, openWakeWord alone, and says so)."""
     s = spot(samples, sample_rate)

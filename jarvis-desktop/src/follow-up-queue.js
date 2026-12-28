@@ -1,5 +1,5 @@
 /**
- * The waiting list's rules for the Jarvis bar - COPIED, line for line, from the
+ * The waiting list's rules for the Atlas bar - COPIED, line for line, from the
  * block between FQ-PURE-BEGIN and FQ-PURE-END in jarvis_hud.html, which is one
  * page with no imports. tests/mic-queue.mjs fails if the two differ.
  *

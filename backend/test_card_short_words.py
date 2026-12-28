@@ -28,7 +28,7 @@ WHAT THIS PROVES, and nothing it cannot:
      card, word for word, so a client that has never heard of the control is
      unchanged).
   5. THE SETTING IS READ WHERE BOTH APPS CAN SEE IT: kept in
-     card-prefs.json in the Jarvis settings folder (the same folder
+     card-prefs.json in the Atlas settings folder (the same folder
      appearance.json and animal.json live in), reached through one route,
      "start short" by default, either choice at once with no card, and a
      damaged or unknown value read as the default rather than as a guess.
@@ -219,7 +219,7 @@ def t_the_fallback_still_reads_without_the_words_module():
     check("... which is the card's own first sentence, whole",
           n["summary"] == n["body"].split(". ")[0].rstrip(".") + ".", n)
     check("... and the title is still readable words, as before",
-          n["title"] == 'Jarvis wants your OK for "send email"', n["title"])
+          n["title"] == 'Atlas wants your OK for "send email"', n["title"])
 
 
 # --------------------------------------------- 3. the two texts reach the row -
@@ -270,7 +270,7 @@ def t_the_expanded_card_still_holds_everything_being_agreed_to():
     # repository can execute are checked where they are built, and this holds
     # the join: a card whose own text carries them keeps them when the summary
     # is drawn instead.
-    sample = ("Let Jarvis do this?\n\n1. click \"Send\" (id: btnSend)\n\n"
+    sample = ("Let Atlas do this?\n\n1. click \"Send\" (id: btnSend)\n\n"
               "Nothing else in it changes.\n\n"
               "If you say no: nothing in this window changes.")
     n = notice({"action": "control_computer", "detail": {"text": sample}})
@@ -299,7 +299,7 @@ def t_start_short_is_the_default_and_it_is_kept_where_both_apps_read_it():
     check("choosing always-everything is saved and takes effect at once",
           code == 200 and out["ok"] is True and CS.card_mode() == CS.ALWAYS_FULL, out)
     check("... and it now says a real choice is saved", CS.view()["stored"] is True)
-    check("the file is card-prefs.json, in the Jarvis settings folder",
+    check("the file is card-prefs.json, in the Atlas settings folder",
           CS.settings_path().name == "card-prefs.json"
           and Path(os.environ["OPENJARVIS_CONFIG_DIR"]) == CS.settings_path().parent,
           CS.settings_path())

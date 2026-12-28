@@ -11,7 +11,7 @@
 //! * `undo_correction` - put back the fact this one corrected at once (the
 //!   owner's "act, then show me", 2026-12-22).
 //!
-//! No approval card: each tap can only make Jarvis say LESS, or go back to what
+//! No approval card: each tap can only make Atlas say LESS, or go back to what
 //! it knew before. Held while the
 //! event stream is stale (rule 4), like every memory write in this window,
 //! and one fact per call - there is no list form.

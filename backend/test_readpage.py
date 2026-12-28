@@ -746,9 +746,9 @@ def t_it_is_read_aloud_and_the_copies_are_current():
         got = G.may_read(heard, route, steps, stream)
         check(f"earlier rule first - {label}: the answer stays on screen", got is False, got)
     # `private_aloud` false with NOTHING else private (the shape of a "hey
-    # Jarvis" clip under "Only trust the talk button") is read aloud - the
+    # Atlas" clip under "Only trust the talk button") is read aloud - the
     # same answer the table already gives web_search
-    # ("hey Jarvis under 'Only trust the talk button': web_search only").
+    # ("hey Atlas under 'Only trust the talk button': web_search only").
     # The stricter setting acts through the three *_aloud fields, and this
     # tool is on the web's side of them, not the screen's; nothing new was
     # written for it, which is the point.

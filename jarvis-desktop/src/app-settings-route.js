@@ -1,6 +1,6 @@
 /**
  * "Turn off the floating face", "switch to the light theme", "turn on the
- * sound when I finish speaking" - asked in the Jarvis bar, typed or in Live.
+ * sound when I finish speaking" - asked in the Atlas bar, typed or in Live.
  *
  * These settings are kept by THIS computer, not by the PC's Atlas, so the PC
  * changes nothing: it names the change in X-Jarvis-Route's `app_setting`

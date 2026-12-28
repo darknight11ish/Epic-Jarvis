@@ -30,7 +30,7 @@ html[data-state="error"]    .reactor-core { fill:   var(--bad);  }
 
 The spotlight's miniature reactor takes its **state** colours from **chrome**
 tokens. With `--warn: #ffc860` against the spec's `amber-4 #ffb648`, the two
-faces already disagree about what Jarvis is doing — slightly, and by
+faces already disagree about what Atlas is doing — slightly, and by
 construction rather than by accident. The moment anyone presses Randomise they
 disagree completely, because Randomise moves the phone's amber and `--warn`
 stays put.
@@ -142,7 +142,7 @@ Plus two rules that were only ever in prose:
   "ready to talk" about a machine that will not.
 - **A transport failure is NOT `error`.** The spec's error face is a reversed
   motion with a hitch and a shake; showing it because the phone left Wi-Fi says
-  Jarvis is broken when the network is. Hold the previous state for a grace
+  Atlas is broken when the network is. Hold the previous state for a grace
   window keyed on *time since the link dropped* — not on which enum a retry
   loop is in — and let the link bar carry the news in words.
 
@@ -285,7 +285,7 @@ renders six of twenty and a desktop selecting `tokamak` must not blank it.
 
 **The bindings should sync**, when there is a route for it. They are not a
 preference, they are a shared vocabulary: the argument in `spec.rs` that a tray
-with a hardcoded colour *"disagrees with the face about what Jarvis is doing,
+with a hardcoded colour *"disagrees with the face about what Atlas is doing,
 which is worse than no tray colour at all"* does not stop at the machine
 boundary. There is no endpoint today — `POST /api/config` is 501 by design and
 none of the 38 routes reads or writes a preference — so both clients should

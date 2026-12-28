@@ -63,23 +63,23 @@ object AnimalNow {
     @Volatile internal var chatDue: CouncilWatch.Due? = null
     /** A focus session is on, as far as this phone has heard. */
     @Volatile var focusOn: Boolean = false
-    /** When a focus session ended, waiting for Jarvis to be idle again; 0: none. */
+    /** When a focus session ended, waiting for Atlas to be idle again; 0: none. */
     @Volatile var focusEndDue: Long = 0L
 
     /**
-     * When the owner last used Jarvis ([System.nanoTime]) - talked to it,
+     * When the owner last used Atlas ([System.nanoTime]) - talked to it,
      * typed, was given an answer or asked something (the face showed
      * listening, thinking, speaking or waiting on you). It starts at the
      * app's start, so the first [ATTENTION_S] seconds are as they always
      * were. While it is older than that, the idle happenings drop to about
      * one in four (the pose's `attention`; docs/CRITTERS.md "Fewer small moves
-     * when Jarvis is not being used"). The desktop's LAST_ACTIVE.
+     * when Atlas is not being used"). The desktop's LAST_ACTIVE.
      */
     @Volatile var activeAt: Long = System.nanoTime()
     const val ATTENTION_S = 300f
     /** Seconds the pose's attention takes to ease fully on or off. */
     const val ATTENTION_EASE_S = 2f
-    /** Whether a face showing [state] is the owner using Jarvis. */
+    /** Whether a face showing [state] is the owner using Atlas. */
     fun used(state: FaceState): Boolean =
         state == FaceState.LISTENING || state == FaceState.THINKING || state == FaceState.SPEAKING || state == FaceState.APPROVAL
     /** Whether the animal should behave as it is being used: used lately, or a finger on it. */
@@ -88,7 +88,7 @@ object AnimalNow {
     /** The closest two nods, and two glows, may come (the pose's own lengths). */
     const val ACK_NOD_GAP_S = 1.2f
     const val ACK_GLOW_GAP_S = 1.8f
-    /** A focus stretch that has waited longer than this for Jarvis to be idle is dropped. */
+    /** A focus stretch that has waited longer than this for Atlas to be idle is dropped. */
     const val FOCUS_END_WAIT_S = 60f
 
     /**
@@ -312,7 +312,7 @@ object AnimalNow {
 /**
  * One face's side of the new behaviours: the owner's switches and a focus
  * session eased as the options are, the pause finders for the owner's voice
- * and Jarvis's ([CritterPose.pauseStep]), whether this answer's gestures
+ * and Atlas's ([CritterPose.pauseStep]), whether this answer's gestures
  * follow its phrase ends, being stroked, and the focus stretch - handed to
  * the pose as [opts]. The desktop's faces.html critterFace `track` and
  * `behaviours`, for [FaceHost]. Its clock is its own, in seconds, from the
@@ -336,12 +336,12 @@ class AnimalFeed {
 
     private var heard: CritterPose.PauseRec? = null
     private var phrase: CritterPose.PauseRec? = null
-    // Jarvis's phrase ends known IN ADVANCE (the clip was read before it played): the latest one handed to the pose.
+    // Atlas's phrase ends known IN ADVANCE (the clip was read before it played): the latest one handed to the pose.
     private var aheadRec: CritterPose.AheadRec? = null
     /** The clip that is playing has a track: the pose is handed its phrase ends ahead of time, not the finder's. */
     var lookahead: Boolean = false
         private set
-    // How much the owner is using Jarvis, eased (the pose's `attention`): starts where it is.
+    // How much the owner is using Atlas, eased (the pose's `attention`): starts where it is.
     private var attW = if (AnimalNow.attentionWanted(System.nanoTime(), false)) 1f else 0f
     /**
      * Gestures follow the phrase ends in this speaking stretch: decided the
@@ -434,8 +434,8 @@ class AnimalFeed {
     /**
      * On each drawn frame, [dt] seconds after the last: the pauses in the
      * owner's talking ([mic], the smoothed microphone) while listening, and
-     * in Jarvis's real voice ([voice], null when none plays) while speaking;
-     * and the focus stretch, handed on once Jarvis is idle again.
+     * in Atlas's real voice ([voice], null when none plays) while speaking;
+     * and the focus stretch, handed on once Atlas is idle again.
      */
     fun stepFrame(dt: Float, state: FaceState, mic: Float, voice: Float?, ahead: Float = -1f, now: Long = System.nanoTime()) {
         fun age(r: CritterPose.PauseRec?) = r?.let { CritterPose.PauseRec(0f, 0f, min(CritterPose.NEVER, it.ago + dt), it.n) }
@@ -444,7 +444,7 @@ class AnimalFeed {
         } else {
             age(heard)
         }
-        // Jarvis's phrase ends. [ahead] is what Speaker.mouthNow writes into the fifth
+        // Atlas's phrase ends. [ahead] is what Speaker.mouthNow writes into the fifth
         // place: below 0, the clip has no track (the phone's own voice, or nothing
         // playing) and the finder listens to the level; otherwise the seconds until
         // the clip's next phrase end (NO_END when none is left), which is handed to

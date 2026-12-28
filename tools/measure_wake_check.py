@@ -4,7 +4,7 @@
     py -3 tools/measure_wake_check.py
 
 Added 2026-12-27 (the owner: "Yes, add it", to a wake check test with his own
-voice). The wake check's bank of other voices says "hey Jarvis", and a bank
+voice). The wake check's bank of other voices says "hey Atlas", and a bank
 saying "Hey Atlas" made from computer voices locked the owner out (see
 gen_wakebank.py). Only real voices can say how the check does today, so this
 records you and one other person and counts who gets through:

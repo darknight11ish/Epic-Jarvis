@@ -8,8 +8,8 @@ source read for the two call sites that make the column visible.
 The case every assertion here exists for: "I moved in January, I am telling
 you in March." With one axis that is unstorable - you either record the move
 in March, which is wrong about the world, or in January, which is wrong about
-what Jarvis knew in February. Both matter: the first is what a person asks
-about, the second is what explains an answer Jarvis gave at the time.
+what Atlas knew in February. Both matter: the first is what a person asks
+about, the second is what explains an answer Atlas gave at the time.
 """
 import os, sys, tempfile, time, traceback
 from pathlib import Path
@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE))
 # BACKEND is where the modules under test actually live - this folder
 # in the dev container, $JARVIS_BACKEND on a real install. REPO is this
 # repository. They used to be the same path and are not on the machine
-# that runs Jarvis.
+# that runs Atlas.
 from _where import BACKEND, REPO, missing, explain, require_rebuilt
 
 # The ten modules this repository ships WHOLE (`backend/rebuilt/`) are put on
@@ -83,7 +83,7 @@ def t_moved_in_january_told_in_march():
     now = time.time()
     january = now - 60 * DAY
     old = s.add_fact("Mario lives in Lisbon")
-    # March: he tells Jarvis, and says when it happened.
+    # March: he tells Atlas, and says when it happened.
     s.retire(old, valid_to=january)
     new = s.add_fact("Mario lives in Berlin", valid_from=january)
 
@@ -136,7 +136,7 @@ def t_a_fact_believed_then_but_not_now():
 
     three_days_ago = time.time() - 3 * DAY
     then = [f["id"] for f in s.known_at(three_days_ago)]
-    check("three days ago Jarvis believed it", fid in then, f"got {then}")
+    check("three days ago Atlas believed it", fid in then, f"got {then}")
     now_ids = [f["id"] for f in s.known_at(time.time())]
     check("today it does not", fid not in now_ids, f"got {now_ids}")
 

@@ -114,7 +114,7 @@ await check("Simple is a normal one-column chat, not a corner mode", () => {
   assert.deepEqual([...L.rightColumn(doc).cards], [],
     "Simple still has a right-rail card");
   assert.deepEqual([...L.visibleCards(doc, "left_rail")], ["bar_launcher"],
-    "Simple's left rail carries more than the protected Jarvis bar");
+    "Simple's left rail carries more than the protected Atlas bar");
   assert.equal(L.returnPillFor(doc), null,
     "Simple is not Face Only and must not claim its return pill");
 });

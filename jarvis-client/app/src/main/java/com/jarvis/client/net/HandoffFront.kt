@@ -7,20 +7,20 @@ import kotlinx.serialization.json.booleanOrNull
 /**
  * What a captcha does about the browser window it is blocking
  * (backend/jarvis_handoff_front.py; the owner's OWN decision of 2026-10-09, his
- * words: "1 by default with the option for 2 in the settings of Jarvis"). The
+ * words: "1 by default with the option for 2 in the settings of Atlas"). The
  * hand-off itself is [Handoff]; how long it stays on offer is [HandoffMode].
  *
- * When a captcha or a sign-in page blocks the browser window Jarvis is driving,
+ * When a captcha or a sign-in page blocks the browser window Atlas is driving,
  * one of two things may happen to that window on the PC:
  *
  *  * "Leave it where it is" ([LEAVE_IN_PLACE]) - THE DEFAULT, and the narrower
  *    one: the window is not touched at all - it keeps its size, its place and
- *    whatever is in front of it - and the PC says plainly which window Jarvis is
+ *    whatever is in front of it - and the PC says plainly which window Atlas is
  *    stuck on, so the owner solves it there when they are ready;
  *  * "Bring it to the front" ([BRING_TO_FRONT]): that one window is raised and
- *    activated the moment Jarvis is stuck, so it is in front and ready to type
+ *    activated the moment Atlas is stuck, so it is in front and ready to type
  *    into. It takes the owner's screen and their keyboard away from whatever
- *    they were doing - MORE than Jarvis was doing before - so choosing it is ONE
+ *    they were doing - MORE than Atlas was doing before - so choosing it is ONE
  *    approval card on the PC with Windows Hello ([ACTION]), and the PC refuses
  *    it from any other device. Going back is instant, from either app.
  *
@@ -28,7 +28,7 @@ import kotlinx.serialization.json.booleanOrNull
  * window itself, never pictures anything, and holds nothing of its own.
  *
  * A PC whose backend is older than this setting answers 404 or 503, which
- * [com.jarvis.client.JarvisRuntime] reads as "not on this PC's Jarvis yet".
+ * [com.jarvis.client.JarvisRuntime] reads as "not on this PC's Atlas yet".
  *
  * Pure Kotlin (no Android), so HandoffFrontTest runs it against the PC's real
  * answers (contract/handoff-cases.json, tools/gen_handoff_cases.py): the words
@@ -49,18 +49,18 @@ object HandoffFront {
     /** The default, and the one that touches no window at all. */
     const val DEFAULT = LEAVE_IN_PLACE
 
-    const val TITLE = "When a captcha stops Jarvis"
+    const val TITLE = "When a captcha stops Atlas"
     const val DETAIL =
-        "When Jarvis is stuck on a captcha or a sign-in page, it can leave that browser window " +
+        "When Atlas is stuck on a captcha or a sign-in page, it can leave that browser window " +
             "exactly where it is - or bring it to the front so you can type into it. Either way " +
             "the PC says which window is stuck."
     const val LEAVE_IN_PLACE_LABEL = "Leave it where it is"
     const val LEAVE_IN_PLACE_DETAIL =
         "The window is not touched: it keeps its size, its place and whatever is in front of it. " +
-            "The PC says which window Jarvis is stuck on, and you solve it there when you are ready."
+            "The PC says which window Atlas is stuck on, and you solve it there when you are ready."
     const val BRING_TO_FRONT_LABEL = "Bring it to the front"
     const val BRING_TO_FRONT_DETAIL =
-        "That one window is raised and activated the moment Jarvis is stuck, so it is in front " +
+        "That one window is raised and activated the moment Atlas is stuck, so it is in front " +
             "and ready to type into. It takes your screen and your keyboard away from whatever " +
             "you were doing, so turning this on asks for your approval."
     const val OPENS_WINDOWS_HELLO =
@@ -79,8 +79,8 @@ object HandoffFront {
     const val WAITING_LINK = "Waiting for the connection to your PC."
     /** The PC has no such setting yet (an older backend). */
     const val MISSING =
-        "This PC's Jarvis is missing this feature. In PowerShell on the PC, in the Jarvis folder, " +
-            "run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis."
+        "This PC's Atlas is missing this feature. In PowerShell on the PC, in the Atlas folder, " +
+            "run: .\\scripts\\apply-patches.ps1 . Then restart Atlas."
 
     /** Every sentence this setting shows, under the PC's own keys (`front_words`). */
     val WORDS: Map<String, String> = linkedMapOf(

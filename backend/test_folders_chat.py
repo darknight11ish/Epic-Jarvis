@@ -1,9 +1,9 @@
-"""test_folders_chat.py - "Folders Jarvis may look in" through chat (Wave 8.2).
+"""test_folders_chat.py - "Folders Atlas may look in" through chat (Wave 8.2).
 
     python -B backend/test_folders_chat.py
 
 The owner asked for total awareness and for changing almost everything by
-chat / Jarvis Live (2026-11-07). The folder list was the one place his words
+chat / Atlas Live (2026-11-07). The folder list was the one place his words
 had no door: he could not add a folder from chat and could not ask which
 folders were allowed. These checks pin both halves:
 
@@ -119,9 +119,9 @@ def t_the_add_sentence_reaches_the_real_request_add():
     sched = S.get()
     downloads = os.path.expanduser("~/Downloads")
     for sentence, want in (
-            ("add my downloads folder to the folders jarvis may look in", downloads),
-            ("let jarvis look in my downloads folder", downloads),
-            ("add C:/Users/alex/Downloads to the folders jarvis may look in",
+            ("add my downloads folder to the folders atlas may look in", downloads),
+            ("let atlas look in my downloads folder", downloads),
+            ("add C:/Users/alex/Downloads to the folders atlas may look in",
              "C:/Users/alex/Downloads")):
         m = Q.match(sentence)
         check(f"{sentence!r} resolves the folder it means",
@@ -139,7 +139,7 @@ def t_the_add_sentence_reaches_the_real_request_add():
     old = D.request_add
     try:
         D.request_add = fake_request_add
-        r = _ran("add my downloads folder to the folders jarvis may look in", sched,
+        r = _ran("add my downloads folder to the folders atlas may look in", sched,
                  peer="127.0.0.1", local=True)
         check("the chat door calls jarvis_documents.request_add with the real path",
               seen.get("body") == {"path": downloads} and seen.get("local") is True,
@@ -152,7 +152,7 @@ def t_the_add_sentence_reaches_the_real_request_add():
 
         D.request_add = lambda body, **kw: (403, {"ok": False, "error": D.PC_ONLY,
                                                   "pc_only": True})
-        refused = _ran("add my downloads folder to the folders jarvis may look in",
+        refused = _ran("add my downloads folder to the folders atlas may look in",
                        sched, peer="100.64.0.7", local=False)
         check("a phone ask gets the PC-only refusal, relayed",
               refused is not None and D.PC_ONLY in refused.reply,
@@ -161,7 +161,7 @@ def t_the_add_sentence_reaches_the_real_request_add():
         D.request_add = lambda body, **kw: (200, {
             "ok": True, "changed": False,
             "message": "That folder is already on the list."})
-        already = _ran("add my downloads folder to the folders jarvis may look in",
+        already = _ran("add my downloads folder to the folders atlas may look in",
                        sched, local=True)
         check("an already-listed folder says so", already is not None
               and "already on the list" in already.reply.lower(),
@@ -169,7 +169,7 @@ def t_the_add_sentence_reaches_the_real_request_add():
     finally:
         D.request_add = old
 
-    m = Q.match("add it somewhere to the folders jarvis may look in")
+    m = Q.match("add it somewhere to the folders atlas may look in")
     r = Q.run(m, sched, time.time(), local=True) if m is not None else None
     check("an unresolvable folder asks which one instead of guessing",
           m is not None and (m.f or {}).get("ask") is True
@@ -185,7 +185,7 @@ def t_the_read_and_the_action_are_marked_right():
     check("folder_add is NOT read-only - it mutates the owner's list",
           "folder_add" not in Q.READ_ONLY_INTENTS)
     sched = S.get()
-    private = Q.answer("add my downloads folder to the folders jarvis may look in",
+    private = Q.answer("add my downloads folder to the folders atlas may look in",
                        private=True, sched=sched)
     check("a private chat refuses the add like every other mutation",
           private is not None and private.intent == "folder_add"

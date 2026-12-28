@@ -13,11 +13,11 @@ are read and cited, never installed (see §5.1).
 
 ## 1. What this is, in three sentences
 
-1. Jarvis can already be told "that's wrong", but today that only nudges an
-   invisible counter - nothing Jarvis does afterwards is any different.
+1. Atlas can already be told "that's wrong", but today that only nudges an
+   invisible counter - nothing Atlas does afterwards is any different.
 2. This design writes down the small rules that come out of those moments - for
    example *"when I ask for a list of files, give the folder first"* - and shows
-   them back to Jarvis next time, as **notes to read, never as orders**.
+   them back to Atlas next time, as **notes to read, never as orders**.
 3. It does that in three separate ways: the shape a learned rule is written in,
    the trick of comparing one run that went well against one that went badly,
    and a house rule that whoever makes a thing must not be the one who marks it.
@@ -31,7 +31,7 @@ machine, nothing is auto-approved, and the approval gate is not touched.
 
 ### Idea 1 - the `Trigger -> Instruction -> Pitfall` playbook, and the expert-vs-agent diff
 
-**What it does for the owner.** When the owner corrects an answer, Jarvis writes
+**What it does for the owner.** When the owner corrects an answer, Atlas writes
 down a small three-part note: the **Trigger** (what the question looked like),
 the **Instruction** (what to do instead) and the **Pitfall** (what went wrong
 last time). Next time a question matches the Trigger, the note is put in front
@@ -40,7 +40,7 @@ uses - so the same mistake is less likely twice. This is the one idea here that
 makes the day-to-day answers better without any training at all.
 
 The **expert-vs-agent diff** is the cheap half of it: instead of asking the
-model to guess what went wrong, put Jarvis's original answer next to the owner's
+model to guess what went wrong, put Atlas's original answer next to the owner's
 corrected words and look at what is *different*. The difference is the lesson.
 This is the part worth copying from Reflexio, and it costs one comparison, not
 one model call.
@@ -66,7 +66,7 @@ counter for a "try the bigger model?" card and nothing else.
 coach is the obvious home for this idea - it is the one place that already shows
 the owner advice *before* sending - but `coach()`
 (`backend/jarvis_prompt_coach.py:1168`) receives only `text` and the last six
-turns (`history`, capped by `MAX_TURNS` at `:199`). It never sees Jarvis's own
+turns (`history`, capped by `MAX_TURNS` at `:199`). It never sees Atlas's own
 answer. `docs/PROMPT-COACH-AUDIT-2026-10-09.md:153-160` says this in as many
 words: *"There is no test that coaching helps ... no feedback signal is wired to
 the coach: the thumbs-up/down buttons mark a chat turn ... not a critique, and
@@ -101,7 +101,7 @@ needs **a new input**, not a new rule.
 *(c) What it does NOT do.*
 
 - It does not train the model, fine-tune anything, or change a weight.
-- It does not change the owner's words, and it does not edit Jarvis's answer
+- It does not change the owner's words, and it does not edit Atlas's answer
   after the fact.
 - It does not apply a rule by itself. A Pitfall is shown, never obeyed.
 - It does not write into `memory.db`, and it never becomes a *fact*.
@@ -113,7 +113,7 @@ needs **a new input**, not a new rule.
 
 ### Idea 2 - paired-run insight extraction (contrast a success against a failure)
 
-**What it does for the owner.** Jarvis keeps a pool of finished runs. When it has
+**What it does for the owner.** Atlas keeps a pool of finished runs. When it has
 one that went well and one that went badly **on a similar task**, it puts the two
 side by side and writes one short rule in plain words: *"this worked here and not
 there, because ..."*. The rule is stored as a Pitfall (idea 1's shape), so it
@@ -121,7 +121,7 @@ shows up the same way next time.
 
 **Why this is better than learning from a rejection.** A Reject click carries no
 words at all (see §3). To learn anything from it, something has to **guess** what
-the owner meant. A pair of runs does not: both runs are things Jarvis actually
+the owner meant. A pair of runs does not: both runs are things Atlas actually
 did, on tasks the owner actually asked for, and one of them worked. Nothing has
 to be guessed about intent. This is the ExpeL paper's idea (AAAI 2024 Oral,
 arXiv 2308.10144, DOI 10.1609/aaai.v38i17.29936, Apache-2.0) - read and cited,
@@ -161,7 +161,7 @@ never installed (§5.1).
 - It does not learn from a single run, or from a run that timed out.
 - It does not use a cloud model, and it does not send the two runs anywhere.
 - It does not read, pair or learn from anything that is not the owner's own turn
-  or Jarvis's own answer - never a tool result, a web page, an email or a
+  or Atlas's own answer - never a tool result, a web page, an email or a
   document.
 - It does not touch memory. A rule is a playbook entry, not a fact.
 
@@ -192,7 +192,7 @@ from meaning "it passed the test it wrote for itself". The idea is CoEvoSkills'
    `jarvis_paired_runs.py`'s source with docstrings and comments stripped, and
    fail if either names `backend/eval/` or any fixture path. The producer must
    not be able to read what the verifier will check it against.
-3. **When Jarvis writes code in Projects, the same rule.** The producing model
+3. **When Atlas writes code in Projects, the same rule.** The producing model
    sees the file it is changing; the verifier is the test run, and the test file
    is not handed to the writer. `docs/PROJECTS-DESIGN.md:140-148` already frames
    this as a diff plus a card per change; `:232-240` puts the coding model behind
@@ -235,7 +235,7 @@ it - it *manufactures an owner sentence* and feeds it to the learner:
 - `jarvis-backend/jarvis_gate.py:1483` and `:1515` call
   `_propose_constraint_from_denial(action, detail)` from the two denied branches.
 - `jarvis-backend/jarvis_gate.py:1156-1163` builds the turn:
-  `[{"role": "user", "content": "Remember this: I do not want Jarvis to <action>
+  `[{"role": "user", "content": "Remember this: I do not want Atlas to <action>
   without asking me first. I just said no when it asked."}]` and calls
   `jarvis_extract.propose(turns, source="gate_denial")`.
 - `jarvis-backend/jarvis_extract.py:114` (`propose`) is the one choke point every
@@ -243,7 +243,7 @@ it - it *manufactures an owner sentence* and feeds it to the learner:
   `memory-safety.patch` removed the single auto-accept path inside it, which is
   why a denial only ever *proposes*.
 
-That is **Jarvis's own template words presented to the learner as the owner's
+That is **Atlas's own template words presented to the learner as the owner's
 turn**, on the strength of a click. It is exactly the "from the owner's own words
 only" rule (CLAUDE.md, 2026-09-24) being bent - and it is bent today, silently,
 with no entry in `docs/RULE-FLEXIBILITY.md`. This entry closes that.
@@ -261,13 +261,13 @@ order and bold labels are that file's, taken from entry `001`
 
 ---
 
-### 003 - A "Reject" click may be written down as a suggestion, in Jarvis's words, marked as a guess
+### 003 - A "Reject" click may be written down as a suggestion, in Atlas's words, marked as a guess
 
 - **The rule that was relaxed.** `CLAUDE.md`, 2026-09-24: facts about the owner
   and their projects are *"learned from the owner's own words only (never from
   web pages, emails, documents, notes or tool output)"*. A **Reject click is not
   the owner's words** - it is a button, and §3.1 shows it carries only an action
-  name, a time and who pressed it. Its words have to be supplied by Jarvis.
+  name, a time and who pressed it. Its words have to be supplied by Atlas.
 - **The feature that needs it.** Learning from the owner's rejections at all
   (owner, 2026-10-09): *"hook every Reject click into learning."* Without this
   there is nothing to learn from, because the click carries no reason and no
@@ -281,7 +281,7 @@ order and bold labels are that file's, taken from entry `001`
     **Keep** or **Discard**. It never enters `memory.db`, and it never appears in
     a memory list as something the owner said.
   - **It is labelled as guessed, everywhere.** The entry says, in its own words,
-    that no reason was given and that Jarvis worked it out from the action's
+    that no reason was given and that Atlas worked it out from the action's
     name. Nothing shows it to the owner as their own sentence.
   - **It is reference material, never instructions.** A playbook entry is shown
     inside a marked block, the same shape the recalled facts already use
@@ -305,7 +305,7 @@ order and bold labels are that file's, taken from entry `001`
     "Erase the words" wipes its text for good.
 - **The alert.** The first time a rejection would be written down, the card names
   the rule and what the relaxation allows, in those words - not "allow learning",
-  but *"Jarvis may write down a rule it guessed from a Reject click, in its own
+  but *"Atlas may write down a rule it guessed from a Reject click, in its own
   words, for you to Keep or Discard"*. Approving it is a Windows Hello or
   screen-lock check, the same shape as every other loosening, and it can be
   turned back off at once with no card.
@@ -319,7 +319,7 @@ order and bold labels are that file's, taken from entry `001`
       "Writes a guessed rule for you to Keep or Discard",
       "A Reject click carries none of your words, so the rule is worked out from "
       "the action's name and says so. It is a suggestion in Brain, never a saved "
-      "fact, and it never changes what Jarvis is allowed to do. Never from a card "
+      "fact, and it never changes what Atlas is allowed to do. Never from a card "
       "that timed out, and never from a crisis turn."),
   ```
 
@@ -489,7 +489,7 @@ does the same for all four.
 
 The rule: facts come from the owner's own words only (CLAUDE.md, 2026-09-24).
 Every input to the three ideas is one of exactly two things - **the owner's own
-turn**, or **Jarvis's own answer**. The boundary already exists in code and is
+turn**, or **Atlas's own answer**. The boundary already exists in code and is
 reused, not re-invented: `_TurnWatch.newest_own_words`
 (`jarvis-backend/jarvis_agent.py:4144`, set at `:4169-4170` **only** when
 provenance is in `OWN_WORDS`), with `:4159-4168` marking a picture caption, a
@@ -516,17 +516,17 @@ only `auto`, `notify` and `approved` may carry `allowed=True` is asserted at
 `:1220-1223`. Learning from a rejection produces a **suggestion for the owner to
 judge** - it never changes a tier, a card or a permission.
 
-### 5.5 Jarvis does not write code that then runs on its own
+### 5.5 Atlas does not write code that then runs on its own
 
 The owner's own Projects decision governs this, and it is unchanged:
 `docs/PROJECTS-DESIGN.md` gives **one card per change** (`:6`, `:20`,
 `:192-198`), with the card showing a readable diff - file name, removed lines in
-red, added lines in green (`:140-148`). Jarvis writing code at all is gated
+red, added lines in green (`:140-148`). Atlas writing code at all is gated
 behind the **measured second card**: `:282-283` says code writing waits until the
 12 GB card is installed and measured, and `:232-240` gives the coding model its
 own switch, off until then. **Nothing in this design runs code.** The generator/
 verifier split in idea 3 is a discipline about who may see a test file - it does
-not give Jarvis a way to write code and run it.
+not give Atlas a way to write code and run it.
 
 ---
 
@@ -593,7 +593,7 @@ not give Jarvis a way to write code and run it.
    outcome from `denied` on purpose (`jarvis-backend/jarvis_gate.py:1048-1067`,
    `:1520-1527`), and `_propose_constraint_from_denial` is never called from the
    timeout path (`:1133-1135`). Any new hook must keep that separation or it will
-   teach Jarvis from silence.
+   teach Atlas from silence.
 6. **Disagreement between two sources of the same lesson.** Idea 1 learns from a
    correction and idea 2 learns from a pair of runs; both write a Pitfall. They
    can contradict each other. The tie-break must be written down before either
@@ -620,7 +620,7 @@ sticking to the 116 cases that exist (which is cheap but means a playbook could
 be completely wrong and still pass).
 
 **The reasoning for question 2.** A Reject click carries none of the owner's words
-(§3.1), so anything learned from it has to be invented by Jarvis. The code
+(§3.1), so anything learned from it has to be invented by Atlas. The code
 already does invent a sentence and queue it as a memory fact
 (`jarvis_gate.py:1156-1163`) - unlabelled, and with no entry in
 `RULE-FLEXIBILITY.md`. The playbook would replace that with a clearly-guessed
@@ -647,7 +647,7 @@ self-test cannot see?**
   store, and it never appears as a fact the owner said - and the same change
   stops today's unlabelled `gate_denial` sentence going into memory.
 - **Leave today's behaviour alone, and build the playbook beside it.**
-  Nothing already working changes, but Jarvis's invented sentence keeps being
+  Nothing already working changes, but Atlas's invented sentence keeps being
   queued as a memory fact in the owner's name, with no `RULE-FLEXIBILITY.md`
   entry covering it.
 

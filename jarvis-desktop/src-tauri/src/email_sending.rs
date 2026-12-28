@@ -16,7 +16,7 @@
 //! and put to the approval gate there, one card per email, answered through
 //! [`crate::commands::decide_approval`] like every other card. What this
 //! module adds to that path lives in `commands.rs` (the widget sends an
-//! email's Approve to the Jarvis bar, where the whole email can be read).
+//! email's Approve to the Atlas bar, where the whole email can be read).
 
 use std::time::Duration;
 
@@ -34,13 +34,13 @@ pub(crate) const SEND_EMAIL_ACTION: &str = "send_email";
 /// The gate action every draft is asked under (jarvis_email_draft.ACTION;
 /// JARVIS-API.md section 40). A draft's card shows the same whole-email
 /// shape as sending's, so [`is_email`] treats it the same way: approved
-/// only in the Jarvis bar, never from the widget's one line.
+/// only in the Atlas bar, never from the widget's one line.
 pub(crate) const DRAFT_EMAIL_ACTION: &str = "draft_email";
 
 /// The gate action every inbox tidy is asked under (jarvis_inbox_tidy.ACTION;
 /// JARVIS-API.md section 95). Its card lists every email that will be
 /// touched - sender and subject, words from outside - so like an email's it
-/// is shown verbatim (never Markdown) and approved only in the Jarvis bar,
+/// is shown verbatim (never Markdown) and approved only in the Atlas bar,
 /// where the whole list can be read, never from the widget's one line.
 pub(crate) const TIDY_INBOX_ACTION: &str = "tidy_inbox";
 
@@ -50,9 +50,9 @@ pub(crate) const SENDING_MISSING: &str =
     "Your PC's Atlas cannot send email yet - run apply-patches.ps1 on the PC.";
 
 /// What the widget is told when its Approve is pressed on an email: the
-/// Jarvis bar opens on the card instead. The widget says the same
+/// Atlas bar opens on the card instead. The widget says the same
 /// (`EMAIL_APPROVE` in widget.js).
-pub(crate) const EMAIL_APPROVES_IN_BAR: &str = "This card is approved in the Jarvis bar, where \
+pub(crate) const EMAIL_APPROVES_IN_BAR: &str = "This card is approved in the Atlas bar, where \
      all of it can be read - it has been opened for you. Nothing was approved here.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
@@ -102,7 +102,7 @@ pub async fn get_email_sending(app: AppHandle) -> Result<serde_json::Value, Stri
 
 /// Whether a waiting approval row is an email - sent, or a draft - or a
 /// tidy of the owner's inbox (a list of emails). Such a card is approved only
-/// in the Jarvis bar, where all of it can be read - never from the widget,
+/// in the Atlas bar, where all of it can be read - never from the widget,
 /// which shows one line (see `commands::answer_approval`).
 pub(crate) fn is_email(item: &serde_json::Value) -> bool {
     let action = item.get("action").and_then(|a| a.as_str());

@@ -8,7 +8,7 @@ verdicts are the REAL jarvis_voice / jarvis_voice_enroll / jarvis_speech /
 jarvis_microwake / jarvis_bakeoff code, writing into temporary folders.
 
 What it proves:
-  1. Both new settings start where nothing changes: one "hey Jarvis"
+  1. Both new settings start where nothing changes: one "hey Atlas"
      detector, the measured stronger voice-ID model. A damaged settings file
      reads as the strict value of each.
   2. "Both detectors" is at once (it only narrows), and cannot be chosen
@@ -29,7 +29,7 @@ What it proves:
   9. The bake-off's three new verdicts, by their fixed rules.
  10. With JARVIS_TEST_VOICE_MODELS (and pymicro-wakeword installed), the
      real files: both VAD files load, and the real second detector hears a
-     Kokoro "hey Jarvis" and not a sentence without it.
+     Kokoro "hey Atlas" and not a sentence without it.
 """
 import hashlib
 import json
@@ -143,7 +143,7 @@ def t_wake_confirm_setting():
                   V.settings()["wake_confirm"] == "one"
                   and E.state()["last"]["outcome"] == "setting_changed", E.state().get("last"))
             check("the card says what it is, plainly",
-                  detail["what"] == "go back to one \"hey Jarvis\" detector"
+                  detail["what"] == "go back to one \"hey Atlas\" detector"
                   and "Your voice is still checked" in prompt and "If you say no" in prompt,
                   detail)
             # Withdrawn: back to both while the card to go to one waits.
@@ -284,7 +284,7 @@ def _hear_wake(first_heard=True, confirm=None, confirm_boom=False):
             mock.patch.object(S, "_stt_engine", return_value=object()), \
             mock.patch.object(S, "_note_for_history", lambda *a, **k: None), \
             mock.patch.object(S, "_flow", lambda *a, **k: None), \
-            mock.patch.object(S, "_transcribe", return_value="hey Jarvis what time is it"):
+            mock.patch.object(S, "_transcribe", return_value="hey Atlas what time is it"):
         h = S.hear(_clip("owner", 2.5), source="wake_word", mic="desktop")
     return h, calls, bool(verified)
 
@@ -299,18 +299,18 @@ def t_hear_and_gate():
         h, calls, verified = _hear_wake(confirm="disagreed")
         check("'both', the second did not hear it: refused BEFORE the voice check, no words",
               calls == [1.0] and not verified and not h.is_owner and h.text == ""
-              and "second \"hey Jarvis\" detector did not hear it" in h.reason, h)
+              and "second \"hey Atlas\" detector did not hear it" in h.reason, h)
         h, calls, verified = _hear_wake(confirm="agreed")
         check("'both', both heard it: on to the voice check and the words, as before",
               calls == [1.0] and verified and h.is_owner and h.text == "what time is it", h)
         h, calls, verified = _hear_wake(first_heard=False, confirm_boom=True)
         # 2026-11-25: the refusal now names the phrase the way a person writes
-        # it (jarvis_wakeword.PHRASE_TITLES: "Hey Jarvis"), not the lower-case
+        # it (jarvis_wakeword.PHRASE_TITLES: "Hey Atlas"), not the lower-case
         # id, so the quoted title is capitalised here.
         check("the first did not hear it: refused, and the second is never asked "
               "(it can only say no, never make a wake)",
               not calls and not verified and not h.is_owner
-              and "no \"Hey Jarvis\"" in h.reason, h)
+              and "no \"Hey Atlas\"" in h.reason, h)
         h, calls, verified = _hear_wake(confirm="unavailable")
         check("'both' but the second cannot run: the first decides alone, as before",
               calls == [1.0] and verified and h.is_owner, h)
@@ -329,7 +329,7 @@ def t_hear_and_gate():
 def t_agreement_window():
     s = M.MicroSpot(True, heard=True, times=[2.0, 2.01, 2.02])
     check("within a second: agreed", M.agree(1.2, s) and M.agree(2.9, s))
-    check("more than a second apart: not the same \"hey Jarvis\"",
+    check("more than a second apart: not the same \"hey Atlas\"",
           not M.agree(0.9, s) and not M.agree(3.1, s))
     check("the second did not hear it, or did not run: never agreed",
           not M.agree(2.0, M.MicroSpot(True, heard=False))
@@ -416,7 +416,7 @@ def t_vad_choice():
         cfg["vad_version"] = "v9"
         c = S.vad_choice()
         check("an unknown version: v4, and it says so", c["in_use"] == "v4"
-              and "not one Jarvis knows" in c["note"], c)
+              and "not one Atlas knows" in c["note"], c)
         cfg["vad_model"] = "C:/my/vad.onnx"
         c = S.vad_choice()
         check("an explicit vad_model path still wins, as it always has",
@@ -581,7 +581,7 @@ def t_real_files():
         p = vad / S.VAD_FILES[v]["file"]
         if p.is_file():
             check(f"Silero {v}: the pinned file", S._file_sha256(p) == S.VAD_FILES[v]["sha256"])
-            check(f"Silero {v}: sherpa-onnx loads it with Jarvis's own settings",
+            check(f"Silero {v}: sherpa-onnx loads it with Atlas's own settings",
                   S.vad_config_for(str(p)) is not None)
     if not M.status()["available"]:
         skip("the real second detector", M.status()["why"])
@@ -593,11 +593,11 @@ def t_real_files():
     with mock.patch.object(S, "_models_dir", lambda: Path(root)):
         S.reload_engines()
         eng = S._tts_engine()
-        a = eng.generate("Hey Jarvis, what time is it?", sid=0, speed=1.0)
+        a = eng.generate("Hey Atlas, what time is it?", sid=0, speed=1.0)
         b = eng.generate("Put the jar of jam back on the top shelf.", sid=0, speed=1.0)
     ha = M.spot(np.asarray(a.samples, np.float32), a.sample_rate)
     hb = M.spot(np.asarray(b.samples, np.float32), b.sample_rate)
-    check("the real second detector hears a Kokoro \"hey Jarvis\"", ha.ran and ha.heard, ha)
+    check("the real second detector hears a Kokoro \"hey Atlas\"", ha.ran and ha.heard, ha)
     check("...and not a sentence without it", hb.ran and not hb.heard, hb)
 
 

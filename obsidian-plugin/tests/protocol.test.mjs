@@ -327,7 +327,7 @@ describe("httpErrorMessage", () => {
   });
 
   test("an unknown code says HTTP n", () => {
-    assert.equal(httpErrorMessage(418, {}), "Jarvis answered HTTP 418.");
+    assert.equal(httpErrorMessage(418, {}), "Atlas answered HTTP 418.");
     assert.match(httpErrorMessage(500, { message: "boom" }), /HTTP 500/);
     assert.match(httpErrorMessage(500, { message: "boom" }), /boom/);
   });
@@ -350,8 +350,8 @@ describe("interpretWriteReply", () => {
   });
 
   test("the backend's own message wins while a card waits", () => {
-    const waiting = interpretWriteReply(202, { id: "job-3", message: "a card is up in Jarvis" });
-    assert.equal(waiting.message, "a card is up in Jarvis");
+    const waiting = interpretWriteReply(202, { id: "job-3", message: "a card is up in Atlas" });
+    assert.equal(waiting.message, "a card is up in Atlas");
   });
 
   test("200 saved carries sha256", () => {

@@ -1,4 +1,4 @@
-"""jarvis_outbox.py - what Jarvis still owes you, written down BEFORE it says it.
+"""jarvis_outbox.py - what Atlas still owes you, written down BEFORE it says it.
 
 THE DEFECT THIS EXISTS FOR (2026-11-04, the restart card loss). A background job
 asks for something and parks in `waiting_approval`; the queue publishes one

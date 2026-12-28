@@ -1,8 +1,8 @@
-"""test_ollama_capability_contract.py - the Ollama contract Jarvis reads, pinned.
+"""test_ollama_capability_contract.py - the Ollama contract Atlas reads, pinned.
 
     python3 backend/test_ollama_capability_contract.py
 
-WHY THIS EXISTS. Jarvis is CAPABILITY-DRIVEN, NOT VERSION-GATED - a deliberate
+WHY THIS EXISTS. Atlas is CAPABILITY-DRIVEN, NOT VERSION-GATED - a deliberate
 choice, and the right one (`jarvis_hardware.py:912`: "By the cards alone, so a
 new Ollama version does not forget that a size did not fit"). It never branches
 on Ollama's version; it asks at runtime what a model can do. Three reads do it:
@@ -12,7 +12,7 @@ on Ollama's version; it asks at runtime what a model can do. Three reads do it:
   * `_lookup_context()`         - /api/ps, then /api/show -> "parameters"
 
 THE WEAKNESS THIS GUARDS. If a future Ollama renames one of those strings, or
-moves a field, those reads start returning None. Jarvis then degrades SAFELY -
+moves a field, those reads start returning None. Atlas then degrades SAFELY -
 `None` means "Ollama did not say", so a turn still offers tools and a picture is
 still kept (`keep_picture=sees is None`) - but it degrades SILENTLY: tool use or
 picture reading can go quiet with no error and no failing test. This suite is
@@ -34,15 +34,15 @@ SEMANTICS half drives the real functions with `_get_json` stubbed - no Ollama,
 no socket, no network. Both halves run on a checkout with nothing installed.
 
 NO VERSION CHECK, ON PURPOSE. A guard that pinned Ollama's version number would
-be worse than none: the whole design is that a new version must not make Jarvis
-forget what it can do. What is pinned is the *vocabulary and shape* Jarvis
+be worse than none: the whole design is that a new version must not make Atlas
+forget what it can do. What is pinned is the *vocabulary and shape* Atlas
 depends on, so a change is a loud, one-line fix rather than a silent regression.
 
 WHAT THIS CANNOT VERIFY, SAID PLAINLY. The module cites Ollama's own source
 files in comments (`ollama/server/routes.go`, `ollama/openai/openai.go`,
 `middleware/openai.go`) - 7 such citations, at 3133, 3268, 3270, 3389, 3392,
 3447 and 6585. Those files are NOT in this repository, so nothing here can check
-the citations, and this suite does not pretend to: it pins what Jarvis READS,
+the citations, and this suite does not pretend to: it pins what Atlas READS,
 which is all a checkout can prove. None of the seven is about capabilities -
 they are about streaming, think-parsing and cached tokens - so there is also no
 citation tying "tools"/"vision" to an Ollama source file. That gap is recorded,
@@ -81,7 +81,7 @@ FAILED, PASSED, SKIPPED = [], [], []
 #   THE PIN - every line here came from a line of backend/jarvis_agent.py
 # --------------------------------------------------------------------------
 #
-#: The capability STRINGS Jarvis compares against. Renaming either is a
+#: The capability STRINGS Atlas compares against. Renaming either is a
 #: contract change, and the pin is the point: update it deliberately.
 CAPABILITY_TOOLS = "tools"      # jarvis_agent.py:3668  `can = "tools" in caps`
 CAPABILITY_VISION = "vision"    # jarvis_agent.py:5742  `sees = "vision" in caps`
@@ -239,7 +239,7 @@ def t_the_module_is_there_and_parses():
 
 
 # ==========================================================================
-#   2. THE CAPABILITY VOCABULARY - the strings Jarvis recognises
+#   2. THE CAPABILITY VOCABULARY - the strings Atlas recognises
 # ==========================================================================
 
 def t_the_tools_capability_is_pinned():
@@ -286,7 +286,7 @@ def t_the_whole_vocabulary_is_exactly_the_pinned_two():
         fn = _func(tree, name)
         if fn is not None:
             found |= _vocabulary(fn)
-    check("the capability vocabulary Jarvis recognises is exactly the pinned "
+    check("the capability vocabulary Atlas recognises is exactly the pinned "
           "{'tools', 'vision'}",
           found == {CAPABILITY_TOOLS, CAPABILITY_VISION},
           f"found {sorted(found)}. A new capability is fine - pin it here, in "
@@ -294,7 +294,7 @@ def t_the_whole_vocabulary_is_exactly_the_pinned_two():
 
 
 # ==========================================================================
-#   3. THE RESPONSE FIELDS - what Jarvis reads, and from where
+#   3. THE RESPONSE FIELDS - what Atlas reads, and from where
 # ==========================================================================
 
 def t_both_capability_reads_use_api_show():

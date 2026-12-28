@@ -1,13 +1,13 @@
 /**
- * "Folders Jarvis may look in" (the owner's decisions of 2026-09-26: asking
+ * "Folders Atlas may look in" (the owner's decisions of 2026-09-26: asking
  * about PDFs and Word files, and bringing in a Notion export; JARVIS-API.md
  * section 35; backend jarvis_documents.py, documents.patch) - the words, and
  * how to read what the PC sends. No DOM.
  *
  * ONE list, empty by default. Adding a folder is the PC's only: the Windows
  * folder picker, then ONE approval card on the PC - held while the event
- * stream is stale, because it lets Jarvis see more. Removing one is at once,
- * never held - it only lets Jarvis see less. "Bring in a Notion export"
+ * stream is stale, because it lets Atlas see more. Removing one is at once,
+ * never held - it only lets Atlas see less. "Bring in a Notion export"
  * unzips the owner's export into a new folder inside a listed one (the PC
  * only, no card: the owner picked the file and the folder here).
  *
@@ -26,12 +26,12 @@
  * @module folders
  */
 
-export const TITLE = "Folders Jarvis may look in";
+export const TITLE = "Folders Atlas may look in";
 /** What a PC without jarvis_documents.py / documents.patch says (Rust FOLDERS_MISSING). */
 export const MISSING =
-  "Your PC's Jarvis cannot look in folders yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas cannot look in folders yet - run apply-patches.ps1 on the PC.";
 export const STALE =
-  "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+  "The connection to Atlas is catching up, so nothing can be sent until it does.";
 export const ADD_LABEL = "Add a folder…";
 export const REMOVE_LABEL = "Remove";
 export const NOTION_LABEL = "Choose the .zip…";

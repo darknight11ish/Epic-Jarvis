@@ -16,7 +16,7 @@ Obsidian to-do list feature, all three layers".
      that line, never the model's own wording.
 
 READ ONLY. No note is changed and nothing is put on Atlas's to-do list unless
-the owner asks for it by number. A note on the "Protected from Jarvis" list is
+the owner asks for it by number. A note on the "Protected from Atlas" list is
 never opened. A note saved from outside text is never given to the model and is
 marked in the list. Nothing leaves this PC. Suggestions live in memory only and
 are gone after a restart.

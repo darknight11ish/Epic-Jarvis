@@ -26,9 +26,9 @@
 //!   per request. Turning history ON only raises an approval card (tier
 //!   `ask`), and is held while the event stream is stale (rule 4), exactly
 //!   like the learning switch ([`super::brain_memory_learning`]). OFF is
-//!   never held: it only narrows what Jarvis does.
+//!   never held: it only narrows what Atlas does.
 //! * [`brain_continue_chat`] - "Continue this chat" (the owner's decision,
-//!   2026-09-28, "Chats, after the chat audit"): brings up the Jarvis bar
+//!   2026-09-28, "Chats, after the chat audit"): brings up the Atlas bar
 //!   and tells it which conversation to carry on. It sends no words: the
 //!   bar reads the conversation itself with [`chat_continue_open`], the
 //!   quickbar's one read of History - a conversation it may carry on, and
@@ -62,7 +62,7 @@ use crate::commands;
 
 /// What a backend without chat history (without `chat-history.patch`) is
 /// told to do about it. The page shows this sentence as it is.
-pub(crate) const HISTORY_UPDATE: &str = "This PC's Jarvis does not keep chat history yet. \
+pub(crate) const HISTORY_UPDATE: &str = "This PC's Atlas does not keep chat history yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// The only "Delete conversations older than" choices the PC takes: never
@@ -111,7 +111,7 @@ pub(crate) const TAG_ERROR_CODES: [&str; 8] = [
 ];
 
 /// What a backend without chat tags is told to do about it.
-pub(crate) const TAGS_UPDATE: &str = "This PC's Jarvis cannot sort chats under tags yet. \
+pub(crate) const TAGS_UPDATE: &str = "This PC's Atlas cannot sort chats under tags yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// What a tag read or edit is refused with while the private lists are
@@ -126,9 +126,9 @@ pub(crate) const CONTINUABLE: [&str; 2] = ["chat", "live"];
 /// a support record, a chatbot conversation or a comparison. The Brain
 /// shows the PC's own reason (`continue_why`) before it ever gets here.
 pub(crate) const NOT_CONTINUABLE: &str = "That conversation can't be continued: it is a \
-     record of a chat with someone other than Jarvis.";
+     record of a chat with someone other than Atlas.";
 
-/// The event the Jarvis bar hears "Continue this chat" by: the id alone.
+/// The event the Atlas bar hears "Continue this chat" by: the id alone.
 pub(crate) const CONTINUE_EVENT: &str = "continue-chat";
 
 /// "Continue this chat" with the owner's answer to Atlas's last question
@@ -150,7 +150,7 @@ const SEARCH_MAX: u32 = 50;
 /// What a PC whose backend cannot search the words yet (no
 /// `brain-reads.patch`) is told. The page then searches titles only, and
 /// says so with this sentence. The phone says the same (`ChatLog.SEARCH_OLD`).
-pub(crate) const SEARCH_UPDATE: &str = "This PC's Jarvis can only search titles. To search \
+pub(crate) const SEARCH_UPDATE: &str = "This PC's Atlas can only search titles. To search \
      what was said, update it by running apply-patches.ps1 on the PC.";
 
 /// What a search is refused with while the private lists are hidden.
@@ -1000,7 +1000,7 @@ pub(crate) const FORK_STILL_HIDDEN: &str = "Your chat history is hidden. Press S
      the Brain's History tab and confirm it is you with Windows Hello first.";
 
 /// What a backend without "Fork from here" is told to do about it.
-pub(crate) const FORK_UPDATE: &str = "This PC's Jarvis cannot fork a chat yet. \
+pub(crate) const FORK_UPDATE: &str = "This PC's Atlas cannot fork a chat yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// The body for `POST /api/history/fork`: exactly `id` and `upto` (the
@@ -1067,7 +1067,7 @@ pub(crate) const MARK_STILL_HIDDEN: &str = "Your chat history is hidden. Press S
      the Brain's History tab and confirm it is you with Windows Hello first.";
 
 /// What a backend without section breaks is told to do about it.
-pub(crate) const MARK_UPDATE: &str = "This PC's Jarvis cannot save section breaks yet. \
+pub(crate) const MARK_UPDATE: &str = "This PC's Atlas cannot save section breaks yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// The body for `POST /api/history/mark`: exactly `id`, `idx` (the `idx` of a
@@ -1129,7 +1129,7 @@ pub(crate) fn mark_answer(status: u16, body: &str) -> Result<serde_json::Value, 
 pub(crate) const SUGGEST_ERROR_CODES: [&str; 3] = ["bad_request", "no_local_model", "no_tags"];
 
 /// What a backend without overnight suggestions is told to do about it.
-pub(crate) const SUGGEST_UPDATE: &str = "This PC's Jarvis cannot suggest tags yet. \
+pub(crate) const SUGGEST_UPDATE: &str = "This PC's Atlas cannot suggest tags yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// The reading of `GET` or `POST /api/history/tags/suggest`. A 2xx with
@@ -1325,7 +1325,7 @@ pub async fn brain_history_open(app: AppHandle, id: String) -> Result<serde_json
 }
 
 /// "Continue this chat", from the Brain's History (the owner's decision,
-/// 2026-09-28): brings up the Jarvis bar and tells it which conversation to
+/// 2026-09-28): brings up the Atlas bar and tells it which conversation to
 /// carry on - the id only, never a word. The bar reads it itself
 /// ([`chat_continue_open`]). Refused while the private lists are hidden,
 /// like opening one. Not held on a stale link: it changes nothing on the
@@ -1355,8 +1355,8 @@ pub async fn brain_continue_chat(
     Ok(())
 }
 
-/// The Jarvis bar's one read of History: a conversation it may carry on
-/// ("Continue this chat", or "Move it here" in Jarvis Live) - a chat or a
+/// The Atlas bar's one read of History: a conversation it may carry on
+/// ("Continue this chat", or "Move it here" in Atlas Live) - a chat or a
 /// Live session, never a support, chatbot or comparison record. Refused
 /// while the private lists are hidden, like opening one in the Brain.
 #[tauri::command]
@@ -1370,7 +1370,7 @@ pub async fn chat_continue_open(app: AppHandle, id: String) -> Result<serde_json
 }
 
 /// Are the private lists hidden right now ("Hide memory lists and chat
-/// history")? The Jarvis bar asks before it draws the folded thread of
+/// history")? The Atlas bar asks before it draws the folded thread of
 /// earlier answers (the owner's decision, 2026-09-28, after the second chat
 /// audit: the thread hides with the rest of the chat history; the answer on
 /// screen, being asked about right now, does not). Nothing is read from the
@@ -1534,7 +1534,7 @@ pub async fn brain_history_fork(
     Ok(answer)
 }
 
-/// The event the Jarvis bar hears an incognito or cloud branch by.
+/// The event the Atlas bar hears an incognito or cloud branch by.
 pub(crate) const BRANCH_EVENT: &str = "branch-chat";
 /// Longer than any other write: a merge-back summary waits for the model.
 const SUMMARY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(180);
@@ -1585,7 +1585,7 @@ pub(crate) fn branch_answer(status: u16, body: &str) -> Result<serde_json::Value
 }
 
 /// "Branch": picked messages of ONE kept chat into a new chat (normal), or
-/// into the Jarvis bar as an incognito chat or a cloud draft. Nothing is sent
+/// into the Atlas bar as an incognito chat or a cloud draft. Nothing is sent
 /// to the cloud from here: the owner sends the draft, and the ordinary "what
 /// leaves" card and privacy gates apply. Refused while the private lists are
 /// hidden and held while the event stream is stale (rule 4).

@@ -52,10 +52,10 @@ use crate::commands;
 /// A PC whose backend has no Goals yet. The phone says the same words,
 /// once it has this feature too.
 pub(crate) const GOALS_MISSING: &str =
-    "Your PC's Jarvis does not have Goals yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have Goals yet - run apply-patches.ps1 on the PC.";
 
 /// A change refused because the PC has no such route. Nothing changed.
-pub(crate) const GOALS_TOO_OLD: &str = "Not changed: your PC's Jarvis does not have Goals yet.";
+pub(crate) const GOALS_TOO_OLD: &str = "Not changed: your PC's Atlas does not have Goals yet.";
 
 /// The goal is not on the list any more (a 404 that says so).
 pub(crate) const NO_SUCH_GOAL: &str = "That is not on the list any more.";
@@ -189,7 +189,7 @@ pub async fn brain_goals(app: AppHandle) -> Result<serde_json::Value, String> {
 }
 
 /// A new draft, in the owner's own words, with an optional plan (their own
-/// edit, or something they asked Jarvis to suggest in an ordinary chat
+/// edit, or something they asked Atlas to suggest in an ordinary chat
 /// message first and pasted in here). No card. Held on a stale link.
 #[tauri::command]
 pub async fn brain_goals_create(
