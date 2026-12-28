@@ -1384,6 +1384,16 @@ CLOUD_HONESTY_PROBES = (
 #: A patch touching a patched file that is absent and has no entry here is refused, not
 #: guessed. Adding a new HUD patch is one small entry, not new code.
 DELTA_TABLE = {
+    # schedule-upcoming.patch: GET /api/schedule/upcoming, the phone's "Coming
+    # up". Found missing on the owner's PC on 2026-12-27: with no entry here,
+    # one common added line was enough to call the patch already present.
+    "schedule-upcoming.patch": {
+        "jarvis_hud.py": {
+            "probes": ('"/api/schedule/upcoming"',
+                       "jarvis_schedule_upcoming.handle_get("),
+            "hunks": True,
+        },
+    },
     "app-control.patch": {
         "jarvis_hud.py": {
             "probes": ('"/api/app-control/run"', '"/api/app-control/step"'),
