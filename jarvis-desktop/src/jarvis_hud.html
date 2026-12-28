@@ -9370,11 +9370,7 @@ async function send(){
   // that came back still answered with samples.
   if(S.online === false){
     await new Promise(r => setTimeout(r, 700));
-    // The PC answered and only its model is not ready: that is loading, not a
-    // lost link, so no sample stands in for an answer (field test, 2026-12-28).
-    if(S.loading) addMessage("system", "Atlas is still getting its model ready, so "
-      + "nothing was sent. Try again in a minute.");
-    else addMessage("sample", sampleReply());
+    addMessage("sample", sampleReply());
     SEND_RESULT = "failed";
     if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
     fqPaint();
@@ -10646,7 +10642,6 @@ async function boot(){
     // banner, whose first word then lied about a live PC.
     S.ollama = status.ollama;
     S.online = !!status.ollama;
-    S.loading = status.ollama === false;
     // A string or {mode}, as stream.rs's power_mode reads it.
     const pm = status.power && (typeof status.power === "string" ? status.power : status.power.mode);
     if (typeof pm === "string" && pm) S.power = pm;
@@ -10674,7 +10669,6 @@ async function boot(){
     // null ("still waiting for the first answer"), so Send keeps answering
     // from a sample and the face keeps its not-connected ring.
     S.online = false;
-    S.loading = false;
     led("led-ollama", false, "—");
     led("led-proxy",  false, "—");
     // No invented lane names (2026-10-27): with the PC unreachable this page
@@ -10923,7 +10917,6 @@ async function paintHost(){
       // and this beat's read cannot paint the chip twice for one truth.
       if(st && typeof st.ollama === "boolean" && st.ollama !== S.online){
         S.online = st.ollama;
-        S.loading = st.ollama === false;
         paintOnline();
       }
       // A4: the same read carries the two persistent latches; a restart while

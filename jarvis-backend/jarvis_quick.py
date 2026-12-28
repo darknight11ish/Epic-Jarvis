@@ -30849,9 +30849,8 @@ def _gmail_which() -> str:
         on = jarvis_asks_first.tools_enabled_set()
     except Exception:                                    # noqa: BLE001
         return f"The connected email account is {who}."
-    may = [words for tool, words in (("email_check", "read it"), ("send_email", "send"),
-                                     ("draft_email", "write drafts"),
-                                     ("tidy_inbox", "tidy the inbox")) if tool in on]
+    import jarvis_connect_account
+    may = jarvis_connect_account.email_may(on)
     return (f"The connected email account is {who}. "
             + (f"I may {', '.join(may)}." if may else "None of the email tools are on."))
 

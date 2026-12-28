@@ -2226,3 +2226,10 @@ def _save_site_login(cid: str, p: "_Pending", values: object, now: float) -> dic
                              f"{dom}. It was not tested: Atlas cannot check a website's "
                              "login without signing in."),
             "still_wins": [], "needs_pc": True}
+
+
+def email_may(on) -> list:
+    """What the enabled tools let Atlas do with the mail, in plain words. Reads only."""
+    return [words for tool, words in (("email_check", "read it"), ("send_email", "send"),
+                                      ("draft_email", "write drafts"),
+                                      ("tidy_inbox", "tidy the inbox")) if tool in on]
