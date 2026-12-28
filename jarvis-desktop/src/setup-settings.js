@@ -1,5 +1,5 @@
 /**
- * Settings → "Personalize Jarvis" (JARVIS-API section 147; the PC's module is
+ * Settings → "Personalize Atlas" (JARVIS-API section 147; the PC's module is
  * `backend/jarvis_setup.py`, its routes are installed by `setup.patch`).
  *
  * THE CARD, UPGRADED IN PLACE (Wave B, 2026-11-03; Gemini's ruling Q1). No new

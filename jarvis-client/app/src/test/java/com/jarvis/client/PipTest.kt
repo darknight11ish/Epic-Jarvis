@@ -14,7 +14,7 @@ import java.io.File
 
 /**
  * Picture-in-picture (`docs/PIP-DESIGN.md`, the owner's settled design of
- * 2026-10-11, built 2026-10-30): the small Jarvis window that stays on screen
+ * 2026-10-11, built 2026-10-30): the small Atlas window that stays on screen
  * while the owner uses other apps.
  *
  * The design asks for its claims to be PROVEN, not stated (§6), and lists what

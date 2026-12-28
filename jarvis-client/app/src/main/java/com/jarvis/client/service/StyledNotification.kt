@@ -21,7 +21,7 @@ import com.jarvis.client.net.NotificationStyle
  * THE ANIMATION IS SYSTEMUI'S. The custom layout is inflated and animated in
  * SystemUI's process - `ViewFlipper` with `autoStart` plus a remote flip
  * interval, or an indeterminate `ProgressBar`. Nothing here posts a frame, so
- * a style keeps working when Jarvis' process has been killed, and a two-frame
+ * a style keeps working when Atlas' process has been killed, and a two-frame
  * pulse costs the phone no wakeups. A frame posted with `notify()` would need
  * the process alive and would be capped by the platform's enqueue rate
  * (`DEFAULT_MAX_NOTIFICATION_ENQUEUE_RATE = 5f`); that is why the menu has no

@@ -424,7 +424,7 @@ object PhoneTools {
 
     private val WHITESPACE = Regex("""\s+""")
     private const val END_MARKS = "?!."
-    private val WAKE = Regex("""^(hey\s+(atlas|jarvis)|atlas|jarvis)\s*[,:;-]?\s*""", RegexOption.IGNORE_CASE)
+    private val WAKE = Regex("""^(hey\s+(atlas)|atlas)\s*[,:;-]?\s*""", RegexOption.IGNORE_CASE)
     private val POLITE = Regex("""^(please|can you|could you|would you|will you)\s+""", RegexOption.IGNORE_CASE)
     private val POLITE_END = Regex("""[,\s]+please$""", RegexOption.IGNORE_CASE)
 

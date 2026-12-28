@@ -8,7 +8,7 @@ one Apple profile that makes both trusted, in one command.
 
 WHY THIS EXISTS
 
-The Universal Jarvis Web App is served from this PC over a private mesh
+The Universal Atlas Web App is served from this PC over a private mesh
 (NordVPN Meshnet's *.nord name, Tailscale's *.ts.net name, or a 100.x.y.z
 address). Browsers treat those as ordinary "not secure" origins, so
 `window.isSecureContext` is false over plain `http://` and Safari/Chrome switch
@@ -99,7 +99,7 @@ MOBILECONFIG = "jarvis-ca.mobileconfig"
 OWN_NAMES = (ROOT_CRT, ROOT_KEY, SERVER_CRT, SERVER_KEY, MOBILECONFIG)
 
 ROOT_CN = "Jarvis Local Mesh Root CA"
-ROOT_ORG = "Jarvis (local, non-commercial)"
+ROOT_ORG = "Atlas (local, non-commercial)"
 ROOT_DAYS = 3650
 #: 397, not 398: Apple's limit for a leaf under a private CA is 825 days and
 #: Safari/Chrome's is 398, so 397 satisfies both with a day to spare.
@@ -415,7 +415,7 @@ def build_mobileconfig(root_der: bytes) -> bytes:
         '            </data>\n'
         '            <key>PayloadDescription</key>\n'
         f'            <string>Trusts the private {ROOT_CN} that signs this PC\u2019s '
-        'Jarvis web server certificate.</string>\n'
+        'Atlas web server certificate.</string>\n'
         '            <key>PayloadDisplayName</key>\n'
         f'            <string>{ROOT_CN}</string>\n'
         '            <key>PayloadIdentifier</key>\n'
@@ -429,7 +429,7 @@ def build_mobileconfig(root_der: bytes) -> bytes:
         '        </dict>\n'
         '    </array>\n'
         '    <key>PayloadDisplayName</key>\n'
-        f'    <string>{ROOT_CN} (Jarvis local mesh)</string>\n'
+        f'    <string>{ROOT_CN} (Atlas local mesh)</string>\n'
         '    <key>PayloadIdentifier</key>\n'
         f'    <string>{identifier}</string>\n'
         '    <key>PayloadRemovalDisallowed</key>\n'
@@ -595,7 +595,7 @@ def main(argv=None) -> int:
         return 1
 
     files = result["files"]
-    print(f"Jarvis local mesh HTTPS material in {result['out']}")
+    print(f"Atlas local mesh HTTPS material in {result['out']}")
     for name in (ROOT_CRT, ROOT_KEY, SERVER_CRT, SERVER_KEY, MOBILECONFIG):
         print(f"  wrote {files[name]}")
     print(f"\nCertificate CN: {result['host']}")

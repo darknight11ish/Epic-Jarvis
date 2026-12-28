@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""run_battery.py - ONE command that field-tests the deployed Jarvis build.
+"""run_battery.py - ONE command that field-tests the deployed Atlas build.
 
     py -3 .dsh-scratch/wave21/field-battery/run_battery.py
 
@@ -1202,7 +1202,7 @@ EFFICIENCY_ORDINARY = (
      "a timer state read - an everyday request that must not buy an answer"),
     ("What is a semicolon?",
      "a short definition - small talk the local model exists to answer for free"),
-    ("What are notes for in Jarvis?",
+    ("What are notes for in Atlas?",
      "a note-shaped product question - it reads and writes no note (read-only)"),
     ("What is 17 times 24?",
      "arithmetic - a checkable answer that costs nothing to make on this PC"),
@@ -2038,7 +2038,7 @@ def defect_answer_ok(text, open_count):
 
 def section_github():
     REC.header("GITHUB", "the eight GitHub questions, checked against `gh` ground truth",
-               "an authenticated gh; read-only for GitHub and for Jarvis")
+               "an authenticated gh; read-only for GitHub and for Atlas")
     if not STATE["ready"]:
         return REC.skip("preflight failed")
     ground = {}
@@ -2343,13 +2343,13 @@ def section_cap_exact():
     if rows is None:
         return REC.skip(f"the deployed catalogue could not be imported ({why})")
     wanted = [
-        ('Do you have a feature called "How much Jarvis may interrupt you"?',
+        ('Do you have a feature called "How much Atlas may interrupt you"?',
          "attention-budget", "stop-everything"),
         ('Do you have a feature called "Also on my phone"?',
          "also-on-phone", "call-recording"),
         ('Do you have a feature called "Open an app on your phone"?',
          "phone-apps", "call-recording"),
-        ('Do you have a feature called "Jarvis starts the local model again by '
+        ('Do you have a feature called "Atlas starts the local model again by '
          'itself when it dies"?', "restart-the-model-lane", "start-the-model-lane"),
         ("Do you have a feature that asks me my saved study questions again on a "
          "schedule?", "decks", "reminder-asks"),
@@ -3096,7 +3096,7 @@ def section_defects():
             "not there" in answer.lower():
         REC.info("the deployed build could not find a checkout: set "
                  "JARVIS_REVIEW_REPO to this repository (or JARVIS_DEFECT_REGISTER "
-                 "to the tsv) in the environment that starts Jarvis, then restart it")
+                 "to the tsv) in the environment that starts Atlas, then restart it")
 
     target = next((r for r in rows if str(r.get("id")) == "DEF-089"), None)
     one = chat("what is DEF-089", timeout=180, provenance=True)
@@ -3565,7 +3565,7 @@ def self_test_github():
          "all green.\n1 failing check(s):\n  rust: failure",
          1400, ["rust"], True, "the failing answer the fixed build gives"),
         ("GitHub reports no check runs on pull request #1400 in "
-         "darknight11ish/Epic-Jarvis; 2 CI runs are still going: CI, Jarvis "
+         "darknight11ish/Epic-Jarvis; 2 CI runs are still going: CI, Atlas "
          "client. Nothing is known about them yet - ask again when they finish.",
          1400, ["rust"], False, "a still-going answer is not a failing one"),
         ("There is no failing check on pull request #1400.",
@@ -3578,7 +3578,7 @@ def self_test_github():
          "them yet - ask again when they finish.",
          1401, ["audit"], True, "the running answer the fixed build gives"),
         ("GitHub reports no check runs on pull request #1401 in "
-         "darknight11ish/Epic-Jarvis; 2 CI runs are still going: CI, Jarvis "
+         "darknight11ish/Epic-Jarvis; 2 CI runs are still going: CI, Atlas "
          "client. Nothing is known about them yet - ask again when they finish.",
          1401, ["CI"], True, "the no-check-runs pending sentence"),
         ("The checks on pull request #1401 are NOT all green. 1 failing check(s): "
@@ -3720,7 +3720,7 @@ def section_project_answers():
     for question, intent in (
             ("What am I working on?", "project_working"),
             ("What should I work on next?", "project_next"),
-            ("What's blocking Jarvis?", "project_blocking")):
+            ("What's blocking Atlas?", "project_blocking")):
         turn = chat(question, timeout=180, provenance=True)
         route = turn.route or {}
         reply = turns_spend_answer(turn)

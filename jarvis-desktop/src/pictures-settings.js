@@ -8,7 +8,7 @@
  *   "Making pictures"        the switch, OFF to start
  *   the program that draws   ComfyUI or stable-diffusion.cpp, by name
  *   where pictures are kept  a folder on this PC, chosen with the same
- *                            Windows "Select folder" dialog "Folders Jarvis
+ *                            Windows "Select folder" dialog "Folders Atlas
  *                            may look in" uses
  *
  * The backend refuses all three from anywhere but this PC (`403 pc_only`), so

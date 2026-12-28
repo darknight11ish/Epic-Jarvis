@@ -66,15 +66,15 @@ WORDS = (NORMAL, SIMPLE)
 WORDS_DEFAULT = NORMAL
 WORDS_TITLE = "Simple words"
 WORDS_DETAIL = (
-    "Jarvis can answer in everyday words, with each technical term explained "
-    "where it is used. It changes only the wording, never what Jarvis does, "
+    "Atlas can answer in everyday words, with each technical term explained "
+    "where it is used. It changes only the wording, never what Atlas does, "
     "asks or remembers.")
 WORDS_LABEL = {
     NORMAL: "Everyday wording (default)",
     SIMPLE: "Simple words, explain technical terms",
 }
 WORDS_WHY = {
-    NORMAL: "Jarvis words answers as it normally does.",
+    NORMAL: "Atlas words answers as it normally does.",
     SIMPLE: ("Short sentences and plain words, the answer first, and a few "
              "words of explanation beside any technical term."),
 }
@@ -86,7 +86,7 @@ WORDS_NOTE = (
 
 TITLE = "Long answers"
 DETAIL = (
-    "When an answer has several parts, Jarvis can lay them out as bullet "
+    "When an answer has several parts, Atlas can lay them out as bullet "
     "points instead of one long paragraph. Spoken answers are never bulleted - "
     "they are read aloud.")
 

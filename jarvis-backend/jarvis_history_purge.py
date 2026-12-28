@@ -1,6 +1,6 @@
 """jarvis_history_purge.py - clear old chats (and the facts they taught) for a
 date range, after a card, TWO separate yeses and a Windows Hello / fingerprint
-ticket. This is the one route pair in Jarvis that deletes in bulk and cannot be
+ticket. This is the one route pair in Atlas that deletes in bulk and cannot be
 undone.
 
 NEW MODULE, shipped whole. `history-purge.patch` is the install block that puts
@@ -9,9 +9,9 @@ everything else is here.
 
 THE OWNER'S REQUEST (2026-11-04, in his own words)
     "how long does it take for you to clear old chats if i batched a lot of
-    them together?" - asked of the live Jarvis, which answered that it had no
+    them together?" - asked of the live Atlas, which answered that it had no
     built-in "clear old chats" action and did not track how long it would take.
-He then said what he wants: Jarvis should know everything in its own settings
+He then said what he wants: Atlas should know everything in its own settings
 and explain it thoroughly; it should be able to clear conversations it does NOT
 have pinned when asked to clear ones of a certain date, INCLUDING FACTS; it must
 give a card with all the details, with a DOUBLE CONFIRMATION of yes, and require
@@ -714,7 +714,7 @@ def preview(body, *, now: Optional[float] = None, chats=None, mem=None,
                      "message": ("this PC could not read its own history "
                                  f"({type(exc).__name__}), so nothing was deleted. "
                                  "Try again - and if it keeps happening, restart "
-                                 "Jarvis and ask it what went wrong."),
+                                 "Atlas and ask it what went wrong."),
                      "irreversible": True}
 
     got = log.overlapping(start, end, limit=100000)
@@ -1260,7 +1260,7 @@ def read_audit(limit: int = 50) -> list:
 
 
 # --------------------------------------------------------------------------
-#   What Jarvis knows about its own history - measured, never estimated
+#   What Atlas knows about its own history - measured, never estimated
 # --------------------------------------------------------------------------
 
 #: The measured purge speed, this process only, keyed by the row count measured.
@@ -1565,7 +1565,7 @@ def _bench_receipts(rcpt, path: Path, rows: int = 120) -> int:
 
 def capability(*, now: Optional[float] = None, chats=None, mem=None,
                measure: bool = True) -> dict:
-    """What Jarvis knows about its own chats, from MEASURED state.
+    """What Atlas knows about its own chats, from MEASURED state.
 
     This is the answer to the owner's own question - "how long does it take for
     you to clear old chats if i batched a lot of them together?" - and to

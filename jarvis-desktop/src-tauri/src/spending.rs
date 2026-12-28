@@ -5,12 +5,12 @@
 //! Two kinds of command, each in its own permission set
 //! (`permissions/surfaces.toml`):
 //!
-//! **The chat table** (`spending-table`, the Jarvis bar only):
+//! **The chat table** (`spending-table`, the Atlas bar only):
 //!
 //! * [`chat_table`] - `GET /api/chat/table?id=<32 hex>`. The chat stream said
 //!   `: jarvis-table <id>` right before the answer's sentence; the bar asks
 //!   for the table here. A read, never held on a stale link. While "Hide
-//!   memory lists and chat history" is on, or App lock has locked Jarvis, the
+//!   memory lists and chat history" is on, or App lock has locked Atlas, the
 //!   PC is NOT asked at all and the answer is `{"hidden": true}` (the id
 //!   stays good for two hours on the PC; the bar asks again when it is
 //!   unlocked). The table is handed to the page and kept nowhere here: no
@@ -70,8 +70,7 @@ pub(crate) const TABLE_GONE: &str = "This table is no longer kept. Ask again to 
 pub(crate) const SPENDING_MISSING: &str =
     "Your PC's Atlas cannot add up spending yet - run apply-patches.ps1 on the PC.";
 
-const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
@@ -187,7 +186,7 @@ fn table_hidden(app: &AppHandle) -> bool {
 #[tauri::command]
 pub async fn chat_table(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
     if !valid_table_id(&id) {
-        return Err("that table id is not one Jarvis made".to_string());
+        return Err("that table id is not one Atlas made".to_string());
     }
     if table_hidden(&app) {
         return Ok(serde_json::json!({ "hidden": true, "words": TABLE_HIDDEN }));

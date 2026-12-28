@@ -86,11 +86,11 @@ class DevicesTest {
     fun `the words`() {
         val v = Devices.parse(designList)
         assertEquals(
-            "Remove this phone? This phone will stop reaching Jarvis at once and go back to the pairing screen.",
+            "Remove this phone? This phone will stop reaching Atlas at once and go back to the pairing screen.",
             Devices.removeQuestion(v.devices[1]),
         )
         assertEquals(
-            "Remove Tab? It stops reaching Jarvis at once. To use it again, pair it again with the QR code.",
+            "Remove Tab? It stops reaching Atlas at once. To use it again, pair it again with the QR code.",
             Devices.removeQuestion(v.devices[1].copy(name = "Tab", thisDevice = false)),
         )
         val now = 1790003600L + 120L
@@ -182,7 +182,7 @@ class DevicesTest {
         // unchanged (it never names the phone, because the owner is holding it).
         assertEquals("Garden phone", labelled.devices[0].displayName)
         assertEquals(
-            "Remove this phone? This phone will stop reaching Jarvis at once and go back to the pairing screen.",
+            "Remove this phone? This phone will stop reaching Atlas at once and go back to the pairing screen.",
             Devices.removeQuestion(labelled.devices[0]),
         )
         // Another device, named: the label is what the question asks about,
@@ -192,7 +192,7 @@ class DevicesTest {
         assertEquals("Garden phone", d.label)
         assertEquals("Garden phone", d.displayName)
         assertEquals(
-            "Remove Garden phone? It stops reaching Jarvis at once. To use it again, pair it again with the QR code.",
+            "Remove Garden phone? It stops reaching Atlas at once. To use it again, pair it again with the QR code.",
             Devices.removeQuestion(d),
         )
 

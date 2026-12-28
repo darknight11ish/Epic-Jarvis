@@ -1,11 +1,11 @@
 /**
- * The picture of a filled-in web form, on the "Jarvis wants to submit this
+ * The picture of a filled-in web form, on the "Atlas wants to submit this
  * form" card (docs/FORM-REVIEW-DESIGN.md, 2026-09-30; src-tauri/src/brain/
  * form_review.rs).
  *
- * Jarvis fills a form in a visible browser, stops before the last click and
+ * Atlas fills a form in a visible browser, stops before the last click and
  * takes one picture of the page. The card for that click carries the
- * picture's id in `detail.picture`. While that card is showing in the Jarvis
+ * picture's id in `detail.picture`. While that card is showing in the Atlas
  * bar, this shows the picture on it: small at first, bigger on a click.
  *
  * What must hold (tests/form-review.mjs):

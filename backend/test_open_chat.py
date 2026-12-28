@@ -1,13 +1,13 @@
 """test_open_chat.py - "open a chat" and close phrasings, answered without
 the AI model (the floating face, 2026-09-27: the desktop's small
-always-on-top window with just Jarvis's animated face - no text box, voice
-only - expands into the real Jarvis bar on this phrase).
+always-on-top window with just Atlas's animated face - no text box, voice
+only - expands into the real Atlas bar on this phrase).
 
     python3 backend/test_open_chat.py
 
 What it proves:
   - a real spread of phrasings - "open a chat", "open the chat window",
-    "show me the chat", "bring up the chat", "open the Jarvis bar" and
+    "show me the chat", "bring up the chat", "open the Atlas bar" and
     close variants - are answered by jarvis_quick.py's own grammar with no
     model, end to end (Q.answer_turn), and a near miss ("open a chat about
     my day") is not;
@@ -96,12 +96,12 @@ PHRASINGS = (
     "bring up a chat",
     "bring up the chat",
     "bring up the chat window",
-    "open the Jarvis bar",
-    "open Jarvis bar",
-    "show me the Jarvis bar",
-    "show the Jarvis bar",
-    "bring up the Jarvis bar",
-    "hey Jarvis, open a chat",
+    "open the Atlas bar",
+    "open Atlas bar",
+    "show me the Atlas bar",
+    "show the Atlas bar",
+    "bring up the Atlas bar",
+    "hey Atlas, open a chat",
 )
 
 NEAR_MISSES = (
@@ -191,7 +191,7 @@ def t_the_phones_own_list_is_current():
 
 # --- a typed decision word ("approve", 2026-10-11) ---------------------------
 #
-# The owner typed "approve" into the Jarvis bar and the app answered him with
+# The owner typed "approve" into the Atlas bar and the app answered him with
 # silence. The half that is right: a typed word can never approve anything
 # (rule 4 - cards are decided by tapping the card's own button, and a risky one
 # adds Windows Hello on this PC). The half that was wrong: the silence. A person

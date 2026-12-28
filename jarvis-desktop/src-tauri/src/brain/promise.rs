@@ -2,7 +2,7 @@
 //! `jarvis_promise.py`, the ready plug-in `promise-offer`; JARVIS-API.md
 //! "Reminder offers for a promise in chat").
 //!
-//! When the owner types "I'll send Sam the file Friday" in the Jarvis bar,
+//! When the owner types "I'll send Sam the file Friday" in the Atlas bar,
 //! the bar asks the PC whether that line holds a promise. The PC reads it
 //! with plain code and PROPOSES one reminder; nothing is set up until the
 //! owner taps "Remind me".

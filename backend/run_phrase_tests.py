@@ -23,7 +23,7 @@ WHAT IT PROVES, AND WHAT IT CANNOT
     It can NOT prove the other half: what really happens afterwards (a timer
     appearing in Coming up, ONE card for a repeating reminder, a refusal
     carrying the right words, the phone-only refusals). Those need the running
-    Jarvis, so they are printed as "needs the live backend" and never counted
+    Atlas, so they are printed as "needs the live backend" and never counted
     as passed.
 
 NO MODEL, NO NETWORK, NO PORT
@@ -269,7 +269,7 @@ def main() -> int:
 
     # The checklist is full of phrases that only mean something while a session
     # is already running: "pause", "lock on this", "how am I doing?" belong to a
-    # focus session, and "bye" / "that's it" belong to Jarvis Live. Asking the
+    # focus session, and "bye" / "that's it" belong to Atlas Live. Asking the
     # grammar about them with nothing running reports a working feature as a
     # gap, so they are listed separately with the session they need - and NOT
     # counted as passed, because this runner cannot start a real session.
@@ -280,7 +280,7 @@ def main() -> int:
     print()
     print("      Focus-session phrases (need a focus session running): pause,")
     print("      resume, extend, lock on, how am I doing, call me out ...")
-    print("      Live phrases (need Jarvis Live running): bye, that's all,")
+    print("      Live phrases (need Atlas Live running): bye, that's all,")
     print("      that's it, end live, I'm done ...")
     print("      These need the live backend, so they are not counted as passes.")
     print()

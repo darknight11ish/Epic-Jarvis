@@ -4,7 +4,7 @@ ten minutes to undo.
     python3 backend/test_forget_range.py
 
 The owner's decision of 2026-09-28 (CLAUDE.md): the owner may ask, by voice
-or typing, to forget what Jarvis learned or said in a time frame. Nothing is
+or typing, to forget what Atlas learned or said in a time frame. Nothing is
 removed at once: both apps show the exact facts and chats, each ticked; ONE
 approval card carrying the count of facts and chats and the days is decided by
 tapping only; approved, the facts are forgotten (retired, as Forget does) and
@@ -1110,7 +1110,7 @@ def t_phrases():
     cases = {
         "forget what you learned last week": ("2026-09-21", "2026-09-27", ("facts",)),
         "delete my chats from 1 to 15 September": ("2026-09-01", "2026-09-15", ("chats",)),
-        "Jarvis, forget everything from yesterday": ("2026-09-27", "2026-09-27", ("facts", "chats")),
+        "Atlas, forget everything from yesterday": ("2026-09-27", "2026-09-27", ("facts", "chats")),
         "forget what I said this morning": ("2026-09-28T00:00", "2026-09-28T11:59", ("facts", "chats")),
         "forget what I told you on Tuesday": ("2026-09-22", "2026-09-22", ("facts", "chats")),
         "delete my conversations from September 1 to 15": ("2026-09-01", "2026-09-15", ("chats",)),
@@ -1242,7 +1242,7 @@ def t_quick_never_removes():
               and res.open_brain is None, res and res.reply)
         res = Q.answer("forget what you learned in July", sched=_Sched(), now=NOW)
         check("nothing from then: said, nothing opened",
-              res.reply == "There is nothing to forget: Jarvis learned nothing from 1 to 31 July 2026."
+              res.reply == "There is nothing to forget: Atlas learned nothing from 1 to 31 July 2026."
               and res.open_brain is None, res.reply)
         res = Q.answer("erase what I said from 1 to 15 September", sched=_Sched(), now=NOW)
         check("'erase' is told plainly this forgets, and Erase the words is per fact",

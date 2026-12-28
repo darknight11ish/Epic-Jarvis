@@ -198,7 +198,7 @@ object Devices {
      * Before 2026-10-28 the row drew [MISSING] whenever `JarvisRuntime.version`
      * was null - and that is null both for a genuinely old PC *and* for a PC
      * that is simply not answering. So a paired phone whose PC was off, asleep,
-     * or logged out of Tailscale was told its Jarvis "does not have a device
+     * or logged out of Tailscale was told its Atlas "does not have a device
      * list yet": a claim about the PC that the phone had no evidence for, on
      * the one card that could have said what to do instead.
      */
@@ -252,9 +252,9 @@ object Devices {
     /** "Remove Pixel 9? ..." - asked in place before anything is sent. */
     fun removeQuestion(device: Device): String =
         if (device.thisDevice) {
-            "Remove this phone? This phone will stop reaching Jarvis at once and go back to the pairing screen."
+            "Remove this phone? This phone will stop reaching Atlas at once and go back to the pairing screen."
         } else {
-            "Remove ${device.displayName}? It stops reaching Jarvis at once. To use it again, pair it again with " +
+            "Remove ${device.displayName}? It stops reaching Atlas at once. To use it again, pair it again with " +
                 "the QR code."
         }
 
@@ -414,7 +414,7 @@ object Devices {
     //
     // IT IS NOT A PC RESET (2026-11-02, the owner's bug report). It clears
     // what THIS PHONE owns - its pairing, its token, its resume point - and
-    // never a setting on the PC. The voice Jarvis speaks in, its speed and an
+    // never a setting on the PC. The voice Atlas speaks in, its speed and an
     // animal's voice are the owner's PC-wide settings (`voices/state.json`),
     // and resetting the app must not change them, so the prompt says so: the
     // owner asked for "when I reset the jarvis Android app it changes the
@@ -459,7 +459,7 @@ object Devices {
     const val LABEL_BUTTON = "Name this device..."
 
     const val LABEL_PROMPT =
-        "What should Jarvis call this device? Leave it empty to go back to the name it gave itself."
+        "What should Atlas call this device? Leave it empty to go back to the name it gave itself."
 
     const val LABEL_BAD =
         "Use a shorter label, with letters, numbers, spaces and - _ . ' ( ) only. Leave it empty to go back " +

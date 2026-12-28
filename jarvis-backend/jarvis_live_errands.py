@@ -176,7 +176,7 @@ KEPT_WORDS = ("Errands are kept in the PC's memory only: a restart forgets them.
 # trailing "tell me when you're done" family counts after any words, because
 # nobody says it about a question answered at once.
 
-_FILLER = r"(?:hey|hi|ok|okay|so|alright|all right|um|uh|please|atlas|jarvis|and)"
+_FILLER = r"(?:hey|hi|ok|okay|so|alright|all right|um|uh|please|atlas|and)"
 _LEAD_FILLER = re.compile(rf"^(?:{_FILLER}\b[\s,.:;!-]*)+", re.IGNORECASE)
 
 _LEADING = re.compile(
@@ -372,7 +372,7 @@ def slow_reply(text) -> Optional[str]:
     # A bare "okay" is a yes here, so the whole sentence is tried before the
     # filler words ("okay", "so", "um", "atlas") are taken off its start.
     for cand in (t, _SLOW_FILLER.sub("", t).strip()):
-        cand = re.sub(r"\s*\b(?:atlas|jarvis|please|thanks|thank you)$", "", cand).strip()
+        cand = re.sub(r"\s*\b(?:atlas|please|thanks|thank you)$", "", cand).strip()
         if _SLOW_YES.match(cand):
             return "move"
         if _SLOW_NO.match(cand):

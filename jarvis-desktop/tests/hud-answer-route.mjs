@@ -114,10 +114,10 @@ check("the page has the recogniser, and it is the one this suite runs", () => {
     "  WAS   this   answer   RIGHT?  ",
     "was this answer right.",
     "was that right?!",
-    "hey jarvis, was this answer right?",
-    "Hey Jarvis was that right",
-    "jarvis, was the last answer right?",
-    "jarvis was the previous answer right",
+    "hey atlas, was this answer right?",
+    "Hey Atlas was that right",
+    "atlas, was the last answer right?",
+    "atlas was the previous answer right",
   ]) {
     assert.equal(mark(typed), true, `a normal way of typing the ask is not recognised: ${typed}`);
   }
@@ -147,7 +147,7 @@ check("the words are normalised, and the match is the WHOLE sentence", () => {
   assert.match(HELPER_SOURCE, /\.toLowerCase\(\)/, "the helper does not lower-case the words");
   assert.match(HELPER_SOURCE, /replace\(\/\\s\+\/g, " "\)/, "the helper does not collapse internal whitespace");
   assert.match(HELPER_SOURCE, /replace\(\/\[\?!\.\]\+\$\/, ""\)/, "the helper does not strip trailing ? ! .");
-  assert.match(HELPER_SOURCE, /\(\?:hey\\s\+jarvis\|jarvis\)/, "the helper has no leading hey jarvis / jarvis form");
+  assert.match(HELPER_SOURCE, /\(\?:hey\\s\+atlas\|atlas\)/, "the helper has no leading hey atlas / atlas form");
   assert.match(HELPER_SOURCE, /\^\(\?:.*\)\$/, "the helper is not anchored to the whole sentence");
 });
 
@@ -185,7 +185,7 @@ check("a matched ask clears the box, opens the LAST caret, and returns", () => {
   assert.match(branch, /return;/, "the mark branch does not return");
   // No bubble, no history, no request, and never a fabricated answer.
   assert.doesNotMatch(branch, /addMessage\("user"/, "the mark drew a user bubble");
-  assert.doesNotMatch(branch, /addMessage\("jarvis"/, "the mark invented an answer in Jarvis's voice");
+  assert.doesNotMatch(branch, /addMessage\("jarvis"/, "the mark invented an answer in Atlas's voice");
   assert.doesNotMatch(branch, /jfetch\(|fetch\(|XMLHttpRequest|POST/,
     "the mark branch talks to the PC - it must not");
   assert.doesNotMatch(branch, /S\.messages\.push/, "the mark joined the chat history");

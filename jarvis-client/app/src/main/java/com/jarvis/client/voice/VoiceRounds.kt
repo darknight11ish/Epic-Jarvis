@@ -19,7 +19,7 @@ import com.jarvis.client.net.VoiceStrict
  * everything, here and on the PC.
  *
  * "Train more" adds recordings to the print already there (`add: true`) -
- * one round, in whichever condition Jarvis struggles with. And when the PC
+ * one round, in whichever condition Atlas struggles with. And when the PC
  * leaves some recordings out because they did not sound like the rest, it
  * says which (round, clip); "record them again" records exactly those,
  * added to the print.

@@ -50,7 +50,7 @@ class PendingRowsContractTest {
     }
 
     @Test
-    fun `the card says what Jarvis wants, from the notice`() {
+    fun `the card says what Atlas wants, from the notice`() {
         assertEquals("Atlas wants to send an email", byId("a1").title)
         assertEquals("Atlas wants to run a command on this PC", byId("12").title)
         // Never the old default.
@@ -144,8 +144,8 @@ class PendingRowsContractTest {
 
     @Test
     fun `an action name with nothing in it still gets a sentence`() {
-        assertEquals("Jarvis is asking for your approval", titleForAction(null))
-        assertEquals("Jarvis is asking for your approval", titleForAction("  "))
+        assertEquals("Atlas is asking for your approval", titleForAction(null))
+        assertEquals("Atlas is asking for your approval", titleForAction("  "))
     }
 
     // --- the replaces guard's wire shape (measured 2026-10-27) -----------------

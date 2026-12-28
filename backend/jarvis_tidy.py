@@ -82,7 +82,7 @@ THE RULES
     asked again (the tidy_cards table).
   * At most MAX_CARDS_PER_NIGHT cards a night, and never more than that
     waiting at once.
-  * Paced by the back-off (jarvis_backoff.py), like every offer Jarvis makes
+  * Paced by the back-off (jarvis_backoff.py), like every offer Atlas makes
     on its own: not while the owner is chatting, not in Quiet or Standby,
     not while other offers wait. Held back, it tries again next hour, at
     most once a day.
@@ -421,7 +421,7 @@ def withdraw_stale(c, now: float) -> int:
     """A waiting tidy card whose fact - or, for "Which is true now?", whose
     newer fact - is no longer in use (forgotten, erased, corrected since) is
     turned down: it would ask about something that is not there. It only
-    makes Jarvis ask less; no fact changes."""
+    makes Atlas ask less; no fact changes."""
     M = _memory()
     if not (_has(c, M.TIDY_TABLE) and _has(c, "proposals")):
         return 0
@@ -478,7 +478,7 @@ def until_card_text(said: str, now: Optional[float] = None) -> str:
 
 def conflict_card_text(newer: str) -> str:
     newer = " ".join(str(newer or "").split())
-    return (f"Which is true now? Jarvis learned something newer that may replace this: "
+    return (f"Which is true now? Atlas learned something newer that may replace this: "
             f"“{newer}”. If the newer fact replaced it, stop using this one - it "
             f"stays in the history. If both are true, keep using it.")
 
@@ -720,7 +720,7 @@ def find_conflicts(store, ask: Callable, *, since: float, now: float, limit: int
             a, b = old, f
             # "Newer" is the one that became true later - by the owner's
             # own dates when both have them (older news never replaces
-            # newer), else by when Jarvis was told.
+            # newer), else by when Atlas was told.
             if (M.said_from(old.get("meta")) and M.said_from(f.get("meta"))
                     and float(old["valid_from"]) > float(f["valid_from"])):
                 a, b = f, old

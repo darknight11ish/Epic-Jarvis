@@ -6,13 +6,13 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
 /**
- * The Jarvis Live extras on this phone (the owner's decisions of 2026-09-28,
- * CLAUDE.md "Jarvis Live extras, all yes"), their rules in one place, with no
+ * The Atlas Live extras on this phone (the owner's decisions of 2026-09-28,
+ * CLAUDE.md "Atlas Live extras, all yes"), their rules in one place, with no
  * Android in this file so LiveExtrasTest runs them:
  *
  *  - the Quick Settings tile ([tile]): start or end Live, and the minutes
  *    left while it is on here (service/LiveTileService.kt);
- *  - the headset button ([HeadsetKeys]): a press stops Jarvis talking, a
+ *  - the headset button ([HeadsetKeys]): a press stops Atlas talking, a
  *    long press turns the microphone off or on. It never approves anything
  *    - cards are decided by tapping only (service/LiveService.kt's media
  *    session calls nothing else);
@@ -103,7 +103,7 @@ object LiveExtras {
 
     // ---- "Live ended - Resume" ------------------------------------------
 
-    const val RESUME_TITLE = "Jarvis Live ended"
+    const val RESUME_TITLE = "Atlas Live ended"
     const val RESUME_BUTTON = "Resume Live"
 
     /**
@@ -155,7 +155,7 @@ object LiveExtras {
      * [mediaOnly] is the 2026-11-02 car case: Bluetooth sound is connected but
      * there is no hands-free microphone in it (a car whose call profile did not
      * pair, a Bluetooth speaker). Naming that is the difference between "the
-     * car's microphone cannot be heard" and "Jarvis is broken", and it is said
+     * car's microphone cannot be heard" and "Atlas is broken", and it is said
      * instead of blaming the phone when the phone is the thing that works.
      */
     fun micWords(headset: Mic?, fellBack: Boolean = false, mediaOnly: Boolean = false): String = when {

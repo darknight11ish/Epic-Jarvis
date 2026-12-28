@@ -1,4 +1,4 @@
-//! Settings -> "Folders Jarvis may look in" (the owner's decisions of
+//! Settings -> "Folders Atlas may look in" (the owner's decisions of
 //! 2026-09-26: asking about PDFs and Word files, and bringing in a Notion
 //! export; backend/documents.patch, jarvis_documents.py; JARVIS-API.md
 //! section 35).
@@ -11,10 +11,10 @@
 //!   itself), a waiting card, and whether PDF and Word reading is installed.
 //!   A read, never held.
 //! * [`add_folder`] - the Windows folder picker, then `POST /api/folders/add
-//!   {"path"}`: the PC raises ONE approval card. It lets Jarvis see more, so
+//!   {"path"}`: the PC raises ONE approval card. It lets Atlas see more, so
 //!   it is held while the event stream is stale (rule 4).
 //! * [`remove_folder`] - `POST /api/folders/remove {"path"}`: at once, never
-//!   held - it only lets Jarvis see less.
+//!   held - it only lets Atlas see less.
 //! * [`import_notion`] - the Windows file picker for the `.zip` Notion made,
 //!   then `POST /api/folders/import {"zip", "into"}`: the PC unzips it into a
 //!   new folder inside `into`, which must be on the list. Held on a stale
@@ -29,7 +29,7 @@
 //!   the only source. Held on a stale link (rule 4: it raises a card).
 //!
 //! The window never gets a file system of its own: the pickers run here, and
-//! only the path the owner chose is sent - to this PC's Jarvis, nowhere else.
+//! only the path the owner chose is sent - to this PC's Atlas, nowhere else.
 
 use std::time::Duration;
 
@@ -56,17 +56,16 @@ pub(crate) const PREPARE_PATH: &str = "/api/files/prepare";
 /// What a backend without `jarvis_documents.py` / `documents.patch` is told.
 /// The phone says the same (`Folders.MISSING`), and so does folders.js.
 pub(crate) const FOLDERS_MISSING: &str =
-    "Your PC's Jarvis cannot look in folders yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot look in folders yet - run apply-patches.ps1 on the PC.";
 
 /// What a backend without `/api/files/prepare` is told when the button asks.
 /// The route arrives with the send-to-phone module (2026-11-14), so a PC that
 /// has the folders list and not this is simply behind on its backend.
-pub(crate) const SEND_FILE_MISSING: &str = "Your PC's Jarvis cannot send a file to your phone \
+pub(crate) const SEND_FILE_MISSING: &str = "Your PC's Atlas cannot send a file to your phone \
                                             yet - update the backend by running \
                                             apply-patches.ps1 on the PC, then try again.";
 
-const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
@@ -132,7 +131,7 @@ pub(crate) fn held_on_stale(path: &str) -> bool {
     path != REMOVE_PATH
 }
 
-/// The folders Jarvis may look in: `GET /api/folders`. A read.
+/// The folders Atlas may look in: `GET /api/folders`. A read.
 #[tauri::command]
 pub async fn get_folders(app: AppHandle) -> Result<serde_json::Value, String> {
     let base = jarvis_base(&app);
@@ -396,7 +395,7 @@ fn prepare_sentence(body: &str) -> Option<String> {
 
 /// Whether the answer carries this module's own `said` key at all - the mark
 /// of the send-to-phone module answering rather than the app's own generic
-/// "no such route" (which this PC's Jarvis writes as `{"error": "no such
+/// "no such route" (which this PC's Atlas writes as `{"error": "no such
 /// route"}`, measured against `jarvis_hud.py`).
 fn prepare_has_said(body: &str) -> bool {
     serde_json::from_str::<serde_json::Value>(body)
@@ -449,10 +448,10 @@ pub(crate) fn send_file_answer(status: u16, body: &str) -> Result<serde_json::Va
 }
 
 /// "Send a file to your phone…": the owner picks ONE file in the Windows
-/// open-file dialog, then this PC's Jarvis registers it and raises the
+/// open-file dialog, then this PC's Atlas registers it and raises the
 /// `send_file_to_phone` approval card.
 ///
-/// The button the page draws, and the only way a path outside "Folders Jarvis
+/// The button the page draws, and the only way a path outside "Folders Atlas
 /// may look in" reaches a send: the owner chose it himself, here. Held on a
 /// stale link before the dialog even opens, because answering the card needs a
 /// live link (rule 4) - the same shape as [`add_folder`].
@@ -477,7 +476,7 @@ pub async fn prepare_file_for_phone(app: AppHandle) -> Result<serde_json::Value,
 /// The Windows "Select folder" and "Open" dialogs, and nothing else.
 /// `pub(crate)`, not just `pub`, so `backup.rs` can reuse `picker::pick` and
 /// `picker::What::Folder` for "Choose a folder for backups" - the exact same
-/// Windows "Select folder" dialog "Folders Jarvis may look in" uses, not a
+/// Windows "Select folder" dialog "Folders Atlas may look in" uses, not a
 /// second copy of it.
 #[cfg(windows)]
 pub(crate) mod picker {
@@ -500,10 +499,10 @@ pub(crate) mod picker {
         /// A ChatGPT, Claude, Gemini or DeepSeek export (`.zip` or `.json`), for the
         /// Brain's "Bring in chats" (brain/history_import.rs).
         ChatExport,
-        /// One folder the owner protects from Jarvis (Settings' "Protected from
-        /// Jarvis", protected.rs).
+        /// One folder the owner protects from Atlas (Settings' "Protected from
+        /// Atlas", protected.rs).
         ProtectFolder,
-        /// One file the owner protects from Jarvis (the same card).
+        /// One file the owner protects from Atlas (the same card).
         ProtectFile,
         /// One skill folder: a folder with a SKILL.md in it, for Settings'
         /// "Skills" (skills_menu.rs, 2026-11-02).
@@ -541,7 +540,7 @@ pub(crate) mod picker {
         match what {
             What::Folder => {
                 dialog
-                    .SetTitle(w!("Choose a folder Jarvis may look in"))
+                    .SetTitle(w!("Choose a folder Atlas may look in"))
                     .map_err(fail)?;
                 dialog
                     .SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST)
@@ -549,7 +548,7 @@ pub(crate) mod picker {
             }
             What::ProtectFolder => {
                 dialog
-                    .SetTitle(w!("Choose a folder Jarvis must leave alone"))
+                    .SetTitle(w!("Choose a folder Atlas must leave alone"))
                     .map_err(fail)?;
                 dialog
                     .SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST)
@@ -557,7 +556,7 @@ pub(crate) mod picker {
             }
             What::ProtectFile => {
                 dialog
-                    .SetTitle(w!("Choose a file Jarvis must leave alone"))
+                    .SetTitle(w!("Choose a file Atlas must leave alone"))
                     .map_err(fail)?;
                 dialog
                     .SetOptions(
@@ -656,9 +655,9 @@ pub(crate) mod picker {
         /// A ChatGPT, Claude, Gemini or DeepSeek export (`.zip` or `.json`), for the
         /// Brain's "Bring in chats" (brain/history_import.rs).
         ChatExport,
-        /// One folder the owner protects from Jarvis (protected.rs).
+        /// One folder the owner protects from Atlas (protected.rs).
         ProtectFolder,
-        /// One file the owner protects from Jarvis (protected.rs).
+        /// One file the owner protects from Atlas (protected.rs).
         ProtectFile,
         /// One skill folder, and one skill `.zip`, for Settings' "Skills"
         /// (skills_menu.rs).

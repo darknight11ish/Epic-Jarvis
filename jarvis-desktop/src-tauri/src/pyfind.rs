@@ -1,7 +1,7 @@
 //! "Find it for me" — locating a Python interpreter for supervision.
 //!
 //! Ease-of-use audit row 19: turning on "Let Jarvis Desktop start and stop
-//! Jarvis" ([`crate::sidecar`]) needs a working path to `python.exe` in the
+//! Atlas" ([`crate::sidecar`]) needs a working path to `python.exe` in the
 //! `Program` field, and a beginner is unlikely to know that path offhand —
 //! today the field's own hint sends them to a PowerShell one-liner
 //! (`settings.html`'s `#program-hint`). This gives the same answer that
@@ -389,12 +389,12 @@ fn configured_candidate(configured: Option<&str>) -> Option<Candidate> {
     };
     Some(Candidate {
         lookup: Lookup::Known(path),
-        source: "the Python this app starts Jarvis with",
+        source: "the Python this app starts Atlas with",
     })
 }
 
 /// Where the backend update looks for Python, in order: the one this app
-/// already starts Jarvis with, then everything "Find it for me" tries.
+/// already starts Atlas with, then everything "Find it for me" tries.
 fn update_order(configured: Option<&str>) -> Vec<Candidate> {
     let mut out: Vec<Candidate> = configured_candidate(configured).into_iter().collect();
     out.extend(search_order());

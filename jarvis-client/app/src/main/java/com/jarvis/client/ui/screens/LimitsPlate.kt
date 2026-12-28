@@ -47,12 +47,12 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Where the PC's own notification rows live on the phone now (2026-11-16).
- * ONE home: the card under Settings' "Notifications from Jarvis" row
+ * ONE home: the card under Settings' "Notifications from Atlas" row
  * ([PcNotifySection]) owns all eight switches, so this plate names that row
  * instead of drawing a second live copy of the same controls.
  */
 private const val NOTIFY_HOME =
-    "Your PC's notification settings are under Notifications from Jarvis."
+    "Your PC's notification settings are under Notifications from Atlas."
 
 /**
  * Atlas Live's own section in Settings (2026-12-14, the owner's answer "2b":
@@ -80,7 +80,7 @@ internal const val LIVE_HOME =
     "Atlas Live's settings have their own section, Atlas Live, near the top of Settings."
 
 /**
- * "Limits and how often Jarvis does things" - the phone's Settings row for the
+ * "Limits and how often Atlas does things" - the phone's Settings row for the
  * PC's own limit table (`backend/jarvis_limits.py`, 2026-10-08; [Limits]).
  *
  * ONE row per limit, each with a control that fits its `kind`: the fixed
@@ -89,14 +89,14 @@ internal const val LIVE_HOME =
  * (Material's clock, 24-hour, started where the value in force is). Every
  * control carries the owner's words for TalkBack ([Limits.rowWords],
  * [Limits.upWords], [Limits.choiceWords], [Limits.timeWords]) - the same
- * deliberate habit the switches on "How Jarvis talks" already have, so a step
+ * deliberate habit the switches on "How Atlas talks" already have, so a step
  * is never just a "-" and a clock is never just "Change".
  *
  * THE PC'S OWN NOTIFICATIONS USED TO BE ROWS HERE (the owner's decision of
  * 2026-10-08), and since 2026-11-16 they are not. The same eight switches were
  * drawn twice in Settings - once here and once in the Notifications card that
  * is named for them ([PcNotifySection], under Settings' "Notifications from
- * Jarvis" row), both reading the one limits read and both writing the one
+ * Atlas" row), both reading the one limits read and both writing the one
  * limits settings write - so one setting had two live controls and each
  * screen was silent about the other. ONE home, the rule the spoken-interruption
  * mute already follows: that card keeps every one of the eight rows, its own

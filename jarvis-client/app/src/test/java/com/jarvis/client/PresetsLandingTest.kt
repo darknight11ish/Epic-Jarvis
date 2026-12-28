@@ -16,7 +16,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * "More -> Jarvis Presets" (owner report 2026-10-26) landed on the Brain's
+ * "More -> Atlas Presets" (owner report 2026-10-26) landed on the Brain's
  * Hardware plate but the plate sat at "Asking your PC…" and the preset rows
  * were never drawn.
  *

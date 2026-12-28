@@ -20,7 +20,7 @@ import java.util.Locale
  *
  * Android reports total RAM, not what this app can actually get. The budget
  * below takes [RAM_BUDGET_PERCENT] of total RAM and [MAX_THREADS_CAP] CPU
- * threads, leaving room for the system, the rest of Jarvis and the owner's own
+ * threads, leaving room for the system, the rest of Atlas and the owner's own
  * phone. The estimate itself comes from [GgufInfo], whose three constants were
  * calibrated on a Pixel 8 and deliberately err high. When in doubt this file
  * refuses; a refusal is a sentence, while an out-of-memory kill is a closed
@@ -198,7 +198,7 @@ object DeviceTiers {
 
     /**
      * How much of the phone's RAM a model may plan to use. Deliberately under
-     * half: Android keeps the system, the launcher, the rest of Jarvis and
+     * half: Android keeps the system, the launcher, the rest of Atlas and
      * whatever the owner left open in the other half.
      */
     const val RAM_BUDGET_PERCENT: Long = 45L

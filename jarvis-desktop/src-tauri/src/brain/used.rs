@@ -1,10 +1,10 @@
-//! "Used in this answer" and "Jarvis remembered N things" - the words of a
+//! "Used in this answer" and "Atlas remembered N things" - the words of a
 //! few facts, fetched by id (the owner's decision, 2026-09-25; JARVIS-API.md
 //! section 6, `/api/memory/used`).
 //!
 //! The chat reply's `X-Jarvis-Route` and the `memory_saved` event carry fact
 //! ids only, never a fact's words. When the owner opens "Used 2 memories"
-//! under an answer (the quickbar) or "Jarvis remembered 2 things" (the
+//! under an answer (the quickbar) or "Atlas remembered 2 things" (the
 //! Brain), [`memory_used`] asks the PC for those facts' words:
 //! `GET /api/memory/used?ids=12,15`. A read, one small list the owner is
 //! looking at.
@@ -33,7 +33,7 @@ pub(crate) const USED_MAX: usize = 100;
 /// What the page says for a PC whose backend cannot list the facts yet.
 /// The phone says the same (`MemoryUsed.MISSING`).
 pub(crate) const USED_MISSING: &str =
-    "Your PC's Jarvis cannot show which facts these were yet - run apply-patches.ps1 on the PC \
+    "Your PC's Atlas cannot show which facts these were yet - run apply-patches.ps1 on the PC \
      to update it.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \

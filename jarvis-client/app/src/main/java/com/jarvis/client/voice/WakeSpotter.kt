@@ -164,7 +164,7 @@ interface WakeModels : AutoCloseable {
  * `WakeWordService`, kept here so it is unit-tested.
  *
  * The clip sent to the PC is the last [PREROLL_SECONDS] before the spotter
- * fired - which holds "hey Jarvis" itself, because a spotter decides a few
+ * fired - which holds "hey Atlas" itself, because a spotter decides a few
  * hundred milliseconds AFTER the phrase ends - plus everything after it until
  * the owner stops talking. The PC needs the phrase in the clip: it checks it
  * again, and a clip without it is dropped there.
@@ -207,7 +207,7 @@ object WakeClip {
      * much audio rather than a clipped word.
      *
      * @param graceSeconds how long to wait for speech to begin before giving
-     *   up - the gap people leave after "hey Jarvis".
+     *   up - the gap people leave after "hey Atlas".
      */
     class EndOfSpeech(
         private val graceSeconds: Float = 3.0f,

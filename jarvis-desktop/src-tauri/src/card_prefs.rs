@@ -24,7 +24,7 @@ pub(crate) const CARD_PREFS_PATH: &str = "/api/card-prefs";
 pub(crate) const MODES: [&str; 2] = ["start_short", "always_full"];
 
 /// What a backend without the route is told - the same words as the PC's.
-pub(crate) const CARD_PREFS_MISSING: &str = "Your PC's Jarvis cannot keep this card setting yet - \
+pub(crate) const CARD_PREFS_MISSING: &str = "Your PC's Atlas cannot keep this card setting yet - \
      run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \

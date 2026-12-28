@@ -43,7 +43,7 @@ object UpdateAtlasMeaning {
 
     /** "update Atlas" and the ways of saying it that name no device. */
     private val UNNAMED = Regex(
-        "(?:update|upgrade)(?: (?:atlas|jarvis|yourself|the app|the atlas app|atlas app))?" +
+        "(?:update|upgrade)(?: (?:atlas|yourself|the app|the atlas app|atlas app))?" +
             "(?: to the (?:latest|newest)(?: version)?)?" +
             "|(?:install|get|download) the (?:latest|newest)(?: (?:atlas|version|update))?",
     )

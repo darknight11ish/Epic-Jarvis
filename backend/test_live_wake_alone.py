@@ -52,7 +52,7 @@ class Woke:
         S.set_wake_enabled(False)
         S._close_awake()
 
-    def hear(self, words="Hey Jarvis.", seconds=2.5, who="owner", mic="phone"):
+    def hear(self, words="Hey Atlas.", seconds=2.5, who="owner", mic="phone"):
         import jarvis_wakeword as W
         S._close_awake()
         with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)):
@@ -81,7 +81,7 @@ def t_switched_off_it_listens_for_one_sentence():
         check("switched off: a plain 'Hey Atlas' opens the one-sentence window",
               h["ok"] and h["awake"] and h["live"] != "started"
               and not wk.sp.w.engine.status().get("on"), h)
-        h = wk.hear("Hey Jarvis, let's talk")
+        h = wk.hear("Hey Atlas, let's talk")
         check("...and 'Hey Atlas, let's talk' still starts Live", h["live"] == "started", h)
 
 
@@ -194,10 +194,10 @@ def t_own_start_words_start_live_on_the_same_check():
             mock.patch.object(L, "_live_cfg",
                               lambda key, default=None: "we need to talk"
                               if key == "start_words" else default):
-        h = wk.hear(who="stranger", words="Hey Jarvis, we need to talk")
+        h = wk.hear(who="stranger", words="Hey Atlas, we need to talk")
         check("a stranger saying the owner's phrase starts nothing",
               h["live"] != "started" and not wk.sp.w.engine.status().get("on"), h)
-        h = wk.hear("Hey Jarvis, we need to talk")
+        h = wk.hear("Hey Atlas, we need to talk")
         check("'Hey Atlas, <own phrase>' starts Live after the owner check",
               h["live"] == "started" and "owner_check" in wk.sp.calls, h)
 

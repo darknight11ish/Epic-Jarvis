@@ -141,7 +141,7 @@ class NotifyRowsTest {
            "value":true,"words":"on","note":"","pc_only":false,"app":"both","quiet_on":true},
           {"key":"notif_handoff","title":"Say when a website needs you (on your PC)","kind":"bool",
            "value":true,"words":"on","note":"","pc_only":false,"app":"both","quiet_on":true},
-          {"key":"notif_setup","title":"Say when Personalize Jarvis is unfinished (on your PC)","kind":"bool",
+          {"key":"notif_setup","title":"Say when Personalize Atlas is unfinished (on your PC)","kind":"bool",
            "value":true,"words":"on","note":"","pc_only":false,"app":"both","quiet_on":true},
           {"key":"notif_quiet_enabled","title":"Be quiet during quiet hours (on your PC)","kind":"bool",
            "value":false,"words":"off","note":"","pc_only":false,"app":"both","quiet_on":false},
@@ -289,7 +289,7 @@ class NotifyRowsTest {
     fun `the card is drawn in Settings, under the row that promises it, and nowhere else`() {
         val settings =
             repoFile("jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/SettingsScreen.kt").readText()
-        // The "Notifications from Jarvis" row's own paragraph ends by naming
+        // The "Notifications from Atlas" row's own paragraph ends by naming
         // the PC's card; this plate is drawn inside that same row, so the two
         // cannot drift apart into different screens.
         val item = settings.substringAfter("item(key = \"jarvis-notify\")").substringBefore("settingsHeading(SettingsJump.LOOKS)")
@@ -306,6 +306,6 @@ class NotifyRowsTest {
         assertTrue("the limits plate draws these eight rows a second time again",
             limits.contains("rows = offered.filterNot { it.key in NotifyRows.KEYS }"))
         assertTrue("the limits plate no longer points at this card",
-            limits.contains("Notifications from Jarvis"))
+            limits.contains("Notifications from Atlas"))
     }
 }

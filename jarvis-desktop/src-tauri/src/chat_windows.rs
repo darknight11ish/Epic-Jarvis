@@ -40,7 +40,7 @@
 //! window ([`dedupe_label`]).
 //!
 //! Deliberately NOT done here: nothing is restored from a saved window list at
-//! start-up. The main HUD is the window Jarvis always opens; extra chat windows
+//! start-up. The main HUD is the window Atlas always opens; extra chat windows
 //! are something the owner asked for in this session, and silently reopening
 //! five of them at login is not the same request.
 

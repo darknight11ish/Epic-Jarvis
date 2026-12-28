@@ -52,15 +52,15 @@ object TagSuggest {
     const val WAITING_OTHER = "{n} suggestions are waiting for your Approve."
     const val CARD_TITLE = "Suggested tag for a chat"
     const val CARD_BODY =
-        "Jarvis thinks this chat belongs under \"{tag}\". Approve to file it there. Nothing else changes. " +
-            "Deny and Jarvis will not suggest a tag for this chat again."
+        "Atlas thinks this chat belongs under \"{tag}\". Approve to file it there. Nothing else changes. " +
+            "Deny and Atlas will not suggest a tag for this chat again."
     const val CHAT_HIDDEN = "A chat from {when}"
     const val ERROR_FALLBACK = "Your PC did not change that setting."
 
     val ERRORS = mapOf(
         "bad_request" to "That request was not understood.",
         "no_local_model" to
-            "Jarvis needs a model on this PC to do this, and none answered. It does not use a cloud model for this.",
+            "Atlas needs a model on this PC to do this, and none answered. It does not use a cloud model for this.",
         "no_tags" to "Make a tag first.",
     )
 

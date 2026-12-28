@@ -1,4 +1,4 @@
-# What other people built, and what Jarvis should do about it
+# What other people built, and what Atlas should do about it
 
 Two research passes, September 2026. The first asked how comparable projects
 gate an agent's actions; the second asked how local-first assistants handle
@@ -23,7 +23,7 @@ below rather than quietly deleted.
 
 ## Part 1 — Approval gates
 
-Jarvis's central claim is a human approval gate: four tiers
+Atlas's central claim is a human approval gate: four tiers
 (`auto` / `notify` / `ask` / `never`), `ask` blocks until a person answers one
 action with one decision, and **there is no approve-all anywhere**. The
 obvious worry is approval fatigue — that the rule is unliveable and every
@@ -87,7 +87,7 @@ returns `Denied`. CONFIRMED. And it has a distinct `TimedOut` variant, so
 **It redacts the decision record.** `to_opaque_string()` maps every decision
 to a fixed string, dropping the rejection text. Its doc comment admits why a
 second serializer was needed: the normal one has to stay lossless for other
-consumers. That is the same problem Jarvis's NULL-on-decision solves, solved
+consumers. That is the same problem Atlas's NULL-on-decision solves, solved
 at the serializer instead of at the store — and the serializer is the better
 place, because it covers every egress and not just the database.
 
@@ -101,7 +101,7 @@ place, because it covers every egress and not just the database.
 - codex's default `OnRequest` is "the model decides when to ask", with the
   sandbox as the real boundary underneath.
 
-**Jarvis does not do this, and it was checked rather than assumed.**
+**Atlas does not do this, and it was checked rather than assumed.**
 `jarvis_gate.action_for_tool` looks the tool name up in a static table;
 `_classify_prompt` is a regex over the prompt text; an unlisted tool becomes
 `unclassified_tool` and an unlisted action resolves to `UNKNOWN_TIER`, which
@@ -115,13 +115,13 @@ own tier. No model output reaches any of it.
 
 HA has **no per-action approval at all**. It gates which entities an assistant
 can see, then lets it act on them freely. That is the mature, widely-deployed
-design, and it is the opposite axis from Jarvis's.
+design, and it is the opposite axis from Atlas's.
 
 The interesting part is the default list. `DEFAULT_EXPOSED_DOMAINS` contains
 climate, cover, fan, humidifier, light, media_player, scene, switch, todo,
 vacuum, water_heater. **`lock` and `alarm_control_panel` are absent.** Lock
 *state* is readable as a sensor; lock *control* is not exposed. CONFIRMED.
-That is Jarvis's `never` tier implemented as a shipped default the owner opts
+That is Atlas's `never` tier implemented as a shipped default the owner opts
 out of individually, rather than a list each deployment assembles.
 
 Their generic exclusion rule is worth copying too: anything with an
@@ -131,17 +131,17 @@ Their generic exclusion rule is worth copying too: anything with an
 **One hazard to refuse.** `async_should_expose` writes its computed answer
 back into the registry, so the first evaluation freezes into a persisted
 grant and a later policy change never reaches entities already evaluated.
-CONFIRMED. If Jarvis caches anything, cache the *decision*, never the
+CONFIRMED. If Atlas caches anything, cache the *decision*, never the
 *policy evaluation*.
 
 ### Two smaller finds
 
-- **goose built the record Jarvis describes and never wired it up.**
+- **goose built the record Atlas describes and never wired it up.**
   `ToolPermissionStore` keys on `tool_name:blake3(arguments)`, carries an
   `expiry`, and runs `cleanup_expired()` on load. It is dead code — the only
   reference outside its own file is a `pub use`. CONFIRMED by grep. It also
   persists `readable_context` — the full human-readable request, cleartext,
-  on disk, unredacted. Jarvis's NULL-on-decision is the opposite choice, and
+  on disk, unredacted. Atlas's NULL-on-decision is the opposite choice, and
   goose's unused implementation is what the other choice looks like.
 - **goose suppresses "Always Allow" when the request carries free text.**
   `{!prompt && <Button …always_allow>}`. CONFIRMED. Someone decided a
@@ -219,7 +219,7 @@ so"*. CONFIRMED the issue exists and says that. Meanwhile Open WebUI v0.11.1
 (2026-08-25) shipped a per-call human approval queue **for tools** — one call
 at a time, decision remembered per conversation — and left memory unguarded.
 
-**Judgement: Jarvis is early here, not wrong.**
+**Judgement: Atlas is early here, not wrong.**
 
 ### mem0 threw away UPDATE and DELETE, and gained twenty-one points
 
@@ -237,7 +237,7 @@ not in the open-source SDK — so treat the numbers as directional.
 
 The most-benchmarked memory layer in the field tried LLM-driven update and
 delete, and replaced both with append-only accumulation plus ranking at
-retrieval time. That is a different route to the same destination as Jarvis's
+retrieval time. That is a different route to the same destination as Atlas's
 retire-don't-delete, and it independently validates the hybrid FTS5 + vector +
 RRF design.
 
@@ -245,7 +245,7 @@ What mem0 keeps is an *audit log* (`history` table: `old_memory, new_memory,
 event, is_deleted`), not bi-temporal storage. You can see that a fact changed;
 you cannot ask what the store believed on a given date.
 
-### getzep/graphiti: Jarvis is only half bi-temporal
+### getzep/graphiti: Atlas is only half bi-temporal
 
 This is the project that answers "is bi-temporal over-engineering?" — no, and
 here is someone shipping it. `EntityEdge` carries four datetimes, CONFIRMED
@@ -258,10 +258,10 @@ valid_at      when the fact became true      (valid time)
 invalid_at    when the fact stopped being true (valid time)
 ```
 
-*Out of date since this was written (2026-09-15):* this section said "Jarvis
-has `valid_from` / `valid_to` — valid time only". It no longer is. Jarvis now
+*Out of date since this was written (2026-09-15):* this section said "Atlas
+has `valid_from` / `valid_to` — valid time only". It no longer is. Atlas now
 keeps **both pairs of dates**, like Graphiti: `valid_from` / `valid_to` (when
-a fact was true) and `created` / `retired_at` (when Jarvis believed it) -
+a fact was true) and `created` / `retired_at` (when Atlas believed it) -
 `bitemporal.patch`, then the rebuilt `jarvis_memory.py` (docs/ARCHITECTURE.md
 section 5). And since memory idea 4 (2026-09-26) `valid_from` is the date the
 owner's own words give when they give one ("I moved to Leeds in January",
@@ -303,7 +303,7 @@ list, not a stream of prompts.
 **Not found in HA core: any speaker verification or voice-print
 identification.** Searched and found only community add-ons. Marked as a
 weak negative — absence of evidence. If it holds, the sherpa-onnx speaker
-verification planned for #27 puts Jarvis ahead of the most widely deployed
+verification planned for #27 puts Atlas ahead of the most widely deployed
 local voice assistant there is, and for a single-owner assistant that gates
 memory writes, "is this actually the owner speaking" is load-bearing rather
 than a gimmick.
@@ -342,7 +342,7 @@ owner deliberately overrode it, and make the override removable.**
 
 It compares hardware GPU count against engine device count and emits a
 warning. Coarse — it catches "zero GPU", not partial spill. On a 6.9 GB
-budget this is the difference between "Jarvis is slow today" and "Jarvis is on
+budget this is the difference between "Atlas is slow today" and "Atlas is on
 the CPU and nobody told you", and we do not have it. Ollama has the same
 silent failure and gives no warning either (REPORTED: ollama#7629, #3837 —
 not opened, search summaries only).
@@ -372,7 +372,7 @@ UI code into a rebranded app.
 per-row edit in a modal, delete one, delete all, and an explicit
 "experimental" badge. Two ideas we should take: their `type` field
 distinguishes `'user'` (you wrote it) from `'context'` (extracted) — a
-provenance flag every Jarvis fact should carry — and `path` gives memories a
+provenance flag every Atlas fact should carry — and `path` gives memories a
 folder-like namespace.
 
 ### Pair the phone the way Syncthing does
@@ -391,7 +391,7 @@ memory store.
 
 ---
 
-## What Jarvis is already ahead on
+## What Atlas is already ahead on
 
 Stated as judgements, with the evidence above.
 
@@ -402,15 +402,15 @@ Stated as judgements, with the evidence above.
    nothing is overwritten" in April 2026. Graphiti invalidates rather than
    deletes. Khoj hard-deletes and the row is gone forever.
 3. **Tier assignment is deterministic code.** Three of the five gate projects
-   let a model decide, in whole or in part. Jarvis does not, and this was
+   let a model decide, in whole or in part. Atlas does not, and this was
    verified in `jarvis_gate.py` rather than assumed.
 4. **No approve-all, and the research did not find a reason to add one.**
 5. **Speaker verification**, if #27 ships it, would be ahead of Home Assistant.
 6. **The whole-stack local posture.** Letta's active codebase wants API keys.
    Khoj's cloud is gone. Open WebUI restricts rebranding. None of these
-   projects could meet Jarvis's no-keys / no-tunnel / one-owner constraints.
+   projects could meet Atlas's no-keys / no-tunnel / one-owner constraints.
 
-## What Jarvis is probably getting wrong
+## What Atlas is probably getting wrong
 
 1. ~~**The gate is enforced in more places than have been audited.**~~
    **Enumerated**: `test_gate_egress.py` covers all six sites. It found a
@@ -427,7 +427,7 @@ Stated as judgements, with the evidence above.
 2. **`notify` is a tier nobody else has.** goose has three levels, OpenHands
    three policies, HA a boolean, codex a policy enum. That is either a genuine
    innovation or an under-tested tier — and the first real bug found in
-   Jarvis's gate was on the notify path. `ask` fails loudly; `notify` fails
+   Atlas's gate was on the notify path. `ask` fails loudly; `notify` fails
    silently. Spend audit effort there.
 3. **Redaction belongs at the serializer, not the store.** NULLing the
    database column does nothing for the copy already in the SSE buffer, the
@@ -444,7 +444,7 @@ Stated as judgements, with the evidence above.
    code. **Make it a test:** assert that no path can take an `ask` action to
    executed without a matching single decision record.
 6. **The volume is measurable and has not been measured.** None of these
-   projects can say what Jarvis's approval load actually is. We can: count
+   projects can say what Atlas's approval load actually is. We can: count
    `ask` prompts per day and group repeats by (action, canonicalised detail).
    If the tail is a handful of identical repeats, the structured key below
    removes most of the fatigue without touching the rule. If it is a long tail
@@ -681,7 +681,7 @@ the reason attached.
 Twelve ADOPT, five FORK AND EXTEND, three BUILD CUSTOM. **Read these narrowly.**
 The grader answers one question — *is this repository's code safe and sane to
 take* — on popularity, maintenance and licence. It says nothing about whether
-the project does what Jarvis does. `openai/codex` grades ADOPT and is a
+the project does what Atlas does. `openai/codex` grades ADOPT and is a
 coding CLI. `syncthing` grades ADOPT and is a file-sync daemon. The verdict
 that matters for redundancy is in [`COMPARISON.md`](COMPARISON.md), which
 compares capabilities.
@@ -697,7 +697,7 @@ Both read from source. Neither was in the original twenty.
 
 ### `adewaskar/jarvis` — MIT, and the most useful thing found for task #27
 
-A browser voice assistant: "Hey Jarvis", wake word, barge-in, an Iron Man
+A browser voice assistant: "Hey Atlas", wake word, barge-in, an Iron Man
 holographic UI. React + Vite + Three.js in the browser, a Node bridge that runs
 **Claude Code headless** as the brain via `@anthropic-ai/claude-agent-sdk`.
 
@@ -765,7 +765,7 @@ A Claude Code *plugin*: `/understand` runs tree-sitter over a codebase plus LLM
 agents and builds a knowledge graph and dashboard at `.ua/knowledge-graph.json`.
 
 **Not integrated, and it should not be.** It is a plugin for a coding agent,
-not a library — there is nothing to import. It solves a problem Jarvis does not
+not a library — there is nothing to import. It solves a problem Atlas does not
 have (a developer dropped into 200,000 unfamiliar lines). And it is a third
 runtime: Node 22, pnpm, thirteen compiled tree-sitter parsers, in a project
 that is Python and Rust.
@@ -881,8 +881,8 @@ pipeline with Whisper/Parakeet and Qwen3 through llama.cpp, in a hexagonal
 architecture so Android and Electron share a core. Worth twenty minutes
 before task #27 (the sherpa-onnx voice loop), for the shape of the pipeline
 rather than the code. Note its architecture answers a question this project
-answered differently: JarvisQ shares a core between two apps, while Jarvis
-runs one backend with two thin clients. The Jarvis answer is the better one
+answered differently: JarvisQ shares a core between two apps, while Atlas
+runs one backend with two thin clients. The Atlas answer is the better one
 for a machine that already has the model resident, and is already built.
 
 ### Verdict

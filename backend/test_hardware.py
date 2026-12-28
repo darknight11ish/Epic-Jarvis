@@ -82,7 +82,7 @@ LOG2 = G.ollama_log([G.LOG_2080S, G.LOG_2060])
 #: 32 blocks are recurrent (Gated DeltaNet), so only the 8 full-attention
 #: layers keep a growing KV cache - the shape docs/MODEL-TOPOLOGY.md measures.
 #: The numbers below are the ones the estimate arithmetic uses; the fixture is
-#: a stand-in so the suite never needs a live Ollama or the owner's Jarvis.
+#: a stand-in so the suite never needs a live Ollama or the owner's Atlas.
 QWEN35_9B_SHOW = {
     "details": {"family": "qwen35", "parameter_size": "9.0B",
                 "quantization_level": "Q4_K_M"},
@@ -410,7 +410,7 @@ def t_status_today():
 
 def _hybrid_world(**extra):
     """The owner's PC with qwen3.5:9b as the current model, from a FIXTURE of
-    Ollama's own /api/show answer: no live Ollama, no owner's Jarvis."""
+    Ollama's own /api/show answer: no live Ollama, no owner's Atlas."""
     kw = dict(smi=G.SMI_2080S, log=LOG1, reg=G.reg_text([G.REG_2080S]),
               user_env=G.TODAY_ENV, health=G.HEALTH_2080S,
               installed=("jarvis-primary", "qwen3.5:9b"),
@@ -999,7 +999,7 @@ def t_second_card_one_big_card():
         check("... turning it on is refused with the reason (503)", code == 503
               and "chat itself" in out["error"], out)
         check("the main switch's card says where, not \"the second graphics card\"",
-              seen and seen[0].startswith("Let Jarvis run extra models beside chat on the "
+              seen and seen[0].startswith("Let Atlas run extra models beside chat on the "
                                           "NVIDIA RTX A4000"), seen[0][:200] if seen else seen)
         SC.request_change("vision", True, gate=gate, spawn=lambda fn: fn())
         check("the Pictures card says no second copy of Ollama starts, and where it runs",

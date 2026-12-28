@@ -61,7 +61,7 @@ import kotlinx.coroutines.launch
  * ONE goal per tap, with no confirm dialog before Stop tracking - the
  * backend's own design requires stopping to be one tap.
  *
- * NOTHING HERE EVER ACTS. A step that needs Jarvis to actually do
+ * NOTHING HERE EVER ACTS. A step that needs Atlas to actually do
  * something (search installers, draft an email) is asked for in ordinary
  * chat, which already asks first for anything that acts - this screen adds
  * no button that could.

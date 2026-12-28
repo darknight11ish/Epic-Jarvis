@@ -7,7 +7,7 @@ never shows up anywhere but the one request to the service it belongs to.
 The link is a secret - whoever has it can read the calendar - so every
 place it could leak is checked with a fake one: the plan, the card, the
 result the model reads, every error, the log (jarvis_scrub, by shape and by
-value), the programs Jarvis starts (jarvis_child_env), the cloud lane
+value), the programs Atlas starts (jarvis_child_env), the cloud lane
 (jarvis_router), the morning briefing and what it puts on the bus, and a
 real request to a stand-in server on this PC, with its redirects and its
 size cap. The fake link is built from pieces (never one literal), so no
@@ -394,14 +394,14 @@ with Env(JARVIS_CALENDAR_ICS_SECRET_URL=odd):
     check("the log: a link of any shape is removed by its value (the name says SECRET)",
           odd not in SC.scrub_text("reading " + odd + " now"), SC.scrub_text("reading " + odd))
 
-# ── the programs Jarvis starts, and the cloud lane ─────────────────────────
+# ── the programs Atlas starts, and the cloud lane ─────────────────────────
 
 import jarvis_child_env  # noqa: E402
 
 base = {"PATH": "/usr/bin", C.ICS_URL_ENV: LINK}
 check("the variable's name is a secret's name (jarvis_child_env's rule)",
       jarvis_child_env._looks_secret(C.ICS_URL_ENV))
-check("a program Jarvis starts does not inherit the link",
+check("a program Atlas starts does not inherit the link",
       C.ICS_URL_ENV not in jarvis_child_env.inherited(base, names=[C.ICS_URL_ENV])
       and "PATH" in jarvis_child_env.inherited(base))
 

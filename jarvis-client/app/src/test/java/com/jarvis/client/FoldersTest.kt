@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * "Folders Jarvis may look in" on the phone (the owner's decisions of
+ * "Folders Atlas may look in" on the phone (the owner's decisions of
  * 2026-09-26), read from what the PC REALLY answers.
  *
  * `contract/folders-cases.json` is the real `GET /api/folders` answer

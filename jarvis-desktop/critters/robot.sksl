@@ -17,7 +17,7 @@
 // NO MOUTH AND NO ORB. The eyes are its face: they carry the state's colour
 // (uHot, the colour every other face's orb glows in) and the expression -
 // happy arcs, wide round eyes, narrowed eyes, a concerned slant, lids half
-// down, a sleeping line - and while Jarvis speaks they pulse with the real
+// down, a sleeping line - and while Atlas speaks they pulse with the real
 // voice (uEyes2.w) instead of a mouth moving. The common part's orb (uOrb)
 // is kept only as a LIGHT: it sits just behind the visor's glass (so it
 // throws no glint on it), as small as a point (so it throws no halo), and

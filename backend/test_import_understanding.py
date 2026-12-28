@@ -471,7 +471,7 @@ def t_the_button_says_so():
                         read=3, offered=3, waiting=1)
     w = H.view(here=True)["words"]
     check("the button's words for a model that did not answer",
-          w.startswith("Paused, because Jarvis's AI model on this PC did not answer")
+          w.startswith("Paused, because Atlas's AI model on this PC did not answer")
           and "not marked as read" in w, w)
     H._reset_for_tests()
     check("the idle words name all four",

@@ -316,7 +316,7 @@ def unseal_envelope(doc, *, what: str = "the file") -> bytes:
     BiometricKeyUnavailable with a plain sentence (GCM's own exception is never
     allowed out)."""
     if not is_sealed_doc(doc):
-        raise _biometric_refusal(f"{what} is not one of Jarvis's sealed voice files")
+        raise _biometric_refusal(f"{what} is not one of Atlas's sealed voice files")
     aesgcm = _seal_aes()
     if aesgcm is None:
         raise _biometric_refusal("the `cryptography` package is not installed")
@@ -632,7 +632,7 @@ def titanet_model_path() -> Path:
 #: after the owner's measurement (jarvis_bakeoff.py --voice-id), the way
 #: TitaNet's row came from numbers, not from a published error rate.
 #: WeSpeaker's published error rate (0.57% against CAM++'s 0.80%) is for
-#: long clips, not Jarvis's 1.5-2 seconds.
+#: long clips, not Atlas's 1.5-2 seconds.
 RESNET_FILE = "resnet221.onnx"
 RESNET_SHA256 = "182f4ae144d70dfeb78064f6d507f8aada35c732a782631152a2626a4f20a60a"
 RESNET_URL = ("https://github.com/k2-fsa/sherpa-onnx/releases/download/"
@@ -950,7 +950,7 @@ STRICTNESS = (VERY_STRICT, BALANCED)
 PRIVATE_ON_SCREEN = "private_on_screen"
 VOICE_IS_ENOUGH = "voice_is_enough"
 PRIVACY = (PRIVATE_ON_SCREEN, VOICE_IS_ENOUGH)
-#: Answers that use what Jarvis REMEMBERS about the owner (the recalled-facts
+#: Answers that use what Atlas REMEMBERS about the owner (the recalled-facts
 #: block, `injected_facts` on the chat route), asked by voice. The owner's
 #: choice, 2026-09-24: "looser now, with a setting to make it more strict" -
 #: so these are read aloud by default, and `memory_on_screen` keeps them on
@@ -970,7 +970,7 @@ MEMORY = (MEMORY_ALOUD, MEMORY_ON_SCREEN)
 SENSITIVE_ON_SCREEN = "sensitive_on_screen"
 SENSITIVE_ALOUD = "sensitive_aloud"
 SENSITIVE_MEMORY = (SENSITIVE_ON_SCREEN, SENSITIVE_ALOUD)
-#: How far a question started HANDS-FREE ("hey Jarvis", `source=wake_word`)
+#: How far a question started HANDS-FREE ("hey Atlas", `source=wake_word`)
 #: is trusted. The owner's decision, 2026-09-24: "as trusted as the talk
 #: button by default, with a setting to make it stricter". The voice check
 #: tells the owner's voice from other people's; it cannot tell it from a
@@ -987,7 +987,7 @@ HANDS_FREE = (SAME_AS_BUTTON, BUTTON_ONLY)
 #: `read_screen` read, docs/SCREEN-DESIGN.md) to a turn that did not come
 #: from the talk button, while the owner chose `button_only` above. The
 #: owner's decision, 2026-09-28: under "Only trust the talk button" they
-#: stay on screen - a turn started by "Hey Jarvis" gets a written answer
+#: stay on screen - a turn started by "Hey Atlas" gets a written answer
 #: about the screen only - and `screen_aloud` lets them be read aloud even
 #: then; choosing it raises the voice approval card, going back is
 #: immediate. Under `same_as_button` this setting changes nothing: screen
@@ -995,7 +995,7 @@ HANDS_FREE = (SAME_AS_BUTTON, BUTTON_ONLY)
 SCREEN_ON_SCREEN = "screen_on_screen"
 SCREEN_ALOUD = "screen_aloud"
 HANDS_FREE_SCREEN = (SCREEN_ON_SCREEN, SCREEN_ALOUD)
-#: Jarvis LIVE (docs/LIVE-DESIGN.md: a conversation the owner starts and
+#: Atlas LIVE (docs/LIVE-DESIGN.md: a conversation the owner starts and
 #: stops, `source=live`) while the owner chose `button_only` above. The
 #: owner's answers of 2026-09-28: "under 'Only trust the talk button', a
 #: Live session is trusted like the talk button by default", "a Live session
@@ -1003,9 +1003,9 @@ HANDS_FREE_SCREEN = (SCREEN_ON_SCREEN, SCREEN_ALOUD)
 #: default", and this setting has THREE choices:
 #:   live_trust_fully        "Trust Live fully" - the default
 #:   live_button_start_only  "Only when I start it with the button" - a
-#:                           session started by voice ("Hey Jarvis, let's
-#:                           talk") gets the "Hey Jarvis" caution
-#:   live_like_hey_jarvis    "Be as careful as with Hey Jarvis" - always
+#:                           session started by voice ("Hey Atlas, let's
+#:                           talk") gets the "Hey Atlas" caution
+#:   live_like_hey_jarvis    "Be as careful as with Hey Atlas" - always
 #: A STRICTER choice is immediate; a LOOSER one raises one approval card.
 #: The default is the loosest (like `memory` and `hands_free`), and a damaged
 #: value falls back to the strictest. Under `same_as_button` this setting
@@ -1014,9 +1014,9 @@ LIVE_TRUST_FULLY = "live_trust_fully"
 LIVE_BUTTON_START_ONLY = "live_button_start_only"
 LIVE_LIKE_WAKE = "live_like_hey_jarvis"
 HANDS_FREE_LIVE = (LIVE_TRUST_FULLY, LIVE_BUTTON_START_ONLY, LIVE_LIKE_WAKE)
-#: When App lock ends a Jarvis Live session on the PC (the owner's decision of
+#: When App lock ends an Atlas Live session on the PC (the owner's decision of
 #: 2026-09-28): `live_end_app_lock` - when App lock would ask again ("Lock
-#: again after", 1 minute after the owner last touched a Jarvis window;
+#: again after", 1 minute after the owner last touched an Atlas window;
 #: talking does not count) - is the default and the stricter; and
 #: `live_end_windows_lock` - only when Windows itself locks - is the looser,
 #: an approval card. The desktop app reads it from GET /api/voice/live's
@@ -1027,7 +1027,7 @@ LIVE_END_WINDOWS_LOCK = "live_end_windows_lock"
 LIVE_END = (LIVE_END_APP_LOCK, LIVE_END_WINDOWS_LOCK)
 #: The one source the talk button sends (jarvis_speech.hear's `source`).
 PUSH_TO_TALK = "push_to_talk"
-#: The source a Jarvis Live clip is sent with (jarvis_speech.SOURCE_LIVE),
+#: The source an Atlas Live clip is sent with (jarvis_speech.SOURCE_LIVE),
 #: and what it is trusted as when the session was started with a button;
 #: LIVE_VOICE_STARTED when it was started by voice (jarvis_live.trust_source).
 LIVE = "live"
@@ -1043,26 +1043,15 @@ LIVE_VOICE_STARTED = "live_voice"
 TALK_TYPE_OFF = "off"
 TALK_TYPE_ON = "on"
 TALK_TO_TYPE = (TALK_TYPE_OFF, TALK_TYPE_ON)
-#: A second "hey Jarvis" detector ("Better voice", the owner's group of
-#: 2026-09-28). `one`: openWakeWord alone decides, as it always has (the
-#: default - nothing changes until the owner chooses). `both`: a wake also
-#: needs microWakeWord's own "hey Jarvis" model (jarvis_microwake.py) to hear
-#: the phrase within about a second of it - a different front end and model,
-#: so the two rarely make the same mistake: fewer false wake-ups, and
-#: possibly more missed ones (jarvis_bakeoff.py --wake2 measures both).
-#: `both` is the STRICTER value (it only narrows when Jarvis wakes), so it
-#: applies at once; going back to `one` is the voice card. `both` cannot be
-#: chosen while microWakeWord is not installed (setting_blocker). Checked on
-#: the PC in jarvis_speech.hear(), before the voice check and before any
-#: words exist - so it covers the phone's "hey Jarvis" clips as well.
-WAKE_ONE = "one"
-WAKE_BOTH = "both"
-WAKE_CONFIRM = (WAKE_ONE, WAKE_BOTH)
+#: (The second "hey Atlas" detector of 2026-09-28, `wake_confirm`, was
+#: removed on 2026-12-20 with the old wake model it was built for: its one
+#: model only ever heard the retired phrase. A settings file that still has
+#: the key is read as if it did not.)
 #: Which STRONGER voice-ID model very strict and balanced use ("Better
 #: voice", 2026-09-28). `titanet` (strong.onnx, NeMo TitaNet-Large - the
 #: measured one, the default) or `resnet221` (WeSpeaker ResNet221, not
 #: measured here: GENERIC_BARS until it is). Choosing the unmeasured one is
-#: the LOOSER value - Jarvis cannot say how well it keeps other people out -
+#: the LOOSER value - Atlas cannot say how well it keeps other people out -
 #: so it is the voice card, and it cannot be chosen until its pinned file
 #: is installed; going back to TitaNet is at once. Nothing switches by
 #: itself. Neither can tell the owner's voice from a recording of it.
@@ -1073,28 +1062,25 @@ VOICE_ID_MODEL = (MODEL_TITANET, MODEL_RESNET)
 #: and hands_free_screen it is the strict value, also used for a missing,
 #: unreadable or unknown one. For memory, hands_free and hands_free_live the
 #: default is the owner's looser choice; an unknown VALUE (a damaged file)
-#: still falls back to the strict one - see settings(). wake_confirm's
-#: default is today's behaviour (one detector), which is the looser value;
-#: voice_id_model's is the measured model, which is the stricter one.
+#: still falls back to the strict one - see settings(). voice_id_model's
+#: default is the measured model, which is the stricter one.
 DEFAULTS = {"strictness": VERY_STRICT, "privacy": PRIVATE_ON_SCREEN,
             "memory": MEMORY_ALOUD, "sensitive_memory": SENSITIVE_ON_SCREEN,
             "hands_free": SAME_AS_BUTTON, "hands_free_screen": SCREEN_ON_SCREEN,
             "hands_free_live": LIVE_TRUST_FULLY, "live_end": LIVE_END_APP_LOCK,
             "talk_to_type": TALK_TYPE_OFF,
-            "wake_confirm": WAKE_ONE, "voice_id_model": MODEL_TITANET}
+            "voice_id_model": MODEL_TITANET}
 _CHOICES = {"strictness": STRICTNESS, "privacy": PRIVACY, "memory": MEMORY,
             "sensitive_memory": SENSITIVE_MEMORY, "hands_free": HANDS_FREE,
             "hands_free_screen": HANDS_FREE_SCREEN, "hands_free_live": HANDS_FREE_LIVE,
             "live_end": LIVE_END,
-            "talk_to_type": TALK_TO_TYPE, "wake_confirm": WAKE_CONFIRM,
-            "voice_id_model": VOICE_ID_MODEL}
+            "talk_to_type": TALK_TO_TYPE, "voice_id_model": VOICE_ID_MODEL}
 #: The LOOSER value of each: choosing it needs an approval card.
 LOOSER = {"strictness": BALANCED, "privacy": VOICE_IS_ENOUGH, "memory": MEMORY_ALOUD,
           "sensitive_memory": SENSITIVE_ALOUD, "hands_free": SAME_AS_BUTTON,
           "hands_free_screen": SCREEN_ALOUD, "hands_free_live": LIVE_TRUST_FULLY,
           "live_end": LIVE_END_WINDOWS_LOCK,
-          "talk_to_type": TALK_TYPE_ON, "wake_confirm": WAKE_ONE,
-          "voice_id_model": MODEL_RESNET}
+          "talk_to_type": TALK_TYPE_ON, "voice_id_model": MODEL_RESNET}
 #: Settings with MORE than two choices, strictest first: choosing a value
 #: further along than the current one loosens it (a card); nearer the
 #: start tightens it (at once). LOOSER above names the loosest.
@@ -1103,14 +1089,14 @@ _ORDER = {"hands_free_live": (LIVE_LIKE_WAKE, LIVE_BUTTON_START_ONLY, LIVE_TRUST
 #: falls back to when the file is unreadable or holds a value that is not
 #: one of its choices. Only a file that never had the key gets the default.
 _STRICT_WHEN_DAMAGED = {"memory": MEMORY_ON_SCREEN, "hands_free": BUTTON_ONLY,
-                        "hands_free_live": LIVE_LIKE_WAKE, "wake_confirm": WAKE_BOTH}
+                        "hands_free_live": LIVE_LIKE_WAKE}
 _SETTINGS_LOCK = threading.Lock()
 
 #: The least speech a COMMAND must have, in seconds (the VAD's span, which
 #: keeps 0.3 s of quiet either side). A speaker model has little to go on in
 #: a second of speech - measured in backend/README.md, "The stricter voice
 #: check" - so a shorter clip is refused before the voice check and the
-#: owner is asked to say a little more. A clip that is only "hey Jarvis" is
+#: owner is asked to say a little more. A clip that is only "hey Atlas" is
 #: the wake path, not a command: jarvis_speech.hear() lets it open the
 #: listening window, and nothing more.
 MIN_COMMAND_SECONDS = {VERY_STRICT: 2.0, BALANCED: 1.5}
@@ -1124,12 +1110,12 @@ def settings_path() -> Path:
 def settings() -> dict:
     """{"strictness", "privacy", "memory", "sensitive_memory", "hands_free",
     "hands_free_screen", "hands_free_live", "live_end", "talk_to_type",
-    "wake_confirm", "voice_id_model", "changed"}. The strict value for
+    "voice_id_model", "changed"}. The strict value for
     anything missing, unreadable or unknown - except that a file with no
-    "memory", "hands_free", "hands_free_live" or "wake_confirm" in it (every
+    "memory", "hands_free" or "hands_free_live" in it (every
     file written before those settings, and no file at all) gets the
-    owner's default for it: MEMORY_ALOUD, SAME_AS_BUTTON, LIVE_TRUST_FULLY,
-    WAKE_ONE. The one rule
+    owner's default for it: MEMORY_ALOUD, SAME_AS_BUTTON, LIVE_TRUST_FULLY.
+    The one rule
     applied on every read as well as every write: private answers may be
     read aloud only while the check is very strict."""
     out = {**DEFAULTS, "changed": 0.0}
@@ -1158,28 +1144,11 @@ def settings() -> dict:
     return out
 
 
-def _microwake_status() -> dict:
-    """jarvis_microwake.status(), or "not there" - never raises."""
-    try:
-        import jarvis_microwake
-        return jarvis_microwake.status()
-    except Exception:
-        return {"available": False,
-                "why": "jarvis_microwake.py is not in the backend folder (run the patch script)"}
-
-
 def setting_blocker(key: str, value: str) -> str:
     """Why `value` cannot be chosen for `key` on this PC right now, in
-    words, or "". Only the two "Better voice" choices that need something
-    installed: `both` detectors needs microWakeWord, and `resnet221` needs
-    its pinned model file. A choice that could not work is refused before
+    words, or "". Only the "Better voice" choice that needs something
+    installed: `resnet221` needs its pinned model file. A choice that could not work is refused before
     any card - never saved and then quietly ignored."""
-    if key == "wake_confirm" and value == WAKE_BOTH:
-        st = _microwake_status()
-        if not st.get("available"):
-            return ("the second \"hey Jarvis\" detector (microWakeWord) is not installed on "
-                    "this PC, so it cannot be switched on: "
-                    + str(st.get("why") or "unknown reason"))
     if key == "voice_id_model" and value == MODEL_RESNET:
         if str(_cfg("speaker_model_strong", "") or "").strip():
             return ("speaker_model_strong is set in jarvis-framework.toml, and that file is "
@@ -1432,7 +1401,7 @@ def cohort_for(name: str):
         if hit is None:
             vecs = decode_bank(doc)
             hit = (vecs, {"speakers": len(vecs), "source": str(doc.get("source", ""))[:200],
-                          "where": "shipped with Jarvis"})
+                          "where": "shipped with Atlas"})
             _BANKS[("shipped", name)] = hit
     return hit if hit[0] else (None, "the comparison voices could not be read")
 
@@ -2023,7 +1992,7 @@ class Verdict:
 
 #: Said when no speaker model is installed. The fallback cannot tell two
 #: people apart, so it never decides who is the owner.
-NO_MODEL_REASON = ("no voice-ID model is installed, so Jarvis cannot tell your voice from "
+NO_MODEL_REASON = ("no voice-ID model is installed, so Atlas cannot tell your voice from "
                    "anyone else's and will not take spoken commands - install the voice-ID "
                    "model (backend/README.md, \"Install the better voice check\")")
 
@@ -2316,7 +2285,7 @@ def verify(audio, embedder=None, sample_rate: Optional[int] = None,
 def embed_with(model, audio, sample_rate: Optional[int] = None) -> list:
     """One clip through one model, as a plain list of floats ([] when it
     cannot be read) - never raises. For comparing a clip with something
-    that is not a voice print (jarvis_voice_flow compares it with Jarvis's
+    that is not a voice print (jarvis_voice_flow compares it with Atlas's
     own voice)."""
     try:
         return _as_vector(_embed(model, audio, sample_rate))
@@ -2329,11 +2298,11 @@ def judge(audio, embedder=None, sample_rate: Optional[int] = None, mic: str = ""
     """(Verdict, the clip's vector, the model that decided) - "does this
     sound like the owner's voice print?", and nothing else.
 
-    For interrupting Jarvis by talking (jarvis_voice_flow.barge_in), where
-    the only thing a yes can do is stop Jarvis speaking. So, unlike
+    For interrupting Atlas by talking (jarvis_voice_flow.barge_in), where
+    the only thing a yes can do is stop Atlas speaking. So, unlike
     verify(): it is not counted towards the owner's repeat rate (it is not
     a command they had to say again), and `broad` mode is a NO - "any voice
-    is accepted" would let the TV stop Jarvis, which is exactly what this
+    is accepted" would let the TV stop Atlas, which is exactly what this
     must not do. Every other refusal is verify()'s own, in its words.
 
     `strictness`: which bar (balanced by default: a stop that should not
@@ -2479,7 +2448,7 @@ def _reset_repeat_for_tests() -> None:
 # --------------------------------------------------------------------------
 
 #: What counts as private for reading aloud: email, calendar, notes, and
-#: what Jarvis remembers. A backstop list for when jarvis_router (which has
+#: what Atlas remembers. A backstop list for when jarvis_router (which has
 #: the full one) cannot be imported.
 _PRIVATE_WORDS = ("email", "e-mail", "inbox", "calendar", "appointment", "meeting",
                   "note", "notes", "journal",
@@ -2493,7 +2462,7 @@ _PRIVATE_WORDS = ("email", "e-mail", "inbox", "calendar", "appointment", "meetin
                   "money", "debt", "debts", "loan", "loans", "mortgage", "savings",
                   "income", "spending", "budget",
                   "password", "passwords", "pin")
-#: Asking about what Jarvis remembers counts as private only while the owner
+#: Asking about what Atlas remembers counts as private only while the owner
 #: keeps memory answers on screen (the "memory" setting).
 _MEMORY_WORDS = ("remember", "memory", "memories")
 
@@ -2515,7 +2484,7 @@ def looks_private(text: str) -> bool:
 
 
 def memory_aloud() -> bool:
-    """May an answer that uses what Jarvis remembers (and asks about nothing
+    """May an answer that uses what Atlas remembers (and asks about nothing
     else private) be read aloud when asked by voice? Yes by default (the
     owner's choice); no with `memory_on_screen`. `voice_is_enough` - every
     private answer aloud - implies yes."""
@@ -2542,12 +2511,12 @@ def hands_free_trusted(source) -> bool:
     and a source that is missing or not known (fail closed) - only while
     the owner keeps the default, `same_as_button`.
 
-    Jarvis LIVE (the owner's answers of 2026-09-28): under `button_only`, a
+    Atlas LIVE (the owner's answers of 2026-09-28): under `button_only`, a
     Live turn is trusted like the talk button by the default
     `live_trust_fully`, however Live was started. `live_button_start_only`
     trusts it only when Live was started with a button (`live`); a session
     started by voice (`live_voice`, jarvis_live.trust_source) then gets the
-    "hey Jarvis" caution. `live_like_hey_jarvis` gives every Live turn that
+    "Hey Atlas" caution. `live_like_hey_jarvis` gives every Live turn that
     caution. Under `same_as_button`, trusted as every turn is."""
     src = str(source or "").strip().lower()
     if src == PUSH_TO_TALK:
@@ -2571,7 +2540,7 @@ def screen_aloud(source) -> bool:
 
     Yes for every turn `hands_free_trusted` trusts: the talk button always,
     and any turn under the default `same_as_button`. Under `button_only`, a
-    turn from anywhere else ("hey Jarvis", or a source missing or not known)
+    turn from anywhere else ("hey Atlas", or a source missing or not known)
     only while the owner chose `screen_aloud` (the owner's decision,
     2026-09-28)."""
     if hands_free_trusted(source):
@@ -2708,12 +2677,12 @@ def status() -> dict:
         notes.append(n)
     if speaker_model and not bars_for(model)["known"]:
         notes.append("the voice-ID model installed is not one whose bars were measured, so "
-                     "Jarvis cannot say how well it keeps other people out")
+                     "Atlas cannot say how well it keeps other people out")
     chosen = s.get("voice_id_model", MODEL_TITANET)
     rn = resnet_state()
     if strong_name and not bars_for(strong_name)["known"]:
         notes.append("the stronger voice-ID model in use has not been measured on real "
-                     "voices yet, so Jarvis holds it to general bars and cannot say how well "
+                     "voices yet, so Atlas holds it to general bars and cannot say how well "
                      "it keeps other people out. Like every voice check, it cannot tell your "
                      "voice from a recording or a copy of it")
     if chosen == MODEL_RESNET and not rn["ok"] and not str(
@@ -2725,7 +2694,7 @@ def status() -> dict:
                      "installed now, so it will be refused until you train it again")
     elif strong_missing_in_print and _is_resnet(strong):
         notes.append("your voice print has nothing from the newer voice-ID model you chose, "
-                     "so Jarvis refuses spoken commands until you train your voice again")
+                     "so Atlas refuses spoken commands until you train your voice again")
     elif strong_missing_in_print:
         notes.append("your voice print was made before the stronger voice-ID model was "
                      "installed, so very strict refuses it until you train your voice again")
@@ -2764,20 +2733,18 @@ def status() -> dict:
         "memory": s["memory"],
         "sensitive_memory": s["sensitive_memory"],
         "hands_free": s["hands_free"],
-        # Since 2026-09-28: answers about the screen after "hey Jarvis",
+        # Since 2026-09-28: answers about the screen after "hey Atlas",
         # under "only trust the talk button".
         "hands_free_screen": s["hands_free_screen"],
-        # Since 2026-09-28: how far a Jarvis Live turn is trusted under
+        # Since 2026-09-28: how far an Atlas Live turn is trusted under
         # "only trust the talk button".
         "hands_free_live": s["hands_free_live"],
-        # Since 2026-09-28: when App lock ends Jarvis Live on the PC.
+        # Since 2026-09-28: when App lock ends Atlas Live on the PC.
         "live_end": s["live_end"],
         # Talk-to-type on the PC (2026-09-28): "off" (the default) or "on".
         "talk_to_type": s["talk_to_type"],
-        # "Better voice" (2026-09-28): the second "hey Jarvis" detector
-        # ("one" / "both") and the stronger voice-ID model ("titanet" /
-        # "resnet221"). docs/JARVIS-API.md section 80.
-        "wake_confirm": s["wake_confirm"],
+        # "Better voice" (2026-09-28): the stronger voice-ID model
+        # ("titanet" / "resnet221"). docs/JARVIS-API.md section 80.
         "voice_id_model": s["voice_id_model"],
         "settings": {
             "strictness": s["strictness"], "privacy": s["privacy"],
@@ -2786,7 +2753,7 @@ def status() -> dict:
             "hands_free_screen": s["hands_free_screen"],
             "hands_free_live": s["hands_free_live"],
             "live_end": s["live_end"], "talk_to_type": s["talk_to_type"],
-            "wake_confirm": s["wake_confirm"], "voice_id_model": s["voice_id_model"],
+            "voice_id_model": s["voice_id_model"],
             "changed": s["changed"],
             "voice_is_enough_allowed": very,
             "min_command_seconds": MIN_COMMAND_SECONDS[s["strictness"]],
@@ -2794,8 +2761,7 @@ def status() -> dict:
             "defaults": dict(DEFAULTS),
             # Why a choice cannot be made on this PC now ("" when it can):
             # both apps grey it out with these words.
-            "blocked": {"wake_confirm": setting_blocker("wake_confirm", WAKE_BOTH),
-                        "voice_id_model": setting_blocker("voice_id_model", MODEL_RESNET)},
+            "blocked": {"voice_id_model": setting_blocker("voice_id_model", MODEL_RESNET)},
         },
         "models": {
             "small": {"installed": speaker_model, "name": model if speaker_model else "",
@@ -2932,7 +2898,7 @@ def build_cohort(folder, embedders: Optional[list] = None, speakers: int = 300,
             shipped = []
         source = f"{len(vecs)} real speakers from {root.name}"
         if shipped:
-            source += f" + {len(shipped)} voices shipped with Jarvis (Speech Commands)"
+            source += f" + {len(shipped)} voices shipped with Atlas (Speech Commands)"
         doc = encode_bank(e.name, vecs + shipped, source)
         p = (Path(out_dir) / f"{_short(e.name)}.json") if out_dir else cohort_path(e.name)
         p.parent.mkdir(parents=True, exist_ok=True)

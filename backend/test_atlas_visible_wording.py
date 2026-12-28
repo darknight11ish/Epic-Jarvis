@@ -56,7 +56,7 @@ for module in ("jarvis_github.py", "jarvis_connect_account.py"):
         # The repository's own name is allowed inside a sentence.
         if "Jarvis" in text.replace("Epic-Jarvis", ""):
             bad.append((line, text[:80]))
-    check(f"{module}: no sentence names Jarvis as the assistant", not bad, bad)
+    check(f"{module}: no sentence names Atlas as the assistant", not bad, bad)
     twin = REPO / "jarvis-backend" / module
     check(f"{module}: the published twin is identical",
           twin.read_bytes() == (HERE / module).read_bytes())

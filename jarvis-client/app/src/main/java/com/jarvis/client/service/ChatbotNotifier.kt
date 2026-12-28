@@ -18,7 +18,7 @@ import com.jarvis.client.net.Chatbot
 import com.jarvis.client.net.Support
 
 /**
- * The ongoing notification while Jarvis talks to a chatbot for the owner
+ * The ongoing notification while Atlas talks to a chatbot for the owner
  * ("Talking to Gemini, 3 of 5", with Stop) - [com.jarvis.client.net.Chatbot],
  * kept in step by [JarvisRuntime.watchChatbot].
  *
@@ -30,7 +30,7 @@ import com.jarvis.client.net.Support
  *
  * Its one button is Stop - it goes to [EventService] (ACTION_CHATBOT_STOP),
  * which sends ONE stop for this conversation. Stopping is never held on a
- * stale link and never a card: it only makes Jarvis do less. Nothing here
+ * stale link and never a card: it only makes Atlas do less. Nothing here
  * can approve, resume or start anything.
  *
  * Its own id (NotificationIds.CHATBOT, 0x3200): below [ApprovalNotifier]'s range (whose restore()

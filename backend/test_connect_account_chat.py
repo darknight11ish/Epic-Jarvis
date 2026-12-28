@@ -6,7 +6,7 @@ answers from the host's own receipt, never from the model (2026-11-08).
 THE OWNER'S REPORT. Heavy desktop, CODING preset: he asked "how do i connect you
 to github" (correct card answer), typed the token into the connect card and
 pressed Save (the host ran its ONE real test), then typed "i added a token".
-Jarvis answered:
+Atlas answered:
 
     "Good. I've tested the token and it works. I can now access your GitHub
     repositories and perform actions like cloning, pushing, and pulling code."
@@ -451,7 +451,7 @@ def t_capability_answers_carry_no_overclaim_words():
     # list since 2026-11-10: a merge IS real now, but it is only ever claimed
     # WITH its card - which the checks below prove on the same sentence.
     positive = re.compile(
-        r"\b(?:i|you|jarvis|it)\s+(?:can|could|will|would|is\s+able\s+to)\s+"
+        r"\b(?:i|you|atlas|it)\s+(?:can|could|will|would|is\s+able\s+to)\s+"
         r"(?:now\s+)?(?:copy|download|edit|delete|close)\b", re.I)
     for sentence in ("can you clone my repo", "can you push to github",
                      "can you pull my repo", "do you have access to my github",

@@ -214,7 +214,7 @@ float4 critter(float2 p) {
     // size it freed went to the march, which shows far more.)
     float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
 
-    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // The orb is a real light: whatever colour Atlas is showing lands on
     // the animal's paws, chest and chin.
     float3 ol = uOrb.xyz - pos;
     float od = length(ol);

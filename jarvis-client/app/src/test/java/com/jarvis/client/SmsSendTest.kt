@@ -11,7 +11,7 @@ import org.junit.Test
  * Writing a text message for the owner: the name lookup, the refusals, and the
  * one rule that cannot be taken back - never to the wrong person.
  *
- * The owner's own words (2026-11-04): "in hands-free mode ... Jarvis to WRITE
+ * The owner's own words (2026-11-04): "in hands-free mode ... Atlas to WRITE
  * TEXT MESSAGES to contacts for me." The PC names the person; THIS phone turns
  * that into a number. Every branch below is a case where that could go to the
  * wrong place, and every one of them refuses instead.

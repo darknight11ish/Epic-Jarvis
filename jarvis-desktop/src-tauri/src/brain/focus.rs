@@ -1,7 +1,7 @@
 //! Focus sessions (the owner's decision of 2026-09-25; backend/focus.patch,
 //! `jarvis_focus.py`; JARVIS-API.md section 31).
 //!
-//! A timer plus Quiet: on this PC, Jarvis watches which app or site is in
+//! A timer plus Quiet: on this PC, Atlas watches which app or site is in
 //! front, names a drift out loud, keeps only counts, and ends with a report
 //! card. Three commands, and one thing that is not a command:
 //!
@@ -9,23 +9,23 @@
 //!   the last report card. A read (Brain and widget). Never what was in
 //!   front: the PC does not send it.
 //! * [`focus_start`] - `POST /api/focus/start {"minutes", "on"}`. No approval
-//!   card (jarvis_focus.py says why). Held on a stale link: it makes Jarvis
+//!   card (jarvis_focus.py says why). Held on a stale link: it makes Atlas
 //!   watch. Brain only.
 //! * [`focus_act`] - `POST /api/focus/act {"do", "minutes"?}`: ONE thing to
 //!   the running session - pause, resume, extend, stop, or lock (the widget's
-//!   "Lock on": Jarvis's own window is in front when it is pressed, so the
+//!   "Lock on": Atlas's own window is in front when it is pressed, so the
 //!   PC waits for the owner to land somewhere and locks on there). Resume,
 //!   extend and lock are held on a stale link; pause and stop are not - they
-//!   only make Jarvis do less. Brain and widget.
+//!   only make Atlas do less. Brain and widget.
 //! * [`play_callout`] - stream.rs calls it when a `focus` event says a line
 //!   is waiting (`{"state": "callout", "seq"}` - a number, never words). It
 //!   fetches the line as SOUND from `GET /api/focus/callout?seq=` and hands
-//!   it to the Jarvis bar to play. Only when the backend is on this PC
+//!   it to the Atlas bar to play. Only when the backend is on this PC
 //!   (loopback): the PC refuses anyone else anyway, and the words never
 //!   travel - the line names what was in front, so it stays on the PC.
 //!
 //! STOP-EVERYTHING HOOK: the "stop everything" hotkey was built at the same
-//! time as this. The Jarvis bar's `stopSpeaking` silences a playing line;
+//! time as this. The Atlas bar's `stopSpeaking` silences a playing line;
 //! to pause the session too, the hotkey can call [`focus_act`]'s body with
 //! `"pause"` (or the backend's `jarvis_focus.ENGINE.stop_everything()`).
 
@@ -40,7 +40,7 @@ use crate::commands;
 /// A PC whose backend has no focus sessions. The phone says the same
 /// (`Focus.MISSING`).
 pub(crate) const FOCUS_MISSING: &str =
-    "Your PC's Jarvis does not have focus sessions yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have focus sessions yet - run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
@@ -48,7 +48,7 @@ const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
 /// Everything the desktop may ask of a running session. Never "all".
 pub(crate) const ACTIONS: &[&str] = &["pause", "resume", "extend", "stop", "lock"];
 
-/// Held on a stale link: they make Jarvis watch, or watch for longer.
+/// Held on a stale link: they make Atlas watch, or watch for longer.
 pub(crate) const HELD_WHEN_STALE: &[&str] = &["resume", "extend", "lock"];
 
 /// How long the fetch of one spoken line may take (the PC makes the sound).
@@ -240,7 +240,7 @@ async fn post(
 }
 
 /// A `focus` event said a line is waiting: fetch it as sound from THIS PC
-/// and give it to the Jarvis bar to play. Nothing when the backend is not
+/// and give it to the Atlas bar to play. Nothing when the backend is not
 /// on this PC, when the line is gone (fetched, or waited too long), or when
 /// there is no voice - the widget's countdown still tints on a drift.
 pub async fn play_callout(app: AppHandle, base: String, data: serde_json::Value) {

@@ -1,7 +1,7 @@
 //! Settings -> "Check for tool updates" (the owner's own request, made
 //! directly, not from the feasibility backlog: "a feature that allows me to
 //! run it on request that looks for updates of current tools that are
-//! integrated into Jarvis already (through GitHub)."; backend/
+//! integrated into Atlas already (through GitHub)."; backend/
 //! jarvis_tool_updates.py, tool-updates.patch; JARVIS-API.md section 53).
 //!
 //! Two commands, settings window only (permissions/surfaces.toml,
@@ -51,7 +51,7 @@ pub(crate) const CHECK_PATH: &str = "/api/tool_updates/check";
 /// What a backend without `jarvis_tool_updates.py` / `tool-updates.patch`
 /// is told.
 pub(crate) const TOOL_UPDATES_MISSING: &str =
-    "Your PC's Jarvis cannot check for tool updates yet - run apply-patches.ps1 on this PC.";
+    "Your PC's Atlas cannot check for tool updates yet - run apply-patches.ps1 on this PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
@@ -61,8 +61,7 @@ const READ_TIMEOUT: Duration = Duration::from_secs(15);
 /// itself to finish - the backend answers this request at once.
 const CHECK_TIMEOUT: Duration = Duration::from_secs(15);
 
-const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 /// [`get_tool_updates`] reads and changes nothing, so it is never held.
 /// [`check_tool_updates`] IS held: it can raise a fresh approval card.

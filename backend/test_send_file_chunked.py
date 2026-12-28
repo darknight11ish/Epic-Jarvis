@@ -44,7 +44,7 @@ folders (never the owner's):
    keep the same origin and token checks every phone route has.
 
 No model, no network, no real folders: a temporary settings folder and a
-temporary "Folders Jarvis may look in" folder are used for each run.
+temporary "Folders Atlas may look in" folder are used for each run.
 """
 from __future__ import annotations
 
@@ -784,7 +784,7 @@ def t_the_button_route_refuses_before_the_card():
     protected = ALLOW / "protected.txt"
     protected.write_text("keep out\n", encoding="utf-8")
     stub = types.ModuleType("jarvis_protection")
-    stub.path_refusal = (lambda path, **_k: "That is on your Protected from Jarvis list."
+    stub.path_refusal = (lambda path, **_k: "That is on your Protected from Atlas list."
                          if os.path.normcase(str(path)) == os.path.normcase(str(protected))
                          else "")
     saved = sys.modules.get("jarvis_protection")
@@ -798,7 +798,7 @@ def t_the_button_route_refuses_before_the_card():
             ("a path that is not text", {"path": 5}, "which file to send"),
             ("a body that is not an object", [], "which file to send"),
             ("an empty file", {"path": str(EMPTY)}, "is empty"),
-            ("a protected path", {"path": str(protected)}, "Protected from Jarvis"),
+            ("a protected path", {"path": str(protected)}, "Protected from Atlas"),
         )
         for label, body, words in cases:
             CARD_CALLS.clear()
@@ -826,7 +826,7 @@ def t_the_button_route_refuses_before_the_card():
     fresh()
     why = raises(SF.prepare, {"path": str(PICKED)})
     check("the MODEL tool still refuses a path outside the allow-list",
-          "Folders Jarvis may look in" in why, why)
+          "Folders Atlas may look in" in why, why)
 
 
 # ---------------------------------------------------------------------------

@@ -53,8 +53,8 @@ object Pairing {
 
     // ── The owner's words (design §6.2, §7.2, §8.4, §8.5) ────────────────
 
-    const val NOT_A_CODE = "That is not a Jarvis pairing code."
-    const val NEWER_CODE = "This code is from a newer Jarvis - update the app."
+    const val NOT_A_CODE = "That is not an Atlas pairing code."
+    const val NEWER_CODE = "This code is from a newer Atlas - update the app."
     const val BAD_TYPED_CODE = "The code is 8 letters and numbers, like K7QM-4TXD."
     const val BAD_NAME = "Use a shorter name, with letters and numbers only."
     const val NOT_MESH =
@@ -79,7 +79,7 @@ object Pairing {
         "Another device already used this code. On your PC, deny the card it raised, then press Pair a phone again."
     const val APPROVE_IF_SAME = "Approve the card on your PC if it shows these same words."
     const val CAMERA_WHY =
-        "Jarvis uses the camera only to read the code on your PC. Nothing is recorded or sent."
+        "Atlas uses the camera only to read the code on your PC. Nothing is recorded or sent."
     const val CAMERA_REFUSED =
         "Atlas can't use the camera, so it can't scan the code. Type the code instead, or allow the " +
             "camera for Atlas in Android's settings."
@@ -207,7 +207,7 @@ object Pairing {
 
     /**
      * A typed code aimed at [address] (what the owner typed as the PC's name,
-     * with or without `:port`). The port defaults to Jarvis's own.
+     * with or without `:port`). The port defaults to Atlas's own.
      */
     fun typedTarget(address: String, typedCode: String, defaultPort: Int): Parsed {
         val code = normaliseCode(typedCode) ?: return Parsed.Bad(BAD_TYPED_CODE)

@@ -27,35 +27,35 @@ prototype that can be measured deterministically, and a switch that stays off.
 ## 1. The premise: what the gate already does, quoted
 
 This is not a greenfield hole. Three shipped mechanisms decide today whether a
-sound over Jarvis's own voice can interrupt it.
+sound over Atlas's own voice can interrupt it.
 
 ### 1a. The self-echo block (`#660 F3`, landed 2026-10-20)
 
 `backend/jarvis_speech.py:1991-2030` (comments trimmed):
 
 ```python
-#: F3 (the 2026-10-18 frontiers audit; landed 2026-10-20). Jarvis's own
+#: F3 (the 2026-10-18 frontiers audit; landed 2026-10-20). Atlas's own
 #: spoken answer can reach the microphone through open speakers, and CAM++ can
 #: verify a cloned voice as the owner. So say() records when its sound should
 #: have finished - the WAV's own length - plus this acoustic tail, and hear()
 #: refuses the AUTOMATIC "the owner said something" path while that window is
 #: open. The explicit barge-in answers are decided before the gate: barge_in()
 #: (source=barge_in) and the "stop" word check below still work during
-#: playback; only turning Jarvis's own words into a command is blocked.
+#: playback; only turning Atlas's own words into a command is blocked.
 ECHO_TAIL_SECONDS = 0.25
 _SPEAKING_UNTIL: dict = {}       # mic ("" = every app) -> monotonic end
 ```
 
-`is_speaking()` (`:2020-2030`) answers "is Jarvis's own sound, or its 250 ms
+`is_speaking()` (`:2020-2030`) answers "is Atlas's own sound, or its 250 ms
 tail, possibly reaching this microphone", and `hear()` refuses the automatic
 path while it is true (`backend/jarvis_speech.py:2695-2704`):
 
 ```python
-    # F3: an automatic clip heard while Jarvis's own sound (or its tail) can
+    # F3: an automatic clip heard while Atlas's own sound (or its tail) can
     # still reach the microphone is not checked, not transcribed and not
     # acted on. The stop checks above are before this line ON PURPOSE: a
     # spoken "stop" (or the 2 s barge-in detector's source=barge_in answer)
-    # still stops Jarvis during playback.
+    # still stops Atlas during playback.
     if is_speaking(mic):
         ...
         return Heard(False, source=source, seconds=seconds, reason=ECHO_REFUSAL)
@@ -72,14 +72,14 @@ playback are the stop-word check above that line and the explicit
 
 ```rust
 //! INTERRUPTING JARVIS: "STOP", AND WINDOWS' ECHO CANCELLING
-//! While Jarvis speaks, this listener keeps listening. Saying "hey Jarvis"
+//! While Atlas speaks, this listener keeps listening. Saying "hey Atlas"
 //! already cut a reply off; saying "stop" now does too, and does nothing
 //! else. The server spots it (`jarvis_wakeword.spot_stop`: a small
 //! stop-word model on the same sound fingerprint as the wake word) in a
 //! SHORT clip and answers `stop: true` before any voice check - stopping
 //! speech is harmless, so it may act first ...
 //! Since 2026-09-25 talking over a reply works too (voice_flow.rs): half a
-//! second of speech tells the Jarvis bar, which pauses the reply and asks
+//! second of speech tells the Atlas bar, which pauses the reply and asks
 //! for the first two seconds to be checked by the PC as "stop or not"
 //! (`source=barge_in`, never transcribed); the utterance still goes as
 //! `source=wake_word` when it ends.
@@ -97,19 +97,19 @@ decides second, and the PC's answer only says "stop for good, or carry on".
 
 ### 1c. The PC's decision on that clip (`jarvis_voice_flow.barge_in`)
 
-`backend/jarvis_voice_flow.py:422-465` answers ONE question - "should Jarvis
+`backend/jarvis_voice_flow.py:422-465` answers ONE question - "should Atlas
 stop talking?" - and nothing else. Its gates, in order: the
 `[voice] barge_in_enabled` switch (default **true**), the WAV, Silero VAD,
 the stop word said by anyone, at least `MIN_SECONDS = 1.0` of speech, the
 owner's voice print at the balanced bar, and finally a comparison against
-Jarvis's own voices (the active custom voice, the cached "One moment." clip,
+Atlas's own voices (the active custom voice, the cached "One moment." clip,
 and a sentence of the built-in voice) - a clip at least as close to one of
 those as to the owner's print is not the owner. The clip is **never
 transcribed** and nothing is stored.
 
 ### 1d. Echo cancelling today, and what it is worth
 
-* **Phone:** while Jarvis speaks, the reply plays as a voice call and the
+* **Phone:** while Atlas speaks, the reply plays as a voice call and the
   microphone is the voice-call one with `AcousticEchoCanceler` on
   (`backend/README.md:6016`).
 * **Desktop:** the listener opens Windows' "communications" capture category
@@ -117,32 +117,32 @@ transcribed** and nothing is stored.
   the stream (`jarvis-desktop/src-tauri/src/aec.rs`). That module's own header
   says it has **never run on Windows** (`aec.rs:53-55`: "NOT VERIFIED ON
   WINDOWS. It compiles against the Windows target ... it has not been run on a
-  Windows machine"); how much of Jarvis's voice it removes, and how well, is
+  Windows machine"); how much of Atlas's voice it removes, and how well, is
   unknown (`backend/README.md:6059-6069`).
 * **No reference we generate is used anywhere.** The desktop relies on the
   driver's echo canceller, not on the TTS PCM the PC already has in hand.
 
 ## 2. What the 2 s detector already catches, and what "natural interruption" does today
 
-| sound while Jarvis speaks | today |
+| sound while Atlas speaks | today |
 |---|---|
-| "hey Jarvis" | Caught by the wake-word spotter; interrupts the reply. |
+| "hey Atlas" | Caught by the wake-word spotter; interrupts the reply. |
 | "stop" (anyone) | Caught by the small stop-word model (`jarvis_wakeword.spot_stop`, `jarvis_wakeword.py:83-90`); stops speech before any voice check, because stopping speech is harmless. |
-| The owner just talking over the reply | A **two-step** path: 500 ms of speech tells the bar to pause, the listener sends the first 2 s, the PC runs the owner print over a clip that still contains Jarvis's own voice, and answers stop-or-not. If Windows' echo cancelling is not active on the machine, the clip is the raw open-speaker mix, and the "Jarvis's own voices" comparison is what keeps it from accepting the assistant itself. A wrong answer either keeps talking over the owner (false negative) or cuts a reply (false positive). |
-| The TV, music, another person | Should not stop it: the owner print refuses a stranger, and the Jarvis-voice comparison refuses the assistant. A false cut only shortens a reply. |
-| An ordinary clip while Jarvis speaks | Refused by `is_speaking()` (§1a) - it is not even owner-checked. |
+| The owner just talking over the reply | A **two-step** path: 500 ms of speech tells the bar to pause, the listener sends the first 2 s, the PC runs the owner print over a clip that still contains Atlas's own voice, and answers stop-or-not. If Windows' echo cancelling is not active on the machine, the clip is the raw open-speaker mix, and the "Atlas's own voices" comparison is what keeps it from accepting the assistant itself. A wrong answer either keeps talking over the owner (false negative) or cuts a reply (false positive). |
+| The TV, music, another person | Should not stop it: the owner print refuses a stranger, and the Atlas-voice comparison refuses the assistant. A false cut only shortens a reply. |
+| An ordinary clip while Atlas speaks | Refused by `is_speaking()` (§1a) - it is not even owner-checked. |
 
 So the gap the audit names is real but narrow: **there is no reference-based
-echo cancellation, so the owner's own words are judged through Jarvis's voice
+echo cancellation, so the owner's own words are judged through Atlas's voice
 on open speakers, and a plain interruption costs two round trips (2 s of
 audio plus the check) instead of a cut decided on the PC itself.** Improving
 that does not need a new wake phrase, a new route, or a new permission model;
 it needs a cleaner residual and a shorter judgement.
 
-## 3. The reference, decided: Jarvis's own outbound TTS PCM (system loopback ruled out)
+## 3. The reference, decided: Atlas's own outbound TTS PCM (system loopback ruled out)
 
 **The ruling (2026-10-21, the owner-approved Live & Voice program and Gemini's
-combined review): the reference signal is the TTS PCM Jarvis itself generated.
+combined review): the reference signal is the TTS PCM Atlas itself generated.
 A system capture (WASAPI loopback, "Stereo Mix") is explicitly NOT the
 reference.** An earlier draft of this document presented the two as candidates;
 the ruling settles it, and the prototype follows the ruling.
@@ -158,10 +158,10 @@ Why the generated PCM is the right reference:
   first reflections).
 * **It is the smaller privacy surface.** A loopback capture records everything
   the PC plays - the TV, music, a call - and any residual buffer made from it
-  would carry those too. The generated reference carries only Jarvis's own
+  would carry those too. The generated reference carries only Atlas's own
   voice, which the PC made anyway.
 * **It is enough for the question being asked.** What has to be cancelled to
-  hear the owner over Jarvis is Jarvis's own reply. Other sound is not echo;
+  hear the owner over Atlas is Atlas's own reply. Other sound is not echo;
   it is a false-positive risk on the owner check, and CAM++ - the verify-first
   gate this project already uses for the shipped barge-in clip - is the
   backstop for that, not an echo canceller.
@@ -238,7 +238,7 @@ The residual is microphone audio, so it gets the project's usual treatment:
   outlives the decision it existed for;
 * **never transcribed**, no words stored - the owner check is a speaker
   embedding comparison, exactly as `jarvis_voice_flow.barge_in()` does today;
-* the **reference** is Jarvis's own voice, not the owner's;
+* the **reference** is Atlas's own voice, not the owner's;
 * the filter keeps a **fixed-size** reference history (16 ms) that is
   overwritten in place - not a recording.
 
@@ -275,15 +275,15 @@ the prototype's acceptance bar, not a claim of real barge-in.
 ## 7. The measurement plan on the owner's hardware (NOT DONE YET)
 
 Run this only after the owner chooses to try it, with the switch still off by
-default until the numbers are in. Measure, with Jarvis's real reply through the
+default until the numbers are in. Measure, with Atlas's real reply through the
 real speakers and the real microphone, at the owner's usual volume:
 
 | number | what it means | suggested pass bar (to confirm with the owner) |
 |---|---|---|
-| **AEC residual echo level** | how much of Jarvis's own voice is left at the microphone after cancellation, measured on a sentence with no one else talking (ERLE dB, and the residual's RMS vs the reply's RMS) | at least 20 dB better than no cancellation on the same clip; the design expects 30-40 dB from the synthetic evidence, but the real number decides |
-| **False-cut rate with Jarvis speaking** | over N replies with no interruption (the owner moving papers, the TV on, music), how many cut by mistake | 0 in the first N; any cut is a finding, because a cut throws away a reply |
+| **AEC residual echo level** | how much of Atlas's own voice is left at the microphone after cancellation, measured on a sentence with no one else talking (ERLE dB, and the residual's RMS vs the reply's RMS) | at least 20 dB better than no cancellation on the same clip; the design expects 30-40 dB from the synthetic evidence, but the real number decides |
+| **False-cut rate with Atlas speaking** | over N replies with no interruption (the owner moving papers, the TV on, music), how many cut by mistake | 0 in the first N; any cut is a finding, because a cut throws away a reply |
 | **Detection rate and latency** | over M deliberate interruptions at natural speed: detected / missed, and time from the first speech sample to the decision | detected >= M-1; latency <= 350 ms + one frame if the owner's own check is the only cost (the synthetic prototype measures 360 ms) |
-| **Owner-voice verification on the residual** | CAM++'s score distribution for the owner's residual vs a stranger's vs Jarvis's own residual (the last one must be judged not-owner) | the owner's residual clears the existing balanced bar with margin; the assistant's own residual does not |
+| **Owner-voice verification on the residual** | CAM++'s score distribution for the owner's residual vs a stranger's vs Atlas's own residual (the last one must be judged not-owner) | the owner's residual clears the existing balanced bar with margin; the assistant's own residual does not |
 | **Alignment** | the playback+device delay the filter learns at the start of a reply (the peak tap position), and how stable it is between replies | stable enough to keep one filter per reply; if it drifts inside one sentence, a measured decision is needed (a playback timestamp from the shell, a longer filter, or a dependency), never the system loopback |
 
 Scenarios to cover: open speakers at the owner's usual volume; headphones
@@ -298,7 +298,7 @@ product and the switch stays off.
   time a detector is built, so turning it off applies to the next utterance -
   no restart.
 * Turning it **on** is one `change_own_config` approval card, the same tier as
-  every other change to Jarvis's own behaviour; turning it **off** is
+  every other change to Atlas's own behaviour; turning it **off** is
   immediate and needs no card (it only takes something away, the same rule as
   the existing `[voice]` switches).
 * With the switch off, the prototype processes nothing at all (not one frame;

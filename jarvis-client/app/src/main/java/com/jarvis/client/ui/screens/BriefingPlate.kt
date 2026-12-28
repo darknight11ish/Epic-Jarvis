@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
  * on a stale link ([JarvisRuntime.setBriefingSenders]).
  *
  * "What did I miss?" (2026-09-25, [Briefing.MISSED_LABEL]): the same builder
- * on the PC, since the owner last talked to Jarvis on either app - a read,
+ * on the PC, since the owner last talked to Atlas on either app - a read,
  * like "Brief me now", so not held on a stale link. Shown in place of the
  * briefing until the next read; the PC keeps nothing of it.
  *

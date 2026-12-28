@@ -46,7 +46,7 @@ class MemorySharedTest {
         }
         assertTrue(flat.contains("export const SHARE_LABEL = \"Between us\";"))
         assertTrue(flat.contains("export const UNSHARE_LABEL = \"Not between us\";"))
-        assertTrue(flat.contains("\"Your PC's Jarvis does not have the \\\"Between us\\\" list yet.\""))
+        assertTrue(flat.contains("\"Your PC's Atlas does not have the \\\"Between us\\\" list yet.\""))
     }
 
     @Test

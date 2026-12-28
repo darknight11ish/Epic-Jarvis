@@ -1,8 +1,8 @@
-"""test_recent_changes_read.py - "What's new in Jarvis" quotes the record (Task-50).
+"""test_recent_changes_read.py - "What's new in Atlas" quotes the record (Task-50).
 
     python -B backend/test_recent_changes_read.py
 
-The Brain's Tutorials and the FAQ tab draws a "What's new in Jarvis" pane.
+The Brain's Tutorials and the FAQ tab draws a "What's new in Atlas" pane.
 The words in it are NOT the desktop's: `GET /api/recent-changes` carries the
 generated `jarvis_recent_changes.py` module - the same bullets the chat's
 "what changed in your last update?" answer reads (JARVIS-API section 158.2) -

@@ -22,7 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Plain words when something goes wrong, and "How Jarvis talks" - checked
+ * Plain words when something goes wrong, and "How Atlas talks" - checked
  * word for word against `contract/plain-error-cases.json`, which
  * tools/gen_plain_error_cases.py writes from the one list (the desktop's
  * tests/plain-errors.mjs reads the same file). Nothing here is typed to
@@ -103,7 +103,7 @@ class PlainErrorsTest {
     }
 
     @Test
-    fun `the phone tells a sleeping PC from a stopped Jarvis from a wrong name`() {
+    fun `the phone tells a sleeping PC from a stopped Atlas from a wrong name`() {
         val cases = mapOf(
             ("ConnectException" to "failed to connect to /100.64.1.2 (port 8765) from /100.64.1.9 " +
                 "(port 40000) after 10000ms: isConnected failed: ECONNREFUSED (Connection refused)") to "refused",
@@ -176,7 +176,7 @@ class PlainErrorsTest {
     }
 
     @Test
-    fun `How Jarvis talks - the PC's words, word for word`() {
+    fun `How Atlas talks - the PC's words, word for word`() {
         val m = doc["manner"]!!.jsonObject
         assertEquals(m.s("title"), Manner.TITLE)
         assertEquals(m.s("detail"), Manner.DETAIL)

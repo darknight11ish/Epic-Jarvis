@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** "Floating Jarvis" (data/FloatingAvatar.kt): the off-or-overlay setting and
+/** "Floating Atlas" (data/FloatingAvatar.kt): the off-or-overlay setting and
  *  what App lock does to what the avatar may show. */
 class FloatingAvatarTest {
 

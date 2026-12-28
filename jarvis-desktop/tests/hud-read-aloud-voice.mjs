@@ -1,5 +1,5 @@
 /**
- * Read out loud, in Jarvis's OWN voice, with Pause / Resume / Stop (TASK-51).
+ * Read out loud, in Atlas's OWN voice, with Pause / Resume / Stop (TASK-51).
  *
  *   node tests/hud-read-aloud-voice.mjs
  *
@@ -9,7 +9,7 @@
  * British first, then any English one, then whatever came first - under a
  * comment that said "match the Kokoro bm_george choice: British, male". The
  * owner's configured voice is Kokoro's (default `af_heart`, a woman), the same
- * voice a spoken answer and Jarvis Live use, and WebView2 cannot produce it.
+ * voice a spoken answer and Atlas Live use, and WebView2 cannot produce it.
  * The owner's report of 2026-11-08 names the fallback he heard: Windows'
  * index-0 `Microsoft David`, a man.
  *
@@ -173,7 +173,7 @@ check("Stop is a full reset - token, queue, clip, release, line and meter", () =
 
 check("a voice that cannot be made is said in words - and never swapped for another", () => {
   assert.match(page,
-    /const READ_FAILED_LINE =\s*\n\s*"Jarvis's voice could not read this aloud, so nothing was spoken\.";/,
+    /const READ_FAILED_LINE =\s*\n\s*"Atlas's voice could not read this aloud, so nothing was spoken\.";/,
     "there is no fixed, plain sentence for a voice that could not be made");
   const giveUp = sliceFunction(page, "speechGiveUp");
   assert.match(giveUp, /showReadFailed\(bubble\)/,

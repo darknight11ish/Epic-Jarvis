@@ -44,7 +44,7 @@ import com.jarvis.client.voice.LiveRules
 import kotlinx.coroutines.launch
 
 /**
- * The small Jarvis window, drawn INSIDE the activity while Android shows it in
+ * The small Atlas window, drawn INSIDE the activity while Android shows it in
  * picture-in-picture (`docs/PIP-DESIGN.md` §3).
  *
  * Android mirrors whatever the activity is showing into the window, so doing
@@ -55,21 +55,21 @@ import kotlinx.coroutines.launch
  * chosen purely by `PipLayout.fromState` so the privacy rule is one function
  * and not a condition sprinkled through the drawing code.
  *
- * WHAT IT MAY SHOW, in the design's own list (§4): the face, and - in Jarvis
+ * WHAT IT MAY SHOW, in the design's own list (§4): the face, and - in Atlas
  * Live - its status line and two ICON controls (end, mute). It draws NO answer
  * text and NO resting state word in the normal window (the owner's revision of
  * 2026-10-31: "just keep the model there without the wording", after seeing the
  * face squeezed beside "Standing by" and a cut-off sentence), and nothing else.
  * The ONE exception since 2026-11-02 is the word a RUNNING voice turn shows
  * ([word], from `PipWords.working`): "Listening", "Thinking" or "Speaking", and
- * only while it is happening - the owner asked to say "hey Jarvis" at the small
+ * only while it is happening - the owner asked to say "hey Atlas" at the small
  * window and see that it is working. It is never a transcript line and never
  * the answer (§4.6 allows the state word and nothing else), and it is not drawn
  * in the hidden, Off or Live layouts.
  * No approval's title, body, plan, recipients, search words or file names; no
  * card; no setting; no pairing token, server address or key. Nothing here
  * approves, denies, sends or forgets anything: the window's only system action
- * is [PipWords.EXPAND], and a card still waits for the owner in Jarvis, with the
+ * is [PipWords.EXPAND], and a card still waits for the owner in Atlas, with the
  * existing notification unchanged (§5). The conversation source is
  * [ChatHistory.Exchange] - chat text only - so there is no field here a card
  * could ride in on.
@@ -101,7 +101,7 @@ internal fun PipWindow(
      * Passed in rather than read here, so this window stays a pure function of
      * its arguments and the word can only ever be the fixed one MainActivity
      * computed from the voice phase and the wake listener's state. Since
-     * 2026-11-02 the owner can say "hey Jarvis" at the small window - the word
+     * 2026-11-02 the owner can say "hey Atlas" at the small window - the word
      * is how he sees that it heard him, because the answer itself is spoken and
      * never drawn (§4.6).
      */

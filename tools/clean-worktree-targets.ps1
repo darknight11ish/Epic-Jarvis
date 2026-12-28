@@ -281,7 +281,7 @@ $scratch = Join-Path $rootFull '.dsh-scratch'
 $scratchFull = [System.IO.Path]::GetFullPath($scratch)
 
 Write-Host ""
-Write-Host "Jarvis worktree build-output cleanup"
+Write-Host "Atlas worktree build-output cleanup"
 Write-Host "  repository : $rootFull"
 Write-Host "  only under : $scratchFull"
 if ($Clean) {

@@ -385,7 +385,7 @@ body {
   flex: none;
 }
 
-/* "What Jarvis knows about you": filters the loaded list (brain.js renderFacts). */
+/* "What Atlas knows about you": filters the loaded list (brain.js renderFacts). */
 .memory-facts-filter {
   display: block;
   max-width: 100%;
@@ -3306,7 +3306,7 @@ body {
   margin-top: 0;
 }
 
-/* "Jarvis remembered 2 things": a quiet line, never a pop-up. */
+/* "Atlas remembered 2 things": a quiet line, never a pop-up. */
 #memory-saved-line:not(:empty) {
   margin-bottom: 8px;
 }
@@ -4169,7 +4169,7 @@ mark.find-current {
   transition: outline-color 120ms ease-out, box-shadow 120ms ease-out;
 }
 
-/* ── "What's new in Jarvis" (tutorials.js, Task-50, Wave 12) ───────────────
+/* ── "What's new in Atlas" (tutorials.js, Task-50, Wave 12) ───────────────
    One quiet pane at the top of the Help tab, drawn from the generated
    recent-changes module. A list of the project's own sentences - never a
    badge, a percentage or a nudge - and its one button only opens

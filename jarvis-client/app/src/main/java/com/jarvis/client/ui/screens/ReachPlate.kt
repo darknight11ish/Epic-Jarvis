@@ -20,11 +20,11 @@ import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.theme.LocalChrome
 
 /**
- * "What Jarvis can reach" on Mind ([Reach], the Muse audit, 2026-09-25) -
- * the desktop's Settings -> "What Jarvis can reach", in the same words: on
+ * "What Atlas can reach" on Mind ([Reach], the Muse audit, 2026-09-25) -
+ * the desktop's Settings -> "What Atlas can reach", in the same words: on
  * the phone, settings and status for a PC feature live on Mind.
  *
- * Every way Jarvis can reach something outside itself, whether each is on,
+ * Every way Atlas can reach something outside itself, whether each is on,
  * where it goes (a host name only) and whether it asks first, then the tools
  * the AI model is offered. The PC writes every word of it from its settings;
  * this shows them as they are.

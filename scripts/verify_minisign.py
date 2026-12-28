@@ -111,7 +111,7 @@ def verify(pubkey_b64: str, signature_b64: str, file_path: str) -> str:
     except Exception:
         raise ValueError(
             "the update cannot be verified because Python's `cryptography` package is "
-            "not installed on this PC; nothing was run. Use Jarvis's own "
+            "not installed on this PC; nothing was run. Use Atlas's own "
             "Settings -> Updates, or run this script with -FromSource")
 
     path = Path(file_path)

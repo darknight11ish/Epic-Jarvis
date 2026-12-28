@@ -214,37 +214,36 @@ def t_the_wrong_turns_are_fixed():
 
 # ------------------------------------------------------------- the Atlas name
 
-def t_every_jarvis_name_also_works_as_atlas():
-    rows = [("switch", b, f"turn on {{n}}") for b in R.BOOL_SETTINGS]
-    rows += [("choice", c, None) for c in R.CHOICE_SETTINGS]
-    rows += [("limit", n, None) for n in R.NUMBER_SETTINGS]
-    covered = 0
-    for kind, row, _ in rows:
-        for name in row.names:
-            if "jarvis" not in name.lower():
-                continue
-            atlas = re.sub(r"(?i)\bjarvis", "atlas", name)
-            if kind == "switch":
-                a, b = f"turn on {atlas}", f"turn on {name}"
-            elif kind == "choice":
+def t_every_atlas_name_reaches_its_setting():
+    # The old "jarvis" spellings left the registry with the 2026-12-20 rename,
+    # so this holds the Atlas names to the setting their row's other names reach.
+    rows = [("switch", b) for b in R.BOOL_SETTINGS]
+    rows += [("choice", c) for c in R.CHOICE_SETTINGS]
+    rows += [("limit", n) for n in R.NUMBER_SETTINGS]
+    covered, old = 0, []
+    for kind, row in rows:
+        old += [n for n in row.names if "jarvis" in n.lower()]   # Atlas: the old name
+
+        def said(name):
+            if kind == "switch" or (kind == "limit" and row.is_switch()):
+                return f"turn on {name}"
+            if kind == "choice":
                 options = row.options() or {}
-                if not options:
-                    continue
-                v = sorted(options)[0]
-                a, b = f"set {atlas} to {v}", f"set {name} to {v}"
-            else:
-                if row.is_switch():
-                    a, b = f"turn on {atlas}", f"turn on {name}"
-                else:
-                    a, b = f"set {atlas} to 2 minutes", f"set {name} to 2 minutes"
-            want, got = Q.match(b), Q.match(a)
-            if want is None:
+                return f"set {name} to {sorted(options)[0]}" if options else ""
+            return f"set {name} to 2 minutes"
+
+        others = [Q.match(said(n)) for n in row.names if "atlas" not in n.lower() and said(n)]
+        routes = [key_of(m) for m in others if m is not None]
+        for name in row.names:
+            if "atlas" not in name.lower() or not said(name) or not routes:
                 continue
+            got = Q.match(said(name))
             covered += 1
-            check(f"{a!r} reaches the same setting as the Jarvis name",
-                  got is not None and key_of(got) == key_of(want),
-                  (got and (got.name, got.f), (want.name, want.f)))
-    check("the Atlas check covered the registry's Jarvis names", covered >= 10, covered)
+            check(f"{said(name)!r} reaches the same setting as its other names",
+                  got is not None and key_of(got) in routes,
+                  (got and (got.name, got.f), routes))
+    check("no setting is still named after the old name", not old, old)
+    check("the Atlas check covered the registry's Atlas names", covered >= 10, covered)
 
 
 # ------------------------------------------------------------- stays where it was

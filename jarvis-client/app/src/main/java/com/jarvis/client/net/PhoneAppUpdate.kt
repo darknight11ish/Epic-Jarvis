@@ -29,8 +29,8 @@ object PhoneAppUpdate {
     /** Whole sentences only, like every command the phone answers itself. */
     private val COMMAND = Regex(
         "(?:update|upgrade) (?:(?:my|the|this) )?(?:phone|android)(?: app)?" +
-            "|(?:update|upgrade) (?:(?:my|the|this) )?(?:atlas|jarvis) app (?:on )?(?:(?:my|the|this) )?phone" +
-            "|(?:update|upgrade) (?:atlas|jarvis) on (?:(?:my|the|this) )?(?:phone|android)",
+            "|(?:update|upgrade) (?:(?:my|the|this) )?(?:atlas) app (?:on )?(?:(?:my|the|this) )?phone" +
+            "|(?:update|upgrade) (?:atlas) on (?:(?:my|the|this) )?(?:phone|android)",
     )
 
     fun matches(text: String?): Boolean {

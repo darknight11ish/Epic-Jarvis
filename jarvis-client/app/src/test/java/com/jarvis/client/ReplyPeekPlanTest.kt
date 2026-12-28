@@ -238,7 +238,7 @@ class ReplyPeekPlanTest {
 
         // The answer box is drawn ABOVE the row whose buttons those are (it is
         // a Column child before the bar's row), so a drag inside the answer can
-        // never swallow an "Ask Jarvis"/mic/Stop tap - there is no overlap and
+        // never swallow an "Ask Atlas"/mic/Stop tap - there is no overlap and
         // no shared touch target.
         val peekCall = voiceBar.indexOf("ReplyPeek(")
         val barRow = voiceBar.indexOf("Box(Modifier.fillMaxWidth().heightIn(min = 56.dp))")

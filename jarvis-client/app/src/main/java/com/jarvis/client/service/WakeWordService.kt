@@ -103,11 +103,11 @@ import kotlinx.coroutines.launch
  *    indicator for as long as it runs. That is correct and is not worked
  *    around (WAKE-WORD.md §2).
  *
- * While a voice turn is under way (Jarvis thinking or speaking) it stops
- * recording and does not listen, so Jarvis's own voice from the speaker is
- * never taken for a wake word - UNLESS "interrupt Jarvis while it talks" is
+ * While a voice turn is under way (Atlas thinking or speaking) it stops
+ * recording and does not listen, so Atlas's own voice from the speaker is
+ * never taken for a wake word - UNLESS "interrupt Atlas while it talks" is
  * on ([BargeIn]; on by default only where the phone has an echo canceller).
- * Then, while Jarvis speaks, it listens through Android's echo canceller
+ * Then, while Atlas speaks, it listens through Android's echo canceller
  * (the voice-call microphone, with the reply played as a voice call so the
  * canceller can take it back out) for three things only: "stop", which
  * silences the reply and does nothing else; "Hey Atlas", which silences
@@ -230,7 +230,7 @@ class WakeWordService : Service() {
         WakeRules.mayStart(answeredAtStart, voice.status.value, st.wakeAway.value, st.wakeLastOn)
             ?.let { return fail(it) }
         if (!hasMicPermission()) {
-            return fail("Jarvis needs the microphone for this. Allow it, then switch listening on again.")
+            return fail("Atlas needs the microphone for this. Allow it, then switch listening on again.")
         }
         val models = runCatching {
             OrtWakeModels.load(
@@ -249,8 +249,8 @@ class WakeWordService : Service() {
         }.onFailure {
             Log.w(TAG, "Smart Turn did not load; using the fixed pause", it)
         }.getOrNull()
-        // "Stop" while Jarvis talks: optional too. Without it, only "hey
-        // Jarvis" can interrupt.
+        // "Stop" while Atlas talks: optional too. Without it, only "hey
+        // Atlas" can interrupt.
         val stopHead: StopHead? = runCatching {
             StopHead.parse(asset(ASSET_DIR, StopHead.FILE))
         }.onFailure {
@@ -281,7 +281,7 @@ class WakeWordService : Service() {
             var saidNotSent = false
             while (running) {
                 // The talk button owns the microphone while it records,
-                // Jarvis Live while it is on on this phone (LiveService), call
+                // Atlas Live while it is on on this phone (LiveService), call
                 // recording while it is armed or recording, and the hands-free
                 // answer window while it holds it (2026-11-04). Asked of the ONE
                 // arbitration point (voice/MicOwner.kt), so a fifth user of the
@@ -413,7 +413,7 @@ class WakeWordService : Service() {
                         // after "Hey Atlas." and a pause is not lost (see
                         // WhileChecking): held in memory, nothing spotted, and
                         // dropped unless the PC answers "awake". Still not
-                        // recording while Jarvis speaks: its own voice must
+                        // recording while Atlas speaks: its own voice must
                         // not wake it, so the hold ends when a reply starts.
                         // (With barge-in on, the echo-cancelled microphone
                         // listens then instead - see answerListening.)
@@ -456,7 +456,7 @@ class WakeWordService : Service() {
                             if (verdict != null && WakeRules.verdict(verdict) == WakeRules.Verdict.STOP) {
                                 return fail(verdict.reason.ifBlank { "The desktop stopped taking \"Hey Atlas\"." })
                             }
-                            // Jarvis ended its answer with a question: the
+                            // Atlas ended its answer with a question: the
                             // owner's reply needs no "Hey Atlas" (the PC
                             // opened the same window when it made that
                             // sentence's sound; its owner check still runs).
@@ -505,7 +505,7 @@ class WakeWordService : Service() {
                 if (running && answering() && bargeInOn()) {
                     try {
                         // Voice-call mode starts inside listenWhileAnswering,
-                        // once Jarvis actually speaks; ended here either way.
+                        // once Atlas actually speaks; ended here either way.
                         var cutIn = listenWhileAnswering(answering, models, stopHead, turnModel)
                         // Short after a "Hey Atlas" cut-in: that cancelled the
                         // old turn. After a "stop", the rest of the answer is
@@ -548,7 +548,7 @@ class WakeWordService : Service() {
     /**
      * Keeps [rec] (the wake microphone, still recording when this starts)
      * read into a [WhileChecking] while the PC checks a "Hey Atlas" clip.
-     * Ends by itself when a reply starts playing, Jarvis Live starts, anything
+     * Ends by itself when a reply starts playing, Atlas Live starts, anything
      * else wants the microphone, or the hold is full, and then stops the
      * recorder; [stop] ends it and leaves the recorder as it
      * is, for the caller. Memory only: nothing spotted, sent or kept unless
@@ -564,7 +564,7 @@ class WakeWordService : Service() {
             var ownEnd = false
             try {
                 while (!asked && running) {
-                    // A reply playing, the talk button, Jarvis Live or
+                    // A reply playing, the talk button, Atlas Live or
                     // anything else that wants the microphone: let go of it
                     // now, as the old code did the moment the clip was cut.
                     val phase = JarvisRuntime.voice.phase.value
@@ -693,9 +693,9 @@ class WakeWordService : Service() {
     }
 
     /**
-     * "Interrupting Jarvis" is "Interrupt by voice" (LiveRules.INTERRUPT;
+     * "Interrupting Atlas" is "Interrupt by voice" (LiveRules.INTERRUPT;
      * the default only with an echo canceller). "By button only" and
-     * "Don't interrupt" both keep this listener off while Jarvis talks, as
+     * "Don't interrupt" both keep this listener off while Atlas talks, as
      * the old switch's "off" did.
      */
     private fun bargeInOn(): Boolean = JarvisRuntime.settings.interrupt.value == LiveRules.INTERRUPT_VOICE
@@ -747,7 +747,7 @@ class WakeWordService : Service() {
     }
 
     /**
-     * While [answering] and Jarvis is SPEAKING: the echo-cancelled
+     * While [answering] and Atlas is SPEAKING: the echo-cancelled
      * microphone, the wake spotter and the stop head on every 80 ms step.
      * "Stop" silences the reply ([VoiceSession.stopSpeaking]) and nothing
      * else. "Hey Atlas" ends the old turn ([VoiceSession.interruptForWake])

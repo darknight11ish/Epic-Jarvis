@@ -215,7 +215,7 @@ if (el.box) {
   // While Settings is open it keeps the faces' copy fresh too, and re-reads
   // when it comes back into view (a card answered on the phone, say).
   startSkyFeed({ invoke });
-  // The PC's `sky` doorbell (a change on the phone, or asked of Jarvis):
+  // The PC's `sky` doorbell (a change on the phone, or asked of Atlas):
   // this section shows it at once.
   onEvent((frame) => { if (frame && frame.kind === "sky" && !busy) load(); });
   document.addEventListener("visibilitychange", () => {

@@ -2,7 +2,7 @@
  * hud-safety.js — H4 of the editable HUD (2026-10-22): the safety rail.
  *
  * THE ONE STRIP NO LAYOUT CAN HIDE. App lock / hidden memory lists, evidence
- * that something Jarvis read tried to rush the owner (queue-scoped, honest),
+ * that something Atlas read tried to rush the owner (queue-scoped, honest),
  * and the catching-up (stale) link state live in `#hud-safety` — an element
  * owned by the page, OUTSIDE every `[data-hud-region]` and every HUD card. It
  * is not in `CARD_REGISTRY`, has no layout document entry, and no preset,
@@ -170,7 +170,7 @@ export function safetyChips({ link = null, lock = null, rows = [], latch = null 
 /**
  * Whether Approve must wait (link stale or down) — the UI half of Rust's
  * `stale_answer_refusal(approved, stale) = approved && stale`. Deny is never
- * held: stopping only makes Jarvis do less.
+ * held: stopping only makes Atlas do less.
  */
 export function approveHeld(link) {
   // H4-LOW: until the shell has said the link is live, a click cannot be
@@ -206,7 +206,7 @@ export function applyApprovalControls(card, { held = false, descId = "", words =
     yes.disabled = true;
     yes.title = words || STALE_WORDS;
     if (descId) yes.setAttribute("aria-describedby", descId);
-    no.disabled = false; // Deny is never held: stopping only makes Jarvis do less.
+    no.disabled = false; // Deny is never held: stopping only makes Atlas do less.
   } else if (yes.dataset && yes.dataset.safetySet === "1") {
     if (!cutoff) yes.disabled = false;
     yes.title = yes.dataset.safetyTitle || "";

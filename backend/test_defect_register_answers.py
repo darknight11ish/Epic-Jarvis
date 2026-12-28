@@ -3,7 +3,7 @@
     python -B backend/test_defect_register_answers.py
 
 WHY THIS SUITE EXISTS (the live battery of 2026-11-18). Asked **"How many open
-defects are in the register?"**, the live Jarvis answered:
+defects are in the register?"**, the live Atlas answered:
 
     "I don't know about your defect register without seeing it. Do you have a
      file or database I can search? If so, tell me its name and where it's

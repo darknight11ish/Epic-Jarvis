@@ -72,7 +72,7 @@ NO_PATCH = {
     # come from jarvis_send_file.install(), called by the drop-in loader, so
     # the folder is the whole of its wiring and no patch is added.
     "send-file",
-    # "Protected from Jarvis" (2026-10-31): its five routes come from its
+    # "Protected from Atlas" (2026-10-31): its five routes come from its
     # own install(), called by the drop-in loader; the folder is the whole
     # of its wiring and no patch is added to jarvis_hud.py.
     "protected-items",
@@ -99,7 +99,7 @@ NO_PATCH = {
     "receipts",
     "sandbox",
     "self-improve",
-    # What Jarvis is made of on this PC (jarvis_self_portrait.py, 2026-11-03;
+    # What Atlas is made of on this PC (jarvis_self_portrait.py, 2026-11-03;
     # the owner's ask that it be aware of every setting, function and ability
     # it has): its own install() answers /api/self, /api/self/version and the
     # conversation routes, called by the drop-in loader, so the folder is the

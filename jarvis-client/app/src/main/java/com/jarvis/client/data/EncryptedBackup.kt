@@ -1,5 +1,5 @@
 /*
- * Adapted for Jarvis from Mobile-Harness:
+ * Adapted for Atlas from Mobile-Harness:
  *   app/src/main/java/com/jarves/mh/backup/BackupCrypto.kt
  *   Copyright (c) 2026 Mobile Harness Contributors
  *   https://github.com/techjarves/Mobile-Harness  (MIT License)
@@ -16,9 +16,9 @@
  * quietly wrong.
  *
  * WHAT WAS CHANGED FOR JARVIS:
- *  - the magic bytes, exception messages, package and names are Jarvis's;
+ *  - the magic bytes, exception messages, package and names are Atlas's;
  *  - a password is REQUIRED (Mobile-Harness also allows an unencrypted file;
- *    a Jarvis settings backup is always encrypted);
+ *    an Atlas settings backup is always encrypted);
  *  - the format version is checked before any key work, and a newer file is
  *    refused with its own exception so the app can say why.
  *
@@ -57,7 +57,7 @@ class WrongBackupPasswordException : IOException("That password does not open th
 /** The file is well-formed enough to read a version, and it was made by a newer app. */
 class NewerBackupException : IOException("This backup was made by a newer version of the Atlas app")
 
-/** Not a Jarvis backup, or damaged/tampered. Never carries the password. */
+/** Not an Atlas backup, or damaged/tampered. Never carries the password. */
 open class InvalidBackupException(message: String) : IOException(message)
 
 /** A well-formed file whose payload is bigger than the app will hold in memory. */
@@ -86,7 +86,7 @@ object EncryptedBackup {
     /** Bumped only when the container's shape changes; a newer file is refused. */
     const val FORMAT_VERSION = 1
 
-    /** "JVBK" - Jarvis Vault BacKup. */
+    /** "JVBK" - Atlas Vault BacKup. */
     private val MAGIC = byteArrayOf('J'.code.toByte(), 'V'.code.toByte(), 'B'.code.toByte(), 'K'.code.toByte())
 
     private const val FLAG_ENCRYPTED = 1

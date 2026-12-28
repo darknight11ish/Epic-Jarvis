@@ -3,7 +3,7 @@
     python backend/test_schedule_any_job.py
 
 THE OWNER'S DECISION (2026-11-02): a scheduled task may record the owner's own
-words for the job, not only the closed two-name list. At fire time Jarvis
+words for the job, not only the closed two-name list. At fire time Atlas
 resolves the words through the SAME intent/action path chat uses, raises exactly
 ONE approval card naming exactly what it will do, and runs nothing without a
 person's yes. A shell, command or script is refused outright - the decision
@@ -260,8 +260,8 @@ def t_update_in_his_words_is_the_update_task():
     """2026-12-27: "update jarvis" is no longer refused - it is saved as the
     update task, which is approved when it is scheduled (test_preapproval.py)."""
     w = World(1_800_000_000.0, name="update-words")
-    job = add(w, {"kind": "run-task", "job": "update jarvis"})
-    check("\"update jarvis\" is saved as the update task",
+    job = add(w, {"kind": "run-task", "job": "update atlas"})
+    check("\"update atlas\" is saved as the update task",
           job.get("action") == {"kind": "run-task", "task": "update"}, job)
 
 

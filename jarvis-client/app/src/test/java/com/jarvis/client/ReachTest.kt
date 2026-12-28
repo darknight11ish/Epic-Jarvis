@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Mind's "What Jarvis can reach", read from what the PC REALLY answers.
+ * Mind's "What Atlas can reach", read from what the PC REALLY answers.
  *
  * `contract/reach-cases.json` is the real `GET /api/reach` answer
  * (jarvis_reach.view()), written by tools/gen_reach_cases.py - byte for

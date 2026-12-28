@@ -22,9 +22,9 @@ Nothing in the repo shows a picture on an approval card.
 ## The new flow
 
 ```
-plan card (as today)  ->  Jarvis fills the fields  ->  STOPS before the step
+plan card (as today)  ->  Atlas fills the fields  ->  STOPS before the step
 marked "final"  ->  takes ONE picture of the page  ->  SECOND card
-("Jarvis wants to submit this form"), with the picture + the values as text
+("Atlas wants to submit this form"), with the picture + the values as text
 ->  Approve: the final step runs (re-checked like every step)  /  Deny: nothing
 is sent
 ```
@@ -49,7 +49,7 @@ is sent
 * **The second card is a new gate action, `browser_form_submit`**, tier `ask`,
   risky (outbound, cannot be undone), never `auto`/`notify`, never
   "always allow", decided by tapping only. Its text: the site, then every
-  value that was typed or chosen, as text, then "Jarvis will now click
+  value that was typed or chosen, as text, then "Atlas will now click
   "<name>". It cannot be undone." A picture id rides in `detail.picture`.
   Outside-text and tainted-turn rules: a turn that read outside text refuses a
   `final` step outright, the way `send_email` does (the card would otherwise
@@ -73,7 +73,7 @@ is sent
   (those stay title-only, as for every card). **Hidden under App lock AND
   under "Hide memory lists and chat history"** (owner, 2026-09-30): nothing is
   fetched and one line says why (the picture shows your name, phone and
-  email). The phone blocks screenshots of Jarvis while it shows. If the picture
+  email). The phone blocks screenshots of Atlas while it shows. If the picture
   cannot be loaded, or is gone, the card says so in words and points at the
   written details below it. Approve and Deny are not changed: neither app
   blocks Approve because a picture is missing - the text values on the card

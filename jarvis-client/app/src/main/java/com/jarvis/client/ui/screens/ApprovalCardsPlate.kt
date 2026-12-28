@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
  *
  * Two choices, both cosmetic:
  *
- *  * "Start short" (the DEFAULT): a card shows one short line - "Jarvis wants to
+ *  * "Start short" (the DEFAULT): a card shows one short line - "Atlas wants to
  *    send the email shown." - and an "Explain more" button opens the whole card,
  *    which is everything a person is agreeing to: the exact line or value being
  *    changed, why it matters, whether Windows Hello is asked for, and what
@@ -48,10 +48,10 @@ import kotlinx.coroutines.launch
  * heading, and a search for "approval" finds it too.
  *
  * THE VALUE IS THE PC'S, NOT THIS PHONE'S. It is kept in card-prefs.json in the
- * Jarvis settings folder, beside appearance.json and animal.json, and read over
+ * Atlas settings folder, beside appearance.json and animal.json, and read over
  * `GET /api/card-prefs` (backend/jarvis_card_summary.py) - so the desktop's own
  * switch and this row are the same setting. Cosmetic, so it changes at once with
- * no approval card, both ways, from either app or by asking Jarvis.
+ * no approval card, both ways, from either app or by asking Atlas.
  */
 @Composable
 internal fun ApprovalCardsSection() {

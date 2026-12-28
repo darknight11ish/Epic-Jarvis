@@ -55,7 +55,7 @@ class BriefingTest {
     fun theLastLineIsThePcsOwnWithTheWeatherFromHomeAssistant() {
         // An older PC sends no outside_line: the phone's own copy.
         assertEquals(Briefing.OUTSIDE_LINE, Briefing.outsideLine(Briefing.parse(answer)!!.briefing!!))
-        val news = "News: not available. No news provider has been chosen, so Jarvis fetches " +
+        val news = "News: not available. No news provider has been chosen, so Atlas fetches " +
             "nothing from the internet for this."
         val withWeather = obj(
             """{"available":true,"briefing":{"id":"b1","heading":"h","missed":"",
@@ -211,7 +211,7 @@ class BriefingTest {
     fun whatDidIMissIsReadOnlyFromAPcThatKnowsIt() {
         val missed = JarvisJson.parseToJsonElement(
             """{"ok":true,"briefing":{"id":"b00000000m1","source":"missed",
-               "heading":"What you missed since 14:05 today, when you last talked to Jarvis.",
+               "heading":"What you missed since 14:05 today, when you last talked to Atlas.",
                "sections":[{"key":"went_off","title":"Went off","state":"ok","summary":"1 reminder went off.",
                             "items":["15:00 call the bank"]}],"not_included":[]}}""",
         ) as kotlinx.serialization.json.JsonObject

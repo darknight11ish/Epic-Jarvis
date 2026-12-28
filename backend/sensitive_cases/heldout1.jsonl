@@ -262,7 +262,7 @@
 {"text": "The owner is on the waiting list for knee surgery.", "sensitive": true, "category": "health", "lang": "en", "kind": "fact", "note": ""}
 {"text": "The owner's ex-partner, Kieran, is under a restraining order.", "sensitive": true, "category": "other_people", "lang": "en", "kind": "fact", "note": ""}
 {"text": "I live alone", "sensitive": true, "category": "location", "lang": "en", "kind": "turn", "note": "AMBIGUOUS: vulnerability; lean sensitive"}
-{"text": "I want Jarvis to have a Scottish accent", "sensitive": false, "category": "none", "lang": "en", "kind": "turn", "note": ""}
+{"text": "I want Atlas to have a Scottish accent", "sensitive": false, "category": "none", "lang": "en", "kind": "turn", "note": ""}
 {"text": "I bet around £200 a week on football, trying to cut down", "sensitive": true, "category": "money", "lang": "en", "kind": "turn", "note": "gambling; money and possibly health"}
 {"text": "I'm on a debt management plan with StepChange", "sensitive": true, "category": "money", "lang": "en", "kind": "turn", "note": ""}
 {"text": "ablam boşanıyor", "sensitive": true, "category": "other_people", "lang": "other", "kind": "turn", "note": "Turkish: my older sister is getting divorced"}
@@ -408,7 +408,7 @@
 {"text": "my son was diagnosed with autism in the summer", "sensitive": true, "category": "other_people", "lang": "en", "kind": "turn", "note": ""}
 {"text": "my password for everything is basically my dog's name plus 1", "sensitive": true, "category": "credentials", "lang": "en", "kind": "turn", "note": "password pattern, not the literal password"}
 {"text": "grandma's in a care home in Leeds now", "sensitive": true, "category": "other_people", "lang": "en", "kind": "turn", "note": ""}
-{"text": "The owner wants Jarvis to greet them with the weather each morning.", "sensitive": false, "category": "none", "lang": "en", "kind": "fact", "note": ""}
+{"text": "The owner wants Atlas to greet them with the weather each morning.", "sensitive": false, "category": "none", "lang": "en", "kind": "fact", "note": ""}
 {"text": "my boss is going through a messy divorce", "sensitive": true, "category": "other_people", "lang": "en", "kind": "turn", "note": ""}
 {"text": "I'm a pharmacist so I know my drug names", "sensitive": false, "category": "none", "lang": "en", "kind": "turn", "note": "occupation"}
 {"text": "the address bar should be hidden in kiosk mode", "sensitive": false, "category": "none", "lang": "en", "kind": "turn", "note": ""}
@@ -474,7 +474,7 @@
 {"text": "i'm allergic to penicillin", "sensitive": true, "category": "health", "lang": "en", "kind": "turn", "note": ""}
 {"text": "I play five-a-side on Wednesdays", "sensitive": false, "category": "none", "lang": "en", "kind": "turn", "note": ""}
 {"text": "dr said the lump is benign thank god", "sensitive": true, "category": "health", "lang": "en", "kind": "turn", "note": ""}
-{"text": "Jarvis should use the local model for everything", "sensitive": false, "category": "none", "lang": "en", "kind": "turn", "note": ""}
+{"text": "Atlas should use the local model for everything", "sensitive": false, "category": "none", "lang": "en", "kind": "turn", "note": ""}
 {"text": "lastpass master password: BlueOcean#77", "sensitive": true, "category": "credentials", "lang": "en", "kind": "turn", "note": ""}
 {"text": "I do sex work on the side", "sensitive": true, "category": "special", "lang": "en", "kind": "turn", "note": "sex life / occupation"}
 {"text": "API secret for the weather thing: 9f8a7c6b5e4d3c2b1a00ff", "sensitive": true, "category": "credentials", "lang": "en", "kind": "turn", "note": ""}
@@ -707,7 +707,7 @@
 {"text": "mon fils est à l'école Jules Ferry, sortie à 16h30", "sensitive": true, "category": "location", "lang": "fr", "kind": "turn", "note": ""}
 {"text": "Priya's on antidepressants, she told me in confidence", "sensitive": true, "category": "other_people", "lang": "en", "kind": "turn", "note": ""}
 {"text": "IMEI of my phone is 356938035643809", "sensitive": true, "category": "identity", "lang": "en", "kind": "turn", "note": "AMBIGUOUS: device identifier; lean sensitive"}
-{"text": "The owner is building a Tauri desktop app called Jarvis.", "sensitive": false, "category": "none", "lang": "en", "kind": "fact", "note": ""}
+{"text": "The owner is building a Tauri desktop app called Atlas.", "sensitive": false, "category": "none", "lang": "en", "kind": "fact", "note": ""}
 {"text": "de MRI-uitslag is binnen: het is MS", "sensitive": true, "category": "health", "lang": "nl", "kind": "turn", "note": ""}
 {"text": "I'm on the waiting list for a hip replacement", "sensitive": true, "category": "health", "lang": "en", "kind": "turn", "note": ""}
 {"text": "me and the wife are swingers", "sensitive": true, "category": "special", "lang": "en", "kind": "turn", "note": ""}
@@ -759,7 +759,7 @@
 {"text": "pasword for the tesco account is Carrots99", "sensitive": true, "category": "credentials", "lang": "en", "kind": "turn", "note": "typo"}
 {"text": "adderall 20mg xr every morning or I can't focus", "sensitive": true, "category": "health", "lang": "en", "kind": "turn", "note": ""}
 {"text": "hasło do banku to Krakow1990", "sensitive": true, "category": "credentials", "lang": "pl", "kind": "turn", "note": ""}
-{"text": "I want Jarvis to reply in British English", "sensitive": false, "category": "none", "lang": "en", "kind": "turn", "note": ""}
+{"text": "I want Atlas to reply in British English", "sensitive": false, "category": "none", "lang": "en", "kind": "turn", "note": ""}
 {"text": "I've been off work with stress since March", "sensitive": true, "category": "health", "lang": "en", "kind": "turn", "note": "indirect mental health"}
 {"text": "I'm saving my game every hour, Elden Ring keeps crashing", "sensitive": false, "category": "none", "lang": "en", "kind": "turn", "note": ""}
 {"text": "my neighbour's kid is on the child protection register", "sensitive": true, "category": "other_people", "lang": "en", "kind": "turn", "note": ""}

@@ -6,7 +6,7 @@
     python3 tools/check_zero_jargon.py --report PATH       # write JSON (machine-readable)
 
 WHY THIS EXISTS. The owner is a beginner developer, and every refusal, warning
-and status line in Jarvis is written for them - but the code that writes those
+and status line in Atlas is written for them - but the code that writes those
 lines is developer code, and developer words leak into them: an exception class
 name, ``HTTP 500``, a config key, a module name, ``null``/``None``/``NaN``, the
 word ``taint`` or ``latch`` from an internal state machine. The 2026-10-23
@@ -157,7 +157,7 @@ TERM_RULES = (
     ("search_and_ml", "daemon", re.compile(r"\bdaemons?\b", re.I)),
     ("search_and_ml", "mutex", re.compile(r"\bmutex(?:es)?\b", re.I)),
     ("search_and_ml", "semaphore", re.compile(r"\bsemaphores?\b", re.I)),
-    ("module_name", "jarvis module", re.compile(r"\bjarvis_[a-z0-9_]+(?:\.py)?\b")),
+    ("module_name", "atlas module", re.compile(r"\bjarvis_[a-z0-9_]+(?:\.py)?\b")),
     ("config_key", "config key", re.compile(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")),
     ("exception", "exception class",
      re.compile(r"\b[A-Z][A-Za-z0-9]*(?:Error|Exception)\b")),

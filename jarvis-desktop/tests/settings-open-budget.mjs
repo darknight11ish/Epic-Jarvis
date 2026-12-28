@@ -2,13 +2,13 @@
  * A Settings read that never answers must be SAID, not waited on for ever.
  *
  * WHY THIS SUITE EXISTS (the desktop Settings freeze, 2026-10-10). The owner
- * pressed the gear on the Jarvis bar and the app stopped responding
+ * pressed the gear on the Atlas bar and the app stopped responding
  * (Windows Application Hang 1002 / WER AppHangB1 for 0.2.129.0, 22:27:08).
  * The freeze itself was not reproduced, but the path it takes had a real,
  * provable gap: `TAURI.core.invoke` has no timeout anywhere in this window, so
  * a command that never settles leaves the loader's `await` pending for ever -
  * no catch runs, no line is drawn, and a section of Settings sits on
- * "Asking Jarvis…" with nothing to tell the owner. Silence is the one thing a
+ * "Asking Atlas…" with nothing to tell the owner. Silence is the one thing a
  * settings screen must never do (settings audit 2026-10-08).
  *
  * This drives the REAL `settings.html` through the suite's own bridge
@@ -22,7 +22,7 @@
  *     node tests/settings-open-budget.mjs [budgetSeconds]
  *
  * Before this change the same probe reported `saidSomething: false` after 45 s
- * with `#caps-state` still hidden and its text stuck on "Asking Jarvis…".
+ * with `#caps-state` still hidden and its text stuck on "Asking Atlas…".
  */
 import { chromium } from "playwright";
 import * as K from "./uikit.mjs";

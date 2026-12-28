@@ -69,7 +69,7 @@ STORE_FILE = "cloud-lessons-store.bin"
 #: The plain store's name before 2026-12-27. Nothing ever wrote to it; "forget"
 #: removes it too.
 OLD_STORE_FILE = "cloud-lessons-store.json"
-KEY_TARGET = "Jarvis cloud lessons key"
+KEY_TARGET = "Atlas cloud lessons key"
 _AAD = b"cloud-lessons"
 
 MAX_LESSONS = 200

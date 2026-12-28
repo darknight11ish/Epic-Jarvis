@@ -59,7 +59,7 @@ object PhoneModelCommand {
     /** The owner's answer to "your phone or your PC?". */
     enum class DeviceReply { PHONE, PC }
 
-    private val WAKE = Regex("""^(hey\s+(atlas|jarvis)|atlas|jarvis)\s*[,:;-]?\s*""")
+    private val WAKE = Regex("""^(hey\s+(atlas)|atlas)\s*[,:;-]?\s*""")
     private val POLITE = Regex("""^(please|can you|could you|would you|will you|can atlas|could atlas|i want you to|i'd like you to|go ahead and|ok|okay)\s+""")
 
     /** "... based on my needs, hardware and storage": the phone weighs all three anyway. */

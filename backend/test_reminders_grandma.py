@@ -19,7 +19,7 @@ and three things went wrong:
      is what both apps print and what the notification says, so it has to be
      the ACTION - "call Grandma" (the owner's own words, his capitals) - and
      never the sentence that asked for it, nor its dangling time words.
-  c) FALSE RECEIPT, the half that matters most to the owner: Jarvis said
+  c) FALSE RECEIPT, the half that matters most to the owner: Atlas said
      "I've updated it" on turns whose own footer said no action ran. A receipt
      exists only when an action really ran. `jarvis_claims.CLAIMS_DONE` had no
      "updated" verb at all, so "I've updated it" was not even read as a claim;

@@ -1,5 +1,5 @@
 /**
- * Settings -> "How Jarvis talks" -> "Anti-Slop filter" (2026-10-28;
+ * Settings -> "How Atlas talks" -> "Anti-Slop filter" (2026-10-28;
  * JARVIS-API.md section 159; backend jarvis_antislop.py).
  *
  * Two Rust commands (src-tauri/src/antislop.rs), Settings only:

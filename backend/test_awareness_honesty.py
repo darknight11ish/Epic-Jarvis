@@ -33,11 +33,11 @@ WHAT THIS PROVES, and why it exists (2026-11-26, the awareness audit's H2):
     empty config against the file itself; this suite drives a corrupt TOML and
     requires "could not be parsed" rather than "no tool".
   - THE WAKE PHRASE IS READ FROM THIS PC (the audit's H3). The catalogue row's
-    title is a typed phrase ("Say \"Hey Jarvis\""), and an existing PC is never
+    title is a typed phrase ("Say \"Hey Atlas\""), and an existing PC is never
     re-pointed, so `jarvis_feature_guide.display_title()` reads `[voice]
     wake_phrase` at answer time. This suite drives three real files: the
     shipped template must say "Hey Atlas", a copy left on `hey_jarvis` must
-    say "Hey Jarvis", and a file with no `wake_phrase` line (or no settings
+    say "Hey Atlas", and a file with no `wake_phrase` line (or no settings
     module at all) must say it cannot read the phrase and name neither. It also
     pins that MATCHING still uses the catalogue's own title, so a live read
     cannot move which row a question reaches.
@@ -51,7 +51,7 @@ The two answers this work does NOT fix are pinned by name so a future lane
 cannot think this suite covers them (they need `jarvis_quick.py`, which a
 concurrent pull request is editing): `"how do I activate the wake word"` is
 built in `jarvis_quick._run_wake_word_howto` from the catalogue row directly
-and still says "Hey Jarvis"; and `"can you empty the trash"` still reaches
+and still says "Hey Atlas"; and `"can you empty the trash"` still reaches
 `note_empty_trash` with `ask=False`. They are reported, not asserted here - a
 check that the wrong answer stays wrong would block the fix.
 """
@@ -375,16 +375,14 @@ def the_wake_answer_reads_the_live_phrase():
               and got.f.get("id") == "wake-word",
               (got.name if got else None, got.f if got else None))
 
-        # A fresh install: the shipped setting differs from the list's title,
-        # so the answer must carry BOTH - the title (so the row still names
-        # itself on any PC, settings file or not) and the live phrase.
+        # A fresh install: since the 2026-12-20 rename the list's title names
+        # the shipped phrase itself ("Say "Hey Atlas""), so the answer is the
+        # title alone - no clause that repeats it.
         _write_toml(shipped)
         live = FG.wake_phrase_title(phrase)
         title = FG.display_title(row)
-        check("a fresh PC's wake row keeps the catalogue's own title",
-              catalogue_title in title, (title, catalogue_title))
-        check("... and adds the SHIPPED phrase as a second clause",
-              live in title and title != catalogue_title, (title, live))
+        check("a fresh PC's wake row is the catalogue's own title, which names its phrase",
+              title == catalogue_title and live in catalogue_title, (title, live))
         first = answer("what is my wake word").reply.splitlines()[0]
         check("... and the answer a person hears opens with that",
               first == title + ".", first)
@@ -395,15 +393,17 @@ def the_wake_answer_reads_the_live_phrase():
         check("... and 'how do I change the wake word'",
               first.startswith(title), first)
 
-        # An existing PC left on hey_jarvis: the title already names its phrase,
-        # so the answer is the catalogue title alone - no redundant clause.
+        # An existing PC left on hey_jarvis: the setting differs from the
+        # list's title, so the answer carries BOTH - the title and the phrase
+        # this PC really listens for.
         _write_toml(shipped.replace(f'wake_phrase = "{phrase}"',
                                     'wake_phrase = "hey_jarvis"'))
+        old = FG.wake_phrase_title("hey_jarvis")
         title = FG.display_title(row)
         first = answer("what is my wake word").reply.splitlines()[0]
-        check("a PC left on hey_jarvis is told hey_jarvis, with no stale clause",
-              title == catalogue_title and first == catalogue_title + ".",
-              (title, first))
+        check("a PC left on hey_jarvis keeps the title and adds the phrase it hears",
+              catalogue_title in title and old in title and title != catalogue_title
+              and first == title + ".", (title, first))
 
         # A file with no line at all: honest, and still names the row.
         _write_toml("\n".join(line for line in shipped.splitlines()

@@ -31,7 +31,7 @@ package com.jarvis.client.net
  * item, or the one cardless "how the list is drawn" value. There is no
  * delete-all, no bulk anything, no approval card added or removed, and no new
  * route (tools/check_parity.py has nothing new to classify). A repeating job's
- * card is still raised on the PC when it is set up by talking to Jarvis, exactly
+ * card is still raised on the PC when it is set up by talking to Atlas, exactly
  * as before.
  *
  * THE NAMED LISTS STAY IN BRAIN. "shopping" and the like are their own lists with

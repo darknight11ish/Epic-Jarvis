@@ -1,5 +1,5 @@
 /**
- * Galaxy: the people and things Jarvis knows about - the pure half (the
+ * Galaxy: the people and things Atlas knows about - the pure half (the
  * owner's choice of 2026-09-28; docs/RESEARCH-AUDIT-2026-09-28.md section
  * 8.2, idea 1; JARVIS-API.md section 71). brain.js draws it on the canvas.
  *
@@ -100,7 +100,7 @@ function factRowsById(facts) {
  *      (`-facts, name, id`, rebuilt/jarvis_memory.py:3767);
  *   2. then the newest fact id: the PC sends `fact_ids` newest-first
  *      (rebuilt/jarvis_memory.py:3765, and memory-entities.js keeps that
- *      order), so the highest id is the most recent thing Jarvis learned
+ *      order), so the highest id is the most recent thing Atlas learned
  *      about that name. This is the "recent wins" half of the rule, and it
  *      is real - it is carried by the answer the Galaxy already reads;
  *   3. then the label A-Z, then the entity id, so names that tie on all of

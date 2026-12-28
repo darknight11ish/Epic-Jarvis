@@ -56,7 +56,7 @@ SWITCH_CARD = ("Let Atlas read new mail in the mailbox set up on this PC and kee
                "of text, marks nothing as read, and follows your email reading setting. You can "
                "edit or remove any note, leave senders out, and turn it off any time.")
 SWITCH_WHAT = "read your new email on this PC to keep short notes"
-READ_CARD = "Jarvis would like to read the new messages in your mailbox to keep short notes on them."
+READ_CARD = "Atlas would like to read the new messages in your mailbox to keep short notes on them."
 
 _LOCK = threading.RLock()
 _PENDING: dict = {}

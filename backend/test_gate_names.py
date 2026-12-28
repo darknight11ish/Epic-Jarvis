@@ -19,7 +19,7 @@ direction (a test naming an action the live tier table no longer has).
 WHAT IS CHECKED, AND AGAINST WHAT
 
 The authority is the LIVE backend: `$JARVIS_BACKEND`'s `jarvis_gate.py` (the
-table the running Jarvis actually reads) and `[autonomy.tiers]` in the
+table the running Atlas actually reads) and `[autonomy.tiers]` in the
 `jarvis-framework.toml` the gate itself would load - searched beside the gate,
 then one folder up, the same two places `jarvis_framework.config_path()`
 searches. Not a stub, and not this repository's copy: the whole point is to
@@ -562,7 +562,7 @@ def t_every_tool_resolves_to_a_real_action():
 def t_every_action_a_suite_names_has_a_live_tier_line():
     """The other direction. A suite that asks the gate for "send_email" when
     neither the live tier table nor any of the gate's own tables has that name
-    is testing a name the running Jarvis answers as an unknown action."""
+    is testing a name the running Atlas answers as an unknown action."""
     gate, why = _import_gate()
     if gate is None:
         return skip("every action a suite names is a name the live gate knows", why)
@@ -587,7 +587,7 @@ def t_every_action_a_suite_names_has_a_live_tier_line():
     # `_NO_RULE_FROM_DENIAL` member - resolves to a tier even with no toml
     # line of its own: it takes `unknown_action_tier`, and check 3 names every
     # one of those. What this check fails on is a name NOTHING in the live gate
-    # has any more: the suite would be asserting an action the running Jarvis
+    # has any more: the suite would be asserting an action the running Atlas
     # can no longer produce.
     def _resolves_as_a_tool(n):
         """Whether the gate resolves this name through `_TOOL_ACTIONS`.
@@ -616,7 +616,7 @@ def t_every_action_a_suite_names_has_a_live_tier_line():
           "tables)",
           not missing,
           "the live gate has no line and no table entry for these, so the running "
-          "Jarvis answers them as an unknown action - rename the suite's name, or "
+          "Atlas answers them as an unknown action - rename the suite's name, or "
           "put the action back in the backend's jarvis_gate.py:\n        "
           + "\n        ".join(f"{n}  (named at {', '.join(w[:3])})"
                               for n, w in sorted(missing.items())))

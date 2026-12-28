@@ -38,7 +38,7 @@ TWO MODES (the rulebook's own)
 CARDLESS, BOTH DIRECTIONS, LIKE THE PROMPT COACH
 
 Turning this on opens no network door, reads no folder, takes no action and
-loosens no gate: it changes the words Jarvis writes. So both directions are
+loosens no gate: it changes the words Atlas writes. So both directions are
 instant and NEITHER raises an approval card (the owner's own classification -
 `docs/DECISIONS.md`, 2026-10-28). Every change does leave ONE action receipt
 with a one-click Undo (jarvis_receipts.py, when that module is present), which
@@ -75,7 +75,7 @@ WHERE THE SCRUB MAY TOUCH, AND WHERE IT NEVER DOES (Gemini's Q4 ruling)
 `post_process_reply` and `ReplyFilter` only ever see the words the MODEL wrote
 in a chat answer: its prose, and the fenced code blocks inside that answer.
 They are wired into `run_local_turn`'s own stream (`on_text`), and nowhere
-else. They never see a tool's input or output, a file Jarvis writes, a diff or
+else. They never see a tool's input or output, a file Atlas writes, a diff or
 a patch, or a file already in a repository - `audit_text_or_ui` is read-only
 and reports on a file without touching it. Inside fenced code the scrub strips
 ONLY two shapes, both of which carry no information a person needs: a purely
@@ -87,7 +87,7 @@ Rust doc comments and diff headers are never touched at all.
 
 STATE
 
-`antislop.json` in the Jarvis settings folder (`~/.openjarvis` by default, or
+`antislop.json` in the Atlas settings folder (`~/.openjarvis` by default, or
 `jarvis_framework.CONFIG_DIR` when that module is present), written atomically
 under a lock like every other setting file here. Default: OFF, `during` mode,
 copy + code + ui scopes, dials ENERGY 1 / RHYTHM 2 / MOTION 1 - the rulebook's
@@ -97,7 +97,7 @@ R-02 is in force until the owner says otherwise.
 `allow_em_dashes` is the owner's own override for one rule (Gemini's Q3
 ruling). False - the default - means R-02 applies, and R-37 still removes it
 automatically when "Write Like Me" is on and the owner's own samples use em
-dashes. True means the owner has said they want em dashes in Jarvis's replies
+dashes. True means the owner has said they want em dashes in Atlas's replies
 too: R-02 goes out of the prompt and the scrub, while the REST of the copy
 scope (R-15's generic CTAs, R-16's buzzwords) keeps working. It is a stored
 flag rather than a reading of the voiceprint because the owner may want
@@ -124,7 +124,7 @@ from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import urlsplit
 
-#: The file holding the switch, in the Jarvis settings folder.
+#: The file holding the switch, in the Atlas settings folder.
 STATE_NAME = "antislop.json"
 
 #: The receipt's own name, so Undo knows how to put the state back
@@ -256,7 +256,7 @@ _LOCK = threading.Lock()
 
 
 def _config_dir() -> Path:
-    """The Jarvis settings folder, the same one every other module uses:
+    """The Atlas settings folder, the same one every other module uses:
     jarvis_framework's own answer first, then the environment, then the
     default. Read-only here - this module never creates it except when it
     writes its own file."""
@@ -273,7 +273,7 @@ def _config_dir() -> Path:
 
 
 def state_path() -> Path:
-    """antislop.json in the Jarvis settings folder."""
+    """antislop.json in the Atlas settings folder."""
     return _config_dir() / STATE_NAME
 
 
@@ -450,7 +450,7 @@ def _dials_words(dials: dict) -> str:
 
 def set_enabled(on: bool) -> dict:
     """Write the master switch. Both directions are instant and NEITHER asks:
-    this changes the words Jarvis writes, not what it may reach or do."""
+    this changes the words Atlas writes, not what it may reach or do."""
     on = bool(on)
     if on:
         now = _on_disk()
@@ -549,15 +549,15 @@ def set_allow_em_dashes(on: bool) -> dict:
 
     FALSE is the default and means R-02 applies, with R-37 still removing it
     automatically when the owner's own samples use em dashes. TRUE means the
-    owner wants them in Jarvis's replies whatever the samples say, and the
+    owner wants them in Atlas's replies whatever the samples say, and the
     REST of the copy scope - R-15's generic CTAs and R-16's buzzwords - keeps
     working either way.
 
-    Cardless like every other setter here: it changes the words Jarvis writes
+    Cardless like every other setter here: it changes the words Atlas writes
     and nothing else, so there is nothing for a card to decide.
     """
     on = bool(on)
-    summary = ("Em dashes allowed in Jarvis's replies (R-02 off; the generic "
+    summary = ("Em dashes allowed in Atlas's replies (R-02 off; the generic "
                "CTAs and buzzword checks stay on)." if on else
                "Em dashes are back under R-02 (a comma, a colon or a full "
                "stop instead).")
@@ -574,7 +574,7 @@ def voiceprint_uses_em_dash(limit: int = 200) -> bool:
 
     R-02 bans em dashes in AGENT-written copy. R-37 says a sample of the
     owner's own writing is direction, and `jarvis_voiceprint.py` holds those
-    samples - so when the owner writes with em dashes and has asked Jarvis to
+    samples - so when the owner writes with em dashes and has asked Atlas to
     write like him, the ban yields. Read through the voiceprint module's own
     route handler (`handle_get`) rather than its private helpers, so this can
     only ever say what that module says. No module, no samples or an unreadable
@@ -894,7 +894,7 @@ def reply_filter(*, voiceprint_uses_em_dash: bool = False) -> Optional[ReplyFilt
 
     R-02 yields in two cases, both of which leave the REST of the copy scope
     running: the owner's own samples use em dashes (R-37) and he has asked
-    Jarvis to write like him, or he has set `allow_em_dashes` himself. With
+    Atlas to write like him, or he has set `allow_em_dashes` himself. With
     both off - the default - a prose em dash is removed.
     """
     try:
@@ -924,7 +924,7 @@ def post_process_reply(text: str, *, voiceprint_uses_em_dash: bool = False) -> s
 
     WHAT IT MAY BE GIVEN, AND WHAT IT MAY NEVER BE GIVEN (Gemini's Q4 ruling).
     Only the words the model wrote in a CHAT answer. Never a tool's input or
-    output, never a file Jarvis writes, never a diff or a patch, never a file
+    output, never a file Atlas writes, never a diff or a patch, never a file
     that is already in a repository. This function rewrites nothing on disk and
     opens nothing; a file handed to `audit_text_or_ui` instead is read, reported
     on, and left exactly as it was.

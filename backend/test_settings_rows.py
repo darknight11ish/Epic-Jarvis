@@ -293,25 +293,25 @@ def t_bool_settings_is_the_measured_thirteen():
     further growth has to be argued the same way.
 
     Thirty-two since 2026-10-28: `antislop`, the Anti-Slop filter. A cardless
-    preference in both directions (it changes the words Jarvis writes, opens no
+    preference in both directions (it changes the words Atlas writes, opens no
     network door and loosens no gate), so it is one of the orphans above rather
-    than a linked row: its desktop control is the bespoke card in "How Jarvis
+    than a linked row: its desktop control is the bespoke card in "How Atlas
     talks" (master switch, three scopes, the During/After choice, the Delivery
     Gate and three dials), not one of the generated `<label class="toggle">`
     rows this file counts. Its `section` is "manner", so "open how jarvis
     talks" lands on the card that draws it.
 
     Thirty-five since 2026-11-02: `learn_paraphrase`, "Save facts even when
-    Jarvis had to reword them". One of the twenty linked rows above, because
+    Atlas had to reword them". One of the twenty linked rows above, because
     `learning-paraphrase` was added to the page with its setter.
 
-    Thirty-three since 2026-10-29: `jarvis_calendar`, the Jarvis-owned local
+    Thirty-three since 2026-10-29: `jarvis_calendar`, the Atlas-owned local
     calendar's switch. Cardless either way, ON by default, OFF keeps every
     event; an orphan above too, because the Calendar Settings card that will
     draw it is the UI slice's.
 
     Thirty-four since 2026-11-01: `one_moment`, "Say \"One moment\" if I'm kept
-    waiting". Cardless either way (one cosmetic sentence in Jarvis's own
+    waiting". Cardless either way (one cosmetic sentence in Atlas's own
     voice), and NOT an orphan: it is one of the nineteen linked rows above,
     because `voice-one-moment` already existed on the page - only the setter
     was missing. Its `section` is None, like antislop's, because that field
@@ -319,7 +319,7 @@ def t_bool_settings_is_the_measured_thirteen():
     word's; its own comment says so.
 
     Thirty-six since 2026-11-03: `pc_setup_notification`, Wave B's
-    "Personalize Jarvis" reminder. It is one of the twenty-two linked rows
+    "Personalize Atlas" reminder. It is one of the twenty-two linked rows
     above, because `notif-setup` joined the page with its setter - the same
     shape as the other five PC-notification switches.
 

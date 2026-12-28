@@ -5,7 +5,7 @@ WHY THIS FILE EXISTS
 P-GH-1 stages the files of a coding project and can send them to GitHub. A
 Windows folder can hold a shortcut to another place on the PC: a symbolic link
 or a directory junction (a link that looks like an ordinary folder). If the
-walker follows one, a project that looks small can stage ``~/.ssh`` or Jarvis's
+walker follows one, a project that looks small can stage ``~/.ssh`` or Atlas's
 own settings folder, and those files can end up in a repository. Windows also
 marks one attribute, ``FILE_ATTRIBUTE_REPARSE_POINT`` (0x400), on both kinds of
 shortcut, and not every Python version reports a junction as a symlink, so both
@@ -85,13 +85,13 @@ def _shown(rel_parts) -> str:
 
 def _shortcut_refusal(rel_parts) -> None:
     if rel_parts:
-        _refuse(f"Jarvis will not read this project folder: it contains a "
+        _refuse(f"Atlas will not read this project folder: it contains a "
                 f"shortcut (a link to another place on the PC) at "
-                f"{_shown(rel_parts)!r}. A shortcut like that can make Jarvis "
+                f"{_shown(rel_parts)!r}. A shortcut like that can make Atlas "
                 f"read private files outside the project, so nothing was read.")
-    _refuse("Jarvis will not read this project folder: the folder itself is a "
+    _refuse("Atlas will not read this project folder: the folder itself is a "
             "shortcut (a link to another place on the PC). A shortcut like that "
-            "can make Jarvis read private files outside the project, so nothing "
+            "can make Atlas read private files outside the project, so nothing "
             "was read.")
 
 
@@ -113,54 +113,54 @@ def walk_project_files(root, *, max_files: int = MAX_WALK_FILES,
     try:
         root_info = os.lstat(raw_root)
     except OSError:
-        _refuse("Jarvis will not read this project folder: it is not there, or "
+        _refuse("Atlas will not read this project folder: it is not there, or "
                 "Windows refused access to it. Nothing was read.")
     if _link_like(root_info):
         _shortcut_refusal([])
     try:
         root_path = raw_root.resolve()
     except (OSError, ValueError):
-        _refuse("Jarvis will not read this project folder: its real place on "
+        _refuse("Atlas will not read this project folder: its real place on "
                 "the PC cannot be found. Nothing was read.")
     if not root_path.is_dir():
-        _refuse("Jarvis will not read this project folder: it is not a folder. "
+        _refuse("Atlas will not read this project folder: it is not a folder. "
                 "Nothing was read.")
     started = clock()
     out: list[str] = []
 
     def over_time() -> None:
         if max_seconds and clock() - started > max_seconds:
-            _refuse(f"Jarvis will not read this project folder: looking through "
+            _refuse(f"Atlas will not read this project folder: looking through "
                     f"it took longer than {_seconds_words(max_seconds)}, which is "
                     f"more than a project folder should. Nothing was read.")
 
     def visit(folder: Path, rel_parts: list, depth: int) -> None:
         if depth > MAX_WALK_DEPTH:
-            _refuse(f"Jarvis will not read this project folder: its folders are "
+            _refuse(f"Atlas will not read this project folder: its folders are "
                     f"nested more than {MAX_WALK_DEPTH} levels deep. Nothing was read.")
         over_time()
         try:
             info = os.lstat(folder)
         except OSError:
-            _refuse(f"Jarvis will not read this project folder: "
-                    f"{_shown(rel_parts)!r} changed while Jarvis was looking at "
+            _refuse(f"Atlas will not read this project folder: "
+                    f"{_shown(rel_parts)!r} changed while Atlas was looking at "
                     f"it. Nothing was read.")
         if _link_like(info):
             _shortcut_refusal(rel_parts)
         try:
             resolved = folder.resolve()
         except (OSError, ValueError):
-            _refuse(f"Jarvis will not read this project folder: the real place "
+            _refuse(f"Atlas will not read this project folder: the real place "
                     f"of {_shown(rel_parts)!r} cannot be found. Nothing was read.")
         if not resolved.is_relative_to(root_path):
-            _refuse(f"Jarvis will not read this project folder: "
+            _refuse(f"Atlas will not read this project folder: "
                     f"{_shown(rel_parts)!r} really lives outside the project. "
                     f"Nothing was read.")
         try:
             with os.scandir(folder) as listing:
                 entries = sorted(listing, key=lambda e: e.name)
         except OSError:
-            _refuse(f"Jarvis will not read this project folder: Windows refused "
+            _refuse(f"Atlas will not read this project folder: Windows refused "
                     f"access to {_shown(rel_parts)!r}. Nothing was read.")
         for entry in entries:
             over_time()
@@ -169,8 +169,8 @@ def walk_project_files(root, *, max_files: int = MAX_WALK_FILES,
             try:
                 child_info = os.lstat(child)
             except OSError:
-                _refuse(f"Jarvis will not read this project folder: "
-                        f"{_shown(child_rel)!r} changed while Jarvis was looking "
+                _refuse(f"Atlas will not read this project folder: "
+                        f"{_shown(child_rel)!r} changed while Atlas was looking "
                         f"at it. Nothing was read.")
             if _link_like(child_info):
                 _shortcut_refusal(child_rel)
@@ -178,22 +178,22 @@ def walk_project_files(root, *, max_files: int = MAX_WALK_FILES,
                 visit(child, child_rel, depth + 1)
                 continue
             if not stat.S_ISREG(child_info.st_mode):
-                _refuse(f"Jarvis will not read this project folder: "
+                _refuse(f"Atlas will not read this project folder: "
                         f"{_shown(child_rel)!r} is not an ordinary file or folder "
                         f"(it may be a device or a pipe). Nothing was read.")
             try:
                 real = child.resolve()
             except (OSError, ValueError):
-                _refuse(f"Jarvis will not read this project folder: the real "
+                _refuse(f"Atlas will not read this project folder: the real "
                         f"place of {_shown(child_rel)!r} cannot be found. Nothing "
                         f"was read.")
             if not real.is_relative_to(root_path):
-                _refuse(f"Jarvis will not read this project folder: "
+                _refuse(f"Atlas will not read this project folder: "
                         f"{_shown(child_rel)!r} really lives outside the project. "
                         f"Nothing was read.")
             out.append("/".join(child_rel))
             if max_files and len(out) > max_files:
-                _refuse(f"Jarvis will not read this project folder: it holds more "
+                _refuse(f"Atlas will not read this project folder: it holds more "
                         f"than {max_files:,} files, which is more than one project "
                         f"should have. Nothing was read.")
 

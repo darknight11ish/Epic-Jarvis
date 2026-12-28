@@ -134,7 +134,7 @@ def t_unset_changes_nothing():
     LOADED.clear()
     SEEN.clear()
     e = M._make_embedder()
-    check("unset: the model Jarvis has always used", e.name == "BAAI/bge-small-en-v1.5",
+    check("unset: the model Atlas has always used", e.name == "BAAI/bge-small-en-v1.5",
           e.name)
     check("... which is the default the code names",
           M.EMBED_MODEL_DEFAULT == "BAAI/bge-small-en-v1.5")

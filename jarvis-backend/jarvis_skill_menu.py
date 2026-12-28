@@ -71,11 +71,11 @@ WHAT EACH DOOR DOES, AND WHAT IT CANNOT DO
 
 WHAT A HERMES SKILL REALLY GETS, SAID ON THE CARD AND ON THE ROW
 
-Hermes and Jarvis both follow the agentskills.io format, so a Hermes skill
+Hermes and Atlas both follow the agentskills.io format, so a Hermes skill
 folder usually installs as it is. What does NOT come across is Hermes's
 extra semantics (`platforms`, `metadata.hermes.*` conditional activation,
 `required_environment_variables`) - they are kept in `extra_fields` and do
-nothing here - and **a skill's `scripts/` folder is never run**. Jarvis skills
+nothing here - and **a skill's `scripts/` folder is never run**. Atlas skills
 are instructions, full stop. Every card and every row for a skill that ships
 one says it in the owner's words (Gemini's ruling 6):
 
@@ -951,7 +951,7 @@ def menu() -> dict:
         off_rows.append(_row(folder.name, row or {}, folder, False))
         seen.add(folder.name)
     # A row in the index whose folder is gone is a skill that was deleted from
-    # under Jarvis (or a half-finished move). It is NOT an installed skill, and
+    # under Atlas (or a half-finished move). It is NOT an installed skill, and
     # saying it is would be a claim the load path cannot back.
     missing = sorted(n for n in ix if n not in seen)
     root = hermes_root()
@@ -1025,7 +1025,7 @@ def _hermes_folder(rel: Any) -> tuple:
 
     The client never sends a path: it sends the relative name the scan showed
     it, and this joins it under the one root and proves the result is still
-    inside - so `../../` is not a way to make Jarvis read somewhere else.
+    inside - so `../../` is not a way to make Atlas read somewhere else.
     """
     rel = str(rel or "").strip().replace("\\", "/").strip("/")
     if not rel or rel.startswith("/") or ":" in rel:

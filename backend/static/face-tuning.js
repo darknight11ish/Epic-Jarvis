@@ -7,7 +7,7 @@
  *
  * Per computer and never synced, for the phone's reason: what this machine's
  * graphics card can draw says nothing about the phone's. So it lives in this
- * window origin's localStorage - shared by every Jarvis window on this
+ * window origin's localStorage - shared by every Atlas window on this
  * computer, including the face frames in the widget and the HUD - and never
  * in the appearance document that goes to the server.
  *

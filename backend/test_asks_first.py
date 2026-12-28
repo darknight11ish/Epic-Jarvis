@@ -152,7 +152,7 @@ def t_the_page_lists_every_action():
     # docs/RULE-FLEXIBILITY.md, whose step 3 asks for it here). It is the third
     # step of a relaxation that HAS no gate action of its own - a "no" is the
     # decision - so this row is the only place on the page the owner can find
-    # it, and its words must not claim Jarvis does it without asking.
+    # it, and its words must not claim Atlas does it without asking.
     check("the Reject-click row is on the page, worded as a guess",
           rows["fixed:playbook_rejection"]["title"] == "Learn a rule from a Reject click"
           and rows["fixed:playbook_rejection"]["says"]
@@ -450,7 +450,7 @@ def t_looser_from_either_app_only_from_the_list_only_with_a_card():
           and [a for a, _, _ in asked] == [AF.LOOSEN_ACTION], (code, asked))
     card = asked[0][2] if asked else ""
     check("the card says what, the exact line, Windows Hello, and what no means",
-          card.startswith("Let Jarvis read your calendar without asking you first?")
+          card.startswith("Let Atlas read your calendar without asking you first?")
           and 'calendar_read = "auto"' in card and "Windows Hello" in card
           and "If you say no: nothing changes" in card, card)
     check("approved by a person: the line goes back to the shipped tier",
@@ -1034,7 +1034,7 @@ def t_on_from_either_app_only_from_the_list_only_with_a_card():
         code, out = _treq({"tool": tool, "enabled": True}, tools, here=True)
         check(f"{tool}: formerly 'not this slice', now switchable with one card",
               code == 202 and tools.writes == [(AF.real_tool(tool), True)], (code, out))
-    # And Jarvis's own tools, which had no switch row at all.
+    # And Atlas's own tools, which had no switch row at all.
     for tool in AF.TIER_EXTRA:
         tools = ToolsFile()
         code, out = _treq({"tool": tool, "enabled": True}, tools, here=True)
@@ -1631,10 +1631,10 @@ def t_the_github_master_switch_speaks_for_exactly_the_twenty_tools():
           AF.GITHUB_TOOLS_GROUP not in ids
           and st["github_group"]["id"] == AF.GITHUB_TOOLS_GROUP)
     g = st["github_group"]
-    check("it names the twenty, sits in \"Jarvis's own tools\", and the two "
+    check("it names the twenty, sits in \"Atlas's own tools\", and the two "
           "enabled-by-default local review gates make a fresh page partial",
           g["tools"] == list(AF.GITHUB_TOOLS)
-          and g["group"] == "Jarvis's own tools"
+          and g["group"] == "Atlas's own tools"
           and g["on"] is False and g["partial"] is True
           and g["on_count"] == 2 and g["total"] == 20, g)
     check("it carries the PC's one-sentence honest description",
@@ -1698,7 +1698,7 @@ def t_the_github_action_rows_name_the_tool_switch_not_a_missing_one():
             continue
         check(f"{action}: the note names the tool's own switch and the master switch, "
               f"and where they are",
-              "Let the AI use this" in note and "Jarvis's own tools" in note
+              "Let the AI use this" in note and "Atlas's own tools" in note
               and "master switch" in note and "its own switch" in note, note)
         check(f"{action}: ... and never says there is no switch for it",
               "There is no switch for this one" not in note

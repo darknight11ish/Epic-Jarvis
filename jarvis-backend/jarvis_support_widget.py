@@ -29,8 +29,8 @@ launcher (the owner opens the chat), a link, an attachment, "email me the
 transcript", or anything outside the chat.
 
 ONE BROWSER PROFILE FOR SUPPORT CHATS, apart from the chatbot sites':
-<Jarvis settings folder>/chatbot/support-profile. The owner signs in to
-their OWN account there, by hand (Jarvis never types, sees or keeps a
+<Atlas settings folder>/chatbot/support-profile. The owner signs in to
+their OWN account there, by hand (Atlas never types, sees or keeps a
 password). `py -3 jarvis_support_widget.py forget-sign-ins` deletes it.
 
 THE HOST LOCK, AND A CHAT IN A FRAME FROM ANOTHER HOST
@@ -39,14 +39,14 @@ refuses any other host), and any other top-level page - a sign-in on
 another host, a redirect elsewhere - pauses and asks the owner. Most chat
 widgets live in an IFRAME (a small page inside the page) served from the
 chat maker's own host (Freshchat's wchat.freshchat.com, Salesforce's
-*.my.site.com, ...). Jarvis never OPENS that host: the company's own page
-loads it. Jarvis reads and types inside such a frame ONLY when BOTH are
+*.my.site.com, ...). Atlas never OPENS that host: the company's own page
+loads it. Atlas reads and types inside such a frame ONLY when BOTH are
 true: (1) the frame is where that vendor's widget is known to live on the
 page (its selector in VENDORS), and (2) the frame's own address is on that
 vendor's host list (or the company's own hosts; a frame with no address of
 its own, "about:blank" / "about:srcdoc", belongs to the page it is in). A
 chat frame from any other host is never read or typed into: status() says
-"a chat window from <host>, which Jarvis does not recognise" and the chat
+"a chat window from <host>, which Atlas does not recognise" and the chat
 pauses for the owner. The vendor hosts are written below and marked NOT
 VERIFIED like every selector.
 
@@ -318,9 +318,9 @@ class SupportWidget(W.WebAdapter):
 
     def _scope_here(self):
         """(scope, vendor, why): where the chat is on the page - a frame or a
-        part of the page - its maker, and "" when Jarvis may work in it;
+        part of the page - its maker, and "" when Atlas may work in it;
         (None, None, S.NO_CHAT) when no chat is open; (None, vendor, words)
-        when there is one Jarvis must not touch."""
+        when there is one Atlas must not touch."""
         import jarvis_support as S
         for v in self.vendors + (UNBRANDED,):
             for fsel in v.frame:
@@ -328,7 +328,7 @@ class SupportWidget(W.WebAdapter):
                 if frame is None:
                     continue
                 if host and not host_allowed(host, v.hosts + self.company_hosts):
-                    return None, v, (f"a chat window from {host}, which Jarvis does not "
+                    return None, v, (f"a chat window from {host}, which Atlas does not "
                                      f"recognise")
                 self.frame_host = host
                 if self._first(frame, vendor_roles(v, "input")) is not None:
@@ -596,9 +596,9 @@ def sign_in(argv: list, *, out=print, widget: Optional[SupportWidget] = None,
         out(exc.owner_words)
         return 1
     a = widget or SupportWidget(name, url, hosts, open_wait=3)
-    out(f"Opening Jarvis's support window on {url} (its own browser profile, in "
+    out(f"Opening Atlas's support window on {url} (its own browser profile, in "
         f"{profile_dir()}).")
-    out(f"Sign in to your own {name} account in that window, by hand. Jarvis does not see "
+    out(f"Sign in to your own {name} account in that window, by hand. Atlas does not see "
         "or keep the password. Close the window when you are done (it waits up to 30 "
         "minutes).")
     try:
@@ -618,7 +618,7 @@ def sign_in(argv: list, *, out=print, widget: Optional[SupportWidget] = None,
             time.sleep(1.0)
     finally:
         a.close()
-    out(f"Done. Jarvis's support window keeps your {name} sign-in in its own profile. To "
+    out(f"Done. Atlas's support window keeps your {name} sign-in in its own profile. To "
         f"check the chat can be worked, run: py -3 {MODULE_FILE} check "
         + (argv[0] if argv else "groupon"))
     return 0
@@ -627,7 +627,7 @@ def sign_in(argv: list, *, out=print, widget: Optional[SupportWidget] = None,
 def check(argv: list, *, out=print, widget: Optional[SupportWidget] = None,
           wait: float = CHECK_WAIT, report: Optional[Path] = None) -> int:
     """READS ONLY, SENDS NOTHING. Opens the help page, waits for the owner to
-    open the chat by hand, and prints PASS or FAIL for each thing Jarvis
+    open the chat by hand, and prints PASS or FAIL for each thing Atlas
     needs: the page is the company's, no captcha or sign-in page, which chat
     maker it recognised, the chat's own host allowed, the message box and
     the Send button found (by which selector), the chat's lines readable,
@@ -682,7 +682,7 @@ def check(argv: list, *, out=print, widget: Optional[SupportWidget] = None,
             if st.state != "needs_owner" or st.reason != S.NO_CHAT:
                 break
             time.sleep(1.0)
-        if not step(st.state == "ok", "A chat Jarvis can work in is open",
+        if not step(st.state == "ok", "A chat Atlas can work in is open",
                     "" if st.state == "ok" else f"{st.state}: {st.reason}"):
             if a.vendor is not None:
                 note(f"The chat looks like {a.vendor.name}'s.")
@@ -742,7 +742,7 @@ def main(argv: list) -> int:
         return check(rest)
     if cmd == "forget-sign-ins":
         return forget_sign_ins()
-    print("Jarvis's customer-support window. Three commands, run in Jarvis's folder:\n"
+    print("Atlas's customer-support window. Three commands, run in Atlas's folder:\n"
           f"  py -3 {MODULE_FILE} sign-in groupon     sign in to your own account, by hand\n"
           f"  py -3 {MODULE_FILE} check groupon       open the chat yourself; PASS/FAIL per "
           f"step (reads only, sends nothing)\n"

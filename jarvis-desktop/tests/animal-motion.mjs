@@ -1,6 +1,6 @@
 /**
  * The animals' motion after the skeptical review (2026-09-29; docs/CRITTERS.md
- * "Motion that does not repeat", "Fewer small moves when Jarvis is not being
+ * "Motion that does not repeat", "Fewer small moves when Atlas is not being
  * used" and "Gestures that land on the end of a sentence"). Pure node, no
  * browser: the pose code (critter-*.js) and lipsync.js are loaded as the pages
  * load them and driven directly. The phone's copies are held to the same
@@ -12,10 +12,10 @@
  *     per use - so the five faces no longer sway together and breathing is not a
  *     metronome, without any face moving more than it did.
  *  2. Each idle happening is a little different (size 0.75-1, length 0.8-1.25x)
- *     and - with `attention` 0, the owner not using Jarvis - about one in four
+ *     and - with `attention` 0, the owner not using Atlas - about one in four
  *     is left, the same clips, easing in and out as attention changes.
  *  3. The owl's thinking head moves about as often as the others'.
- *  4. Gestures on Jarvis's phrase ends: with the clip read before it plays, the
+ *  4. Gestures on Atlas's phrase ends: with the clip read before it plays, the
  *     host hands the pose each end ahead of time and the gesture PEAKS on it;
  *     the finder that listens to the level finds it about 0.4 s late.
  *
@@ -156,7 +156,7 @@ function happenings(sp, att, hours = 1) {
   return seen;
 }
 
-check("with the owner not using Jarvis about one idle happening in four is left - the same ones, only rarer", () => {
+check("with the owner not using Atlas about one idle happening in four is left - the same ones, only rarer", () => {
   for (const sp of FACES) {
     const all = happenings(sp, 1), few = happenings(sp, 0);
     assert.ok(all.length > 120, `${sp}: ${all.length} an hour to start with`);

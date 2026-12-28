@@ -159,7 +159,7 @@ export function liveSlowStep(choice, waitedS, { wordsCame = false, offered = fal
   return c === "ask" ? "ask" : "hand_off";
 }
 
-const FILLER = "(?:hey|hi|ok|okay|so|alright|all right|um|uh|please|atlas|jarvis|and)";
+const FILLER = "(?:hey|hi|ok|okay|so|alright|all right|um|uh|please|atlas|and)";
 const SLOW_FILLER = new RegExp(`^(?:${FILLER}\\b[\\s,.:;!-]*)+`, "i");
 const SLOW_YES = new RegExp("^(?:yes|yeah|yep|yup|sure|ok|okay|please|go ahead|do it|do that|" +
   "please do|yes please|sure thing|sounds good|that's fine|that is fine|" +
@@ -170,7 +170,7 @@ const SLOW_YES = new RegExp("^(?:yes|yeah|yep|yup|sure|ok|okay|please|go ahead|d
 const SLOW_NO = new RegExp("^(?:no|nope|nah|no thanks|no thank you|wait|i'll wait|i will wait|" +
   "wait here|stay|stay here|keep it here|not now|no i'll wait|no wait|" +
   "no keep it here|i can wait|no i can wait)$");
-const SLOW_TAIL = /\s*\b(?:atlas|jarvis|please|thanks|thank you)$/;
+const SLOW_TAIL = /\s*\b(?:atlas|please|thanks|thank you)$/;
 
 const squash = (t) => t.split(/\s+/).filter(Boolean).join(" ");
 

@@ -33,9 +33,9 @@ import kotlinx.serialization.json.doubleOrNull
  *
  * Every change names ONE job - pause, resume, delete, done ([ACTIONS]) - or
  * adds ONE to-do item; there is no "delete all". None raises a card: none
- * can make Jarvis do more. Each is held on a stale link
+ * can make Atlas do more. Each is held on a stale link
  * ([com.jarvis.client.JarvisRuntime.scheduleAct]). A repeating reminder's
- * card is raised on the PC when it is set, by talking to Jarvis.
+ * card is raised on the PC when it is set, by talking to Atlas.
  *
  * The desktop says the same words (jarvis-desktop/src/coming-up.js); its
  * tests/coming-up.mjs checks this file for them.
@@ -62,7 +62,7 @@ import kotlinx.serialization.json.doubleOrNull
  * items it showed ([clearListBody]), so nothing added since is lost. The
  * to-do list itself has no Clear.
  *
- * "TELL ME WHEN" (backend `jarvis_tellme.py`, 2026-09-25): Jarvis looks
+ * "TELL ME WHEN" (backend `jarvis_tellme.py`, 2026-09-25): Atlas looks
  * every few minutes for an email from someone, or a Home Assistant device
  * doing something, and ONLY tells. Set up by saying or typing it (one card on
  * the PC); a row in the list with Pause and Delete. A match says `"state":
@@ -139,7 +139,7 @@ object Schedule {
 
     /** A PC without the scheduler: a 404 or 501 on the read. */
     const val MISSING =
-        "Your PC's Jarvis does not have timers and reminders yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have timers and reminders yet - run apply-patches.ps1 on the PC."
 
     /** The buttons. */
     const val PAUSE = "Pause"

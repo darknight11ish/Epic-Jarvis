@@ -6,14 +6,14 @@ What is proven, on what really goes to the model:
   - a turn whose NEWEST user message was spoken (`provenance: "voice"` on
     the request as it arrived) gets the note, once, on every round;
   - a typed turn - or one where only an earlier message was spoken - gets no
-    spoken note: it is the Jarvis rules and then the conversation as it came;
+    spoken note: it is the Atlas rules and then the conversation as it came;
   - the note is never the first message. Since 2026-10-14 the rules block is
     sent as the first message of EVERY local turn, in the request itself
     (jarvis_agent.with_rules_first), so this no longer relies on what a model
     was built with: the owner's everyday model, qwen3.5:9b, is a plain library
     pull with no SYSTEM of its own, and "left to the Modelfile" meant no rules
     at all on the lane he actually uses;
-  - on the second card, the Jarvis block is not doubled;
+  - on the second card, the Atlas block is not doubled;
   - the note never reaches the caller's `messages` (the relay's copy, the
     only road to a cloud model), and the relay's cut when a turn leaves this
     PC (degrade-filter.patch: user messages only) leaves nothing of it.
@@ -28,7 +28,7 @@ import traceback
 from pathlib import Path
 
 # THE QUIZ IS FINISHED HERE (2026-11-04). Wave B's `dress_messages` adds one
-# "Personalize Jarvis: the setup quiz is unfinished" system line while the quiz
+# "Personalize Atlas: the setup quiz is unfinished" system line while the quiz
 # is unfinished, and an ABSENT setup.json reads as unfinished (0 of 25 answered)
 # - so in a fresh config folder, as in CI, one more system line lands in every
 # prompt this file pins word for word. This suite is about the SPOKEN note and
@@ -63,7 +63,7 @@ AG.style_match_message = lambda *a, **k: None
 # "Read the moment" (jarvis_agent.moment_message, 2026-12-12) adds a one-line
 # note for the time of day or a spoken turn; test_read_moment.py owns it.
 AG.moment_message = lambda *a, **k: None
-# The Personalize Jarvis line (jarvis_agent.with_setup_state_note, Wave B
+# The Personalize Atlas line (jarvis_agent.with_setup_state_note, Wave B
 # 2026-11-03) is ONE system line added to every local turn while the quiz is
 # unfinished - correct to send, but not inside a test that pins the request
 # word for word. test_setup_quiz.py proves that line and its placing.
@@ -234,7 +234,7 @@ def t_trimming_cannot_leave_the_note_first():
                    if str(m.get("content", "")).startswith("[EARLIER IN THIS CONVERSATION]")),
                   None)
     trimmed = sum(1 for m in long_history if m.get("role") == "user")
-    check("everything earlier trimmed away: the Jarvis block first, then the digest, "
+    check("everything earlier trimmed away: the Atlas block first, then the digest, "
           "then the note",
           digest is not None and msgs == [BLOCK, digest, NOTE, passed[-1]],
           json.dumps(msgs)[:400])

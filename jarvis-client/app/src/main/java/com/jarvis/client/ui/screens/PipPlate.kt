@@ -13,13 +13,13 @@ import com.jarvis.client.ui.theme.LocalChrome
 
 /**
  * "Picture-in-picture" (Settings -> This app; `data/PipMode.kt`,
- * `docs/PIP-DESIGN.md` §2.1): a small Jarvis window that stays on screen while
+ * `docs/PIP-DESIGN.md` §2.1): a small Atlas window that stays on screen while
  * the owner uses other apps - Android's own picture-in-picture, like the
  * next-turn box in Maps.
  *
- * Its own row, next to "Floating Jarvis" - the owner's choice of 2026-10-11
+ * Its own row, next to "Floating Atlas" - the owner's choice of 2026-10-11
  * (§9.3), over folding it into that row as a third value. The two are separate
- * and may BOTH be on (§2.2): the floating face is a way to talk to Jarvis
+ * and may BOTH be on (§2.2): the floating face is a way to talk to Atlas
  * without opening it; this is a way to see something after leaving it. Nothing
  * here turns the other setting off - and the plate says what happens on screen
  * when both are on, rather than pretending they never meet.
@@ -28,8 +28,8 @@ import com.jarvis.client.ui.theme.LocalChrome
  * `pip_mode`), so unlike most of this screen it never checks `canAct`.
  *
  * The four values are the design's table (§2.1): Off, the face and the answer
- * (the default), the conversation, and Jarvis Live. [Choices] is the same
- * control the Floating Jarvis row and the Security screen already use - no new
+ * (the default), the conversation, and Atlas Live. [Choices] is the same
+ * control the Floating Atlas row and the Security screen already use - no new
  * control was invented for this row.
  */
 @Composable
@@ -43,7 +43,7 @@ internal fun PipSection(
             Text(
                 "A small Atlas window that stays on screen while you use other apps - like the " +
                     "next-turn box in Google Maps. It can never approve anything. Tapping it brings " +
-                    "Jarvis back.",
+                    "Atlas back.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,
             )

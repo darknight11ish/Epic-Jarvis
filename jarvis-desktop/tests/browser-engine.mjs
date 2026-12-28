@@ -92,7 +92,7 @@ await check("one name everywhere: the windowless browser and the visible browser
   const all = JSON.stringify(R.BROWSER).toLowerCase();
   assert.ok(!all.includes("headless browser"), "no 'headless browser' in the words");
   assert.equal(R.BROWSER.title, "Browser without a window (Obscura)");
-  assert.equal(R.BROWSER.switch, "Let Jarvis use the windowless browser (Obscura)");
+  assert.equal(R.BROWSER.switch, "Let Atlas use the windowless browser (Obscura)");
   assert.equal(R.BROWSER.modes.headless, "The windowless browser when it can run");
   assert.equal(R.BROWSER.waitingLink, "Waiting for the connection to your PC.");
   assert.equal(R.BROWSER.modeNote, "This does nothing until the switch above is on.");

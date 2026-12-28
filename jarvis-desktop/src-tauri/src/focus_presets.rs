@@ -60,20 +60,20 @@ pub(crate) const CLOUD_ESCALATE_PATH: &str = "/api/work/cloud-escalate";
 pub(crate) const STARTUP_PRESET_PATH: &str = "/api/work/startup-preset";
 
 /// What an older backend is told to do about it.
-const PRESETS_UPDATE: &str = "This PC's Jarvis does not have the focus presets yet. \
+const PRESETS_UPDATE: &str = "This PC's Atlas does not have the focus presets yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// The same advice for a backend that has no escalate switch yet.
-const CLOUD_ESCALATE_MISSING: &str = "This PC's Jarvis does not have the cloud \
+const CLOUD_ESCALATE_MISSING: &str = "This PC's Atlas does not have the cloud \
      escalation switch yet. Update the backend by running apply-patches.ps1, then try again.";
 
 /// The same advice for a backend that has no start-up setting yet.
-const STARTUP_PRESET_MISSING: &str = "This PC's Jarvis does not have the start-up \
+const STARTUP_PRESET_MISSING: &str = "This PC's Atlas does not have the start-up \
      preset setting yet. Update the backend by running apply-patches.ps1, then try again.";
 
 /// The words while the event stream is stale. Applying can change the chat lane,
 /// so it is held until the link is live again.
-const STALE: &str = "The connection to Jarvis is catching up, so nothing can be applied \
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be applied \
                      until it does.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
@@ -105,7 +105,7 @@ pub(crate) fn presets_answer(status: u16, body: &str) -> Result<serde_json::Valu
             .ok()
             .filter(|v| v.get("presets").is_some_and(|p| p.is_array()))
             .ok_or_else(|| {
-                "Jarvis answered, but not with the focus presets. Update the backend \
+                "Atlas answered, but not with the focus presets. Update the backend \
                  by running apply-patches.ps1."
                     .to_string()
             });

@@ -746,7 +746,7 @@ await check("in a plain browser the card claims no connection", async () => {
 });
 
 await check("the model row says where the model is chosen, and does not pretend", () => {
-  // The brief: "which model Jarvis uses". There is no model setting on the
+  // The brief: "which model Atlas uses". There is no model setting on the
   // desktop - the model list lives in the Brain (brain.js's Model view,
   // `brain_model`). The card must say that rather than grow a second picker,
   // and must never tell the owner the model is chosen in Settings.

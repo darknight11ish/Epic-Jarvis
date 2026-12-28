@@ -9,7 +9,7 @@ Same arrangement as `CROSS-CLIENT-CONTRACT-REPLY.md` and
 reaches you. `git show origin/claude/jarvis-desktop-tauri-vey6bc:docs/ANDROID-FEATURE-AUDIT.md`
 from your side.
 
-This is the Android half of a system-wide **feature** audit — what Jarvis can
+This is the Android half of a system-wide **feature** audit — what Atlas can
 do, what it should do next, what the field is doing in 2026. It is not a bug
 audit; an independent bug and performance review of your code is running
 separately and its verified findings will be appended at the end, in a marked
@@ -34,7 +34,7 @@ Condensed, so you have the reasoning and not just the orders. Each claim is
 either read from source on one of the two branches, or from today's web
 research and marked so.
 
-**Where Jarvis is genuinely ahead.** A memory nothing enters without one human
+**Where Atlas is genuinely ahead.** A memory nothing enters without one human
 decision; facts with two clocks (when true, when learned); a permission gate
 whose tier is decided by code, not by the model; and a whole stack that
 provably never leaves the owner's devices. Twenty-seven comparable projects
@@ -45,12 +45,12 @@ all four.
 reviews memory before writing it. `NousResearch/hermes-agent` (MIT, released
 2026-02-25, ~247k stars) ships `memory.write_approval: true` — staged writes,
 then `/memory pending`, `/memory approve <id>`, `/memory reject <id>`.
-*(Web research: read from the project's own docs page on GitHub.)* Jarvis's
+*(Web research: read from the project's own docs page on GitHub.)* Atlas's
 review queue is now validated rather than unique. The bi-temporal half still
 is unique as far as anyone has found. Your `SpecDriftTest`-style caution
 applies: I have not run Hermes, I have read its documentation.
 
-**Where Jarvis is behind, and it is the defining feature.** There is no
+**Where Atlas is behind, and it is the defining feature.** There is no
 desktop microphone — the Web Speech path was deliberately deleted because it
 goes to Google, and nothing replaced it — and there is no barge-in anywhere on
 either branch (grepped, not assumed). `backend/jarvis_speech.py` now exists on
@@ -65,7 +65,7 @@ streaming STT → LLM → sentence-streaming TTS — with a small model deciding
 *when the person has finished talking* (Pipecat's Smart Turn v3: 8 MB, ~12 ms
 on CPU, open weights). Full-duplex speech models (Moshi, PersonaPlex) still
 need 8–16 GB on top of the LLM and stay rejected. `dnhkng/GLaDOS` (MIT) does
-the whole loop, with true barge-in, on the same engines Jarvis chose, on an
+the whole loop, with true barge-in, on the same engines Atlas chose, on an
 8 GB board; it is the closest architectural sibling and the desktop will read
 its pipeline before writing one.
 
@@ -151,13 +151,13 @@ streaming playback in `Speaker.kt` that begins on the first chunk. Keep the
 mic on `VOICE_RECOGNITION`. Barge-in is headphones-only, detected via
 `AudioManager`.
 
-*Since then (2026-09-24):* phone barge-in is no longer headphones-only. While Jarvis is speaking, the "hey Jarvis" listener (`WakeWordService.kt`, `listenWhileAnswering`) records on `VOICE_COMMUNICATION` with Android's echo canceller switched on, and the reply is played on the voice-call path the canceller works with. It is on by default only on phones that have an echo canceller (`BargeIn.enabled` in `StopWord.kt`). The talk button and "Train my voice" still record on `VOICE_RECOGNITION`. Not yet measured on a real phone: the voice print was trained on `VOICE_RECOGNITION` clips, so a sentence recorded on the call path may score lower in the PC's voice check (a refusal, never a false pass).
+*Since then (2026-09-24):* phone barge-in is no longer headphones-only. While Atlas is speaking, the "hey Atlas" listener (`WakeWordService.kt`, `listenWhileAnswering`) records on `VOICE_COMMUNICATION` with Android's echo canceller switched on, and the reply is played on the voice-call path the canceller works with. It is on by default only on phones that have an echo canceller (`BargeIn.enabled` in `StopWord.kt`). The talk button and "Train my voice" still record on `VOICE_RECOGNITION`. Not yet measured on a real phone: the voice print was trained on `VOICE_RECOGNITION` clips, so a sentence recorded on the call path may score lower in the PC's voice check (a refusal, never a false pass).
 
 ### P2 — Make it a real companion
 
 - **Default assistant.** Register for `RoleManager.ROLE_ASSISTANT` (a
   `VoiceInteractionService`) so the power-button or corner gesture opens
-  Jarvis. Home Assistant's companion app is the reference for the shape; it
+  Atlas. Home Assistant's companion app is the reference for the shape; it
   also has an Assist tile on Wear OS, for later.
 - **Widget.** The retired `jarvis-android/` is in this branch's history
   (`git log --all -- jarvis-android/`) and had Glance widgets and duplex
@@ -235,7 +235,7 @@ Do those before anything in §4.
 | B3 | MED | `ui/approval/ApprovalCard.kt:113-121` | On swipe the card `animateTo(size.width)` **then** calls `approve()`/`deny()`. The card is off-screen before the desktop has answered. A failed decision leaves an invisible card whose item is still pending. This is the same rule §5 quotes — never show "gone" before the desktop says so. | Call `approve()`/`deny()` first; animate off only on `Ok`; `animateTo(0f)` on `Failed`. |
 | B4 | MED | `MainActivity.kt:180` (`rememberCoroutineScope()`), used at `:589-595` for `onApprove` | Approve/deny launch on the composable's scope. A rotation during the round trip **cancels the coroutine mid-request**: the POST may have landed, the result is dropped, the card sits there, a second tap double-decides. | Launch on `JarvisRuntime.scope` (or `lifecycleScope`), which is what the comment at `:181-183` already says the rest moved to. |
 | B5 | MED | `service/ApprovalNotifier.kt:37-38` | `assigned` (approval id → notification id) is an in-memory `LinkedHashMap`. Process death leaves posted notifications the app can no longer find or cancel; after restart the same approval can be posted twice under a new id. | Derive the notification id from the approval id (stable hash) instead of a counter, or persist the map. Stable hash is the smaller change. |
-| B6 | MED | `audio/Speaker.kt:79-95` | `AudioTrack` is built with `USAGE_ASSISTANT` but **no audio focus is requested**. Jarvis talks over music and phone calls, and is not ducked or paused by them. | `AudioManager.requestAudioFocus` with `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` before `play()`, abandon in the `finally`. |
+| B6 | MED | `audio/Speaker.kt:79-95` | `AudioTrack` is built with `USAGE_ASSISTANT` but **no audio focus is requested**. Atlas talks over music and phone calls, and is not ducked or paused by them. | `AudioManager.requestAudioFocus` with `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` before `play()`, abandon in the `finally`. |
 | B7 | MED | `audio/Speaker.kt:117-119` | `finally { out.stop(); out.release() }` runs as soon as the last `write` returns, not when the last buffered sample has played. The **tail of every utterance is cut** by up to one buffer. | After the last write, wait for `playbackHeadPosition` to reach the frame count (or `setNotificationMarkerPosition`) before `stop()`. |
 | B8 | MED | `face/FaceView.kt:112-127` | In the ≤15 fps branch the loop `delay(stepMs)` before checking input. In BANKED (1 fps) a tap can wait **up to a second** before the face reacts. | Wake the loop on tap (a `Channel`/`select` with the delay), or drop to the display-rate branch for one frame on input. |
 | B9 | LOW | `net/ChatSession.kt:76-84` | Streams the chat body with `buf.readUtf8()` per raw chunk. A multi-byte character split across a chunk boundary decodes as U+FFFD. | `body.charStream().buffered()` — exactly what `EventStream.kt:181` already does. |

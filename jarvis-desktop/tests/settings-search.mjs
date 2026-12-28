@@ -109,7 +109,7 @@ await check("typing filters the cards, and puts the page's heading away with the
   assert.ok(left.includes("backup"), `Backups is not among ${left.join(", ")}`);
   assert.ok(!left.includes("voice"), "a card that cannot match is still drawn");
   // The Everyday/Rare bands went on 2026-10-27; the one heading left is
-  // "What Jarvis does", and a ranked list must not carry a category heading
+  // "What Atlas does", and a ranked list must not carry a category heading
   // partway down it, so it is put away while the box has words in it.
   assert.deepEqual(await bands(page), [],
     "a group heading is still drawn in the middle of a ranked list");

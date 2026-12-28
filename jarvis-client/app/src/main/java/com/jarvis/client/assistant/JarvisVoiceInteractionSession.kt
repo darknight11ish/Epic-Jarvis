@@ -35,7 +35,7 @@ import com.jarvis.client.net.ScreenLook
  * the setting off it finishes at once, exactly as before.
  *
  * WHAT IS READ ([LookGate]): the app in front is checked against the Never
- * look at list (Jarvis, password managers, bank-looking apps and the owner's
+ * look at list (Atlas, password managers, bank-looking apps and the owner's
  * own) BEFORE any word is kept; password fields and the words in them are left
  * out ([com.jarvis.client.net.ScreenText]); an app that blocks assistance
  * (`FLAG_SECURE`) gives nothing. What is kept is held in memory
@@ -96,7 +96,7 @@ class JarvisVoiceInteractionSession(
         askedByApp = (showFlags and (SHOW_SOURCE_APPLICATION or SHOW_SOURCE_ACTIVITY)) != 0
         val withScreen = (showFlags and SHOW_WITH_ASSIST) != 0
         if (!LookGate.readingOn()) {
-            // As before this feature: open Jarvis and end at once.
+            // As before this feature: open Atlas and end at once.
             openJarvis(withLook = false)
             finish()
             return
@@ -154,14 +154,14 @@ class JarvisVoiceInteractionSession(
                 app = outcome.app,
                 words = outcome.words.text,
                 outline = outcome.words.outline,
-                shown = false, // Jarvis shows the chip once it is open and unlocked
+                shown = false, // Atlas shows the chip once it is open and unlocked
             )
         }
         openJarvis(withLook = outcome !is LookGate.Outcome.Off)
         finish()
     }
 
-    /** Opens Jarvis; [withLook] tells it a look (or the reason for none) is waiting on Home. */
+    /** Opens Atlas; [withLook] tells it a look (or the reason for none) is waiting on Home. */
     private fun openJarvis(withLook: Boolean) {
         if (openPanel()) return
         val intent = Intent(appContext, MainActivity::class.java)
@@ -196,7 +196,7 @@ class JarvisVoiceInteractionSession(
     }.getOrDefault(false)
 
     private companion object {
-        /** How long the screen may take to arrive before Jarvis opens without it. */
+        /** How long the screen may take to arrive before Atlas opens without it. */
         const val WAIT_MS = 2_000L
     }
 }

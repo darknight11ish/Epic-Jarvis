@@ -26,7 +26,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * inside OkHttp, for every request; this only makes the app's judgment
  * agree with it, so the two never disagree about what is sent. Why the
  * config is not widened to take those addresses is written at the top of
- * the config file and in ARCHITECTURE.md §2 (in short: the PC's Jarvis only
+ * the config file and in ARCHITECTURE.md §2 (in short: the PC's Atlas only
  * listens on its Tailscale/Meshnet address, and on a phone that moves
  * between networks a number or a `.local` name can reach a stranger's
  * device, where a mesh name cannot).
@@ -63,7 +63,7 @@ object PhoneAddress {
      * is the address as saved.
      */
     const val MESSAGE =
-        "Jarvis's address {address} is on your own network, but this phone can only reach " +
+        "Atlas's address {address} is on your own network, but this phone can only reach " +
             "your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name " +
             "(ending in .nord), not by a number or a home-network name: type the name the " +
             "Tailscale or NordVPN app shows for your PC."

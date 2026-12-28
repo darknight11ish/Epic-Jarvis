@@ -1,6 +1,6 @@
 # antislop
 
-The Anti-Slop filter: `miqdadbadjuber/anti-slop`'s rules, distilled, so Jarvis
+The Anti-Slop filter: `miqdadbadjuber/anti-slop`'s rules, distilled, so Atlas
 writes and builds without the AI tells - no em dashes in prose, no buzzwords or
 generic calls to action, no decorative comment banners in code - plus an audit
 that measures contrast (WCAG AA, unrounded), finds dead controls and finds a
@@ -9,7 +9,7 @@ focus ring that was removed with nothing put back.
 **Drop-in, and this one replaces NO patch.** Nothing about `jarvis_hud.py`
 changes to add this, and there is nothing in the core to take out: the feature
 was born as a folder. Copy this folder into the backend's `jarvis_plugins\`
-folder (or run `scripts\add-plugin.ps1 -Name antislop`) and restart Jarvis.
+folder (or run `scripts\add-plugin.ps1 -Name antislop`) and restart Atlas.
 
 - Module the loader calls: `jarvis_antislop.install()` (takes the core's Handler)
 - The patch this replaces: none - this is not a feature that used to be a patch
@@ -29,7 +29,7 @@ Its three routes:
 
 **No approval card, in either direction.** Turning this on opens no network
 door, reads no folder, takes no action and loosens no gate: it changes the
-WORDS Jarvis writes. Both directions are instant, like the prompt coach, and
+WORDS Atlas writes. Both directions are instant, like the prompt coach, and
 every change leaves ONE action receipt with a one-click Undo
 (`jarvis_receipts.py`).
 
@@ -91,7 +91,7 @@ Settings card's checkbox posts the same key.
 ## What the scrub may never touch
 
 Only the words the model wrote in a chat answer - its prose, and the fenced code
-blocks inside it. Never a tool's input or output, a file Jarvis writes, a diff or
+blocks inside it. Never a tool's input or output, a file Atlas writes, a diff or
 a patch, or a file already in a repository; the audit is read-only. Inside fenced
 code it removes only a wordless separator line or a comment led by one of ten
 decorative emoji. Shebangs, `# -*- coding`, `# type:`, `# noqa`, `# pragma:`,

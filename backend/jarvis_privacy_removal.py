@@ -302,7 +302,7 @@ TOOL_ROWS = (
 )
 
 #: The gate action the cloud consent card is raised under. It is an EXISTING
-#: action - the same `change_own_config` every other "change one of Jarvis's own
+#: action - the same `change_own_config` every other "change one of Atlas's own
 #: settings" card uses, tier `ask` - so this file adds no gate row, no tier row
 #: and no settings-file key of its own. That is the route
 #: `jarvis_phone_apps.py` took on 2026-11-02 and it is the route here.
@@ -449,7 +449,7 @@ CHECKLIST_LIMIT = 25
 
 
 def config_dir() -> Path:
-    """Jarvis's settings folder, for this file.
+    """Atlas's settings folder, for this file.
 
     THE ORDER IS THE POINT (the owner's spec, 2026-11-26: "`JARVIS_CONFIG_DIR`
     must be respected first so all tests run in isolated temp folders").
@@ -518,7 +518,7 @@ def _read_json(path: Path) -> tuple:
     except ValueError:
         return None, "it is not readable JSON"
     if not isinstance(doc, dict):
-        return None, "it is not the shape Jarvis writes"
+        return None, "it is not the shape Atlas writes"
     return doc, ""
 
 
@@ -974,7 +974,7 @@ def counts(conn: Optional[sqlite3.Connection] = None) -> dict:
 
     `manual_todo` is the number of brokers whose own method ends with the owner
     clicking something (`web_form`, `official_portal`) and which have no request
-    row at all: they are waiting on him, not on Jarvis.
+    row at all: they are waiting on him, not on Atlas.
     """
     own = conn is None
     conn = conn or connect()

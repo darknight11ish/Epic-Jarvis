@@ -1,27 +1,27 @@
 /**
- * "Interrupt Jarvis while it talks" on this PC: the setting and its words.
+ * "Interrupt Atlas while it talks" on this PC: the setting and its words.
  *
  * The desktop twin of the phone's BargeIn switch (StopWord.kt `BargeIn`,
  * ClientSettings.kt), and what it controls here, decided from the code:
  *
  * While this PC listens for "hey Atlas" (voice.rs, `run_vad_loop`), it
- * keeps listening while Jarvis speaks a reply. Two things can then cut the
+ * keeps listening while Atlas speaks a reply. Two things can then cut the
  * reply off: the word "stop" (the server answers `stop: true`) and "hey
- * Jarvis" itself (`wake_heard`) - voice.rs emits `voice-speech-started` for
+ * Atlas" itself (`wake_heard`) - voice.rs emits `voice-speech-started` for
  * both, and the Jarvis bar (main.js) silences the reply. A "hey Atlas"
  * sentence heard over the reply is also sent as a new question.
  *
  * ON (the default - it is how this PC has always behaved): all of that, as
  * before - and, since 2026-09-25, talking over a reply (voice-flow.js,
  * voice_flow.rs): half a second of speech pauses it, and the PC says
- * whether it was the owner (stop) or not (carry on). OFF: while Jarvis is talking, the Jarvis bar ignores what the
+ * whether it was the owner (stop) or not (carry on). OFF: while Atlas is talking, the Atlas bar ignores what the
  * listener hears - no "stop", no "hey Atlas", no new question - until the
- * reply has finished. The reply can still be stopped with Esc in the Jarvis
+ * reply has finished. The reply can still be stopped with Esc in the Atlas
  * bar. (Holding the talk button is not a way round it: push-to-talk is
  * refused while "hey Atlas" listening has the microphone.) This is honest about
  * one difference from the phone: the phone's microphone stops listening
- * while Jarvis talks; this PC's listener still hears and checks what is said
- * (on this PC only, the same loopback path as always), and the Jarvis bar
+ * while Atlas talks; this PC's listener still hears and checks what is said
+ * (on this PC only, the same loopback path as always), and the Atlas bar
  * throws the answer away. The words below say "ignored", not "not
  * listening", for that reason.
  *
@@ -34,14 +34,14 @@
  *
  * Per computer and never synced, like the phone's (which is per phone): it
  * lives in this window origin's localStorage, shared by the Settings window
- * that changes it and the Jarvis bar that reads it.
+ * that changes it and the Atlas bar that reads it.
  *
  * SINCE 2026-09-28 this switch is part of ONE setting, "Interrupting
- * Jarvis" (live-rules.js `INTERRUPT`, the same words as the phone's): the
- * owner's answer merged it with "Interrupting Jarvis in Live". Its three
+ * Atlas" (live-rules.js `INTERRUPT`, the same words as the phone's): the
+ * owner's answer merged it with "Interrupting Atlas in Live". Its three
  * choices, on this PC: "Interrupt by voice" is the old ON; "By button only"
  * and "Don't interrupt" are the old OFF here (what the listener hears while
- * Jarvis talks is ignored) - they differ in Jarvis Live, where "Don't
+ * Atlas talks is ignored) - they differ in Atlas Live, where "Don't
  * interrupt" also shows no Stop talking button. An old OFF carries over as
  * "Don't interrupt" (live-rules.js `interruptChoice`).
  *
@@ -54,14 +54,14 @@ import { loadInterrupt, saveInterrupt } from "./live-rules.js";
 export const BARGE_IN_KEY = "jarvis.voice.bargeIn";
 
 /** The old switch's name, the phone's words. */
-export const BARGE_IN_NAME = "Interrupt Jarvis while it talks";
+export const BARGE_IN_NAME = "Interrupt Atlas while it talks";
 
-/** Under the "Interrupting Jarvis" choices in Settings: this PC's own
+/** Under the "Interrupting Atlas" choices in Settings: this PC's own
  *  honest detail. */
 export const INTERRUPT_CHOICES_NOTE =
   "Unless you choose Interrupt by voice, what this PC hears while Atlas talks is ignored, even \"stop\" and \"hey Atlas\". Esc in the Atlas bar still stops a reply.";
 
-/** Whether talking over Jarvis may stop it: "Interrupt by voice" only. ON
+/** Whether talking over Atlas may stop it: "Interrupt by voice" only. ON
  *  when nothing was saved (or storage is unreadable), as ever. */
 export function loadBargeIn(storage = globalThis.localStorage) {
   return loadInterrupt(storage) === "voice";
@@ -75,7 +75,7 @@ export function saveBargeIn(on, storage = globalThis.localStorage) {
 
 /**
  * Whether a "stop", a "hey Atlas" or a sentence heard by the listener is
- * thrown away: only with the switch off, and only while Jarvis is talking.
+ * thrown away: only with the switch off, and only while Atlas is talking.
  */
 export function ignoreWhileTalking(bargeIn, talking) {
   return !bargeIn && Boolean(talking);

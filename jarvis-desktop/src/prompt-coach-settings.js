@@ -19,7 +19,7 @@
  * HEADING, BUTTON, SEND_MINE and SEND_SUGGESTION - kept byte for byte as the
  * fallback for a read that fails or a PC that answers without them, the same
  * copy asks-first.js keeps for the lights setting. They are exported for the
- * Jarvis bar's own piece of this work: the "Coach this" button above the box,
+ * Atlas bar's own piece of this work: the "Coach this" button above the box,
  * and the panel that shows a critique, are a later piece, and they send and
  * read through their own commands. This file is only the switch.
  *
@@ -71,7 +71,7 @@ export const BUTTON = "Coach this";
 export const SEND_MINE = "Send mine";
 export const SEND_SUGGESTION = "Send the suggestion";
 
-/** This app's own line for a PC whose Jarvis has no such route yet - the same
+/** This app's own line for a PC whose Atlas has no such route yet - the same
  *  shape as asks-first.js's MISSING, and byte for byte Rust's
  *  `prompt_coach::PROMPT_COACH_MISSING`. */
 export const MISSING =
@@ -169,7 +169,7 @@ export function readGroups(raw) {
  * `get_prompt_coach`'s answer (and `set_prompt_coach`'s - the PC sends the
  * same words back), read: the PC's own words where it sent them, the
  * byte-identical copy above where it did not, and `available: false` with the
- * PC's `why` for a PC whose Jarvis has no such route yet.
+ * PC's `why` for a PC whose Atlas has no such route yet.
  *
  * `groups` is empty for a PC that answers with no `settings` list at all -
  * an older backend. That is not a failure and not a guess: the switch is

@@ -1,15 +1,15 @@
 /*
- * Template-name helpers for the Jarvis notes bridge plugin (pure, testable).
+ * Template-name helpers for the Atlas notes bridge plugin (pure, testable).
  *
  * Two places know template names:
- *   - Jarvis: GET /api/notes/templates answers NAMES ONLY (never the text), for
+ *   - Atlas: GET /api/notes/templates answers NAMES ONLY (never the text), for
  *     the template folder configured on the PC;
  *   - the vault: the plugin lists `*.md` under the Templates folder setting and
  *     reads those files read-only, so it can send their text to the backend's
  *     create route.
  *
- * A name that Jarvis knows but the vault folder here cannot see is shown as
- * "Jarvis only" and CANNOT be created from in this plugin: there is no route
+ * A name that Atlas knows but the vault folder here cannot see is shown as
+ * "Atlas only" and CANNOT be created from in this plugin: there is no route
  * that sends template text back, and this plugin does not invent note bodies.
  */
 import type { TemplateChoice, TemplateSource } from "./types";
@@ -69,9 +69,9 @@ export function mergeTemplateChoices(
 
 /** The short parenthesised source marker used in the dropdown. */
 export function templateSourceLabel(source: TemplateSource): string {
-  if (source === "both") return "vault + Jarvis";
+  if (source === "both") return "vault + Atlas";
   if (source === "vault") return "vault";
-  return "Jarvis only - text not readable here";
+  return "Atlas only - text not readable here";
 }
 
 /** The full dropdown label for one choice. */

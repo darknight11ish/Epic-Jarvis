@@ -83,7 +83,7 @@ class SettingsCatalogTest {
         // bare one: 20 to 21 bare, 27 to 28 desktop.
         // "Data and maths sandbox" (LM-1C, 2026-10-18) is one more again:
         // 21 to 22 bare, 28 to 29 desktop, and 2 to 3 phone rows.
-        // Wave B's "Personalize Jarvis" reminder (2026-11-03) carries a label
+        // Wave B's "Personalize Atlas" reminder (2026-11-03) carries a label
         // id, so the bare count stays 25 while the desktop total is 33.
         // Hands-free mode (2026-11-04, JARVIS-API section 191) is one more
         // desktop toggle - a BARE one, so the bare count goes 25 to 26 while

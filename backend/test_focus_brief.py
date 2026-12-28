@@ -29,7 +29,7 @@ import tempfile
 from pathlib import Path
 
 # THE QUIZ IS FINISHED HERE (2026-11-04). Wave B's `dress_messages` adds one
-# "Personalize Jarvis: the setup quiz is unfinished" system line while the quiz
+# "Personalize Atlas: the setup quiz is unfinished" system line while the quiz
 # is unfinished, and an ABSENT setup.json reads as unfinished (0 of 25 answered)
 # - so in a fresh config folder, as in CI, one more system line lands in every
 # prompt this file pins word for word. This suite is about the FOCUS note and
@@ -52,7 +52,7 @@ Path(_QUIZ_CFG, "setup.json").write_text(json.dumps({
     "dismissed_at": None, "in_progress": {}, "answers": {},
     "completed_at": 1.0, "outcomes": []}), encoding="utf-8")
 import jarvis_agent as AG  # noqa: E402
-# The Personalize Jarvis line (jarvis_agent.with_setup_state_note, Wave B
+# The Personalize Atlas line (jarvis_agent.with_setup_state_note, Wave B
 # 2026-11-03) is ONE system line added to every local turn while the quiz is
 # unfinished - correct to send, but not inside a test that pins the request
 # word for word. test_setup_quiz.py proves that line and its placing.
@@ -127,7 +127,7 @@ def t_a_running_unpaused_session_adds_the_note():
 
 
 def t_no_session_or_paused_adds_nothing():
-    # Focus off adds no focus note. What else is in the request is the Jarvis
+    # Focus off adds no focus note. What else is in the request is the Atlas
     # rules, in front of it - in the request itself, since 2026-10-14, rather
     # than left to a Modelfile (jarvis_agent.with_rules_first; the owner's
     # everyday model, qwen3.5:9b, has no SYSTEM of its own, so "sent as it came"

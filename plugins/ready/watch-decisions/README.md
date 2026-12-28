@@ -8,7 +8,7 @@ speak.
 changes to add this, and there is nothing in the core to take out: the feature
 was born as a folder. Copy this folder into the backend's `jarvis_plugins\`
 folder (or run `scripts\add-plugin.ps1 -Name watch-decisions`) and restart
-Jarvis.
+Atlas.
 
 - Module the loader calls: `jarvis_watch_ci.install()` (takes the core's Handler)
 - The patch this replaces: none - this is not a feature that used to be a patch

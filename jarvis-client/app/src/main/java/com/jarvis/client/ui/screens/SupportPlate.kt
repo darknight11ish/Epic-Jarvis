@@ -37,14 +37,14 @@ import kotlinx.coroutines.launch
  * in the same words.
  *
  * No chat going: the form - the company (Groupon, or another company's help
- * page typed by the owner) with its terms risk, the goal, the details Jarvis
+ * page typed by the owner) with its terms risk, the goal, the details Atlas
  * may give as name-and-value rows, and the limits - and Start, which asks
  * the PC for ONE approval card listing every detail (nothing is sent before
  * a yes). One going: its state in the PC's words (waiting for the owner to
  * open the chat on the PC, the queue, the agent's name), Take over / Resume
  * / Stop, a question handed to the owner ("are you a bot?", an identity
  * check, a detail not on the card - answered by the owner in the window on
- * the PC, never by Jarvis), a waiting offer with its words and the exact
+ * the PC, never by Atlas), a waiting offer with its words and the exact
  * reply its card would send, and Decline / Say something else / Take over -
  * never an Accept: accepting is only ever the offer's own approval card.
  * The transcript shows the company's words in the outlined outside-text
@@ -323,7 +323,7 @@ private fun ChatPart(
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Support.offerActions(c).forEach { action ->
                         // Decline sends words: held on a stale link. Take over
-                        // only makes Jarvis do less.
+                        // only makes Atlas do less.
                         val held = action == "decline" && !canAct
                         Quiet(
                             Support.labelOf(action),

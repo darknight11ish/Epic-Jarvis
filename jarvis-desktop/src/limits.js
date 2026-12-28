@@ -10,7 +10,7 @@
  *
  * WHAT THE PAGE MUST NOT DECIDE. Which way a change goes is the backend's: it
  * compares the value with the number already in force, and turning one UP that
- * lets Jarvis do more is a loosening it puts to the owner on an approval card
+ * lets Atlas do more is a loosening it puts to the owner on an approval card
  * before writing anything. So this file never sends "raise"/"lower" - only a
  * key and a value - and never says a change happened until the PC says so.
  *

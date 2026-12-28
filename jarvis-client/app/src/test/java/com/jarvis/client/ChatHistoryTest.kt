@@ -355,10 +355,10 @@ class ChatHistoryTest {
         assertEquals(ChatHistory.LOCAL_ANSWER_MAX_CHARS, (long["local_answer"] as JsonPrimitive).content.length)
     }
 
-    // ------------------------------------------------------ Jarvis Live ---
+    // ------------------------------------------------------ Atlas Live ---
 
     @Test
-    fun `a question said in Jarvis Live is marked live - the newest spoken one only`() {
+    fun `a question said in Atlas Live is marked live - the newest spoken one only`() {
         val window = build("earlier" to "answer")
         val spoken = listOf(ChatHistory.UserTurn("what's the weather", Provenance.VOICE))
         val live = ChatHistory.messages(window, spoken, live = true)

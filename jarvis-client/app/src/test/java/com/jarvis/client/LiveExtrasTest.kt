@@ -18,7 +18,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The Jarvis Live extras (the owner's decisions of 2026-09-28): the tile,
+ * The Atlas Live extras (the owner's decisions of 2026-09-28): the tile,
  * the headset button, "Live ended - Resume", the Bluetooth headset
  * microphone, "End Live when" on the Security screen, and "Talk about this
  * in Live" - their rules, and (reading the source, like the other contract

@@ -9,7 +9,7 @@
 
 Play tester, 2026-09-27: Brain › Model offered "Use" on nomic-embed-text, an
 embedding model - it only turns text into numbers for memory search, and
-switching to it would leave Jarvis unable to answer anything. The desktop
+switching to it would leave Atlas unable to answer anything. The desktop
 was fixed first (commit 2aca75a, `jarvis-desktop/src/model-chat.js`), then
 the phone (`net/ModelChat.kt`). Both apps apply the same rule and show the
 same sentence; this table is what keeps them the same:

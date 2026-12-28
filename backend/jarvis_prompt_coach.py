@@ -2,7 +2,7 @@
 
 The owner asked, 2026-10-08: *"Are there any GitHub repos that would help me
 write better prompts and give me feedback? I'd like to integrate this as a
-feature I can turn off and on in Jarvis."* The four libraries they were
+feature I can turn off and on in Atlas."* The four libraries they were
 offered are all rejected, with the evidence in
 `docs/PROMPT-COACH-DESIGN.md`; the one that matters is that `promptimal`
 requires an OpenAI API key and has no local-model support, so adopting it
@@ -104,7 +104,7 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 
-#: The file that holds the switch, in the Jarvis settings folder. Any *.json
+#: The file that holds the switch, in the Atlas settings folder. Any *.json
 #: directly in that folder is picked up by the locked backup automatically
 #: (jarvis_backup.py), so a new file needs no backup edit.
 SETTINGS_NAME = "prompt-coach.json"
@@ -331,7 +331,7 @@ _DAMAGED = ("The prompt coach's setting file could not be read, so the prompt "
 
 
 def _config_dir() -> Path:
-    """The Jarvis settings folder, the same one every other module uses:
+    """The Atlas settings folder, the same one every other module uses:
     jarvis_framework's own answer first, then the environment, then the
     default. Read-only here - this module never creates it."""
     try:
@@ -347,7 +347,7 @@ def _config_dir() -> Path:
 
 
 def settings_path() -> Path:
-    """prompt-coach.json in the Jarvis settings folder."""
+    """prompt-coach.json in the Atlas settings folder."""
     return _config_dir() / SETTINGS_NAME
 
 

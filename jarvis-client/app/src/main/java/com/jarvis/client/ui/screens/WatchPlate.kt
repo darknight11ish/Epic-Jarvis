@@ -37,7 +37,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.launch
 
 /**
- * Watches on Mind - the GitHub topics Jarvis keeps an eye on, and what it has
+ * Watches on Mind - the GitHub topics Atlas keeps an eye on, and what it has
  * found. The desktop's Brain window, Watch tab, on the same five routes
  * ([com.jarvis.client.net.Watch]).
  *
