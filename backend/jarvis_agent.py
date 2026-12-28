@@ -12924,6 +12924,30 @@ def phone_open_question(question: str, *, live: bool) -> str:
 #: short system line, once per turn. It names only tools already shown to the
 #: model in this turn, never invents a call, and never overrides a genuine
 #: final answer or a refusal (see announcement_shape / _REFUSAL_GUARD).
+#: "Teach me how to ..." on any task (2026-12-27, the owner's pick): he wants
+#: to learn it, not to have it done. "Teach me about ..." is not this: that is
+#: a lesson (the quiz tool's teach mode).
+_TEACH_ME = re.compile(
+    r"\b(?:teach me (?:how (?:to|i)|to)\b|help me learn (?:how )?to\b|"
+    r"show me how to\b|walk me through (?:how (?:to|i)\b|(?:making|setting|doing|building|writing|"
+    r"creating|filing|fixing|installing|using|cooking|booking|planning|changing|adding|"
+    r"sending|applying|connecting)\b))|"
+    r"\bteach me as (?:we|you) go\b|(?:,|\band) teach me(?: how)?\s*[.!?]*$", re.I)
+
+
+def teach_me_hint(text: str) -> str:
+    """One system line when the owner asks to learn a task himself, else "".
+    Pure; reads only the words. Never grants a tool or an approval."""
+    if not _TEACH_ME.search(str(text or "")):
+        return ""
+    return ("The owner wants to learn to do this themselves. Say in one line what they "
+            "will be able to do, then give one step at a time and wait while they try it "
+            "or say next. Do not do the steps for them with tools that change or send "
+            "anything unless they ask you to; reading to get the facts right is fine. If "
+            "they ask you to just do it, do it. Do not quiz them or start a lesson with the "
+            "quiz tool unless they ask.")
+
+
 def multi_request_hint(text: str) -> str:
     """One system line when the owner's message holds several requests, else "".
     Pure; reads only the words. Never grants a tool or an approval."""
@@ -17544,7 +17568,7 @@ TOOL_HINTS = {
                           # Spoken (2026-12-13): "if I save five hundred a month
                           # from age thirty five, what do I have at sixty five?"
                           r"\bsave\b[\s\S]{0,40}\ba\s+(?:month|year)\b"),
-    "home_read": (r"\bhome\b", r"\blights?\b", r"\blamp\b", r"\bliving room\b",
+    "home_read": (r"\bhow(?:'s| is) the house\b", r"\bhome\b", r"\blights?\b", r"\blamp\b", r"\bliving room\b",
                   r"\bdoor\b", r"\blocked\b", r"\bthermostat\b",
                   r"\bsensor\b", r"\bgarage\b", r"\bkitchen\b", r"\bhall\b", r"\bstate\b"),
     "home_control": (r"\bturn\b.*\boff\b", r"\bturn\b.*\bon\b", r"\bswitch\b", r"\bdim\b",
@@ -24971,6 +24995,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         _multi_hint = multi_request_hint(_newest_user_text(messages))
         if _multi_hint:
             convo = list(convo) + [{"role": "system", "content": _multi_hint}]
+        _teach_hint = teach_me_hint(_newest_user_text(messages))
+        if _teach_hint:
+            convo = list(convo) + [{"role": "system", "content": _teach_hint}]
     if not watch.crisis and _phone_open_applies(_newest_user_text(messages),
                                                 live=bool(live_turn)):
         convo = list(convo) + [{"role": "system", "content": PHONE_OPEN_NOTE}]

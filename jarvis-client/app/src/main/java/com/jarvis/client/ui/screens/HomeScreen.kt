@@ -312,6 +312,8 @@ data class HomeState(
      * warning, and Send always works: the phone answers by itself.
      */
     val phoneOnly: Boolean = false,
+    /** A photo attached now would be looked at by this phone's own model. */
+    val phonePhotos: Boolean = false,
     /**
      * Local AI is switched on, so Send stays usable while the PC cannot be
      * reached and the question can be answered by the phone's own model
@@ -7841,8 +7843,10 @@ private fun HomeMoreMain(
         // is sent while a file or picture is still being prepared).
         MoreRow(
             MoreMenuWords.FILE,
-            detail = MoreMenuWords.FILE_DETAIL,
-            enabled = state.link == LinkState.CONNECTED &&
+            // With no PC, or out of reach, this phone's model can still look at
+            // a photo (localai/PhonePhotos.kt), and only a photo.
+            detail = if (state.phonePhotos) MoreMenuWords.FILE_PHONE_DETAIL else MoreMenuWords.FILE_DETAIL,
+            enabled = (state.link == LinkState.CONNECTED || state.phonePhotos) &&
                 !state.streaming && !state.attachBusy && !state.pictureBusy,
         ) { onDismiss(); actions.onAttachFile(state.pictureOffered) }
 

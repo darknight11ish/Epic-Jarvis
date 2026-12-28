@@ -99,7 +99,7 @@ object SettingsJump {
     val REST = Group(
         "rest", "AI model, limits and the rest",
         "The local AI model, limits, calendar, every feature.",
-        listOf("model-lane", "on-device-model", "limits", "calendar", "all-features"),
+        listOf("model-lane", "on-device-model", "car-reader", "limits", "calendar", "all-features"),
     )
 
     /** The headings, in the order the screen draws them. */
@@ -204,6 +204,8 @@ object SettingsJump {
         // ── AI model, limits and the rest ──
         Entry("The local model", "model-lane"),
         Entry("On-device AI model", "on-device-model"),
+        // Phone-only: the phone is what is in the car.
+        Entry("Car reader", "car-reader"),
         // The PC's own limits table (backend/jarvis_limits.py).
         Entry("Limits and how often Jarvis does things", "limits"),
         // The calendar's own ON/OFF switch.

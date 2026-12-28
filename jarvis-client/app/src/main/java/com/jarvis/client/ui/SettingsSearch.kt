@@ -762,6 +762,14 @@ object SettingsSearch {
             source = JUMP + listOf("ui/screens/OnDeviceModelPlate.kt"),
         ),
         Row(
+            key = "car-reader", title = "Car reader",
+            label = "Car reader; OBD plug; OBD2; Chevrolet Bolt; car battery; " +
+                "car stats; warning codes; Bluetooth",
+            titles = emptyList(),
+            quotes = listOf("Atlas only reads from the car"),
+            source = JUMP + listOf("ui/screens/CarReaderPlate.kt", "car/CarCopy.kt"),
+        ),
+        Row(
             // The PC's own limit table, on the phone (LimitsPlate.kt; the
             // owner's decision of 2026-10-08).
             key = "limits", title = "Limits and how often Jarvis does things",

@@ -29,6 +29,9 @@ class PhoneAlarmReceiver : BroadcastReceiver() {
                 intent.getDoubleExtra(PhoneAlarms.EXTRA_DUE, 0.0),
                 intent.getLongExtra(PhoneAlarms.EXTRA_AT, 0L),
             )
+            PhoneAlarms.ACTION_AUTOMATION_TIMER -> PhoneAutomationAlerts.timerDone(
+                context, intent.getStringExtra(PhoneAlarms.EXTRA_JOB_ID) ?: return,
+            )
             PhoneAlarms.ACTION_STOP -> ScheduleNotifier.stopRinging(
                 context, intent.getStringExtra(PhoneAlarms.EXTRA_JOB_ID),
             )

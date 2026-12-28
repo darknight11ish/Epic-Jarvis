@@ -176,9 +176,10 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     // ── AI model, limits and the rest ──
     "model-lane" to 44,
     "on-device-model" to 45,
-    "limits" to 46,
-    "calendar" to 47,
-    "all-features" to 48,
+    "car-reader" to 46,
+    "limits" to 47,
+    "calendar" to 48,
+    "all-features" to 49,
 )
 
 /**
@@ -1276,6 +1277,11 @@ fun SettingsScreen(
 
             if (drawn("on-device-model")) item(key = "on-device-model") {
                 OnDeviceModelPlate()
+            }
+
+            // The car reader add-on (car/): this phone and the plug only.
+            if (drawn("car-reader")) item(key = "car-reader") {
+                CarReaderPlate()
             }
 
             // "Limits and how often Jarvis does things" (the PC's own

@@ -7289,7 +7289,8 @@ turn is fine either way: setting a reminder is an action the owner asked
 for, not a fact being saved.
 
 **The answer** is one short sentence ("Timer set for 10 minutes.",
-"Reminder set for 18:00 today." - a reminder's words are not repeated back)
+"Reminder set for 18:00 today: call Mum." - a reminder says its words back,
+since 2026-12-27, so a mishearing is caught at once)
 in exactly the format a model's answer comes in (SSE chunks, or one JSON
 body for `stream: false`). `X-Jarvis-Route` then carries `"quick": <what was
 done>`, `"where": "local"`, `"lane": "no AI model"`, and no facts used; a
@@ -37712,9 +37713,20 @@ scheduler's own `fired_since`), and how many days of the week hold a mood row
 the review day, so it is the week that passed. A count that could not be read
 prints "not read on this PC", never a confident zero.
 
+Since 2026-12-27 it also shows progress on the active goals and asks "What would
+you like to hand over next?", with at most one idea: the next open step of a
+goal, else a plain to-do at least 14 days old, each as a sentence to say back.
+It sets nothing up, and there are no streaks or scores. With Coaching set to Off
+or paused, it asks nothing.
+
+"Teach me how to ..." (also "walk me through ...", "show me how to ...") adds one
+line for the model: give one step at a time, let the owner do it, and change or
+send nothing unless asked. "Teach me about ..." still opens a lesson (the quiz
+tool's teach mode). No route, card or setting.
+
 | Route | What it does | Card |
 |---|---|---|
-| `GET /api/habits/week` | the four counts above, the renderer's own text, and whether the review job is on | none |
+| `GET /api/habits/week` | the four counts above, `goals` (`text`, `done`, `total` for up to 3 active goals), `ask_hand_over`, `hand_over` (at most one idea, or ""), the renderer's own text, and whether the review job is on | none |
 | `POST /api/habits/week/start` | turns the review on: ONE repeating job of kind `week_review`, at once | **none** - the same `plain_repeat` class as a repeating reminder |
 | `POST /api/habits/week/stop` | turns it off, in one tap | none |
 
@@ -40859,14 +40871,18 @@ announced once on `/api/events`:
  "expires_in_sec": 60}
 ```
 
-- **`say` is the card's own plain words** - `jarvis_gate.notice_for`'s
-  `title` + `body`, which are built from the gate's own tables and never read
-  the card's payload, plus `jarvis_card_words.HANDSFREE_ASK` ("Say \"yes\" to
-  approve it or \"no\" to refuse - one word, within a minute of hearing this.").
-  So the read-out is safe where a notice is safe: **the contact name and the
-  message text are on the CARD, never in the read-out.** A sentence about a
-  text message says "send a text message from your phone"; what it says and who
-  to is on the screen in front of the owner.
+- **`say` is the card's own plain words**: `jarvis_gate.notice_for`'s `title`,
+  then who the card reaches and what it sends, then the notice's `body` (the
+  risk), then `jarvis_card_words.HANDSFREE_ASK`.
+  The "who and what" part (2026-12-27, the owner's pick) is read from the card's
+  own words (`jarvis_handsfree.who_and_what`): an email's To, Cc and Subject
+  (never its body); a text or chat message's recipient and words (left out when
+  they mention a password, code or account number); for other cards, the card's
+  first line. Keys and tokens are scrubbed. When nothing can be read out and the
+  card reaches outside the PC, it says to check the screen; a card flagged as
+  rushed says so.
+  Because of this the read-out is **no longer safe to show on a lock screen**.
+  It is spoken aloud on a phone whose owner turned hands-free on.
 - **`expires_in_sec`** is how long a spoken ANSWER is open - `WINDOW_SEC` (60),
   or the card's own countdown from `/api/pending` when that is shorter, rounded
   up, never negative. It is not the card's own deadline; that field is

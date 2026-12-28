@@ -86,6 +86,10 @@ class ModelStore(
             .toList()
     }
 
+    /** The model files' names only, with no header read: cheap enough for a screen. */
+    fun names(): List<String> =
+        root.listFiles()?.filter { it.isFile && isModelFile(it.name) }?.map { it.name }.orEmpty()
+
     /** The model called [name], or null when it is not here. */
     fun find(name: String): StoredModel? {
         val safe = modelName(name) ?: return null

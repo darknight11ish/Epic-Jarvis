@@ -86,6 +86,9 @@ class ChatSession(
     /** The chat on screen was replaced by [newConversation] (not by the idle
      *  wait inside [send], where the new question may be a spoken one). */
     private val onOtherChat: () -> Unit = {},
+    /** The phone answered by itself ([showPhoneAnswer]): kept on this phone
+     *  (offline/PhoneChats.kt) unless the chat is Incognito. */
+    private val onPhoneAnswer: (question: String, answer: String, picture: Boolean) -> Unit = { _, _, _ -> },
 ) {
 
     /**
@@ -1541,15 +1544,16 @@ class ChatSession(
      * be handed back to Atlas as if Atlas had said them. [answer] already
      * carries its "on this phone" label.
      */
-    fun showPhoneAnswer(question: String, answer: String) {
+    fun showPhoneAnswer(question: String, answer: String, picture: Boolean = false) {
         if (question.isBlank() || answer.isBlank()) return
         _problem.value = null
         _error.value = null
         _reply.value = answer
         _thread.update {
-            ChatHistory.addToThread(it, ChatHistory.asking(question, Provenance.TYPED, null), answer)
+            ChatHistory.addToThread(it, ChatHistory.asking(question, Provenance.TYPED, null, picture = picture), answer)
         }
         lastTurnAt = System.currentTimeMillis()
+        onPhoneAnswer(question, answer, picture)
     }
 
     /**
