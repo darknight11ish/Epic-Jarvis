@@ -273,6 +273,7 @@ import {
 // and every name in it comes from the generated menu catalogue.
 import { HINT_LABEL, WORDS as PALETTE_WORDS } from "./palette.js";
 import { close as closePalette, isOpen as paletteOpen, mountPalette } from "./palette-ui.js";
+import { mountFindMyStuff } from "./find-my-stuff.js";
 // Clipboard history (Pillar 14B): the transform drawer Alt+Shift+C opens. The
 // ring itself is Rust's, RAM-only and off until the drawer's own switch; this
 // module is the view over six commands (clipboard-drawer.js's own doc).
@@ -8129,6 +8130,19 @@ mountPalette({
   // reads, so the two can never disagree.
   isHidden: (id) => isHidden(loadMenuState(), id),
   onClose: () => syncWindowHeight(),
+  onReset: () => findMyStuff?.reset(),
+  onSearch: () => findMyStuff?.run(),
+});
+// "Search my stuff" inside Find anything (find-my-stuff.js). A chat opens the
+// Brain's History tab; a saved fact opens the Brain.
+const findMyStuff = mountFindMyStuff({
+  invoke,
+  announce,
+  resize: () => syncWindowHeight(),
+  openPlace: (place) => {
+    closePalette();
+    invoke("open_fix_place", { place: place === "history" ? "history" : "brain" });
+  },
 });
 // Clipboard history (Pillar 14B, clipboard-drawer.js): the drawer Alt+Shift+C
 // opens, with the three transforms over a kept copy. The ring itself is Rust's

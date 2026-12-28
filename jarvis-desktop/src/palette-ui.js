@@ -248,6 +248,7 @@ export function openPalette() {
   dom.search.value = "";
   dom.status.textContent = "";
   paint();
+  if (deps && typeof deps.onReset === "function") deps.onReset();
   announce(countLine(""));
   dom.search.focus();
 }
@@ -278,6 +279,11 @@ function onKeydown(event) {
     }
     return;
   }
+
+  // Inside "Search my stuff" (find-my-stuff.js) the keys belong to the
+  // control that has the focus; only Escape and Tab stay the finder's.
+  const own = event.target !== dom.search && !event.target.classList?.contains("palette-row");
+  if (own && dom.panel.contains(event.target) && event.key !== "Escape" && event.key !== "Tab") return;
 
   switch (event.key) {
     case "Escape":
@@ -311,15 +317,21 @@ function onKeydown(event) {
       }
       break;
     case "Enter":
+      if (event.ctrlKey) break; // Ctrl+Enter is "Search my stuff".
       event.preventDefault();
-      choose(state.current);
+      // With the finder's own list off screen (nothing matched, or "Search my
+      // stuff" is showing), Enter searches: it must never open a hidden row.
+      if (dom.list.hidden) deps?.onSearch?.();
+      else choose(state.current);
       break;
     case "Tab": {
       // A real trap: the palette is the only thing the keyboard can reach
-      // while it is open. Two stops only - the search field and the list -
-      // so Tab and Shift+Tab both wrap here.
+      // while it is open. The search field, "Search my stuff" and its
+      // results, then the list; Tab and Shift+Tab both wrap here.
       event.preventDefault();
-      const stops = [dom.search, ...dom.list.querySelectorAll(".palette-row")];
+      const stops = [dom.search, ...dom.panel.querySelectorAll(
+        ".find-go, .find-deep input, .find-results select, button.find-row-body, .palette-row",
+      )].filter((el) => !el.disabled && !el.closest("[hidden]"));
       const at = stops.indexOf(document.activeElement);
       const next = event.shiftKey
         ? (at <= 0 ? stops.length - 1 : at - 1)

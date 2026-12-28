@@ -2988,7 +2988,7 @@
       "name": "Search everywhere at once",
       "group": "Memory",
       "surface": "both",
-      "where": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
+      "where": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\". Or open Find anything on either app, type, and press \"Search my stuff\": it also finds old chats by meaning, and \"Deeper\" looks inside files, screenshots and recordings.",
       "control": {
         "type": "section_switch",
         "setting_keys": [
@@ -3005,7 +3005,7 @@
       },
       "desktop": {
         "section": "search-everywhere",
-        "location": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
+        "location": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\". Or open Find anything on either app, type, and press \"Search my stuff\": it also finds old chats by meaning, and \"Deeper\" looks inside files, screenshots and recordings.",
         "search": [
           "Search everywhere at once"
         ],
@@ -3013,7 +3013,7 @@
       },
       "phone": {
         "section": "search-everywhere",
-        "location": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
+        "location": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\". Or open Find anything on either app, type, and press \"Search my stuff\": it also finds old chats by meaning, and \"Deeper\" looks inside files, screenshots and recordings.",
         "search": [
           "search everywhere at once"
         ],

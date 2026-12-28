@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.SearchEverywhere
+import com.jarvis.client.net.UnifiedSearch
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -43,8 +44,10 @@ internal fun SearchEverywhereSection(canAct: Boolean) {
     var readError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
+    var meaning by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(reads) {
+        meaning = (JarvisRuntime.findSettings() as? ApiResult.Ok)?.let { UnifiedSearch.chatsByMeaning(it.value) }
         when (val r = JarvisRuntime.searchEverywhere()) {
             is ApiResult.Ok -> {
                 val v = SearchEverywhere.parse(r.value)
@@ -98,6 +101,29 @@ internal fun SearchEverywhereSection(canAct: Boolean) {
                         },
                     )
                 }
+            }
+            // "Search my stuff" in Find anything has one switch of its own.
+            meaning?.let { on ->
+                SwitchRow(
+                    title = UnifiedSearch.SWITCH_TITLE,
+                    detail = UnifiedSearch.SWITCH_DETAIL,
+                    checked = on,
+                    enabled = canAct && !busy,
+                    onChange = { want ->
+                        if (!busy) {
+                            busy = true
+                            said = null
+                            scope.launch {
+                                try {
+                                    said = JarvisRuntime.setChatsByMeaning(want)
+                                } finally {
+                                    busy = false
+                                    reads += 1
+                                }
+                            }
+                        }
+                    },
+                )
             }
             said?.let {
                 Gap(4)

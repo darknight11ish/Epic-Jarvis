@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.net.MenuView
+import com.jarvis.client.net.UnifiedSearch
 import com.jarvis.client.ui.FindAnything
 import com.jarvis.client.ui.FindWords
 import com.jarvis.client.ui.parts.Gap
@@ -46,6 +48,7 @@ import com.jarvis.client.ui.parts.pressable
 import com.jarvis.client.ui.theme.LocalAccent
 import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.ui.theme.LocalRadii
+import kotlinx.coroutines.launch
 
 /**
  * "Find anything" - the phone's typed search over every place in the app
@@ -57,8 +60,9 @@ import com.jarvis.client.ui.theme.LocalRadii
  * `item(key = ...)` places "open <a place>" goes to. There is no second index
  * here to drift, and nothing on this screen is written by a model.
  *
- * IT NAVIGATES AND NOTHING ELSE. No switch, no value, no card and no request
- * to the PC is raised from here: a tap goes where the row says, exactly as if
+ * IT NAVIGATES AND NOTHING ELSE. No switch, no value and no card is raised
+ * from here. The one thing it asks the PC is "Search my stuff", a read, and
+ * only on that press, through the [searchMine] it is handed: a tap goes where the row says, exactly as if
  * the owner had walked there themselves. It is also held to the two hiding
  * rules - a menu the owner hid, and the memory lists and chat history while
  * "Hide memory lists and chat history" is on, are not in the list at all
@@ -75,6 +79,12 @@ fun FindScreen(
     privateHidden: Boolean,
     /** Where a row goes. The screen navigates; nothing here opens by itself. */
     onOpen: (FindAnything.Row) -> Unit,
+    /** Where a found chat and a found saved fact go. */
+    onOpenHistory: () -> Unit,
+    onOpenBrain: () -> Unit,
+    /** The PC's read-only search of the owner's things: words, deeper, days back. */
+    /** Null on a phone with no PC: there is nothing to ask. */
+    searchMine: (suspend (String, Boolean, Int) -> UnifiedSearch.Answer)?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -90,6 +100,32 @@ fun FindScreen(
     }
     val searching = query.isNotBlank()
 
+    // "Search my stuff": the PC's search of the owner's own things. Its
+    // results replace the list of places until the words change.
+    val scope = rememberCoroutineScope()
+    var deep by rememberSaveable { mutableStateOf(false) }
+    var since by rememberSaveable { mutableStateOf(0) }
+    var kind by rememberSaveable { mutableStateOf("") }
+    var mine by remember { mutableStateOf<UnifiedSearch.Answer?>(null) }
+    var looking by remember { mutableStateOf(false) }
+    var turn by remember { mutableStateOf(0) }
+    val search: () -> Unit = {
+        if (query.isNotBlank() && searchMine != null) {
+            turn += 1
+            val asked = turn
+            looking = true
+            mine = null
+            kind = ""
+            scope.launch {
+                val got = searchMine(query, deep, UnifiedSearch.SINCE[since].second)
+                if (asked == turn) {
+                    mine = got
+                    looking = false
+                }
+            }
+        }
+    }
+
     Column(
         modifier
             .fillMaxSize()
@@ -100,12 +136,72 @@ fun FindScreen(
 
         FindField(
             query = query,
-            onQueryChange = { query = it },
+            onQueryChange = {
+                query = it
+                turn += 1
+                looking = false
+                mine = null
+            },
             shown = shown.size,
             searching = searching,
         )
 
-        if (shown.isEmpty()) {
+        if (searching && searchMine != null) {
+            Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Quiet(UnifiedSearch.BUTTON, onClick = search)
+                Quiet(
+                    if (deep) UnifiedSearch.DEEPER_ON else UnifiedSearch.DEEPER_OFF,
+                    onClick = {
+                        deep = !deep
+                        if (mine != null) search()
+                    },
+                )
+                Quiet(
+                    UnifiedSearch.SINCE[since].first,
+                    onClick = {
+                        since = (since + 1) % UnifiedSearch.SINCE.size
+                        if (mine != null) search()
+                    },
+                )
+            }
+        }
+
+        val found = mine
+        if (looking || found != null) {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp),
+            ) {
+                item(key = "note") {
+                    Text(
+                        if (looking) UnifiedSearch.SEARCHING else found?.note.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = chrome.textMid,
+                        modifier = Modifier.liveStatus(),
+                    )
+                    val kinds = found?.kinds.orEmpty()
+                    if (kinds.size > 1) {
+                        // One press moves to the next kind, then back to all.
+                        val ids = listOf("") + kinds.map { it.first }
+                        Quiet(
+                            "Showing: " + (kinds.firstOrNull { it.first == kind }?.second ?: UnifiedSearch.EVERYTHING),
+                            onClick = { kind = ids[(ids.indexOf(kind) + 1) % ids.size] },
+                        )
+                    }
+                }
+                items(found?.results.orEmpty().filter { kind.isEmpty() || it.type == kind }) { hit ->
+                    FindHitRow(
+                        hit,
+                        onOpen = when (hit.openKind) {
+                            "chat" -> onOpenHistory
+                            "fact" -> onOpenBrain
+                            else -> null
+                        },
+                    )
+                }
+                item(key = "mine-space") { Spacer(Modifier.height(8.dp)) }
+            }
+        } else if (shown.isEmpty()) {
             // Nothing matched, or the app has nothing to list at all - said in
             // words either way, never left as a blank page.
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {

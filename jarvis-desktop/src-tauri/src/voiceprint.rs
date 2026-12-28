@@ -9,6 +9,11 @@
 //! Two more commands (2026-12-10) carry the guided training: `voiceprint_training`
 //! (a read) and `voiceprint_action` (one change, to a route from a closed list).
 //!
+//! Two carry "bring in writing" (2026-12-27): `voiceprint_import_status` (a
+//! read) and `voiceprint_import_start`, which opens the Windows "Open" dialog
+//! HERE and sends only the files the owner chose to this PC's Atlas. The page
+//! can never name a path. Keep, Skip and Stop go through `voiceprint_action`.
+//!
 //! The four commands are thin: the PC owns the truth (`GET /api/voiceprint`,
 //! `POST /api/voiceprint/sample|forget|enabled`), the phone and the desktop render
 //! the same words, and nothing here approves a card or applies anything by itself.
@@ -22,6 +27,7 @@ use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
 use crate::commands;
+use crate::folders;
 use crate::look;
 
 const LIST: &str = "/api/voiceprint";
@@ -30,6 +36,8 @@ const FORGET: &str = "/api/voiceprint/forget";
 const ENABLED: &str = "/api/voiceprint/enabled";
 const TRAINING: &str = "/api/voiceprint/training";
 const EDIT: &str = "/api/voiceprint/learn_edit";
+const IMPORT: &str = "/api/voiceprint/import";
+const IMPORT_SCAN: &str = "/api/voiceprint/import/scan";
 
 /// The guided-training writes the page may ask for, and the route each one
 /// maps to. A closed list: the page never names a path, so a bug or a hostile
@@ -47,6 +55,13 @@ fn action_route(action: &str) -> Option<&'static str> {
         "edit" => Some(EDIT),
         "add_type" => Some("/api/voiceprint/types"),
         "remove_type" => Some("/api/voiceprint/types/remove"),
+        // Bringing in writing from files: ONE piece kept or skipped per tap,
+        // and "stop", which drops what has not been kept.
+        "import_keep" => Some("/api/voiceprint/import/keep"),
+        "import_skip" => Some("/api/voiceprint/import/skip"),
+        "import_stop" => Some("/api/voiceprint/import/stop"),
+        // Delete every sample; the page asks first, the PC wants confirm:true.
+        "forget_all" => Some("/api/voiceprint/forget_all"),
         _ => None,
     }
 }
@@ -305,6 +320,66 @@ fn body_problem(body: &serde_json::Value) -> Option<String> {
     None
 }
 
+/// `GET /api/voiceprint/import`: the piece waiting for Keep or Skip. A read.
+#[tauri::command]
+pub async fn voiceprint_import_status(app: AppHandle) -> Result<serde_json::Value, String> {
+    let Some(client) = client() else {
+        return Err("Atlas could not start that request.".into());
+    };
+    let url = format!("{}{IMPORT}", commands::jarvis_base(&app));
+    let response = client
+        .get(url)
+        .headers(commands::jarvis_headers(&app)?)
+        .send()
+        .await
+        .map_err(send_error)?;
+    answer(response).await
+}
+
+/// The owner picks files on this PC ("files": documents and saved mail, several
+/// at once; "chats": one ChatGPT or Claude export); the PC reads them and
+/// offers each piece for Keep or Skip. Nothing is kept by this. Held on a stale
+/// link, before the dialog opens and again after it.
+#[tauri::command]
+pub async fn voiceprint_import_start(
+    app: AppHandle,
+    source: String,
+    address: Option<String>,
+) -> Result<serde_json::Value, String> {
+    if let Some(why) = held(&app) {
+        return Err(why.to_string());
+    }
+    let picked = match source.as_str() {
+        "files" => folders::pick_writing().await?,
+        "chats" => folders::pick(folders::picker::What::ChatExport)
+            .await?
+            .map(|path| vec![path]),
+        _ => return Err("Pick files or chats.".into()),
+    };
+    let Some(paths) = picked else {
+        return Ok(serde_json::json!({ "cancelled": true }));
+    };
+    if let Some(why) = held(&app) {
+        return Err(why.to_string());
+    }
+    let Some(client) = client() else {
+        return Err("Atlas could not start that request.".into());
+    };
+    let url = format!("{}{IMPORT_SCAN}", commands::jarvis_base(&app));
+    let response = client
+        .post(url)
+        .headers(commands::jarvis_headers(&app)?)
+        .json(&scan_body(&source, &paths, &address.unwrap_or_default()))
+        .send()
+        .await
+        .map_err(send_error)?;
+    answer(response).await
+}
+
+fn scan_body(source: &str, paths: &[String], address: &str) -> serde_json::Value {
+    serde_json::json!({ "source": source, "paths": paths, "address": address })
+}
+
 /// The local-only ON/OFF switch: no card, no model, one small JSON file on the PC.
 /// Held while the link catches up, like the two writes above.
 #[tauri::command]
@@ -352,6 +427,15 @@ mod tests {
         );
         assert_eq!(action_route("pick"), Some("/api/voiceprint/training/pick"));
         assert_eq!(action_route("add_type"), Some("/api/voiceprint/types"));
+        assert_eq!(
+            action_route("import_keep"),
+            Some("/api/voiceprint/import/keep")
+        );
+        assert_eq!(action_route("import_scan"), None);
+        assert_eq!(
+            action_route("forget_all"),
+            Some("/api/voiceprint/forget_all")
+        );
         assert_eq!(action_route("/api/models/install"), None);
         assert_eq!(action_route(""), None);
     }
@@ -371,6 +455,14 @@ mod tests {
         assert!(body_problem(&serde_json::json!({ "task": 1 })).is_none());
         assert!(body_problem(&serde_json::json!("text")).is_some());
         assert!(body_problem(&serde_json::json!({ "text": "x".repeat(21_000) })).is_some());
+    }
+
+    #[test]
+    fn a_scan_sends_only_the_picked_files() {
+        let body = scan_body("files", &["C:\\a.txt".to_string()], "me@example.org");
+        assert_eq!(body["source"], "files");
+        assert_eq!(body["paths"], serde_json::json!(["C:\\a.txt"]));
+        assert_eq!(body.as_object().map(serde_json::Map::len), Some(3));
     }
 
     #[test]
