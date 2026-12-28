@@ -163,3 +163,45 @@ if (IN_WINDOW) {
     if (!document.hidden) load();
   });
 }
+
+// "Find old chats by meaning" (2026-12-27), for Find anything's "Search my
+// stuff". One switch, at once both ways; the PC's own words are shown.
+async function meaningSwitch() {
+  const row = document.getElementById("se-meaning-row");
+  const status = document.getElementById("se-meaning-status");
+  if (!row || !status || !IS_TAURI) return;
+  const label = document.createElement("label");
+  label.className = "toggle";
+  label.hidden = true;
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  const words = document.createElement("span");
+  words.textContent = "Find old chats by meaning. Atlas keeps locked fingerprints of your chats "
+    + "on this PC for it; switching this off deletes them.";
+  label.append(box, words);
+  row.append(label);
+  const show = (got) => {
+    if (typeof got?.chats_by_meaning !== "boolean") return;
+    label.hidden = false;
+    box.checked = got.chats_by_meaning;
+  };
+  box.addEventListener("change", async () => {
+    box.disabled = true;
+    try {
+      const got = await TAURI.core.invoke("set_chats_by_meaning", { on: box.checked });
+      show(got);
+      status.textContent = got?.said || "";
+    } catch (error) {
+      box.checked = !box.checked;
+      status.textContent = String(error?.message || error);
+    }
+    box.disabled = false;
+  });
+  try {
+    show(await TAURI.core.invoke("get_find_settings"));
+  } catch {
+    /* the card above already says when the PC cannot be read */
+  }
+}
+
+if (IN_WINDOW) meaningSwitch();
