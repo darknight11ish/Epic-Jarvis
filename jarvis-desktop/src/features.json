@@ -22,7 +22,9 @@
     "asks": "Switching needs no card. A mode that loads a model raises the model switch's card. A mode never lets Atlas ask less.",
     "limit": "A mode does not change the chat screen itself yet. A model a mode loads stays loaded after the mode ends.",
     "surface": "both",
-    "covers": [],
+    "covers": [
+      "brain.tab.modes"
+    ],
     "aliases": [
       "switch how atlas talks and looks with one tap"
     ]

@@ -19782,6 +19782,7 @@ PLUGIN_CATALOGUE = (
     ('model-lanes', 'the button that starts the model lane that is down.'),
     ('model-recommendations', 'suggest a better local model, measure it, and suggest which preset should use it. Nothing here downloads, switches or applies.'),
     ("mood", "the owner's own mood log: one 1-5 tap a day with optional words, kept on this PC, never learned, never sent anywhere, and never turned into a score..."),
+    ('modes', 'one mode for this PC and the phone: how Atlas talks and looks. No mode makes Atlas ask less or do more.'),
     ('my-lists', 'the PC card for your subscription list and Facebook drafts: see and change them with buttons. No card.'),
     ('news', 'news headlines in the morning briefing, from RSS/Atom feed addresses the owner names.'),
     ('notes-edit', 'browse, open and edit any note in your Obsidian vault, from the desktop or the phone: one approval card per save, a File Guardian copy first, and t...'),
