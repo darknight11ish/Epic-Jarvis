@@ -1,0 +1,1 @@
+- **"Stop telling me that":** say "stop telling me that the General preset is ready" and Atlas mutes that one status notice; the others still come. "What notifications have I muted" lists them and "unmute all muted notifications" brings them back. Reminders, alarms and approval cards cannot be muted this way.
