@@ -1675,6 +1675,7 @@ into the personal-data removal engine on the owner's ruling, so Jarvis has one
 system and one approval place rather than a second tool beside it.
 
 gary23w/f-ck_data_brokers - https://github.com/gary23w/f-ck_data_brokers
+Official site (install steps, what it covers and its safety notes): https://databrokers.dev/
 License: MIT, the same MIT terms as every other MIT entry in this file (the full
 text is in section 5). The project's LICENSE reads:
 Copyright (c) 2026 The fuck_data_brokers contributors
