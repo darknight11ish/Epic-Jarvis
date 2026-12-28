@@ -2502,6 +2502,21 @@ PATCH_SCRIPT = "scripts/apply-patches.ps1"
 
 BACKUP_PREFIX = "_jarvis-deploy-backup-tool-"
 JOURNAL_NAME = "_journal.json"
+#: Waits between tries when Windows briefly refuses a rename (an antivirus or
+#: indexer holding the file). About three seconds in all, then the error stands.
+REPLACE_WAITS = (0.05, 0.1, 0.2, 0.4, 0.8, 1.5)
+
+
+def _replace(source: Path, target: Path) -> None:
+    """``os.replace`` that waits out a brief Windows lock (field test, 2026-12-28:
+    one refused rename of the journal rolled back a whole update)."""
+    for wait in REPLACE_WAITS:
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            time.sleep(wait)
+    os.replace(source, target)
 
 CLIENT_HEADER = "X-Jarvis-Client"
 TOKEN_HEADER = "X-Jarvis-Token"
@@ -4020,7 +4035,7 @@ class Backup:
         doc = {"version": 1, "live": str(self.live.resolve()), "entries": self.entries}
         tmp = self.journal.with_name(self.journal.name + ".tmp")
         tmp.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp, self.journal)
+        _replace(tmp, self.journal)
 
     def _remember(self, entry: dict) -> None:
         self.entries.append(entry)
@@ -4870,7 +4885,7 @@ def apply_deploy_manifest(action: ManifestAction, live, backup: Backup) -> dict:
         # record or the new valid record - never a truncated one to refuse.
         tmp = target.with_name(target.name + ".tmp")
         tmp.write_bytes(blob)
-        os.replace(tmp, target)
+        _replace(tmp, target)
     except OSError as exc:
         return {"ok": False, "why": f"{DEPLOY_MANIFEST} could not be written ({exc})"}
     try:
