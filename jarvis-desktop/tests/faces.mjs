@@ -28,7 +28,22 @@ const PY = pythonFor(join(ROOT, "..", "backend"));
 const HAVE_GLSLANG = toolOnPath("glslangValidator");
 
 const { base, close } = await K.serve();
-const browser = await K.launch();
+let browser = await K.launch();
+// On CI this suite has, several times, reached a point after which every later
+// page load of faces.html timed out until the suite ended (main and #2617,
+// 2026-12-27). The cause is not known. A fresh browser and ONE more try, said
+// out loud; a page that really will not load still fails on the second.
+async function openPage(...args) {
+  try {
+    return await K.open(browser, ...args);
+  } catch (e) {
+    if (!/page\.goto: Timeout/.test(e.message)) throw e;
+    console.log("      (a page load hung - starting a fresh browser and trying once more)");
+    browser.close().catch(() => {});
+    browser = await K.launch();
+    return K.open(browser, ...args);
+  }
+}
 const fails = [];
 const check = async (name, fn) => {
   try { await fn(); PY.noteRan(); console.log(`ok    ${name}`); }
@@ -38,7 +53,7 @@ const check = async (name, fn) => {
   }
 };
 
-const open = () => K.open(browser, base, "faces.html", {}, { width: 1300, height: 950 });
+const open = () => openPage(base, "faces.html", {}, { width: 1300, height: 950 });
 /** The state, pattern, colour, quality and speed controls sit under one
  *  "Fine-tune" line, closed until asked for (2026-11-30). Open it the way a
  *  person does, with its own line. */
@@ -297,7 +312,7 @@ await check("it says whether the phone will see the change", async () => {
 });
 
 await check("with no backend route it says so instead of claiming success", async () => {
-  const page = await K.open(browser, base, "faces.html", { noRoute: true },
+  const page = await openPage(base, "faces.html", { noRoute: true },
     { width: 1300, height: 950 });
   await page.waitForTimeout(2500);
   await openFineTune(page);
@@ -311,7 +326,7 @@ await check("with no backend route it says so instead of claiming success", asyn
 });
 
 await check("a saved document is applied when the window reopens", async () => {
-  const page = await K.open(browser, base, "faces.html", {
+  const page = await openPage(base, "faces.html", {
     appearance: {
       face: "orbit", updated: 1, source: "server", shared: true,
       bindings: { idle: { pattern: "pulse", color: "violet-4" } },
@@ -330,7 +345,7 @@ await check("a saved document is applied when the window reopens", async () => {
 await check("CONTROL: a state the spec does not have is ignored, not thrown on", async () => {
   // The phone may be a version ahead. Refusing the whole document over one
   // unknown key would make the older client unusable.
-  const page = await K.open(browser, base, "faces.html", {
+  const page = await openPage(base, "faces.html", {
     appearance: {
       face: null, updated: 1, source: "server", shared: true,
       bindings: { idle: { pattern: "solid", color: "ice-3" }, daydreaming: { pattern: "solid" } },
@@ -369,7 +384,7 @@ await check("a face can be chosen, and \"Use this face\" saves it at once (no Sa
 });
 
 await check("\"Use this face\" saves the face only - colours still being tried are not published", async () => {
-  const page = await K.open(browser, base, "faces.html", {
+  const page = await openPage(base, "faces.html", {
     appearance: { face: "orbit", updated: 1, source: "server", shared: true,
       bindings: { idle: { pattern: "pulse", color: "violet-4" } } },
   }, { width: 1300, height: 950 });
@@ -391,7 +406,7 @@ await check("\"Use this face\" saves the face only - colours still being tried a
 });
 
 await check("Undo puts the face that was in use back, and saves that", async () => {
-  const page = await K.open(browser, base, "faces.html", {
+  const page = await openPage(base, "faces.html", {
     appearance: { face: "orbit", updated: 1, source: "server", shared: true, bindings: {} },
   }, { width: 1300, height: 950 });
   await page.waitForTimeout(2500);
@@ -413,7 +428,7 @@ await check("Undo puts the face that was in use back, and saves that", async () 
 });
 
 await check("a save that fails leaves the face NOT marked in use", async () => {
-  const page = await K.open(browser, base, "faces.html", { appearanceFails: "Jarvis could not be asked." },
+  const page = await openPage(base, "faces.html", { appearanceFails: "Jarvis could not be asked." },
     { width: 1300, height: 950 });
   await page.waitForTimeout(2500);
   await page.locator('#grid canvas[data-face="redpanda"]').click();
@@ -461,7 +476,7 @@ await check("the faces come first: one closed \"Fine-tune\" line holds every oth
 });
 
 await check("a saved face that cannot be loaded is not hidden: Fine-tune opens to say why", async () => {
-  const page = await K.open(browser, base, "faces.html", { appearanceFails: "Jarvis could not be asked." },
+  const page = await openPage(base, "faces.html", { appearanceFails: "Jarvis could not be asked." },
     { width: 1300, height: 950 });
   await page.waitForTimeout(2500);
   const open = await page.evaluate(() => document.getElementById("fine-tune").open);
@@ -659,7 +674,7 @@ await check("a loaded document renders, rather than falling back to defaults", a
   // The mirror bug: spreading params to the top level left BIND with no
   // `params` key, so the editor itself drew the pattern's generic default
   // after loading a document that specified otherwise.
-  const page = await K.open(browser, base, "faces.html", {
+  const page = await openPage(base, "faces.html", {
     appearance: {
       face: null, updated: 1, source: "server", shared: true,
       bindings: { thinking: { pattern: "sweep", params: { offset_deg: 10, span_deg: 20 } } },
@@ -911,7 +926,7 @@ await check("solo view can cycle through every state slowly, and stop", async ()
 async function widgetFace({ lateFramesMs = 0 } = {}) {
   const tuning = await import(new URL("../src/face-tuning.js", import.meta.url).href);
   assert.equal(tuning.FACE_TUNING_DEFAULT.quality, "high", "the face no longer defaults to High");
-  const page = await K.open(browser, base, "faces.html?mode=display&face=nucleus", {},
+  const page = await openPage(base, "faces.html?mode=display&face=nucleus", {},
                             { width: 120, height: 120 });
   await page.evaluate(([key, value]) => localStorage.setItem(key, value),
     [tuning.FACE_TUNING_KEY, JSON.stringify({ ...tuning.FACE_TUNING_DEFAULT, autoAdjust: false })]);
@@ -1008,7 +1023,7 @@ await check("the Widget's face slows to 10 redraws a second under reduced motion
   // display mode (the Widget's face, and the HUD's) used to run at the
   // panel's full rate regardless. Counted at drawSurface, so a frame that
   // happens to look like the last one still counts.
-  const page = await K.open(browser, base, "faces.html?mode=display&face=arc", {},
+  const page = await openPage(base, "faces.html?mode=display&face=arc", {},
                             { width: 120, height: 120 });
   await page.waitForTimeout(500);
   const rate = () => page.evaluate(() => new Promise((done) => {
