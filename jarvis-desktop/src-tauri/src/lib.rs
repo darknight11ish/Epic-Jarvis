@@ -2791,6 +2791,9 @@ pub fn run() {
                 // (the card says so in its own words). This decides on the PC's
                 // own answer, so an already-finished quiz opens nothing.
                 setup_offer::offer_after_onboarding(handle.clone());
+            } else if let Err(err) = windows::show_whats_new(&handle) {
+                // Not on the very first run: the walkthrough is enough then.
+                logfile::log(&format!("[jarvis] {err}"));
             }
 
             Ok(())

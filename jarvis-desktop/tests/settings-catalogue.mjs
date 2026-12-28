@@ -330,14 +330,15 @@ await check("every row's id, span ids, label, detail and attributes match the pa
 await check("eighteen rows are marked as PC-worded, and they are the right eighteen", async () => {
   const fallback = FIX.rows.filter((r) => r.fallback).map((r) => r.id);
   assert.deepEqual(fallback, [
-    "sky-show", "voice-one-moment", "voice-heard-sound", "mn-humor",
-    // "Match my style" (2026-12-12): its detail line is the PC's own words.
-    "mn-match-style", "mn-read-moment", "mn-pick-up", "mn-learn-corrections", "mn-follow-through", "coach-enabled", "sec-app-lock", "sec-private", "cv-face-switch", "ws-enabled", "ws-archive", "ws-ask",
-    // "Start web search by itself" (Docker, 2026-12-23): docker.js paints it.
-    "dk-auto-box",
-    // Hands-free mode (2026-11-04): the PC sends the label and the long
-    // explanation; this page keeps them as its fallback, word for word.
-    "hf-enabled",
+    // In page order (moved with the seven Settings groups, 2026-12-27).
+    "voice-one-moment", "voice-heard-sound", "cv-face-switch", "hf-enabled", "mn-humor",
+    "mn-match-style", "mn-read-moment", "mn-pick-up", "mn-learn-corrections",
+    "mn-follow-through", "coach-enabled", "ws-enabled", "ws-archive", "ws-ask",
+    "dk-auto-box", "sky-show", "sec-app-lock", "sec-private",
+    // Why some are here: "mn-match-style"'s detail line is the PC's own words
+    // (2026-12-12); "dk-auto-box" is painted by docker.js (2026-12-23); the PC
+    // sends "hf-enabled"'s label and long explanation (2026-11-04) and this
+    // page keeps them as its fallback, word for word.
   ], "the fallback list moved");
   // TEN, and an earlier brief said twelve. The two it should not have counted:
   //

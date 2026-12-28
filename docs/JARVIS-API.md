@@ -15051,10 +15051,12 @@ button to the Security screen's "Looking at your screen" switch, which the
 Security screen scrolls to.
 
 **The phone's Settings headings (2026-11-30, the phone UI audit; replaces the
-"Jump to:" list above).** The same rows sit under six headings, all closed to
-begin with, one open at a time: "Talking and learning", "What Atlas may do",
-"Security, devices and backups", "Notifications", "How it looks" and "AI model,
-limits and the rest" (`SettingsJump.GROUPS`). The section ids on the wire are
+"Jump to:" list above).** The same rows sit under seven headings, all closed to
+begin with, one open at a time (`SettingsJump.GROUPS`). Since 2026-12-27 both
+apps use the same seven, the owner's pick: "Start and devices", "Talk and
+voice", "Daily help", "What Atlas may do", "Look", "Safety and backups" and
+"Model and updates". On the desktop they are the page's headings and the rows
+of the "Jump to:" list (`settings.html`). The section ids on the wire are
 unchanged. "Open <a settings section>" opens the heading that holds the row and
 scrolls to it by its key; this now also works for rows that have no hideable
 menu (before, those opened Settings at the top). `SETTINGS_ITEM_INDEX` records
@@ -42377,7 +42379,7 @@ and the origin check like every other Brain read.
 | `available` | true when the module is installed on this PC; `false` with `why` when it is not |
 | `version` | the `VERSION` beside the module, read at answer time, or `""` when this PC has none |
 | `bullets` | the module's own newest-first bullets, at most 20, each cut to 400 characters |
-| `days` | the dated log, newest first: `[{date, items: [{kind, title, detail}]}]`. `kind` is `atlas` (a change to Atlas) or `yours` (a skill or plug-in server the owner added, updated or removed, from `jarvis_changelog.py`). `[]` when it cannot be built; an older PC has no such field |
+| `days` | the dated log, newest first: `[{date, items: [{kind, title, detail, fix}]}]`. `fix` (on `atlas` items) is true for a bug fix: the record's entry says `(date, fix)`, or for an older entry its title reads like one. `kind` is `atlas` (a change to Atlas) or `yours` (a skill or plug-in server the owner added, updated or removed, from `jarvis_changelog.py`). `[]` when it cannot be built; an older PC has no such field |
 | `empty_words` | the module's own `NO_RECORD_WORDS`, for a record that carries nothing |
 | `source` | `"jarvis_recent_changes.py"` |
 
@@ -42399,7 +42401,13 @@ of a list. Nothing here reads the owner's data, so nothing is withheld: the
 changelog is already public. The read is bounded, so a runaway record cannot
 flood a window.
 
-**Where it is drawn.** Desktop only: Brain -> Tutorials and the FAQ, the "What's
+**The pop-up after an update (2026-12-27).** Both apps read the same `days` and
+show once, new features first and bug fixes below with "Show more" under each,
+whatever this device has not shown before (desktop `whats-new.html`, phone
+`WhatsNewPopup.kt`). Each device remembers the titles itself; the PC is told
+nothing. A first run with nothing remembered shows the newest five.
+
+**Where the full pane is drawn.** Desktop only: Brain -> Tutorials and the FAQ, the "What's
 new in Atlas" pane (`tutorials.rs` `get_recent_changes`, `src/tutorials.js`).
 Its one control, "Open Settings -> Updates", calls `open_fix_place` with
 `place: "updates"` - a navigation that opens Settings at its Updates card, under

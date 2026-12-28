@@ -91,7 +91,7 @@ _DESKTOP = {"brain": "Brain", "faces": "Faces", "features": "Everything Atlas ca
             "floating": "Floating face", "index": "Chat", "jarvis_hud": "HUD",
             "live-badge": "Live badge", "onboarding": "Welcome", "progress-box": "Progress box",
             "settings": "Settings", "update-window": "Update window",
-            "watch-badge": "Watching badge", "widget": "Widget"}
+            "watch-badge": "Watching badge", "whats-new": "What's new", "widget": "Widget"}
 _PHONE = {"Faq": "FAQ", "Edit Hud": "Edit HUD", "Qr Scan": "QR Scan",
           "Phone Can": "What this phone can do", "How You Like": "How you like your phone", "My Day": "My day"}
 

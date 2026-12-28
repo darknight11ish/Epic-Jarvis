@@ -1,0 +1,1 @@
+- **After an update, Atlas shows what is new (2026-12-27, feature).** A small window on the PC and a card on the phone list new features first and bug fixes below, with "Show more" under each. It shows once, only for changes that device has not shown before, and closes with one press. Not yet run on a PC or a phone.

@@ -1285,6 +1285,32 @@ pub fn show_onboarding(app: &AppHandle) -> Result<(), String> {
     .map_err(|e| format!("unable to open the walkthrough: {e}"))
 }
 
+pub const WHATS_NEW_LABEL: &str = "whats-new";
+
+/// The "What's new" pop-up after an update (the owner, 2026-12-27). Made
+/// HIDDEN: `whats-new-popup.js` asks the PC what changed and shows the window
+/// only when there is something it has not shown before, otherwise it closes
+/// it again. Nothing here reads or decides anything.
+pub fn show_whats_new(app: &AppHandle) -> Result<(), String> {
+    if app.get_webview_window(WHATS_NEW_LABEL).is_some() {
+        return Ok(());
+    }
+    tauri::WebviewWindowBuilder::new(
+        app,
+        WHATS_NEW_LABEL,
+        tauri::WebviewUrl::App("whats-new.html".into()),
+    )
+    .title("What's new in Atlas")
+    .inner_size(460.0, 560.0)
+    .min_inner_size(380.0, 400.0)
+    .center()
+    .visible(false)
+    .theme(Some(tauri::Theme::Dark))
+    .build()
+    .map(|_| ())
+    .map_err(|e| format!("unable to open what's new: {e}"))
+}
+
 /// Shows the HUD and brings it forward, whatever state it was in.
 ///
 /// Separate from [`toggle_hud`] because the tray's "Show HUD Window" and its

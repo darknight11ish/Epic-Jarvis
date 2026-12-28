@@ -36,10 +36,10 @@ class LiveSettingsSectionTest {
     }
 
     @Test
-    fun `the section sits under Talking and learning, right after Hands-free`() {
-        val rows = SettingsJump.TALKING.rows
+    fun `the section sits under Talk and voice, right after Hands-free`() {
+        val rows = SettingsJump.TALK.rows
         assertEquals(rows.indexOf("handsfree") + 1, rows.indexOf("live"))
-        assertEquals(SettingsJump.TALKING, SettingsJump.groupOf("live"))
+        assertEquals(SettingsJump.TALK, SettingsJump.groupOf("live"))
         assertTrue(SettingsJump.ENTRIES.any { it.key == "live" && it.label == "Atlas Live" })
         assertNotNull("the search box can find it", SettingsSearch.row("live"))
     }

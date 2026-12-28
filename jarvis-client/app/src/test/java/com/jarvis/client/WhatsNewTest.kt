@@ -97,4 +97,42 @@ class WhatsNewTest {
         assertTrue(plate.contains("WhatsNewList()"))
         assertTrue(plate.contains("JarvisRuntime.whatsNew()"))
     }
+
+    private fun entry(title: String, fix: Boolean = false, yours: Boolean = false) =
+        WhatsNew.Entry(title, "", yours, fix)
+
+    private val log = listOf(
+        WhatsNew.Day("2026-12-27", listOf(entry("A fix", fix = true), entry("A feature"))),
+        WhatsNew.Day("2026-12-26", listOf(entry("weather", yours = true), entry("Older"))),
+    )
+
+    @Test
+    fun the_pop_up_shows_only_what_was_not_shown_before() {
+        assertEquals(listOf("A fix", "A feature", "Older"), WhatsNew.unseen(log, null).map { it.title })
+        assertEquals(listOf("A fix"), WhatsNew.unseen(log, setOf("A feature", "Older")).map { it.title })
+        assertTrue(WhatsNew.unseen(log, WhatsNew.remember(log, null)).isEmpty())
+    }
+
+    @Test
+    fun the_pop_up_lists_features_first_and_fixes_below() {
+        val both = WhatsNew.lists(WhatsNew.unseen(log, null))
+        assertEquals(listOf(WhatsNew.POPUP_FEATURES, WhatsNew.POPUP_FIXES), both.map { it.first })
+        assertEquals(
+            listOf(WhatsNew.POPUP_FIXES),
+            WhatsNew.lists(listOf(entry("x", fix = true))).map { it.first },
+        )
+    }
+
+    @Test
+    fun a_fix_is_read_from_the_pcs_answer() {
+        val shown = WhatsNew.parse(
+            json(
+                """{"ok": true, "available": true, "bullets": ["x"], "days": [
+                   {"date": "", "items": [
+                     {"kind": "atlas", "title": "Repaired", "detail": "", "fix": true},
+                     {"kind": "atlas", "title": "New", "detail": ""}]}]}""",
+            ),
+        )
+        assertEquals(listOf(true, false), shown.days.single().entries.map { it.fix })
+    }
 }

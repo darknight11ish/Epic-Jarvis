@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
  *
  * WHERE IT LIVES. On this phone: **Settings, the "Approval cards" row, right
  * under "Appearance"** - the neighbouring display preferences, because what it
- * changes is how much of a card is drawn. It is under the "How it looks"
+ * changes is how much of a card is drawn. It is under the "Look"
  * heading, and a search for "approval" finds it too.
  *
  * THE VALUE IS THE PC'S, NOT THIS PHONE'S. It is kept in card-prefs.json in the
