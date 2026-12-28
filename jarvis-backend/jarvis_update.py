@@ -2050,6 +2050,12 @@ def status(*, state: Optional[dict] = None,
                                                    here_version, newer)
     except Exception:                                   # noqa: BLE001
         pass
+    # "HALF DONE" is about two versions that differ. Once they match (finished
+    # at the PC, say) it is old news, not the last update's state.
+    if (not live and reason.startswith("HALF DONE") and here_version
+            and out["backend_version"] == here_version):
+        out["phase"], out["reason"], out["tail"] = DONE, "", ""
+        out["what"] = f"Both halves are on {here_version}."
     with _PENDING_LOCK:
         pending = _PENDING
         last = dict(_LAST) if _LAST is not None else None

@@ -2520,6 +2520,13 @@ export function mountHudEditor(options = {}) {
     const card = homeCard(key);
     if (!card) return;
     const opens = String(card.opens || "");
+    // "Today" promises the day's plan, which is the My day page, not the
+    // reminders side panel (field test, 2026-12-28).
+    const dayPlan = key === "today" && globalThis.__TAURI__ && globalThis.__TAURI__.core;
+    if (dayPlan) {
+      dayPlan.invoke("open_fix_place", { place: "myday" });
+      return;
+    }
     if (opens.startsWith("stage:")) {
       const name = opens.slice(6);
       const tab = doc.querySelector(`[data-hud-tab-choice="${name}"]`);
