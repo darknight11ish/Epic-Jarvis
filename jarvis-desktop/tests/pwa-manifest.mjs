@@ -123,8 +123,8 @@ const iconOf = (file) => manifest.icons.find((icon) => icon.src === `icons/${fil
 
 /* ── 1. Manifest fields and colours ─────────────────────────────────── */
 await check("manifest: Atlas, standalone, / start + scope, id and orientation", () => {
-  assert.equal(manifest.name, "Jarvis");
-  assert.equal(manifest.short_name, "Jarvis");
+  assert.equal(manifest.name, "Atlas");
+  assert.equal(manifest.short_name, "Atlas");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "/");
   assert.equal(manifest.scope, "/");
