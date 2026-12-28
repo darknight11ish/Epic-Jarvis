@@ -2836,6 +2836,26 @@ SPENDING_MONEY_OFF_LINE = ("You set the Money topic to Off, so Atlas did not ope
                            "Switch it back on in Brain, Topics to ask about your spending.")
 
 
+#: A question about what an email says (2026-12-28 field test: one reply gave two
+#: different contents for one email - the first written before it was read).
+_MAIL_CONTENT_ASK = re.compile(
+    r"\bwhat(?:'s| is| does| did)\b[^.?!\n]{0,80}?\be-?mail\b"
+    r"|\b(?:read|summari[sz]e|open)\b[^.?!\n]{0,60}?\be-?mail\b", re.I)
+#: Words that claim to know what an email holds.
+_MAIL_CONTENT_CLAIM = re.compile(r"\b(?:says?|said|reads|contains?)\b|[\"\u201c]", re.I)
+MAIL_NOT_READ_LINE = "I haven't read that email yet, so I can't say what it says."
+
+
+def _mail_hold(watch: "_TurnWatch", names, steps) -> bool:
+    """Hold the model's words while the owner asked what an email says and no
+    email has been read this turn, so nothing is claimed about it first."""
+    if "email_check" not in (names or ()):
+        return False
+    if any(s.get("tool") == "email_check" and s.get("ran") for s in steps):
+        return False
+    return _MAIL_CONTENT_ASK.search(str(watch.newest_raw or "")) is not None
+
+
 def _spending_hold(watch: "_TurnWatch", names) -> bool:
     """Are the model's words held back this round? Yes once my_spending has been
     called (a table or not), and - before any call - on a question that looks
@@ -25694,7 +25714,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # (Also on a spending question before any table: the words before the
         # tool call are held too, so nothing with an amount in it can stream.)
         spend_hold = _spending_hold(watch, names)
+        mail_hold = _mail_hold(watch, names, steps)
         holding = (spend_hold
+                   or mail_hold
                    or (watch.retirement_result is not None and not watch.retirement_done)
                    or (watch.product_result is not None and not watch.product_done)
                    # A reminder, timer or to-do write that FAILED this turn
@@ -25877,6 +25899,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 # (2026-11-09). A spending answer keeps its own checked
                 # sentence above, which is itself a guard.
                 deliver_schedule_truth("".join(held))
+            elif mail_hold:
+                # No call, so nothing was read: a sentence that reports what
+                # the email holds is made up and is replaced.
+                before = "".join(held)
+                if _MAIL_CONTENT_CLAIM.search(before):
+                    emit(MAIL_NOT_READ_LINE)
+                elif before:
+                    emit(before)
             deliver_retirement()
             deliver_product_report()
         elif spend_hold and not watch.spending_asked and watch.spending_table is None:
