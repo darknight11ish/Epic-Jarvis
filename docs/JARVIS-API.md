@@ -48410,6 +48410,28 @@ Chat keeps its sentences ("start study mode", "make a mode called gym with short
 answers, no email and a green colour"). The routes are installed by the `modes`
 ready plug-in; no patch.
 
+## 291. The play queue (added 2026-12-27)
+
+No route. A chat sentence naming two or more things to play in order, such as
+"play lofi beats on YouTube, then Yellow by Coldplay on Tidal, then pause for 5
+minutes". `contract/play-queue-cases.json` holds the sentences both readers must
+answer alike: `backend/jarvis_play_queue.py` and the phone's
+`data/PlayQueue.kt`.
+
+- **On the PC** `jarvis_quick.answer` reads it before anything else, without the
+  model: no card (the owner's own words, as for music control), nothing in a
+  private chat, held in memory, ends after 6 hours. It opens a link, or a site's
+  search page for a name, and reads Windows' media sessions to know when a
+  thing ended.
+- **On the phone** the app reads and plays it itself, with or without the PC, so
+  the sentence is not sent. It asks each app with Android's "play from search"
+  request and reads Android's media controls, which needs Notification access.
+  A sentence ending "on my PC" is sent to the PC.
+- While a queue runs: `skip`, `stop the queue`, `what's in the queue`,
+  `remove number N from the queue`, `add ... to the queue`.
+- A request with `X-Jarvis-Surface: phone` that reaches the PC without "on my
+  PC" (an older phone app) starts nothing and says so.
+
 ## 292. One search (added 2026-12-27; no screen in either app yet)
 
 `backend/jarvis_unified_search.py`. All on this PC; results are shown, never

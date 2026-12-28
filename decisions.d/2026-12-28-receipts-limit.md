@@ -1,0 +1,1 @@
+- **2026-12-28 — Receipts limit raised to 100,000:** the owner chose "Find why and raise it" after their file reached 5,000 in about 40 days, mostly rows written by test runs (already stopped on 2026-12-23). The 90 days are unchanged; keep-for-ever choices come with the storage work. Rules: none.

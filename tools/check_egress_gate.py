@@ -177,6 +177,13 @@ GATE = "check_egress"
 #: fixtures and its transport is replaced; a production sender the audit found
 #: is listed only with the honest reason that it is not wired yet.
 ALLOWED = {
+    # The play queue (2026-12-27): search-page addresses it opens in the
+    # owner's own browser, only from the owner's own words. It sends nothing
+    # itself.
+    "backend/jarvis_play_queue.py":
+        "web addresses opened in the owner's browser for a play queue they asked for; it sends nothing itself",
+    "jarvis-backend/jarvis_play_queue.py":
+        "the published base's copy of backend/jarvis_play_queue.py (same reason)",
     # THE GATE ITSELF (2026-12-26): the two hosts a "Sign in with ChatGPT" call
     # may reach are written in the gate, which is where the rule lives. It
     # sends nothing.

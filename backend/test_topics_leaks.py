@@ -79,6 +79,8 @@ READERS = {
                                  "chat"),
     "jarvis_search_everywhere.py": ("use", "one search everywhere: saved facts through "
                                     "store.search(topics='use'), so an Off topic stays out"),
+    "jarvis_unified_search.py": ("use", "\"Search my stuff\": saved facts through "
+                                 "store.search(topics='use'), so an Off topic stays out"),
     "jarvis_search.py": ("all", "'would this search repeat a saved fact?': entities_view(all)"),
     "jarvis_voiceprint.py": ("default", "exemplars(): store.search with the default (use), so a "
                                        "learn_only or off topic is never a style sample"),

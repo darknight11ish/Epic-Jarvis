@@ -2635,6 +2635,33 @@ def t_a_clock_typed_with_dots_is_still_a_clock():
           got is not None and got.mer == "24", got)
 
 
+def t_one_notice_can_be_muted():
+    """The owner, 2026-12-28: stop one notification, keep the others."""
+    real = S._config_dir
+    try:
+        S._config_dir = lambda: Path(tempfile.mkdtemp(prefix="muted-", dir=_TMP))
+        kept = S._config_dir()
+        S._config_dir = lambda: kept
+        S._muted_write({"muted": [], "recent": ['The "General" preset is ready.']})
+        got = Q.match("stop telling me in notification that the general preset is loaded")
+        check("the sentence is understood", got is not None and got.name == "notice_mute", got)
+        S.mute(got.f["what"])
+        check("that notice is muted", S.is_muted('The "General" preset is ready.'))
+        check("another preset's is not", not S.is_muted('The "Coding" preset is ready.'))
+        check("trouble is never hidden by it",
+              not S.is_muted('The "General" preset is not ready: it could not load.'))
+        check("one word is too little to mute by", S.mute("ready") is None)
+        check("unmuting by name", S.unmute("general preset") == 1 and not S.muted())
+        check("'stop telling me jokes' is not this",
+              (Q.match("stop telling me jokes") or Q.Intent("x")).name != "notice_mute")
+        for words in ("what notifications have I muted", "unmute all muted notifications"):
+            got = Q.match(words)
+            check(f"'{words}' is understood",
+                  got is not None and got.name.startswith("notice_"), got)
+    finally:
+        S._config_dir = real
+
+
 def main():
     orig_tz = os.environ.get("TZ")
     try:
