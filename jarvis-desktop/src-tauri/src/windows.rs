@@ -1014,7 +1014,8 @@ pub fn show_brain(app: &AppHandle) -> Result<(), String> {
 /// `"tasks"` and `"coming-up"` (2026-12-27): a finished job's toast opens
 /// `"tasks"` (the Tasks page), and the HUD's "Coming up" card, when its panel
 /// is hidden, opens `"coming-up"` - the card on the My day page.
-pub(crate) const BRAIN_PLACES: [&str; 6] = [
+pub(crate) const BRAIN_PLACES: [&str; 7] = [
+    "myday",
     "history",
     "tutorials",
     "work",

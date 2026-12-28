@@ -852,7 +852,9 @@ fun Notice(
                 shaped.headline,
                 style = MaterialTheme.typography.bodyMedium,
                 color = ink,
-                maxLines = 3,
+                // The headline is already held to 160 characters; three lines beside
+                // Dismiss cut short messages off (field test, 2026-12-28).
+                maxLines = 8,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 // Spoken when it appears or changes. A refused theme change or
                 // a failed send used to appear in silence for a TalkBack user.

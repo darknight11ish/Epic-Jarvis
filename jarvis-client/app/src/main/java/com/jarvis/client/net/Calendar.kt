@@ -278,6 +278,8 @@ object Calendar {
          * fact, because the PC said the opposite.
          */
         val why: String = "",
+        /** The owner's "start my week on ..." setting, kept on the PC. */
+        val weekStart: DayOfWeek = DayOfWeek.MONDAY,
     ) {
         val startDay: LocalDate? get() = runCatching { LocalDate.parse(start) }.getOrNull()
         val endDay: LocalDate? get() = runCatching { LocalDate.parse(end) }.getOrNull()
@@ -330,6 +332,7 @@ object Calendar {
             events = if (on) events else emptyList(),
             saved = saved,
             why = body.text("why") ?: "",
+            weekStart = if (body.text("week_start") == "sunday") DayOfWeek.SUNDAY else DayOfWeek.MONDAY,
         )
     }
 
