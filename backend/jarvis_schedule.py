@@ -1125,9 +1125,10 @@ def _muted_read() -> dict:
     try:
         got = json.loads((_config_dir() / MUTED_FILE).read_text(encoding="utf-8"))
         return {"muted": [str(x) for x in got.get("muted", [])],
-                "recent": [str(x) for x in got.get("recent", [])]}
+                "recent": [str(x) for x in got.get("recent", [])],
+                "rules": [r for r in got.get("rules", []) if isinstance(r, dict)]}
     except Exception:  # noqa: BLE001 - no file, or a broken one: nothing muted
-        return {"muted": [], "recent": []}
+        return {"muted": [], "recent": [], "rules": []}
 
 
 def _muted_write(state: dict) -> None:
@@ -1174,6 +1175,67 @@ def unmute(phrase: str = "") -> int:
     return gone
 
 
+# ---- the owner's own notification rules for Atlas's jobs (2026-12-28) --------
+#: "When the download finishes, ring me and call it Models." A rule only
+#: changes how Atlas's own job notice reaches the owner: it reads nothing and
+#: does nothing else, so there is no card. Kept beside the muted list.
+
+RULES_MAX = 20
+TITLE_MAX = 40
+
+
+def _rule_matches(rule: dict, words) -> bool:
+    have = _words_of(words)
+    # "download" finds "Downloading", "compare" finds "Comparing".
+    want = [w[:5] for w in _words_of(rule.get("about"))]
+    if not want or not all(any(h.startswith(w) for h in have) for w in want):
+        return False
+    return not rule.get("failed_only") or bool(have & _MUTE_TROUBLE)
+
+
+def rules() -> list:
+    return _muted_read()["rules"]
+
+
+def add_rule(about: str, *, title: str = "", ring: bool = False,
+             failed_only: bool = False) -> dict:
+    """Save one rule; a rule about the same thing is replaced."""
+    rule = {"about": " ".join(str(about or "").split()).lower(),
+            "title": " ".join(str(title or "").split()).strip(" \"'.,;:!?")[:TITLE_MAX],
+            "ring": bool(ring), "failed_only": bool(failed_only)}
+    state = _muted_read()
+    keep = [r for r in state["rules"]
+            if (r.get("about"), bool(r.get("failed_only")))
+            != (rule["about"], rule["failed_only"])]
+    state["rules"] = (keep + [rule])[-RULES_MAX:]
+    _muted_write(state)
+    return rule
+
+
+def remove_rules(about: str = "") -> int:
+    """Remove the rules about `about`; all of them when empty."""
+    state = _muted_read()
+    want = _words_of(about)
+    keep = [r for r in state["rules"]
+            if want and not want <= _words_of(r.get("about"))]
+    gone = len(state["rules"]) - len(keep)
+    if gone:
+        state["rules"] = keep
+        _muted_write(state)
+    return gone
+
+
+def shaped(words: str) -> tuple:
+    """(kind, words) for a job notice, after the owner's newest matching rule.
+    Ringing uses the ordinary alarm, which both apps already ring and stop."""
+    for rule in reversed(rules()):
+        if _rule_matches(rule, words):
+            title = rule.get("title")
+            return ("alarm" if rule.get("ring") else NOTICE_KIND,
+                    f"{title}: {words}" if title else words)
+    return NOTICE_KIND, words
+
+
 def tell(words: str) -> bool:
     """Show `words` once, as a status notice on the PC and the phone. Never
     raises: the work being reported is finished either way."""
@@ -1186,8 +1248,13 @@ def tell(words: str) -> bool:
                 return True                 # the owner asked not to be told
         except Exception:  # noqa: BLE001 - a muting fault never loses a notice
             pass
+        kind, said = NOTICE_KIND, words
+        try:
+            kind, said = shaped(words)
+        except Exception:  # noqa: BLE001 - a rule fault never loses a notice
+            pass
         sched = get()
-        sched.add_at(NOTICE_KIND, sched.now() + 2.0, words, source="atlas")
+        sched.add_at(kind, sched.now() + 2.0, said, source="atlas")
         return True
     except Exception:  # noqa: BLE001
         return False

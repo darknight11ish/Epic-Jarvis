@@ -2662,6 +2662,43 @@ def t_one_notice_can_be_muted():
         S._config_dir = real
 
 
+def t_the_owners_own_notification_rules():
+    """The owner, 2026-12-28: "ring me if it failed, and call it X"."""
+    import jarvis_tellme as TM
+    real = S._config_dir
+    try:
+        kept = Path(tempfile.mkdtemp(prefix="rules-", dir=_TMP))
+        S._config_dir = lambda: kept
+        for words, ring, failed, title in (
+                ("when the model download finishes, ring me and call it Models",
+                 True, False, "Models"),
+                ("ring me if the deep research fails", True, True, ""),
+                ("when the deep research ends, call it Research", False, False, "Research")):
+            got = Q.match(words)
+            check(f"'{words}' is a rule", got is not None and got.name == "notice_rule", got)
+            check("... read correctly",
+                  (got.f["ring"], got.f["failed"], got.f["title"]) == (ring, failed, title), got.f)
+        got = Q.match("when the washing machine finishes, call it Laundry")
+        check("a device is not an Atlas job", got is None or got.name != "notice_rule", got)
+        S.add_rule("deep research", ring=True, failed_only=True)
+        check("a failure rings",
+              S.shaped("Deep research did not finish.")[0] == "alarm")
+        check("success does not", S.shaped("Deep research has ended.")[0] == S.NOTICE_KIND)
+        S.add_rule("model download", title="Models")
+        check("the owner's own name goes first, and a near word matches",
+              S.shaped("Downloading a model has ended.")[1].startswith("Models: "))
+        S._muted_write(dict(S._muted_read(), muted=["x y"]))
+        check("muting keeps the rules", len(S.rules()) == 2)
+        check("removing by name", S.remove_rules("deep research") == 1 and len(S.rules()) == 1)
+        check("removing all", S.remove_rules("") == 1 and not S.rules())
+        got = Q.match("tell me when an email from Alex arrives and call it Rent")
+        check("a watch can be named", got is not None and got.f.get("title") == "Rent", got)
+        check("... and says the name first", TM.alert_words(TM.check_watch(
+            {"source": "email", "sender": "Alex", "title": "Rent"})).startswith("Rent: An email"))
+    finally:
+        S._config_dir = real
+
+
 def main():
     orig_tz = os.environ.get("TZ")
     try:
