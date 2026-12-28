@@ -73,6 +73,12 @@ for text in ("hello there", "what is my sandwich", "tell me a story about a drag
     r = Q._answer_one(text, conversation="c-" + text, now=now)
     check("a normal sentence is left to the model: " + text,
           r is None or r.intent != "did_you_mean", r and r.reply)
+# A "not" is not a typo: "what can't you do" asks the opposite of "what can you do".
+for text in ("what can't you do", "what can you not do", "what cannot you do",
+             "what is not on my calendar"):
+    r = Q._answer_one(text, conversation="c-not", now=now)
+    check("a negated question is never guessed: " + text,
+          r is None or r.intent != "did_you_mean", r and r.reply)
 check("no conversation id, no question", Q._did_you_mean("whats the wether", None, now) is None)
 r = Q._answer_one("whats the wether", conversation="c-priv", now=now, private=True)
 check("a private chat never gets the question", r is None or r.intent != "did_you_mean")

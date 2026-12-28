@@ -6166,6 +6166,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "what has not been tested?" (Atlas Lab). Whole sentences, read only.
+    got = _atlas_lab(s)
+    if got is not None:
+        return got
+
     # --- "start study mode", "what would travel mode change?", "undo that mode"
     # (2026-12-08, modes). Same place and for the same reason as the layout
     # sentences: its undo must not be read as "cancel that" for a reminder.
@@ -17230,6 +17235,22 @@ _OLLAMA_UPDATE = tuple((re.compile(_OLLAMA_LEAD + p + r"(?:\s+please)?\??$"), n)
      "ollama_update_off"),
 ))
 
+#: "What are the risks of updating my tools?" / "is it safe to update numpy?" -
+#: answered from the last check, never by the model. A named package is only
+#: claimed when the last check lists it (or it is Ollama).
+_TOOL_RISK_ASK = re.compile(
+    r"^(?:(?:can|could|would|will)\s+(?:you|atlas)\s+)?(?:please\s+)?(?:"
+    r"(?:what(?:\s+are|'s|\s+is)\s+the\s+risks?\s+(?:of|in|with)\s+(?:updating|an?\s+update\s+(?:to|of))"
+    r"|is\s+it\s+(?:safe|risky|ok|okay)\s+to\s+update"
+    r"|(?:explain|tell\s+me)\s+(?:the\s+)?risks?\s+of\s+updating"
+    r"|what\s+(?:could|would|might|will)\s+(?:break|change)\s+if\s+i\s+update"
+    r"|will\s+updating)\s+"
+    r"(?:(?:(?:all\s+)?(?:(?:of\s+)?(?:my|your|the)\s+)?(?:tools?|packages?|python\s+packages?|models?))"
+    r"|(?:the\s+)?(?P<name>[a-z0-9][a-z0-9._:/-]*?)(?:\s+(?:package|model))?)"
+    r"(?:\s+break\s+(?:anything|something))?"
+    r"|what\s+are\s+the\s+risks?\s+of\s+(?:the\s+)?tool\s+updates?"
+    r")(?:\s+please)?\??$")
+
 #: "What are you built from?" - versions, GitHub projects, plug-ins and skills.
 _TOOL_LIST_ASK = re.compile(
     r"^(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?(?:"
@@ -18658,24 +18679,108 @@ def _run_tool_updates_models_chat(f: dict) -> "Result":
                   "tool_updates_models")
 
 
+def _tool_update_rows(report: dict) -> list:
+    """The outdated rows worth naming: everything but the Rust crates (only an
+    app update changes those) and Python packages not installed here. Big
+    jumps first."""
+    rows = [it for g in (report or {}).get("groups") or ()
+            if g.get("ecosystem") != "Rust crates"
+            for it in g.get("items") or ()
+            if it.get("outdated") and it.get("name") and it.get("installed") is not False]
+    return sorted(rows, key=lambda it: it.get("bump") not in ("major", "unknown"))
+
+
+def _tool_update_names() -> set:
+    """The names (lower case) the last check lists as updatable here."""
+    try:
+        import jarvis_tool_updates as TU
+        return {str(it["name"]).lower() for it in _tool_update_rows(TU.last_report() or {})}
+    except Exception:
+        return set()
+
+
 def _tool_updates_words(report: dict) -> str:
     """The finished report, in a few sentences a person can hear."""
     words = [str(report.get("summary") or "The tool check finished.").strip()]
-    names = []
-    for group in report.get("groups") or ():
-        for item in group.get("items") or ():
-            name = str(item.get("name") or "").strip()
-            if name and item.get("outdated"):
-                names.append(f"{name} {item.get('current') or '?'} to "
-                             f"{item.get('latest') or '?'}")
-    if names:
-        shown = names[:5]
-        more = len(names) - len(shown)
+    rows = _tool_update_rows(report)
+    if rows:
+        shown = [f"{it['name']} {it.get('current') or '?'} to {it.get('latest') or '?'}"
+                 for it in rows[:5]]
+        more = len(rows) - len(shown)
         words.append("Newer: " + "; ".join(shown)
                      + (f"; and {more} more." if more else "."))
-        words.append("Nothing was installed. The exact command for each one is "
-                     "in Settings, Check for tool updates, on the PC.")
+        big = [it["name"] for it in rows
+               if it.get("bump") in ("major", "unknown") or it.get("target_advisories")
+               or it.get("yanked") is True]
+        if big:
+            words.append(f"{len(big)} of those could break things or need care: "
+                         + ", ".join(big[:5]) + (", and others" if len(big) > 5 else "")
+                         + ". Ask \"what are the risks of updating my tools\" first.")
+    rust = sum(1 for g in report.get("groups") or () if g.get("ecosystem") == "Rust crates"
+               for it in g.get("items") or () if it.get("outdated"))
+    if rust:
+        words.append(f"{rust} are building blocks inside the desktop app, which only "
+                     "change when the app itself is updated.")
+    if rows or rust:
+        words.append("Nothing was installed. The details are in Settings, Check for tool "
+                     "updates, on the PC.")
     return " ".join(words)
+
+
+def _run_tool_updates_risks_chat(f: dict) -> "Result":
+    """What updating could break, from the last check's own facts. It only
+    reads; it installs nothing and goes nowhere."""
+    n = "tool_updates_risks"
+    try:
+        import jarvis_tool_updates as TU
+        report = TU.last_report()
+    except Exception:
+        return Result("The tool-update check is not on this PC yet, so I cannot say what "
+                      "an update would risk. Updating Atlas brings it.", n)
+    name = str(f.get("name") or "").lower()
+    if name == "ollama":
+        return Result("Updating Ollama, the program that runs your local models, stops the "
+                      "models for a few minutes while it installs. A new version can "
+                      "change how models run or use your graphics cards. Atlas writes down "
+                      "the version you had, so you can go back by installing it again. It "
+                      "only updates after you say yes on its own card.", n)
+    if not report:
+        return Result("I have not checked yet. Ask me \"check for tool updates\" first, "
+                      "then ask about the risks.", n)
+    rows = _tool_update_rows(report)
+    if name:
+        rows = [it for it in rows if str(it.get("name", "")).lower() == name]
+        if not rows:
+            return Result(f"The last check has nothing to update for {name}.", n)
+    if not rows:
+        return Result("The last check found nothing you could update here. The pieces "
+                      "inside the desktop app only change when the app is updated.", n)
+    if name:
+        it = rows[0]
+        return Result(f"From the last check, {it['name']} {it.get('current')} to "
+                      f"{it.get('latest')}: {it.get('risk') or TU.risk_words(it)} Before it "
+                      "updates you get a card that also lists what else would change.", n)
+    say = lambda its: (", ".join(f"{it['name']} {it.get('current')} to {it.get('latest')}"
+                                 for it in its[:5])
+                       + (f", and {len(its) - 5} more" if len(its) > 5 else ""))
+    models = [it for it in rows if it.get("target") == it.get("name")]
+    big = [it for it in rows if it not in models and TU.is_big(it)]
+    small = [it for it in rows if it not in models and not TU.is_big(it)]
+    words = ["From the last check:"]
+    if big:
+        words.append(f"Most care needed, since they could break part of Atlas: {say(big)}.")
+    if small:
+        words.append(f"Small or medium changes, less likely to break anything: {say(small)}.")
+    if models:
+        words.append(f"Models ({say(models)}): {TU.MODEL_RISK_WORDS}")
+    warned = [it["name"] for it in rows if it.get("target_advisories")
+              or it.get("yanked") is True]
+    if warned:
+        words.append("Warning: the newer version of " + ", ".join(warned)
+                     + " has a known security problem or was withdrawn.")
+    words.append("Each one gets its own card first, showing its risk and what else would "
+                 "change. Python packages can be put back with \"undo the tool update\".")
+    return Result(" ".join(words), n)
 
 
 def _run_capability_answer(f: dict) -> "Result":
@@ -22140,6 +22245,11 @@ def _explicit_feature_question(raw) -> Optional[Intent]:
     # and this lane runs last, so it cannot take a sentence an action path owns.
     if _TOOL_UPDATE_UNDO.match(text):
         return Intent("tool_updates_undo", {})
+    _mr = _TOOL_RISK_ASK.match(text)
+    if _mr:
+        _rn = (_mr.group("name") or "").strip()
+        if not _rn or _rn == "ollama" or _rn in _tool_update_names():
+            return Intent("tool_updates_risks", {"name": _rn})
     if _TOOL_UPDATE_ASK.match(text):
         return Intent("tool_updates_run", {})
     if _TOOL_MODELS_ASK.match(text):
@@ -28861,6 +28971,65 @@ def _run_site_logins(intent: Intent) -> Result:
         said = None
     return Result(said or "I could not reach your website logins just now. Nothing was "
                           "changed.", intent.name)
+
+
+# --- Atlas Lab (2026-12-27): "what has not been tested?" ---------------------
+#
+# The desktop's Atlas Lab page keeps the owner's testing notes in
+# atlas-lab.json beside the other data (src-tauri/src/lab.rs). Read only here:
+# nothing in chat writes it.
+
+_LAB_ASK = re.compile(
+    r"(?:what\s+(?:has\s*n[o']?t|has\s+not|hasn't)\s+been\s+tested(?:\s+yet)?"
+    r"|what(?:'s| is)?\s+(?:still\s+)?(?:untested|not\s+tested(?:\s+yet)?)"
+    r"|what\s+(?P<bad>failed|is\s+broken\s+in)\s+(?:in\s+)?(?:testing|the\s+lab)"
+    r"|(?P<sum>how(?:'s| is)\s+(?:the\s+)?testing\s+going))")
+
+
+def _atlas_lab(s: str) -> Optional[Intent]:
+    """Whole sentences only, about the Lab's own testing notes."""
+    m = _LAB_ASK.fullmatch(" ".join(str(s or "").lower().replace("?", " ").split()).strip(" .!"))
+    if m is None:
+        return None
+    ask = "problems" if m.group("bad") else "summary" if m.group("sum") else "untested"
+    return Intent("atlas_lab", {"ask": ask})
+
+
+def _run_atlas_lab(intent: Intent) -> Result:
+    n = "atlas_lab"
+    try:
+        import jarvis_feature_catalogue as F
+        import jarvis_framework as fw
+        features = list(F.FEATURES)
+        try:
+            text = (Path(fw.CONFIG_DIR) / "atlas-lab.json").read_text(encoding="utf-8")
+        except FileNotFoundError:
+            text = '{"rows": {}}'
+        rows = json.loads(text)["rows"]
+        done = {f["id"]: rows[f["id"]] for f in features
+                if str((rows.get(f["id"]) or {}).get("status") or "")}
+    except Exception:                       # noqa: BLE001 - said, not guessed
+        return Result("I could not read the Atlas Lab's testing notes just now.", n)
+    left = [f for f in features if f["id"] not in done]
+    bad = [f for f in features
+           if f["id"] in done and done[f["id"]]["status"] != "passed"]
+    head = (f"{len(done)} of {len(features)} features have a test result: "
+            f"{len(done) - len(bad)} passed, {len(bad)} partly, failed or blocked, "
+            f"{len(left)} not tested.")
+    ask = intent.f.get("ask")
+    if ask == "summary":
+        return Result(head, n)
+    if ask == "problems":
+        lines = [f"- {f['title']}: {done[f['id']]['status']}"
+                 + (f" ({done[f['id']]['note']})" if done[f["id"]].get("note") else "")
+                 for f in bad[:10]]
+        more = f"\nAnd {len(bad) - 10} more in Atlas Lab." if len(bad) > 10 else ""
+        return Result(head + ("\n" + "\n".join(lines) + more if lines else ""), n)
+    groups: dict = {}
+    for f in left:
+        groups[f["group"]] = groups.get(f["group"], 0) + 1
+    lines = [f"- {g}: {c}" for g, c in groups.items()]
+    return Result(head + ("\nNot tested, by group:\n" + "\n".join(lines) if lines else ""), n)
 
 
 def _ad_blocking(s: str) -> Optional[Intent]:
@@ -53763,6 +53932,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_note_pinned(f)
     if n == "tool_updates_list":
         return _run_tool_updates_list_chat(f)
+    if n == "tool_updates_risks":
+        return _run_tool_updates_risks_chat(f)
     if n == "tool_updates_version":
         return _run_tool_updates_version_chat(f)
     if n == "tool_updates_models":
@@ -54393,6 +54564,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_site_logins(intent)
     if n == "ad_blocking":
         return _run_ad_blocking(intent)
+    if n == "atlas_lab":
+        return _run_atlas_lab(intent)
     if n == "modes":
         return _run_modes(intent)
     if n == "standing_rules":
@@ -57427,6 +57600,7 @@ _DID_YOU_MEAN_PHRASES = (
     "what preset am i on", "show my to do list", "what version are you",
 )
 _DID_YOU_MEAN_CLOSE = 0.84
+_DID_YOU_MEAN_NEGATION = re.compile(r"\b(?:not|no|never|cannot|cant|dont|wont|\w+n't)\b")
 
 
 def _did_you_mean(text, conversation, now) -> Optional[Result]:
@@ -57436,6 +57610,11 @@ def _did_you_mean(text, conversation, now) -> Optional[Result]:
     said = re.sub(r"[^a-z0-9' ]+", " ", str(text or "").lower())
     said = " ".join(said.split())
     if not 2 <= len(said.split()) <= 7:
+        return None
+    # "what can't you do" is one letter from "what can you do" and asks the
+    # opposite (found 2026-12-27). A "not" is never a typo to smooth over: the
+    # model answers the question as it was asked.
+    if _DID_YOU_MEAN_NEGATION.search(said):
         return None
     scored = []
     for phrase in _DID_YOU_MEAN_PHRASES:

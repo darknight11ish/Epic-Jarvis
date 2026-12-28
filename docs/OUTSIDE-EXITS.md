@@ -137,7 +137,8 @@ those. The rest are what appears in the list.
 - `git` - `jarvis_github`, `jarvis_pr_worker`, `jarvis_review`, `jarvis_work`,
   `jarvis_app_workspace`, `jarvis_apps`, `jarvis_tool_router`, `jarvis_storage_health`,
   `jarvis_presets`, `jarvis_router`.
-- `pip` and `npm` / `npx` / `curl` - `jarvis_tool_updates`, `jarvis_menus`,
+- `pip` and `npm` / `npx` / `curl` - `jarvis_tool_updates` (including a dry run
+  before an update's card, which asks PyPI what else would change), `jarvis_menus`,
   `jarvis_settings_registry`, `jarvis_mcp`, `jarvis_rea`, `jarvis_secret_rules`.
 - `gh` (GitHub's command-line tool) - `jarvis_watch_ci`, `jarvis_rea`.
 - `ollama pull` (Ollama downloads a model) - `jarvis_agent`, `jarvis_quick`,

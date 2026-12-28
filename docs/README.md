@@ -1,13 +1,13 @@
 # The documents, and which ones are current
 
-There are **508 markdown documents** here, adding up to about **16.0 MB**. Neither
+There are **510 markdown documents** here, adding up to about **16.0 MB**. Neither
 number is a guess, and neither is asked to stay still: the documents are written
 to all day, so the count and the size both move. Both were measured on 2026-12-14
 with the two lines below, run from the top of the repository - so run them again
 whenever you want today's numbers rather than this page's:
 
 ```powershell
-(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 508 documents
+(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 510 documents
 "{0:N0}" -f (Get-ChildItem docs -Recurse -Filter *.md |
   Measure-Object -Property Length -Sum).Sum                             # about 16,081,698 bytes
 ```
@@ -104,6 +104,8 @@ Also current, for one area each:
 | [DSH-PLUGIN-BRIDGE-DESIGN.md](DSH-PLUGIN-BRIDGE-DESIGN.md) | **Custom plugins for Atlas and DeepSeek Harness: one server, two hosts (design, 2026-10-04).** Status: designed, not built. The owner asked (2026-10-04) whether DeepSeek Harness (DSH), which can build its own plug-ins, could be used to give Atlas a specific new tool or ability - either by taking an existing GitHub plug-in and adapting it, or by writing a custom one when nothing suitable exists. |
 | [EXPERIENTIAL-LEARNING-DESIGN.md](EXPERIENTIAL-LEARNING-DESIGN.md) | **Learning from experience: the design.** Date: 2026-10-10 · Branch: docs/experiential-learning-design (worktree .dsh-scratch/exp-learn, based on origin/main at 8c05ba71) · Status: design only. |
 | [FEATURES-LIST-DESIGN.md](FEATURES-LIST-DESIGN.md) | **"Everything Atlas can do" — one list, both apps (design note, 2026-10-08).** The owner asked, on 2026-10-08: "is there a button where I can find the entire feature set of Atlas on my desktop or android phone? It's important I can know all the features, with an extend button on each feature where I can get additional info." There is nothing like it today. |
+| [FIELD-TEST-QUEUE.md](FIELD-TEST-QUEUE.md) | Field tests written but not yet run. |
+| [FIELD-TEST-IPAD-BROWSER-2026-12-28.md](FIELD-TEST-IPAD-BROWSER-2026-12-28.md) | Step-by-step test of signing an iPad browser in to Atlas. Not run yet. |
 | [FIELD-TEST-HOW-TO-READ-THE-APPS.md](FIELD-TEST-HOW-TO-READ-THE-APPS.md) | **How to read the two apps without vision (and when you cannot).** Written 2026-10-11, from the field-test pass of the same day. |
 | [FIELD-TEST-MATRIX-2026-10-11.md](FIELD-TEST-MATRIX-2026-10-11.md) | **Field-test matrix - what has actually run on the owner's own devices.** Written 2026-10-11. Checkout .dsh-scratch/field-matrix (branch docs/field-test-matrix) off origin/main 70077268. |
 | [FINANCE-DESIGN.md](FINANCE-DESIGN.md) | **Finance: spending summaries and a retirement what-if (design, 2026-09-30).** Status: built (re-checked 2026-10-05; this page called itself a design until the claims register re-checked it): spending summaries are backend/jarvis_spending.py + spending.patch (JARVIS-API section 100), and the retirement what-if is backend/jarvis_retirement.py + retirement.patch (section 103). |
