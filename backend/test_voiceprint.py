@@ -927,6 +927,245 @@ def t_the_new_routes_and_who_may_use_them():
         check(f"the paired phone may use the test routes ({route})", h.sent[0] != 403, h.sent)
 
 
+def t_names_and_numbers_are_out_of_what_is_kept_on_disk():
+    _fresh_store()
+    text = ("Hi Priya,\nJust checking the invoice for Acme. It is $450, ring 07700 900123.\n\n"
+            "Cheers,\nTomasz")
+    sid = V.add(V.KIND_SAMPLE, text, prompt="Reply to Priya about 14/03/2026")
+    check("the sample was kept", bool(sid))
+    row = V.samples()[0]
+    for word in ("Priya", "Acme", "450", "07700", "Tomasz"):
+        check(f"{word} is not in the kept sample", word not in row["text"], row["text"])
+    check("...nor in its prompt", "Priya" not in row["prompt"] and not _digits(row["prompt"]),
+          row["prompt"])
+    check("the greeting and line breaks survive",
+          row["text"].startswith("Hi [name],\nJust checking") and "Cheers,\n[name]" in row["text"],
+          row["text"])
+    check("preparing it twice changes nothing", V.prepared(row["text"]) == row["text"])
+    V.forget(sid, confirm=True)
+    on_disk = b"".join(p.read_bytes() for p in Path(V.db_path()).parent.glob("voiceprint.db*"))
+    check("a forgotten sample leaves no words on disk", b"checking the invoice" not in on_disk)
+
+
+def t_rows_kept_before_this_version_are_cleaned_once():
+    _fresh_store()
+    import sqlite3
+    V.count()                                   # make the store
+    with sqlite3.connect(str(V.db_path())) as c:
+        c.execute("INSERT INTO voiceprint_samples (id, created_at, kind, text) VALUES"
+                  " ('vpold', 1.0, 'sample', 'Please tell Priya the total is 4500 today.')")
+        c.execute("PRAGMA user_version = 0")
+    c.close()
+    row = V.samples()[0]
+    check("an old row has its name and number taken out",
+          "Priya" not in row["text"] and not _digits(row["text"]), row["text"])
+    on_disk = b"".join(p.read_bytes() for p in Path(V.db_path()).parent.glob("voiceprint.db*"))
+    check("...and the old words are gone from the file", b"Priya" not in on_disk)
+
+
+def t_the_progress_meter_is_measured_not_counted_off():
+    _fresh_store()
+    def kind(slug):
+        return next(k for k in V.progress()["kinds"] if k["slug"] == slug)
+    check("nothing yet", kind("work_email")["level"] == "none")
+    V.add(V.KIND_SAMPLE, "Could you send me the report when you get a moment please", register="work_email")
+    check("one sample says how many more", kind("work_email")["level"] == "start"
+          and str(V.MIN_PER_TYPE - 1) in kind("work_email")["line"], kind("work_email"))
+    check("...and it is what to add next", "work emails" in V.progress()["next"], V.progress()["next"])
+    for i in range(2 * V.MIN_PER_TYPE):
+        V.add(V.KIND_SAMPLE, "Could you send me the report when you get a moment please",
+              register="work_email")
+    check("alike samples settle", kind("work_email")["level"] == "steady", kind("work_email"))
+    for i in range(V.MIN_PER_TYPE):
+        V.add(V.KIND_SAMPLE, "no. can't. it's off, we're done, don't ask, won't happen. " * 2,
+              register="work_email")
+    check("very different new samples unsettle it", kind("work_email")["level"] == "growing",
+          kind("work_email"))
+    check("the list carries the meter", "progress" in V.handle_get(V.LIST_PATH)[1])
+
+
+def _run_now(job):
+    job()
+
+
+def t_importing_offers_only_his_words_and_keeps_only_what_he_says():
+    _fresh_store()
+    V.import_stop()
+    folder = SCRATCH / "import"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "mine.eml").write_text(
+        "From: Me Person <me@example.org>\nTo: Priya <p@example.org>\nSubject: Re: plan\n"
+        "Content-Type: text/plain\n\n"
+        "Hi Priya,\nThat works for me, let us meet on Friday and go through it.\n\nCheers,\nTomasz\n\n"
+        "On Tue, 1 Jan 2030, Priya <p@example.org> wrote:\n> Their secret quoted words here please\n",
+        encoding="utf-8")
+    (folder / "theirs.eml").write_text(
+        "From: Priya <p@example.org>\nTo: me@example.org\nSubject: hello\n\n"
+        "This is something somebody else wrote to me last week.\n", encoding="utf-8")
+    (folder / "box.mbox").write_text(
+        "From x Mon Jan  1 00:00:00 2030\nFrom: me@example.org\nContent-Type: text/html\n\n"
+        "<div>I will bring the drawings over tomorrow morning if that helps.</div>"
+        "<blockquote>Words that a different person typed earlier on</blockquote>\n\n"
+        "From x Mon Jan  1 00:00:01 2030\nFrom: me@example.org\nAuto-Submitted: auto-replied\n\n"
+        "I am away from the office and will reply when I am back.\n", encoding="utf-8")
+    (folder / "note.txt").write_text("The shed roof needs a new sheet before the winter comes.\n\n"
+                                     "password: hunter2hunter2 is what I use\n", encoding="utf-8")
+    paths = [str(folder / n) for n in ("mine.eml", "theirs.eml", "box.mbox", "note.txt")]
+    code, out = V.import_scan({"source": "files", "paths": paths, "address": "me@example.org"},
+                              spawn=_run_now)
+    check("the scan is accepted", code == 202, out)
+    view = V.import_view()
+    check("nothing is kept by scanning", V.count() == 0 and view["state"] == "review", view)
+    queue = [i["text"] for i in V._IMPORT["queue"]]
+    joined = "\n".join(queue)
+    check("his own mail is offered", "go through it" in joined and "drawings" in joined, queue)
+    check("quoted, forwarded and other people's words are not",
+          "secret quoted" not in joined and "somebody else" not in joined
+          and "different person" not in joined and "away from the office" not in joined, queue)
+    check("names are already out of what is shown", "Priya" not in joined and "Tomasz" not in joined,
+          queue)
+    first = view["item"]
+    code, out = V.import_keep({"id": first["id"]})
+    check("Keep keeps that one, as shown", code == 200 and V.count() == 1
+          and V.samples()[0]["text"] == first["text"], (V.samples(), first))
+    check("the same Keep twice keeps nothing", V.import_keep({"id": first["id"]})[0] == 409
+          and V.count() == 1)
+    second = out["item"]
+    code, out = V.import_skip({"id": second["id"]})
+    check("Skip keeps nothing", code == 200 and V.count() == 1 and out["skipped"] == 1)
+    V.import_stop()
+    check("Stop drops the rest", V.import_view()["state"] == "idle" and not V._IMPORT["queue"])
+    V.import_scan({"source": "files", "paths": [str(folder / "mine.eml")], "address": ""},
+                  spawn=_run_now)
+    check("mail without his address is skipped, and says why",
+          not V._IMPORT["queue"] and any("email address" in n for n in V.import_view()["notes"]),
+          V.import_view())
+    code, _ = V.import_scan({"source": "files", "paths": ["relative.txt"]}, spawn=_run_now)
+    check("a path that is not a full path to a file is refused", code == 400)
+    V.import_stop()
+
+
+def t_importing_a_chat_export_takes_only_his_typed_messages():
+    _fresh_store()
+    import json as _json
+    folder = SCRATCH / "import"
+    folder.mkdir(parents=True, exist_ok=True)
+    export = [{"uuid": "c1", "name": "x", "chat_messages": [
+        {"sender": "human", "content": [{"type": "text", "text":
+            "do you think my team will understand what I meant there?"}]},
+        {"sender": "assistant", "content": [{"type": "text", "text":
+            "Here is a much friendlier version that the assistant wrote itself."}]},
+        {"sender": "human", "content": [{"type": "text", "text":
+            "that is great, I will send it first thing tomorrow morning\n```\nsecretcode = 1\n```"}]},
+        {"sender": "human", "content": [{"type": "text", "text": "pasted words " * 600}]},
+    ]}]
+    path = folder / "conversations.json"
+    path.write_text(_json.dumps(export), encoding="utf-8")
+    V.import_stop()
+    V.import_scan({"source": "chats", "paths": [str(path)]}, spawn=_run_now)
+    queue = [i["text"] for i in V._IMPORT["queue"]]
+    joined = "\n".join(queue)
+    check("his messages are offered, the ones that are not questions first",
+          len(queue) == 2 and queue[0].startswith("that is great"), (queue, V.import_view()))
+    check("replies, code and long pasted text are not",
+          "assistant wrote" not in joined and "secretcode" not in joined and "pasted words" not in joined,
+          queue)
+    V.import_stop()
+
+
+def t_importing_is_for_this_pc_only():
+    class Remote(FakeHandler):
+        client_address = ("100.101.102.103", 5555)
+
+        class connection:                     # noqa: N801
+            @staticmethod
+            def getsockname():
+                return ("192.168.1.10", 4719)
+    V.install(Remote, origin_ok=lambda h: True, token_ok=lambda h: True,
+              read_body=lambda h: b"{}")
+    h = Remote()
+    h.path = V.IMPORT_PATH
+    h.do_GET()
+    check("another device cannot see what an import holds", h.sent[0] == 403, h.sent)
+    for route in V.IMPORT_POST_PATHS:
+        h = Remote()
+        h.path = route
+        h.do_POST()
+        check(f"another device cannot use {route}", h.sent[0] == 403, h.sent)
+    h = FakeHandler()
+    h.path = V.IMPORT_PATH
+    check("this PC can", h.do_GET()[0] == 200)
+
+
+def t_delete_all_asks_first_and_takes_everything():
+    _fresh_store()
+    V.add(V.KIND_SAMPLE, "The fence panel by the shed needs fixing before winter.")
+    V.add_type("Newsletters")
+    out = V.forget_all()
+    check("delete all asks first", out.get("needs") == "confirm" and V.count() == 1, out)
+    out = V.handle_post(V.FORGET_ALL_PATH, {"confirm": True})[1]
+    check("with the yes, every sample and added kind goes",
+          out.get("ok") is True and V.count() == 0 and not V.custom_types(), out)
+    on_disk = b"".join(p.read_bytes() for p in Path(V.db_path()).parent.glob("voiceprint.db*"))
+    check("...and the words are gone from the file", b"fence panel" not in on_disk)
+    check("...it says older backups still hold them", "Backups" in out.get("message", ""))
+
+
+def t_the_file_is_locked_and_opened_with_its_key():
+    """With the lock library (CI has it): the samples file is scrambled as soon
+    as it is used, an older plain one is locked in place, no plain copy stays,
+    and a missing key is said plainly, never read as empty."""
+    _fresh_store()
+    check("the list says in words whether the samples are scrambled",
+          "scrambled" in V.handle_get(V.LIST_PATH)[1].get("lock", ""))
+    import jarvis_sealed_db as sealed
+    check("the lock tools know the file and its key",
+          "voiceprint.db" in sealed.PRIVATE_FILES
+          and sealed.target_for(V.db_path()) == "Jarvis Backend/voiceprint key")
+    if not sealed.available():
+        print("skip  sqlcipher3 is not installed on this machine: the lock itself was NOT run")
+        return
+    keys: dict = {}
+
+    class Store:
+        def __init__(self, target="voiceprint"):
+            self.target = target
+
+        def read(self):
+            return keys.get("k")
+
+        def write(self, value):
+            keys["k"] = value
+
+    was, sealed._default_factory = sealed._default_factory, lambda *a, **k: Store()
+    V._LOCK_FAILED.clear()
+    try:
+        _fresh_store()
+        import sqlite3
+        with sqlite3.connect(str(V.db_path())) as c:          # an older, plain file
+            c.executescript(V.SCHEMA)
+            c.execute("INSERT INTO voiceprint_samples (id, created_at, kind, text) VALUES"
+                      " ('vpold', 1.0, 'sample', 'The gutter at the back needs clearing soon.')")
+        c.close()
+        check("the old sample is still there", V.count() == 1)
+        check("...in a locked file", sealed.is_locked(V.db_path()))
+        check("...with no plain copy beside it", not sealed.plain_copies(V.db_path()))
+        V.add(V.KIND_SAMPLE, "Bring the long ladder round on Saturday morning please.")
+        on_disk = b"".join(p.read_bytes() for p in Path(V.db_path()).parent.glob("voiceprint.db*"))
+        check("no words are readable on disk", b"gutter" not in on_disk and b"ladder" not in on_disk)
+        check("it says they are scrambled", "scrambled (locked)" in V.lock_words())
+        keys.clear()
+        sealed.forget_cached_keys()
+        check("without the key nothing is read", V.count() == 0 and V.samples() == [])
+        check("...and it says why", "key" in V.lock_words(), V.lock_words())
+        check("...and delete all still works", V.forget_all(confirm=True).get("ok") is True
+              and V.count() == 0)
+    finally:
+        sealed._default_factory = was
+        V._LOCK_FAILED.clear()
+        _fresh_store()
+
+
 def t_the_style_model_is_a_second_ruler_that_is_off_until_installed_and_on():
     _fresh_store()
     import json as _json
@@ -1019,7 +1258,15 @@ if __name__ == "__main__":
                t_habits_and_plain_words,
                t_the_guided_flow_blind_picks_and_before_after,
                t_the_new_routes_and_who_may_use_them,
-               t_the_style_model_is_a_second_ruler_that_is_off_until_installed_and_on):
+               t_the_style_model_is_a_second_ruler_that_is_off_until_installed_and_on,
+               t_names_and_numbers_are_out_of_what_is_kept_on_disk,
+               t_rows_kept_before_this_version_are_cleaned_once,
+               t_the_progress_meter_is_measured_not_counted_off,
+               t_importing_offers_only_his_words_and_keeps_only_what_he_says,
+               t_importing_a_chat_export_takes_only_his_typed_messages,
+               t_importing_is_for_this_pc_only,
+               t_delete_all_asks_first_and_takes_everything,
+               t_the_file_is_locked_and_opened_with_its_key):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

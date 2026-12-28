@@ -2059,6 +2059,10 @@ select:focus-visible {
   margin-top: 16px;
 }
 
+/* "Write like me": the piece being offered keeps its own line breaks. */
+.vp-piece { white-space: pre-wrap; max-height: 16em; overflow: auto; }
+.vp-progress progress { width: 100%; }
+
 /* "Approval cards": the other card settings (card-prefs-settings.js). */
 .cp-options { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; align-items: flex-start; }
 .cp-option { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
