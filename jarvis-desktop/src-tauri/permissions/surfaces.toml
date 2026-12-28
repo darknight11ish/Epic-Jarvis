@@ -369,6 +369,9 @@ permissions = [
   # is kept in this window and the phone has no card at all.
   "allow-hud-connect-account-save",
   "allow-hud-connect-account-cancel",
+  # The tick-list after Gmail connects (the owner, 2026-12-28): the same
+  # command Settings uses. It raises ONE card naming the ticked tools.
+  "allow-set-tools-enabled-many",
   # The "Personalize Atlas" banner's "Not now" (Wave B, 2026-11-03; ruling
   # Q4): the page holds no token and its own POSTs are refused, so this is the
   # one write it can make - `POST /api/setup/progress {"dismiss": true}`,
