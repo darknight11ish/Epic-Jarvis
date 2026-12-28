@@ -57,6 +57,15 @@ class PhoneAutomationsTest {
     }
 
     @Test
+    fun `the place may sit in the middle of a reminder`() {
+        val a = draft("remind me when I get to the shop to buy milk")
+        assertEquals("the shop", a.place)
+        assertEquals("buy milk", a.text)
+        assertEquals(PhoneAutomation.Kind.REMIND, a.kind)
+        assertEquals("home", draft("remind me when I get home to call mom").place)
+    }
+
+    @Test
     fun `what it cannot do is left for the PC`() {
         for (text in listOf(
             "when I get home, turn off the lights",

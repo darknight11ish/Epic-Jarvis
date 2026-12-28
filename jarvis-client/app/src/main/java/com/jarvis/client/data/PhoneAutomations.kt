@@ -92,6 +92,9 @@ object PhoneAutomations {
         "get(?: back)?(?= home\\b)|arrive(?: back)?(?= home\\b)|come(?: back)?(?= home\\b)) "
     private val TRIGGER_FIRST = Regex("^$LEAD$MOVE(.+)$", RegexOption.IGNORE_CASE)
     private val TRIGGER_LAST = Regex("^(.+?) $LEAD$MOVE(.+)$", RegexOption.IGNORE_CASE)
+    /** "remind me when I get to the shop to buy milk": the place is in the middle. */
+    private val REMIND_MIDDLE =
+        Regex("^(?:remind me|tell me) $LEAD$MOVE(.+?) to (.+)$", RegexOption.IGNORE_CASE)
     private val REMIND = Regex("^(?:remind me|tell me)(?: to| that)? (.+)$", RegexOption.IGNORE_CASE)
 
     private data class Do(val kind: PhoneAutomation.Kind, val text: String, val seconds: Int)
@@ -119,6 +122,17 @@ object PhoneAutomations {
                     null -> continue
                     is String -> return Parsed.Refuse(todo)
                     is Do -> return draft(lead, move, place, todo, newId)
+                }
+            }
+        }
+        REMIND_MIDDLE.matchEntire(said)?.let { m ->
+            val (lead, move, place, words) = m.destructured
+            val name = place.trim().trimEnd(',')
+            if (placeLike(name)) {
+                return when (val todo = todo("remind me to ${words.trim()}")) {
+                    is String -> Parsed.Refuse(todo)
+                    is Do -> draft(lead, move, name, todo, newId)
+                    else -> null
                 }
             }
         }
