@@ -1014,7 +1014,8 @@ pub fn show_brain(app: &AppHandle) -> Result<(), String> {
 /// `"tasks"` and `"coming-up"` (2026-12-27): a finished job's toast opens
 /// `"tasks"` (the Tasks page), and the HUD's "Coming up" card, when its panel
 /// is hidden, opens `"coming-up"` - the card on the My day page.
-pub(crate) const BRAIN_PLACES: [&str; 7] = [
+/// `"modes"` (2026-12-27): the mode label on the Atlas bar.
+pub(crate) const BRAIN_PLACES: [&str; 8] = [
     "myday",
     "history",
     "tutorials",
@@ -1022,6 +1023,7 @@ pub(crate) const BRAIN_PLACES: [&str; 7] = [
     "projects",
     "tasks",
     "coming-up",
+    "modes",
 ];
 
 /// The event an open Brain hears a place by.

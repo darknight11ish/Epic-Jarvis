@@ -429,6 +429,7 @@ object OpenPlace {
         // "Open my tasks" (X-Jarvis-Route open_brain: "tasks", 2026-12-27).
         "tasks" to Where.Go(Screen.TASKS, null),
         "faces" to Where.Go(Screen.FACE_STUDIO, null),
+        "modes" to Where.Go(Screen.MODES, null),
         "voice-check" to Where.Go(Screen.VOICE_CHECK, null),
         "train-voice" to Where.Go(Screen.VOICE, null),
         "lock" to Where.Go(Screen.SECURITY, null),

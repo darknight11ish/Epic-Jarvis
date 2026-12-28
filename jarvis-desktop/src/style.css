@@ -4524,3 +4524,33 @@ thead .st-cell {
     border: 1px solid CanvasText;
   }
 }
+
+/* The mode colours: a mode looks the same in every theme. */
+:root {
+  --mode-blue: #4c8dff;
+  --mode-teal: #1fb5a8;
+  --mode-green: #3fae5a;
+  --mode-amber: #d99a1c;
+  --mode-orange: #e8702a;
+  --mode-rose: #e0567a;
+  --mode-purple: #9a6cf0;
+  --mode-grey: #8a93a0;
+}
+
+/* The mode label (mode-chip.js): the preset chip's plate, in the mode's colour. */
+.active-mode[hidden] { display: none; }
+.active-mode-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--mode-colour, var(--mode-grey));
+}
+.active-mode[data-colour="blue"] { --mode-colour: var(--mode-blue); }
+.active-mode[data-colour="teal"] { --mode-colour: var(--mode-teal); }
+.active-mode[data-colour="green"] { --mode-colour: var(--mode-green); }
+.active-mode[data-colour="amber"] { --mode-colour: var(--mode-amber); }
+.active-mode[data-colour="orange"] { --mode-colour: var(--mode-orange); }
+.active-mode[data-colour="rose"] { --mode-colour: var(--mode-rose); }
+.active-mode[data-colour="purple"] { --mode-colour: var(--mode-purple); }
+.active-mode[data-colour="grey"] { --mode-colour: var(--mode-grey); }

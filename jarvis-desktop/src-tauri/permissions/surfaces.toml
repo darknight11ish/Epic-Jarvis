@@ -3251,3 +3251,20 @@ permissions = [
 identifier = "whats-new-read"
 description = "Read what changed in the last update, for the pop-up that shows it once."
 permissions = ["allow-get-recent-changes"]
+
+# Modes (2026-12-27; modes.rs, jarvis_modes.py). Brain -> Modes reads and
+# changes them; the Atlas bar only reads which one is on, for its label.
+[[set]]
+identifier = "modes"
+description = "Read the modes and change them: start, stop, save, hide, remove. No mode makes Atlas ask less or do more."
+permissions = [
+  "allow-get-modes",
+  "allow-modes-change",
+]
+
+[[set]]
+identifier = "modes-read"
+description = "Read which mode is on. Read-only."
+permissions = [
+  "allow-get-modes",
+]

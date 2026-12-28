@@ -564,6 +564,9 @@ OPTIONAL_IMPORTS = {
     # longer an import the base satisfies by falling through. A stale entry
     # here would be red (the check below fails one), so an empty table is the
     # honest report rather than a tidy-up.
+    # Modes (2026-12-27): jarvis_modes.py uses the security levels module when
+    # it is there; it arrives with its own pull request. Delete this entry then.
+    "jarvis_security_level",
 }
 
 

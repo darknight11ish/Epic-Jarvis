@@ -125,6 +125,7 @@ SCREENS = (
     ('Inbox', 'phone'),
     ('Live', 'phone'),
     ('Make', 'phone'),
+    ('Modes', 'phone'),
     ('My day', 'phone'),
     ('Pairing', 'phone'),
     ('What this phone can do', 'phone'),

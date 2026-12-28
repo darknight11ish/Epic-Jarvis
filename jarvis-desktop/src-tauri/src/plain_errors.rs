@@ -707,6 +707,8 @@ pub async fn open_fix_place(app: AppHandle, place: String) -> Result<(), String>
         // My day's "Open calendar" (2026-12-27): the main screen, whose own
         // page opens its calendar panel. Navigation only.
         "calendar" => crate::windows::show_hud(&app),
+        // The mode label on the Atlas bar (2026-12-27): the Brain, on Modes.
+        "modes" => crate::windows::show_brain_at(&app, "modes"),
         // "Open the story desk" said in chat (2026-12-25). Navigation only.
         "stories" => crate::windows::show_stories(&app),
         // "What's new in Atlas" (Task-50, Wave 12): Settings, at the Updates

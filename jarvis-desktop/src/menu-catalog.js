@@ -1923,6 +1923,25 @@ export const MENUS = [
     ]
   },
   {
+    "id": "brain.tab.modes",
+    "title": "Modes",
+    "about": "One mode for this PC and the phone.",
+    "apps": [
+      "desktop"
+    ],
+    "area": "brain",
+    "view": "modes",
+    "kind": "tab",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": false,
+    "why": "",
+    "names": [
+      "modes"
+    ]
+  },
+  {
     "id": "brain.tab.galaxy",
     "title": "Galaxy",
     "about": "The map of what Atlas knows.",
@@ -3516,6 +3535,7 @@ export const ALIASES = {
   "model memory": "brain.model.memory",
   "models": "brain.model.models",
   "models list": "brain.model.models",
+  "modes": "brain.tab.modes",
   "money and spending": "group.finance",
   "mood": "brain.work.mood",
   "mood log": "brain.work.mood",

@@ -255,6 +255,13 @@ PHONE_LACKS = {
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/MenuPlaces.kt",
         "must_contain": '"today" to "brain.work.today",',
     },
+    "brain.tab.modes": {
+        "name": "Modes (rail tab)",
+        "why": ("A layout difference: the phone has its own Modes screen (Screen.MODES), "
+                "opened from Home's mode label."),
+        "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
+        "must_contain": '"modes" to Where.Go(Screen.MODES, null)',
+    },
     "brain.tab.tasks": {
         "name": "Tasks (rail tab)",
         "why": ("A layout difference: the phone has its own Tasks screen (Screen.TASKS), "

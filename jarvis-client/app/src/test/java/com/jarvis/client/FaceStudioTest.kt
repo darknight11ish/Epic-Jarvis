@@ -122,7 +122,7 @@ class FaceStudioTest {
     @Test
     fun it_is_the_newest_screen_and_can_be_asked_for_by_name() {
         // Screens are only ever added at the end (the back stack is saved as names).
-        assertEquals(Screen.TASKS, Screen.entries.last())
+        assertEquals(Screen.MODES, Screen.entries.last())
         assertEquals(OpenPlace.Where.Go(Screen.FACE_STUDIO, null), OpenPlace.whereFor("face-studio"))
     }
 }

@@ -222,10 +222,17 @@ enum class Screen {
     /**
      * "Tasks" (ui/screens/TasksScreen.kt, 2026-12-27): what is running, what
      * is scheduled, what finished and what was approved, in one place. Opened
-     * from Jobs and approvals, Find, and "open my tasks". Last, for the same
+     * from Jobs and approvals, Find, and "open my tasks". Added at the end, for the same
      * reason as every entry above it.
      */
     TASKS,
+
+    /**
+     * "Modes" (ui/screens/ModesScreen.kt, 2026-12-27): one mode for this phone
+     * and the PC - pick, make, change and hide them. Opened from Home's mode
+     * label. Last, for the same reason as every entry above it.
+     */
+    MODES,
 }
 
 /**

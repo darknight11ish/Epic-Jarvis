@@ -2184,6 +2184,18 @@ body {
   outline: var(--stroke-hair) solid var(--accent);
 }
 
+/* The mode colours: a mode looks the same in every theme. */
+:root {
+  --mode-blue: #4c8dff;
+  --mode-teal: #1fb5a8;
+  --mode-green: #3fae5a;
+  --mode-amber: #d99a1c;
+  --mode-orange: #e8702a;
+  --mode-rose: #e0567a;
+  --mode-purple: #9a6cf0;
+  --mode-grey: #8a93a0;
+}
+
 :root {
   --mood-1: #c0392b;
   --mood-2: #d97b29;
@@ -4446,6 +4458,90 @@ mark.find-current {
 .view-copy-preview { margin-top: 0.75rem; }
 .view-copy-words { font-size: 1.25rem; font-weight: 700; user-select: all; }
 .my-list-entry { margin: 0.6rem 0 1rem; }
+
+/* Modes (2026-12-27; modes.js). The colours are the closed list in
+   jarvis_modes.COLOURS; the phone keeps its own shades of the same names. */
+.mode-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--mode-colour, var(--mode-grey));
+}
+[data-colour="blue"] { --mode-colour: var(--mode-blue); }
+[data-colour="teal"] { --mode-colour: var(--mode-teal); }
+[data-colour="green"] { --mode-colour: var(--mode-green); }
+[data-colour="amber"] { --mode-colour: var(--mode-amber); }
+[data-colour="orange"] { --mode-colour: var(--mode-orange); }
+[data-colour="rose"] { --mode-colour: var(--mode-rose); }
+[data-colour="purple"] { --mode-colour: var(--mode-purple); }
+[data-colour="grey"] { --mode-colour: var(--mode-grey); }
+
+.mode-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.mode-card {
+  padding: 10px 12px;
+  border: 1px solid var(--border-accent);
+  border-left: 4px solid var(--mode-colour, var(--mode-grey));
+  border-radius: 6px;
+  background: var(--surface-1);
+}
+.mode-card[data-on="true"] {
+  border-color: var(--mode-colour, var(--mode-grey));
+}
+.mode-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mode-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.mode-editor > .subhead,
+.mode-editor > .mode-tools,
+.mode-editor > .row-actions {
+  grid-column: 1 / -1;
+}
+.mode-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mode-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mode-swatch {
+  display: inline-flex;
+  align-items: center;
+}
+.mode-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  border: 1px solid var(--border-accent);
+  border-radius: 6px;
+}
+.mode-rule {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
 
 /* ==========================================================================
    Tasks (2026-12-27): four parts, one shown at a time. The sliding pill under

@@ -457,7 +457,8 @@ await check("the bar is still 80px tall with its two rows, under the 720px shell
              stack: Boolean(document.getElementById("stack")),
              zones: [...document.querySelector(".bar-meta").children]
                .map((el) => el.className.split(" ")[0]),
-             attachHidden: document.getElementById("attach-chip").hidden };
+             attachHidden: document.getElementById("attach-chip").hidden,
+             modeHidden: document.getElementById("mode-chip").offsetWidth === 0 };
   });
   await page.close();
   assert.equal(got.barH, 80, `the bar is ${got.barH}px tall - the window's 80px row moved`);
@@ -468,8 +469,10 @@ await check("the bar is still 80px tall with its two rows, under the 720px shell
   // empty and hidden until a file is dropped, so the 80px row is unchanged.
   // The project list (chat-project.js, 2026-12-11) is hidden until the Project
   // chip is pressed, so it adds no height either.
+  // The mode label (mode-chip.js, 2026-12-27) is hidden until a mode is on.
+  assert.equal(got.modeHidden, true, "the mode label takes space with no mode on");
   assert.deepEqual(got.zones,
-    ["model-pill", "mode-strip", "project-menu", "attach-chip", "utility-cluster"],
+    ["preset-chip", "model-pill", "mode-strip", "project-menu", "attach-chip", "utility-cluster"],
     "the bar's second row is not the zones the redesign is, plus the project list and the file chip");
   assert.equal(got.attachHidden, true, "the file chip takes space with no file attached");
 });
