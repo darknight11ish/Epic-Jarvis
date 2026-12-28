@@ -766,15 +766,17 @@ def test_sub_agent_means_helpers():
 
 
 def test_feature_facts_name_the_configured_phrase():
+    # "Hey Atlas" is the only wake phrase (the owner, 2026-12-20), so a PC whose
+    # file still names the old one is told "Hey Atlas" too.
     import jarvis_feature_guide as G
     saved = G.wake_phrase_now
     try:
-        G.wake_phrase_now = lambda: ("hey_atlas", "")
-        for key in ("wake-word", "live"):
-            facts = G._feature_facts(G.row_by_id(key))
-            assert "Hey Atlas" not in str(facts), facts
-        G.wake_phrase_now = lambda: ("hey_jarvis", "")
-        assert "Hey Atlas" in G._feature_facts(G.row_by_id("wake-word"))["title"]
+        for configured in ("hey_atlas", "hey_jarvis"):
+            G.wake_phrase_now = lambda configured=configured: (configured, "")
+            for key in ("wake-word", "live"):
+                facts = G._feature_facts(G.row_by_id(key))
+                assert "Hey Jarvis" not in str(facts), facts
+            assert "Hey Atlas" in G._feature_facts(G.row_by_id("wake-word"))["title"]
     finally:
         G.wake_phrase_now = saved
 
