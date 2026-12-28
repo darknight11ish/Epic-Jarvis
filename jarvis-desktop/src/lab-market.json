@@ -1,0 +1,407 @@
+[
+ {
+  "name": "adaptech-cz/Tesseract4Android",
+  "url": "https://github.com/adaptech-cz/Tesseract4Android",
+  "license": ""
+ },
+ {
+  "name": "Automattic/harper",
+  "url": "https://github.com/Automattic/harper",
+  "license": ""
+ },
+ {
+  "name": "AWeirdDev/flights",
+  "url": "https://github.com/AWeirdDev/flights",
+  "license": ""
+ },
+ {
+  "name": "browser-use/browser-use",
+  "url": "https://github.com/browser-use/browser-use",
+  "license": ""
+ },
+ {
+  "name": "cadsondemak/Chakra-Petch",
+  "url": "https://github.com/cadsondemak/Chakra-Petch",
+  "license": ""
+ },
+ {
+  "name": "cjpais/Handy",
+  "url": "https://github.com/cjpais/Handy",
+  "license": ""
+ },
+ {
+  "name": "coddingtonbear/obsidian-local-rest-api",
+  "url": "https://github.com/coddingtonbear/obsidian-local-rest-api",
+  "license": "MIT"
+ },
+ {
+  "name": "cyanheads/obsidian-mcp-server",
+  "url": "https://github.com/cyanheads/obsidian-mcp-server",
+  "license": "Apache-2.0"
+ },
+ {
+  "name": "dakidarts/dark-radar",
+  "url": "https://github.com/dakidarts/dark-radar",
+  "license": ""
+ },
+ {
+  "name": "debpalash/VoiceStudio",
+  "url": "https://github.com/debpalash/VoiceStudio",
+  "license": ""
+ },
+ {
+  "name": "deedy5/ddgs",
+  "url": "https://github.com/deedy5/ddgs",
+  "license": ""
+ },
+ {
+  "name": "droidrun/mobilerun",
+  "url": "https://github.com/droidrun/mobilerun",
+  "license": ""
+ },
+ {
+  "name": "dscripka/openWakeWord",
+  "url": "https://github.com/dscripka/openWakeWord",
+  "license": ""
+ },
+ {
+  "name": "espeak-ng/espeak-ng",
+  "url": "https://github.com/espeak-ng/espeak-ng",
+  "license": ""
+ },
+ {
+  "name": "esphome/micro-wake-word-models",
+  "url": "https://github.com/esphome/micro-wake-word-models",
+  "license": ""
+ },
+ {
+  "name": "ethz-spylab/agentdojo",
+  "url": "https://github.com/ethz-spylab/agentdojo",
+  "license": ""
+ },
+ {
+  "name": "gary23w/f-ck_data_brokers",
+  "url": "https://github.com/gary23w/f-ck_data_brokers",
+  "license": "MIT"
+ },
+ {
+  "name": "getzep/graphiti",
+  "url": "https://github.com/getzep/graphiti",
+  "license": ""
+ },
+ {
+  "name": "ggml-org/llama.cpp",
+  "url": "https://github.com/ggml-org/llama.cpp",
+  "license": ""
+ },
+ {
+  "name": "GiggleWang/MobileAgent-Android",
+  "url": "https://github.com/GiggleWang/MobileAgent-Android",
+  "license": ""
+ },
+ {
+  "name": "GitHub30/winocr",
+  "url": "https://github.com/GitHub30/winocr",
+  "license": ""
+ },
+ {
+  "name": "gitleaks/gitleaks",
+  "url": "https://github.com/gitleaks/gitleaks",
+  "license": ""
+ },
+ {
+  "name": "google-ai-edge/LiteRT-LM",
+  "url": "https://github.com/google-ai-edge/LiteRT-LM",
+  "license": ""
+ },
+ {
+  "name": "google/fonts",
+  "url": "https://github.com/google/fonts",
+  "license": ""
+ },
+ {
+  "name": "h4ckf0r0day/obscura",
+  "url": "https://github.com/h4ckf0r0day/obscura",
+  "license": ""
+ },
+ {
+  "name": "HKUDS/LightRAG",
+  "url": "https://github.com/HKUDS/LightRAG",
+  "license": ""
+ },
+ {
+  "name": "huggingface/huggingface_hub",
+  "url": "https://github.com/huggingface/huggingface_hub",
+  "license": ""
+ },
+ {
+  "name": "huggingface/tokenizers",
+  "url": "https://github.com/huggingface/tokenizers",
+  "license": ""
+ },
+ {
+  "name": "IBM/plex",
+  "url": "https://github.com/IBM/plex",
+  "license": ""
+ },
+ {
+  "name": "jdepoix/youtube-transcript-api",
+  "url": "https://github.com/jdepoix/youtube-transcript-api",
+  "license": ""
+ },
+ {
+  "name": "josch/img2pdf",
+  "url": "https://github.com/josch/img2pdf",
+  "license": ""
+ },
+ {
+  "name": "k2-fsa/sherpa-onnx",
+  "url": "https://github.com/k2-fsa/sherpa-onnx",
+  "license": ""
+ },
+ {
+  "name": "k2-fsa/ZipVoice",
+  "url": "https://github.com/k2-fsa/ZipVoice",
+  "license": ""
+ },
+ {
+  "name": "KevinAHM/pocket-tts-onnx-export",
+  "url": "https://github.com/KevinAHM/pocket-tts-onnx-export",
+  "license": ""
+ },
+ {
+  "name": "KoljaB/stream2sentence",
+  "url": "https://github.com/KoljaB/stream2sentence",
+  "license": ""
+ },
+ {
+  "name": "kyutai-labs/pocket-tts",
+  "url": "https://github.com/kyutai-labs/pocket-tts",
+  "license": ""
+ },
+ {
+  "name": "kyutai-labs/unmute",
+  "url": "https://github.com/kyutai-labs/unmute",
+  "license": ""
+ },
+ {
+  "name": "leon-ai/leon",
+  "url": "https://github.com/leon-ai/leon",
+  "license": ""
+ },
+ {
+  "name": "liamcain/obsidian-daily-notes-interface",
+  "url": "https://github.com/liamcain/obsidian-daily-notes-interface",
+  "license": "MIT"
+ },
+ {
+  "name": "livekit/livekit-wakeword",
+  "url": "https://github.com/livekit/livekit-wakeword",
+  "license": ""
+ },
+ {
+  "name": "m4rc1e/Chakra-Petch",
+  "url": "https://github.com/m4rc1e/Chakra-Petch",
+  "license": ""
+ },
+ {
+  "name": "met4citizen/HeadTTS",
+  "url": "https://github.com/met4citizen/HeadTTS",
+  "license": ""
+ },
+ {
+  "name": "met4citizen/TalkingHead",
+  "url": "https://github.com/met4citizen/TalkingHead",
+  "license": ""
+ },
+ {
+  "name": "microsoft/markitdown",
+  "url": "https://github.com/microsoft/markitdown",
+  "license": ""
+ },
+ {
+  "name": "microsoft/onnxruntime",
+  "url": "https://github.com/microsoft/onnxruntime",
+  "license": ""
+ },
+ {
+  "name": "microsoft/playwright-python",
+  "url": "https://github.com/microsoft/playwright-python",
+  "license": ""
+ },
+ {
+  "name": "microsoft/presidio",
+  "url": "https://github.com/microsoft/presidio",
+  "license": ""
+ },
+ {
+  "name": "microsoft/UFO",
+  "url": "https://github.com/microsoft/UFO",
+  "license": ""
+ },
+ {
+  "name": "miqdadbadjuber/anti-slop",
+  "url": "https://github.com/miqdadbadjuber/anti-slop",
+  "license": "MIT"
+ },
+ {
+  "name": "moeru-ai/airi",
+  "url": "https://github.com/moeru-ai/airi",
+  "license": ""
+ },
+ {
+  "name": "morluto/rea",
+  "url": "https://github.com/morluto/rea",
+  "license": ""
+ },
+ {
+  "name": "mrdoob/three.js",
+  "url": "https://github.com/mrdoob/three.js",
+  "license": ""
+ },
+ {
+  "name": "OHF-Voice/pymicro-wakeword",
+  "url": "https://github.com/OHF-Voice/pymicro-wakeword",
+  "license": ""
+ },
+ {
+  "name": "ollama/ollama",
+  "url": "https://github.com/ollama/ollama",
+  "license": ""
+ },
+ {
+  "name": "onnx/onnx",
+  "url": "https://github.com/onnx/onnx",
+  "license": ""
+ },
+ {
+  "name": "open-spaced-repetition/py-fsrs",
+  "url": "https://github.com/open-spaced-repetition/py-fsrs",
+  "license": ""
+ },
+ {
+  "name": "openai/skills",
+  "url": "https://github.com/openai/skills",
+  "license": ""
+ },
+ {
+  "name": "OpenBMB/MiniCPM-V",
+  "url": "https://github.com/OpenBMB/MiniCPM-V",
+  "license": ""
+ },
+ {
+  "name": "orailnoor/cross-platform-llm-client",
+  "url": "https://github.com/orailnoor/cross-platform-llm-client",
+  "license": ""
+ },
+ {
+  "name": "orangeduck/Spring-It-On",
+  "url": "https://github.com/orangeduck/Spring-It-On",
+  "license": ""
+ },
+ {
+  "name": "pikepdf/pikepdf",
+  "url": "https://github.com/pikepdf/pikepdf",
+  "license": ""
+ },
+ {
+  "name": "pipecat-ai/smart-turn",
+  "url": "https://github.com/pipecat-ai/smart-turn",
+  "license": ""
+ },
+ {
+  "name": "pixiv/ChatVRM",
+  "url": "https://github.com/pixiv/ChatVRM",
+  "license": ""
+ },
+ {
+  "name": "punitarani/fli",
+  "url": "https://github.com/punitarani/fli",
+  "license": ""
+ },
+ {
+  "name": "puppeteer/puppeteer",
+  "url": "https://github.com/puppeteer/puppeteer",
+  "license": ""
+ },
+ {
+  "name": "pywinrt/pywinrt",
+  "url": "https://github.com/pywinrt/pywinrt",
+  "license": ""
+ },
+ {
+  "name": "rhasspy/piper",
+  "url": "https://github.com/rhasspy/piper",
+  "license": ""
+ },
+ {
+  "name": "rhasspy/pymicro-features",
+  "url": "https://github.com/rhasspy/pymicro-features",
+  "license": ""
+ },
+ {
+  "name": "rsms/inter",
+  "url": "https://github.com/rsms/inter",
+  "license": ""
+ },
+ {
+  "name": "snakers4/silero-vad",
+  "url": "https://github.com/snakers4/silero-vad",
+  "license": ""
+ },
+ {
+  "name": "snap-research/locomo",
+  "url": "https://github.com/snap-research/locomo",
+  "license": ""
+ },
+ {
+  "name": "supermemoryai/supermemory",
+  "url": "https://github.com/supermemoryai/supermemory",
+  "license": ""
+ },
+ {
+  "name": "SWivid/F5-TTS",
+  "url": "https://github.com/SWivid/F5-TTS",
+  "license": ""
+ },
+ {
+  "name": "techjarves/Mobile-Harness",
+  "url": "https://github.com/techjarves/Mobile-Harness",
+  "license": ""
+ },
+ {
+  "name": "thewh1teagle/espeakng-loader",
+  "url": "https://github.com/thewh1teagle/espeakng-loader",
+  "license": ""
+ },
+ {
+  "name": "undercasetype/Fraunces",
+  "url": "https://github.com/undercasetype/Fraunces",
+  "license": ""
+ },
+ {
+  "name": "usefulsensors/moonshine",
+  "url": "https://github.com/usefulsensors/moonshine",
+  "license": ""
+ },
+ {
+  "name": "vectorize-io/hindsight",
+  "url": "https://github.com/vectorize-io/hindsight",
+  "license": ""
+ },
+ {
+  "name": "Vinzent03/obsidian-advanced-uri",
+  "url": "https://github.com/Vinzent03/obsidian-advanced-uri",
+  "license": "MIT"
+ },
+ {
+  "name": "wenet-e2e/wespeaker",
+  "url": "https://github.com/wenet-e2e/wespeaker",
+  "license": ""
+ },
+ {
+  "name": "xiaowu0162/LongMemEval",
+  "url": "https://github.com/xiaowu0162/LongMemEval",
+  "license": ""
+ }
+]
