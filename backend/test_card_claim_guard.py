@@ -450,8 +450,27 @@ def t_the_owners_own_ask_gets_the_call_when_the_model_only_talks():
         check(f"{words!r}: not a request for either", got == "", got)
 
 
+def t_field_test_2026_12_28_github():
+    """Close, rename and merge got words and no card on the owner's PC, and the
+    rename was offered as a rename of one of the owner's notes."""
+    import jarvis_quick as Q
+    shown = ["github_issue_state", "github_edit_pr", "github_merge_pr"]
+    for words, tool in (
+            ("close issue 2 on me/practice, it's called Old login bug", "github_issue_state"),
+            ("rename pull request 4 on me/practice to Handle an empty list", "github_edit_pr"),
+            ("merge pull request 4 on me/practice", "github_merge_pr")):
+        got = AG.owner_ask_nudge(
+            words, "I can't, I don't have access to that repository.", shown)
+        check(f"{words!r}: a guessed lack of access still gets the call", tool in got, got)
+    check("a rename of a pull request is not a note rename",
+          Q._note_rename_move_asking("rename pull request 4 on me/practice to X") is None)
+    check("a note rename still is one",
+          Q._note_rename_move_asking("rename my note Ideas to Plans") is not None)
+
+
 if __name__ == "__main__":
-    for fn in (t_the_owners_own_ask_gets_the_call_when_the_model_only_talks,
+    for fn in (t_field_test_2026_12_28_github,
+               t_the_owners_own_ask_gets_the_call_when_the_model_only_talks,
                t_a_claimed_card_asks_for_the_real_call,
                t_the_issue_proposal_wording_is_caught,
                t_every_variant_is_replaced, t_the_honest_line_is_said_once,

@@ -13287,6 +13287,9 @@ CARD_CLAIM_NUDGE = (
     "There is no approval card: one only appears when you call the tool. Call "
     "{tool} now. It does nothing until the owner approves the card.")
 _CARD_CLAIM_TOOL_WORDS = (
+    ("github_issue_state", ("close", "closing", "reopen")),
+    ("github_merge_pr", ("merge", "merging")),
+    ("github_edit_pr", ("rename", "renaming", "retitle")),
     ("github_open_issue", ("issue",)),
     ("github_open_pr", ("pull request",)),
     ("github_comment", ("comment",)),
@@ -13327,7 +13330,16 @@ _OWNER_WRITE_ASKS = (
         r"repo(?:sitory)?\s+on\s+github\b)", re.I)),
     ("github_merge_pr", re.compile(
         _ASK_START + r"merge\s+(?:pull request|pr)\s*#?\d+\b", re.I)),
+    ("github_issue_state", re.compile(
+        _ASK_START + r"(?:close|reopen)\s+(?:github\s+)?issue\s*#?\d+\b", re.I)),
+    ("github_edit_pr", re.compile(
+        _ASK_START + r"(?:rename|retitle)\s+(?:pull request|pr)\s*#?\d+\b", re.I)),
 )
+#: A guess that the repository is out of reach is not a reason to skip the call:
+#: GitHub answers that, not the model (2026-12-28 field test).
+_GUESSED_NO_ACCESS = re.compile(
+    r"\b(?:don[\u2019']?t|do not) have access to (?:that|this|the) repo"
+    r"|\bonly interact with your own repositor", re.I)
 OWNER_ASK_NUDGE = (
     "The owner asked you to do this and no tool has done it. Call {tool} now - "
     "it does nothing until they approve its card. If a detail it needs is "
@@ -13341,8 +13353,9 @@ def owner_ask_nudge(owner_words: str, answer_text: str, shown) -> str:
     said = str(answer_text or "").strip()
     # Wider than _REFUSAL_GUARD on purpose: that list has no "merge", and any
     # "I can't" here is the model being honest.
-    if said.endswith("?") or re.search(r"\b(?:can[\u2019']?t|cannot|unable|not able)\b",
-                                       said, re.I):
+    if not _GUESSED_NO_ACCESS.search(said) and (
+            said.endswith("?")
+            or re.search(r"\b(?:can[\u2019']?t|cannot|unable|not able)\b", said, re.I)):
         return ""
     offered = set(shown or ())
     for name, rx in _OWNER_WRITE_ASKS:

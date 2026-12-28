@@ -38993,6 +38993,12 @@ def _rename_move_overcapture(name: str, folder: str = "", sentence: str = "") ->
     text = (name + " " + folder).lower()
     if re.search(r"\b(heading|section|line|property|tag)s?\b", text):
         return True
+    # "rename pull request 4 on owner/repo to X" is GitHub's, not a note's
+    # (2026-12-28 field test: it offered to rename one of the owner's notes).
+    if (re.search(r"\b(pull request|pr|issue|repo|repository|branch)\b|\bgithub\b",
+                  name.lower())
+            and not re.search(r"\bnotes?\b", str(sentence or "").lower())):
+        return True
     # "rename the milk task to oat milk" names a to-do item, a reminder or a
     # timer, not a note (2026-12-01, found by an offline probe): it used to
     # raise a NOTE rename for a note called "milk task". Without the word
