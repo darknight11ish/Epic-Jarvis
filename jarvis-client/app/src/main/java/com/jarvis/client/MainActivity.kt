@@ -3322,6 +3322,8 @@ class MainActivity : FragmentActivity() {
         }
 
         // Every other widget tap: Home, or the Brain card the widget was about.
+        val widgetTapKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+        val widgetTapFocus = androidx.compose.ui.platform.LocalFocusManager.current
         LaunchedEffect(widgetTapRequested.value) {
             val what = widgetTapRequested.value ?: return@LaunchedEffect
             widgetTapRequested.value = null
@@ -3331,6 +3333,9 @@ class MainActivity : FragmentActivity() {
                 ACTION_OPEN_WIDGETS -> "widgets"
                 else -> return@LaunchedEffect
             }
+            // A widget tap is for reading, so no keyboard comes with it.
+            widgetTapFocus.clearFocus(force = true)
+            widgetTapKeyboard?.hide()
             // A card the owner hid opens for this visit only.
             com.jarvis.client.ui.MenuPlaces.menuFor(Screen.BRAIN.name, card)
                 ?.let { JarvisRuntime.menus.showForVisit(it) }
