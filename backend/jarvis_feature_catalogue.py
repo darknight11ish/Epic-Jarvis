@@ -3,7 +3,7 @@
 The owner's feature list, as data: 212 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 18643edda560993289ccd248cb8fc5979c6c22f8ba48a0ace1be033e6d4edd6f); the apps' Features pages read their own
+`features/features.json` (sha256 912f3151508d516fd5beb8243a4385be03722657bfd8c782a572d0785bf12831); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "18643edda560993289ccd248cb8fc5979c6c22f8ba48a0ace1be033e6d4edd6f"
+SOURCE_SHA256 = "912f3151508d516fd5beb8243a4385be03722657bfd8c782a572d0785bf12831"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -669,7 +669,7 @@ FEATURES = (
         "group": "Memory",
         "title": "Search everywhere at once",
         "what": "Say \"search everywhere for\" and a word, in chat or Atlas Live, and Atlas looks through your old chats, your saved facts, the folders you added and your notes together, and lists what it found in one answer.",
-        "where": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
+        "where": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\". Or open Find anything on either app, type, and press \"Search my stuff\": it also finds old chats by meaning, and \"Deeper\" looks inside files, screenshots and recordings.",
         "asks": "No card, either way. Each place goes in or out at once, because a switch only narrows or restores what a search of your own things on this PC reads.",
         "limit": "Old chats, files and notes are listed by name only, and saved facts as they are saved - open History or the file to see more. The answer stays on your screen: it is never read aloud, never learned from and never sent anywhere. A locked app, a temporary chat, memory turned off and the file-reading rule each leave a place out, and the answer says which.",
         "surface": "both",

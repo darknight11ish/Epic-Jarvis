@@ -43,6 +43,13 @@ Paused 2026-12-27 (the owner was low on usage). Branch
   `get_find_settings`, `set_chats_by_meaning` in `search_everywhere.rs`, with
   their permissions.
 
+## Screens built 2026-12-28
+
+Both apps now have "Search my stuff" in Find anything, with Deeper, kind and
+date filters, and the meaning switch under Search everywhere. That covers
+items 1 to 4 below, except opening a note or file from a result and the
+phone's own screenshot search.
+
 ## Left to do
 
 1. Desktop page: Search button, Deeper toggle, result list, filter chips, date

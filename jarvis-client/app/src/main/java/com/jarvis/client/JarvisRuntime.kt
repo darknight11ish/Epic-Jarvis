@@ -5864,6 +5864,36 @@ object JarvisRuntime {
     /** `GET /api/search-everywhere`. A read: never held. */
     suspend fun searchEverywhere(): ApiResult<JsonObject> = api.searchEverywhere()
 
+    /** "Search my stuff" ([com.jarvis.client.net.UnifiedSearch]). Shown only. */
+    suspend fun findMyStuff(
+        query: String,
+        deep: Boolean,
+        sinceDays: Int,
+        hideLists: Boolean,
+    ): com.jarvis.client.net.UnifiedSearch.Answer {
+        val words = com.jarvis.client.net.UnifiedSearch
+        val since = if (sinceDays > 0) System.currentTimeMillis() / 1000 - sinceDays * 86_400L else 0L
+        return when (val r = api.findMyStuff(words.body(query, deep, since, hideLists))) {
+            is ApiResult.Ok -> words.parse(r.value)
+            is ApiResult.Failed -> com.jarvis.client.net.UnifiedSearch.Answer(
+                emptyList(),
+                emptyList(),
+                if (com.jarvis.client.net.SearchEverywhere.missing(r.error)) words.MISSING else describe(r.error),
+            )
+        }
+    }
+
+    suspend fun findSettings(): ApiResult<JsonObject> = api.findSettings()
+
+    /** @return the sentence to show under the switch. */
+    suspend fun setChatsByMeaning(on: Boolean): String {
+        actionBlocker()?.let { return it }
+        return when (val r = api.setChatsByMeaning(on)) {
+            is ApiResult.Ok -> (r.value["said"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+            is ApiResult.Failed -> "Not changed. " + describe(r.error)
+        }
+    }
+
     /**
      * ONE place on or off. [writeNoticingCards] so the screen never says
      * "done" over a card that did turn up while the request was out.

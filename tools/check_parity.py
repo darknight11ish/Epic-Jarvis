@@ -155,8 +155,8 @@ PHONE_TEXT_ONLY = {
 #                  API on loopback under the same /api/ prefix
 # "planned"      - on the backend, for both apps, and neither calls it yet
 CLASSIFICATION = {
-    "/api/find": ("todo", "One search box (2026-12-27). Built on the PC backend and as desktop commands (search_everywhere.rs); the search screen is still to be built on BOTH apps. ARCHITECTURE section 8."),
-    "/api/find/settings": ("todo", "One search box (2026-12-27). Built on the PC backend and as desktop commands (search_everywhere.rs); the search screen is still to be built on BOTH apps. ARCHITECTURE section 8."),
+    "/api/find": ("ported", "One search, \"Search my stuff\" in Find anything, on both apps: find-my-stuff.js and ui/screens/FindScreen.kt."),
+    "/api/find/settings": ("ported", "Find old chats by meaning, one switch on both apps' Search everywhere section."),
     "/api/update/status": ("ported", "The PC's update state. The phone's Update Atlas plate reads it (ui/screens/UpdatePlate.kt); since 2026-12-24 the desktop's Updates card reads the failed-check choice and problem from it (update_care.rs). JARVIS-API sections 226 and 158.6."),
     "/api/update/setting": ("ported", "The choice for a failed extra check, and switching the old-copy trim off. Both apps (update_care.rs, ui/screens/UpdatePlate.kt); JARVIS-API section 158.6."),
     # The call recorder's routes (2026-11-04) are posted by BOTH apps since

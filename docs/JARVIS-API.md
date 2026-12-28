@@ -48410,7 +48410,7 @@ Chat keeps its sentences ("start study mode", "make a mode called gym with short
 answers, no email and a green colour"). The routes are installed by the `modes`
 ready plug-in; no patch.
 
-## 292. One search (added 2026-12-27; no screen in either app yet)
+## 292. One search (added 2026-12-27; screens in both apps 2026-12-28)
 
 `backend/jarvis_unified_search.py`. All on this PC; results are shown, never
 handed to a model, logged or sent anywhere.

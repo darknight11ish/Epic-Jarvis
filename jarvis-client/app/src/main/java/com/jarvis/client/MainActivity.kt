@@ -5018,6 +5018,15 @@ class MainActivity : FragmentActivity() {
                             pendingSectionScreen = row.screen.name
                             nav.go(row.screen)
                         },
+                        onOpenHistory = { nav.go(Screen.HISTORY) },
+                        onOpenBrain = { nav.go(Screen.BRAIN) },
+                        searchMine = if (phoneOnlyMode) {
+                            null
+                        } else {
+                            { words, deep, days ->
+                                com.jarvis.client.JarvisRuntime.findMyStuff(words, deep, days, privateHidden)
+                            }
+                        },
                         onBack = { nav.back() },
                         modifier = root,
                     )

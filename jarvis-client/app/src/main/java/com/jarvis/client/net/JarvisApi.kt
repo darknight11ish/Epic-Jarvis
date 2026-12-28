@@ -3103,6 +3103,34 @@ class JarvisApi(
     suspend fun searchEverywhere(): ApiResult<JsonObject> = probe(SearchEverywhere.PATH)
 
     /**
+     * `POST /api/find`: "Search my stuff". A read whose words travel in a body.
+     * A deeper search opens files on the PC, so it gets the longer client.
+     */
+    suspend fun findMyStuff(json: String): ApiResult<JsonObject> = withContext(Dispatchers.IO) {
+        val target = url(UnifiedSearch.PATH) ?: return@withContext ApiResult.Failed(noAddress())
+        val body = json.toRequestBody("application/json".toMediaType())
+        val req = Request.Builder().url(target).post(body).authed().build()
+        runCatching {
+            client.newCall(req).execute().use { resp ->
+                val obj = runCatching {
+                    JarvisJson.parseToJsonElement(resp.body?.string().orEmpty()) as? JsonObject
+                }.getOrNull()
+                when {
+                    resp.isSuccessful && obj != null -> ApiResult.Ok(obj)
+                    else -> ApiResult.Failed(errorFor(resp))
+                }
+            }
+        }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+    }
+
+    /** `GET /api/find`: whether old chats are found by meaning. */
+    suspend fun findSettings(): ApiResult<JsonObject> = probe(UnifiedSearch.PATH)
+
+    /** `POST /api/find/settings`: that one switch. */
+    suspend fun setChatsByMeaning(on: Boolean): ApiResult<JsonObject> =
+        postExplained(UnifiedSearch.SETTINGS_PATH, UnifiedSearch.settingBody(on))
+
+    /**
      * `POST /api/search-everywhere {"source", "on"}` - ONE place on or off
      * ([SearchEverywhere.changeBody]). At once both ways, no card on the PC.
      * Held on a stale link by the runtime.

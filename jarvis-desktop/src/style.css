@@ -2814,6 +2814,104 @@ html[data-state="approval"] .pulse {
   display: none;
 }
 
+/* "Search my stuff" (find-my-stuff.js). */
+.find-actions,
+.find-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.find-go,
+.find-filters select {
+  padding: 4px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+  background: var(--surface-hover);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.find-go {
+  cursor: pointer;
+}
+
+.find-deep {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.find-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.find-results[hidden] {
+  display: none;
+}
+
+.find-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.find-note:empty {
+  display: none;
+}
+
+.find-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  max-height: 262px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.find-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+button.find-row-body {
+  cursor: pointer;
+}
+
+button.find-row-body:hover {
+  background: var(--surface-hover);
+}
+
+.find-go:focus-visible,
+.find-filters select:focus-visible,
+button.find-row-body:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.find-row-meta {
+  font-size: var(--text-sm);
+  color: var(--text-faint);
+}
+
 .palette-row {
   display: flex;
   flex-direction: column;

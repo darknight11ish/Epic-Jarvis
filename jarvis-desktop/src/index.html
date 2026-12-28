@@ -490,6 +490,24 @@
                spellcheck="false" role="combobox" aria-expanded="false"
                aria-controls="palette-list" aria-autocomplete="list"
                placeholder="Type a few letters — a screen, a setting, an action…" />
+        <!-- "Search my stuff" (find-my-stuff.js, 2026-12-27): the PC searches
+             the owner's own things. Ctrl+Enter does the same. -->
+        <div class="find-actions">
+          <button class="find-go" id="find-go" type="button">Search my stuff</button>
+          <label class="find-deep" title="Also email notes, screenshots, photos, recordings and inside files">
+            <input type="checkbox" id="find-deep" /> Deeper
+          </label>
+        </div>
+        <div class="find-results" id="find-results" hidden>
+          <div class="find-filters">
+            <label class="sr-only" for="find-kind">Kind</label>
+            <select id="find-kind"></select>
+            <label class="sr-only" for="find-since">When</label>
+            <select id="find-since"></select>
+          </div>
+          <p class="find-note" id="find-note" role="status"></p>
+          <ul class="find-list" id="find-list" aria-label="Your things that matched"></ul>
+        </div>
         <!-- The screen reader's half lives just BELOW this panel, not in it:
              a region inside a `hidden` box is hidden itself. -->
         <ul class="palette-list" id="palette-list" role="listbox"
