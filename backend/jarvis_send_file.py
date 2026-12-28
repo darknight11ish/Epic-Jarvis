@@ -536,6 +536,133 @@ def candidates(query, *, roots=None) -> list:
 
 
 # ---------------------------------------------------------------------------
+#   Asking which file (the owner, 2026-12-28): "send a file to my phone" asks
+#   for the name and the likely place; several matches are numbered and the
+#   next message picks one. Kept in memory, per chat, for TTL_SECONDS. Nothing
+#   here reads a file or raises a card: a pick goes back through prepare().
+# ---------------------------------------------------------------------------
+
+ASK_WORDS = ("What is the file called? You can also say where it might be, "
+             "for example \"budget in Downloads\". Say \"never mind\" to stop.")
+CANCELLED_WORDS = "Okay, I will not send a file."
+_ASKS_MAX = 20
+_asks: dict = {}
+
+_WHERE = re.compile(r"^(?P<q>.*?)\s*\b(?:in|from)\s+(?:my\s+|the\s+)?"
+                    r"(?P<where>[\w .-]{2,40}?)(?:\s+folder)?$", re.I)
+_PICK = re.compile(r"^(?:(?:number|no\.?|the)\s+)?(?P<n>\d{1,2}|first|second|third|"
+                   r"fourth|fifth|last)(?:\s+one)?(?:\s+please)?$", re.I)
+_ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "last": -1}
+
+
+def _ask_put(conversation, hits) -> None:
+    now = _now()
+    with _lock:
+        for key in [k for k, v in _asks.items() if v["expires"] < now]:
+            _asks.pop(key, None)
+        while len(_asks) >= _ASKS_MAX:
+            _asks.pop(next(iter(_asks)))
+        _asks[str(conversation)] = {"expires": now + TTL_SECONDS, "hits": hits}
+
+
+def ask(conversation) -> str:
+    """Start the question. Without a chat id the question is still asked."""
+    if conversation:
+        _ask_put(conversation, None)
+    return ASK_WORDS
+
+
+def asking(conversation) -> bool:
+    with _lock:
+        got = _asks.get(str(conversation or ""))
+    return bool(got) and got["expires"] >= _now()
+
+
+def forget_ask(conversation) -> None:
+    with _lock:
+        _asks.pop(str(conversation or ""), None)
+
+
+def _place(hit: dict) -> str:
+    parts = os.path.relpath(hit["path"], hit["folder"]).replace(os.sep, "/").split("/")
+    return "/".join([os.path.basename(str(hit["folder"]).rstrip("\\/"))] + parts[:-1])
+
+
+def _numbered(conversation, hits) -> str:
+    shown = hits[:MAX_NAMES_IN_REFUSAL]
+    _ask_put(conversation, shown)
+    lines = "\n".join(f"{n}. {h['name']} (in {_place(h)})" for n, h in enumerate(shown, 1))
+    more = f"\n{len(hits) - len(shown)} more are not shown; add a word to narrow it." \
+        if len(hits) > len(shown) else ""
+    return f"{len(hits)} files match. Which one?\n{lines}{more}\nSay the number."
+
+
+def offer_choices(conversation, query) -> Optional[str]:
+    """The numbered list, when `query` matches several files; else None."""
+    if not conversation:
+        return None
+    try:
+        hits = candidates(query)
+    except ValueError:
+        return None
+    return _numbered(conversation, hits) if len(hits) > 1 else None
+
+
+def reply_fits(conversation, text) -> bool:
+    """Whether this sentence can be read as the answer. Changes nothing."""
+    said = " ".join(str(text or "").split()).strip(" .!")
+    if not asking(conversation) or not said or len(said) > 80 or "?" in said:
+        return False
+    return len(said.split()) <= 8 or bool(_PICK.match(said))
+
+
+def reply(conversation, text):
+    """The owner's answer to the question: None (not an answer, leave it to the
+    rest of chat), ("say", words) or ("send", path)."""
+    if not reply_fits(conversation, text):
+        return None
+    said = " ".join(str(text or "").split()).strip(" .!")
+    if said.casefold() in ("never mind", "nevermind", "cancel", "stop", "forget it"):
+        forget_ask(conversation)
+        return ("say", CANCELLED_WORDS)
+    with _lock:
+        hits = (_asks.get(str(conversation)) or {}).get("hits")
+    picked = _PICK.match(said)
+    if hits and picked:
+        word = picked.group("n").lower()
+        n = _ORDINALS.get(word) or int(word)
+        if n == -1:
+            n = len(hits)
+        if not 1 <= n <= len(hits):
+            return ("say", f"Say a number from 1 to {len(hits)}.")
+        path = hits[n - 1]["path"]
+        forget_ask(conversation)
+        return ("send", path)
+    where = ""
+    got = _WHERE.match(said)
+    if got:
+        said, where = got.group("q"), got.group("where").casefold()
+    words = re.sub(r"^(?:it'?s\s+(?:called\s+)?|the\s+file\s+is\s+|called\s+|my\s+|the\s+)",
+                   "", said, flags=re.I).strip("'\" ")
+    if not words:
+        return ("say", ASK_WORDS)
+    try:
+        found = candidates(words)
+    except ValueError as exc:
+        return ("say", str(exc))
+    if where:
+        found = [h for h in found if where in _place(h).casefold()]
+    if not found:
+        spot = f" in {where.title()}" if where else ""
+        return ("say", f"No file named like \"{words}\"{spot} is in the folders I may look in. "
+                       "Try another word, or say \"never mind\".")
+    if len(found) == 1:
+        forget_ask(conversation)
+        return ("send", found[0]["path"])
+    return ("say", _numbered(conversation, found))
+
+
+# ---------------------------------------------------------------------------
 #   The one card's candidate
 # ---------------------------------------------------------------------------
 

@@ -3,7 +3,7 @@
 The owner's feature list, as data: 211 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 59fc84d5b146a184517365b76e3331b6de573811f49fe496d55744e974a4e4fb); the apps' Features pages read their own
+`features/features.json` (sha256 3562c951b182ca7ae2b6e293e39653d5f98f99d4e10349c5f07d20a56ebe83bc); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "59fc84d5b146a184517365b76e3331b6de573811f49fe496d55744e974a4e4fb"
+SOURCE_SHA256 = "3562c951b182ca7ae2b6e293e39653d5f98f99d4e10349c5f07d20a56ebe83bc"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1053,7 +1053,7 @@ FEATURES = (
         "group": "Notes and files",
         "title": "File from your PC",
         "what": "Ask Atlas to send ONE file from the folders it may look in to your phone, then view it or save it to Downloads.",
-        "where": "Ask in chat on the PC or the phone. The phone's Settings row, File from your PC, lists the approved file.",
+        "where": "Ask in chat on the PC or the phone (\"send a file to my phone\" and Atlas asks which one). The phone's Settings row, File from your PC, lists the approved file.",
         "asks": "One approval card per file, naming the exact filename, folder and size. Nothing is fetchable until you approve it; the phone then fetches it in 1 MiB pieces and confirms the whole file, and one completed transfer uses the link up.",
         "limit": "One file per card, up to 2 GB. From chat it is limited to Folders Atlas may look in; the Settings button sends a file you pick yourself. View opens files up to 200 MB; bigger ones use Save, which needs about twice the file's size free on the phone.",
         "surface": "both",
@@ -1065,7 +1065,7 @@ FEATURES = (
         "group": "Notes and files",
         "title": "Send a document from your phone",
         "what": "You pick one file of any type on the phone and it lands on this PC, in a folder Atlas may look in, as a plain file - it is never run, opened, read, indexed or shown to a model on this path.",
-        "where": "On the phone: Settings, Folders Atlas may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Atlas may look in is the same thing with Windows' own copy.",
+        "where": "On the phone: type \"send a file to my PC\" in chat and pick the file and the PC folder. Or: Settings, Folders Atlas may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Atlas may look in is the same thing with Windows' own copy.",
         "asks": "One approval card on the PC before anything lands, naming the file, its size and the folder. While it waits the phone says \"Sent to your PC - approve the card on your PC\"; a no, a timeout or a dropped link writes nothing.",
         "limit": "One file at a time, of any type, up to 2 GB. A known document is found by name and read when you ask, exactly as a desktop file; a photo or an unfamiliar type is stored only - it is never opened, run, converted, indexed or shown to a model on this path. It never adds a folder grant - it only uses a folder you already gave. The phone keeps no copy, nothing is run or opened, and both phone buttons are held while the link is catching up.",
         "surface": "both",

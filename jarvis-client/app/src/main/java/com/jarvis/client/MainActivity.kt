@@ -1709,6 +1709,11 @@ class MainActivity : FragmentActivity() {
         // Deliberately NOT saveable, unlike `paired` above - see
         // [pairingBusy] for why it lives outside the composition instead.
         var busy by pairingBusy
+        // The file the owner asked to send to the PC; null when the box is shut.
+        var sendToPc by rememberSaveable { mutableStateOf<String?>(null) }
+        sendToPc?.let { asked ->
+            com.jarvis.client.ui.screens.SendToPcDialog(asked) { sendToPc = null }
+        }
         var draft by rememberSaveable { mutableStateOf(JarvisRuntime.settings.savedDraft) }
         // Whether the draft counts as pasted into: one edit put more than 40
         // characters in, since the box was last empty (Provenance.pastedAfter).
@@ -5733,7 +5738,19 @@ class MainActivity : FragmentActivity() {
                                     // surfaces cannot drift. Nothing is sent to
                                     // the model for it.
                                     val handsfree = com.jarvis.client.net.Handsfree.command(text)
-                                    if (handsfree != null) {
+                                    // "Send a file to my PC": the phone's own
+                                    // to answer, since the PC cannot search it.
+                                    val toPc = if (pic == null && doc == null && shared == null) {
+                                        com.jarvis.client.net.PhoneFiles.command(text)
+                                    } else {
+                                        null
+                                    }
+                                    if (toPc != null) {
+                                        sendToPc = toPc.query
+                                        draft = ""
+                                        draftPasted = false
+                                        draftCoached = false
+                                    } else if (handsfree != null) {
                                         scope.launch {
                                             JarvisRuntime.setNotice(
                                                 JarvisRuntime.handsfreeCommand(handsfree),
