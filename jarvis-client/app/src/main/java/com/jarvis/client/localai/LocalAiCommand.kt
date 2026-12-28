@@ -149,7 +149,14 @@ object PhoneLocalCommands {
     /** True when the phone itself answers [text], so nothing is sent to the PC. */
     fun matches(text: String?): Boolean =
         LocalAiCommand.command(text) != null ||
+            com.jarvis.client.offline.PhoneChatsCommand.command(text)?.let {
+                // "search my chats" is the PC's to answer while there is one.
+                it !is com.jarvis.client.offline.PhoneChatsCommand.Ask.Search || it.onlyPhone
+            } == true ||
             com.jarvis.client.net.PhoneAppUpdate.matches(text) ||
+            // Automations are kept and run on this phone only.
+            com.jarvis.client.data.PhoneAutomationCommand.command(text) != null ||
+            com.jarvis.client.data.PhoneAutomations.parse(text) { "" } != null ||
             com.jarvis.client.phonemodel.PhoneModelCommand.command(text) != null ||
             ConnectedHelpCommand.command(text) != null ||
             com.jarvis.client.voice.ReadMemoriesCommand.command(text) != null ||

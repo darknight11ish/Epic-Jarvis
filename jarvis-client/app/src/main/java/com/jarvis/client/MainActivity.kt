@@ -723,6 +723,16 @@ class MainActivity : FragmentActivity() {
      * ([JarvisRuntime.pictureBlocker]), so this is the early, plain-words half.
      */
     private suspend fun attachPickedPicture(uri: Uri) {
+        // No PC, or out of reach, and a model here can look at photos: keep it
+        // for the phone's own answer. The PC's Pictures switch does not apply.
+        if (JarvisRuntime.photosAnsweredHere()) {
+            attachPicture(uri)
+            return
+        }
+        if (JarvisRuntime.phoneOnlyNow()) {
+            JarvisRuntime.setNotice(com.jarvis.client.localai.PhonePhotos.NEED_MODEL)
+            return
+        }
         JarvisRuntime.refreshSecondCard()
         val read = JarvisRuntime.secondCard.value
         if (!SecondCard.picturesTaken(read)) {
@@ -3612,6 +3622,13 @@ class MainActivity : FragmentActivity() {
             // becomes "just this phone".
             val phoneOnlyMode = com.jarvis.client.offline.PhoneOnly.mode(paired, phoneOnlyChosen) ==
                 com.jarvis.client.offline.PhoneOnly.Mode.JUST_THIS_PHONE
+            // A photo attached now would be looked at by this phone's model
+            // (localai/PhonePhotos.kt). Asked again when the link, the Local AI
+            // switch or the screen changes: a model may have just arrived.
+            val localAiChanges = com.jarvis.client.localai.LocalAiSettings.changes.collectAsState().value
+            val phonePhotos = remember(link, phoneOnlyMode, localAiChanges, nav.current) {
+                JarvisRuntime.photosAnsweredHere()
+            }
             val pairingExempt = nav.current == Screen.CHECKS || nav.current == Screen.FAQ ||
                 nav.current == Screen.SECURITY || nav.current == Screen.SETTINGS
             val hadDesktop = JarvisRuntime.settings.host.value.isNotBlank()
@@ -4596,7 +4613,14 @@ class MainActivity : FragmentActivity() {
                         )
                     }
 
-                    Screen.HISTORY -> HistoryScreen(
+                    // "Just this phone": History is the phone's own saved chats.
+                    Screen.HISTORY -> if (phoneOnlyMode) com.jarvis.client.ui.screens.PhoneChatsScreen(
+                        onBack = { nav.back() },
+                        modifier = root,
+                        privateHidden = privateHidden,
+                        onShowPrivate = ::showPrivateLists,
+                        showPrivateBusy = ownerCheckBusy.value,
+                    ) else HistoryScreen(
                         // Only turning the switch ON waits for this - rule 4.
                         canAct = link == LinkState.CONNECTED && !stale,
                         onBack = { nav.back() },
@@ -4797,6 +4821,9 @@ class MainActivity : FragmentActivity() {
                             )
                         },
                         modifier = root,
+                        privateHidden = privateHidden,
+                        onShowPrivate = ::showPrivateLists,
+                        showPrivateBusy = ownerCheckBusy.value,
                     )
 
                     // "Edit HUD" (2026-11-02): the phone's own editor for what
@@ -5372,6 +5399,7 @@ class MainActivity : FragmentActivity() {
                             link = link,
                             linkDetail = linkDetail,
                             phoneOnly = phoneOnlyMode,
+                            phonePhotos = phonePhotos,
                             phoneFallbackReady = run {
                                 // Read so Home redraws when the switch changes from a chat
                                 // sentence ("turn on the phone's model", 2026-12-12).
@@ -5512,7 +5540,7 @@ class MainActivity : FragmentActivity() {
                             // The second card's Pictures feature, or the PC
                             // reading the words in a picture (2026-09-26), as
                             // the PC last reported it. The send asks again first.
-                            pictureOffered = SecondCard.picturesTaken(secondCard),
+                            pictureOffered = SecondCard.picturesTaken(secondCard) || phonePhotos,
                             // Reading phone notifications (2026-09-28): only
                             // offered once the setting is on AND something
                             // has actually been captured - a button that
@@ -5523,7 +5551,11 @@ class MainActivity : FragmentActivity() {
                                         .sharedText() != null
                             },
                             pictureLine = picture.value?.let {
-                                ChatPicture.attachedLine(it, wordsOnly = !SecondCard.visionAvailable(secondCard))
+                                if (phonePhotos) {
+                                    com.jarvis.client.localai.PhonePhotos.ATTACHED_LINE
+                                } else {
+                                    ChatPicture.attachedLine(it, wordsOnly = !SecondCard.visionAvailable(secondCard))
+                                }
                             },
                             // A document waiting to go with the next question:
                             // its name and size in words, never its bytes
@@ -5878,7 +5910,11 @@ class MainActivity : FragmentActivity() {
                                 // picker offers no images at all. Nothing is
                                 // sent by choosing something.
                                 onAttachFile = { withPictures ->
-                                    pickAttachFile.launch(AttachFile.mimeTypes(withPictures))
+                                    // While this phone is the one that would look
+                                    // at a photo, only photos: a file needs the PC.
+                                    pickAttachFile.launch(
+                                        if (phonePhotos) arrayOf("image/*") else AttachFile.mimeTypes(withPictures),
+                                    )
                                 },
                                 onRemoveAttach = { attachedFile.value = null },
                                 // Fills the SAME shared-text chip the Share

@@ -73,11 +73,17 @@ object PhoneFallbackPolicy {
 
     /**
      * Whether to try the phone's own model: the PC cannot be reached, the
-     * owner already switched Local AI on, and the question is plain words (a
-     * photo or a file needs the PC's tools to read it).
+     * owner already switched Local AI on, and the question is plain words, or
+     * comes with a photo and a model here can look at it ([PhonePhotos]). A
+     * file still needs the PC's tools to read it.
      */
-    fun eligible(kind: String?, localAiOn: Boolean, hasPicture: Boolean, hasFile: Boolean): Boolean =
-        localAiOn && !hasPicture && !hasFile && pcUnreachable(kind)
+    fun eligible(
+        kind: String?,
+        localAiOn: Boolean,
+        hasPicture: Boolean,
+        hasFile: Boolean,
+        photoModel: Boolean = false,
+    ): Boolean = localAiOn && (!hasPicture || photoModel) && !hasFile && pcUnreachable(kind)
 
     /**
      * Whether Send may be pressed while the link to the PC is NOT up.
@@ -95,10 +101,16 @@ object PhoneFallbackPolicy {
     /**
      * The model for [purpose]: the one the owner chose for it, when it is here
      * and fits; otherwise the smallest that fits for a quick answer and the
-     * biggest that fits for everything else. Null when none fits.
+     * biggest that fits for everything else. With [pictures], only one that can
+     * look at a photo. Null when none fits.
      */
-    fun pick(models: List<LocalAiModel>, purpose: Purpose = Purpose.EVERYDAY, chosen: String? = null): LocalAiModel? {
-        val fitting = models.filter { it.verdict.fits }
+    fun pick(
+        models: List<LocalAiModel>,
+        purpose: Purpose = Purpose.EVERYDAY,
+        chosen: String? = null,
+        pictures: Boolean = false,
+    ): LocalAiModel? {
+        val fitting = models.filter { it.verdict.fits && (!pictures || PhonePhotos.takesPictures(it.name)) }
         fitting.firstOrNull { it.name == chosen }?.let { return it }
         return if (purpose == Purpose.QUICK) fitting.minByOrNull { it.bytes } else fitting.maxByOrNull { it.bytes }
     }
@@ -136,8 +148,10 @@ class PhoneFallback(
     suspend fun answer(
         question: String,
         system: String = PhoneFallbackWords.SYSTEM,
+        picture: ByteArray? = null,
+        // Last, so a caller can hand it as a trailing lambda.
         onTool: (PhoneSuggest.Tool) -> Unit = {},
-    ): String? = answerPlain(question, system)?.let { reply ->
+    ): String? = answerPlain(question, system, picture = picture)?.let { reply ->
         // The tool line is for the app, never shown (offline/PhoneSuggest.kt).
         val (words, tool) = PhoneSuggest.split(reply)
         tool?.let(onTool)
@@ -149,7 +163,12 @@ class PhoneFallback(
      * answer. [answer] labels them for the PC-unreachable case; a quick answer
      * while the PC is slow labels them its own way ([ConnectedHelpWords.quickLabel]).
      */
-    suspend fun answerPlain(question: String, system: String, purpose: Purpose = Purpose.EVERYDAY): String? = if (
+    suspend fun answerPlain(
+        question: String,
+        system: String,
+        purpose: Purpose = Purpose.EVERYDAY,
+        picture: ByteArray? = null,
+    ): String? = if (
         // The crisis check (offline/PhoneCrisis.kt): the model never runs for
         // such a message. Callers show the PC's fixed words before reaching here.
         com.jarvis.client.offline.PhoneCrisis.crisis(question)
@@ -160,22 +179,26 @@ class PhoneFallback(
             drop(cancelTicker = true)
             return@withLock null
         }
+        val wantsPicture = picture != null
         c.refreshModels()
-        val model = PhoneFallbackPolicy.pick(c.state.value.models, purpose, chosen(purpose))
+        val model = PhoneFallbackPolicy.pick(c.state.value.models, purpose, chosen(purpose), wantsPicture)
         if (model == null) {
             drop(cancelTicker = true)
             return@withLock null
         }
-        // Loaded again only when a different model is wanted for this job.
-        if (ready.engine != EngineState.READY || ready.loadedModel != model.name) {
-            c.load(model.name)
+        // Loaded again only when a different model is wanted for this job, or
+        // the loaded one was not opened for pictures.
+        if (ready.engine != EngineState.READY || ready.loadedModel != model.name ||
+            (wantsPicture && !ready.picturesReady)
+        ) {
+            c.load(model.name, pictures = wantsPicture)
             if (c.state.value.engine != EngineState.READY) {
                 drop(cancelTicker = true)
                 return@withLock null
             }
         }
         val before = c.state.value.lines.size
-        c.send(question, system)
+        c.send(question, system, picture)
         val lines = c.state.value.lines
         val last = lines.lastOrNull()
         startTicker()

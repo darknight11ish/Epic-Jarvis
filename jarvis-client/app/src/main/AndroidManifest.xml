@@ -682,6 +682,13 @@
             android:enabled="true"
             android:exported="false" />
 
+        <!-- Automations (2026-12-27): the same kind of proximity alert, and
+             the Stop button on an automation's timer. Not exported. -->
+        <receiver
+            android:name=".service.PhoneAutomationReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
         <!-- Unknown callers (2026-12-12): Android binds this only after the
              owner gave Atlas the "Caller ID and spam" role on Android's own
              screen, and then only for numbers not in the owner's contacts.
