@@ -42,9 +42,16 @@ import kotlinx.coroutines.withContext
 /** How many chats are drawn at once; a search narrows to the rest. */
 private const val SHOWN = 30
 
-/** The chats this phone answered, with a search over them and the phone's notes. */
+/**
+ * The chats this phone answered, with a search over them and the phone's notes.
+ * Hidden like History is, while "Hide memory lists and chat history" hides.
+ */
 @Composable
-fun PhoneChatsPlate() {
+fun PhoneChatsPlate(
+    privateHidden: Boolean = false,
+    onShowPrivate: () -> Unit = {},
+    showPrivateBusy: Boolean = false,
+) {
     val context = LocalContext.current
     val chrome = LocalChrome.current
     val changes by PhoneChatsAndroid.changes.collectAsState()
@@ -82,6 +89,10 @@ fun PhoneChatsPlate() {
                 Toggle(checked = keep, enabled = true, onCheckedChange = { settings.keep = it })
             }
             Gap(10)
+            if (privateHidden) {
+                HiddenSection(PhoneChatsWords.HIDDEN_TITLE, busy = showPrivateBusy, onShow = onShowPrivate)
+                return@Column
+            }
             TextInput(value = query, onValueChange = { query = it }, label = PhoneChatsWords.SEARCH_LABEL)
             Gap(8)
             if (rows.isEmpty()) {
@@ -140,10 +151,16 @@ private fun ConfirmDelete(words: String, onNo: () -> Unit, onYes: () -> Unit) {
 
 /** History on a "Just this phone" set-up: the chats this phone keeps. */
 @Composable
-fun PhoneChatsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun PhoneChatsScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    privateHidden: Boolean = false,
+    onShowPrivate: () -> Unit = {},
+    showPrivateBusy: Boolean = false,
+) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
         Secondary(PhoneOnlyWords.BACK, onClick = onBack)
         Gap(12)
-        PhoneChatsPlate()
+        PhoneChatsPlate(privateHidden, onShowPrivate, showPrivateBusy)
     }
 }

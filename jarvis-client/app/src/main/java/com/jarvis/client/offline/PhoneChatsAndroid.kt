@@ -8,6 +8,7 @@ import com.jarvis.client.localai.LocalAiFlagStore
 import com.jarvis.client.localai.SharedPrefsLocalAiFlags
 import java.io.File
 import java.security.KeyStore
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -66,12 +67,16 @@ object PhoneChatsAndroid {
             return Base64.encodeToString(cipher.iv + body, Base64.NO_WRAP)
         }
 
-        override fun open(blob: String): String? = runCatching {
+        override fun open(blob: String): String? = try {
             val packed = Base64.decode(blob, Base64.NO_WRAP)
             val cipher = Cipher.getInstance(TRANSFORM)
             cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, packed, 0, IV_BYTES))
             String(cipher.doFinal(packed, IV_BYTES, packed.size - IV_BYTES), Charsets.UTF_8)
-        }.getOrNull()
+        } catch (e: AEADBadTagException) {
+            null // Not this key's file, or damaged: it will never open.
+        } catch (e: IllegalArgumentException) {
+            null // Cut short or not our text.
+        }
     }
 }
 

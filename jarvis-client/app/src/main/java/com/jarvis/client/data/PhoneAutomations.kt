@@ -242,6 +242,18 @@ object PhoneAutomations {
         a.copy(approved = true, lat = lat, lon = lon, inside = standingThere)
 
     /**
+     * [a] after the phone was found at (lat, lon), give or take [accuracyM]
+     * metres. Android can miss a "leaving" (a restart, or location only while
+     * the app is open); clearly outside means outside, so the next arrival runs.
+     */
+    fun seenAt(a: PhoneAutomation, lat: Double, lon: Double, accuracyM: Double): PhoneAutomation =
+        if (a.inside && PlaceReminders.distanceM(a.lat, a.lon, lat, lon) > a.radiusM + accuracyM) {
+            a.copy(inside = false)
+        } else {
+            a
+        }
+
+    /**
      * What Android's "entering" or "leaving" means for [a]: whether it runs
      * now, and [a] as it should be kept afterwards. Android may say "entering"
      * again after a restart or right after saving while standing there; that

@@ -1071,6 +1071,7 @@ object JarvisRuntime {
             is com.jarvis.client.offline.PhoneChatsCommand.Ask.Search -> {
                 // "search my chats" is the PC's while there is one to ask.
                 if (!asked.onlyPhone && !phoneOnlyNow() && _link.value == LinkState.CONNECTED) return null
+                if (privateListsHidden) return w.SEARCH_HIDDEN
                 val notes = runCatching {
                     com.jarvis.client.offline.PhoneToolsAndroid.notes(app).all()
                 }.getOrDefault(emptyList())

@@ -32,7 +32,11 @@ class PhoneChats(
     interface Seal {
         fun seal(plain: String): String
 
-        /** The words again, or null when this blob cannot be opened. */
+        /**
+         * The words again, or null when this blob is damaged and will never
+         * open. Throws when it cannot be opened just now (the phone's key store
+         * is busy or locked), so the file is left as it is.
+         */
         fun open(blob: String): String?
     }
 
@@ -44,7 +48,7 @@ class PhoneChats(
 
     /** Every kept chat, newest first. */
     @Synchronized
-    fun all(): List<Entry> = read().asReversed()
+    fun all(): List<Entry> = read().orEmpty().asReversed()
 
     /** Keeps one question and its answer. The oldest goes when the list is full. */
     @Synchronized
@@ -52,7 +56,8 @@ class PhoneChats(
         val q = hide(question).take(MAX_CHARS)
         val a = hide(answer).take(MAX_CHARS)
         if (q.isBlank() || a.isBlank()) return false
-        val kept = read()
+        // Never write over chats that could not be read.
+        val kept = read() ?: return false
         val id = maxOf(nowMillis, (kept.lastOrNull()?.id ?: 0L) + 1)
         return write((kept + Entry(id, nowMillis, q, a)).takeLast(maxKept))
     }
@@ -60,7 +65,7 @@ class PhoneChats(
     /** Deletes one chat. False when it is not there. */
     @Synchronized
     fun delete(id: Long): Boolean {
-        val kept = read()
+        val kept = read() ?: return false
         val next = kept.filterNot { it.id == id }
         return next.size != kept.size && write(next)
     }
@@ -71,9 +76,12 @@ class PhoneChats(
         file.delete()
     }
 
-    private fun read(): List<Entry> {
+    /** The kept chats, or null when they cannot be read just now. */
+    private fun read(): List<Entry>? {
         if (!file.isFile) return emptyList()
-        val plain = runCatching { seal.open(file.readText()) }.getOrNull()
+        val opened = runCatching { seal.open(file.readText()) }
+        if (opened.isFailure) return null
+        val plain = opened.getOrNull()
         val entries = plain?.let { runCatching { JSON.decodeFromString(LIST, it) }.getOrNull() }
         if (entries == null) {
             // A file that no longer opens is set aside, never written over.
@@ -145,8 +153,8 @@ class PhoneChats(
 object PhoneChatsWords {
     const val TITLE = "Chats on this phone"
     const val HELP =
-        "What this phone answered by itself. Chats with your PC stay on your PC. These are locked " +
-            "on this phone and never sent. Incognito chats are never kept."
+        "What this phone answered by itself. Chats with your PC stay on your PC. These copies are " +
+            "locked on this phone. Incognito chats are never kept."
     const val KEEP_LABEL = "Keep these chats"
     const val SEARCH_LABEL = "Search chats and phone notes"
     const val NONE = "Nothing kept yet."
@@ -160,6 +168,9 @@ object PhoneChatsWords {
     const val SAID_ON = "Chats this phone answers are kept on this phone."
     const val SAID_OFF =
         "New chats are not kept on this phone. The ones already kept stay until you delete them."
+    const val HIDDEN_TITLE = "Saved chats"
+    const val SEARCH_HIDDEN =
+        "Your saved chats are hidden. Show them under More, then Local AI, or in History."
     const val SAID_CLEAR =
         "Nothing was deleted. To delete them, open Chats on this phone and press Delete all."
 

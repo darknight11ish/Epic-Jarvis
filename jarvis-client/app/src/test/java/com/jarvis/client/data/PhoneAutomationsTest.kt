@@ -101,6 +101,15 @@ class PhoneAutomationsTest {
     }
 
     @Test
+    fun `seen clearly outside, a missed leaving does not stop the next arrival`() {
+        val a = PhoneAutomations.approve(draft("when I get to the gym, start a 5 minute timer"), 47.0, -122.0, true)
+        assertTrue("still there", PhoneAutomations.seenAt(a, 47.001, -122.0, 20.0).inside)
+        val away = PhoneAutomations.seenAt(a, 47.1, -122.0, 20.0)
+        assertFalse(away.inside)
+        assertTrue(PhoneAutomations.crossed(away, true).first)
+    }
+
+    @Test
     fun `a leaving rule runs on the way out only`() {
         val a = PhoneAutomations.approve(draft("when I leave work, add a note x y"), 1.0, 2.0, true)
         assertFalse(PhoneAutomations.crossed(a, true).first)

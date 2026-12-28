@@ -16,10 +16,12 @@ class PhoneChatsTest {
     val folder = TemporaryFolder()
 
     /** A stand-in for the Keystore: reversible, and visibly not the plain words. */
-    private class Flip(var fails: Boolean = false) : PhoneChats.Seal {
+    private class Flip(var fails: Boolean = false, var busy: Boolean = false) : PhoneChats.Seal {
         override fun seal(plain: String): String = "sealed:" + plain.reversed()
-        override fun open(blob: String): String? =
-            if (fails || !blob.startsWith("sealed:")) null else blob.removePrefix("sealed:").reversed()
+        override fun open(blob: String): String? {
+            check(!busy) { "the key store is busy" }
+            return if (fails || !blob.startsWith("sealed:")) null else blob.removePrefix("sealed:").reversed()
+        }
     }
 
     private fun chats(seal: Flip = Flip(), max: Int = 500, file: File = File(folder.root, "c.bin")) =
@@ -62,6 +64,19 @@ class PhoneChatsTest {
         seal.fails = true
         assertTrue(c.all().isEmpty())
         assertTrue(File(folder.root, "c.bin.unreadable").isFile)
+    }
+
+    @Test
+    fun `a file that cannot be opened just now is left alone`() {
+        val seal = Flip()
+        val c = chats(seal)
+        c.add("one", "a", 1)
+        seal.busy = true
+        assertTrue(c.all().isEmpty())
+        assertFalse(c.add("two", "b", 2))
+        seal.busy = false
+        assertEquals(listOf("one"), c.all().map { it.question })
+        assertFalse(File(folder.root, "c.bin.unreadable").exists())
     }
 
     @Test

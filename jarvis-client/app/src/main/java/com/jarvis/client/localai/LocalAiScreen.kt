@@ -99,6 +99,10 @@ import kotlinx.coroutines.launch
 fun LocalAiScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** "Hide memory lists and chat history" hides the saved chats here too. */
+    privateHidden: Boolean = false,
+    onShowPrivate: () -> Unit = {},
+    showPrivateBusy: Boolean = false,
 ) {
     val chrome = LocalChrome.current
     val context = LocalContext.current
@@ -424,7 +428,7 @@ fun LocalAiScreen(
 
             item(key = "phone-chats") {
                 // What this phone answered by itself (offline/PhoneChats.kt).
-                com.jarvis.client.ui.screens.PhoneChatsPlate()
+                com.jarvis.client.ui.screens.PhoneChatsPlate(privateHidden, onShowPrivate, showPrivateBusy)
             }
 
             item(key = "connected-help") {

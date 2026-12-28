@@ -86,6 +86,18 @@ object PhoneAutomationAlerts {
     fun registerAll(context: Context) {
         val store = PhoneAutomationStore(context)
         store.all().filter { it.approved }.forEach { register(context, it) }
+        // Put right an "inside" left over from a leaving Android never said.
+        if (store.all().any { it.approved && it.onArrive && it.inside }) {
+            PlaceAlerts.currentSpot(context) { spot ->
+                if (spot != null) {
+                    val list = store.all()
+                    val seen = list.map {
+                        PhoneAutomations.seenAt(it, spot.latitude, spot.longitude, spot.accuracy.toDouble())
+                    }
+                    if (seen != list) store.save(seen)
+                }
+            }
+        }
         val now = System.currentTimeMillis()
         // One that came due while the phone was off rings now; a day later it is dropped.
         val keep = store.timers().filter { it.atMs > now - 24L * 60L * 60L * 1000L }

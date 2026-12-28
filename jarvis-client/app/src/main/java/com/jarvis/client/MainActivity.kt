@@ -4579,6 +4579,9 @@ class MainActivity : FragmentActivity() {
                     Screen.HISTORY -> if (phoneOnlyMode) com.jarvis.client.ui.screens.PhoneChatsScreen(
                         onBack = { nav.back() },
                         modifier = root,
+                        privateHidden = privateHidden,
+                        onShowPrivate = ::showPrivateLists,
+                        showPrivateBusy = ownerCheckBusy.value,
                     ) else HistoryScreen(
                         // Only turning the switch ON waits for this - rule 4.
                         canAct = link == LinkState.CONNECTED && !stale,
@@ -4760,6 +4763,9 @@ class MainActivity : FragmentActivity() {
                     Screen.LOCAL_AI -> com.jarvis.client.localai.LocalAiScreen(
                         onBack = { nav.back() },
                         modifier = root,
+                        privateHidden = privateHidden,
+                        onShowPrivate = ::showPrivateLists,
+                        showPrivateBusy = ownerCheckBusy.value,
                     )
 
                     // "Edit HUD" (2026-11-02): the phone's own editor for what
