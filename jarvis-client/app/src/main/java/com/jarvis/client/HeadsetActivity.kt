@@ -15,7 +15,10 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import com.jarvis.client.service.EventService
 import com.jarvis.client.service.LiveService
+import com.jarvis.client.assistant.AssistPanelActivity
 import com.jarvis.client.voice.HeadsetStart
+import com.jarvis.client.voice.WayAction
+import com.jarvis.client.voice.WaysIn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -47,19 +50,39 @@ class HeadsetActivity : ComponentActivity() {
         // The process may have been started by this very press.
         val ready = runCatching { JarvisRuntime.initialize(this) }.isSuccess
         val isLocked = ready && locked()
+        // The assistant button's own choice, sent by this app only.
+        val fromAssistant = InternalLaunch.proves(
+            intent?.getStringExtra(InternalLaunch.EXTRA_PROOF),
+            InternalLaunch.token(this),
+        ) && intent?.getBooleanExtra(EXTRA_FROM_ASSISTANT, false) == true
+        if (fromAssistant) {
+            if (replay || !ready || isLocked || !assistantMayStart()) {
+                forward(flags)
+                return
+            }
+            startUnlocked { assistantMayStart() }
+            return
+        }
+        if (ready && !replay) {
+            val security = JarvisRuntime.settings.security.value
+            when (WaysIn.headset(security.headsetStartsLive, security.headsetAction)) {
+                WayAction.CHAT -> return open(flags, null)
+                WayAction.LIVE_SCREEN -> return open(flags, MainActivity.ACTION_OPEN_LIVE)
+                WayAction.LISTEN -> {
+                    if (isLocked || !mayStartUnlocked()) return open(flags, MainActivity.ACTION_OPEN_LIVE)
+                    startActivity(AssistPanelActivity.listenIntent(this))
+                    finish()
+                    return
+                }
+                WayAction.BACKGROUND -> Unit
+            }
+        }
         if (replay || !ready || !(if (isLocked) mayStartNow() else mayStartUnlocked())) {
             forward(flags)
             return
         }
         if (!isLocked) {
-            Toast.makeText(this, HeadsetStart.STARTING_UNLOCKED, Toast.LENGTH_SHORT).show()
-            starting = lifecycleScope.launch {
-                val failed = start(isLocked = false)
-                if (failed != null) {
-                    Toast.makeText(applicationContext, failed, Toast.LENGTH_LONG).show()
-                }
-                finish()
-            }
+            startUnlocked { mayStartUnlocked() }
             return
         }
         setShowWhenLocked(true)
@@ -89,21 +112,48 @@ class HeadsetActivity : ComponentActivity() {
             },
         )
         starting = lifecycleScope.launch {
-            val failed = start(isLocked = true)
+            val failed = start(isLocked = true) { mayStartNow() }
             if (failed != null) words.text = failed
             delay(if (failed == null) SHOWN_MS else FAILED_SHOWN_MS)
             finish()
         }
     }
 
+    /** Live with no screen of Atlas shown: a short note, then this leaves. */
+    private fun startUnlocked(allowed: () -> Boolean) {
+        Toast.makeText(this, HeadsetStart.STARTING_UNLOCKED, Toast.LENGTH_SHORT).show()
+        starting = lifecycleScope.launch {
+            val failed = start(isLocked = false, allowed = allowed)
+            if (failed != null) {
+                Toast.makeText(applicationContext, failed, Toast.LENGTH_LONG).show()
+            }
+            finish()
+        }
+    }
+
+    /** Opens the app instead: its chat, or (with [action]) a screen of it. */
+    private fun open(flags: Int, action: String?) {
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .setAction(action)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or flags),
+        )
+        finish()
+    }
+
+    private fun assistantMayStart(): Boolean {
+        val security = JarvisRuntime.settings.security.value
+        return security.assistantAction == WayAction.BACKGROUND && !security.appLock && !locked()
+    }
+
     /** Starts Live. Null when the microphone is on, else what to show. */
-    private suspend fun start(isLocked: Boolean): String? {
+    private suspend fun start(isLocked: Boolean, allowed: () -> Boolean): String? {
         if (!JarvisRuntime.isPaired()) return HeadsetStart.NOT_STARTED
         EventService.start(this)
         JarvisRuntime.startStream()
         withTimeoutOrNull(LINK_WAIT_MS) { JarvisRuntime.link.first { it == LinkState.CONNECTED } }
         // Checked again after the wait: the headset or the switch may have gone.
-        if (!(if (isLocked) mayStartNow() else mayStartUnlocked())) return HeadsetStart.NOT_STARTED
+        if (!allowed()) return HeadsetStart.NOT_STARTED
         if (JarvisRuntime.liveOnHere()) return null
         JarvisRuntime.actionBlocker()?.let { return it }
         JarvisRuntime.liveStart(lockedPress = isLocked)?.let { return it }
@@ -141,7 +191,8 @@ class HeadsetActivity : ComponentActivity() {
         finish()
     }
 
-    private companion object {
+    companion object {
+        const val EXTRA_FROM_ASSISTANT = "com.jarvis.client.extra.FROM_ASSISTANT"
         const val LINK_WAIT_MS = 8_000L
         const val LISTEN_WAIT_MS = 6_000L
         const val SHOWN_MS = 4_000L

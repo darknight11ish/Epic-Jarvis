@@ -1,5 +1,8 @@
 package com.jarvis.client.ui.screens
 
+import androidx.compose.material3.TextButton
+import com.jarvis.client.voice.WayAction
+import com.jarvis.client.voice.WaysIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -254,7 +257,7 @@ fun SecurityScreen(
             // The headphone button (the owner, 2026-12-22): off by default,
             // and turning it on asks for the fingerprint or PIN.
             item(key = "headset-live") {
-                Section("Headphone button") {
+                Section("Headphone and assistant buttons") {
                     Plate {
                         SwitchRow(
                             title = com.jarvis.client.voice.HeadsetStart.TITLE,
@@ -270,6 +273,15 @@ fun SecurityScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = chrome.textLo,
                         )
+                        Gap(10)
+                        WayChoice(WaysIn.HEADSET_TITLE, security.headsetAction, !busy) {
+                            onChange(security.copy(headsetAction = it))
+                        }
+                        Gap(8)
+                        WayChoice(WaysIn.ASSISTANT_TITLE, security.assistantAction, !busy) {
+                            onChange(security.copy(assistantAction = it))
+                        }
+                        Text(WaysIn.NOTE, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
                     }
                 }
             }
@@ -400,6 +412,17 @@ internal fun HiddenSection(title: String, busy: Boolean, onShow: () -> Unit) {
             )
             Gap(6)
             Quiet(if (busy) "Checking…" else "Show", enabled = !busy, onClick = onShow)
+        }
+    }
+}
+
+/** One choice out of the four, the chosen one ticked. */
+@androidx.compose.runtime.Composable
+private fun WayChoice(title: String, chosen: WayAction, enabled: Boolean, pick: (WayAction) -> Unit) {
+    Text(title, style = MaterialTheme.typography.titleSmall)
+    WayAction.entries.forEach { way ->
+        TextButton(enabled = enabled, onClick = { pick(way) }) {
+            Text((if (way == chosen) "\u2713 " else "    ") + way.label)
         }
     }
 }

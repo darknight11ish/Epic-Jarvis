@@ -93,7 +93,7 @@ class AssistPanelActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val ready = runCatching { JarvisRuntime.initialize(this) }.isSuccess
-        if (!ready || !mayShow(this)) {
+        if (!ready || !mayShow(this, intent.getBooleanExtra(EXTRA_ASKED_FOR, false))) {
             openAtlas()
             return
         }
@@ -347,10 +347,20 @@ class AssistPanelActivity : ComponentActivity() {
         /** True: start listening as the panel opens. Set by the session only. */
         const val EXTRA_LISTEN = "com.jarvis.client.extra.PANEL_LISTEN"
 
+        /** A button set to "Listen once" opened the panel. This screen is not exported. */
+        const val EXTRA_ASKED_FOR = "com.jarvis.client.extra.PANEL_ASKED_FOR"
+
+        fun listenIntent(context: android.content.Context): Intent =
+            Intent(context, AssistPanelActivity::class.java)
+                .putExtra(EXTRA_LISTEN, true)
+                .putExtra(EXTRA_ASKED_FOR, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
         /** Whether the panel may show now, or the whole app must. Needs the runtime started. */
-        fun mayShow(context: android.content.Context): Boolean =
+        fun mayShow(context: android.content.Context, askedFor: Boolean = false): Boolean =
             AssistPanelRules.usePanel(
-                on = JarvisRuntime.settings.extraOn(PhoneExtras.Switch.PANEL),
+                // "Listen once" chosen for a button is its own yes to the panel.
+                on = askedFor || JarvisRuntime.settings.extraOn(PhoneExtras.Switch.PANEL),
                 paired = JarvisRuntime.isPaired() && !JarvisRuntime.phoneOnlyNow(),
                 appWouldLock = com.jarvis.client.appLockWouldLock(
                     android.os.SystemClock.elapsedRealtime(),
