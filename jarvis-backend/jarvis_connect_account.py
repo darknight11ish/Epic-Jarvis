@@ -1084,6 +1084,10 @@ def _verify_gmail(values: Dict[str, str]) -> Tuple[bool, str]:
     return _imap_count(host, port, mailbox, address, password)
 
 
+GMAIL_NEXT_STEP = ("Next, on your PC, tick what Atlas may do with your mail. After that, "
+                   'say "connect my calendar" for your calendar.')
+
+
 def _keep_gmail_host(values: Dict[str, str]) -> None:
     """Save Gmail's server address when the card worked without one.
 
@@ -1405,6 +1409,9 @@ def save_card(card_id: str, values: object, *,
             "Saved. " + " and ".join(names) + " is set in this PC's environment and "
             "still WINS over what was just saved - clear it (and start Atlas again) "
             "to use this value instead.")
+    if svc.id == "gmail" and ok:
+        # Said here so the phone, which has no tick-list, says what is next.
+        receipt["note"] = (receipt.get("note", "") + " " + GMAIL_NEXT_STEP).strip()
     if svc.id == "github" and ok:
         step = GITHUB_NEXT_STEP
         try:
