@@ -582,6 +582,16 @@ def _read_smart(key):
     never to a guess."""
     import jarvis_smart_memory as M
     return M.enabled(key) is True
+def _read_point_on_screen():
+    import jarvis_show_where as M
+    return M.point_enabled()
+
+
+def _read_show_targets():
+    import jarvis_show_where as M
+    return M.targets_enabled()
+
+
 def _read_show_where():
     """"Show me where to click" (2026-12-13). ON unless the file says false -
     the module's own default, so this answer cannot disagree with a request."""
@@ -902,6 +912,8 @@ STATE_READERS = {
     "hands_off_enabled": _read_hands_off,
 
     "show_where_enabled": _read_show_where,
+    "point_on_screen_enabled": _read_point_on_screen,
+    "show_targets_enabled": _read_show_targets,
     "chat_continue_suggestions": lambda: _read_chat_tidy("continue"),
     "chat_tidy_weekly": lambda: _read_chat_tidy("weekly"),
     "feature_questions": lambda: _read_offers("questions"),
@@ -4328,6 +4340,8 @@ CARD_FREE_SWITCHES = frozenset({
     # "Show me where to click" (2026-12-13): at once both ways, no card - it only
     # reads one window when asked and never clicks.
     "show_where_enabled",
+    "point_on_screen_enabled",
+    "show_targets_enabled",
     "prompt_coach",   # "Neither direction asks" registry:566-568
     "humor",          # "At once either way" registry:910-912
     "match_style",    # "at once either way - it changes wording only" (2026-12-12)

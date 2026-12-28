@@ -119,7 +119,8 @@ def expected_tier(name: str, shipped: set) -> str:
         return "always-available"
     # picture_look (2026-12-15) is offered on any turn with a picture in it,
     # never from the tool list (jarvis_agent._with_picture_look).
-    if name in getattr(A, "RIDES_WITH_A_PICTURE", ()):
+    if name in (getattr(A, "RIDES_WITH_A_PICTURE", ())
+                + getattr(A, "RIDES_WITH_POINTING", ())):
         return "always-available"
     # A combined tool (the tool cleanup of 2026-12-12) is offered whenever one
     # of the tools it stands in for is (jarvis_agent.offered_tools).
@@ -404,7 +405,8 @@ def t_always_available_really_is():
         if name in A.RIDES_WITH_SETTINGS and "change_setting" in shipped:
             continue
         # ... and picture_look rides with a picture in the chat (2026-12-15).
-        if name in getattr(A, "RIDES_WITH_A_PICTURE", ()):
+        if name in (getattr(A, "RIDES_WITH_A_PICTURE", ())
+                + getattr(A, "RIDES_WITH_POINTING", ())):
             continue
         # ... and the plan card rides with the GitHub write tools (2026-12-23).
         # They are off until switched on, so it is too (jarvis_agent.offered_tools).

@@ -666,6 +666,31 @@ def _prepare_control_computer(args: dict):
     return p, U.describe(p)
 
 
+def _targets_on() -> bool:
+    """"Show targets before clicking" (jarvis_show_where): off unless switched on."""
+    try:
+        import jarvis_show_where as SW
+        return SW.targets_enabled()
+    except Exception:
+        return False
+
+
+def _mark_targets(plan_obj) -> int:
+    try:
+        import jarvis_show_where as SW
+        return SW.mark_targets(plan_obj)
+    except Exception:
+        return 0
+
+
+def _clear_marks() -> None:
+    try:
+        import jarvis_show_where as SW
+        SW.clear_notes()
+    except Exception:
+        pass
+
+
 def _run_control_computer(args: dict, plan_obj, *, announce=None, checkpoint=None) -> dict:
     if plan_obj is None:
         return {"ok": False, "error": "UI control is not available here"}
@@ -677,7 +702,7 @@ def _run_control_computer(args: dict, plan_obj, *, announce=None, checkpoint=Non
     hands = None
     try:
         import jarvis_hands_off as H
-        hands = H.session_for_run(checkpoint, announce=announce)
+        hands = H.session_for_run(checkpoint, announce=announce, force=_targets_on())
     except Exception:
         hands = None
     if hands is None:
@@ -10381,6 +10406,35 @@ TOOLS[PICTURE_LOOK_TOOL] = Tool(
     lambda args, state, **_: {"ok": False, "error": "picture_look runs in the chat loop only"})
 
 
+#: Pointing and notes on screen (Skydive part 2, jarvis_show_where.point): mark
+#: up to four things in the program the owner is using, each with a short note.
+#: A READ plus a drawing that clicks go straight through, the same kind of thing
+#: "show me where to click" already does with no card - so it is not put to the
+#: gate either (see _point_call). Its switch is OFF by default.
+POINT_TOOL = "point_on_screen"
+#: The tool offered because the owner asked to be shown something, never from
+#: the tool list (test_tool_profiles reads this, as RIDES_WITH_A_PICTURE).
+RIDES_WITH_POINTING = (POINT_TOOL,)
+_ASKS_TO_POINT = re.compile(
+    r"\b(?:point(?: it)? (?:out|at|to)|mark|circle|arrows?|highlight|outline|annotate|"
+    r"put (?:a )?notes?|show me (?:where|how|which)|walk me through)\b", re.I)
+TOOLS[POINT_TOOL] = Tool(
+    POINT_TOOL,
+    "Draw on the owner's screen: mark up to 4 named buttons or fields in the "
+    "program they are using, numbered, each with a short note. It never clicks. "
+    "Name each thing as its own words on screen.",
+    {"type": "object", "properties": {
+        "marks": {"type": "array", "items": {"type": "object", "properties": {
+            "what": {"type": "string", "description": "the button or field's name"},
+            "shape": {"type": "string", "enum": ["box", "circle", "arrow"]},
+            "note": {"type": "string", "description": "a few words, e.g. press this first"}},
+            "required": ["what"]}}},
+     "required": ["marks"]},
+    _plain_prepare("Mark on the screen:"),
+    # Never reached: _one_call answers this tool itself (_point_call).
+    lambda args, state, **_: {"ok": False, "error": "point_on_screen runs in the chat loop only"})
+
+
 #: The scheduler's tools (jarvis_schedule.py), which are NOT put to the gate
 #: in _one_call. The owner decided on 2026-09-25 that a timer, an alarm or a
 #: reminder that goes off once needs no approval card, and on 2026-09-26
@@ -10836,6 +10890,45 @@ def _with_picture_look(names: list, convo, conversation_id) -> list:
     except Exception:
         has = False
     return names + [PICTURE_LOOK_TOOL] if has else names
+
+
+def _with_point_on_screen(names: list, convo) -> list:
+    """`names` with point_on_screen added when its switch is on, the owner's own
+    newest message asks to be shown something and this is not the phone - and
+    taken out otherwise, whatever the tool list says. Never raises."""
+    names = [n for n in (names or []) if n != POINT_TOOL]
+    if not names:
+        return names
+    try:
+        import jarvis_show_where as _SW
+        said = next((m.get("content") for m in reversed(convo or [])
+                     if isinstance(m, dict) and m.get("role") == "user"), "")
+        ok = (_SW.point_enabled() and _surface_now() != "phone"
+              and isinstance(said, str) and bool(_ASKS_TO_POINT.search(said)))
+    except Exception:
+        ok = False
+    return names + [POINT_TOOL] if ok else names
+
+
+def _point_call(args: dict, call: dict, convo: list, steps: list, say_step) -> None:
+    """`point_on_screen`: jarvis_show_where.point. The answer repeats only the
+    model's own words and the program's name, never a word from the screen."""
+    name = POINT_TOOL
+    step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
+    steps.append(step)
+    say_step("tool_started", name)
+    step["ran"] = True
+    try:
+        import jarvis_show_where as _SW
+        got = _SW.point((args or {}).get("marks"))
+        result = {"ok": got.get("ok") is True, "said": got.get("words")}
+    except Exception as exc:                  # noqa: BLE001 - the turn survives
+        result = {"ok": False, "error": f"Pointing on the screen is not available here "
+                                        f"({type(exc).__name__})."}
+    step["ok"] = result.get("ok") is True
+    say_step("tool_finished", name, ok=step["ok"])
+    convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                  "content": _tool_content(result)})
 
 
 def _note_turn_pictures(watch, convo, conversation_id, *, fresh: bool) -> None:
@@ -16880,6 +16973,7 @@ def offered_tools(enabled_tools) -> list:
     # picture_look is never offered from the tool list: it rides on a turn that
     # has a picture (_with_picture_look), so a list naming it adds nothing.
     wanted.discard(PICTURE_LOOK_TOOL)
+    wanted.discard(POINT_TOOL)     # rides with the owner's words (_with_point_on_screen)
     if FILES_TOOL in wanted and not _folders_listed():
         # Nothing to look in: not offered, so its description costs no tokens
         # (jarvis_documents.py - the list is empty by default).
@@ -17047,7 +17141,9 @@ TOOL_GROUPS = (
       # the same reason: reading a picture is the nearest subject here ("read a
       # file"), and a NEW group's name would cost tokens in more_tools' own enum
       # on every turn. It is offered only on a turn that has a picture anyway.
-      PICTURE_LOOK_TOOL)),
+      # point_on_screen (2026-12-26) sits here for the same reason, and is
+      # offered only when the owner asks to be shown something.
+      PICTURE_LOOK_TOOL, POINT_TOOL)),
     # Its own group: my_spending's group is dropped while no folder is listed,
     # and this needs no folder.
     ("retirement", "a retirement what-if", ("retirement_whatif",)),
@@ -17857,6 +17953,11 @@ TOOL_HINTS = {
                                    r"\bwhere (?:i|we) are\b"),
     # picture_look (2026-12-15): offered only on a turn with a picture, and
     # always shown there (tool_diet_selection's floor); these words only order it.
+    # point_on_screen: offered only when the owner asks to be shown something
+    # (_with_point_on_screen); these words only order it.
+    "point_on_screen": (r"\bpoint", r"\bmark\b", r"\bcircle\b", r"\barrows?\b",
+                        r"\bhighlight", r"\bshow me (?:where|how|which)\b",
+                        r"\bwalk me through\b"),
     "picture_look": (r"\bzoom", r"\benlarge", r"\bcloser\b", r"\bwhere is\b",
                      r"\bfind\b", r"\b(?:tiny|small|fine) (?:print|text|writing)\b",
                      r"\b(?:picture|screenshot|image|photo)\b", r"\bcorner\b",
@@ -24014,12 +24115,12 @@ def _show_picture_look(shown: list, names) -> list:
     hints or the short list's doors know - so on such a turn it is always
     shown, never hidden behind more_tools or dieted away."""
     shown = list(shown or [])
-    if PICTURE_LOOK_TOOL not in (names or ()) or PICTURE_LOOK_TOOL in shown:
-        return shown
-    if MORE_TOOLS in shown:
-        at = shown.index(MORE_TOOLS)
-        return shown[:at] + [PICTURE_LOOK_TOOL] + shown[at:]
-    return shown + [PICTURE_LOOK_TOOL]
+    for rider in (PICTURE_LOOK_TOOL, POINT_TOOL):
+        if rider not in (names or ()) or rider in shown:
+            continue
+        at = shown.index(MORE_TOOLS) if MORE_TOOLS in shown else len(shown)
+        shown.insert(at, rider)
+    return shown
 
 
 #: Basic tools always (the owner's choice, 2026-12-22): these everyday tools
@@ -24166,9 +24267,10 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     pool = shown_tool_names(base + extra_names) if small else base + extra_names
     # picture_look, when this turn has it, takes one of the diet's places and
     # is added below (_show_picture_look), so the pool is no longer for it.
-    _look = 1 if PICTURE_LOOK_TOOL in base else 0
+    _riders = [n for n in (PICTURE_LOOK_TOOL, POINT_TOOL) if n in base]
+    _look = len(_riders)
     if _look:
-        pool = [n for n in pool if n != PICTURE_LOOK_TOOL]
+        pool = [n for n in pool if n not in _riders]
     selection = tool_diet_selection(question, pool,
                                     limit=max(1, int(limit) - (1 if more else 0) - _look),
                                     extra_hints=extra_hints)
@@ -25105,6 +25207,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # only when the model may use tools at all (`names` is empty otherwise).
     _keep_pictures = not private and not _looks_temporary(request)
     names = _with_picture_look(names, convo, conv_id if _keep_pictures else None)
+    names = _with_point_on_screen(names, convo)
     # "Do not search" (phone field test, 2026-12-24): the owner's own words
     # take the web tools off THIS turn. A call to one is then refused like any
     # tool the turn does not allow, so no card is raised.
@@ -29717,6 +29820,12 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # PICTURE_LOOK_TOOL for why.
         _picture_look_call(args, call, convo, steps, say_step, watch)
         return
+    if name == POINT_TOOL:
+        # A read plus a drawing, not put to the gate - see POINT_TOOL. Never
+        # for an outside program's call, and never from the phone.
+        if not outside_program:
+            _point_call(args, call, convo, steps, say_step)
+            return
     if name in SCHEDULE_TOOLS:
         # Timers, alarms, reminders and the to-do list - not put to the gate
         # here. See SCHEDULE_TOOLS for why.
@@ -30766,9 +30875,14 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # can prove it is still these exact words (2026-12-13).
         card_fp = _card_fingerprint(action_name, detail, prompt)
         _card_asked = time.monotonic()
+        # Show targets before clicking: the plan's controls are marked while the
+        # card waits, and gone as soon as it is answered.
+        _marked = name == "control_computer" and _mark_targets(state)
         try:
             verdict = checker(action_name, detail, prompt)
         finally:
+            if _marked:
+                _clear_marks()
             # A person's time on the card is not Atlas's work: it is kept out
             # of the turn's tool budget (_tool_seconds_used, 2026-12-15).
             if watch is not None:

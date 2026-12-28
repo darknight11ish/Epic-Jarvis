@@ -2459,6 +2459,36 @@ PROFILES: dict = {
         "sources": [AGENT, PICTURE_LOOK, OCR],
     },
 
+    "point_on_screen": {
+        "id": "point_on_screen",
+        "title": "Pointing and notes on your screen",
+        "what": "Draws numbered marks (a box, circle or arrow) with a short note round "
+                "buttons or fields in the program you are using, so Atlas can show you "
+                "what to press and in what order.",
+        "gives": [
+            "\"Walk me through saving this\" shown on the screen itself, one numbered "
+            "mark per step",
+            "A short note beside each mark, in plain words",
+        ],
+        "touches": "none",
+        "limits": [
+            "It never clicks or types: you press the buttons yourself",
+            "Off until you turn on Pointing and notes on screen, and never for a "
+            "question asked from the phone",
+            "It reads only the names of the buttons in that one window, with the same "
+            "Never look at list and pause rules as Show me where to click, and the "
+            "marks go away after a few seconds",
+        ],
+        "combines": {
+            "control_computer": "control_computer clicks for you after a card; this only "
+                                "points, so you press the button yourself.",
+        },
+        "tier": "always-available",
+        "enable_hint": "Turn on Pointing and notes on screen in Settings, or say "
+                       "\"turn on pointing on screen\".",
+        "sources": [AGENT],
+    },
+
     "retirement_whatif": {
         "id": "retirement_whatif",
         "title": "Retirement what-if (ranges, never one number)",
@@ -3849,7 +3879,8 @@ FAMILIES: dict = {
                 "over one, and sending one to the phone. Everything here is bounded by "
                 "the folder list the owner sets.",
         "tools": ["my_files", "file_read", "project_read", "run_data_script",
-                  "send_file_to_phone", "picture_look"],
+                  "send_file_to_phone", "picture_look",
+                  "point_on_screen"],
         "impact": "This is the difference between Atlas talking about documents and "
                   "Atlas using them: it can find the right PDF, read one part of a "
                   "long report, add up a CSV exactly, and put the finished file on "
