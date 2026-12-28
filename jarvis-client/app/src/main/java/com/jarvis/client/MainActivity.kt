@@ -2201,6 +2201,18 @@ class MainActivity : FragmentActivity() {
         val faceSerious by JarvisRuntime.faceSerious.collectAsState()
         val power by JarvisRuntime.power.collectAsState()
         val lockdown by JarvisRuntime.lockdown.collectAsState()
+        val modesView by JarvisRuntime.modes.collectAsState()
+        // A mode with the Simple screen: Simple Home while it is on (net/Modes.kt).
+        LaunchedEffect(modesView?.active?.layout, modesView == null) {
+            val view = modesView ?: return@LaunchedEffect
+            val kept = getSharedPreferences("modes", android.content.Context.MODE_PRIVATE)
+            val now = appearance.look.value
+            val step = com.jarvis.client.net.Modes.homeStep(
+                view.active?.layout.orEmpty(), now.simpleHome, kept.getBoolean("set_simple_home", false),
+            ) ?: return@LaunchedEffect
+            appearance.setLook(now.copy(simpleHome = step.first))
+            kept.edit().putBoolean("set_simple_home", step.second).apply()
+        }
         val trusted by JarvisRuntime.trusted.collectAsState()
 
         // "Photo to reminder": the PC's proposal for the attached picture.
@@ -4970,6 +4982,12 @@ class MainActivity : FragmentActivity() {
                     // plain words, read from this app's own copy of
                     // features/features.json. Read-only, no card, no request to
                     // the PC.
+                    Screen.MODES -> com.jarvis.client.ui.screens.ModesScreen(
+                        onBack = { nav.back() },
+                        canAct = link == LinkState.CONNECTED && !stale,
+                        modifier = root,
+                    )
+
                     Screen.FEATURES -> FeaturesScreen(
                         onBack = { nav.back() },
                         onOpenMake = { nav.go(Screen.MAKE) },
@@ -5642,6 +5660,8 @@ class MainActivity : FragmentActivity() {
                             showPrivateBusy = ownerCheckBusy.value,
                             noticeProblem = shownProblem,
                             lockdown = lockdown,
+                            modeChip = modesView?.let { com.jarvis.client.net.Modes.chipWords(it) },
+                            modeColour = modesView?.active?.colour ?: "grey",
                             trusted = trusted,
                             promptCoach = promptCoach,
                         ),
@@ -6352,6 +6372,7 @@ class MainActivity : FragmentActivity() {
                                 onQuickNoteOpenChange = { open -> quickNoteOpen.value = open },
                                 // Home's "Update" stays in the app: This app
                                 // on Platform checks has Download and Install.
+                                onOpenModes = { nav.go(Screen.MODES) },
                                 onOpenUpdate = {
                                     pendingSection = "this-app"
                                     pendingSectionScreen = Screen.CHECKS.name

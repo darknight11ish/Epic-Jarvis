@@ -74,6 +74,10 @@ OWNER_ONLY = {
 # jarvis_hud.py. (file, module) -> why. Checked below: the import really is
 # inside a try that catches ImportError.
 REPO_ONLY_IMPORTS = {
+    # Modes (2026-12-27): the security levels module is being added by its own
+    # pull request. Until it lands this optional import finds nothing and a mode
+    # holds no security level. Remove this line when that module is shipped.
+    ("jarvis_modes.py", "jarvis_security_level"): "optional until the security levels work lands",
     ("import_history.py", "_where"): "the command line, run from this repository, finds "
                                      "the backend through _where.py; shipped beside "
                                      "jarvis_hud.py it uses its own folder instead",

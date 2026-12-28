@@ -7,8 +7,8 @@
     "core": 151,
     "missing": 0
   },
-  "folder_count": 54,
-  "ready_count": 83,
+  "folder_count": 55,
+  "ready_count": 84,
   "folders": [
     {
       "name": "skill-hub",
@@ -440,6 +440,14 @@
       "install": "handler",
       "stack_order": 211,
       "summary": "Share a copy of one chat, note, project summary or story page: you see every line first, then save or copy it and send it yourself. Atlas sends nothing. Replies you paste back are kept apart and encrypted.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "modes",
+      "module": "jarvis_modes",
+      "install": "handler",
+      "stack_order": 212,
+      "summary": "one mode for both apps: GET/POST /api/modes. Start, edit, hide and remove modes; a mode can change wording, look, model (with its card), hold back tools and only ever raise the security level.",
       "why": "born as a folder: it replaces no patch"
     }
   ],

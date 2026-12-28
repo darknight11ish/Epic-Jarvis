@@ -727,6 +727,8 @@ MENUS: tuple = (
        # answer with. Nothing else in the catalogue claims them.
        names=("tutorials", "tutorials and the faq", "faq", "the faq",
               "frequently asked questions")),
+    _m("brain.tab.modes", "Modes", "One mode for this PC and the phone.", (DESKTOP,),
+       area="brain", view="modes", kind="tab", names=("modes",)),
     _m("brain.tab.galaxy", "Galaxy", "The map of what Atlas knows.", (DESKTOP,),
        area="brain", view="galaxy", kind="tab", names=("galaxy",)),
     _m("brain.tab.now", "Now", "What Atlas is doing right now.", (DESKTOP,),

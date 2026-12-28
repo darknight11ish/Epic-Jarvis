@@ -123,6 +123,7 @@ object MenuCatalog {
         Menu("brain.tab.work", "Work", "Focus, chatbots, coaches, quiz and the rest.", true, false, "brain", "work", "tab", null, null, true, false, "", listOf("work")),
         Menu("brain.tab.projects", "Projects", "Projects, their notes, benchmarks and goals.", true, true, "brain", "projects", "tab", "group.goals-projects", null, true, false, "", listOf("projects")),
         Menu("brain.tab.tutorials", "Tutorials and the FAQ", "How Atlas works, step by step, and the answers to the usual questions.", true, false, "brain", "tutorials", "tab", null, null, true, false, "", listOf("tutorials", "tutorials and the faq", "faq", "the faq", "frequently asked questions")),
+        Menu("brain.tab.modes", "Modes", "One mode for this PC and the phone.", true, false, "brain", "modes", "tab", null, null, true, false, "", listOf("modes")),
         Menu("brain.tab.galaxy", "Galaxy", "The map of what Atlas knows.", true, false, "brain", "galaxy", "tab", null, null, true, false, "", listOf("galaxy")),
         Menu("brain.tab.now", "Now", "What Atlas is doing right now.", true, false, "brain", "now", "tab", null, null, true, false, "", listOf("now")),
         Menu("brain.tab.trust", "Trust", "Content risk and the audit chain.", true, false, "brain", "trust", "tab", null, null, false, false, "It holds pending attention, so it can never be hidden.", listOf()),

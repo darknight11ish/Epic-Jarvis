@@ -511,7 +511,8 @@ await check("a History tab sits next to Memory and opens its own view", async ()
   const title = await page.locator("#view-title").innerText();
   const errors = page.__errors;
   await page.close();
-  assert.deepEqual(order, ["tab-memory", "tab-history", "tab-faculties"]);
+  // Modes (2026-12-27) sits between Memory and History.
+  assert.deepEqual(order, ["tab-memory", "tab-modes", "tab-history"]);
   assert.equal(shown, true);
   assert.equal(title, "History");
   assert.deepEqual(errors, []);

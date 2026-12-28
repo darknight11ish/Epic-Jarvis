@@ -17,6 +17,7 @@
     "core:webview:allow-internal-toggle-devtools",
     "jarvis-link",
     "open-card",
+    "modes",
     "open-fix-place",
     "features-open",
     "theme-write",

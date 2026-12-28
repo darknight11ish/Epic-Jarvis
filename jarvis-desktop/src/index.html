@@ -124,6 +124,11 @@
         <kbd class="hint" id="submit-hint" title="Send (Enter)" aria-hidden="true">↵</kbd>
 
         <div class="bar-meta">
+          <!-- The mode that is on (mode-chip.js). Hidden when none is. -->
+          <button class="preset-chip active-mode" type="button" id="mode-chip" hidden>
+            <span class="active-mode-dot" aria-hidden="true"></span>
+            <span id="mode-chip-label"></span>
+          </button>
           <!-- ── Zone 1: the model pill ──────────────────────────────────
                Today the preset chip and the route badge are two separate
                pills; they answer one question ("what am I talking to?") and
@@ -1434,6 +1439,7 @@
     </main>
 
     <script type="module" src="main.js"></script>
+    <script type="module" src="mode-chip.js"></script>
     <script type="module" src="focus-presets-bar.js"></script>
     <script type="module" src="preset-loading-bar.js"></script>
   </body>

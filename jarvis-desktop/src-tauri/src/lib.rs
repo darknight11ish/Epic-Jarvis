@@ -73,6 +73,9 @@ pub mod trash_settings;
 // Day counters (2026-12-12; jarvis_day_counters.py, /api/counters): the block in
 // Brain -> Work -> Habits. A read and ONE write to four fixed routes; cardless.
 pub mod day_counters;
+// Modes (2026-12-27; jarvis_modes.py, /api/modes): Brain -> Modes and the
+// mode label on the Atlas bar.
+pub mod modes;
 
 // Check-ins you write yourself (2026-12-12; jarvis_checkin_list.py, GET/POST
 // /api/checkin-list): the Settings card. Turning it ON asks for ONE approval card.
@@ -1571,6 +1574,8 @@ pub fn run() {
             brain::workout::brain_workout_ideas,
             day_counters::get_day_counters,
             day_counters::day_counters_change,
+            modes::get_modes,
+            modes::modes_change,
             brain::progress::brain_progress_activity,
             brain::progress::brain_progress_balance,
             brain::progress::brain_progress_balance_save,

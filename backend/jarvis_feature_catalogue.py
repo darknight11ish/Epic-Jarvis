@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 211 rows from features/features.json.
+The owner's feature list, as data: 212 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 3562c951b182ca7ae2b6e293e39653d5f98f99d4e10349c5f07d20a56ebe83bc); the apps' Features pages read their own
+`features/features.json` (sha256 2a39e27432932fbbe70c62339736aba41ddde0dcf11780159527c1b00d0b014c); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "3562c951b182ca7ae2b6e293e39653d5f98f99d4e10349c5f07d20a56ebe83bc"
+SOURCE_SHA256 = "2a39e27432932fbbe70c62339736aba41ddde0dcf11780159527c1b00d0b014c"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -32,6 +32,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["type a question and atlas answers in the box"],
         "covers": [],
+    },
+    {
+        "id": "modes",
+        "group": "Talking",
+        "title": "Modes",
+        "what": "One tap changes how Atlas talks and looks, for the PC and phone at once. Use the ones that come with it, change them, or make your own.",
+        "where": "PC: the Modes tab in the Brain window. Phone: the mode label on Home. Or say \"start study mode\", or \"make a mode called gym with short answers\".",
+        "asks": "Switching needs no card. A mode that loads a model raises the model switch's card. A mode never lets Atlas ask less.",
+        "limit": "A mode does not change the chat screen itself yet. A model a mode loads stays loaded after the mode ends.",
+        "surface": "both",
+        "aliases": ["switch how atlas talks and looks with one tap"],
+        "covers": ["brain.tab.modes"],
     },
     {
         "id": "chat-tools",
