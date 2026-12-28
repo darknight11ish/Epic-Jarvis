@@ -82,6 +82,7 @@
     {"q": "gpu", "desktop": "second-card"},
     {"q": "graphics card", "desktop": "second-card"},
     {"q": "offline", "phone": "on-device-model"},
+    {"q": "obd", "phone": "car-reader"},
     {"q": "email", "desktop": "email-sending", "phone": "email-sending"},
     {"q": "gmail", "desktop": "email-sending", "phone": "email-sending"},
     {"q": "obsidian", "desktop": "folders", "phone": "folders"},

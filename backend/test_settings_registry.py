@@ -297,7 +297,7 @@ def t_every_real_settings_card_is_listed():
     # has no Section of its own.
     phone_ok = {"appearance", "tail", "floating-avatar", "jump-list", "jarvis-notify",
                 "app-control", "model-lane", "on-device-model", "edit-hud", "live",
-                "reach-atlas"}
+                "reach-atlas", "car-reader"}
     check("every desktop settings card is a SECTION",
           not (desktop_ids - listed), sorted(desktop_ids - listed))
     check("every phone Settings row is a SECTION (bar the named spacers)",

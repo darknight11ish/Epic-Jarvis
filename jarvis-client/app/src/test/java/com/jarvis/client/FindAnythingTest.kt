@@ -455,7 +455,7 @@ class FindAnythingTest {
                 // moved out of Home; it has no catalogue menu id (it is not a
                 // feature switch), so it is always drawn too.
                 "settings-row.model-lane",
-                "settings-row.on-device-model",
+                "settings-row.on-device-model", "settings-row.car-reader",
             ),
             FindAnything.ROWS.filter { it.id.startsWith("settings-row.") }.map { it.id },
         )
