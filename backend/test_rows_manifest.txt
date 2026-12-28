@@ -56,6 +56,7 @@ bool pc_setup_notification
 bool phone_notifications
 bool pick_up
 bool pictures
+bool point_on_screen_enabled
 bool pr_worker
 bool price_radar
 bool product_check
@@ -74,9 +75,8 @@ bool search_everywhere_notes
 bool second_card_combined
 bool second_card_suggest_correction
 bool second_card_suggest_struggle
-bool show_where_enabled
-bool point_on_screen_enabled
 bool show_targets_enabled
+bool show_where_enabled
 bool skip_questions
 bool smartwatch_notifications
 bool steady_tool_picking
@@ -133,6 +133,7 @@ bool-no-toggle merge_repeats
 bool-no-toggle model_switch_every_time
 bool-no-toggle pay_saved_card
 bool-no-toggle phone_notifications
+bool-no-toggle point_on_screen_enabled
 bool-no-toggle pr_worker
 bool-no-toggle price_radar
 bool-no-toggle product_check
@@ -147,9 +148,8 @@ bool-no-toggle search_everywhere_notes
 bool-no-toggle second_card_combined
 bool-no-toggle second_card_suggest_correction
 bool-no-toggle second_card_suggest_struggle
-bool-no-toggle show_where_enabled
-bool-no-toggle point_on_screen_enabled
 bool-no-toggle show_targets_enabled
+bool-no-toggle show_where_enabled
 bool-no-toggle skip_questions
 bool-no-toggle smartwatch_notifications
 bool-no-toggle steady_tool_picking
