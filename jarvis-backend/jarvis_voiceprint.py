@@ -44,6 +44,10 @@ So this module is deliberately SELF-CONTAINED and does NOT import
 silently run the OLD code on the one machine that matters. The stripping below
 is this module's own, and its coverage is stated in the table further down.
 
+Since this version a sample is stored the way it is shown to the model: names
+and numbers are taken out BEFORE it is written (`prepared`), and rows stored
+earlier are cleaned once.
+
 WHAT IT STRIPS, MEASURED (2026-10-15, the system Python 3.12, no network)
 
 The earlier engine carried eight regular expressions and a proper-noun walk,
@@ -109,7 +113,9 @@ WHAT IT IS NOT
   card has 8 GB with a desktop compositor on it; more importantly, rolling back
   a retrieval index is free and rolling back weights is not.
 - It does not learn from anything but the owner's own words. Nothing is read
-  from a web page, an email, a document or a tool result.
+  from a web page or a tool result, and nothing learns by itself. A document,
+  a sent mail or an old chat is read only when the owner picks that file
+  ("Bringing in writing", below), and a piece is kept only when he says so.
 - It does not weaken the memory store. Retrieval goes THROUGH
   `jarvis_memory`, so it trips the same taint latch every other memory read
   trips, and the turn stays on the local model.
@@ -142,6 +148,9 @@ ROUTES
     POST /api/voiceprint/sample     one piece of the owner's own writing
     POST /api/voiceprint/learn_edit his final version of a draft, as a gold sample
     POST /api/voiceprint/forget     delete one sample; needs "confirm": true
+    POST /api/voiceprint/forget_all delete every sample; needs "confirm": true
+    GET  /api/voiceprint/import     the piece waiting for Keep or Skip
+    POST /api/voiceprint/import/scan|keep|skip|stop   all this PC only
 
 They arrive with no patch at all: `plugins/ready/voiceprint/plugin.json` names
 this module and `backend/jarvis_plugins.py` makes the call the patch would have
@@ -154,6 +163,7 @@ import os
 import re
 import sqlite3
 import statistics
+import threading
 import time
 import uuid
 from contextlib import closing
@@ -294,6 +304,8 @@ _KEEP_CONTRACTIONS = frozenset({
 
 #: Openers that are not vocatives even when followed by a comma.
 _VOCATIVE_OPENERS = frozenset({
+    "cheers", "best", "regards", "love", "sincerely", "yours", "ta", "warmly",
+    "morning", "hiya", "heya", "yo", "sorry", "great", "good", "please", "so",
     "hi", "hey", "hello", "dear", "thanks", "thank", "yes", "no", "sure", "well",
     "ok", "okay", "first", "second", "third", "finally", "also", "however",
     "meanwhile", "honestly", "frankly", "basically", "personally", "fortunately",
@@ -370,9 +382,9 @@ def strip_entities(text: str) -> tuple:
             return m.group(0)
         n += 1
         greeting = (m.group(2) or "")
-        return m.group(1) + greeting + "[name], "
+        return m.group(1) + greeting + "[name]," + m.group(4)
 
-    s = re.sub(first + r"((?:Hi|Hey|Hello|Dear)[ ,]+)?([A-Z][a-z]{1,20}),\s",
+    s = re.sub(first + r"((?:Hi|Hey|Hello|Dear)[ ,]+)?([A-Z][a-z]{1,20}),(\s)",
                vocative, s)
 
     def honorific(m):
@@ -399,7 +411,7 @@ def strip_entities(text: str) -> tuple:
 
     # A capitalized word that also appears capitalized mid-sentence is a person
     # (or a brand) the writing keeps naming; replace it where it opens a sentence.
-    mid_names = set(re.findall(r"(?<=[a-z0-9,;]\s)([A-Z][a-z]{1,20})\b", s))
+    mid_names = set(re.findall(r"(?<=[a-z0-9,;][ \t])([A-Z][a-z]{1,20})\b", s))
 
     def repeated(m):
         nonlocal n
@@ -412,10 +424,23 @@ def strip_entities(text: str) -> tuple:
 
     # Proper nouns last, so the patterns above have already taken their pieces.
     # A token that is already a placeholder ("[name]") is skipped.
+    # A new line starts a sentence too ("Hi Sam,\nJust checking"), except a
+    # short line down at the signature, which is where a name sits alone.
     out, start = [], True
-    for token in re.split(r"(\s+)", s):
+    tokens = re.split(r"(\s+)", s)
+    signature = _signature_starts(s)
+    offset = 0
+    for token in tokens:
+        here, offset = offset, offset + len(token)
         if not token.strip():
             out.append(token)
+            if "\n" in token:
+                # A line of three or more words reads as a sentence. A shorter
+                # one keeps the old rule, so a list of names is still stripped.
+                if offset in signature:
+                    start = False
+                elif len(s[offset:].split("\n", 1)[0].split()) >= 3:
+                    start = True
             continue
         bare = token.strip(".,;:!?()[]\"'")
         if (not start and bare and bare[0].isupper() and bare.lower() not in _COMMON
@@ -431,6 +456,26 @@ def strip_entities(text: str) -> tuple:
     # The guarantee, last of all.
     s = sub(_ANY_DIGITS, "[number]", s)
     return s, n
+
+
+def _signature_starts(text: str) -> set:
+    """Where a signature-like line begins: one or two words, among the last two
+    non-empty lines, and not a greeting or a sign-off phrase."""
+    lines, at = [], 0
+    for line in text.split("\n"):
+        bare = line.strip()
+        if bare:
+            lines.append((at + len(line) - len(line.lstrip()), bare))
+        at += len(line) + 1
+    found = set()
+    for index, (pos, bare) in enumerate(lines):
+        if index == 0 or index < len(lines) - 2:
+            continue
+        words = re.sub(r"[^A-Za-z' ]", " ", bare).lower().split()
+        phrase = " ".join(words)
+        if len(words) <= 2 and phrase not in _SIGNOFFS and phrase not in _GREETINGS:
+            found.add(pos)
+    return found
 
 
 def has_digits(text: str) -> bool:
@@ -773,7 +818,8 @@ def habits(texts) -> dict:
     """
     if isinstance(texts, str):
         texts = [texts]
-    docs = [str(t or "") for t in (texts or []) if str(t or "").strip()]
+    docs = [_PLACEHOLDER_RX.sub(" . ", str(t or ""))
+            for t in (texts or []) if str(t or "").strip()]
     from collections import Counter
     greet = Counter(g for g in (_greeting_of(d) for d in docs) if g)
     sign = Counter(g for g in (_signoff_of(d) for d in docs) if g)
@@ -854,7 +900,9 @@ def compute_voiceprint(texts) -> dict:
         texts = [texts]
     docs = [str(t or "") for t in (texts or []) if str(t or "").strip()]
     joined = "\n".join(docs)
-    sents = _sentences(joined)
+    # Sentence by sentence within each piece: a text message with no full stop
+    # must not run on into the next one.
+    sents = [s for d in docs for s in _sentences(d)]
     words = _words(joined)
     per_sent = [len(_words(s)) for s in sents] or [0]
     word_lens = [len(w) for w in words] or [0]
@@ -984,16 +1032,17 @@ LIST_PATH = "/api/voiceprint"
 SAMPLE_PATH = "/api/voiceprint/sample"
 EDIT_PATH = "/api/voiceprint/learn_edit"
 FORGET_PATH = "/api/voiceprint/forget"
+FORGET_ALL_PATH = "/api/voiceprint/forget_all"
 TRAINING_PATH = "/api/voiceprint/training"
 DRAFT_PATH = "/api/voiceprint/training/draft"
 PICK_PATH = "/api/voiceprint/training/pick"
 SCORE_PATH = "/api/voiceprint/score"
 TYPES_PATH = "/api/voiceprint/types"
 TYPES_REMOVE_PATH = "/api/voiceprint/types/remove"
-PATHS = (LIST_PATH, TRAINING_PATH)
+PATHS = (LIST_PATH, TRAINING_PATH, "/api/voiceprint/import")
 #: Routes that delete what the owner kept: this PC only (audit 2C, 2026-10-20,
 #: kept in full for these two).
-PC_ONLY_PATHS = (FORGET_PATH, TYPES_REMOVE_PATH)
+PC_ONLY_PATHS = (FORGET_PATH, FORGET_ALL_PATH, TYPES_REMOVE_PATH)
 #: Routes that ADD to what the owner kept, which his own paired phone may now use
 #: too (the owner's decision, 2026-12-10, "Yes, allow your phone"): a sample, his
 #: edit of a draft, and a new kind of writing. They sit behind the same origin and
@@ -1080,6 +1129,97 @@ def db_path() -> Path:
     return Path(env) if env else _config_dir() / DB_NAME
 
 
+#   The file is scrambled on disk
+# The owner chose "Lock and Delete all" (2026-12-27). The whole file is locked
+# the way memory.db can be (jarvis_sealed_db.py, SQLCipher, its own key in
+# Windows Credential Manager) - with no switch: it is locked as soon as it is
+# used. No plain copy is kept beside it: a lost key loses only samples, which
+# can be brought in again, and a backup carries them inside its own encryption.
+
+_STORE_LOCK = threading.Lock()
+#: Paths that could not be locked this run, so it is not retried on every read.
+_LOCK_FAILED: set = set()
+
+
+def _sealed():
+    try:
+        import jarvis_sealed_db
+        return jarvis_sealed_db
+    except Exception:
+        return None
+
+
+def _open_store(path: Path):
+    """One prepared connection, to the locked file or a plain one. A locked
+    file that cannot be opened raises jarvis_sealed_db.Locked: it is never read
+    as empty and never replaced."""
+    sealed = _sealed()
+    conn = None
+    if sealed is not None:
+        conn = sealed.locked_connect(path, timeout=10.0, isolation_level=None)
+    if conn is None:
+        conn = sqlite3.connect(str(path), timeout=10.0, isolation_level=None)
+    conn.row_factory = sqlite3.Row
+    # WAL so a read (the apps' list) never blocks a write (a sample), and the
+    # busy timeout so two writes finishing together wait rather than fail.
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=10000")
+    # A forgotten sample's bytes are overwritten, not left in a free page.
+    conn.execute("PRAGMA secure_delete=ON")
+    conn.executescript(SCHEMA)
+    for table, column, decl in _ADDED_COLUMNS:
+        try:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+        except sqlite3.OperationalError:
+            pass                                  # already there
+    _strip_old_rows(conn)
+    return conn
+
+
+def _lock_store(path: Path) -> None:
+    """Lock the samples file if it is still plain and this PC can lock it."""
+    sealed = _sealed()
+    if (sealed is None or not sealed.available() or str(path) in _LOCK_FAILED
+            or sealed.state(path) == "locked"):
+        return
+    # A suite's scratch file (JARVIS_VOICEPRINT_DB) is only locked when the
+    # suite also stands in the key store, so a test run never writes a key into
+    # the real Windows Credential Manager.
+    if os.environ.get(DB_ENV) and sealed._default_factory is None:
+        return
+    with _STORE_LOCK:
+        if sealed.state(path) == "locked":
+            return
+        _open_store(path).close()          # make it, and clean old rows first
+        result = sealed.seal(path)
+        if result.get("ok"):
+            sealed.delete_plain_copies(path)
+            _audit("voiceprint.locked", {})
+        else:
+            _LOCK_FAILED.add(str(path))
+            _audit("voiceprint.lock_failed", {})
+
+
+def lock_words() -> str:
+    """Whether the samples are scrambled, in one plain sentence."""
+    path = db_path()
+    sealed = _sealed()
+    if sealed is not None and sealed.is_locked(path):
+        try:
+            _open_store(path).close()
+        except sealed.Locked as exc:
+            return str(exc)
+        except Exception:
+            return "Saved samples are locked and could not be opened."
+        return "Saved samples are scrambled (locked) on this PC."
+    if sealed is None or not sealed.available():
+        return ("Saved samples are NOT scrambled: the lock library is not installed "
+                "on this PC.")
+    if not path.is_file():
+        return "Saved samples will be scrambled (locked) on this PC."
+    return "Saved samples are NOT scrambled yet. Atlas tries again when it next starts."
+
+
 def _connect() -> sqlite3.Connection:
     """Always `with closing(_connect()) as c:` - never `with _connect() as c:`.
 
@@ -1089,19 +1229,39 @@ def _connect() -> sqlite3.Connection:
     """
     path = db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path), timeout=10.0, isolation_level=None)
-    conn.row_factory = sqlite3.Row
-    # WAL so a read (the apps' list) never blocks a write (a sample), and the
-    # busy timeout so two writes finishing together wait rather than fail.
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA busy_timeout=10000")
-    conn.executescript(SCHEMA)
-    for table, column, decl in _ADDED_COLUMNS:
-        try:
-            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
-        except sqlite3.OperationalError:
-            pass                                  # already there
-    return conn
+    _lock_store(path)
+    return _open_store(path)
+
+
+#: `PRAGMA user_version` once every stored sample has had names and numbers
+#: taken out.
+_STRIPPED_VERSION = 1
+
+
+def _strip_old_rows(conn: sqlite3.Connection) -> None:
+    """Before this version, samples were stored as written although both apps
+    said names and numbers were removed. Take them out of the rows already
+    there, once, and rewrite the file so the old words are gone from disk.
+    A failure leaves the version unset, so it is tried again next time."""
+    try:
+        if conn.execute("PRAGMA user_version").fetchone()[0] >= _STRIPPED_VERSION:
+            return
+        changed = 0
+        for row in conn.execute("SELECT id, text, prompt FROM voiceprint_samples").fetchall():
+            text = strip_entities(row["text"])[0]
+            prompt = strip_entities(row["prompt"])[0]
+            if text != row["text"] or prompt != row["prompt"]:
+                conn.execute("UPDATE voiceprint_samples SET text = ?, prompt = ?,"
+                             " numbers = ? WHERE id = ?",
+                             (text, prompt, json.dumps(compute_voiceprint(text)), row["id"]))
+                changed += 1
+        if changed:
+            conn.execute("VACUUM")
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            _audit("voiceprint.old_rows_stripped", {"rows": changed})
+        conn.execute(f"PRAGMA user_version = {_STRIPPED_VERSION}")
+    except sqlite3.Error:
+        pass
 
 
 # --------------------------------------------------------------------------
@@ -1151,6 +1311,17 @@ def strip_control_markers(text: str) -> str:
     return _CONTROL_MARKERS.sub("", str(text or ""))
 
 
+def prepared(text: str, scrub=None) -> str:
+    """A piece of writing exactly as it will be kept: keys and passwords
+    scrubbed, then names and numbers taken out (`strip_entities`). "" when
+    there is no scrubber, so nothing unchecked is ever kept or shown as kept."""
+    scrub = scrub or _scrubber()
+    if scrub is None or not str(text or "").strip():
+        return ""
+    clean = scrub.scrub_text(strip_control_markers(str(text)).strip())
+    return strip_entities(str(clean or ""))[0].strip()
+
+
 def _new_id() -> str:
     # uuid4, like every other id in this backend, so a fixture built by driving
     # the real module is reproducible.
@@ -1188,10 +1359,11 @@ def add(kind: str, text: str, *, prompt: str = "", register: str = "",
             # one holding a key it could not check.
             _audit("voiceprint.withheld", {"kind": kind, "why": "no scrubber"})
             return ""
-        clean = scrub.scrub_text(raw)
-        if not str(clean or "").strip():
+        clean = prepared(raw, scrub)
+        if not clean:
             _audit("voiceprint.withheld", {"kind": kind, "why": "scrubbed away"})
             return ""
+        prompt = prepared(str(prompt or "")[:MAX_TEXT], scrub)
         sample_id = _new_id()
         numbers = json.dumps(compute_voiceprint(clean))
         register = register if valid_register(register) else ""
@@ -1199,7 +1371,7 @@ def add(kind: str, text: str, *, prompt: str = "", register: str = "",
             c.execute(
                 "INSERT INTO voiceprint_samples (id, created_at, kind, prompt, text, numbers,"
                 " register, change_pct) VALUES (?,?,?,?,?,?,?,?)",
-                (sample_id, time.time(), kind, str(prompt or "")[:MAX_TEXT],
+                (sample_id, time.time(), kind, prompt[:MAX_TEXT],
                  clean[:MAX_TEXT], numbers, register, change_pct))
             # Keep the store bounded: the oldest go first, and the list still
             # says how many there were.
@@ -1295,6 +1467,7 @@ def forget(sample_id: str, confirm: bool = False) -> dict:
         with closing(_connect()) as c:
             cur = c.execute("DELETE FROM voiceprint_samples WHERE id = ?", (sample_id,))
             gone = cur.rowcount
+            c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     except Exception as exc:
         return {"ok": False, "error": type(exc).__name__,
                 "message": "the store could not be opened, so nothing was forgotten"}
@@ -1302,6 +1475,40 @@ def forget(sample_id: str, confirm: bool = False) -> dict:
         return {"ok": False, "error": "unknown", "message": WORDS["unknown"]}
     _audit("voiceprint.forgotten", {"id": sample_id})
     return {"ok": True, "forgotten": sample_id, "message": WORDS["forgotten"]}
+
+
+def forget_all(confirm: bool = False) -> dict:
+    """Delete every sample, every kind the owner added and the test results.
+    Refuses without `confirm`, like forget(). Works even on a locked file whose
+    key is gone, by removing the file."""
+    if not confirm:
+        return {"ok": False, "needs": "confirm", "error": "not_confirmed",
+                "message": WORDS["no_confirm"]}
+    path = db_path()
+    sealed = _sealed()
+    try:
+        try:
+            with closing(_connect()) as c:
+                for table in ("voiceprint_samples", "voiceprint_types", "voiceprint_trials"):
+                    c.execute(f"DELETE FROM {table}")
+                c.execute("VACUUM")
+                c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        except Exception:
+            if sealed is None or not sealed.is_locked(path):
+                raise
+            for name in (path.name, path.name + "-wal", path.name + "-shm"):
+                path.with_name(name).unlink(missing_ok=True)
+        # Any plain copy an earlier attempt left beside it goes too.
+        for copy in (sealed.plain_copies(path) if sealed is not None else []):
+            copy.unlink(missing_ok=True)
+    except Exception as exc:
+        return {"ok": False, "error": type(exc).__name__,
+                "message": "the store could not be opened, so nothing was deleted"}
+    _STYLE_CACHE.clear()
+    import_stop()
+    _audit("voiceprint.all_forgotten", {})
+    return {"ok": True, "message": ("All your writing samples are deleted on this PC. "
+                                    "Backups made earlier still hold them.")}
 
 
 # --------------------------------------------------------------------------
@@ -1864,6 +2071,508 @@ def score_text(text: str, slug: str = "") -> dict:
 
 
 # --------------------------------------------------------------------------
+#   How far along each kind of writing is
+# --------------------------------------------------------------------------
+#
+# There is no clock in this: a kind moves only when a sample is added. "Settled"
+# is measured, not a fixed count - the numbers with the newest few samples and
+# without them are compared.
+
+
+def _steady(texts_newest_first: list) -> bool:
+    """True when the newest MIN_PER_TYPE samples barely moved any measure."""
+    if len(texts_newest_first) < 2 * MIN_PER_TYPE:
+        return False
+    with_them = compute_voiceprint(texts_newest_first)
+    without = compute_voiceprint(texts_newest_first[MIN_PER_TYPE:])
+    return all(abs(with_them[key] - without[key]) <= tol / 2
+               for key, tol in _TOLERANCE.items())
+
+
+def progress() -> dict:
+    """One line and one bar per kind of writing, and what to add next."""
+    rows = samples(limit=MAX_LIMIT)
+    kinds = []
+    for t in all_types():
+        mine = [r["text"] for r in rows if (r.get("register") or "general") == t["slug"]]
+        n = len(mine)
+        if n == 0:
+            level, line, fill = "none", "No samples yet.", 0.0
+        elif n < MIN_PER_TYPE:
+            need = MIN_PER_TYPE - n
+            level, fill = "start", n / (2 * MIN_PER_TYPE)
+            line = f"{need} more and it gets its own style."
+        elif _steady(mine):
+            level, fill = "steady", 1.0
+            line = "Settled. More samples will change little."
+        else:
+            level = "growing"
+            fill = min(0.9, n / (2 * MIN_PER_TYPE))
+            line = "Has its own style. It is still changing as you add more."
+        kinds.append({"slug": t["slug"], "label": t["label"], "samples": n,
+                      "level": level, "line": line, "fill": round(fill, 2)})
+    named = [k for k in kinds if k["slug"] != "general"]
+    started = [k for k in named if k["level"] == "start"]
+    empty = [k for k in named if k["level"] == "none"]
+    if started:
+        pick = max(started, key=lambda k: k["samples"])
+        nxt = (f"Next: {MIN_PER_TYPE - pick['samples']} more of "
+               f"{pick['label'].lower()}.")
+    elif empty:
+        nxt = f"Next: {MIN_PER_TYPE} of {empty[0]['label'].lower()}, if you write those."
+    elif any(k["level"] == "growing" for k in named):
+        slow = min((k for k in named if k["level"] == "growing"), key=lambda k: k["samples"])
+        nxt = f"Next: a few more of {slow['label'].lower()}."
+    else:
+        nxt = "Every kind is settled. There is nothing more you need to add."
+    return {"kinds": kinds, "next": nxt}
+
+
+# --------------------------------------------------------------------------
+#   Bringing in writing from files and old chats
+# --------------------------------------------------------------------------
+#
+# The owner picks files on this PC. What Atlas finds in them is held in memory,
+# shown one piece at a time EXACTLY as it would be kept (keys scrubbed, names
+# and numbers out), and nothing is written until he says Keep for that piece.
+# There is no keep-all. Only his own words are offered: mail from the address
+# he types, with quoted and forwarded text and the signature cut; from a chat
+# export, only his own messages, without code or pasted-looking blocks.
+
+IMPORT_PATH = "/api/voiceprint/import"
+IMPORT_SCAN_PATH = "/api/voiceprint/import/scan"
+IMPORT_KEEP_PATH = "/api/voiceprint/import/keep"
+IMPORT_SKIP_PATH = "/api/voiceprint/import/skip"
+IMPORT_STOP_PATH = "/api/voiceprint/import/stop"
+IMPORT_POST_PATHS = (IMPORT_SCAN_PATH, IMPORT_KEEP_PATH, IMPORT_SKIP_PATH, IMPORT_STOP_PATH)
+
+TEXT_SUFFIXES = (".txt", ".md", ".docx")
+MAIL_SUFFIXES = (".eml", ".mbox")
+CHAT_SUFFIXES = (".zip", ".json")
+#: A single document (not a mailbox or an export) bigger than this is skipped.
+MAX_DOCUMENT_BYTES = 20 * 1024 * 1024
+MAX_FILES = 200
+#: Paragraphs of a document are joined up to about this many characters, so a
+#: sample is a passage rather than a whole report.
+CHUNK_TEXT = MAX_TEXT // 4
+
+_IMPORT_LOCK = threading.Lock()
+_IMPORT: dict = {}
+
+
+def _fresh_import() -> dict:
+    return {"state": "idle", "queue": [], "total": 0, "kept": 0, "skipped": 0,
+            "notes": [], "scan": 0}
+
+
+_IMPORT.update(_fresh_import())
+
+
+def _min_words() -> int:
+    return int(_cfg("min_words", 6) or 6)
+
+
+def _chunks(text: str) -> list:
+    """A long text as passages: paragraphs joined up to CHUNK_TEXT, and a very
+    long paragraph cut at sentence ends."""
+    parts = []
+    for para in re.split(r"\n\s*\n", text.replace("\r\n", "\n")):
+        para = para.strip()
+        if not para:
+            continue
+        if len(para) <= CHUNK_TEXT:
+            parts.append(para)
+            continue
+        current = ""
+        for sentence in _sentences(para):
+            if current and len(current) + len(sentence) + 1 > CHUNK_TEXT:
+                parts.append(current)
+                current = ""
+            current = f"{current} {sentence}".strip()
+        if current:
+            parts.append(current[:MAX_TEXT])
+    out, current = [], ""
+    for part in parts:
+        if current and len(current) + len(part) + 2 > CHUNK_TEXT:
+            out.append(current)
+            current = ""
+        current = f"{current}\n\n{part}".strip()
+    if current:
+        out.append(current)
+    return out
+
+
+def _docx_text(path: Path) -> str:
+    """The paragraphs of a Word file. Standard library: a .docx is a zip."""
+    import zipfile
+    from xml.etree import ElementTree
+    ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    with zipfile.ZipFile(path) as z:
+        info = z.getinfo("word/document.xml")
+        if info.file_size > MAX_DOCUMENT_BYTES:
+            raise ValueError("too big")
+        root = ElementTree.fromstring(z.read(info))
+    lines = []
+    for para in root.iter(f"{ns}p"):
+        lines.append("".join(
+            (node.text or "") if node.tag == f"{ns}t" else "\t" if node.tag == f"{ns}tab" else "\n"
+            for node in para.iter() if node.tag in (f"{ns}t", f"{ns}tab", f"{ns}br")))
+    return "\n\n".join(lines)
+
+
+#: Where someone else's words begin in a mail. Everything from here down goes.
+_QUOTE_STARTS = re.compile(
+    r"^(?:On\b[^\n]{0,200}(?:\n[^\n]{0,200})?\bwrote:\s*$"
+    r"|-{2,}\s*(?:Original Message|Forwarded message)\s*-{2,}.*$"
+    r"|Begin forwarded message:.*$"
+    r"|_{10,}\s*$"
+    r"|From:[ \t].+\n(?:(?:Sent|To|Date):.*$)"
+    r"|--[ \t]*$"
+    r"|Sent from my .{0,40}$"
+    r"|Get Outlook for .{0,40}$)",
+    re.M | re.I)
+
+
+def own_mail_text(body: str) -> str:
+    """Only the words the sender typed: quoted lines, the earlier messages
+    below, forwards and the signature block are cut."""
+    body = str(body or "").replace("\r\n", "\n")
+    found = _QUOTE_STARTS.search(body)
+    if found:
+        body = body[:found.start()]
+    return "\n".join(line for line in body.split("\n")
+                     if not line.lstrip().startswith(">")).strip()
+
+
+def _html_to_text(html: str) -> str:
+    """The text of an HTML mail, without quoted blocks."""
+    from html.parser import HTMLParser
+
+    class _Text(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.out, self.stack, self.hidden = [], [], 0
+
+        def handle_starttag(self, tag, attrs):
+            if tag == "br":
+                self.out.append("\n")
+                return
+            if tag in ("img", "hr", "meta", "link", "input"):
+                return
+            marks = " ".join(str(v or "") for k, v in attrs if k in ("class", "id"))
+            hide = (tag in ("blockquote", "style", "script", "head")
+                    or re.search(r"gmail_quote|gmail_signature|divRplyFwdMsg|appendonsend"
+                                 r"|yahoo_quoted", marks))
+            self.stack.append((tag, bool(hide)))
+            self.hidden += bool(hide)
+
+        def handle_endtag(self, tag):
+            if tag in ("p", "div", "li", "tr"):
+                self.out.append("\n")
+            for i in range(len(self.stack) - 1, -1, -1):
+                if self.stack[i][0] == tag:
+                    for _name, hide in self.stack[i:]:
+                        self.hidden -= hide
+                    del self.stack[i:]
+                    break
+
+        def handle_data(self, data):
+            if not self.hidden:
+                self.out.append(data)
+
+    parser = _Text()
+    parser.feed(html)
+    return "".join(parser.out)
+
+
+def _mail_body(message) -> str:
+    part = None
+    try:
+        part = message.get_body(preferencelist=("plain", "html"))
+    except Exception:
+        part = None
+    if part is None:
+        return ""
+    try:
+        text = part.get_content()
+    except Exception:
+        return ""
+    return _html_to_text(text) if part.get_content_subtype() == "html" else str(text)
+
+
+def _is_own_mail(message, addresses: set) -> bool:
+    from email.utils import getaddresses
+    try:
+        senders = getaddresses([str(h) for h in message.get_all("from", [])])
+        auto = str(message.get("auto-submitted", "no")).strip().lower()
+    except Exception:
+        return False
+    return auto in ("", "no") and any(a.strip().lower() in addresses for _n, a in senders)
+
+
+def _mail_messages(path: Path):
+    """Every message of one .eml or .mbox file."""
+    import email
+    import mailbox
+    from email import policy
+    if path.suffix.lower() == ".eml":
+        with open(path, "rb") as fh:
+            yield email.message_from_binary_file(fh, policy=policy.default)
+        return
+    box = mailbox.mbox(str(path), create=False,
+                       factory=lambda fh: email.message_from_binary_file(
+                           fh, policy=policy.default))
+    try:
+        for key in reversed(box.keys()):      # newest first
+            yield box[key]
+    finally:
+        box.close()
+
+
+def _file_pieces(paths: list, addresses: set, notes: dict):
+    """(text, kind of writing, where from) for every picked document or mail."""
+    for path in paths:
+        suffix = path.suffix.lower()
+        try:
+            if suffix in MAIL_SUFFIXES:
+                if not addresses:
+                    notes["mail_needs_address"] += 1
+                    continue
+                for message in _mail_messages(path):
+                    if not _is_own_mail(message, addresses):
+                        notes["not_yours"] += 1
+                        continue
+                    for piece in _chunks(own_mail_text(_mail_body(message))):
+                        yield piece, "work_email", "email"
+                continue
+            if path.stat().st_size > MAX_DOCUMENT_BYTES:
+                notes["unreadable"] += 1
+                continue
+            text = (_docx_text(path) if suffix == ".docx"
+                    else path.read_text(encoding="utf-8-sig", errors="replace"))
+            for piece in _chunks(text):
+                yield piece, "general", path.name
+        except Exception:
+            notes["unreadable"] += 1
+
+
+_FENCE = re.compile(r"```.*?(?:```|\Z)", re.S)
+
+
+def _chat_messages(path: Path, notes: dict) -> list:
+    """The owner's own typed messages from one chat export, newest export order
+    kept: no replies, no code, nothing that looks pasted in."""
+    import import_history as H
+    kind = H.detect_kind(path)
+    if not kind:
+        notes["not_export"] += 1
+        return []
+    parsers = {"claude": H.claude_conversations, "gemini": H.gemini_conversations,
+               "chatgpt": H.chatgpt_conversations, "deepseek": H.deepseek_conversations}
+    label = {"claude": "Claude", "chatgpt": "ChatGPT", "gemini": "Gemini",
+             "deepseek": "DeepSeek"}[kind]
+    said, H._say = H._say, (lambda _line: None)
+    try:
+        texts = []
+        for _conv, turns in parsers[kind](path):
+            for turn in H.owner_words(turns):
+                text = _FENCE.sub(" ", turn["content"]).strip()
+                text = "\n".join(line for line in text.split("\n")
+                                 if not line.lstrip().startswith(">")).strip()
+                if text:
+                    texts.append(text)
+    finally:
+        H._say = said
+    if not texts:
+        return []
+    # A message far longer than what he usually types was probably pasted in.
+    limit = max(CHUNK_TEXT, 6 * statistics.median_low([len(t) for t in texts]))
+    typed = [t for t in texts if len(t) <= limit]
+    notes["pasted"] += len(texts) - len(typed)
+    return [(t, "general", label) for t in typed]
+
+
+def _candidates(source: str, paths: list, addresses: set, scrub) -> tuple:
+    """(queue, notes): what could be kept, each exactly as it would be kept."""
+    notes = {"not_yours": 0, "mail_needs_address": 0, "unreadable": 0, "not_export": 0,
+             "secret": 0, "short": 0, "already": 0, "pasted": 0}
+    seen = set()
+    try:
+        with closing(_connect()) as c:
+            seen = {r["text"] for r in c.execute("SELECT text FROM voiceprint_samples")}
+    except Exception:
+        pass
+    if source == "chats":
+        found = []
+        for path in paths:
+            try:
+                found += _chat_messages(path, notes)
+            except Exception:
+                notes["unreadable"] += 1
+        # Questions to an assistant are not how he writes to people, so his
+        # other messages are offered first.
+        found.sort(key=lambda item: item[0].rstrip().endswith("?"))
+    else:
+        found = _file_pieces(paths, addresses, notes)
+    queue = []
+    for text, register, where in found:
+        if _secret_in(text):
+            notes["secret"] += 1
+            continue
+        clean = prepared(text, scrub)[:MAX_TEXT]
+        if len(clean.split()) < _min_words():
+            notes["short"] += 1
+            continue
+        if clean in seen:
+            notes["already"] += 1
+            continue
+        seen.add(clean)
+        queue.append({"id": f"c{len(queue)}", "text": clean, "register": register,
+                      "from": where})
+        if len(queue) >= MAX_SAMPLES:
+            break
+    return queue, notes
+
+
+def _note_lines(notes: dict) -> list:
+    words = {
+        "mail_needs_address": "{n} mail file(s) skipped: type your email address, so only "
+                              "mail you sent is used.",
+        "not_yours": "{n} mail(s) from other people, or automatic ones, left out.",
+        "unreadable": "{n} file(s) could not be read.",
+        "not_export": "{n} file(s) were not a chat export Atlas can read.",
+        "secret": "{n} piece(s) left out: they hold a password, key or code.",
+        "pasted": "{n} very long message(s) left out as probably pasted in.",
+        "short": "{n} too short to learn from.",
+        "already": "{n} you have already kept.",
+    }
+    return [line.format(n=notes[key]) for key, line in words.items() if notes.get(key)]
+
+
+def import_view() -> dict:
+    """Where an import is: the one piece waiting for Keep or Skip."""
+    with _IMPORT_LOCK:
+        st = dict(_IMPORT)
+        queue = list(st["queue"])
+    item = queue[0] if st["state"] == "review" and queue else None
+    if st["state"] == "reading":
+        words = "Reading your files on this PC..."
+    elif item:
+        words = (f"{len(queue)} to look at. {st['kept']} kept so far. This is exactly what "
+                 f"would be saved.")
+    elif st["state"] == "done":
+        words = (f"Finished: {st['kept']} kept, {st['skipped']} skipped." if st["total"]
+                 else "Nothing to keep was found.")
+    else:
+        words = ("Bring in your own writing from files or old chats. You see each piece "
+                 "before it is kept, and only what you keep is saved, on this PC.")
+    return {"ok": True, "state": st["state"], "item": item, "left": len(queue),
+            "kept": st["kept"], "skipped": st["skipped"], "notes": st["notes"],
+            "words": words, "types": all_types()}
+
+
+def _run_scan(scan: int, source: str, paths: list, addresses: set, scrub) -> None:
+    queue, lines = [], []
+    try:
+        queue, notes = _candidates(source, paths, addresses, scrub)
+        lines = _note_lines(notes)
+    except Exception as exc:                                    # noqa: BLE001
+        lines = [f"The files could not be read ({type(exc).__name__})."]
+    with _IMPORT_LOCK:
+        if _IMPORT["scan"] != scan or _IMPORT["state"] != "reading":
+            return                       # stopped, or a newer scan took over
+        _IMPORT.update(queue=queue, total=len(queue), notes=lines,
+                       state="review" if queue else "done")
+    _audit("voiceprint.import_read", {"source": source, "found": len(queue)})
+
+
+def _spawn(job) -> None:
+    threading.Thread(target=job, name="jarvis-voice-import", daemon=True).start()
+
+
+def import_scan(body: dict, spawn=None) -> tuple:
+    source = str(body.get("source") or "")
+    if source not in ("files", "chats"):
+        return 400, {"ok": False, "error": "bad_source", "message": "Pick files or chats."}
+    raw = body.get("paths")
+    if not isinstance(raw, list) or not raw or len(raw) > MAX_FILES:
+        return 400, {"ok": False, "error": "no_files",
+                     "message": f"Pick between 1 and {MAX_FILES} files."}
+    allowed = CHAT_SUFFIXES if source == "chats" else TEXT_SUFFIXES + MAIL_SUFFIXES
+    paths = []
+    for entry in raw:
+        path = Path(str(entry or "").strip())
+        if not path.is_absolute() or path.suffix.lower() not in allowed or not path.is_file():
+            return 400, {"ok": False, "error": "bad_file",
+                         "message": f"Each file must be one of: {', '.join(allowed)}."}
+        paths.append(path)
+    scrub = _scrubber()
+    if scrub is None:
+        return 503, {"ok": False, "error": "no_scrubber", "message": WORDS["no_scrubber"]}
+    addresses = {a.lower() for a in re.findall(r"[^\s,;<>]+@[^\s,;<>]+",
+                                               str(body.get("address") or ""))}
+    with _IMPORT_LOCK:
+        if _IMPORT["state"] == "reading":
+            return 409, {"ok": False, "error": "busy",
+                         "message": "Atlas is still reading the last files."}
+        scan = _IMPORT["scan"] + 1
+        _IMPORT.update(_fresh_import())
+        _IMPORT.update(state="reading", scan=scan)
+    (spawn or _spawn)(lambda: _run_scan(scan, source, paths, addresses, scrub))
+    return 202, import_view()
+
+
+def _take(item_id: str) -> Optional[dict]:
+    """The piece on screen, removed from the queue; None when it is not that one."""
+    with _IMPORT_LOCK:
+        queue = _IMPORT["queue"]
+        if _IMPORT["state"] != "review" or not queue or queue[0]["id"] != item_id:
+            return None
+        item = queue.pop(0)
+        if not queue:
+            _IMPORT["state"] = "done"
+        return item
+
+
+def import_keep(body: dict) -> tuple:
+    """Keep the ONE piece on screen. One call, one sample."""
+    item_id = str(body.get("id") or "")
+    register = str(body.get("register") or "")
+    if register and not valid_register(register):
+        return 400, {"ok": False, "error": "unknown_type",
+                     "message": "That kind of writing is not on the list."}
+    item = _take(item_id)
+    if item is None:
+        return 409, {"ok": False, "error": "gone", "message": "That one is not waiting any more."}
+    register = register or item["register"]
+    if not add(KIND_SAMPLE, item["text"], register=register):
+        with _IMPORT_LOCK:
+            _IMPORT["queue"].insert(0, item)
+            _IMPORT["state"] = "review"
+        return 503, {"ok": False, "error": "not_written", "message": "It could not be kept."}
+    with _IMPORT_LOCK:
+        _IMPORT["kept"] += 1
+    return 200, import_view()
+
+
+def import_skip(body: dict) -> tuple:
+    if _take(str(body.get("id") or "")) is None:
+        return 409, {"ok": False, "error": "gone", "message": "That one is not waiting any more."}
+    with _IMPORT_LOCK:
+        _IMPORT["skipped"] += 1
+    return 200, import_view()
+
+
+def import_stop() -> tuple:
+    """Drop everything that has not been kept."""
+    with _IMPORT_LOCK:
+        scan = _IMPORT["scan"] + 1
+        _IMPORT.update(_fresh_import())
+        _IMPORT["scan"] = scan
+    return 200, import_view()
+
+
+# --------------------------------------------------------------------------
 #   Routes
 # --------------------------------------------------------------------------
 
@@ -1896,10 +2605,12 @@ def handle_get(route: str, query: str = "") -> tuple:
                "voiceprint": prof, "status": _status(),
                "habits": habits(every), "lines": describe(prof, habits(every)),
                "types": all_types(), "profiles": profiles(),
-               "summary": trial_summary()}
+               "summary": trial_summary(), "progress": progress(), "lock": lock_words()}
         if not prof:
             out["message"] = WORDS["no_voiceprint"]
         return 200, out
+    if route == IMPORT_PATH:
+        return 200, import_view()
     if route == TRAINING_PATH:
         from urllib.parse import parse_qs
         slug = (parse_qs(query or "").get("type") or [""])[0]
@@ -1935,7 +2646,8 @@ def handle_post(route: str, body: Optional[dict]) -> tuple:
                          "message": "That kind of writing is not on the list."}
         sample_id = add(KIND_SAMPLE, text, prompt=str(body.get("prompt") or ""), register=reg)
         if not sample_id:
-            return 503, {"ok": False, "error": "not_written", "message": WORDS["no_scrubber"]}
+            return 503, {"ok": False, "error": "not_written",
+                         "message": f"It could not be saved. {lock_words()}"}
         return 200, {"ok": True, "id": sample_id, "count": count()}
     if route == EDIT_PATH:
         before, after = str(body.get("before") or ""), str(body.get("after") or "")
@@ -1950,11 +2662,21 @@ def handle_post(route: str, body: Optional[dict]) -> tuple:
         sample_id = add_owner_edit(before, after, prompt=str(body.get("prompt") or ""),
                                    register=reg if valid_register(reg) else "")
         return 200, {"ok": True, "id": sample_id, "learned": bool(sample_id)}
+    if route == IMPORT_SCAN_PATH:
+        return import_scan(body)
+    if route == IMPORT_KEEP_PATH:
+        return import_keep(body)
+    if route == IMPORT_SKIP_PATH:
+        return import_skip(body)
+    if route == IMPORT_STOP_PATH:
+        return import_stop()
     if route == ENABLED_PATH:
         # The ruling's field name is "enabled"; "on" stays as an alias so a
         # client written against the earlier draft keeps working.
         value = body["enabled"] if "enabled" in body else body.get("on")
         return 200, set_enabled(value)
+    if route == FORGET_ALL_PATH:
+        return 200, forget_all(body.get("confirm") is True)
     if route == FORGET_PATH:
         return 200, forget(str(body.get("id") or ""), bool(body.get("confirm")))
     if route == TYPES_PATH:
@@ -1980,6 +2702,8 @@ def handle_post(route: str, body: Optional[dict]) -> tuple:
 
 NOT_THIS_PC = ("Forgetting your own writing samples, or removing a kind of "
                "writing, is for this PC only, so nothing was changed.")
+IMPORT_NOT_THIS_PC = ("Bringing in writing from files is for this PC only, where the "
+                      "files are, so nothing was read.")
 
 
 def _peer_local(handler) -> tuple:
@@ -2052,6 +2776,10 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
             return get0(self)
         if not _allowed(self):
             return None
+        # What an import is showing is the owner's own mail and files.
+        if route == IMPORT_PATH and not _from_this_pc(*_peer_local(self)):
+            return self._send(403, {"ok": False, "error": "not_this_pc",
+                                    "message": IMPORT_NOT_THIS_PC})
         try:
             code, out = handle_get(route, parts.query)
         except Exception as exc:
@@ -2061,7 +2789,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_POST(self):
         from urllib.parse import urlsplit
         route = urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
-        if route not in PC_ONLY_PATHS + OPEN_POST_PATHS:
+        if route not in PC_ONLY_PATHS + IMPORT_POST_PATHS + OPEN_POST_PATHS:
             return post0(self)
         if not _allowed(self):
             return None
@@ -2075,11 +2803,13 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         # client setting like "How Atlas talks" (which the paired phone may
         # also change), and the phone plate's switch has to keep working -
         # turning it off is instant, and neither direction raises a card.
-        if route in PC_ONLY_PATHS:
+        if route in PC_ONLY_PATHS + IMPORT_POST_PATHS:
             peer, local = _peer_local(self)
             if not _from_this_pc(peer, local):
-                return self._send(403, {"ok": False, "error": "not_this_pc",
-                                        "message": NOT_THIS_PC})
+                return self._send(403, {
+                    "ok": False, "error": "not_this_pc",
+                    "message": (IMPORT_NOT_THIS_PC if route in IMPORT_POST_PATHS
+                                else NOT_THIS_PC)})
         try:
             body = json.loads(read_body(self) or b"{}")
         except Exception:

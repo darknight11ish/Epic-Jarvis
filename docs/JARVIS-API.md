@@ -27946,6 +27946,41 @@ paired phone may now ADD a sample, an edit of a draft and a new kind. Deleting
 stays this PC only (audit 2C, kept): forgetting a sample and removing a kind
 still come back from the PC as "this PC only" on the phone.
 
+**Names and numbers are out before anything is kept, and bringing in writing (2026-12-27).**
+Until this date a sample was stored as written (only keys and passwords
+scrubbed) and stripped when the model was shown it, although both apps said
+names and numbers were removed. `add()` now stores `prepared(text)` - scrubbed,
+then `strip_entities` - for the text and its prompt, and rows kept earlier are
+cleaned once (`PRAGMA user_version`), followed by `VACUUM`. `secure_delete` is
+on, so a forgotten sample is overwritten. Backups made before this date still
+hold the old text.
+
+**Locked, and delete all (2026-12-27, the owner's "Lock and Delete all").**
+`voiceprint.db` is locked whole with SQLCipher (`jarvis_sealed_db.py`, key
+"Jarvis Backend/voiceprint key" in Windows Credential Manager) as soon as it is
+used; there is no switch, and no plain copy is kept beside it. A backup carries
+the samples inside its own encryption, and a restored plain file is locked
+again. With no `sqlcipher3` on the PC the file stays plain, and `GET
+/api/voiceprint`'s `lock` says so in one sentence. `POST
+/api/voiceprint/forget_all` `{"confirm": true}` (token, this PC only) deletes
+every sample, added kind and test result, also when the key is gone.
+
+`GET /api/voiceprint` also has `progress`: `{"next", "kinds": [{slug, label,
+samples, level, line, fill}]}`. `level` is `none`, `start` (fewer than 3),
+`growing` or `steady`; steady means the newest 3 samples moved no measure by
+more than half its tolerance. Nothing moves with time.
+
+| Route | What | Who |
+|---|---|---|
+| `GET /api/voiceprint/import` | `state` (`idle`, `reading`, `review`, `done`), the one `item` waiting (`id`, `text` exactly as it would be kept, `register`, `from`), `left`, `kept`, `skipped`, `notes`, `words`, `types` | token, this PC only |
+| `POST /api/voiceprint/import/scan` `{source: "files"\|"chats", paths, address}` | reads the files and holds what it finds in memory; keeps nothing. Files: `.txt .md .docx .eml .mbox`; mail only from `address`, quoted and forwarded text and the signature cut. Chats: a ChatGPT, Claude, Gemini or DeepSeek export, the owner's messages only, no code or very long pasted messages | token, this PC only |
+| `POST /api/voiceprint/import/keep` `{id, register}` | keeps that ONE piece; there is no keep-all | token, this PC only |
+| `POST /api/voiceprint/import/skip` `{id}` | drops that piece | token, this PC only |
+| `POST /api/voiceprint/import/stop` | drops everything not yet kept | token, this PC only |
+
+No approval card: the owner picks the files in the Windows dialog and keeps each
+piece himself. Nothing leaves the PC.
+
 **Stage 2: an optional style model (2026-12-10).** A second ruler beside the plain
 numbers: StyleDistance (MIT, about 0.1B parameters) run as an int8 ONNX file through
 onnxruntime on the CPU. **Off and absent by default.** It is used only when
