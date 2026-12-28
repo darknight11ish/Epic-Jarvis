@@ -2392,6 +2392,8 @@ SHIPPED = (
     "jarvis_show_where.py",   # show me where to click: outline one control in another program, never click it (2026-12-13)
     "jarvis_ui_layout.py",
     "jarvis_search_everywhere.py",  # search everywhere: one question asked of the chats, facts, files and notes searches that already exist; names only, private (2026-12-13)
+    "jarvis_unified_search.py",     # one search box over everything, with filters, why it matched and a depth toggle (2026-12-27)
+    "jarvis_chat_meaning.py",       # sealed meaning fingerprints so old chats are found by what they mean (2026-12-27)
     "jarvis_setting_preview.py",  # what would this sentence change (the Settings box); reads only (2026-12-22)
 
     "jarvis_routines.py",   # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)

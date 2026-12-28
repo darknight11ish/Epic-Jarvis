@@ -697,6 +697,11 @@ fn main() {
             // link. Settings window only.
             "get_search_everywhere",
             "set_search_everywhere",
+            // One search (2026-12-27; jarvis_unified_search.py): the bar's
+            // search and the old-chats-by-meaning switch.
+            "unified_search",
+            "get_find_settings",
+            "set_chats_by_meaning",
             // Settings' "Reading new things" (2026-12-26; backend
             // jarvis_reading_log.py): what is read in the background (a read)
             // and ONE change - no card, never held on a stale link. Settings

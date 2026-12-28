@@ -297,7 +297,7 @@ def _search_files(q: str) -> dict:
 
 def _search_notes(q: str) -> dict:
     import jarvis_notes_edit as NE
-    code, body = NE.chat_search_notes(q)
+    code, body = NE.chat_search_notes(q, every_word=True)
     if code != 200:
         return {"items": [], "count": 0, "more": False, "unavailable": True}
     titles = [str(t) for t in (body.get("titles") or []) if str(t).strip()]

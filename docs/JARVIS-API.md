@@ -48467,3 +48467,17 @@ answer alike: `backend/jarvis_play_queue.py` and the phone's
 - A request with `X-Jarvis-Surface: phone` that reaches the PC without "on my
   PC" (an older phone app) starts nothing and says so.
 
+## 292. One search (added 2026-12-27; no screen in either app yet)
+
+`backend/jarvis_unified_search.py`. All on this PC; results are shown, never
+handed to a model, logged or sent anywhere.
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET /api/find` | | `{ok, types: [{id, label, depth}], chats_by_meaning}` |
+| `POST /api/find` | `{q, depth: "quick"\|"deep", types?, since?, until?, app_locked?, hide_memory_lists?}` | `{ok, results, meaning, ...}`, newest and best first |
+| `POST /api/find/settings` | `{chats_by_meaning: true\|false}` | as `GET`, plus `said` |
+
+App lock and "Hide memory lists and chat history" leave only file names. A
+place switched off in Search everywhere is off here too. `chats_by_meaning`
+is on unless switched off; off deletes every fingerprint.

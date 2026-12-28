@@ -27717,6 +27717,7 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-13: search everywhere's four places; at once either way, reads back.
     "search_everywhere_chats", "search_everywhere_facts",
     "search_everywhere_files", "search_everywhere_notes",
+    "search_chats_by_meaning",  # 2026-12-27: at once either way, reads back
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
     # Hands off, you take over (2026-12-19, jarvis_hands_off.py).
     "hands_off_enabled",

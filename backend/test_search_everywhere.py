@@ -183,6 +183,27 @@ def t_query_limits():
     check("a refused query searches nothing", not found["ok"] and not found["groups"])
 
 
+def t_notes_match_every_word():
+    """"boiler service" finds a note that says "the service for the boiler":
+    each word anywhere, the way old chats are matched."""
+    import jarvis_notes_edit as NE
+    saved = NE._chat_notes_meta, NE._chat_read
+    texts = {"house.md": "Book the service for the boiler in March.",
+             "van.md": "The van needs a service."}
+    NE._chat_notes_meta = lambda: ([{"path": "house.md", "title": "House"},
+                                    {"path": "van.md", "title": "Van"}], "")
+    NE._chat_read = lambda path: (200, {"text": texts[path]})
+    try:
+        got = [i["title"] for i in SE._search_notes("boiler service")["items"]]
+        check("two words in any order find the note", got == ["House"], got)
+        got = [i["title"] for i in SE._search_notes("van service")["items"]]
+        check("a word in the title counts", got == ["Van"], got)
+        got = NE.chat_search_notes("boiler service")[1]["titles"]
+        check("\"which notes mention\" still matches the exact phrase", got == [], got)
+    finally:
+        NE._chat_notes_meta, NE._chat_read = saved
+
+
 def t_nothing_found():
     reset()
     empty = {k: (lambda q: {"items": [], "count": 0, "more": False}) for k in SE.SOURCES}
@@ -321,7 +342,8 @@ def t_not_a_tool_and_not_a_learner():
 
 def main() -> int:
     for t in (t_switches, t_search_shows_names_only, t_switched_off_places_are_not_asked,
-              t_what_is_left_out_and_why, t_query_limits, t_nothing_found, t_phrases,
+              t_what_is_left_out_and_why, t_query_limits,
+              t_notes_match_every_word, t_nothing_found, t_phrases,
               t_chat_answer_is_private, t_registry_rows, t_route,
               t_not_a_tool_and_not_a_learner):
         try:
