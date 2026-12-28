@@ -10,6 +10,7 @@ import android.view.ViewGroup.LayoutParams
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import com.jarvis.client.service.EventService
@@ -24,8 +25,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * Where a headset's voice-command press lands (`VOICE_COMMAND`).
  *
- * Unlocked, or not allowed to start: handed straight to [MainActivity], which
- * does what it always did. Locked and allowed ([HeadsetStart.mayStartLocked]):
+ * Not allowed to start: handed straight to [MainActivity], which does what it
+ * always did. Unlocked and allowed: Live starts in the background and no
+ * screen of Atlas is shown (the owner, 2026-12-28); this one is clear and
+ * only exists so Android lets the microphone start. Locked and allowed
+ * ([HeadsetStart.mayStartLocked]):
  * this small screen shows over the lock screen, starts Atlas Live and goes.
  * It is on screen only because Android lets an app start the microphone while
  * it is visible. It shows fixed words and one End button - nothing of the
@@ -42,8 +46,20 @@ class HeadsetActivity : ComponentActivity() {
         val replay = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 || savedInstanceState != null
         // The process may have been started by this very press.
         val ready = runCatching { JarvisRuntime.initialize(this) }.isSuccess
-        if (replay || !ready || !locked() || !mayStartNow()) {
+        val isLocked = ready && locked()
+        if (replay || !ready || !(if (isLocked) mayStartNow() else mayStartUnlocked())) {
             forward(flags)
+            return
+        }
+        if (!isLocked) {
+            Toast.makeText(this, HeadsetStart.STARTING_UNLOCKED, Toast.LENGTH_SHORT).show()
+            starting = lifecycleScope.launch {
+                val failed = start(isLocked = false)
+                if (failed != null) {
+                    Toast.makeText(applicationContext, failed, Toast.LENGTH_LONG).show()
+                }
+                finish()
+            }
             return
         }
         setShowWhenLocked(true)
@@ -73,24 +89,24 @@ class HeadsetActivity : ComponentActivity() {
             },
         )
         starting = lifecycleScope.launch {
-            val failed = start()
+            val failed = start(isLocked = true)
             if (failed != null) words.text = failed
             delay(if (failed == null) SHOWN_MS else FAILED_SHOWN_MS)
             finish()
         }
     }
 
-    /** Starts Live as a locked press. Null when the microphone is on, else what to show. */
-    private suspend fun start(): String? {
+    /** Starts Live. Null when the microphone is on, else what to show. */
+    private suspend fun start(isLocked: Boolean): String? {
         if (!JarvisRuntime.isPaired()) return HeadsetStart.NOT_STARTED
         EventService.start(this)
         JarvisRuntime.startStream()
         withTimeoutOrNull(LINK_WAIT_MS) { JarvisRuntime.link.first { it == LinkState.CONNECTED } }
         // Checked again after the wait: the headset or the switch may have gone.
-        if (!mayStartNow()) return HeadsetStart.NOT_STARTED
+        if (!(if (isLocked) mayStartNow() else mayStartUnlocked())) return HeadsetStart.NOT_STARTED
         if (JarvisRuntime.liveOnHere()) return null
         JarvisRuntime.actionBlocker()?.let { return it }
-        JarvisRuntime.liveStart(lockedPress = true)?.let { return it }
+        JarvisRuntime.liveStart(lockedPress = isLocked)?.let { return it }
         val on = withTimeoutOrNull(LISTEN_WAIT_MS) { LiveService.listening.first { it } } == true
         // No microphone, no session: nothing is left on at the PC.
         if (!on) JarvisRuntime.liveEndNow()
@@ -101,12 +117,19 @@ class HeadsetActivity : ComponentActivity() {
     private fun locked(): Boolean =
         getSystemService(KeyguardManager::class.java)?.let { it.isKeyguardLocked || it.isDeviceLocked } == true
 
+    /** Unlocked: with App lock on, the app opens as before so it can ask. */
+    private fun mayStartUnlocked(): Boolean {
+        val security = JarvisRuntime.settings.security.value
+        return HeadsetStart.mayStart(security.headsetStartsLive, false, security.appLock, devices())
+    }
+
+    private fun devices(): List<Int> = runCatching {
+        getSystemService(AudioManager::class.java).availableCommunicationDevices.map { it.type }
+    }.getOrDefault(emptyList())
+
     private fun mayStartNow(): Boolean {
         val security = JarvisRuntime.settings.security.value
-        val devices = runCatching {
-            getSystemService(AudioManager::class.java).availableCommunicationDevices.map { it.type }
-        }.getOrDefault(emptyList())
-        return HeadsetStart.mayStartLocked(security.headsetStartsLive, security.appLock, devices)
+        return HeadsetStart.mayStartLocked(security.headsetStartsLive, security.appLock, devices())
     }
 
     private fun forward(flags: Int) {
