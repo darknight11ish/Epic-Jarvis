@@ -464,7 +464,7 @@ await check("Atlas not answering: a sentence, never an error dump", async () => 
   const s = await section(page);
   await page.close();
   assert.equal(s.bodyHidden, true);
-  assert.match(s.state, /^Atlas could not be asked about the big model\. Jarvis is not answering at http:\/\/127\.0\.0\.1:4719\. Is it running\?$/);
+  assert.match(s.state, /^Atlas could not be asked about the big model\. Atlas is not answering at http:\/\/127\.0\.0\.1:4719\. Is it running\?$/);
 });
 
 await check("an error that is not a sentence is not shown as is", async () => {
