@@ -467,6 +467,10 @@ _MULTI = re.compile(
     re.IGNORECASE)
 
 
+_FIELD = re.compile(r"(?:from|to|cc|subject|content|body|message|sender|date|received|"
+                    r"sent|when|where)\s*:", re.IGNORECASE)
+
+
 def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", _MARKUP.sub("", text)).strip()
 
@@ -541,6 +545,11 @@ def _choices(lines: list) -> Optional[dict]:
     if not 2 <= len(items) <= MAX_OPTIONS:
         return None
     if not question_after and (start == 0 or not lines[start - 1].rstrip().endswith("?")):
+        return None
+    # A list of an email's or event's fields is something Atlas is SHOWING, not
+    # something to choose from (field test, 2026-12-28: "check my email" drew
+    # From / Subject / Content as a question card with a Send button).
+    if any(_FIELD.match(_clean(it)) for it in items):
         return None
     labels = [_option_label(it) for it in items]
     if any(lab is None for lab in labels):

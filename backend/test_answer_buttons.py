@@ -335,6 +335,9 @@ def t_chat_tools():
 
 
 t_chat_tools()
+check("an email's fields are not choices",
+      B.buttons_for("Here is the newest one:\n- From: Sam\n- Subject: Lunch\n- Content: Friday at noon\nWould that help?") is None
+      or B.buttons_for("Here is the newest one:\n- From: Sam\n- Subject: Lunch\n- Content: Friday at noon\nWould that help?")["kind"] != "choices")
 
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
