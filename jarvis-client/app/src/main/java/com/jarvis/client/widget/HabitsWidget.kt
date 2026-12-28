@@ -189,7 +189,7 @@ class HabitsWidget : GlanceAppWidget() {
                     )
                 }
             } else {
-                val words = HabitsWidgetRules.words(plan.state)
+                val words = HabitsWidgetRules.words(plan.state, com.jarvis.client.JarvisRuntime.phoneOnlyNow())
                 Text(
                     words.first,
                     maxLines = 2,

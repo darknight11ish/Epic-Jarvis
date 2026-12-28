@@ -40,6 +40,7 @@ class PhoneOnlyTest {
         val offers = setOf(
             PhoneOnlyWords.CONNECT, PhoneOnlyWords.CONNECT_WHY, PhoneOnlyWords.ADD_PC,
             PhoneOnlyWords.NEEDS_PC_TITLE, PhoneOnlyWords.NEEDS_PC_LINE, PhoneOnlyWords.THIS_PHONE_WHY,
+            PhoneOnlyWords.WIDGET_NEEDS_PC,
         )
         val all = PhoneOnlyWords::class.java.declaredFields
             .filter { java.lang.reflect.Modifier.isStatic(it.modifiers) && it.type == String::class.java }

@@ -230,7 +230,7 @@ class CalendarWidget : GlanceAppWidget() {
                     )
                 }
             } else {
-                val words = WidgetStates.calendarWords(state)
+                val words = WidgetStates.calendarWords(state, com.jarvis.client.JarvisRuntime.phoneOnlyNow())
                 Text(
                     words.first,
                     maxLines = 2,

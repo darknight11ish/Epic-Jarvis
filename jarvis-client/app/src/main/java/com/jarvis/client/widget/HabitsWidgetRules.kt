@@ -61,9 +61,13 @@ internal object HabitsWidgetRules {
     }
 
     /** The two lines a state with no list says: what is wrong, then what to do. */
-    fun words(state: State): Pair<String, String> = when (state) {
+    fun words(state: State, justPhone: Boolean = false): Pair<String, String> = when (state) {
         State.NOT_STARTED -> "Atlas could not start" to "Tap to open the app."
-        State.NOT_PAIRED -> "Not paired yet" to "Tap to set up Atlas."
+        State.NOT_PAIRED -> if (justPhone) {
+            com.jarvis.client.offline.PhoneOnlyWords.WIDGET_NEEDS_PC to com.jarvis.client.offline.PhoneOnlyWords.WIDGET_TAP
+        } else {
+            "Not paired yet" to "Tap to set up Atlas."
+        }
         State.HIDDEN -> "Habits are hidden" to "Open Atlas to see them."
         State.STALE -> "Not up to date" to "Open Atlas to catch up."
         State.TIMED_OUT -> "Could not reach your PC" to "Tap to open Atlas."

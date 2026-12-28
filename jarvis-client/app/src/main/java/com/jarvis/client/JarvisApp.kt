@@ -85,6 +85,10 @@ class JarvisApp : Application() {
         // Nothing is asked and nothing leaves the phone.
         runCatching { com.jarvis.client.service.PlaceAlerts.registerAll(this) }
 
+        // The phone's own reminders and briefing (offline/MyDay.kt), set again
+        // at every start; a repeat only has its next few times armed at once.
+        com.jarvis.client.offline.MyDayAndroid.resync(this)
+
         val manager = ContextCompat.getSystemService(this, NotificationManager::class.java)
             ?: return
 
