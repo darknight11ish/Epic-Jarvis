@@ -130,7 +130,7 @@ export function statusArt(kind, { size = 16, doc = globalThis.document } = {}) {
     const rise = el(doc, "g", { class: "sa-rise" });
     rise.append(el(doc, "path", {
       class: "sa-water",
-      d: "M-9 3Q-4.5 1 0 3T9 3T18 3T27 3T36 3V30H-9Z",
+      d: "M-9 3Q-4.5 1 0 3T9 3T18 3T27 3T36 3T45 3V30H-9Z",
     }));
     inside.append(rise);
     svg.append(clip, inside, el(doc, "circle", { class: "sa-line", cx: "12", cy: "12", r: "9.5" }));
