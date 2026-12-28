@@ -955,6 +955,8 @@ STATE_READERS = {
     "pc_quiet_hours": lambda: _read_notify("notif_quiet_enabled"),
     # The shorter tool list's switch (2026-12-13), read through its limits row.
     "full_tool_list": lambda: _read_notify("tools_full_list_fallback"),
+    "steady_tool_picking": lambda: _read_notify("steady_tool_picking"),
+    "say_missed_tool": lambda: _read_notify("say_missed_tool"),
     # Model auto-pick (2026-12-13), read through its own limits rows.
     "model_switch_every_time": lambda: _read_notify("model_pick_every_time"),
 
@@ -3290,6 +3292,7 @@ NO_COMMAND_REASON = {
     # (wake-word left this table and PLANNED_SWITCHABLE on 2026-11-13: it has
     # its own typed switch, so it is command-controllable and an allowlist row
     # for it would now be a stale excuse.)
+    "screenshots-phone": ("not-a-setting", "Turned on with the phone's own Turn on button, because Android asks for the photo permission there. Searching, showing a kind, reading new ones, forgetting and turning off are asked for in chat on the phone.", "none-needed"),
     "read-texts": ("not-a-setting", "Turned on with the phone's own switch, under Reading texts, because Android asks for the permission there. Stopping, skipping people and the schedule are asked for in chat.", "none-needed"),
     "read-aloud": ("planned", "The read-aloud switch, its chat and Live words and the speaker on each answer ship. This row is still marked planned only because the switch is its own saved setting rather than one of the registry switches, so the guide has no registry phrase to pin.", "voiceprint-wiring"),
     "spoken-style": ("planned", "spoken style is automatic, not a registered switch or typed control yet", "voiceprint-wiring"),
@@ -3349,12 +3352,14 @@ NO_COMMAND_REASON = {
     "facebook-drafts": ("not-a-setting", "Sentences in a chat: a post kept ready and an ordinary reminder. There is nothing to turn on or off, and Atlas posts nothing.", "none-needed"),
     "subscription-list": ("not-a-setting", "Sentences in a chat about your own list: there is nothing to turn on or off. Adding one sets an ordinary reminder, which needs no card.", "none-needed"),
     "decision-lab": ("not-a-setting", "A sentence in a chat: one decision, one answer. There is nothing to turn on or off.", "none-needed"),
+    "bedtime-work": ("not-a-setting", "Started by saying you're going to bed. How far it goes is one named choice on both apps' Limits screen (the Limits row has it), changed by asking too; each night's work asks its own card.", "none-needed"),
     "watch-together": ("not-a-setting", "Started by asking or from its own block, one video at a time. Its switches (following at all, the face reacting, looking at the screen) are on that block in both apps and change by asking.", "none-needed"),
     "quiz": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "decks": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "notes-write": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "folders": ('multi-field', 'A multi-field or multi-step control (a file or folder picked on the PC, several values at once, or a route that lives in a patch-carried file): one typed value cannot reach the same setter safely yet. Recorded as a gap with an owner rather than guessed.', 'voiceprint-wiring'),
     "documents": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
+    "make-your-own": ('read-only', 'An information or navigation page - it shows facts or opens a place. There is no setting here to change.', 'none-needed'),
     "tutorials": ('read-only', 'An information or navigation page - it shows facts or opens a place. There is no setting here to change.', 'none-needed'),
     "pc-help": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "github-watchlist": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
@@ -4153,6 +4158,7 @@ EXAMPLE_PHRASES = {
     "subscription-list": "what subscriptions do I have",
     "job-helper": "turn on the job helper",
     "decision-lab": "stress-test this decision: buy a van",
+    "bedtime-work": "get as much done as you can while I sleep",
     "watch-together": "watch a video with me",
     "decks": "how do I use study decks",
     "notes-write": "write a note for me",

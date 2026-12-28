@@ -32,6 +32,9 @@ object NotificationIds {
     // owner: "it should continue the read outloud" when he leaves the app).
     const val READ_ALOUD = 0x4A60
 
+    // Atlas in Android Auto while it reads (CarMediaService, 2026-12-27).
+    const val CAR_MEDIA = 0x4A62
+
     // Call recording (2026-11-04): the one ongoing notice while a call is
     // recorded - armed, then recording with the clock, then Stop.
     const val CALL_RECORD = 0x4A5A
@@ -122,6 +125,7 @@ object NotificationIds {
         "APPLE_WATCH" to APPLE_WATCH, // APPLE-WATCH-BRIDGE
         "PHONE_UPDATE" to PHONE_UPDATE,
         "READ_ALOUD" to READ_ALOUD,
+        "CAR_MEDIA" to CAR_MEDIA,
         "CALL_RECORD" to CALL_RECORD,
         "STORY_RECORD" to STORY_RECORD,
         "HANDSFREE" to HANDSFREE,

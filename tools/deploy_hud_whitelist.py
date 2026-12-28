@@ -104,6 +104,9 @@ FACE_KEYS = (
     "/jarvis-link.js",
     "/card-words.js",
     "/replace-confirm.js",
+    "/card-risk.js",
+    "/status-art.js",
+    "/motion.js",
 )
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")

@@ -844,20 +844,20 @@ const SCHEDULE_GROUP: &str = "jarvis-schedule";
 const JOB_DONE_GROUP: &str = "jarvis-jobs";
 
 /// The action a finished job's toast offers, and the marker its body click
-/// carries: both open the Brain at its Work tab, where the result already is.
+/// carries: both open the Brain at its Tasks tab, where the result already is.
 /// One string, because the button and the click must ask for the same thing.
 const OPEN_WORK_MARKER: &str = "jarvis-openwork:";
 
 /// The words on that button. It navigates; it collects, answers and approves
 /// nothing.
-const OPEN_WORK_LABEL: &str = "Open Work";
+const OPEN_WORK_LABEL: &str = "Open Tasks";
 
 /// Tells the owner a background job ENDED (backend jarvis_jobs.py `_emit`,
 /// 2026-11-16), with the job's own label and its state and nothing else - no
 /// result, no params, no error text ([`crate::stream::job_done_words`] makes
 /// the words, and it is pure so it is tested without a window).
 ///
-/// ONE action, "Open Work", plus the body's own marker: both ask for the
+/// ONE action, "Open Tasks", plus the body's own marker: both ask for the
 /// Brain's Work tab, which is where `GET /api/jobs` already puts the answer.
 /// Nothing here can collect, re-run or approve anything, and the toast never
 /// renders the words of the work - the rule this whole module was written
@@ -889,7 +889,7 @@ fn try_notify_job_done(title: &str, body: &str, id: &str) -> windows::core::Resu
     notifier.Show(&toast)
 }
 
-/// The XML of a finished job's toast: two lines of words and one Open Work
+/// The XML of a finished job's toast: two lines of words and one Open Tasks
 /// action. No Snooze and no Stop - nothing is ringing, so there is nothing to
 /// silence, and Android's own notice for the same event carries no button
 /// either (it is tapped through).
@@ -1148,11 +1148,11 @@ pub(crate) fn open_from_toast(app: &AppHandle, request: &ToastOpen) {
             Some(id.clone()),
             Some(CARD_TARGET.to_string()),
         ),
-        // "Open Work" on a finished job's toast: the same door the tray's
+        // "Open Tasks" on a finished job's toast: the same door the tray's
         // History row and the HUD's own navigation use, and the same App lock
         // - `show_brain_at` asks it, so a locked PC still gets the lock screen
         // first. The place must be one `windows::BRAIN_PLACES` accepts.
-        ToastOpen::Work => crate::windows::show_brain_at(app, "work"),
+        ToastOpen::Work => crate::windows::show_brain_at(app, "tasks"),
     };
     if let Err(e) = opened {
         // Logged, not toasted: a toast about a toast that could not open is
@@ -1901,10 +1901,13 @@ mod tests {
     /// made in `stream::job_done_words`; this holds the shape.
     #[test]
     fn a_finished_job_toast_offers_one_open_work_and_nothing_else() {
-        let xml = job_done_xml("read the repo", "Finished. Open Work to see what it found.");
+        let xml = job_done_xml(
+            "read the repo",
+            "Finished. Open Tasks to see what it found.",
+        );
         assert!(xml.contains("<text>read the repo</text>"), "{xml}");
         assert!(
-            xml.contains("<text>Finished. Open Work to see what it found.</text>"),
+            xml.contains("<text>Finished. Open Tasks to see what it found.</text>"),
             "{xml}"
         );
         assert_eq!((xml.matches("<action ").count()), 1, "{xml}");
@@ -1929,7 +1932,7 @@ mod tests {
         assert!(escaped.contains("a &lt;b&gt; label"), "{escaped}");
     }
 
-    /// A click on that toast's body, or its Open Work button, is read as a
+    /// A click on that toast's body, or its Open Tasks button, is read as a
     /// WORK request - and the other markers keep the meanings they had.
     #[test]
     fn a_work_click_is_read_from_the_launch_arguments() {
@@ -1963,12 +1966,12 @@ mod tests {
     }
 
     /// And the place it asks for is one `windows::BRAIN_PLACES` accepts, or
-    /// `show_brain_at` would refuse every Open Work click in silence.
+    /// `show_brain_at` would refuse every Open Tasks click in silence.
     #[test]
     fn the_open_work_place_is_one_the_brain_window_accepts() {
         assert!(
-            crate::windows::BRAIN_PLACES.contains(&"work"),
-            "windows.rs's closed place list does not carry \"work\": {:?}",
+            crate::windows::BRAIN_PLACES.contains(&"tasks"),
+            "windows.rs's closed place list does not carry \"tasks\": {:?}",
             crate::windows::BRAIN_PLACES
         );
         // And the page knows the name: it is a view in brain.js's own table.

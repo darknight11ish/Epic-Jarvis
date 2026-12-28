@@ -69,6 +69,8 @@ class VoiceSession(
      * (ClientSettings, [HeardSound]). Read each time [heardYou] is called.
      */
     private val heardSoundOn: () -> Boolean = { false },
+    /** "Tidy what I say" on this phone (ClientSettings). Used only when the PC can. */
+    private val tidySpeechOn: () -> Boolean = { false },
     /**
      * What a press does while Atlas is busy ([MicPress]); the PC's one value,
      * as this phone last heard it. Read at the press.
@@ -156,6 +158,8 @@ class VoiceSession(
      * before. A model ANSWER never reaches this.
      */
     private val onLocalAiCommand: (suspend (com.jarvis.client.localai.LocalAiCommand.Change) -> String?)? = null,
+    /** A sentence about the model on this phone; null when it is not one (phonemodel/). */
+    private val onPhoneModelCommand: (suspend (String) -> String?)? = null,
     /** "turn on quick answers" / "keep my key facts on the phone" (2026-12-19): THIS PHONE's switches. */
     private val onConnectedHelpCommand: (suspend (com.jarvis.client.localai.ConnectedHelpCommand.Asked) -> String?)? = null,
     /**
@@ -193,6 +197,15 @@ class VoiceSession(
     private val onLiveSound: () -> Unit = {},
     /** A Live answer was side talk: never spoken, "(not for Atlas)" shown. */
     private val onLiveSideTalk: () -> Unit = {},
+    /**
+     * Slow Live answers (the owner's pick of 2026-12-26, [LiveErrands.slowStep]):
+     * the PC's `slow` choice and seconds, how many errands are working now, and
+     * the move itself - the runtime asks the same question as an errand
+     * (`quiet`: "I'll keep working on it in the background" was already said).
+     */
+    private val liveSlow: () -> LiveErrands.Slow = { LiveErrands.Slow() },
+    private val liveErrandsWorking: () -> Int = { 0 },
+    private val onLiveSlowMove: (question: String, quiet: Boolean) -> Unit = { _, _ -> },
     /**
      * Sends a turn and returns the reply, or null if it could not be sent.
      * `onRoute` is called once with the answer's `X-Jarvis-Route` header (or
@@ -680,6 +693,9 @@ class VoiceSession(
         /** The reply has made a sound: a second thought no longer joins the question. */
         @Volatile var sounded = false
 
+        /** Slow Live answers: "Should I keep working on it in the background?" was asked. */
+        @Volatile var slowOffered = false
+
         /**
          * This question came from the phone's own talk button - the mic press,
          * not "hey Jarvis" and not Jarvis Live. Set by [deliver] from the
@@ -875,6 +891,21 @@ class VoiceSession(
         var text = heard.text.trim()
         val old = current
         val running = job
+        if (running != null && !running.isCompleted && old != null && old.live && !old.sounded &&
+            old.slowOffered
+        ) {
+            // The owner's answer to "Should I keep working on it in the background?"
+            when (LiveErrands.slowReply(text)) {
+                "move" -> {
+                    liveSlowMove(old, running, quiet = false)
+                    return heard
+                }
+                "wait" -> {
+                    scope.launch { runCatching { sayLine(LiveErrands.SAY.getValue("slow_wait")) } }
+                    return heard
+                }
+            }
+        }
         if (running != null && !running.isCompleted) {
             if (old != null && old.live && !old.sounded) text = LiveRules.fold(old.question, text, false)
             stopSpeaking()
@@ -901,7 +932,56 @@ class VoiceSession(
             }
         }
         job = launched
+        watchSlowAnswer(turn, launched)
         return heard
+    }
+
+    /**
+     * Slow Live answers (2026-12-26; [LiveErrands.slowStep]): after the PC's
+     * seconds with no words of the answer yet, "ask" asks once and "hand_off"
+     * moves it. A card on screen is not slowness - the answer is waiting on the
+     * owner - so it is looked at again after the card. "said" never acts.
+     */
+    private fun watchSlowAnswer(turn: Turn, running: Job) {
+        scope.launch {
+            delay(liveSlow().seconds * 1000L)
+            while (running.isActive && current === turn) {
+                val slow = liveSlow()
+                val card = cardShown()
+                val step = LiveErrands.slowStep(
+                    slow.choice,
+                    slow.seconds.toDouble(),
+                    wordsCame = turn.sounded || turn.timing?.wordsAt != null,
+                    offered = turn.slowOffered,
+                    cardShown = card,
+                    working = liveErrandsWorking(),
+                )
+                when (step) {
+                    "ask" -> {
+                        turn.slowOffered = true
+                        runCatching { sayLine(LiveErrands.SAY.getValue("slow_ask")) }
+                        return@launch
+                    }
+                    "hand_off" -> {
+                        liveSlowMove(turn, running, quiet = true)
+                        runCatching { sayLine(LiveErrands.SAY.getValue("slow_moved")) }
+                        return@launch
+                    }
+                    else -> if (!card) return@launch
+                }
+                delay(slow.seconds * 1000L)
+            }
+        }
+    }
+
+    /** Lets go of the slow answer [running] and asks the same question as an errand. */
+    private fun liveSlowMove(turn: Turn, running: Job, quiet: Boolean) {
+        val question = turn.question.trim()
+        if (question.isEmpty() || current !== turn || !running.isActive) return
+        turn.slowOffered = false
+        turn.failSay = ""
+        running.cancel()
+        onLiveSlowMove(question, quiet)
     }
 
     private var notSentSaidAt: Long? = null
@@ -1668,7 +1748,7 @@ class VoiceSession(
         if (_phase.value != Phase.OFF) {
             return Dictated.Nothing("Atlas is busy with a voice turn. Try again in a moment.")
         }
-        return Dictation.run(recorder, api, onLevel, stopWhen)
+        return Dictation.run(recorder, api, onLevel, stopWhen, tidy = tidyNow())
     }
 
     /**
@@ -1698,8 +1778,10 @@ class VoiceSession(
         if (!status.value.dictateUsable) {
             return Dictated.Nothing("Voice drafts need the newest Atlas on your PC.")
         }
-        return Dictation.send(api, wav)
+        return Dictation.send(api, wav, tidyNow())
     }
+
+    private fun tidyNow(): Boolean = tidySpeechOn() && status.value.dictate.tidy
 
     /** Plays one piece back through the phone's speaker. */
     suspend fun playDraftPiece(wav: ByteArray) {
@@ -1982,6 +2064,17 @@ class VoiceSession(
         // "turn on the phone's model" / "turn off local AI" / the state
         // question (2026-12-12): THIS PHONE's switch, answered from the same
         // parser the typed box uses. Nothing is sent to the model.
+        // "Help me choose a model for my phone", "test my phone model"
+        // (2026-12-27): answered on this phone; anything else goes on to the PC.
+        onPhoneModelCommand?.let { ask ->
+            runCatching { ask(text) }.getOrNull()?.takeIf { it.isNotBlank() }?.let { line ->
+                setPhase(turn, Phase.THINKING)
+                speaker.arm()
+                runCatching { sayLine(line) }
+                setPhase(turn, Phase.OFF)
+                return heard
+            }
+        }
         onLocalAiCommand?.let { ask ->
             com.jarvis.client.localai.LocalAiCommand.command(text)?.let { wanted ->
                 setPhase(turn, Phase.THINKING)

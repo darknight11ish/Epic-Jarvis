@@ -648,13 +648,13 @@ def t_its_generator_check_is_semantic_not_byte_exact():
     check("the committed patch's header is the stale one this was measured on",
           committed[2] == b"@@ -6591,3 +6591,25 @@", committed[2])
     check("the generated header is the one this was measured on",
-          generated[2] == b"@@ -7505,3 +7505,25 @@", generated[2])
+          generated[2] == b"@@ -7508,3 +7508,25 @@", generated[2])
 
     ok, summary, why = gen.check(have, want)
     check("the committed patch PASSES the semantic check even though its hunk "
-          "header is 914 lines stale", ok, why)
+          "header is 917 lines stale", ok, why)
     check("... and the skew is reported, not swallowed",
-          ok and "914 line(s)" in (summary or ""), summary)
+          ok and "917 line(s)" in (summary or ""), summary)
 
     def must_fail(label, bad):
         ok, summary, why = gen.check(bad, want)

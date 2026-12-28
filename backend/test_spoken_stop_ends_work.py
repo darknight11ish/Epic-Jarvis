@@ -307,7 +307,7 @@ class InLive(unittest.TestCase):
             encoding="utf-8"), "the Live stop carries the same fields")
         # jarvis_live registers as "live", jarvis_screen as "screen", focus as
         # "focus": none of them is work a bare "stop" may end.
-        self.assertEqual(SA.WORK_STOPPERS, ("headless_browser",))
+        self.assertEqual(SA.WORK_STOPPERS, ("headless_browser", "phone_app_control"))
 
 
 if __name__ == "__main__":

@@ -249,8 +249,14 @@ pub(crate) fn flow_answer(status: u16, body: &str) -> serde_json::Value {
         .pointer("/dictate/available")
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
+    let tidy = status
+        .pointer("/dictate/tidy")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    crate::tidy::note_pc(tidy);
     if let Some(map) = flow.as_object_mut() {
         map.insert("dictate".to_string(), serde_json::Value::Bool(dictate));
+        map.insert("tidy".to_string(), serde_json::Value::Bool(tidy));
     }
     flow
 }

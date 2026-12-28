@@ -80,6 +80,8 @@ permissions = [
   "allow-get-floating",
   "allow-set-floating",
   "allow-set-progress-box",
+  # "Turn tidying what I say on", asked in chat (tidy.rs).
+  "allow-set-tidy-speech",
 ]
 
 # The HUD's saved layout (H1 of the editable-HUD design, 2026-10-21; Gemini
@@ -116,6 +118,9 @@ identifier = "approvals"
 description = "Answer a pending approval gate, or annotate one without answering it."
 permissions = [
   "allow-decide-approval",
+  # How much of a card is drawn at first (short or full). A read; the
+  # setting itself changes in Settings or by asking.
+  "allow-get-card-prefs",
   # A note attached to a proposal before it is decided. It approves nothing,
   # so it rides with the windows that already render the gate rather than
   # earning a set of its own.
@@ -219,6 +224,16 @@ permissions = [
   "allow-stop-everything",
 ]
 
+# The Brain's Tasks tab (2026-12-27): Pause, Stop and Continue for the running
+# task, the same three the bar and the widget have. No notes, no screen-work
+# line and no Stop everything: those stay where they were. Stop and Pause only
+# ever make Atlas do less; Continue raises one approval card and is held on a
+# stale link in `resume_task` itself.
+[[set]]
+identifier = "brain-task-control"
+description = "Pause, resume or stop the task Atlas is running, from the Brain's Tasks tab."
+permissions = ["allow-pause-task", "allow-resume-task", "allow-stop-task"]
+
 # Real microphone capture and the spoken reply - see src-tauri/src/voice.rs's
 # own module docstring for why this is granted to the quickbar and NOT to the
 # hud window, which loads a vendored page. (The HUD does hold ONE command from
@@ -246,6 +261,9 @@ permissions = [
   # clip (GET /api/voice/moment).
   "allow-get-voice-flow",
   "allow-get-voice-moment",
+  # "Tidy up" on the chat box, and a spoken "make it shorter" (tidy.rs): the
+  # box's own words to this PC's model and back. Nothing is saved.
+  "allow-tidy-text",
   # Tap-to-fix after Dictate (voice_fixes.rs): save the one word the owner
   # tapped. Reading the whole list is Settings' (`voice-words`).
   "allow-voice-fix",
@@ -440,6 +458,10 @@ permissions = [
   # it goes back to naming keys that do not do what it says. `set_hotkeys` and
   # `reset_hotkeys` stay with the settings window.
   "allow-get-hotkeys",
+  # ONE shortcut, when the owner asks in the bar or in Live (2026-12-26): on,
+  # off, or one new combination. Never Stop everything, and a combination
+  # Windows refuses is not kept. See `hotkeys.rs` `set_shortcut`.
+  "allow-set-shortcut",
   # READ-ONLY. "How full is this chat" (2026-12-13): whether to draw the line
   # under the chat. `set_chat_fullness` stays with the settings window.
   "allow-get-chat-fullness",
@@ -503,6 +525,10 @@ permissions = [
   # gives. The Jarvis bar's alone: the button lives beside the box that holds
   # the words it reads.
   "allow-coach-prompt",
+  # Is the coach on? The button asks before it shows itself
+  # (prompt-coach-panel.js `refresh`), so without this read it never appears.
+  # A read only: the switch stays with Settings.
+  "allow-get-prompt-coach",
   # "Chat about this project" on the bar (src/chat-project.js, PR #1976,
   # 2026-12-11) lists the projects to choose from, and its offer reads the
   # same list. Read only: the list and one project's page, nothing written -
@@ -635,6 +661,9 @@ permissions = [
 identifier = "settings-surface"
 description = "Read and write the connection settings, backend supervision, the log location and whether Jarvis starts with Windows. Privileged: keep this to the settings window."
 permissions = [
+  # "Tidy what I say" (tidy.rs): one local switch.
+  "allow-get-tidy-speech",
+  "allow-set-tidy-speech",
   # The global accelerators. A write, and a privileged-feeling one — it binds
   # keys machine-wide — so it sits with the other settings-only powers rather
   # than with the read-only sets. `hotkeys.rs` refuses a binding with no
@@ -650,6 +679,10 @@ permissions = [
   # same reason the three above are: a key is a machine-wide binding.
   "allow-alt-space-status",
   "allow-reclaim-alt-space",
+  # "Check for clashes" (shortcut_check.rs). Reads only: running programs'
+  # names, the shortcut keys on Start menu and Desktop shortcuts, and whether
+  # Windows would give a combination, which is claimed and let go at once.
+  "allow-check-shortcuts",
   # Updates. `install_update` replaces the running executable, which is the
   # largest single thing this app can do to the machine — so it lives here,
   # behind the window a person has to open deliberately, and it is a separate
@@ -844,6 +877,9 @@ permissions = [
   # still" and the behaviour switches, shared with the phone - a read and
   # ONE change at a time. Cosmetic: no card either way; turning one on is
   # held on a stale link in Rust.
+  # "Approval cards" (GET/POST /api/card-prefs): cosmetic, no card either way.
+  "allow-get-card-prefs",
+  "allow-set-card-prefs",
   "allow-get-animal",
   "allow-set-animal",
   # "What asks first" (backend/asks-first.patch, 2026-09-26): every action
@@ -1624,6 +1660,8 @@ permissions = [
 identifier = "brain-dictate"
 description = "Dictate into the notes box: start, stop (words come back, source fixed to dictate) or cancel the push-to-talk microphone."
 permissions = [
+  # "Tidy up" on the notes box (tidy.rs).
+  "allow-tidy-text",
   "allow-brain-dictate-start",
   "allow-brain-dictate-stop",
   "allow-brain-dictate-cancel",
@@ -2416,6 +2454,13 @@ permissions = [
   "allow-focus-act",
 ]
 
+# The moon on the widget while quiet hours are on (widget-quiet.js, the owner,
+# 2026-12-27). The read only: `allow-set-limit` is not here.
+[[set]]
+identifier = "widget-quiet"
+description = "Read the limits table, so the widget can show a moon while quiet hours are on. A read; it changes nothing."
+permissions = ["allow-get-limits"]
+
 [[set]]
 identifier = "widget-habits"
 description = "The always-on widget's habit row: read the habit list (names hidden with the private lists) and tick ONE habit for today with one tap. No card; the tick is held on a stale link. Widget window only."
@@ -2609,6 +2654,14 @@ permissions = ["allow-open-stories"]
 identifier = "features-open"
 description = "Open the read-only \"Everything Jarvis can do\" window."
 permissions = ["allow-open-features"]
+
+# "Make your own" (make.html, shown in that same window; the owner's ask of
+# 2026-12-27): the one command it has puts a sentence in the chat box, for the
+# owner to read and send. It sends nothing and raises no card.
+[[set]]
+identifier = "make-chat"
+description = "Put a \"Make your own\" sentence in the chat box, unsent."
+permissions = ["allow-make-in-chat"]
 
 # ---------------------------------------------------------------------------
 # The first-run walkthrough: closes itself, and nothing else.

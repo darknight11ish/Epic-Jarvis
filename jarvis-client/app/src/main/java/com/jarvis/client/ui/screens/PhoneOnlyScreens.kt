@@ -62,6 +62,10 @@ fun WelcomeScreen(
             Gap(10)
             Secondary(PhoneOnlyWords.THIS_PHONE, modifier = Modifier.fillMaxWidth(), onClick = onThisPhone)
         }
+        Gap(12)
+        // "Make Atlas yours" and three examples, on first launch (the owner's
+        // ask, 2026-12-27). A tap only shows how; nothing is sent.
+        MakeTeaser()
         Gap(16)
         Secondary(PhoneOnlyWords.HELP, onClick = onOpenHelp)
     }

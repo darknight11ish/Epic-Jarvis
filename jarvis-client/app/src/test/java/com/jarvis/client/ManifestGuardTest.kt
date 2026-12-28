@@ -76,7 +76,13 @@ class ManifestGuardTest {
 
     @Test
     fun `every exported service carries one of its required signature permissions`() {
+        // Atlas in Android Auto (2026-12-27) is the one exception: Android Auto
+        // holds no permission the service could ask for, so it ships disabled
+        // and its own code lets only Android Auto in (CarMediaRulesTest).
+        val car = elements(manifest, "service").single { attr(it, "name") == ".service.CarMediaService" }
+        assertEquals("false", attr(car, "enabled"))
         val bad = elements(manifest, "service").filter { attr(it, "exported") == "true" }
+            .filter { attr(it, "name") != ".service.CarMediaService" }
             .filter { attr(it, "permission") !in requiredServicePermissions }
             .map { "${attr(it, "name")} (permission='${attr(it, "permission")}')" }
         assertTrue("exported services without their OS permission: $bad", bad.isEmpty())
@@ -156,6 +162,18 @@ class ManifestGuardTest {
         val updates = providers.firstOrNull { attr(it, "name").contains("FileProvider") }
             ?: error("the update FileProvider is missing")
         assertEquals("true", attr(updates, "grantUriPermissions"))
+    }
+
+    @Test
+    fun `every provider names its own class`() {
+        // Android keeps one provider per class name: two that share one are
+        // served by the first, and the second one's files never open.
+        val names = elements(manifest, "provider").map { attr(it, "name") }
+        assertEquals("two providers share a class: $names", names.size, names.toSet().size)
+        val classes = repoFile("jarvis-client/app/src/main/java/com/jarvis/client/platform/FileProviders.kt").readText()
+        for (name in names) {
+            assertTrue("no class for $name", classes.contains("class ${name.substringAfterLast('.')} : FileProvider()"))
+        }
     }
 
     @Test

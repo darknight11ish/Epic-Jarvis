@@ -243,7 +243,11 @@ def _read_words(data: bytes) -> Optional[str]:
         lines = [ln.get("text", "") for ln in got.get("lines") or []]
         text = "\n".join(lines) if lines else str(got.get("text") or "")
         cleaned = _hide_secrets(text)
-        return None if cleaned is None else cleaned.strip()
+        if cleaned is None:
+            return None
+        import jarvis_screenshot_lock
+        jarvis_screenshot_lock.remember(cleaned)    # these words never leave this PC
+        return cleaned.strip()
     except Exception:                                      # noqa: BLE001 - leave it
         return None
 

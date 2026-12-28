@@ -44,7 +44,8 @@ import {
 // Day counters wire themselves when the Habits card has their block (2026-12-12).
 import "./day-counters.js";
 import { addToWiki, readWiki, renderWiki } from "./wiki.js";
-import { readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
+import { dropDictation, isDictating, readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
+import { createTidy } from "./tidy.js";
 import { openShareCopy, SHARE_BUTTON } from "./share-copy.js";
 import { dossierBody, dossierTitle } from "./people-dossier.js";
 import { mountCardLink } from "./card-link.js";
@@ -54,6 +55,7 @@ import { mountViewCopy } from "./view-copy.js";
 import { mountMyLists } from "./my-lists.js";
 import { mountOutsideLog } from "./outside-log.js";
 import { boardOn, inLane, laneCounts, renderBoard } from "./task-board.js";
+import { renderHistory as renderTaskHistory, renderRunning } from "./task-page.js";
 import { createMenuManager, WORDS } from "./menu-visibility.js";
 import {
   buildConstellation,
@@ -785,6 +787,7 @@ import { loadModelsCache, saveModelsCache } from "./models-cache.js";
 // `model-advisor.js` holds the words and the reading, so they can be proved
 // without a browser; this window draws them.
 import * as Advisor from "./model-advisor.js";
+import { setFill, statusArt } from "./status-art.js";
 import * as BenchChoices from "./bench-choices.js";
 import { applyPreset } from "./focus-presets-bridge.js";
 // The one budget every window sends its commands with. The advisor passes its
@@ -812,7 +815,11 @@ const VIEWS = {
   memory: { title: "Memory", sub: "what Atlas has learned about you" },
   history: { title: "History", sub: "your conversations, kept on this PC" },
   faculties: { title: "Model", sub: "models, compute, skills, memory" },
-  work: { title: "Work", sub: "coming up, jobs in flight and what can be put back" },
+  // "My day" (2026-12-27): Today, the morning briefing, the calendar and Coming
+  // up, which used to sit among the jobs and coaches on Work.
+  myday: { title: "My day", sub: "your cards, briefing, calendar, reminders and to-do list" },
+  tasks: { title: "Tasks", sub: "running, scheduled, finished and approved" },
+  work: { title: "Work", sub: "focus, habits, coaches and quizzes" },
   projects: { title: "Projects", sub: "what you are working on, your goals, and the numbers you track" },
   // The owner's own request (2026-10-05): a skippable intro and a tutorial for
   // each major part, the same ones the phone shows, with reading progress kept
@@ -857,11 +864,14 @@ const VIEW_SECTIONS = {
   memory: ["memory_facts", "memory_pending", "memory_entities", "memory_fault"],
   // Read through its own commands (brain/history.rs), not brain_read.
   history: [],
+  // The Tasks page (2026-12-27): "task_run" is `/api/task`, what runs and what
+  // finished; the schedule is read by its own command (brain/schedule.rs).
+  tasks: ["jobs", "tasks", "gate_history", "task_run", "tool_history"],
   // "Activity" (past approvals, read-only): the same `/api/pending` the
   // stream already polls for the live queue, read again here for its
   // `history` half - see brain/routes.rs's own comment on why one more GET
   // to that route is the right way to reach it.
-  work: ["jobs", "tasks", "gate_history"],
+  work: [],
   // Read through its own command (brain/projects.rs), by projects-panel.js.
   projects: [],
   trust: ["content_risk", "ledger"],
@@ -959,8 +969,11 @@ const dom = {
   personDossierTitle: $("person-dossier-title"),
   personDossierBody: $("person-dossier"),
   jobs: $("jobs"),
+  running: $("running"),
+  taskHistory: $("task-history"),
   activity: $("activity"),
   activityFilters: $("activity-filters"),
+  toolHistory: $("tool-history"),
   focus: $("focus"),
   focusForm: $("focus-form"),
   focusMinutes: $("focus-minutes"),
@@ -1538,6 +1551,7 @@ function landOnWaitingCards() {
 /** Paints whichever view is showing from `state.data`. */
 function render(name) {
   if (name !== "work") retirementCard.leave();
+  if (name !== "memory") dropDictation();
   switch (name) {
     case "galaxy":
       renderGraph();
@@ -1572,20 +1586,29 @@ function render(name) {
       renderHistory();
       showForgetRange();
       break;
+    case "tasks":
+      renderTaskPage();
+      renderComingUp();
+      void looseEnds.load();
+      renderJobs();
+      renderActivity();
+      renderToolHistory();
+      break;
+    case "myday":
+      renderComingUp();
+      void looseEnds.load();
+      renderBriefing();
+      break;
     case "work":
       renderFocus();
       renderChatbot();
       renderSupport();
-      renderComingUp();
-      void looseEnds.load();
+      renderWidgets();
       renderLifeLog();
       renderWorkout();
       renderQuiz();
       renderDecks();
       retirementCard.enter();
-      renderBriefing();
-      renderJobs();
-      renderActivity();
       break;
     case "projects":
       // Its own read; the status line is painted again once it is in.
@@ -1973,6 +1996,13 @@ function renderModels() {
 /** A download's line, and "Continue" after it stopped (a new approval card). */
 function downloadBanner(line) {
   const wrap = el("div", "model-download");
+  // The orb fills with the line's own percentage (status-art.js).
+  const pct = /(\d+)%/.exec(line.text);
+  if (/^Downloading /.test(line.text)) {
+    const art = statusArt("fill", { size: 24 });
+    setFill(art, pct ? Number(pct[1]) / 100 : null);
+    wrap.append(art);
+  }
   wrap.append(el("p", "banner model-download-line", line.text));
   if (line.canContinue) {
     const go = button("Continue", () => modelAction("install", line.ref), {
@@ -5780,7 +5810,7 @@ async function loadNotes() {
     notes.loading = false;
     notes.at = Date.now();
   }
-  paintNotes();
+  if (!isDictating()) paintNotes();
 }
 
 function paintNotes() {
@@ -5812,10 +5842,23 @@ function paintNotes() {
         if (!heard || heard.silent || !heard.available || heard.tooShort || !heard.isOwner) {
           throw new Error((heard && heard.reason) || "That did not sound like you, so nothing was written.");
         }
+        // `command`: the whole clip was "make it shorter" or the like.
+        if (heard.command) return { command: heard.command };
         return String(heard.text || "").trim();
       },
+      cancel: () => invoke("brain_dictate_cancel"),
       say: (words) => announce(words, "assertive"),
     } : null,
+    // "Tidy up" on the note box (tidy.js).
+    tidy: IS_TAURI ? (box, strip) => createTidy({
+      invoke,
+      box,
+      strip,
+      say: (words) => announce(words),
+      onChange: () => {
+        if (notes.open) notes.open = { ...notes.open, text: box.value };
+      },
+    }) : null,
   }, { el, row, button });
   wireNotesSearch();
 }
@@ -5836,6 +5879,7 @@ function wireNotesSearch() {
 }
 
 function renderNotesPlate() {
+  if (isDictating()) return;
   paintNotes();
   if (IS_TAURI && !notes.loading && Date.now() - notes.at > NOTES_READ_MS) loadNotes();
 }
@@ -8583,7 +8627,7 @@ async function eraseFact(f) {
       : false;
   const out = await memoryWrite(
     "brain_memory_erase",
-    { id: Number(f.id), also_delete_conversation: alsoChat },
+    { id: Number(f.id), alsoDeleteConversation: alsoChat },
     // eraseSaid: when the PC could not rebuild the file it says so in `note`,
     // and THAT is what belongs on screen - not "Erased." (auto-learn.js).
     (reply) => eraseSaid(reply, reply && reply.chat_deleted ? ERASED_AND_CHAT_DELETED
@@ -11063,6 +11107,87 @@ if (dom.supportStart) {
 }
 
 /* ==========================================================================
+   The Tasks page (2026-12-27; task-page.js): "Running now" and "History".
+   The other two parts are the cards Work had: Coming up, Background jobs and
+   past approvals. One part shows at a time.
+   ========================================================================== */
+
+function showsSchedule() {
+  return state.view === "myday" || state.view === "tasks";
+}
+
+function renderTaskPage() {
+  if (!dom.running || !dom.taskHistory) return;
+  const why = unavailable("task_run");
+  if (why) {
+    dom.running.replaceChildren(whyNode("task_run"));
+    dom.taskHistory.replaceChildren(whyNode("task_run"));
+    return;
+  }
+  const task = state.data.task_run || {};
+  renderRunning(dom.running, task, { button, act: taskControl });
+  renderTaskHistory(dom.taskHistory, task, {
+    schedule: upL.view,
+    jobs: (state.data.jobs || {}).jobs,
+    nowSeconds: Date.now() / 1000,
+  });
+}
+
+/** Stop, Pause or Continue: the Atlas bar's own commands, nothing new. */
+async function taskControl(name) {
+  try {
+    const out = await invoke(name);
+    toast(String((out && out.message) || "Done."), "ok");
+  } catch (error) {
+    toast(errorText(error), "bad");
+  }
+  await refreshTaskRun();
+}
+
+/**
+ * `/api/task` again, on its own. Not `load()`: that repaints the window's
+ * one failure banner from the sections it was asked for, so a read of this
+ * alone would hide another card's failure.
+ */
+async function refreshTaskRun() {
+  try {
+    const body = await invoke("brain_read", { sections: ["task_run"] });
+    const value = body && body.task_run;
+    if (!value || (value.available === false && value.read === "failed")) return;
+    state.data.task_run = value;
+    state.readAt.task_run = Date.now();
+    delete state.failed.task_run;
+  } catch {
+    return; // the last good answer stays on screen
+  }
+  if (state.view === "tasks") renderTaskPage();
+}
+
+/** Which of the four parts shows. */
+function showTaskPart(part) {
+  const view = $("view-tasks");
+  if (!view) return;
+  view.dataset.part = part;
+  for (const b of view.querySelectorAll("[data-part-pick]")) {
+    b.setAttribute("aria-pressed", String(b.dataset.partPick === part));
+  }
+}
+
+$("tasks-open-myday")?.addEventListener("click", () => showView("myday"));
+
+for (const b of document.querySelectorAll("#view-tasks [data-part-pick]")) {
+  b.addEventListener("click", () => showTaskPart(b.dataset.partPick));
+}
+
+// While the page is up, what runs is read again every few seconds: a step
+// count moves without any event the window is told about.
+const TASK_READ_MS = 5000;
+setInterval(async () => {
+  if (!IS_TAURI || state.view !== "tasks" || document.hidden || state.loading) return;
+  await refreshTaskRun();
+}, TASK_READ_MS);
+
+/* ==========================================================================
    Coming up - timers, alarms, reminders and the to-do list (the owner's
    decisions of 2026-09-25; JARVIS-API.md section 21; coming-up.js).
 
@@ -11112,7 +11237,8 @@ async function loadComingUp() {
     await loadComingUp();
     return;
   }
-  if (state.view === "work") paintComingUp();
+  if (showsSchedule()) paintComingUp();
+  if (state.view === "tasks") renderTaskPage();
   // A goal's weekly check-in lives on this very list (goals.js's own module
   // doc says why) - repaint Goals too, so its "waiting"/"paused"/next note
   // stays in step with Coming up rather than needing its own read. Goals is
@@ -11135,7 +11261,7 @@ async function scheduleAct(job, action, change) {
     const out = await invoke("brain_schedule_act", args);
     if (out && out.waiting === true) {
       waiting = true;
-      toast(ASKED_REPEAT_WORDS, "ok");
+      toast(String(out.said || ASKED_REPEAT_WORDS), "ok");
     } else if (out && out.ok === false) {
       failed = true;
       toast(String(out.error || "Refused."), "bad");
@@ -11518,6 +11644,38 @@ function pastResults(job) {
   return box;
 }
 
+/**
+ * What a task was approved ahead for, and what may differ (2026-12-27): the
+ * PC's lines, then one control per allowance. Looser raises a card on the PC;
+ * stricter is at once. The PC decides which.
+ */
+function approvalBlock(job) {
+  const wrap = el("div", "row-controls");
+  for (const line of job.approval.lines) wrap.append(el("div", "row-meta", line));
+  for (const option of job.approval.options) {
+    const change = (value) => scheduleAct(job, "allow", { key: option.key, value });
+    if (typeof option.value === "boolean") {
+      const b = button(`${option.label}: ${option.value ? "on" : "off"}`,
+        () => change(!option.value), { live: true });
+      b.setAttribute("aria-pressed", String(option.value));
+      wrap.append(b);
+      continue;
+    }
+    const label = el("label", "", `${option.label} `);
+    const select = el("select");
+    for (const choice of option.choices) {
+      const o = el("option", "", choice.label);
+      o.value = String(choice.value);
+      select.append(o);
+    }
+    select.value = String(option.value);
+    select.addEventListener("change", () => change(Number(select.value)));
+    label.append(select);
+    wrap.append(label);
+  }
+  return wrap;
+}
+
 function scheduleRow(job, groupJobs, carry = "") {
   const since = Date.now() - upL.readAt;
   const item = row({
@@ -11529,6 +11687,7 @@ function scheduleRow(job, groupJobs, carry = "") {
       button(labelOf(a), () => scheduleAct(job, a), { live: true, danger: a === "delete" })),
   });
   item.dataset.id = job.id;
+  if (job.approval && !job.hidden) item.append(approvalBlock(job));
   if (job.results.length && !job.hidden) item.append(pastResults(job));
   // Phase 2: ONE Edit control (and, on a to-do inside its list, Up/Down),
   // drawn only when the PC's read says the backend can do it.
@@ -11575,7 +11734,7 @@ function scheduleRow(job, groupJobs, carry = "") {
 }
 
 function tick() {
-  if (state.view !== "work" || !ticking.size) return;
+  if (!showsSchedule() || !ticking.size) return;
   const since = Date.now() - upL.readAt;
   let finished = false;
   for (const [id, { span, job }] of ticking) {
@@ -11875,9 +12034,13 @@ if (dom.widgetsWords) {
   });
 }
 
-function renderComingUp() {
+/** The widgets card, on Work. */
+function renderWidgets() {
   paintWidgets();
   if (IS_TAURI && !wid.loading && Date.now() - wid.at > WIDGETS_READ_MS) loadWidgets();
+}
+
+function renderComingUp() {
   paintComingUp();
   if (IS_TAURI && !upL.loading && Date.now() - upL.at > SCHEDULE_READ_MS) loadComingUp();
 }
@@ -15220,10 +15383,8 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
   const rereadSchedule = () => {
     upL.at = 0;
     wid.at = 0;
-    if (state.view === "work") {
-      loadComingUp();
-      loadWidgets();
-    }
+    if (showsSchedule()) loadComingUp();
+    if (state.view === "work") loadWidgets();
   };
   TAURI.event.listen("security-changed", rereadSchedule);
   TAURI.event.listen("private-hidden", rereadSchedule);
@@ -15574,7 +15735,7 @@ async function loadBriefing() {
     brief.loading = false;
     brief.at = Date.now();
   }
-  if (state.view === "work") paintBriefing();
+  if (state.view === "myday") paintBriefing();
 }
 
 /**
@@ -15691,12 +15852,34 @@ function renderBriefing() {
 if (dom.briefingNow) dom.briefingNow.addEventListener("click", briefNow);
 if (dom.briefingMissed) dom.briefingMissed.addEventListener("click", briefMissed);
 
+/* My day's "Open calendar": the calendar is the main screen's own panel, so
+   this leaves a note for that page (same origin, the way the face size is
+   carried) and asks the app to show it. Nothing is read or changed here. */
+const calendarDoor = $("myday-calendar");
+if (calendarDoor) {
+  calendarDoor.addEventListener("click", async () => {
+    const note = $("myday-calendar-note");
+    note.textContent = "";
+    try {
+      localStorage.setItem("jarvis.hud.calendarAsked", String(Date.now()));
+    } catch (e) {
+      /* no storage: the main screen still opens, without the panel */
+    }
+    if (!IS_TAURI) return;
+    try {
+      await TAURI.core.invoke("open_fix_place", { place: "calendar" });
+    } catch (e) {
+      note.textContent = `Couldn't open the calendar: ${e}`;
+    }
+  });
+}
+
 // Hiding turned on or off, or a Show ran out: read it again - Rust decides
 // whether the lines come back.
 if (IS_TAURI && TAURI.event && TAURI.event.listen) {
   const rereadBriefing = () => {
     brief.at = 0;
-    if (state.view === "work") loadBriefing();
+    if (state.view === "myday") loadBriefing();
   };
   TAURI.event.listen("security-changed", rereadBriefing);
   TAURI.event.listen("private-hidden", rereadBriefing);
@@ -16271,6 +16454,63 @@ function activityWhen(h) {
   return Number.isFinite(created) && created > 0 ? created : 0;
 }
 
+/**
+ * "Tool history" - under Activity (the owner's question of 2026-12-27):
+ * which tools are on or off, how often each was used in the last 90 days, and
+ * the latest on/off changes. Read-only: `GET /api/tools/history`
+ * (jarvis_brain_reads.py). Switching a tool stays in Settings.
+ */
+function renderToolHistory() {
+  const box = dom.toolHistory;
+  const why = unavailable("tool_history");
+  if (why) return box.replaceChildren(whyNode("tool_history"));
+  const body = state.data.tool_history || {};
+  if (body.withheld) return box.replaceChildren(el("p", "empty", body.why || "Hidden."));
+  const tools = Array.isArray(body.tools) ? body.tools : [];
+  if (!body.ok || !tools.length) {
+    return box.replaceChildren(el("p", "empty", body.error || "No tool history yet."));
+  }
+  const on = tools.filter((t) => t.on);
+  const used = tools.filter((t) => t.used > 0);
+  const shown = tools.filter((t) => t.on || t.used > 0);
+  const rest = tools.filter((t) => !t.on && !(t.used > 0));
+
+  const parts = [el("p", "note",
+    `${on.length} on, ${tools.length - on.length} off. ` +
+    `${used.length} used in the last ${body.days} days.`)];
+  if (body.logging === false) {
+    parts.push(el("p", "empty", "Logging is off on this PC, so new use is not recorded."));
+  }
+  const changes = (Array.isArray(body.changes) ? body.changes : []).slice(0, 5);
+  for (const c of changes) {
+    parts.push(el("p", "row-meta",
+      `${c.label} turned ${c.on ? "on" : "off"} · ${ago(c.at)}`));
+  }
+
+  const details = el("details", "tool-history-list");
+  details.open = Boolean(state.toolHistoryOpen);
+  details.addEventListener("toggle", () => { state.toolHistoryOpen = details.open; });
+  details.append(el("summary", "", "Every tool"));
+  for (const t of shown) {
+    const meta = [t.used > 0
+      ? `Used ${t.used === 1 ? "once" : `${t.used} times`}, last ${ago(t.last_used)}`
+      : "Not used"];
+    if (t.failed > 0) meta.push(`${t.failed} failed`);
+    details.append(row({
+      tag: t.on ? "on" : "off",
+      state: t.failed > 0 ? "warn" : t.on ? "ok" : undefined,
+      title: t.label,
+      meta: meta.join(" · "),
+    }));
+  }
+  if (rest.length) {
+    details.append(el("p", "row-meta",
+      `Off and not used (${rest.length}): ${rest.map((t) => t.label).join(", ")}`));
+  }
+  parts.push(details, el("p", "note", body.note || ""));
+  box.replaceChildren(...parts);
+}
+
 /* ==========================================================================
    Trust
    ========================================================================== */
@@ -16565,16 +16805,31 @@ async function setAttentionLimit(body) {
   }
 }
 
+/** Work's "Open the Story desk": opens that window, and says why if it cannot. */
+function wireStoriesDoor() {
+  const open = $("stories-open");
+  const note = $("stories-open-note");
+  if (!open || !note) return;
+  open.addEventListener("click", async () => {
+    note.textContent = "";
+    try {
+      await invoke("open_stories");
+    } catch (error) {
+      note.textContent = String((error && error.message) || error);
+    }
+  });
+}
+
 function wireBudgetPickers() {
   fillBudgetPickers();
   if (dom.budgetPerDay) {
     dom.budgetPerDay.addEventListener("change", () =>
-      setAttentionLimit({ spoken_per_day: Number(dom.budgetPerDay.value) })
+      setAttentionLimit({ spokenPerDay: Number(dom.budgetPerDay.value) })
     );
   }
   if (dom.budgetHour) {
     dom.budgetHour.addEventListener("change", () =>
-      setAttentionLimit({ digest_hour: Number(dom.budgetHour.value) })
+      setAttentionLimit({ digestHour: Number(dom.budgetHour.value) })
     );
   }
 }
@@ -18754,12 +19009,12 @@ onEvent((frame) => {
     // Projects too: Goals' weekly check-in is read from this same Coming up
     // list, and Goals is drawn on Projects since 2026-11-09. loadComingUp()
     // repaints only the card whose tab is showing.
-    if (state.view === "work" || state.view === "projects") loadComingUp();
+    if (showsSchedule() || state.view === "projects") loadComingUp();
     // A briefing went off or is ready (`{id, kind: "briefing", state}`):
     // read the briefing again, its lines by the authenticated route only.
     if (frame && frame.data && frame.data.kind === "briefing") {
       brief.at = 0;
-      if (state.view === "work") loadBriefing();
+      if (state.view === "myday") loadBriefing();
     }
     // A goal's weekly check-in was approved, paused or changed (`{id, kind:
     // "goal_checkin", state}`): Goals reads its state from the very same
@@ -18843,6 +19098,13 @@ async function showPlace(place) {
     // named here so the one Help destination is greppable and cannot be
     // renamed out from under the palette by accident.
     await showView(place);
+  } else if (place === "coming-up") {
+    // Coming up is on My day.
+    await showView("myday");
+  } else if (tasksPartOf(place)) {
+    // A card of the Tasks page, asked for by its menu id (the palette).
+    await showView("tasks");
+    showTaskPart(tasksPartOf(place));
   } else if (Object.prototype.hasOwnProperty.call(VIEWS, place)) {
     // One of the rail's own views. The HUD's "Galaxy" door lands on "galaxy",
     // the memory map (2026-11-09) - and that view is one of the four behind
@@ -18856,6 +19118,13 @@ async function showPlace(place) {
     return false;
   }
   return true;
+}
+
+/** The Tasks page part holding the card with this menu id, or "". */
+function tasksPartOf(place) {
+  if (!/^brain\.work\.[a-z-]+$/.test(String(place))) return "";
+  const card = document.querySelector(`#view-tasks [data-menu-id="${place}"]`);
+  return card ? card.dataset.tasksPart || "" : "";
 }
 
 /** The Brain was already open when the Jarvis bar asked for a place. */
@@ -18962,6 +19231,8 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
 // The interruption budget's two pickers: filled once here, and kept in step
 // with what the PC holds by renderLive().
 wireBudgetPickers();
+wireStoriesDoor();
+window.addEventListener("pagehide", dropDictation);
 
 console.info(
   `[brain] ready — backend ${IS_TAURI ? "connected" : "absent (browser preview)"}`

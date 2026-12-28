@@ -71,7 +71,7 @@ class LiveLookTest {
         assertTrue(screen.contains("if (full) {"))
         // The classic layout is still there, whole.
         assertTrue(screen.contains("LiveFacePane("))
-        assertTrue(screen.contains("\"Start Jarvis Live\""))
+        assertTrue(screen.contains("\"Start Atlas Live\""))
     }
 
     @Test

@@ -123,6 +123,7 @@ import {
 } from "./jarvis-link.js";
 import { startVoice, setVoiceMode, setLevel, attachSpeechSource } from "./voice.js";
 import { createReadAloudStop, readStillFresh } from "./read-aloud.js";
+import { followStatus, playMoment } from "./status-art.js";
 import { fqCreate, FQ_WORDS } from "./follow-up-queue.js";
 import { decide as decideMicPress, modeOf as micModeOf, DEFAULT_MODE as MIC_DEFAULT_MODE } from "./mic-press.js";
 import {
@@ -246,6 +247,7 @@ import { nextSpeechPiece } from "./speech-pieces.js";
 import { createMineReader, stopOnStopEverything, READ_MINE } from "./read-mine.js";
 // Temporary chat and "Used in this answer" (2026-09-25) - answer-memory.js.
 import { createTapWords } from "./tap-words.js";
+import { createTidy } from "./tidy.js";
 import { createAnswerMemory, createTemporaryToggle } from "./answer-memory.js";
 import { CONTINUED_PRIVATE_OFF, PRIVATE_ENDED, createPrivateToggle } from "./private-chat.js";
 import { createProjectChat, createProjectOffer } from "./chat-project.js";
@@ -255,7 +257,10 @@ import { ANIMAL_FACES } from "./custom-voices.js";
 // One card on every screen, and what a spoken question hears about a card
 // (the creativity audit, 2026-09-25) - card-words.js.
 import { CARD_KICKER, CARD_TIMED_OUT, cardTitle, createCardVoice, isCardLine } from "./card-words.js";
+import { detailWords } from "./card-body-words.js";
 import { HeavyGate, isHeavy } from "./heavy-approve.js";
+import { DEFAULT_PREFS, foldPlan, mustStayOpen, readPrefs } from "./card-fold.js";
+import { drawRating, ratingLine } from "./card-risk.js";
 import {
   ReplaceGate,
   approveLabel,
@@ -347,6 +352,9 @@ import {
   ERRAND_SAY,
   errandsToFetch,
   liveErrandAction,
+  liveSlow,
+  liveSlowReply,
+  liveSlowStep,
   liveWork,
 } from "./live-errands.js";
 // The approval clock's own second-level ticker (2026-10-08 cohesion audit,
@@ -424,6 +432,9 @@ const $ = (id) => document.getElementById(id);
 
 /** Set once the prompt coach is mounted (see "Coach this" below). */
 let coachBoxChanged = () => {};
+
+/** "Tidy up" for the chat box (tidy.js), made where Dictate is set up. */
+let tidier = null;
 
 const dom = {
   root: document.documentElement,
@@ -548,6 +559,9 @@ const dom = {
   approvalAction: $("approval-action"),
   approvalTarget: $("approval-target"),
   approvalPreview: $("approval-preview"),
+  approvalSummary: $("approval-summary"),
+  approvalMore: $("approval-more"),
+  approvalFull: $("approval-full"),
   approvalWarnings: $("approval-warnings"),
   approvalCost: $("approval-cost"),
   approvalOptions: $("approval-options"),
@@ -565,6 +579,7 @@ const dom = {
   parked: $("parked"),
   parkedText: $("parked-text"),
   parkedShow: $("parked-show"),
+  approvalRisk: $("approval-risk"),
   approvalRaised: $("approval-raised"),
   raisedChip: $("raised-chip"),
   raisedSource: $("raised-source"),
@@ -674,11 +689,92 @@ const dom = {
   previousAnswerBody: $("previous-answer-body"),
 };
 
+// The dot beside the answer's status line: a waiting hourglass or a done
+// checkmark instead (status-art.js). Watches only; changes nothing.
+followStatus({
+  root: document.documentElement,
+  dot: document.querySelector("#card-status .pulse"),
+  words: dom.cardStatusText,
+  waits: [STATUSES.approval, STATUSES.loading, "Paused for approval"],
+});
+
 /** Feasibility I110: a `notice.weight: "heavy"` card's Approve stays grey
  * for a moment and until `#approval-preview` has been in view - see
  * heavy-approve.js's own doc comment. `syncApprovalButtons` is a plain
  * function declaration, hoisted, so naming it here (before its own textual
  * definition further down) is safe. */
+// "Approval cards read short": how much of a card is drawn at first, from the
+// PC (card-fold.js). `opened` is per card and reset for a new one. A heavy
+// card starts open (the owner's pick of 2026-12-27), so nothing has to be
+// opened before Approve. `watched`: the slow-Approve watch has been restarted
+// for the whole text coming into view.
+const cardFold = { prefs: DEFAULT_PREFS, opened: false, watched: false };
+
+/** Draws the short line, the button and which parts are folded away. */
+function paintFold() {
+  const approval = state.approval;
+  const plan = foldPlan(
+    mustStayOpen(approval) ? { ...cardFold.prefs, mode: "always_full" } : cardFold.prefs,
+    approval && approval.notice && approval.notice.summary, cardFold.opened,
+  );
+  const wasFolded = dom.approval.hasAttribute("data-folded");
+  dom.approval.toggleAttribute("data-folded", plan.folded);
+  dom.approvalSummary.hidden = !plan.summary;
+  dom.approvalSummary.textContent = plan.summary;
+  dom.approvalMore.hidden = !plan.control;
+  dom.approvalMore.textContent = plan.label;
+  dom.approvalMore.setAttribute("aria-expanded", String(plan.control && !plan.folded));
+  const full = (approval && approval.notice && approval.notice.full) || "";
+  dom.approvalFull.hidden = !(plan.control && !plan.folded && full);
+  dom.approvalFull.textContent = full;
+  // A hidden preview has no height, so the slow-Approve watch would count it
+  // as "all in view". The first time the whole card appears (the button, or
+  // the PC's "always show everything" arriving late), start the watch again.
+  if (wasFolded && !plan.folded && !cardFold.watched && isHeavy(approval)) {
+    cardFold.watched = true;
+    heavyGate.start();
+  }
+  syncWindowHeight();
+}
+
+/** The risk rating, where the person put it, and the text size. */
+function paintRating() {
+  const approval = state.approval;
+  const box = dom.approvalRisk;
+  if (!box) return;
+  const before = cardFold.prefs.ratingPlace === "bottom"
+    ? dom.approval.querySelector(".approval-note-row")
+    : dom.approvalRaised;
+  if (before && box.nextElementSibling !== before) before.before(box);
+  dom.approval.dataset.text = cardFold.prefs.textSize;
+  drawRating(box, approval && approval.rating, cardFold.prefs,
+    { why: (approval && approval.risk && approval.risk.why) || "" });
+}
+
+/** The line beside the buttons: the risk sentence only when the PC sent no
+ *  rating (it says the same thing, with the reasons). */
+function approvalHintWords(approval) {
+  return approval.rating ? "Esc puts it aside" : `${riskLine(approval.risk)} \u00b7 Esc puts it aside`;
+}
+
+/** Read the PC's choice again; repaint a card that is on screen. */
+async function refreshCardPrefs() {
+  const before = cardFold.prefs;
+  try {
+    cardFold.prefs = readPrefs(await invoke("get_card_prefs"));
+  } catch (error) {
+    // Keep what was last known: the default is the short card.
+  }
+  // Nothing to repaint when the answer is what the card was drawn with.
+  const changed = Object.keys(cardFold.prefs)
+    .some((key) => cardFold.prefs[key] !== before[key]);
+  if (changed && state.approval) {
+    paintRating();
+    paintFold();
+    syncApprovalButtons();
+  }
+}
+
 const heavyGate = new HeavyGate({
   scrollEl: dom.approvalPreview,
   onChange: () => syncApprovalButtons(),
@@ -1364,6 +1460,10 @@ const live = {
   // The PC's fixed "could not answer" line for the turn in flight, or "".
   failSay: "",
   slowTimer: null,
+  // Slow Live answers (2026-12-26): the timer for the PC's `slow` choice and
+  // whether this answer was already asked about.
+  slowTurnTimer: null,
+  slowOffered: false,
   duckTimer: null,
   lastQuestion: "",
   pending: null,
@@ -2189,6 +2289,12 @@ function applyAppSettingFromRoute(route) {
     saveHeard,
     saveOpenBarShown,
     saveIdleNew: saveIdleNewChoice,
+    showShortcutCheck: () => {
+      try {
+        localStorage.setItem("atlas.shortcutCheck", String(Date.now()));
+      } catch { /* no storage: Settings opens at Shortcuts, with its button */ }
+      goToSettingsPlace("shortcuts");
+    },
     textSize: currentZoom,
     // Every other window follows the saved size by itself; this one does not
     // hear its own save, so its height is fitted again here.
@@ -2301,11 +2407,21 @@ function openBrainFromRoute(route) {
   // one, so there is nothing to add here.
   // "open my projects" / "show the Atlas project" (2026-12-11): the Brain's
   // Projects tab, another place `open_fix_place` opens.
+  // "show me Nana's story as a book" (2026-12-27): the Story desk reads this id and
+  // opens that person's book view. Only an opaque id rides along, never a name.
+  if (route.open_brain === "stories" && typeof route.story_book === "string") {
+    try {
+      localStorage.setItem("atlas.story.book", JSON.stringify({ person: route.story_book, at: Date.now() }));
+    } catch {
+      /* no storage: the desk still opens, and the answer's own words say where */
+    }
+  }
   if (
     route.open_brain === "brain" ||
     route.open_brain === "tutorials" ||
     route.open_brain === "projects" ||
-    route.open_brain === "stories"
+    route.open_brain === "stories" ||
+    route.open_brain === "tasks"
   ) {
     invoke("open_fix_place", { place: route.open_brain });
     return;
@@ -2753,6 +2869,7 @@ function sendHeldWords() {
   if (!words) return;
   pushPromptHistory(words, tag);
   dom.prompt.value = "";
+  tidier?.reset();
   state.boxTag = boxTagAfter(state.boxTag, "clear");
   autoGrowPrompt();
   send(words, tag);
@@ -2848,6 +2965,17 @@ async function refreshNoteTargets() {
  * and truncated to 4000 characters by the gate — so it can arrive as an object,
  * as a string that no longer parses, or not at all. All three are drawn.
  */
+/** The card's data details in words, or "" to show it as before. */
+function approvalWords(approval) {
+  const detail = approval.detail;
+  if (typeof detail === "string") return detailWords(detail);
+  if (!detail || typeof detail !== "object") return "";
+  // A diff, a command and the PC's own prose are shown as they are.
+  const own = ["diff", "command", "cmd", "preview", "content", "body", "text", "summary"];
+  if (own.some((key) => typeof detail[key] === "string" && detail[key].trim())) return "";
+  return detailWords(detail);
+}
+
 function approvalPreview(approval) {
   const detail = approval.detail;
 
@@ -2988,7 +3116,8 @@ function openApproval(approval) {
   // What the role used to imply, said explicitly and with the part that
   // actually matters — what getting it wrong costs.
   announce(
-    `${CARD_KICKER}: ${cardTitle(approval)}. ${riskLine(approval.risk)}. ` +
+    `${CARD_KICKER}: ${cardTitle(approval)}. ` +
+      `${ratingLine(approval.rating, cardFold.prefs) || riskLine(approval.risk)}. ` +
       "Deny and Approve are in the gate; Escape puts it aside.",
     "assertive"
   );
@@ -3034,6 +3163,10 @@ function refreshApproval(approval) {
   if (fresh) {
     if (isHeavy(approval)) heavyGate.start();
     else heavyGate.stop();
+    // A card that cannot be undone, leaves the PC or was rushed starts open.
+    cardFold.opened = isHeavy(approval);
+    cardFold.watched = false;
+    refreshCardPrefs();
   }
 
   // The PC's own words for it (notice.title, card-words.js), never the code
@@ -3046,6 +3179,8 @@ function refreshApproval(approval) {
   if (target) dom.approvalTarget.textContent = String(target);
 
   renderRaised(approval.raised);
+  if (fresh) dom.approvalRisk.open = false;
+  paintRating();
   // The two 2026-11-06 card-payload fields: hidden bytes in the card's own
   // text, and what the card costs when it can spend money. Both are absent on
   // an ordinary card and both draw nothing then.
@@ -3062,12 +3197,20 @@ function refreshApproval(approval) {
     pre.className = "approval-verbatim";
     pre.textContent = approvalPlainText(approval);
     dom.approvalPreview.replaceChildren(pre);
+  } else if (approvalWords(approval)) {
+    // Details that arrived as data are said in words, never drawn as code.
+    // textContent, like the email: nothing in them is interpreted.
+    const pre = document.createElement("pre");
+    pre.className = "approval-verbatim";
+    pre.textContent = approvalWords(approval);
+    dom.approvalPreview.replaceChildren(pre);
   } else {
     dom.approvalPreview.innerHTML = renderMarkdown(approvalPreview(approval));
     decorateDiff(dom.approvalPreview);
   }
   if (formReview) formReview.show(approval);
   renderOptions(approval);
+  paintFold();
   // ONLY on a different card. The old comment here said this was "safe
   // unconditionally" and it was not: the queue subscription calls
   // refreshApproval() for the SAME gate on every re-read - a resync, a
@@ -3084,7 +3227,7 @@ function refreshApproval(approval) {
   // arrive looking identical until this is on screen.
   // The risk line, plus what Esc does now — years of muscle memory say Esc
   // dismisses a window, and until this change it denied an action instead.
-  dom.approvalHint.textContent = `${riskLine(approval.risk)} · Esc puts it aside`;
+  dom.approvalHint.textContent = approvalHintWords(approval);
   dom.approvalHint.dataset.reversible = approval.risk
     ? approval.risk.reversible
     : "no";
@@ -3576,6 +3719,8 @@ function closeApproval() {
   // DIFFERENT id arrives, which is the only time it should go.
   dom.approval.hidden = true;
   dom.approvalPreview.innerHTML = "";
+  cardFold.opened = false;
+  paintFold();
   if (formReview) formReview.clear();
   dom.approvalOptions.replaceChildren();
   dom.approvalOptions.hidden = true;
@@ -3664,7 +3809,7 @@ function syncApprovalButtons() {
     // Back to the risk line once the link catches up: it used to keep saying
     // the queue could not be confirmed after it had been.
     state.hintIsStale = false;
-    dom.approvalHint.textContent = `${riskLine(state.approval.risk)} · Esc puts it aside`;
+    dom.approvalHint.textContent = approvalHintWords(state.approval);
   }
   // The note is a separate action from deciding (see `state.noteBusy`'s own
   // comment) but it still needs the stream live to mean anything, and it
@@ -3985,6 +4130,7 @@ function answerTypedDecision(approved) {
  */
 function clearConsumedPrompt() {
   dom.prompt.value = "";
+  tidier?.reset();
   state.boxTag = boxTagAfter(state.boxTag, "clear");
   autoGrowPrompt();
 }
@@ -4975,6 +5121,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   state.startedAt = performance.now();
 
   setPhase("streaming");
+  playMoment("send");
   announce("Working on it.");
   openCard("Thinking…");
   dom.cursor.hidden = false;
@@ -7071,7 +7218,13 @@ listen("voice-heard", (event) => {
     return;
   }
   const text = String(heard.text || "").trim();
-  if (!text) return;
+  if (!text) {
+    // The PC heard "hey Atlas" but could not turn the rest into words.
+    if (heard.wakeHeard && String(heard.reason || "").startsWith("transcription failed")) {
+      announce("Atlas couldn't make out the words. Say it again.");
+    }
+    return;
+  }
   state.voiceTurn = true;
   // This VOICE turn may be read aloud; the PC's own switch decides (a typed
   // turn never gets here). Re-read before the answer starts arriving.
@@ -7118,6 +7271,7 @@ async function dismiss() {
   abortStream();
   closeApproval();
   dom.prompt.value = "";
+  tidier?.reset();
   state.boxTag = boxTagAfter(state.boxTag, "clear");
   autoGrowPrompt();
   syncNoteChip();
@@ -7202,6 +7356,7 @@ function submitCurrentPrompt() {
     if (shouldAskOnTheSide(true, planRunning(), sideQuestionBusy()) && panel) {
       pushPromptHistory(value.trim(), state.boxTag);
       dom.prompt.value = "";
+      tidier?.reset();
       state.boxTag = boxTagAfter(state.boxTag, "clear");
       autoGrowPrompt();
       askOnTheSide(value.trim(), panel);
@@ -7215,6 +7370,7 @@ function submitCurrentPrompt() {
   const tag = state.boxTag;
   pushPromptHistory(value.trim(), tag);
   dom.prompt.value = "";
+  tidier?.reset();
   state.boxTag = boxTagAfter(tag, "clear");
   autoGrowPrompt();
   send(value, tag);
@@ -7526,6 +7682,18 @@ const tapWords = $("heard-words")
     })
   : null;
 
+/** "Tidy up" for the chat box, and a spoken "make it shorter" (tidy.js). */
+tidier = $("tidy") && $("tidy-strip")
+  ? createTidy({
+      invoke: invokeStrict,
+      box: $("prompt"),
+      strip: $("tidy-strip"),
+      say: (words) => announce(words),
+      onChange: () => $("prompt").dispatchEvent(new Event("input", { bubbles: true })),
+    })
+  : null;
+if (tidier) $("tidy").addEventListener("click", () => tidier.run());
+
 /** How dictated words meet what is already typed. */
 function joinDictated(existing, words) {
   const w = String(words || "").trim();
@@ -7541,6 +7709,7 @@ async function showDictateIfOffered() {
     // may not read the whole voice status, only Settings may.
     const flow = await invokeStrict("get_voice_flow");
     dom.dictate.hidden = !(flow && flow.dictate === true);
+    if ($("tidy")) $("tidy").hidden = !(flow && flow.tidy === true);
   } catch {
     dom.dictate.hidden = true;
   }
@@ -7557,6 +7726,8 @@ async function toggleDictate() {
         announce(heard.reason || "That did not sound like you, so nothing was written.", "assertive");
         return;
       }
+      // The whole clip was "make it shorter" or the like: change the box.
+      if (heard.command) { await tidier?.run(heard.command); return; }
       const text = String(heard.text || "").trim();
       if (!text) { announce("Nothing was heard."); return; }
       $("prompt").value = joinDictated($("prompt").value, text);
@@ -7615,6 +7786,12 @@ function pressApprove() {
   }
   decideApproval(true);
 }
+
+dom.approvalMore.addEventListener("click", () => {
+  cardFold.opened = !cardFold.opened;
+  paintFold();
+  syncApprovalButtons();
+});
 
 dom.approvalApprove.addEventListener("click", pressApprove);
 dom.approvalDeny.addEventListener("click", () => decideApproval(false));
@@ -8345,8 +8522,11 @@ function liveBeforeSend(isLive, provenance) {
       turnMark: state.turnMark,
     }
     : null;
+  clearTimeout(live.slowTurnTimer);
+  live.slowOffered = false;
   if (state.liveTurn) {
     live.slowTimer = setTimeout(liveSlowFirstAnswer, LIVE_SLOW_MS);
+    live.slowTurnTimer = setTimeout(liveSlowCheck, liveSlow(live.status).seconds * 1000);
     // The answer comes into this bar: shown (without taking the keyboard)
     // if it was hidden (live.rs `live_act` "show"; the review's #10).
     invoke("live_act", { action: "show" });
@@ -8401,6 +8581,7 @@ function liveSlowFirstAnswer() {
 
 function liveAnswerArrived() {
   clearTimeout(live.slowTimer);
+  clearTimeout(live.slowTurnTimer);
   live.thinking = false;
   live.flashUntil = 0;
   if (live.explaining) {
@@ -8442,6 +8623,8 @@ function liveSideTalk() {
 
 function liveTurnFinished(spokenAnswer) {
   clearTimeout(live.slowTimer);
+  clearTimeout(live.slowTurnTimer);
+  live.slowOffered = false;
   const wasLive = state.liveTurn;
   state.liveTurn = false;
   live.keep = null;
@@ -8452,9 +8635,53 @@ function liveTurnFinished(spokenAnswer) {
   paintLive();
   const next = live.pending;
   live.pending = null;
-  if (next && liveOnHere()) {
+  if (next && next.errand) {
+    // A slow answer moved to the background: the same question, as an errand.
+    liveErrandStart(next.text, { quiet: next.quiet });
+  } else if (next && liveOnHere()) {
     setTimeout(() => liveSend(next.text, next.privacy, next.failSay), 0);
   }
+}
+
+/* Slow Live answers (the owner's pick of 2026-12-26, "All of them should be
+   built with ask me as the default"; live-errands.js liveSlowStep, the PC's
+   `slow` setting under Atlas Live in Settings, also changed by telling Atlas).
+   After the PC's seconds with no words yet: "ask" says "Should I keep working
+   on it in the background while we talk?" and a yes moves it; "hand_off"
+   moves it at once; "said" waits as before. Moving it lets go of this answer
+   (the PC stops making it) and asks the same question as an errand. A card on
+   screen is not slowness: the answer is waiting on the owner. */
+function liveSlowCheck() {
+  if (!state.liveTurn || !state.inFlight || !liveOnHere()) return;
+  const { choice, seconds } = liveSlow(live.status);
+  const cardShown = liveCardHolds();
+  const working = Number(live.status && live.status.errands && live.status.errands.working) || 0;
+  const step = liveSlowStep(choice, seconds, {
+    wordsCame: state.chunks > 0 || live.sounded,
+    offered: live.slowOffered,
+    cardShown,
+    working,
+  });
+  if (step === "ask") {
+    live.slowOffered = true;
+    sayAside(ERRAND_SAY.slow_ask);
+  } else if (step === "hand_off") {
+    liveSlowMove({ say: true });
+  } else if (cardShown) {
+    // Looked at again once the card is decided and the answer is still slow.
+    live.slowTurnTimer = setTimeout(liveSlowCheck, seconds * 1000);
+  }
+}
+
+/** Lets go of the slow answer in flight and asks the same question as an errand. */
+function liveSlowMove({ say }) {
+  const question = String(live.lastQuestion || "").trim();
+  if (!question || !state.inFlight) return;
+  clearTimeout(live.slowTurnTimer);
+  live.slowOffered = false;
+  live.pending = { errand: true, text: question, quiet: say };
+  if (say) sayAside(ERRAND_SAY.slow_moved);
+  abortStream();
 }
 
 function liveSend(text, privacy, failSay = "") {
@@ -8481,6 +8708,18 @@ function liveAsk(text, heard) {
   playHeardSound();
   const privacy = privacyFromHeard(heard);
   const failSay = liveFailSay(heard);
+  if (state.inFlight && live.slowOffered && !live.sounded) {
+    // The owner's answer to "Should I keep working on it in the background?"
+    const said = liveSlowReply(text);
+    if (said === "move") {
+      liveSlowMove({ say: false });
+      return;
+    }
+    if (said === "wait") {
+      sayAside(ERRAND_SAY.slow_wait);
+      return;
+    }
+  }
   if (state.inFlight) {
     // Still answering the last one. Before any sound, a second thought
     // joins it; after, it waits for this answer to wind up.
@@ -8569,7 +8808,7 @@ function liveHeard(heard) {
    fixed "done" line while Live is on here (the answer itself is on screen,
    so no private-answer rule is stepped round by reading it aloud); when Live
    is not on here, stream.rs shows the toast instead. */
-async function liveErrandStart(text) {
+async function liveErrandStart(text, { quiet = false } = {}) {
   live.thinking = false;
   if (!text) return;
   try {
@@ -8577,7 +8816,8 @@ async function liveErrandStart(text) {
       action: "errand", text, conversationId: state.conversationId,
     });
     if (out && typeof out.id === "string") live.errands.set(out.id, text);
-    if (out && out.say) sayAside(out.say);
+    // `quiet`: a slow answer moved on its own already said so.
+    if (out && out.say && !(quiet && out.ok !== false)) sayAside(out.say);
   } catch (error) {
     // Held on a stale link, or the PC refused it: said, never silent.
     const words = String((error && error.message) || error || ERRAND_SAY.failed);

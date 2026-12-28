@@ -67,6 +67,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun FeaturesScreen(
     onBack: () -> Unit,
+    onOpenMake: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
@@ -108,6 +109,8 @@ fun FeaturesScreen(
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp),
         ) {
             item(key = "top-space") { Spacer(Modifier.height(6.dp)) }
+            // Not a menu id: nothing here to hide, it only opens the screen.
+            item(key = "make") { Quiet("Make your own: build what you can imagine", onClick = onOpenMake) }
             val drawn = rows
             if (failed) {
                 item(key = "failed") {

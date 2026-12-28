@@ -35,6 +35,13 @@ NEW MODULE, shipped whole (2026-12-19). The owner's picks from the doc
       service, so this check is what keeps code off DeepSeek without a second
       sender.
 
+      "deepseek_own_repo" (the owner's pick A of 2026-12-20, built
+      2026-12-27): code review only, and never chat. It lets
+      jarvis_cloud_review send ONE pull request of this project's own
+      repository to DeepSeek, when the owner asks for it by number, after its
+      card. Code typed in a chat still never goes to DeepSeek. Off unless the
+      owner picks it.
+
 WHAT THIS MODULE DECIDES, AND WHAT IT CANNOT
 It can only make the cloud LESS reachable than `jarvis_router.choose()`
 already made it, or turn the owner's own recorded yes into the per-question
@@ -152,6 +159,22 @@ ROUTES = {
     "anthropic_direct": ("anthropic_api", "Claude's own API (no training; deleted within 30 days)"),
 }
 DEFAULT_ROUTE = "openrouter_zdr"
+
+#: This project's own pull requests to DeepSeek (never chat). See the module
+#: note; jarvis_cloud_review is the only sender that honours it.
+OWN_REPO_ROUTE = "deepseek_own_repo"
+ROUTES[OWN_REPO_ROUTE] = ("deepseek_api",
+                          "DeepSeek, only to review this project's own pull requests")
+
+#: A route that fits only some code kinds. A route not listed fits them all.
+ROUTE_KINDS = {OWN_REPO_ROUTE: ("code_review",)}
+
+#: Said on the card that turns it on.
+OWN_REPO_WARNING = "DeepSeek stores what it receives in China and may train on it."
+
+
+def route_fits(route, kind: str) -> bool:
+    return route in ROUTES and kind in ROUTE_KINDS.get(route, CODE_KINDS)
 
 AMOUNTS = {
     "slice": "Only the failing test and the functions it touches",
@@ -295,7 +318,7 @@ def read_settings() -> tuple:
         got = got if isinstance(got, dict) else {}
         level = got.get("level")
         r = row(level if level in LEVELS else UNREADABLE_LEVEL)
-        if got.get("route") in ROUTES:
+        if route_fits(got.get("route"), k):
             r["route"] = got["route"]
         if got.get("amount") in AMOUNTS:
             r["amount"] = got["amount"]
@@ -334,6 +357,10 @@ def route_problem(kind: str) -> str:
     route = code_route(kind)
     if not route:
         return ""
+    if route["route"] == OWN_REPO_ROUTE:
+        return (f"{LABELS[kind]} is set to DeepSeek, which only reviews this "
+                "project's own pull requests when you ask by number; code in "
+                "a chat stays on this PC")
     if chosen_service() == route["service"]:
         return ""
     return (f"{LABELS[kind]} carries your code, and code goes only to "
@@ -510,12 +537,17 @@ def state() -> dict:
         if k in CODE_KINDS:
             item.update({"route": r["route"], "route_words": ROUTES[r["route"]][1],
                          "amount": r["amount"], "amount_words": AMOUNTS[r["amount"]],
-                         "route_ready": chosen_service() == ROUTES[r["route"]][0]})
+                         # The pull request sender is pinned to DeepSeek, so the
+                         # service chosen for chat does not matter to it.
+                         "route_ready": (r["route"] == OWN_REPO_ROUTE
+                                         or chosen_service() == ROUTES[r["route"]][0])})
         kinds.append(item)
     return {
         "kinds": kinds,
         "levels": [{"id": lv, "words": LEVEL_WORDS[lv]} for lv in LEVELS],
-        "routes": [{"id": rid, "service": v[0], "words": v[1]} for rid, v in ROUTES.items()],
+        "routes": [{"id": rid, "service": v[0], "words": v[1],
+                    "kinds": [k for k in KINDS if k in ROUTE_KINDS.get(rid, CODE_KINDS)]}
+                   for rid, v in ROUTES.items()],
         "amounts": [{"id": a, "words": w} for a, w in AMOUNTS.items()],
         "readable": readable,
         "why": why,
@@ -547,6 +579,9 @@ def set_kind(kind, *, level=None, route=None, amount=None, gate_check=None) -> t
     if amount is not None and amount not in AMOUNTS:
         return 400, {"ok": False, "error": "unknown amount; expected one of "
                                            + ", ".join(AMOUNTS)}
+    if route is not None and not route_fits(route, kind):
+        return 400, {"ok": False, "error": f"{ROUTES[route][1]}: that choice is for "
+                                           "code review only"}
     with _LOCK:
         rows, readable, _why = read_settings()
         now = dict(rows[kind])
@@ -563,9 +598,16 @@ def set_kind(kind, *, level=None, route=None, amount=None, gate_check=None) -> t
         if _rank(want["level"]) > _rank(now["level"]):
             changes.append(f"\"{LEVEL_WORDS[now['level']]}\" becomes "
                            f"\"{LEVEL_WORDS[want['level']]}\"")
-        if want["route"] != now["route"]:
+        # Going back from DeepSeek to the default (which keeps nothing) is
+        # turning it off, so it is at once.
+        turning_off = now["route"] == OWN_REPO_ROUTE and want["route"] == DEFAULT_ROUTE
+        if want["route"] != now["route"] and not turning_off:
             changes.append(f"code goes to {ROUTES[want['route']][1]} instead of "
                            f"{ROUTES[now['route']][1]}")
+            if want["route"] == OWN_REPO_ROUTE:
+                changes.append("a review sends as much of that pull request's change "
+                               "as fits on its card")
+                changes.append(OWN_REPO_WARNING.rstrip("."))
         if want["amount"] == "full" and now["amount"] != "full":
             changes.append("the whole redacted change may be sent, not only the "
                            "failing test and the functions it touches")

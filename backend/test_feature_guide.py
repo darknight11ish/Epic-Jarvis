@@ -2594,7 +2594,7 @@ _WHERE_OPENERS = frozenset({
 # above already named the HUD as a real surface, but no row STARTED a `where`
 # with it until the reminder-builder row ("HUD, Reminders (or Brain, ...)").
 # The set is a vocabulary of real surfaces, so the omission was this list's,
-# not that row's - and the row's own "Brain, Work, Coming up" place is still
+# not that row's - and the row's own "Brain, My day, Coming up" place is still
 # proved against the real menu catalogue by the check below.
 # `backend` joined the same day, in the stacked merge with #1108's life-coach
 # pair: both rows say "Backend only today: GET/POST /api/habits ..." - an
@@ -2615,7 +2615,7 @@ def _real_place_names() -> tuple:
     awareness audit): a `both` row now says where the phone has the feature as
     well, and the phone's Brain is one scroll with seven headings and no tabs -
     "Brain, Money and time, Today" is a real pane on the phone exactly as
-    "Brain, Work, Today" is on the PC. So the phone's heading titles are read
+    "Brain, My day, Today" is on the PC. So the phone's heading titles are read
     from `BrainSections.kt` here, beside the PC's menu titles, and a row may name
     either app's real place. `tools/check_feature_list.py`'s rule 10 is what
     stops a `both` row naming ONLY the PC's tabs.
@@ -2648,7 +2648,11 @@ def _real_place_names() -> tuple:
 
 
 def _place_matches(place: str, real: set) -> bool:
-    place = re.sub(r"^(?:the|your|my)\s+", "", _norm_place(place))
+    place = _norm_place(place)
+    # "My day" is a real pane whose name begins with "my", so look for the name
+    # as written before dropping a leading "the", "your" or "my".
+    if place not in real:
+        place = re.sub(r"^(?:the|your|my)\s+", "", place)
     if not place:
         return False
     for name in real:

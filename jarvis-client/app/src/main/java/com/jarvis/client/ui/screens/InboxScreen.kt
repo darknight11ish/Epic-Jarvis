@@ -115,6 +115,8 @@ fun InboxScreen(
     pastApprovals: List<GateHistoryItem> = emptyList(),
     /** Opens the "Past approvals" screen ([ApprovalsScreen]). */
     onOpenApprovals: () -> Unit = {},
+    /** The Tasks screen (ui/screens/TasksScreen.kt). */
+    onOpenTasks: () -> Unit = {},
     /** The task board (2026-12-19, net/TaskBoard.kt): lanes over the jobs. Off by default. */
     board: Boolean = false,
 ) {
@@ -190,6 +192,11 @@ fun InboxScreen(
             // going back to Home, and the row here just did not change.
             if (notice != null) {
                 item(key = "notice") { Notice(notice, onDismissNotice) }
+            }
+
+            // The Tasks screen: what is running, scheduled and finished.
+            item(key = "tasks-page") {
+                Quiet("Tasks: now, scheduled and history", onClick = onOpenTasks)
             }
 
             if (read != null) {

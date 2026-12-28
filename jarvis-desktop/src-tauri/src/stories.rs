@@ -45,7 +45,8 @@ const HIDDEN: &str = "Your private lists are hidden, so the Story desk shows not
      Press Show in the Brain, then try again.";
 const WRONG_WINDOW: &str = "Only the Story desk can ask for this.";
 
-const GET_WHAT: [&str; 7] = [
+const GET_WHAT: [&str; 8] = [
+    "book",
     "desk",
     "person",
     "recording",
@@ -59,10 +60,13 @@ const GET_KEYS: [&str; 5] = ["person", "rec", "page", "file", "from"];
 /// Every verb, with the only keys (beside `do`) that travel with it.
 const DOS: &[(&str, &[&str])] = &[
     ("setup", &["folder"]),
-    ("person_add", &["name", "form", "share", "consent"]),
+    (
+        "person_add",
+        &["name", "form", "share", "consent", "tree_kind"],
+    ),
     (
         "person_set",
-        &["person", "form", "share", "consent", "asked"],
+        &["person", "form", "share", "consent", "asked", "tree_kind"],
     ),
     (
         "profile",
@@ -108,6 +112,7 @@ const DOS: &[(&str, &[&str])] = &[
     ("prepare", &["person", "topic", "tender"]),
     ("spark", &["person", "cards"]),
     ("notice", &["person", "keep", "remove"]),
+    ("skip_question", &["person", "id"]),
     ("page_new", &["person", "title"]),
     ("page_save", &["person", "page", "text", "was"]),
     ("page_state", &["person", "page", "state"]),
@@ -165,6 +170,7 @@ const DOS: &[(&str, &[&str])] = &[
         ],
     ),
     ("publish_check", &["person"]),
+    ("book_pdf", &["person"]),
 ];
 
 /// A plain value: words, a number, yes/no, or a list of words. Never an object.
@@ -501,12 +507,14 @@ mod tests {
             "checkin",
             "publish_set",
             "publish_check",
+            "book_pdf",
             "type_start",
             "typed_save",
+            "skip_question",
         ] {
             assert!(body_of(&json!({ "do": verb })).is_ok(), "{verb}");
         }
-        assert_eq!(DOS.len(), 42);
+        assert_eq!(DOS.len(), 44);
         for (verb, key) in [
             ("notice", "keep"),
             ("notice", "remove"),

@@ -154,7 +154,13 @@ await check("Stop everything is in the tray menu too, the same command, never gr
     "the tray re-label must be deferred to the event loop");
   for (const cmd of ["set_hotkeys", "reset_hotkeys"]) {
     const body = hk.slice(hk.indexOf(`pub fn ${cmd}(`));
-    assert.match(body.slice(0, body.indexOf("\n}")), /relabel_tray\(&app\)/,
+    let own = body.slice(0, body.indexOf("\n}"));
+    // Either re-labels itself, or hands the whole write to save(), which must.
+    if (/\bsave\(&app,/.test(own)) {
+      const save = hk.slice(hk.indexOf("\nfn save("));
+      own = save.slice(0, save.indexOf("\n}"));
+    }
+    assert.match(own, /relabel_tray\((&)?app\)/,
       `${cmd} never re-labels the tray`);
   }
 });

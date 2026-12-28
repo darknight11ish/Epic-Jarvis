@@ -167,7 +167,7 @@ const hudConsts = `const APPR_NO_DETAIL = ${JSON.stringify(CARD_NO_DETAIL)};\n`
 const hudSrc = [replaceGuard].concat(["apprEscape", "apprDescribe", "apprDetailWords",
                  "apprFieldWords", "apprLabel", "apprObjectWords", "apprListWords",
                  "apprCardHtml", "apprRaised", "apprRiskLine", "apprCutOff",
-                 "apprTitle"].map(lift)).join("\n");
+                 "apprTitle", "apprRatingHtml", "apprStaysOpen", "apprOption"].map(lift)).join("\n");
 const hud = new Function(`${hudConsts}\n${hudSrc}; return { apprCardHtml, apprCutOff, apprTitle };`)();
 
 check("the HUD card shows the rush warning, its quote and the risk sentence", () => {

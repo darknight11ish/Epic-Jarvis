@@ -145,6 +145,11 @@ _PRIVATE_TERMS = [
     r"\b(?:my|our)\s+(?:(?:new|unread|latest|recent|last)\s+)?(?:texts|messages|text message)\b",
     r"\btext messages?\b", r"\bsms\b", r"\btext(?:s|ed) (?:me|us)\b",
     r"\b(?:did|has) [\w'-]+ text (?:me|us)\b",
+    # The owner's screenshots (2026-12-27: "I don't want my screenshots to be
+    # scanned by a cloud model"): "my screenshots", "that screenshot", "what
+    # the screenshot says". Not "how do I take a screenshot".
+    r"\b(?:my|our|this|that|these|those)\s+(?:(?:new|latest|recent|last|old)\s+)?screen[ -]?shots?\b",
+    r"\bscreen[ -]?shots?\s+(?:says?|said|folder)\b",
     # Mood, mental health and crisis words (cutting-edge round 4, "Keep
     # distress off the cloud offer" - CLAUDE.md, 2026-09-27): missing here
     # entirely before this. A long distress message could otherwise reach
@@ -329,6 +334,19 @@ class _PrivateMatcher:
 _PRIVATE = _PrivateMatcher()
 
 
+def _screenshot_words(text: str) -> bool:
+    """True when `text` holds words read from the owner's screenshots. A check
+    that cannot run keeps the message here."""
+    try:
+        import jarvis_screenshot_lock as _lock
+    except ImportError:
+        return False                    # no screenshot reading on this install
+    try:
+        return _lock.carries(text)
+    except Exception:                                           # noqa: BLE001
+        return True
+
+
 def is_private(text: str) -> bool:
     return bool(_PRIVATE.search(str(text or "")))
 
@@ -373,6 +391,13 @@ _SECRET_PATTERNS = [
     ("an OpenAI or Anthropic API key", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}")),
     ("a Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
     ("a Hugging Face token", re.compile(r"\bhf_[A-Za-z0-9]{30,}\b")),
+    # Groq and xAI (Grok) are cloud services Atlas itself connects to, and
+    # Tailscale is how the phone reaches this PC: all three key shapes went
+    # unnoticed (audit, 2026-12-20). The body of a Groq or xAI key is letters
+    # and digits only, so a repository name like "xai-sdk-python" is not one.
+    ("a Groq API key", re.compile(r"\bgsk_[A-Za-z0-9]{20,}")),
+    ("an xAI (Grok) API key", re.compile(r"\bxai-[A-Za-z0-9]{20,}")),
+    ("a Tailscale key", re.compile(r"\btskey-[A-Za-z0-9_-]{16,}")),
     ("a JSON web token", re.compile(
         r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")),
     ("a bearer token", re.compile(r"\bBearer\s+[A-Za-z0-9._~+/-]{20,}={0,2}", re.I)),
@@ -1306,6 +1331,7 @@ def take_held_ask_reply(messages) -> str:
                 "Start a new chat and ask there.")
     plain = {
         "private": "this looks private, so it stays on this PC",
+        "screenshot": "it holds words from your screenshots, which never leave this PC",
         "secret": "this looks like it holds a password or key, so it stays on this PC",
         "unavailable": "no cloud model is available for this chat",
         "offline": "offline mode is on, so Atlas cannot ask a cloud model",
@@ -1836,6 +1862,14 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
             "screen",
             "the message carries words read from your screen, which can show "
             "anything, so it stays on this machine")
+    # WORDS READ FROM THE OWNER'S SCREENSHOTS NEVER LEAVE (2026-12-27), even
+    # when the question says nothing about a screenshot: they are recognised by
+    # their fingerprints (jarvis_screenshot_lock).
+    if _screenshot_words(query):
+        return local_decision(
+            "screenshot",
+            "the message holds words read from your screenshots, so it stays on "
+            "this machine")
     if is_private(query):
         return local_decision("private", "the question matches the private-topic backstop")
     secret = looks_like_a_secret(query)
@@ -1959,6 +1993,31 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         if room and lanes and is_local_lane(d.lane, local_model):
             d.offer_if_failed = lanes[0]
         return d
+
+    # GATE 4a - ASKED BEFORE (2026-12-27, the owner's pick: saved cloud answers
+    # that really get reused). The same question already has a saved cloud
+    # answer on this PC, so it is answered here and the cloud is not offered or
+    # sent to on a standing switch. The owner's own ask - the click or the
+    # phrase in the message - still goes to the cloud, and so does an answer
+    # that just failed its check. A module that is missing changes nothing.
+    if owner_said_yes is not True and not asked and not answer_failed:
+        try:
+            import jarvis_cloud_lessons as _lessons
+            saved = _lessons.has_match(query)
+        except Exception:
+            saved = False
+        if saved:
+            # The same gate word as an easy question, so both apps treat it the
+            # same way: nothing is offered unless the answer here fails.
+            d = local_decision("complexity", "you asked this before, and a cloud answer "
+                                             "to it is saved on this PC")
+            try:
+                room = (budget or Budget.load()).allows_cloud()
+            except Exception:
+                room = False
+            if room and lanes and is_local_lane(d.lane, local_model):
+                d.offer_if_failed = lanes[0]
+            return d
 
     # GATE 4b - THE KIND'S OWN SETTING (2026-12-19, the owner's picks 1A and
     # 2A). Each kind of cloud help - a hard question, a second try, a code

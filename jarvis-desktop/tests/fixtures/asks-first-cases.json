@@ -1723,6 +1723,24 @@
        "windows_hello": false
       },
       {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
+       "windows_hello": false
+      },
+      {
        "action": "helpers_start",
        "confirmations": 1,
        "fixed": false,
@@ -4547,7 +4565,7 @@
       "id": "calendar_write",
       "last": null,
       "on": false,
-      "title": "Adding, changing and removing Atlas calendar events (one card each)",
+      "title": "Adding, changing and removing calendar events, Atlas or Google (one card each)",
       "waiting": false
      },
      {
@@ -4795,7 +4813,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -5320,7 +5338,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -7087,6 +7105,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -9914,7 +9950,7 @@
       "id": "calendar_write",
       "last": null,
       "on": false,
-      "title": "Adding, changing and removing Atlas calendar events (one card each)",
+      "title": "Adding, changing and removing calendar events, Atlas or Google (one card each)",
       "waiting": false
      },
      {
@@ -10162,7 +10198,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -10683,7 +10719,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -12450,6 +12486,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -15277,7 +15331,7 @@
       "id": "calendar_write",
       "last": null,
       "on": false,
-      "title": "Adding, changing and removing Atlas calendar events (one card each)",
+      "title": "Adding, changing and removing calendar events, Atlas or Google (one card each)",
       "waiting": false
      },
      {
@@ -15525,7 +15579,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -16054,7 +16108,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -17824,6 +17878,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -20653,7 +20725,7 @@
       "id": "calendar_write",
       "last": null,
       "on": false,
-      "title": "Adding, changing and removing Atlas calendar events (one card each)",
+      "title": "Adding, changing and removing calendar events, Atlas or Google (one card each)",
       "waiting": false
      },
      {
@@ -20901,7 +20973,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -21430,7 +21502,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -23200,6 +23272,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -26029,7 +26119,7 @@
       "id": "calendar_write",
       "last": null,
       "on": false,
-      "title": "Adding, changing and removing Atlas calendar events (one card each)",
+      "title": "Adding, changing and removing calendar events, Atlas or Google (one card each)",
       "waiting": false
      },
      {
@@ -26277,7 +26367,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -26806,7 +26896,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -28573,6 +28663,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -31400,7 +31508,7 @@
       "id": "calendar_write",
       "last": null,
       "on": false,
-      "title": "Adding, changing and removing Atlas calendar events (one card each)",
+      "title": "Adding, changing and removing calendar events, Atlas or Google (one card each)",
       "waiting": false
      },
      {
@@ -31648,7 +31756,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -32177,7 +32285,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -33946,6 +34054,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -36773,7 +36899,7 @@
       "id": "calendar_write",
       "last": null,
       "on": false,
-      "title": "Adding, changing and removing Atlas calendar events (one card each)",
+      "title": "Adding, changing and removing calendar events, Atlas or Google (one card each)",
       "waiting": false
      },
      {
@@ -37021,7 +37147,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -37550,7 +37676,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -39317,6 +39443,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -42159,7 +42303,7 @@
       "id": "calendar_write",
       "last": null,
       "on": false,
-      "title": "Adding, changing and removing Atlas calendar events (one card each)",
+      "title": "Adding, changing and removing calendar events, Atlas or Google (one card each)",
       "waiting": false
      },
      {
@@ -42407,7 +42551,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -42932,7 +43076,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -44699,6 +44843,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -47536,7 +47698,7 @@
       "id": "calendar_write",
       "last": null,
       "on": false,
-      "title": "Adding, changing and removing Atlas calendar events (one card each)",
+      "title": "Adding, changing and removing calendar events, Atlas or Google (one card each)",
       "waiting": false
      },
      {
@@ -47784,7 +47946,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -48309,7 +48471,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -50078,6 +50240,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -52905,7 +53085,7 @@
       "id": "calendar_write",
       "last": null,
       "on": false,
-      "title": "Adding, changing and removing Atlas calendar events (one card each)",
+      "title": "Adding, changing and removing calendar events, Atlas or Google (one card each)",
       "waiting": false
      },
      {
@@ -53153,7 +53333,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -53682,7 +53862,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -55456,6 +55636,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -58285,7 +58483,7 @@
       "id": "calendar_write",
       "last": null,
       "on": false,
-      "title": "Adding, changing and removing Atlas calendar events (one card each)",
+      "title": "Adding, changing and removing calendar events, Atlas or Google (one card each)",
       "waiting": false
      },
      {
@@ -58533,7 +58731,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -59062,7 +59260,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -60829,6 +61027,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -63656,7 +63872,7 @@
       "id": "calendar_write",
       "last": null,
       "on": false,
-      "title": "Adding, changing and removing Atlas calendar events (one card each)",
+      "title": "Adding, changing and removing calendar events, Atlas or Google (one card each)",
       "waiting": false
      },
      {
@@ -63904,7 +64120,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -64433,7 +64649,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",

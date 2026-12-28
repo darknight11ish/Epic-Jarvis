@@ -29,6 +29,10 @@ WHAT IT DECIDES
   * A caller may pass local_only=True for something that must stay on this PC
     (email, files, credentials, stored memory: rule 1). That refuses a
     non-loopback address without reading any setting.
+  * Words read from the owner's screenshots never leave (2026-12-27,
+    jarvis_screenshot_lock). This is checked before every other question, so
+    no switch and no card can send them. The one place the payload's words are
+    read here.
   * A non-loopback address that belongs to no service this PC has settings for
     is refused: its money cap cannot be read, so the answer cannot be yes.
   * ONE NAMED EXCEPTION: a web page with nothing to cap (2026-11-16). The
@@ -71,10 +75,10 @@ WHAT IT NEVER DOES
   * It NEVER RAISES. Every path returns a Decision; a broken cloud setting
     becomes a refusal, never an exception a local caller has to catch.
   * It opens no socket, sends nothing and writes nothing.
-  * It does not read the words of `payload`. The payload is only measured
-    (its length is carried on the decision for the record); whether the words
-    are private is decided by the existing checks in each sender, before this
-    question is asked.
+  * It keeps nothing of `payload`. The payload is measured (its length is
+    carried on the decision for the record) and checked for screenshot words;
+    whether the words are private otherwise is decided by the existing checks
+    in each sender, before this question is asked.
 """
 from __future__ import annotations
 
@@ -98,6 +102,7 @@ MONEY_LIMIT = "money_limit"
 UNKNOWN_SERVICE = "unknown_service"
 BAD_TARGET = "bad_target"
 CONFIG_UNREADABLE = "config_unreadable"
+SCREENSHOT = "screenshot"            # words read from the owner's screenshots
 
 #: The ONE callers allowed to claim `no_money_cap`. A browser chatbot driver
 #: reaches a company's own web page: no API key, no monthly cap, and no service
@@ -306,6 +311,12 @@ def check_egress(caller, target_url, payload, surface,
                                         "address Jarvis can check.", **where)
         if _is_loopback(host):
             return Decision(True, LOOPBACK, "", **where)
+        # Words read from the owner's screenshots never leave this PC, whatever
+        # is switched on and whatever a card says (2026-12-27). Checked first so
+        # nothing below can allow them. A check that cannot run refuses.
+        import jarvis_screenshot_lock
+        if jarvis_screenshot_lock.carries(payload) or jarvis_screenshot_lock.carries(target):
+            return _refuse(SCREENSHOT, jarvis_screenshot_lock.WORDS, **where)
         try:
             import jarvis_offline
         except ImportError:

@@ -22,11 +22,13 @@ pub mod account_addresses;
 pub mod account_secrets;
 pub mod aec;
 pub mod animal;
+// "Approval cards" short/full (GET/POST /api/card-prefs).
 pub mod antislop;
 pub mod appearance;
 pub mod asks_first;
 pub mod attention;
 pub mod autostart;
+pub mod card_prefs;
 pub mod mic_press;
 pub mod read_aloud;
 // The typed answer's layout (2026-11-25; jarvis_answer_style.py, GET/POST
@@ -197,6 +199,7 @@ pub mod setup_questionnaire;
 // JARVIS-API section 275): scan, presets as jobs, downloads, each job's own
 // tests and the check. Settings only; every download, test and lookup is the
 // PC's own existing card.
+pub mod shortcut_check;
 pub mod welcome_setup;
 // Wave B (2026-11-03): the one "Personalize Jarvis" offer - the toast, the tray
 // row, the HUD's "Not now" command and the first-run door (setup_offer.rs).
@@ -223,6 +226,7 @@ pub mod view_copy;
 // (GET /api/schedule's todo_mode + todo_modes) and the one change
 // (POST /api/schedule/act {"do": "todo_mode", "mode": ...}). It moves no
 // item, re-stamps no day and raises no card either way.
+pub mod tidy;
 pub mod todo_carryover;
 pub mod tray;
 pub mod tutorials;
@@ -1164,6 +1168,45 @@ fn build_hud_window(app: &AppHandle) -> Result<(), String> {
 // ---------------------------------------------------------------------------
 
 /// Builds and runs the Tauri application. Blocks until the process exits.
+/// The last set of refused hotkeys the toast was raised for.
+#[cfg(desktop)]
+const HOTKEYS_ANNOUNCED: &str = "hotkeys.announced_refused";
+
+/// The one toast about hotkeys another application owns. `refused` is
+/// `(action id, "keys (label)")` for every key the first bind was refused;
+/// `summon_bound` drops the summon key when a retry got it.
+///
+/// A refused hotkey used to be reported by `eprintln!` alone, and release
+/// builds set `windows_subsystem = "windows"`, so there is no stderr for it to
+/// reach: the app looked like a failed install. The toast names the
+/// combinations and where to change them. It is raised once per set of keys,
+/// not at every start: Settings keeps showing the refusal.
+#[cfg(desktop)]
+fn tell_refused_hotkeys(app: &tauri::AppHandle, refused: &[(String, String)], summon_bound: bool) {
+    let left: Vec<&str> = refused
+        .iter()
+        .filter(|(id, _)| !(summon_bound && id == hotkeys::SUMMON_ID))
+        .map(|(_, words)| words.as_str())
+        .collect();
+    if left.is_empty() {
+        commands::forget_said(app, HOTKEYS_ANNOUNCED);
+        return;
+    }
+    let list = left.join(", ");
+    let body = format!(
+        "{list} could not be registered — another application owns {}. Change them in \
+         Settings, or use the tray icon, which reaches everything.",
+        if left.len() == 1 { "it" } else { "them" }
+    );
+    commands::notify_once(
+        app,
+        HOTKEYS_ANNOUNCED,
+        &list,
+        "Atlas Desktop: hotkeys in use",
+        &body,
+    );
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Feasibility I99: before anything else can panic, so a panic during
@@ -1693,6 +1736,7 @@ pub fn run() {
             // "Everything Atlas can do" (2026-10-08): the whole feature set,
             // read-only, opened from Settings and the tray.
             commands::open_features,
+            commands::make_in_chat,
             // The Story desk (stories.rs): one window for a family's recordings
             // and pages. Only that window holds the first three.
             share_copy::share_copy_preview,
@@ -2016,6 +2060,8 @@ pub fn run() {
             plain_errors::open_fix_place,
             sky::get_sky,
             sky::set_sky,
+            card_prefs::get_card_prefs,
+            card_prefs::set_card_prefs,
             animal::get_animal,
             animal::set_animal,
             animal::get_face_extras,
@@ -2051,6 +2097,8 @@ pub fn run() {
             hotkeys::reset_hotkeys,
             hotkeys::alt_space_status,
             hotkeys::reclaim_alt_space,
+            hotkeys::set_shortcut,
+            shortcut_check::check_shortcuts,
             commands::hide_widget,
             commands::resize_desktop_widget,
             commands::set_widget_always_on_top,
@@ -2228,6 +2276,9 @@ pub fn run() {
             voice_flow::get_voice_flow,
             voice_fixes::voice_fixes,
             voice_fixes::voice_fix,
+            tidy::get_tidy_speech,
+            tidy::set_tidy_speech,
+            tidy::tidy_text,
             voice_flow::get_voice_moment,
             voice::summon_push_to_talk,
             voice::hud_open_bar,
@@ -2557,6 +2608,9 @@ pub fn run() {
             // Hidden and minimised windows stop drawing (draw_sleep.rs).
             draw_sleep::start(handle.clone());
 
+            // One notice if an extra check that ran after an update failed.
+            tauri::async_runtime::spawn(update_care::watch_later_checks(handle.clone()));
+
             // Build order step 4. Off unless switched on, and even then it
             // attaches to a backend that is already listening rather than
             // starting a second one against the same SQLite approval queue.
@@ -2683,34 +2737,6 @@ pub fn run() {
                 // application", it is Jarvis settling a fight with itself,
                 // and it already says so in the Settings page's own error
                 // for that row, so it does not belong in this toast.
-                let refused: Vec<String> = bound
-                    .iter()
-                    .filter(|b| !b.registered && !b.accelerator.is_empty())
-                    .map(|b| format!("{} ({})", b.accelerator, b.label))
-                    .collect();
-
-                // A refused hotkey used to be reported by `eprintln!` alone, and
-                // release builds set `windows_subsystem = "windows"` — there is
-                // no stderr for it to reach. Alt+Space is claimed by PowerToys
-                // Run and, on recent Windows 11 builds, by the Copilot app, so
-                // on such a machine Jarvis Desktop launched, bound nothing, and
-                // was indistinguishable from a failed install: the tray tooltip,
-                // the card footer and the startup banner all say "Alt+Space to
-                // summon", and none of them would have worked.
-                //
-                // The toast names the combinations rather than saying something
-                // went wrong, and now also names where to change them — which
-                // it could not before, because there was nowhere.
-                if !refused.is_empty() {
-                    let list = refused.join(", ");
-                    let body = format!(
-                        "{list} could not be registered — another application owns \
-                         {}. Change them in Settings, or use the tray icon, which \
-                         reaches everything.",
-                        if refused.len() == 1 { "it" } else { "them" }
-                    );
-                    commands::notify(&handle, "Atlas Desktop: hotkeys in use", &body);
-                }
                 // R6 (2026-10-21): the Alt+Space race is now SELF-HEALING for the
                 // first minute of logon. The summon key refused above is retried
                 // in the background at 2 s / 6 s / 15 s on the existing async
@@ -2720,7 +2746,19 @@ pub fn run() {
                 // fallback exactly as before. Windows can still refuse it for
                 // good if another program keeps the key - that is the honest
                 // limit, documented in docs/ARCHITECTURE.md.
-                hotkeys::start_alt_space_watch(&handle, &bound);
+                // The toast about a refused key waits for those retries: it
+                // used to go up first, so it could report Alt+Space as taken
+                // seconds before Atlas got it. A blank accelerator is Atlas
+                // settling a fight between its own keys (finding #7,
+                // 2026-09-27), which Settings already says, so it is left out.
+                let refused: Vec<(String, String)> = bound
+                    .iter()
+                    .filter(|b| !b.registered && !b.accelerator.is_empty())
+                    .map(|b| (b.id.to_string(), format!("{} ({})", b.accelerator, b.label)))
+                    .collect();
+                hotkeys::start_alt_space_watch(&handle, &bound, move |app, summon_bound| {
+                    tell_refused_hotkeys(app, &refused, summon_bound);
+                });
             }
 
             println!(

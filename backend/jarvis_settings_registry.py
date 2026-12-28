@@ -277,24 +277,12 @@ SECTIONS: tuple = (
     # approval card is shown at first - "Start short" with an "Explain more"
     # control, or "Always show everything".
     #
-    # PHONE ONLY, and that is not an oversight. The section's app must match
-    # where the row really is, or "open approval cards" names a place the app
-    # does not have: this repository's own jarvis-desktop/ and src-tauri/ are
-    # the other conversation's surface. So the phone's Settings row
-    # (SettingsScreen.kt, item(key = "approval-cards")) is what this names
-    # today, and the setting itself is the PC's (GET/POST /api/card-prefs,
-    # card-prefs.patch) so the desktop's own switch reads the same value.
-    # `backend/test_settings_registry.py` is what caught the first version of
-    # this row claiming "both": it refused to let a section say the desktop has
-    # a settings.html card (id="approval-cards") which is not on that page.
-    # WHEN THE DESKTOP'S CARD LANDS (docs/DESKTOP-APPROVAL-CARD-PREF.md says
-    # which file, which control and which field), this becomes
-    # `app="both"` - one word - and the row in jarvis_menus.py becomes
-    # (DESKTOP, PHONE) with it.
+    # Both apps since 2026-12-20: settings.html has its card (id="approval-cards")
+    # and the phone its row; the setting itself is the PC's (GET/POST /api/card-prefs).
     Section("approval-cards", ("approval cards", "the approval cards",
                                "how much of a card is shown", "explain more",
                                "the explain more button", "cards read short",
-                               "the short summary"), app="phone"),
+                               "the short summary")),
     # "Animal options" (2026-09-28): every animal-face option in one place.
     # Desktop: its own card in settings.html. Phone: inside Appearance, so
     # the phone's Settings scrolls to its Appearance row (SettingsScreen.kt
@@ -842,7 +830,8 @@ def _missing(name: str) -> Outcome:
 #: ChoiceSetting key -> the jarvis_live_cloud setting it changes.
 _LIVE_CLOUD_KEYS = {"live_cloud_brain": "brain", "live_cloud_voice": "voice",
                     "live_cloud_approval": "approval", "live_speak_up": "speak_up",
-                    "live_cloud_tools": "tools", "live_cloud_results": "results"}
+                    "live_cloud_tools": "tools", "live_cloud_results": "results",
+                    "live_slow_answers": "slow"}
 
 
 def _live_cloud_setter(name: str, plain: str) -> Callable[..., Outcome]:
@@ -869,6 +858,7 @@ set_live_cloud_approval = _live_cloud_setter("approval", "the Live cloud approva
 set_live_speak_up = _live_cloud_setter("speak_up", "the Live speak-up setting")
 set_live_cloud_tools = _live_cloud_setter("tools", "where Live's tools run")
 set_live_cloud_results = _live_cloud_setter("results", "which tool results may go to Live's cloud brain")
+set_live_slow_answers = _live_cloud_setter("slow", "the slow Live answers setting")
 
 
 
@@ -1569,6 +1559,36 @@ def set_full_tool_list(on: bool, *, peer=None, local=None) -> Outcome:
                                   "every tool, which is slower." if on else
                                   "Done. A question that matches no tool gets the "
                                   "short list again."))
+def set_steady_picking(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Steadier tool picking" (2026-12-27): `[tools] steady_picking`, through
+    jarvis_limits.change. No card either way: it changes only how random the
+    model is while it chooses a tool."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the steadier tool picking switch")
+    code, out = LIM.change({"key": "steady_tool_picking", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. Atlas now chooses tools more steadily." if on else
+                                  "Done. Atlas chooses tools with your usual creativity "
+                                  "setting."))
+
+
+def set_missed_tool_line(on: bool, *, peer=None, local=None) -> Outcome:
+    """The "a switched-off tool might have helped" line (2026-12-27):
+    `[tools] say_missed_tool`. No card either way: it only says something."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the switched-off tool line")
+    code, out = LIM.change({"key": "say_missed_tool", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. Atlas will say when a switched-off tool might "
+                                  "have helped." if on else
+                                  "Done. Atlas will not mention switched-off tools that "
+                                  "might have helped."))
+
+
 # --- model auto-pick (jarvis_model_pick.py, 2026-12-13) --------------------
 #
 # The owner's ask: the quick model (Everyday's, the 9B when built) for quick
@@ -3289,6 +3309,19 @@ SETTINGS_ROWS: tuple = (
         "desktop",
         indent=10,
         label_span_is_wrapper=True),
+    SettingRow(
+        "adblock-switch",
+        None,
+        "",
+        "adblock-switch-label",
+        "",
+        'Block ads and trackers',
+        "",
+        41,
+        "browser-engine",
+        "desktop",
+        indent=10,
+        label_span_is_wrapper=True),
     # "Making pictures" (the owner's decision of 2026-09-27; pictures.patch,
     # JARVIS-API section 129). The one switch that belongs to the Pictures card
     # and, with the record button above it, the one row on the page whose
@@ -3313,7 +3346,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Making pictures',
         "",
-        41,
+        42,
         "pictures",
         "desktop",
         indent=10,
@@ -3326,7 +3359,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas Desktop start and stop Atlas',
         "",
-        42,
+        43,
         "start-jarvis",
         "desktop",
         indent=10),
@@ -3338,7 +3371,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Start Atlas Desktop when Windows starts',
         "",
-        43,
+        44,
         "more-options",
         "desktop",
         indent=10),
@@ -3354,7 +3387,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas run small Python scripts for sums and averages',
         "",
-        44,
+        45,
         "sandbox",
         "desktop",
         indent=10,
@@ -3367,7 +3400,7 @@ SETTINGS_ROWS: tuple = (
         "hf-enabled-detail",
         'Hands-free mode',
         '',
-        45,
+        46,
         "handsfree",
         "desktop",
         indent=10,
@@ -4239,6 +4272,13 @@ BOOL_SETTINGS: tuple = (
                ("the full tool list", "full tool list", "every tool",
                 "all the tools", "the whole tool list", "full tool list fallback"),
                None, set_full_tool_list),
+    BoolSetting("steady_tool_picking",
+               ("steadier tool picking", "steady tool picking", "steadier tools"),
+               None, set_steady_picking),
+    BoolSetting("say_missed_tool",
+               ("saying when a tool would have helped", "missed tool hints",
+                "switched-off tool hints", "the missed tool line"),
+               None, set_missed_tool_line),
     # Model auto-pick (2026-12-13): both rows on the Limits screen of both apps.
     # Auto-pick's "switch every time" mode (the owner's pick, 2026-12-14).
     BoolSetting("model_switch_every_time",
@@ -5236,6 +5276,12 @@ APP_SETTINGS: tuple = (
                 "the heard you sound"),
                pc_row="voice-heard-sound",
                noun='the "I heard you" sound'),
+    # "Tidy what I say" (2026-12-27): dictation arrives tidied by the PC's model.
+    AppSetting("tidy_speech", "Tidy what I say", (APP_PC, APP_PHONE),
+               ("tidy what i say", "tidying what i say", "tidy my dictation",
+                "tidying my dictation", "tidy dictation"),
+               pc_row="vt-tidy",
+               noun="tidying what you say"),
     # The phone only: the desktop already reads on when a new message is sent.
     AppSetting("keep_reading", "When I send a new message, keep reading aloud", (APP_PHONE,),
                ("keep reading aloud when i send a new message", "keep reading aloud",
@@ -5301,6 +5347,32 @@ APP_SETTINGS: tuple = (
     AppSetting("motion_cards", "Card animation", (APP_PC, APP_PHONE),
                ("card animations", "the card animations", "card motion"),
                noun="card animation"),
+    # The six status pictures (2026-12-27, the owner: "Add all of these"), each
+    # one a part of Custom like the four above. status-art.js / StatusArt.kt.
+    AppSetting("motion_hourglass", "Waiting hourglass", (APP_PC, APP_PHONE),
+               ("the hourglass", "hourglass animation", "the hourglass animation",
+                "waiting animation", "the waiting animation"),
+               noun="the waiting hourglass"),
+    AppSetting("motion_checkmark", "Done checkmark", (APP_PC, APP_PHONE),
+               ("checkmark animation", "the checkmark animation", "tick animation",
+                "done animation", "the done animation"),
+               noun="the done checkmark"),
+    AppSetting("motion_plane", "Sending plane", (APP_PC, APP_PHONE),
+               ("the paper plane", "paper plane animation", "the paper plane animation",
+                "sending animation", "the sending animation"),
+               noun="the paper plane"),
+    AppSetting("motion_fill", "Download fill", (APP_PC, APP_PHONE),
+               ("download animation", "the download animation", "download animations",
+                "updating animation"),
+               noun="the download fill"),
+    AppSetting("motion_padlock", "Approval padlock", (APP_PC, APP_PHONE),
+               ("padlock animation", "the padlock animation", "approval animation",
+                "the approval animation"),
+               noun="the approval padlock"),
+    AppSetting("motion_moon", "Quiet-hours moon", (APP_PC, APP_PHONE),
+               ("moon animation", "the moon animation", "quiet hours animation",
+                "the drifting stars"),
+               noun="the quiet-hours moon"),
     AppSetting("theme", "Theme", (APP_PC, APP_PHONE),
                ("the theme", "theme", "the colour theme", "the color theme",
                 "colour theme", "color theme", "the colour scheme", "the color scheme"),
@@ -7397,6 +7469,20 @@ CHOICE_SETTINGS: tuple = (
         "which tool results may go to Live's free cloud brain when the cloud asks "
         "and this PC runs the tool: only results that aren't private, or email "
         "and files too, each after a card showing exactly what leaves"),
+    ChoiceSetting(
+        "live_slow_answers",
+        ("slow live answers", "the slow live answers setting", "slow answers in live",
+         "when a slow live answer moves to the background", "live errands for slow answers"),
+        None, {"ask": "ask", "ask me": "ask", "ask first": "ask",
+               "ask me if an answer is slow": "ask",
+               "said": "said", "only when i say": "said", "only when i say so": "said",
+               "only when i say in the background": "said", "never on its own": "said",
+               "hand off": "hand_off", "hand it off": "hand_off",
+               "on their own": "hand_off", "automatically": "hand_off",
+               "move them to the background": "hand_off"},
+        set_live_slow_answers,
+        "what Atlas does when a Live answer is slow: ask you first, move it to the "
+        "background on its own, or only when you say \"in the background\""),
     ChoiceSetting(
         "todo_carryover",
         ("the to-do carry-over", "the todo carry-over", "the to-do list carry-over",
@@ -9962,6 +10048,7 @@ _OFF_AT_ONCE = frozenset("""
     smartwatch_notifications phone_notifications screen_picture headless_browser sandbox_exec
     media_index pictures briefing_senders big_coder pc_alarm_sounds pc_reminder_sounds
     pc_briefing_notification pc_handoff_notification pc_setup_notification full_tool_list
+    steady_tool_picking say_missed_tool
     model_switch_every_time live_wake_alone_starts forms_after_search website_logins auto_tools
     live_view background_web_jobs pay_saved_card keep_next_model_ready humor match_style
     read_moment pick_up learn_corrections follow_through voice_follows_face better_voice

@@ -69,6 +69,12 @@ os.environ.setdefault("JARVIS_CONFIG_DIR", str(_TMP / "config"))
 
 import jarvis_schedule as S  # noqa: E402
 
+# A reminder saved BEFORE 2026-12-27 has no approve-ahead record and still
+# raises its card when it goes off. This suite proves that path, so new rows
+# here are saved the old way; approving ahead is test_preapproval.py.
+PREPARE_AHEAD = S._prepare_ahead
+S._prepare_ahead = lambda action, steps, allow: (None, None, None)
+
 PASSED, FAILED, SKIPPED = [], [], []
 
 
@@ -250,6 +256,15 @@ def t_the_two_existing_names_still_work():
 #   The ONE-card promise: a job that would raise its OWN card is refused
 # ---------------------------------------------------------------------------
 
+def t_update_in_his_words_is_the_update_task():
+    """2026-12-27: "update jarvis" is no longer refused - it is saved as the
+    update task, which is approved when it is scheduled (test_preapproval.py)."""
+    w = World(1_800_000_000.0, name="update-words")
+    job = add(w, {"kind": "run-task", "job": "update jarvis"})
+    check("\"update jarvis\" is saved as the update task",
+          job.get("action") == {"kind": "run-task", "task": "update"}, job)
+
+
 def t_a_carded_phrase_is_refused_at_save():
     """The batch audit's C2: `forget_range`, `update_start` and a carded
     settings change each raise their own card, so scheduling one would put a
@@ -259,7 +274,6 @@ def t_a_carded_phrase_is_refused_at_save():
         # phrase, the words the refusal must use, what the phrase matched
         ("forget everything from last week", "needs your approval each time",
          "forget a time frame"),
-        ("update jarvis", "needs your approval each time", "install an update"),
         ("turn on background learning", "can need your approval each time",
          "change a setting"),
         ("brief me every weekday at 7", "needs your approval each time",
@@ -554,7 +568,8 @@ def main():
                t_fire_rechecks_the_intent_even_when_resolution_says_yes,
                t_the_closed_name_path_is_unchanged,
                t_run_job_is_the_chat_path,
-               t_the_card_classification_answers_for_known_and_unknown_intents):
+               t_the_card_classification_answers_for_known_and_unknown_intents,
+               t_update_in_his_words_is_the_update_task):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

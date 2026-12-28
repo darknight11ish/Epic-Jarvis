@@ -923,6 +923,13 @@ def run(p: Plan, *, approved: bool = False,
     _audit("email_sent", {"recipients": len(took), "refused": len(refused_list),
                           "attachments": len(p.attachments),
                           "chars": len(p.body)})
+    # So the next card can tell a new address from one Atlas has emailed
+    # before (jarvis_card_risk.py keeps digests only, never addresses).
+    try:
+        import jarvis_card_risk
+        jarvis_card_risk.remember_recipients(took)
+    except Exception:
+        pass
     said = f"Sent to {', '.join(took)}."
     if refused_list:
         said += f" The mail server refused {', '.join(refused_list)}, so they did not get it."

@@ -263,8 +263,8 @@ def t_code():
     calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
              and isinstance(n.func, ast.Attribute)]
     attrs = {n.func.attr for n in calls}
-    check("it never opens, launches, runs page scripts or clicks elements",
-          not attrs & {"goto", "launch", "launch_persistent_context", "new_page", "evaluate",
+    check("it never opens, launches, clicks elements or changes a page",
+          not attrs & {"goto", "launch", "launch_persistent_context", "new_page",
                        "evaluate_handle", "add_init_script", "route", "locator", "fill",
                        "dispatch_event", "select_option", "set_checked", "expose_function",
                        "expose_binding", "set_input_files", "query_selector"},
@@ -279,8 +279,19 @@ def t_code():
                             and n.func.attr in attr_names:
                         out.add(fn.name)
         return out
-    check("ONE picture call, in frame() only", where({"screenshot"}) == {"frame"},
-          where({"screenshot"}))
+    check("a picture is taken in frame() and the phone alert's shot() only",
+          where({"screenshot"}) == {"frame", "preview", "shot"}, where({"screenshot"}))
+    # The owner's choice, 2026-12-27: ONE page script, the read-only look for a
+    # password box or typed text that stops the phone alert photographing them.
+    scripts = [n for n in calls if n.func.attr == "evaluate"]
+    check("the only page script is the read-only sign-in check, in _private_page()",
+          len(scripts) == 1 and where({"evaluate"}) == {"_private_page"}
+          and [getattr(a, "id", None) for a in scripts[0].args] == ["_PRIVATE_JS"],
+          where({"evaluate"}))
+    check("... and that check writes, sends and clicks nothing",
+          not re.search(r"(?<![=!<>])=(?![=>])|click|submit\(|focus|fetch|XMLHttpRequest|"
+                        r"sendBeacon|dispatchEvent|setAttribute|localStorage|cookie|location",
+                        HO._PRIVATE_JS.replace("[type=password]", "")), HO._PRIVATE_JS)
     check("the owner's own input reaches the page in _relay() only",
           where({"click", "type", "press", "wheel"}) == {"_relay"},
           where({"click", "type", "press", "wheel"}))

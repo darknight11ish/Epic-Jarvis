@@ -217,7 +217,7 @@ await check("Forget and Erase: asked first, ONE fact per call, and the list says
   assert.match(asked[1], /^Erase the words of this fact from your PC for good\?/);
   assert.equal(asked[2], ERASE_ALSO_CHAT_CONFIRM);
   assert.deepEqual(writes, [{ cmd: "brain_memory_forget", id: 12 },
-    { cmd: "brain_memory_erase", id: 12, also_delete_conversation: true }]);
+    { cmd: "brain_memory_erase", id: 12, alsoDeleteConversation: true }]);
   assert.match(afterForget, /no longer in use/);
   assert.doesNotMatch(afterForget, /Forget/);
   assert.match(afterErase, /^Erased on /);

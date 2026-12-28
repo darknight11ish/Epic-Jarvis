@@ -210,6 +210,10 @@ object Entities {
         val kind: String?,
         /** The fact ids, newest first, as the PC sent them. */
         val factIds: List<Long>,
+        /** What the owner calls them ("sister"), from their own facts. */
+        val aliases: List<String> = emptyList(),
+        /** Other spellings the owner said were the same. */
+        val also: List<String> = emptyList(),
     ) {
         /** Counted here from the ids, never from anything a model said. */
         val count: Int get() = factIds.size
@@ -236,8 +240,35 @@ object Entities {
             }
             if (ids.isEmpty()) return@mapIndexedNotNull null
             val idText = (o["id"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull ?: "#$i"
-            Entity(idText, name, o.text("kind")?.lowercase(), ids.toList())
+            Entity(idText, name, o.text("kind")?.lowercase(), ids.toList(),
+                o.words("aliases"), o.words("also"))
         }
+    }
+
+    private fun JsonObject.words(key: String): List<String> =
+        (this[key] as? JsonArray).orEmpty().mapNotNull { v ->
+            (v as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content?.takeIf { it.isNotBlank() }
+        }
+
+    // ------------------------------------------- names under a saved fact ---
+    // The desktop's words and order (jarvis-desktop/src/memory-entities.js).
+
+    const val LINKED_LABEL = "About:"
+
+    fun aboutTitle(name: String): String = "About " + name.trim().ifEmpty { "this" }
+
+    fun calledLine(aliases: List<String>): String =
+        if (aliases.isEmpty()) "" else "You call them: " + aliases.joinToString(", ")
+
+    fun alsoLine(also: List<String>): String =
+        if (also.isEmpty()) "" else "Also written: " + also.joinToString(", ")
+
+    /** Each fact's names, by name. A fact with none is not in the map. */
+    fun byFact(entities: List<Entity>): Map<Long, List<Entity>> {
+        val out = HashMap<Long, MutableList<Entity>>()
+        for (e in entities) for (f in e.factIds) out.getOrPut(f) { mutableListOf() }.add(e)
+        out.values.forEach { list -> list.sortBy { it.name.lowercase(Locale.ROOT) } }
+        return out
     }
 
     /**

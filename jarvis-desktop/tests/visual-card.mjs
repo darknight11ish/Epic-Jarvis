@@ -194,6 +194,25 @@ await check("a flowchart: Next step walks the shared order and the list says eve
     "the one arrow back up goes round the side");
 });
 
+await check("a checklist and a plan: a box per item, and the count follows the ticks", () => {
+  for (const type of ["checklist", "plan"]) {
+    const c = FIX.accepted.find((x) => x.checked.type === type).checked;
+    const card = VC.drawVisual(doc, c);
+    const boxes = byTag(card, "input");
+    assert.equal(boxes.length, c.items.length, type);
+    assert.ok(boxes.every((b) => b.type === "checkbox" && !b.checked), "nothing arrives ticked");
+    const count = byClass(card, "vc-count")[0];
+    assert.equal(count.textContent, `0 of ${c.items.length} done`);
+    boxes[0].checked = true;
+    for (const fn of boxes[0].listeners.change) fn();
+    assert.equal(count.textContent, `1 of ${c.items.length} done`);
+    assert.deepEqual(byClass(card, "vc-item-text").map((n) => n.textContent), c.items.map((i) => i.text));
+    assert.deepEqual(byClass(card, "vc-when").map((n) => n.textContent),
+      c.items.filter((i) => i.when).map((i) => i.when));
+    assert.match(card.text(), /are not saved/);
+  }
+});
+
 await check("quizLine gives the contract's worked answer for every possible tap", () => {
   const quizzes = FIX.accepted.filter((x) => x.quiz_lines);
   assert.ok(quizzes.length >= 2);

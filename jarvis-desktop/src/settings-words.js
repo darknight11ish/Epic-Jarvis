@@ -21,6 +21,7 @@ export const SEARCH_WORDS = Object.freeze({
   "animal-options": "animal pet face avatar animations motion frame rate fps sharpness quality battery weather sun moon sky town",
   voice: "hey Atlas wake word wake phrase always listening microphone mic voice print speaker recognition talk to type dictation interrupt barge in hands free Atlas Live strictness false wake",
   manner: "bold bullets markdown headings lists formatting layout short answers long answers length personality tone humour humor jokes style wording teaching thumbs answer buttons confidence thinking em dashes tips suggestions",
+  "approval-cards": "explain more start short show everything whole card length details yes approve",
   "idle-new": "new chat new conversation context window chat full timeout idle",
   "prompt-coach": "rewrite my question better prompt",
   "hands-off": "mouse keyboard take over pause automation computer control",

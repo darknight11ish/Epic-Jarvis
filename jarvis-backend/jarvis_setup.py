@@ -652,8 +652,8 @@ QUESTIONS: tuple = (
                  "Personality control in Settings makes."),
         "multi": False,
         "options": (
-            {"id": "warm_peer", "label": "Warm Collaborator",
-             "detail": "Friendly and on your side - the default.",
+            {"id": "warm_peer", "label": "The Keeper",
+             "detail": "Calm, warm and brief - the default.",
              "changes": (_choice("personality", "warm_peer"),)},
             {"id": "classic_butler", "label": "Classic British Butler",
              "detail": "Formal, precise and discreet.",
@@ -2432,6 +2432,24 @@ def install(Handler, *, origin_ok, token_ok, read_body):
     except Exception as exc:
         welcome = (f"\n  welcome    NOT ON ({type(exc).__name__}) - the welcome setup is off"
                    "\n             until jarvis_welcome.py is back: run apply-patches.ps1 again")
+    # Phone notes, reminders and chats coming back to the PC
+    # (jarvis_phone_sync.py, 2026-12-27) rides on this call too, the same way.
+    try:
+        import jarvis_phone_sync
+        welcome += "\n" + jarvis_phone_sync.install(Handler, origin_ok=origin_ok,
+                                                   token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        welcome += (f"\n  phone sync NOT ON ({type(exc).__name__}) - phone items stay on the phone"
+                    "\n             until jarvis_phone_sync.py is back: run apply-patches.ps1 again")
+    # The phone-and-PC version check (jarvis_match.py, 2026-12-27) rides on the
+    # same ONE call, for the same reason: no patch of its own.
+    try:
+        import jarvis_match
+        welcome += "\n" + jarvis_match.install(Handler, origin_ok=origin_ok,
+                                               token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        welcome += (f"\n  match      NOT ON ({type(exc).__name__}) - phone and PC versions are"
+                    "\n             not compared until jarvis_match.py is back")
     get0 = getattr(Handler, "do_GET", None)
     post0 = getattr(Handler, "do_POST", None)
 

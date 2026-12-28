@@ -337,6 +337,7 @@ INTERNAL = {
     "config": "the settings file's own read; the card that shows and changes it is 'settings-file'",
     "digest": "the daily brief is drawn in the Jarvis bar's own waiting line, not a screen of its own; 'attention-budget' names it",
     "gate_history": "read-only past approvals; the card is 'past-approvals'",
+    "tool_history": "read-only tool history, drawn inside the same Activity card as 'past-approvals'",
     "initiative": "what Jarvis noticed by itself, drawn in the Now pane 'now' names",
     "jobs": "the background-job list is one pane of the Work tab; the 'jobs' entry names it",
     "ledger": "the audit chain, read and drawn inside the Trust tab 'trust' names",
@@ -388,6 +389,7 @@ INTERNAL = {
 #: renamed there cannot be left behind in a `covers` list, and a feature cannot
 #: claim a lesson that does not exist.
 LESSON_EXEMPT = {
+    "make-your-own": "the page is its own walkthrough: it shows how to build each idea, with three tappable examples",
     # Reading texts (2026-12-26): one phone switch; the chat words are the lesson.
     "read-texts": "one switch on the phone, then ask in your own words; its own section says how",
     "chat-tools": "a few named buttons in an answer's own menu; each says what it does",
@@ -398,6 +400,7 @@ LESSON_EXEMPT = {
     "speaks-up": "one short question with its own buttons; \"why did you ask that?\" explains it, no steps to teach",
     # The Story desk (2026-12-25): its own screen explains each step.
     "story-desk": "the desk's own screen says what to do at each step; no lesson yet",
+    "bedtime-work": "one sentence starts it and its card and results say what to do; no lesson yet",
     "picture-cards": "you ask in your own words and the card has its own buttons; no lesson yet",
     "view-copy": "the card on History says what to do at each step; no lesson yet",
     # The job helper and the stress test (2026-12-27): each is one chat sentence.
@@ -409,6 +412,7 @@ LESSON_EXEMPT = {
     "file-cleaner": "you ask in chat, its numbered list and one card say each step; no lesson yet",
     # Screenshot search (2026-12-26): two sentences in chat; the switch explains itself.
     "screenshot-search": "you ask in chat and get a list; its switch line says what it does; no lesson yet",
+    "screenshots-phone": "its screen says what it does before Turn on; no lesson yet",
     "typing": "the box you type in; the app's own prompt field is the lesson",
     "subscription-list": "said in one chat sentence, and each answer says what to say next; no lesson yet",
     "facebook-drafts": "said in one chat sentence, and each answer says what to say next; no lesson yet",

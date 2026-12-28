@@ -132,6 +132,14 @@ const SAFE_HTML_SITES = [
   ...HUD_FILES.flatMap((file) => [
     {
       file,
+      rhs: /^apprRatingHtml\(p\.rating, APPR\.prefs/,
+      exprs: [],
+      why: "apprRatingHtml() (reviewed 2026-12-27): every PC string goes through " +
+        "apprEscape(); the level is one of three fixed words and the shape comes " +
+        "from a fixed table.",
+    },
+    {
+      file,
       rhs: /^Object\.entries\(GROUPS\)/,
       exprs: ["swatchStyle(k)", "g.label", "counts[k]"],
       why: "GROUPS is this page's own constant; counts[k] is a number; " +

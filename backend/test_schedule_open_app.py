@@ -159,7 +159,8 @@ def t_shells_scripts_and_paths_are_refused():
     w = T.World(NOW, name="open-refused")
     for bad in ("cmd", "powershell", "terminal", "command prompt", "registry editor",
                 "regedit", "setup.exe", "C:\\x\\a.bat", "a script", "python", "git bash",
-                "settings", "task manager", "", "x" * 81):
+                "settings", "task manager", "", "x" * 81, "Ubuntu 22.04 LTS",
+                "Cmder", "Anaconda Prompt", "Python 3.12 (64-bit)", "Node.js"):
         got, words = T.refused(lambda: _set(w, bad))
         check(f"refused when saved: {bad[:30]!r}", got, words)
     check("nothing was saved", w.s.listed() == [], w.s.listed())
@@ -191,7 +192,7 @@ def t_chat_sets_it_up():
     check("chat saves a repeating reminder that carries the program",
           len(rows) == 1 and rows[0]["action"] == {"kind": "open-app", "app": "spotify"}
           and rows[0]["repeats"], rows)
-    check("and says a card will ask", "unless you say yes" in r.reply, r.reply)
+    check("and says to approve it on the card now", "card on your screen" in r.reply, r.reply)
     m = Q.match("open powershell at 5pm", w.clock.t)
     r = Q.run(m, w.s, w.clock.t)
     check("a shell asked for in chat is refused in words",

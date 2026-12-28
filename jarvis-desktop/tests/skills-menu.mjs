@@ -162,15 +162,17 @@ await check("the Rust plans exactly the actions the page knows about", () => {
   assert.deepEqual([...got].sort(), [...R.ACTIONS].sort());
 });
 
-await check("the four doors that raise a card are the ones held on a stale link", () => {
+await check("the doors that can raise a card are the ones held on a stale link", () => {
   assert.deepEqual(R.CARD_ACTIONS.slice().sort(), [
+    "check",
+    "check_add",
     "creator_install",
     "edit",
     "enable",
     "install",
   ]);
   assert.ok(
-    RUST.includes('matches!(action, "install" | "enable" | "edit" | "creator_install")'),
+    RUST.includes('"install" | "enable" | "edit" | "creator_install" | "check" | "check_add"'),
   );
 });
 

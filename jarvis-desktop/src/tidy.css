@@ -1,0 +1,45 @@
+/* What "Tidy up" changed, with Undo (tidy.js). Used by the bar and the Brain. */
+.tidy-strip {
+  margin: 4px 0;
+  max-height: 160px;
+  overflow-y: auto;
+  font-size: var(--text-sm, 13px);
+}
+.tidy-strip[hidden] {
+  display: none;
+}
+.tidy-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tidy-change {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-chip, 999px);
+  padding: 2px 8px;
+  white-space: pre-wrap;
+}
+.tidy-change del {
+  color: var(--text-muted);
+}
+.tidy-change ins {
+  text-decoration: none;
+  font-weight: 600;
+}
+.tidy-said,
+.tidy-more {
+  margin: 4px 0;
+  color: var(--text-muted);
+}
+.tidy-undo {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-chip, 999px);
+  padding: 2px 10px;
+  cursor: pointer;
+}
