@@ -202,10 +202,12 @@ MAX_CALLABLES = 200
 #: about what changed (scrubbed of secrets, not of private words), so an
 #: uncapped file would keep them for ever. Newest `MAX_ROWS` and nothing older
 #: than `KEEP_DAYS` are kept; the sweep runs on the write path so a receipt
-#: never waits for a separate job. Sized for a year of ordinary use: 90 days
-#: is the audit log's own window, and 5,000 actions is far above real days.
+#: never waits for a separate job. 90 days is the audit log's own window.
+#: MAX_ROWS is only a backstop against something writing in a loop. It was
+#: 5,000, which the owner's PC reached in about 40 days (test runs filled
+#: most of it, fixed 2026-12-23); 100,000 ordinary rows are about 40 MB.
 KEEP_DAYS = 90
-MAX_ROWS = 5000
+MAX_ROWS = 100000
 
 #: What a purged word becomes in a receipt: a fixed marker, never a hash -
 #: a hash of a guessable name would be a way back to the words.
