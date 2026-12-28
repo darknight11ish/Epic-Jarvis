@@ -1134,25 +1134,17 @@
         <h3 class="subhead">While you wait</h3>
         <!-- settings-toggles:begin (tools/gen_settings_cases.py writes these; do not edit) -->
         <label class="toggle">
-          <input id="follow-system" type="checkbox" />
+          <input id="voice-one-moment" type="checkbox" />
           <span>
-            Match Windows light or dark mode
-            <span class="toggle-detail" id="follow-system-detail">
-              Daylight when Windows is light, your dark theme when it is dark.
-              A switch waits until Atlas is idle, never mid-approval.
-            </span>
+            Say "One moment" if I'm kept waiting
+            <span class="toggle-detail" id="voice-one-moment-detail"></span>
           </span>
         </label>
         <label class="toggle">
-          <input id="floating-enabled" type="checkbox" />
+          <input id="voice-heard-sound" type="checkbox" />
           <span>
-            Floating face
-            <span class="toggle-detail" id="floating-detail">
-              A small window, always on top, that shows only Atlas's face -
-              no text box. Drag it anywhere. Say "open a chat", or press
-              Alt+Space, to bring up the real Atlas bar. Alt+Shift+F shows
-              or hides this face (see Shortcuts below to change either key).
-            </span>
+            Play a short sound when I finish speaking
+            <span class="toggle-detail" id="voice-heard-sound-detail"></span>
           </span>
         </label>
       </section>
@@ -1240,17 +1232,13 @@
                card either way; held on a stale link (voice_training.rs
                set_voice_face). The phone's Voices screen has the same. -->
           <div id="cv-face" hidden>
-        <label class="toggle">
-          <input id="floating-click-through" type="checkbox" />
-          <span>
-            <span id="floating-click-through-label">Click through to what is behind</span>
-            <span class="toggle-detail" id="floating-click-through-detail">
-              Clicks on the floating face go to whatever is behind it, except on
-              the animal itself - so it can still be dragged, and the face stops
-              getting in the way of whatever is underneath. Off to start.
-            </span>
-          </span>
-        </label>
+            <label class="toggle">
+              <input id="cv-face-switch" type="checkbox" />
+              <span>
+                <span id="cv-face-title">Voice follows the face</span>
+                <span class="toggle-detail" id="cv-face-detail"></span>
+              </span>
+            </label>
             <p class="note" id="cv-face-line" hidden></p>
             <!-- The one-time question after an animal face is picked (the
                  owner, 2026-09-28): the PC's own words, verbatim
@@ -1329,16 +1317,13 @@
 
           <h3 class="subhead">The better voice</h3>
           <div id="cv-better" hidden>
-        <label class="toggle">
-          <input id="progress-box-show" type="checkbox" />
-          <span>
-            Floating progress box
-            <span class="toggle-detail" id="progress-box-detail">
-              A small box in the bottom right corner, shown only while Atlas is
-              working on something. On to start.
-            </span>
-          </span>
-        </label>
+            <label class="toggle">
+              <input id="cv-better-switch" type="checkbox" />
+              <span>
+                Make custom voices on the second graphics card
+                <span class="toggle-detail">A more natural copy of the voice. Turning it on shows you an approval card first; turning it off happens at once.</span>
+              </span>
+            </label>
             <div class="sc-lines" id="cv-better-lines"></div>
             <span class="status" id="cv-better-status" role="status"></span>
           </div>
@@ -1407,16 +1392,13 @@
         <p class="note" id="hf-note">Cards are read out to your phone and a spoken yes or no answers them. Off by default. Turning it on raises one approval card; turning it off is instant.</p>
         <p class="state" id="hfm-state" role="status">Asking Atlas…</p>
         <div id="hfm-body" hidden>
-        <label class="toggle">
-          <input id="progress-box-always" type="checkbox" />
-          <span>
-            Keep the progress box on screen when nothing is running
-            <span class="toggle-detail" id="progress-box-always-detail">
-              Off to start: the box hides itself once nothing is running, and
-              comes back when Atlas starts on something.
+          <label class="toggle">
+            <input id="hf-enabled" type="checkbox" />
+            <span>
+              <span id="hf-enabled-label">Hands-free mode</span>
+              <span class="toggle-detail" id="hf-enabled-detail"></span>
             </span>
-          </span>
-        </label>
+          </label>
           <p class="sc-line" id="hf-enabled-status" role="status"></p>
           <p class="note" id="hf-window" hidden></p>
           <p class="note" id="hf-phone" hidden></p>
@@ -1500,71 +1482,63 @@
                either way; never on cards, errors or serious topics (wording
                only, jarvis_manner.py's own HUMOR_NOTE). -->
           <h3 class="subhead" id="mn-humor-title">Humour</h3>
-        <label class="toggle">
-          <input id="model-windows-show" type="checkbox" />
-          <span>
-            Show the model servers' windows
-            <span class="toggle-detail" id="model-windows-detail">
-              The two black windows the model servers run in at start-up. Off
-              to start, so they run out of sight; their logs are kept either
-              way. On is only for fixing a problem.
-            </span>
-          </span>
-        </label>
-          <!-- "Match my style" (the owner's "All of the above", 2026-12-12): a
-               personal touch, on to start. Same route, no card either way;
-               wording only (jarvis_manner.py's TOUCHES). The detail line is
-               the PC's own words from GET /api/manner. -->
-            <label class="toggle">
-              <input id="sky-show" type="checkbox" />
-              <span>
-                <span id="sky-show-label">Show the sun and moon behind the face</span>
-                <span class="toggle-detail" id="sky-show-detail"></span>
-              </span>
-            </label>
-          <!-- "Read the moment" (2026-12-12): a personal touch, on to start -
-               calmer late at night, quicker in the morning, shorter by voice.
-               Wording only; the detail line is the PC's own words. -->
-          <label class="toggle">
-            <input id="face-auto" type="checkbox" />
-            <span>
-              Auto adjust
-              <span class="toggle-detail">
-                Picks quality and frame rate for this computer, and steps down
-                if the face runs slow. On a capable graphics chip an animal can
-                go up to Maximum.
-              </span>
-            </span>
-          </label>
-          <!-- "Offer to pick up where we left off" (2026-12-12): a personal
-               touch, on to start - a new chat offers the last one in one line.
-               The detail line is the PC's own words. -->
-        <label class="toggle">
-          <input id="voice-one-moment" type="checkbox" />
-          <span>
-            Say "One moment" if I'm kept waiting
-            <span class="toggle-detail" id="voice-one-moment-detail"></span>
-          </span>
-        </label>
-          <!-- "Adjust my wording when I correct it" (2026-12-12): a personal touch, on to
-               start - "too long" or "too formal" moves a wording dial one step
-               and says so once. The detail line is the PC's own words. -->
-        <label class="toggle">
-          <input id="voice-heard-sound" type="checkbox" />
-          <span>
-            Play a short sound when I finish speaking
-            <span class="toggle-detail" id="voice-heard-sound-detail"></span>
-          </span>
-        </label>
-          <!-- "Ask how things went" (2026-12-12): a personal touch, on to start -
-               after something the owner mentioned ("my interview is Thursday")
-               Atlas asks once how it went. Never health, money or private
-               matters. The detail line is the PC's own words. -->
           <label class="toggle">
             <input id="mn-humor" type="checkbox" data-live="true" />
             <span>
               Occasional light humour in answers
               <span class="toggle-detail" id="mn-humor-detail"></span>
+            </span>
+          </label>
+          <!-- "Match my style" (the owner's "All of the above", 2026-12-12): a
+               personal touch, on to start. Same route, no card either way;
+               wording only (jarvis_manner.py's TOUCHES). The detail line is
+               the PC's own words from GET /api/manner. -->
+          <label class="toggle">
+            <input id="mn-match-style" type="checkbox" data-live="true" />
+            <span>
+              Match my style
+              <span class="toggle-detail" id="mn-match-style-detail"></span>
+            </span>
+          </label>
+          <!-- "Read the moment" (2026-12-12): a personal touch, on to start -
+               calmer late at night, quicker in the morning, shorter by voice.
+               Wording only; the detail line is the PC's own words. -->
+          <label class="toggle">
+            <input id="mn-read-moment" type="checkbox" data-live="true" />
+            <span>
+              Read the moment
+              <span class="toggle-detail" id="mn-read-moment-detail"></span>
+            </span>
+          </label>
+          <!-- "Offer to pick up where we left off" (2026-12-12): a personal
+               touch, on to start - a new chat offers the last one in one line.
+               The detail line is the PC's own words. -->
+          <label class="toggle">
+            <input id="mn-pick-up" type="checkbox" data-live="true" />
+            <span>
+              Offer to pick up where we left off
+              <span class="toggle-detail" id="mn-pick-up-detail"></span>
+            </span>
+          </label>
+          <!-- "Adjust my wording when I correct it" (2026-12-12): a personal touch, on to
+               start - "too long" or "too formal" moves a wording dial one step
+               and says so once. The detail line is the PC's own words. -->
+          <label class="toggle">
+            <input id="mn-learn-corrections" type="checkbox" data-live="true" />
+            <span>
+              Adjust my wording when I correct it
+              <span class="toggle-detail" id="mn-learn-corrections-detail"></span>
+            </span>
+          </label>
+          <!-- "Ask how things went" (2026-12-12): a personal touch, on to start -
+               after something the owner mentioned ("my interview is Thursday")
+               Atlas asks once how it went. Never health, money or private
+               matters. The detail line is the PC's own words. -->
+          <label class="toggle">
+            <input id="mn-follow-through" type="checkbox" data-live="true" />
+            <span>
+              Ask how things went
+              <span class="toggle-detail" id="mn-follow-through-detail"></span>
             </span>
           </label>
           <!-- Personality presets (2026-10-23, Personality Presets SLICE 2a):
@@ -1856,10 +1830,10 @@
 
         <div id="coach-body" hidden>
           <label class="toggle">
-            <input id="mn-match-style" type="checkbox" data-live="true" />
+            <input id="coach-enabled" type="checkbox" />
             <span>
-              Match my style
-              <span class="toggle-detail" id="mn-match-style-detail"></span>
+              <span id="coach-enabled-label">Prompt coach</span>
+              <span class="toggle-detail" id="coach-enabled-detail"></span>
             </span>
           </label>
           <p class="sc-line" id="coach-enabled-status" role="status"></p>
@@ -1897,31 +1871,22 @@
         <p class="state" id="learning-state" role="status">Asking Atlas…</p>
         <div id="learning-body" hidden>
           <label class="toggle">
-            <input id="mn-read-moment" type="checkbox" data-live="true" />
-            <span>
-              Read the moment
-              <span class="toggle-detail" id="mn-read-moment-detail"></span>
-            </span>
+            <input id="learning-background" type="checkbox" />
+            <span id="learning-background-label">Background learning</span>
           </label>
           <p class="note" id="learning-background-line"></p>
           <p class="note" id="learning-background-waiting" data-tone="warn" hidden></p>
 
           <label class="toggle">
-            <input id="mn-pick-up" type="checkbox" data-live="true" />
-            <span>
-              Offer to pick up where we left off
-              <span class="toggle-detail" id="mn-pick-up-detail"></span>
-            </span>
+            <input id="learning-sensitive" type="checkbox" />
+            <span id="learning-sensitive-label">Also remember sensitive topics automatically</span>
           </label>
           <p class="note" id="learning-sensitive-line"></p>
           <p class="note" id="learning-sensitive-waiting" data-tone="warn" hidden></p>
 
           <label class="toggle">
-            <input id="mn-learn-corrections" type="checkbox" data-live="true" />
-            <span>
-              Adjust my wording when I correct it
-              <span class="toggle-detail" id="mn-learn-corrections-detail"></span>
-            </span>
+            <input id="learning-paraphrase" type="checkbox" />
+            <span id="learning-paraphrase-label">Save facts even when Atlas had to reword them</span>
           </label>
           <p class="note" id="learning-paraphrase-line"></p>
           <p class="note" id="learning-paraphrase-waiting" data-tone="warn" hidden></p>
@@ -2065,11 +2030,11 @@
 
           <h3 class="subhead">What it includes</h3>
           <ul class="sc-cards" id="br-reads"></ul>
-          <label class="toggle">
-            <input id="mn-follow-through" type="checkbox" data-live="true" />
+          <label class="toggle" id="br-senders-row">
+            <input id="br-senders" type="checkbox" />
             <span>
-              Ask how things went
-              <span class="toggle-detail" id="mn-follow-through-detail"></span>
+              Show who new emails are from
+              <span class="toggle-detail">The briefing lists who your newest unread emails are from (up to 5), next to how many there are. Off: the number only. Turning it on shows you an approval card first; turning it off happens at once.</span>
             </span>
           </label>
           <div class="sc-lines" id="br-senders-lines"></div>
@@ -2136,22 +2101,6 @@
         </p>
 
         <h3 class="subhead">What notifies you</h3>
-          <label class="toggle">
-            <input id="coach-enabled" type="checkbox" />
-            <span>
-              <span id="coach-enabled-label">Prompt coach</span>
-              <span class="toggle-detail" id="coach-enabled-detail"></span>
-            </span>
-          </label>
-
-          <label class="toggle" id="br-senders-row">
-            <input id="br-senders" type="checkbox" />
-            <span>
-              Show who new emails are from
-              <span class="toggle-detail">The briefing lists who your newest unread emails are from (up to 5), next to how many there are. Off: the number only. Turning it on shows you an approval card first; turning it off happens at once.</span>
-            </span>
-          </label>
-
         <label class="toggle" id="notif-alarms-row">
           <input id="notif-alarms" type="checkbox" checked />
           <span>
@@ -2168,6 +2117,22 @@
           </span>
         </label>
 
+        <label class="toggle" id="notif-briefing-row">
+          <input id="notif-briefing" type="checkbox" checked />
+          <span>
+            Morning briefing
+            <span class="toggle-detail">Tells you when your morning briefing is ready to read in the Brain.</span>
+          </span>
+        </label>
+
+        <label class="toggle" id="notif-handoff-row">
+          <input id="notif-handoff" type="checkbox" checked />
+          <span>
+            Website needs you (Solve it here)
+            <span class="toggle-detail">Tells you when a website or support chat pauses at a captcha or sign-in page.</span>
+          </span>
+        </label>
+
         <!-- Wave B (2026-11-03): "Personalize Atlas" has its own switch -
              `notif_setup` -> `setup`, Ruling Q4's "give it a switch in
              Notification Preferences". The row below is GENERATED from
@@ -2177,11 +2142,11 @@
              the generator owns it from then on. The Rust side already has the
              switch: `notifications.rs` `NotificationPrefs.setup`, `Kind::Setup`,
              quiet-hours-gated, ON when nothing is stored. -->
-        <label class="toggle" id="notif-briefing-row">
-          <input id="notif-briefing" type="checkbox" checked />
+        <label class="toggle" id="notif-setup-row">
+          <input id="notif-setup" type="checkbox" checked />
           <span>
-            Morning briefing
-            <span class="toggle-detail">Tells you when your morning briefing is ready to read in the Brain.</span>
+            Personalize Atlas
+            <span class="toggle-detail">Reminds you, once at launch, that the Personalize Atlas quiz is still unfinished.</span>
           </span>
         </label>
 
@@ -2189,11 +2154,10 @@
         <p class="note">
           Silences non-urgent notifications during these hours, and your paired phone follows the same hours. Quiet hours never silence urgent alerts or decisions waiting for you.
         </p>
-        <label class="toggle" id="notif-handoff-row">
-          <input id="notif-handoff" type="checkbox" checked />
+        <label class="toggle" id="notif-quiet-row">
+          <input id="notif-quiet-enabled" type="checkbox" />
           <span>
-            Website needs you (Solve it here)
-            <span class="toggle-detail">Tells you when a website or support chat pauses at a captcha or sign-in page.</span>
+            Turn on quiet hours
           </span>
         </label>
         <div class="row" id="notif-quiet-times">
@@ -2410,13 +2374,10 @@
         <p class="state" id="pc-state" role="status">Asking Atlas…</p>
         <div id="pc-body" hidden>
           <p class="note" id="pc-detail"></p>
-        <label class="toggle" id="notif-setup-row">
-          <input id="notif-setup" type="checkbox" checked />
-          <span>
-            Personalize Atlas
-            <span class="toggle-detail">Reminds you, once at launch, that the Personalize Atlas quiz is still unfinished.</span>
-          </span>
-        </label>
+          <label class="toggle">
+            <input id="pc-switch" type="checkbox" />
+            <span id="pc-switch-label">Making pictures</span>
+          </label>
           <div class="row">
             <label for="pc-runtime">The program that draws</label>
             <select id="pc-runtime"></select>
@@ -2653,12 +2614,10 @@
         <div id="sp-body" hidden>
           <h3 class="subhead" id="sp-title">Picture mode</h3>
           <p class="note" id="sp-detail"></p>
-        <label class="toggle" id="notif-quiet-row">
-          <input id="notif-quiet-enabled" type="checkbox" />
-          <span>
-            Turn on quiet hours
-          </span>
-        </label>
+          <label class="toggle">
+            <input id="sp-switch" type="checkbox" />
+            <span id="sp-switch-label">Turn on Picture mode (slow)</span>
+          </label>
           <p class="sc-line" id="sp-line" role="status"></p>
           <p class="note" id="sp-measured" hidden></p>
           <p class="note" id="sp-steps-title" hidden></p>
@@ -2733,27 +2692,22 @@
         <p class="state" id="ws-state" role="status">Checking web search…</p>
 
         <div id="ws-body" hidden>
-        <label class="toggle">
-          <input id="hud-open-bar-show" type="checkbox" />
-          <span>
-            Show the "Open the Atlas bar" button
-            <span class="toggle-detail" id="hud-open-bar-detail">
-              On: the button sits beside the big window's own chat box, and
-              opens the Atlas bar ready to type. Off: the button is not drawn
-              there. The chat box, its Send and the microphone button are
-              unchanged, and Alt+Space still opens the Atlas bar.
+          <label class="toggle">
+            <input id="ws-enabled" type="checkbox" />
+            <span>
+              <span id="ws-enabled-label">Web search</span>
+              <span class="toggle-detail" id="ws-enabled-detail"></span>
             </span>
-          </span>
-        </label>
+          </label>
           <p class="sc-line" id="ws-enabled-status" role="status"></p>
 
-        <label class="toggle">
-          <input id="sec-app-lock" type="checkbox" />
-          <span>
-            App lock
-            <span class="toggle-detail" id="sec-app-lock-detail"></span>
-          </span>
-        </label>
+          <label class="toggle">
+            <input id="ws-archive" type="checkbox" />
+            <span>
+              <span id="ws-archive-label">Look up old pages in the web archive</span>
+              <span class="toggle-detail" id="ws-archive-detail"></span>
+            </span>
+          </label>
 
           <fieldset class="theme-list" id="ws-provider-list">
             <legend class="label">Search with</legend>
@@ -2765,13 +2719,13 @@
           <ul class="sc-cards" id="ws-left-out"></ul>
 
           <h3 class="subhead">When a search asks first</h3>
-        <label class="toggle">
-          <input id="sec-private" type="checkbox" />
-          <span>
-            Windows Hello for memory lists and chat history
-            <span class="toggle-detail" id="sec-private-detail"></span>
-          </span>
-        </label>
+          <label class="toggle">
+            <input id="ws-ask" type="checkbox" />
+            <span>
+              <span id="ws-ask-label">Ask before every web search</span>
+              <span class="toggle-detail" id="ws-ask-detail"></span>
+            </span>
+          </label>
           <p class="sc-line" id="ws-ask-status" role="status"></p>
 
           <h3 class="subhead">Test</h3>
@@ -2824,19 +2778,13 @@
           <p class="note" id="dk-line" role="status" hidden></p>
           <div id="dk-rows"></div>
           <div id="dk-auto">
-        <label class="toggle">
-          <input id="sec-hide-capture" type="checkbox" />
-          <span>
-            Hide Atlas from screen capture
-            <span class="toggle-detail" id="sec-hide-capture-detail">
-              Off by default. On: Atlas is left out of
-              screenshots, recordings and screen sharing while a pairing code or
-              recovery code is showing, or while a lock has something hidden. On
-              a remote screen it then looks black or missing. Off: anything that
-              can see your screen can see those too.
-            </span>
-          </span>
-        </label>
+            <label class="toggle">
+              <input id="dk-auto-box" type="checkbox" />
+              <span>
+                <span id="dk-auto-label">Start web search by itself</span>
+                <span class="toggle-detail" id="dk-auto-detail"></span>
+              </span>
+            </label>
             <p class="note" id="dk-auto-line" role="status"></p>
           </div>
           <p class="note" id="dk-waiting-link"></p>
@@ -2865,8 +2813,8 @@
           <p class="note" id="be-subtitle">a headless browser - a browser Atlas uses without opening a window</p>
           <p class="note" id="be-detail"></p>
           <label class="toggle">
-            <input id="learning-background" type="checkbox" />
-            <span id="learning-background-label">Background learning</span>
+            <input id="be-switch" type="checkbox" />
+            <span id="be-switch-label">Let Atlas use the windowless browser (Obscura)</span>
           </label>
           <p class="note" id="be-link-note" hidden></p>
           <p class="sc-line" id="be-line" role="status"></p>
@@ -2899,8 +2847,8 @@
           <h3>Ads and trackers (ad blocker)</h3>
           <p class="note" id="adblock-detail"></p>
           <label class="toggle">
-            <input id="learning-sensitive" type="checkbox" />
-            <span id="learning-sensitive-label">Also remember sensitive topics automatically</span>
+            <input id="adblock-switch" type="checkbox" />
+            <span id="adblock-switch-label">Block ads and trackers</span>
           </label>
           <p class="sc-line" id="adblock-line" role="status"></p>
           <ul id="adblock-sites"></ul>
@@ -3288,10 +3236,10 @@
                  keeps Save off until the owner ticks the box. -->
             <p class="note" id="spd-counts" role="status"></p>
             <p class="note" id="spd-warnings" role="status" hidden></p>
-          <label class="toggle">
-            <input id="learning-paraphrase" type="checkbox" />
-            <span id="learning-paraphrase-label">Save facts even when Atlas had to reword them</span>
-          </label>
+            <label class="toggle" id="spd-accept-wrap" hidden>
+              <input type="checkbox" id="spd-accept" />
+              <span id="spd-accept-text"></span>
+            </label>
             <div class="row">
               <button class="btn small" id="spd-save" type="button" disabled>Save these columns</button>
               <button class="btn small" id="spd-cancel" type="button">Cancel</button>
@@ -3343,13 +3291,10 @@
         <h2 id="sbx-title">Data and maths sandbox</h2>
         <p class="note" id="sbx-detail">Off by default. Let the AI model run a small Python script for sums, averages and percentages, in its own read-only sandbox with no network and no file writes. Turning it on asks first.</p>
         <div id="sbx-body" hidden>
-            <label class="toggle">
-              <input id="cv-face-switch" type="checkbox" />
-              <span>
-                <span id="cv-face-title">Voice follows the face</span>
-                <span class="toggle-detail" id="cv-face-detail"></span>
-              </span>
-            </label>
+          <label class="toggle">
+            <input id="sbx-switch" type="checkbox" />
+            <span id="sbx-switch-label">Let Atlas run small Python scripts for sums and averages</span>
+          </label>
           <p class="note" id="sbx-link-note" hidden></p>
           <p class="sc-line" id="sbx-line" role="status"></p>
           <p class="note" id="sbx-state" hidden></p>
@@ -3379,13 +3324,16 @@
           it follows the same theme, Daylight too. Your phone picks its own theme.
         </p>
 
-            <label class="toggle">
-              <input id="cv-better-switch" type="checkbox" />
-              <span>
-                Make custom voices on the second graphics card
-                <span class="toggle-detail">A more natural copy of the voice. Turning it on shows you an approval card first; turning it off happens at once.</span>
-              </span>
-            </label>
+        <label class="toggle">
+          <input id="follow-system" type="checkbox" />
+          <span>
+            Match Windows light or dark mode
+            <span class="toggle-detail" id="follow-system-detail">
+              Daylight when Windows is light, your dark theme when it is dark.
+              A switch waits until Atlas is idle, never mid-approval.
+            </span>
+          </span>
+        </label>
 
         <fieldset class="theme-list" id="theme-list">
           <legend class="label" id="theme-legend">Theme</legend>
@@ -3538,45 +3486,67 @@
              toggle, not inside "Sharpness and frame rate on this computer"
              (Animal options): that is about how the SAME face is drawn;
              this is about whether a second window shows it at all. -->
-          <label class="toggle">
-            <input id="ws-enabled" type="checkbox" />
-            <span>
-              <span id="ws-enabled-label">Web search</span>
-              <span class="toggle-detail" id="ws-enabled-detail"></span>
+        <label class="toggle">
+          <input id="floating-enabled" type="checkbox" />
+          <span>
+            Floating face
+            <span class="toggle-detail" id="floating-detail">
+              A small window, always on top, that shows only Atlas's face -
+              no text box. Drag it anywhere. Say "open a chat", or press
+              Alt+Space, to bring up the real Atlas bar. Alt+Shift+F shows
+              or hides this face (see Shortcuts below to change either key).
             </span>
-          </label>
+          </span>
+        </label>
 
         <!-- Click-through (2026-10-10, the integration evaluation): clicks on
              the floating face go to whatever is behind it, except on the
              animal itself. Off by default, and it does nothing until the
              floating face is on. -->
-          <label class="toggle">
-            <input id="ws-archive" type="checkbox" />
-            <span>
-              <span id="ws-archive-label">Look up old pages in the web archive</span>
-              <span class="toggle-detail" id="ws-archive-detail"></span>
+        <label class="toggle">
+          <input id="floating-click-through" type="checkbox" />
+          <span>
+            <span id="floating-click-through-label">Click through to what is behind</span>
+            <span class="toggle-detail" id="floating-click-through-detail">
+              Clicks on the floating face go to whatever is behind it, except on
+              the animal itself - so it can still be dragged, and the face stops
+              getting in the way of whatever is underneath. Off to start.
             </span>
-          </label>
+          </span>
+        </label>
 
-          <label class="toggle">
-            <input id="ws-ask" type="checkbox" />
-            <span>
-              <span id="ws-ask-label">Ask before every web search</span>
-              <span class="toggle-detail" id="ws-ask-detail"></span>
+        <label class="toggle">
+          <input id="progress-box-show" type="checkbox" />
+          <span>
+            Floating progress box
+            <span class="toggle-detail" id="progress-box-detail">
+              A small box in the bottom right corner, shown only while Atlas is
+              working on something. On to start.
             </span>
-          </label>
-            <label class="toggle">
-              <input id="dk-auto-box" type="checkbox" />
-              <span>
-                <span id="dk-auto-label">Start web search by itself</span>
-                <span class="toggle-detail" id="dk-auto-detail"></span>
-              </span>
-            </label>
+          </span>
+        </label>
+        <label class="toggle">
+          <input id="progress-box-always" type="checkbox" />
+          <span>
+            Keep the progress box on screen when nothing is running
+            <span class="toggle-detail" id="progress-box-always-detail">
+              Off to start: the box hides itself once nothing is running, and
+              comes back when Atlas starts on something.
+            </span>
+          </span>
+        </label>
         <p class="note" id="progress-box-status" role="status"></p>
-            <label class="toggle" id="spd-accept-wrap" hidden>
-              <input type="checkbox" id="spd-accept" />
-              <span id="spd-accept-text"></span>
-            </label>
+        <label class="toggle">
+          <input id="model-windows-show" type="checkbox" />
+          <span>
+            Show the model servers' windows
+            <span class="toggle-detail" id="model-windows-detail">
+              The two black windows the model servers run in at start-up. Off
+              to start, so they run out of sight; their logs are kept either
+              way. On is only for fixing a problem.
+            </span>
+          </span>
+        </label>
         <p class="note" id="model-windows-status" role="status"></p>
         <h3 class="subhead">Shared with your phone</h3>
         <p class="note">
@@ -3647,10 +3617,13 @@
           <h3 class="subhead" id="sky-title">Sun, moon and weather</h3>
           <p class="state" id="sky-state" role="status">Asking Atlas…</p>
           <div id="sky-body" hidden>
-          <label class="toggle">
-            <input id="sp-switch" type="checkbox" />
-            <span id="sp-switch-label">Turn on Picture mode (slow)</span>
-          </label>
+            <label class="toggle">
+              <input id="sky-show" type="checkbox" />
+              <span>
+                <span id="sky-show-label">Show the sun and moon behind the face</span>
+                <span class="toggle-detail" id="sky-show-detail"></span>
+              </span>
+            </label>
             <div class="field">
               <label class="label" for="sky-place" id="sky-place-label">Your town</label>
               <div class="row">
@@ -3700,8 +3673,15 @@
           </p>
 
           <label class="toggle">
-            <input id="be-switch" type="checkbox" />
-            <span id="be-switch-label">Let Atlas use the windowless browser (Obscura)</span>
+            <input id="face-auto" type="checkbox" />
+            <span>
+              Auto adjust
+              <span class="toggle-detail">
+                Picks quality and frame rate for this computer, and steps down
+                if the face runs slow. On a capable graphics chip an animal can
+                go up to Maximum.
+              </span>
+            </span>
           </label>
 
           <div class="field">
@@ -3797,10 +3777,18 @@
           only, and it changes at once.
         </p>
 
-          <label class="toggle">
-            <input id="adblock-switch" type="checkbox" />
-            <span id="adblock-switch-label">Block ads and trackers</span>
-          </label>
+        <label class="toggle">
+          <input id="hud-open-bar-show" type="checkbox" />
+          <span>
+            Show the "Open the Atlas bar" button
+            <span class="toggle-detail" id="hud-open-bar-detail">
+              On: the button sits beside the big window's own chat box, and
+              opens the Atlas bar ready to type. Off: the button is not drawn
+              there. The chat box, its Send and the microphone button are
+              unchanged, and Alt+Space still opens the Atlas bar.
+            </span>
+          </span>
+        </label>
         <p class="note" id="hud-open-bar-status" role="status"></p>
 
         <!-- Read-aloud buttons on answers (the owner's ask of 2026-10-27, in
@@ -3995,10 +3983,13 @@
         </p>
         <p class="state" id="sec-hello" role="status">Checking Windows Hello on this PC…</p>
 
-          <label class="toggle">
-            <input id="pc-switch" type="checkbox" />
-            <span id="pc-switch-label">Making pictures</span>
-          </label>
+        <label class="toggle">
+          <input id="sec-app-lock" type="checkbox" />
+          <span>
+            App lock
+            <span class="toggle-detail" id="sec-app-lock-detail"></span>
+          </span>
+        </label>
 
         <div class="field">
           <span class="label" id="sec-relock-label">Lock again after</span>
@@ -4012,15 +4003,27 @@
           <p class="note" id="sec-approvals-note"></p>
         </div>
 
-          <label class="toggle">
-            <input id="supervise" type="checkbox" />
-            <span>Let Atlas Desktop start and stop Atlas</span>
-          </label>
+        <label class="toggle">
+          <input id="sec-private" type="checkbox" />
+          <span>
+            Windows Hello for memory lists and chat history
+            <span class="toggle-detail" id="sec-private-detail"></span>
+          </span>
+        </label>
 
-          <label class="toggle">
-            <input id="autostart" type="checkbox" />
-            <span>Start Atlas Desktop when Windows starts</span>
-          </label>
+        <label class="toggle">
+          <input id="sec-hide-capture" type="checkbox" />
+          <span>
+            Hide Atlas from screen capture
+            <span class="toggle-detail" id="sec-hide-capture-detail">
+              Off by default. On: Atlas is left out of
+              screenshots, recordings and screen sharing while a pairing code or
+              recovery code is showing, or while a lock has something hidden. On
+              a remote screen it then looks black or missing. Off: anything that
+              can see your screen can see those too.
+            </span>
+          </span>
+        </label>
 
         <!-- ── Chat history on this PC (2026-10-22, task-79 + #734's typed
              chat_history/chat_keep_days). Owner requirement: findable AND
@@ -4939,8 +4942,8 @@
           </p>
 
           <label class="toggle">
-            <input id="sbx-switch" type="checkbox" />
-            <span id="sbx-switch-label">Let Atlas run small Python scripts for sums and averages</span>
+            <input id="supervise" type="checkbox" />
+            <span>Let Atlas Desktop start and stop Atlas</span>
           </label>
 
           <label class="field">
@@ -5004,11 +5007,8 @@
           </p>
 
           <label class="toggle">
-            <input id="hf-enabled" type="checkbox" />
-            <span>
-              <span id="hf-enabled-label">Hands-free mode</span>
-              <span class="toggle-detail" id="hf-enabled-detail"></span>
-            </span>
+            <input id="autostart" type="checkbox" />
+            <span>Start Atlas Desktop when Windows starts</span>
           </label>
         <!-- settings-toggles:end -->
           <p class="note" id="autostart-note">
