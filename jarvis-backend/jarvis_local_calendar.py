@@ -1350,9 +1350,19 @@ def _sources(state: str, count: int) -> dict:
     """The honest sources block: local is real, the other two are not on a screen."""
     return {
         "local": {"state": state, "count": count},
-        "google": {"state": "not_on_a_screen"},
-        "ical": {"state": "not_on_a_screen"},
+        "google": {"state": _other_state("refresh_token_present")},
+        "ical": {"state": _other_state("_ical_link")},
     }
+
+
+def _other_state(check: str) -> str:
+    """"not_set_up" for a calendar the owner never connected, so no screen
+    mentions it (field test, 2026-12-28); else it is read in chat only."""
+    try:
+        import jarvis_google_calendar
+        return "not_on_a_screen" if getattr(jarvis_google_calendar, check)() else "not_set_up"
+    except Exception:                                    # noqa: BLE001
+        return "not_set_up"
 
 
 def list_events(days=DEFAULT_DAYS) -> dict:

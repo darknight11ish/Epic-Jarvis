@@ -30640,6 +30640,36 @@ _ACCOUNTS_LIST = re.compile(
     r"|what\s+accounts?\s+do\s+(?:i|you|we)\s+have\s+(?:connected|set\s*up|linked)\s*\??"
     r"|(?:show|list|tell\s+me)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?my\s+(?:connected\s+|linked\s+)?accounts\s*\??"
     r"|(?:are|is)\s+my\s+accounts?\s+(?:all\s+)?(?:connected|set\s*up|linked)\s*\??")
+#: "what gmail account is connected" (field test, 2026-12-28). The owner's
+#: answer to it: the address and what Atlas may do with it, never the password.
+_GMAIL_WHICH = re.compile(
+    r"(?:what|which)\s+(?:gmail|e-?mail)\s+(?:account|address)\s+"
+    r"(?:is\s+(?:connected|linked|set\s*up)|(?:am\s+i|are\s+you)\s+(?:using|connected\s+to)|"
+    r"(?:do|have)\s+(?:you|i)\s+(?:use|got|have)(?:\s+connected)?)\s*\??"
+    r"|what(?:'s| is)\s+my\s+connected\s+(?:gmail|e-?mail)(?:\s+(?:account|address))?\s*\??")
+
+
+def _gmail_which() -> str:
+    try:
+        import jarvis_email
+        who = str(jarvis_email.imap_user() or "").strip()
+    except Exception:                                    # noqa: BLE001
+        return ACCOUNTS_MISSING
+    if not who:
+        return ('No email account is connected. Say "connect my gmail" on your PC '
+                "to add one.")
+    try:
+        import jarvis_asks_first
+        on = jarvis_asks_first.tools_enabled_set()
+    except Exception:                                    # noqa: BLE001
+        return f"The connected email account is {who}."
+    may = [words for tool, words in (("email_check", "read it"), ("send_email", "send"),
+                                     ("draft_email", "write drafts"),
+                                     ("tidy_inbox", "tidy the inbox")) if tool in on]
+    return (f"The connected email account is {who}. "
+            + (f"I may {', '.join(may)}." if may else "None of the email tools are on."))
+
+
 _ACCOUNTS_ABILITIES = re.compile(
     r"what\s+(?:abilities|permissions|rights|access)\s+(?:does|do|has|have|can)\s+"
     r"(?:my|the|your)\s+[\w -]{2,40}?(?:\s+(?:connection|account|link|token))?\s+"
@@ -30923,6 +30953,8 @@ def _self_accounts(s: str) -> Optional[Intent]:
         return None
     if _ACCOUNTS_LIST.fullmatch(s):
         return Intent("accounts_answer", {"shape": "list"})
+    if _GMAIL_WHICH.fullmatch(s):
+        return Intent("accounts_answer", {"shape": "gmail"})
     if _ACCOUNT_REMOVE_ASK.fullmatch(s):
         try:
             import jarvis_connect_account as C
@@ -47473,6 +47505,8 @@ def _run_accounts_answer(f: dict) -> Result:
     if ACC is None:
         return Result(ACCOUNTS_MISSING, "accounts_answer")
     shape = str(f.get("shape") or "")
+    if shape == "gmail":
+        return Result(_gmail_which(), "accounts_answer")
     if shape == "list":
         return Result(str(ACC.sentence() or "").strip() or ACCOUNTS_MISSING,
                       "accounts_answer")
