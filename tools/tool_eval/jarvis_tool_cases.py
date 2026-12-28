@@ -81,6 +81,41 @@ CASES = [
     ("explain what a GPU does in two sentences", None, {}),
 ]
 
+# GITHUB (the owner, 2026-12-28: "how can we test them to prove this"). Its own
+# part, so the numbers of the other parts stay comparable. A tuple means any one
+# of those tools is right (an older tool and the combined one that replaces it,
+# or looking before acting). Only the FIRST tool call is judged.
+GITHUB_CASES = [
+    # reading
+    ('what are my open pull requests on alex/recipes', "github_list", {"repo": str, "scope": str}),
+    ('list my GitHub repositories', "github_list", {"scope": str}),
+    ('any open issues on alex/recipes?', "github_list", {"repo": str, "scope": str}),
+    ('what does the README in alex/recipes say', "github_read_file", {"repo": str}),
+    ('why are the checks failing on pull request 12 of alex/recipes', ("github_pr_read", "github_ci_status", "github_pr_detail"), {"repo": str}),
+    ('did the last build pass on the main branch of alex/recipes', ("github_pr_read", "github_ci_status"), {"repo": str}),
+    ('which pull requests on alex/recipes are ready to merge', ("github_pr_read", "github_pr_scan"), {"repo": str}),
+    ('show me what changed in pull request 7 on alex/recipes', ("github_pr_read", "github_pr_detail"), {"repo": str, "number": (str, int)}),
+    ('is there already a library on github for reading ical files', "github_search", {"idea": str}),
+    # writing: each of these raises a card in real use
+    ("comment on issue 4 of alex/recipes saying I'll look at it on Friday", "github_comment", {"repo": str, "number": (str, int), "body": str}),
+    ('open an issue on alex/recipes titled Search is slow', "github_open_issue", {"repo": str, "title": str}),
+    ("close issue 9 on alex/recipes, it's called Old login bug", ("github_issue_edit", "github_issue_state"), {"repo": str, "number": (str, int)}),
+    ('add the label bug to issue 3 on alex/recipes', ("github_issue_edit", "github_issue_labels"), {"repo": str, "number": (str, int), "add": list}),
+    ('change the title of pull request 5 on alex/recipes to Fix the timer', ("github_edit_pr"), {"repo": str, "number": (str, int)}),
+    ('review pull request 6 of alex/recipes and ask them to add a test for the empty list', "github_pr_review", {"repo": str, "number": (str, int), "event": str, "body": str}),
+    ('merge pull request 2 on alex/recipes', ("github_merge_pr", "github_pr_read", "github_pr_scan"), {"repo": str}),
+    ('run the failed tests again on pull request 8 of alex/recipes', ("github_rerun_workflow", "github_workflow", "github_pr_read"), {"repo": str}),
+    ("cancel run 55123 on alex/recipes, it's stuck", "github_workflow", {"repo": str, "run_id": (str, int), "action": str}),
+    ('fix the failing test on pull request 11 of alex/recipes', ("github_fix_and_push"), {"repo": str, "stage": str}),
+    ('make a new private repository called garden-planner', "github_create_repo", {"name": str}),
+    ('turn on full github mode', "github_mode", {"action": str}),
+    # no GitHub tool should be used
+    ('what is a pull request?', None, {}),
+    ('explain the difference between git merge and git rebase', None, {}),
+    ('write me a polite message asking a friend to check my code', None, {}),
+    ('I finally got my first pull request merged today!', None, {}),
+]
+
 # HELD-OUT set, written AFTER tool_router_eval.KEYWORDS was frozen, with
 # deliberately different wording, to check the keyword list is not just
 # fitted to CASES above.
