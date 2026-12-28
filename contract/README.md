@@ -101,3 +101,11 @@ sentence (`null` for the plain default, which keeps its old meaning). Read by
 (`src/bench-choices.js`), the Rust `bench_chat_tests` in `src-tauri/src/brain.rs`
 (which accepts every sentence) and the phone's `BenchChoicesTest`
 (`net/BenchChoices.kt`). The box only fills the chat box; nothing is sent.
+
+## `play-queue-cases.json` - what play queue a sentence asks for (2026-12-27)
+
+Written by hand. Read by `backend/test_play_queue.py` (the PC's
+`jarvis_play_queue.py`) and by the phone's `PlayQueueTest` (`data/PlayQueue.kt`),
+which keeps a copy under `jarvis-client/app/src/test/resources/contract/`; the
+Python test fails when the two copies differ.
+

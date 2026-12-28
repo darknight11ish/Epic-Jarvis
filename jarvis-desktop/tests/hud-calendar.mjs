@@ -693,6 +693,30 @@ await check("a multi-day event's last day is read on that day's own clock", () =
     "the end on the last day was shifted an hour by the transition");
 });
 
+await check("the day names over the month follow the week's first day, either setting", async () => {
+  for (const [weekStart, names] of [
+    ["monday", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]],
+    ["sunday", ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]],
+  ]) {
+    const run = await settle(runCalendar({ body: { ...READ_BODY, week_start: weekStart } }));
+    run.api.state.month = { y: 2026, m: 12 };
+    run.api.state.view = "month";
+    run.api.open();
+    const heads = run.nodes.get("cal-weekdays").children.map((n) => words(n).trim());
+    assert.deepEqual(heads, names, weekStart);
+    // ... and each name is the day of the column under it.
+    const first = run.api.monthGrid(2026, 12)[0];
+    first.forEach((iso, i) => {
+      const day = new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" });
+      assert.equal(heads[i], day, `${weekStart}: column ${i} is ${iso}`);
+    });
+  }
+});
+
+await check("Week and Day view really hide the month grid", () => {
+  assert.match(PAGE, /\.cal-month\[hidden\],\.cal-week\[hidden\],\.cal-day\[hidden\]\{display:none !important;\}/);
+});
+
 await check("the three views draw their own words, and only one is open at a time", async () => {
   // FIXED dates and an explicit month, so this check does not depend on the
   // hour CI runs at (an event "90 minutes from now" lands on the next day near

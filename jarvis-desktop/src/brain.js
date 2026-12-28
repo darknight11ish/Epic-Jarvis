@@ -1507,6 +1507,7 @@ async function load(sections, { quiet = false } = {}) {
 
 async function showView(name, { reload = true } = {}) {
   if (!VIEWS[name]) return;
+  if (name === "myday") brief.at = 0; // opening My day reads the briefing again
   state.view = name;
   dom.root.dataset.view = name;
   dom.title.textContent = VIEWS[name].title;
@@ -8445,6 +8446,15 @@ function rereadHistoryIfShowing() {
 setInterval(rereadHistoryIfShowing, HISTORY_READ_MS);
 window.addEventListener("focus", rereadHistoryIfShowing);
 document.addEventListener("visibilitychange", rereadHistoryIfShowing);
+
+// My day is about now, so coming back to the window reads it again (field test
+// of 2026-12-28: it kept old data until Refresh was pressed).
+function rereadMyDayIfShowing() {
+  if (state.view !== "myday" || document.hidden) return;
+  brief.at = 0;
+  showView("myday");
+}
+window.addEventListener("focus", rereadMyDayIfShowing);
 
 function renderHistory() {
   // A tag menu or the editor in use is not repainted under the owner's hand.

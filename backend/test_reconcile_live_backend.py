@@ -7117,8 +7117,42 @@ def t_an_unguarded_call_is_required_and_a_fallback_is_not():
           bool(bad_notes) and "broken.py" in bad_notes[0], bad_notes)
 
 
+def t_a_briefly_locked_rename_is_tried_again():
+    """Field test 2026-12-28: WinError 5 on the journal rolled an update back."""
+    real_replace, real_sleep = R.os.replace, R.time.sleep
+    calls, refuse = [], [2]
+
+    def flaky(a, b):
+        calls.append(1)
+        if len(calls) <= refuse[0]:
+            raise PermissionError(13, "Access is denied")
+        real_replace(a, b)
+
+    root = Path(tempfile.mkdtemp())
+    try:
+        R.os.replace, R.time.sleep = flaky, lambda _s: None
+        (root / "a.tmp").write_text("x", encoding="utf-8")
+        R._replace(root / "a.tmp", root / "a")
+        check("retry: two refusals, then the rename lands",
+              len(calls) == 3 and (root / "a").read_text(encoding="utf-8") == "x", calls)
+        calls.clear()
+        refuse[0] = 10 ** 6
+        (root / "b.tmp").write_text("y", encoding="utf-8")
+        try:
+            R._replace(root / "b.tmp", root / "b")
+            raised = False
+        except PermissionError:
+            raised = True
+        check("retry: a lock that stays is still an error, after a bounded number of tries",
+              raised and len(calls) == len(R.REPLACE_WAITS) + 1, len(calls))
+    finally:
+        R.os.replace, R.time.sleep = real_replace, real_sleep
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def main():
-    for fn in (t_release_markers_carry_the_version_and_the_beside_files,
+    for fn in (t_a_briefly_locked_rename_is_tried_again,
+               t_release_markers_carry_the_version_and_the_beside_files,
                t_release_marker_writes_are_in_the_planned_and_wrote_counts,
                t_release_markers_never_touch_the_owners_toml_or_the_excluded_files,
                t_a_missing_installed_desktop_is_skipped_not_guessed,

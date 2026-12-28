@@ -3173,6 +3173,8 @@ html[data-cal-view="day"] .cal-side{display:none;}
 .cal-weekdays span{font-size:12px; letter-spacing:.1em; text-transform:uppercase;
   color:var(--dimmer); text-align:center;}
 .cal-month{display:flex; flex-direction:column; gap:3px; flex:1 1 auto;}
+/* `display:flex` above beats the hidden attribute, so say it again. */
+.cal-month[hidden],.cal-week[hidden],.cal-day[hidden]{display:none !important;}
 .cal-week-row{position:relative; flex:1 1 auto; min-height:52px;}
 .cal-cells{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr));
   height:100%;}
@@ -5097,9 +5099,9 @@ html.jarvis-asleep *::after {
   <div class="cal-body">
     <div class="cal-main">
       <div class="cal-month" id="cal-month">
-        <div class="cal-weekdays" aria-hidden="true">
-          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span>
-          <span>Thu</span><span>Fri</span><span>Sat</span>
+        <div class="cal-weekdays" id="cal-weekdays" aria-hidden="true">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span>
+          <span>Fri</span><span>Sat</span><span>Sun</span>
         </div>
         <div id="cal-grid"></div>
       </div>
@@ -16709,6 +16711,10 @@ subscribe();
 
     function renderMonth(read) {
       var weeks = monthGrid(state.month.y, state.month.m);
+      // The headings follow the grid's first day (Monday, or Sunday if set).
+      $("cal-weekdays").replaceChildren.apply($("cal-weekdays"), weeks[0].map(function (day) {
+        return el("span", null, WEEKDAY_SHORT[dayOfWeek(day)]);
+      }));
       grid.replaceChildren();
       weeks.forEach(function (week) {
         var row = el("div", "cal-week-row");

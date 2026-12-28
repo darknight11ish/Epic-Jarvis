@@ -3168,6 +3168,8 @@ and in this paragraph.
 
 **The notice for a late update check (2026-12-27, JARVIS-API §158.6) is the PC's only.** It is about the PC's own update; the phone hears of it through the progress updates, when those are on.
 
+**Play queue (2026-12-27, JARVIS-API §291), on both sides**, with one difference: the phone lists a running queue on Home with Up, Remove, Skip and Stop, while the desktop lists and edits its queue by chat only ("what's in the queue", "remove number 2 from the queue"). Each device plays its own queue; a phone's sentence ending "on my PC" goes to the PC.
+
 **The Story desk (2026-12-25, JARVIS-API §268), on both sides**, with these differences: "Family is here" also goes full screen and hides Atlas's other windows on the PC only (a phone shows one screen at a time); the optional local grammar checker is the PC's only. "See it as a book" (2026-12-27) is on both, from the same page layout the PC makes; the PC shows two facing pages and the phone one, and only the phone offers to keep a copy of the saved PDF (on the PC it is already in the person's folder). Both hide the same private things, and on both it is a tidy view, not a lock. The desk sends nothing out: only the PC's own model is asked, and the book cover prompt is copied by a person.
 
 **"Tidy up" and "Tidy what I say" (2026-12-27, JARVIS-API §72.3a), on both sides**, with these differences: typing into other programs (talk-to-type, and changing what it typed by voice) is the PC's only; on the Story desk the PC already underlines spelling and grammar with its own checker, so only the phone's story page gets the "Tidy up" button.
