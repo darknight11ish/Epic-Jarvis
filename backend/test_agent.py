@@ -1823,6 +1823,18 @@ def t_the_search_rule_is_in_the_rules_block():
           "A search, a lookup or a sum is only real if a tool did it" in mf)
 
 
+def t_nothing_is_said_about_an_email_before_it_is_read():
+    class W:
+        newest_raw = "what does the Atlas test one email say"
+    check("the question holds the words", AG._mail_hold(W, ["email_check"], []))
+    check("not once the email was read",
+          not AG._mail_hold(W, ["email_check"], [{"tool": "email_check", "ran": True}]))
+    W.newest_raw = "what is the weather"
+    check("other questions are not held", not AG._mail_hold(W, ["email_check"], []))
+    check("a made-up content sentence is recognised",
+          bool(AG._MAIL_CONTENT_CLAIM.search('The email says: "hello"')))
+
+
 if __name__ == "__main__":
     for fn in (t_no_tool_call_streams_straight_through,               t_a_drafting_turn_gets_the_style_block_only_when_asked,
                t_a_denied_tool_never_executes,
@@ -1873,7 +1885,8 @@ if __name__ == "__main__":
                t_a_denied_setting_that_does_not_exist_is_left_alone,
                t_a_claimed_calculation_without_the_tool_is_corrected,
                t_the_claim_corrections_never_break_a_turn,
-               t_the_search_rule_is_in_the_rules_block):
+               t_the_search_rule_is_in_the_rules_block,
+               t_nothing_is_said_about_an_email_before_it_is_read):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()
