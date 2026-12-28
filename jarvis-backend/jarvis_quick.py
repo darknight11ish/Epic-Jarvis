@@ -22622,8 +22622,17 @@ _CAL_PREF_CLEAR = re.compile(
     r"calendar(?: preference)?")
 
 
+_WEEK_START = re.compile(
+    r"(?:start|begin) (?:my |the )?(?:week|calendar)s? on (?P<d>monday|sunday)"
+    r"|(?:my |the )?weeks? (?:should )?(?:start|begin)s? on (?P<e>monday|sunday)")
+
+
 def _calendar_preference_prompt(s: str) -> Optional[Intent]:
     """The calendar-preference sentences, or None."""
+    m = _WEEK_START.fullmatch(s)
+    if m:
+        return Intent("calendar_preference",
+                      {"do": "week", "day": m.group("d") or m.group("e")})
     if _CAL_PREF_ASK.fullmatch(s):
         return Intent("calendar_preference", {"do": "read"})
     if _CAL_PREF_CLEAR.fullmatch(s) and "preference" in s:
@@ -22641,6 +22650,14 @@ def _run_calendar_preference(f: dict) -> Optional[Result]:
     LC = _local_calendar_module()
     if LC is None:
         return None
+    if f.get("do") == "week":
+        try:
+            LC.set_week_start(f["day"])
+        except Exception:
+            return Result("I could not save that on this PC. Nothing was changed.",
+                          "calendar_preference")
+        return Result(f"Done. Your week now starts on {f['day'].title()}.",
+                      "calendar_preference")
     if f.get("do") == "spot":
         try:
             LC.set_spot_events(bool(f.get("on")))

@@ -16203,7 +16203,11 @@ subscribe();
         Math.floor(mins / 60), mins % 60, 0).getTime();
     }
     // Monday first, as the phone does (the owner's choice, 2026-12-28).
-    function startOfWeek(iso) { return addDays(iso, -((dayOfWeek(iso) + 6) % 7)); }
+    function startOfWeek(iso) {
+      // The owner's setting ("start my week on Sunday"); Monday unless set.
+      var first = state.read && state.read.weekStart === "sunday" ? 0 : 1;
+      return addDays(iso, -((dayOfWeek(iso) - first + 7) % 7));
+    }
     function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
     function monthOf(iso) { return Number(iso.slice(5, 7)); }
     function yearOf(iso) { return Number(iso.slice(0, 4)); }
@@ -16283,6 +16287,7 @@ subscribe();
         };
       }
       var available = a.available === true;
+      var weekStart = a.week_start === "sunday" ? "sunday" : "monday";
       var events = available ? a.events.filter(isEvent).map(eventOf) : [];
       var win = a.window && typeof a.window === "object"
         ? { start: parseDay(txt(a.window.start)), end: parseDay(txt(a.window.end)) } : null;
@@ -16292,6 +16297,7 @@ subscribe();
         why: available ? "" : (txt(a.error) || txt(a.why)),
         days: typeof a.days === "number" ? a.days : READ_DAYS,
         window: win && win.start && win.end ? win : null,
+        weekStart: weekStart,
         events: events,
         sources: a.sources && typeof a.sources === "object" ? a.sources : null,
         hidden: available && a.hidden === true,

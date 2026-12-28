@@ -381,9 +381,30 @@ def _keep(current: dict, **changes) -> dict:
     start, end = free_hours()
     data = {"on": current["on"], "changed": time.time(),
             "preferred": current["preferred"], "free_from": start, "free_to": end,
-            "spot_events": spot_events()}
+            "spot_events": spot_events(), "week_start": week_start()}
     data.update(changes)
     return data
+
+
+def week_start() -> str:
+    """"monday" (the default) or "sunday": where both apps start a week."""
+    try:
+        data = json.loads(settings_path().read_text(encoding="utf-8"))
+        return "sunday" if data.get("week_start") == "sunday" else "monday"
+    except Exception:                                    # noqa: BLE001
+        return "monday"
+
+
+def set_week_start(day: str) -> str:
+    """A preference (the owner, 2026-12-28): no card either way."""
+    if day not in ("monday", "sunday"):
+        raise ValueError("a week starts on monday or sunday")
+    path = settings_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _write_settings(path, _keep(settings(), week_start=day))
+    _audit("calendar.settings", {"week_start": day})
+    _publish("settings")
+    return week_start()
 
 
 def set_free_hours(start: str, end: str) -> tuple:
@@ -1379,6 +1400,7 @@ def list_events(days=DEFAULT_DAYS) -> dict:
         "available": True,
         "on": st["on"],
         "preferred": st["preferred"],
+        "week_start": week_start(),
         "days": days,
         "window": {"start": start.isoformat(), "end": end.isoformat()},
         "events": [],
