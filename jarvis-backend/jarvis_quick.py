@@ -63350,8 +63350,10 @@ _HOWTO = (
                    + r"(?: (?:right )?now)?|is " + _HLA + r" (?:on|running)(?: (?:right )?now)?"),
     ("live_end", r"(?:how (?:do|can) (?:i|we|you) |how to )(?:end|stop|leave|exit|quit|close|"
                  r"get out of|turn off|switch off) " + _HL + r"(?: conversation)?"),
-    ("live_start", r"(?:how (?:do|can) (?:i|we|you) |how to )(?:start|open|begin|use|turn on|"
-                   r"switch on|get into|go into) " + _HLA + r"(?: conversation)?"),
+    # "use Atlas Live" is left to the feature's own detail answer, as every
+    # "how do I use <feature name>" is; "use Live" stays here.
+    ("live_start", r"(?:how (?:do|can) (?:i|we|you) |how to )(?:(?:(?:start|open|begin|turn on|"
+                   r"switch on|get into|go into) " + _HLA + r")|use live)(?: conversation)?"),
     ("live_new", r"(?:what(?:'s| is) new (?:in|with)|what(?: has|'s)? changed (?:in|with)) " + _HL),
     # A typed "start Atlas Live" was read as a program to open, and answered
     # "I have asked this PC to open atlas live".

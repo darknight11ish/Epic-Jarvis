@@ -77,7 +77,7 @@
       "name": "Ask again, reply, or start a side chat from an answer",
       "group": "Talking",
       "surface": "both",
-      "where": "On the PC's main window, the small arrow under an answer; on the phone, the arrow beside Atlas on an answer. The switches are in Settings, How Jarvis talks, Answer buttons, or say for example turn on the follow up buttons.",
+      "where": "On the PC's main window, the small arrow under an answer; on the phone, the arrow beside Atlas on an answer. The switches are in Settings, How Atlas talks, Answer buttons, or say for example turn on the follow up buttons.",
       "control": {
         "type": "choice",
         "setting_keys": [
@@ -1865,7 +1865,7 @@
       "name": "When Atlas speaks up",
       "group": "Talking",
       "surface": "both",
-      "where": "Settings, How Jarvis talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
+      "where": "Settings, How Atlas talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
       "control": {
         "type": "section_switch",
         "setting_keys": [
@@ -14679,13 +14679,7 @@
     },
     {
       "id": "calendar",
-      "names": [
-        "the calendar",
-        "atlas calendar",
-        "atlas calendar",
-        "my calendar",
-        "appointments"
-      ],
+      "names": ["the calendar", "atlas calendar", "my calendar", "appointments"],
       "app": "both",
       "where": "settings",
       "in_desktop_settings": true,
