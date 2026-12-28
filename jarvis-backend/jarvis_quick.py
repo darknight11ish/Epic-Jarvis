@@ -5016,6 +5016,10 @@ def match(text, now: Optional[float] = None,
 def _file_answer(got, text, conversation):
     """"Which file?" (the owner, 2026-12-28): the chat id rides on a file
     request, and a sentence nothing else claims may answer the question."""
+    # A file with no name, only when nothing else claimed the sentence: "can
+    # you send a file ...?" is a question about what Atlas can do.
+    if got is None and _SEND_A_FILE.fullmatch(" ".join(str(text).split()).strip(" .!?")):
+        got = Intent("send_file", {"query": ""})
     if not conversation:
         return got
     try:
@@ -6070,7 +6074,8 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # and the page-only guard further down, which used to refuse these.
     got = _app_setting(s)
     if got is None:
-        got = _volume_phrase(s) or _quiet_time(s, now) or _backup_phrase(s)
+        got = (_volume_phrase(s) or _notice_mute(s) or _quiet_time(s, now)
+               or _backup_phrase(s))
     if got is not None:
         return got
 
@@ -13467,6 +13472,63 @@ _QUIET_TIME = re.compile(
     r"|until (?P<clock>noon|midnight|tomorrow(?: morning)?"
     r"|\d{1,2}(?::\d{2})?(?: ?(?:am|pm|a\.m\.?|p\.m\.?))?)(?: today| tonight)?"
     r")(?: please)?")
+# "Stop telling me that" (the owner, 2026-12-28): one status notice muted,
+# the rest still come (jarvis_schedule.mute).
+_MUTE_ONE = re.compile(
+    r"(?:please )?(?:stop|don't|do not|quit) (?:telling|notifying|showing|sending|send|tell|notify) me"
+    r"(?: (?:in|with) (?:a |the )?notifications?| (?:a |the )?notifications?)?"
+    r" (?:that |when |saying (?:that )?)(?P<what>.+?"
+    r" (?:is ready|is loaded|has loaded|has ended|has finished))")
+_MUTE_LAST = re.compile(
+    r"(?:please )?(?:(?:mute|stop|turn off|block) (?:that|this) (?:one )?(?:notification|notice)"
+    r"(?: again)?|(?:stop|don't) (?:sending|showing) me (?:that|this) (?:notification|notice)(?: again)?)")
+_MUTE_LIST = re.compile(
+    r"(?:what|which) (?:notifications|notices) (?:have i|did i|are) (?:muted|stopped|turned off)"
+    r"|(?:show|list)(?: me)? (?:my )?muted (?:notifications|notices)")
+_UNMUTE = re.compile(
+    r"(?:please )?(?:unmute|tell me again|start telling me again)"
+    r"(?: that| about)? (?:the )?(?P<what>.+?) (?:notification|notice)s?"
+    r"|(?:please )?unmute (?:all )?(?:my )?muted (?:notifications|notices)")
+
+
+def _notice_mute(s: str) -> Optional[Intent]:
+    m = _MUTE_ONE.fullmatch(s)
+    if m:
+        return Intent("notice_mute", {"what": m.group("what")})
+    if _MUTE_LAST.fullmatch(s):
+        return Intent("notice_mute", {"what": ""})
+    if _MUTE_LIST.fullmatch(s):
+        return Intent("notice_muted")
+    m = _UNMUTE.fullmatch(s)
+    if m:
+        what = m.group("what") or ""
+        return Intent("notice_unmute", {"what": "" if what in ("all", "muted", "all muted") else what})
+    return None
+
+
+def _run_notice_mute(n: str, f: dict) -> Result:
+    import jarvis_schedule as S
+    if n == "notice_muted":
+        got = S.muted()
+        if not got:
+            return Result("You have not muted any notifications.", n)
+        shown = "; ".join(g.replace('"', "").rstrip(".") for g in got)
+        return Result("Muted: " + shown + ". Say \"unmute all muted notifications\" "
+                      "to get them back.", n)
+    if n == "notice_unmute":
+        gone = S.unmute(str(f.get("what") or ""))
+        return Result("You will get that again." if gone == 1 else
+                      f"You will get those {gone} again." if gone else
+                      "No muted notification matches that.", n)
+    said = S.mute(str(f.get("what") or ""))
+    if said is None:
+        return Result("I have not sent a notice I can mute yet. Say which one, for example "
+                      "\"stop telling me that the General preset is ready\".", n)
+    return Result(f"Okay, I will not notify you \"{said.replace(chr(34), '').rstrip('.')}\" again. Other "
+                  "notifications still come. Say \"what notifications have I muted\" to "
+                  "see them.", n)
+
+
 _QUIET_ASK_ONLY = re.compile(r"(?:please )?(?:(?:do not|don't) disturb(?: me)?"
                              r"|(?:turn|switch|put) on (?:do not disturb|quiet time)"
                              r"|(?:mute|silence|pause|snooze)(?: all)?(?: the| my| your)? "
@@ -48651,7 +48713,7 @@ def _send_file_intent(q: str, *, named_folder: bool = False,
 
 #: A file asked for with no name (the owner, 2026-12-28): ask which one.
 _SEND_A_FILE = re.compile(
-    r"^(?:please\s+|can\s+you\s+|could\s+you\s+|i\s+(?:want|need)\s+(?:you\s+)?to\s+)?"
+    r"^(?:(?:hey\s+)?atlas,?\s+)?(?:please\s+|i\s+(?:want|need)\s+(?:you\s+)?to\s+)?"
     r"(?:(?:send|get)\s+me\s+a\s+file(?:\s+from\s+(?:my|the)\s+(?:pc|computer|desktop))?"
     r"(?:\s+(?:on|to)\s+my\s+(?:phone|android))?"
     r"|send\s+a\s+file(?:\s+from\s+(?:my|the)\s+(?:pc|computer|desktop))?"
@@ -48660,8 +48722,6 @@ _SEND_A_FILE = re.compile(
 
 def _send_file(s: str) -> Optional[Intent]:
     """The chat door: a file-send sentence, or None (the model has it)."""
-    if _SEND_A_FILE.fullmatch(s):
-        return Intent("send_file", {"query": ""})
     m = _SEND_FILE_FIND.fullmatch(s)
     if m is not None:
         return _send_file_intent(m.group("q"),
@@ -53934,6 +53994,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
 
     # "send me the file ..." (2026-10-31): the module's OWN prepare() and ONE
     # card, raised under its own action - nothing re-implemented here.
+    if n in ("notice_mute", "notice_muted", "notice_unmute"):
+        return _run_notice_mute(n, f)
     if n == "send_file":
         return _run_send_file_chat(f)
     if n == "send_file_reply":
@@ -57226,6 +57288,12 @@ def answer(text, *, sched=None, now: Optional[float] = None,
               local=local, messages=messages, desktop=desktop,
               client_surface=client_surface, live=live, project=project)
     t = time.time() if now is None else now
+    # "Play this, then that, then pause" is ONE request, so it is read before
+    # the several-requests splitter can take it apart (jarvis_play_queue.py).
+    queued = _play_queue_turn(text, private=private, peer=peer, local=local,
+                              client_surface=client_surface)
+    if queued is not None:
+        return queued
     quiz = _quiz_turn(text, messages, t, conversation)
     if quiz is _MULTI_TO_MODEL:
         return None
@@ -57419,6 +57487,25 @@ def _run_missed_commands(name: str) -> "Result":
     lines = ['%d. "%s", then "%s"' % (i, a, b) for i, (a, b) in enumerate(got[-10:], 1)]
     return Result("Commands I missed, then understood:\n" + "\n".join(lines)
                   + "\nSay \"forget missed commands\" to clear them.", name, private=True)
+
+
+def _play_queue_turn(text, *, private: bool, peer, local, client_surface) -> Optional[Result]:
+    """A play-queue sentence (jarvis_play_queue.py, the owner's ask of
+    2026-12-27), or None. No card and no model, under the music-control rule:
+    only the owner's own words start one. A PRIVATE chat starts nothing."""
+    try:
+        import jarvis_play_queue as PQ
+        if PQ.control_of(text, PQ.running()) is None and PQ.parse(text) is None:
+            return None
+        off = _switched_off_addon("play_queue")
+        if off:
+            return Result(ADDON_OFF_SAID.format(name=off), "addon_off")
+        if private:                                # reads only in a private chat
+            return Result(_private_refusal(), "play_queue", private=True)
+        said = PQ.answer(text, surface=_client_surface(peer, local, client_surface))
+    except Exception:                              # noqa: BLE001 - never a failed turn
+        return None
+    return None if said is None else Result(said, "play_queue")
 
 
 _QUIZ_SKIP = re.compile(r"(?:skip(?: (?:this|it|that)(?: one| question)?)?|pass|next(?: question)?)")

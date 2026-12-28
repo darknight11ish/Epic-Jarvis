@@ -1094,10 +1094,98 @@ register_kind(NOTICE_KIND, "status notice", "Atlas: a status update.", has_text=
               owner_listed=False)
 
 
+# ---- "stop telling me that" (the owner, 2026-12-28) --------------------------
+#: One status notice the owner asked not to get again, while the others still
+#: come. Only NOTICE_KIND goes through here: a reminder, an alarm, an approval
+#: card and a warning from another module cannot be muted this way.
+
+MUTED_FILE = "muted_notices.json"
+MUTED_MAX = 50
+RECENT_MAX = 10
+_MUTE_SKIP = {"the", "a", "an", "is", "are", "has", "have", "been", "that", "my", "was"}
+_MUTE_SAME = {"loaded": "ready", "finished": "ended", "done": "ended"}
+_MUTE_TROUBLE = {"not", "could", "couldn't", "failed", "cannot", "can't", "error"}
+
+
+def _words_of(text) -> set:
+    got = re.findall(r"[a-z0-9']+", str(text or "").lower().replace("\u2019", "'"))
+    return {_MUTE_SAME.get(w, w) for w in got if w not in _MUTE_SKIP}
+
+
+def _mute_matches(phrase, words) -> bool:
+    """Every word of `phrase` is in the notice. A notice that says something
+    went wrong is matched only by a phrase that says so too."""
+    want, have = _words_of(phrase), _words_of(words)
+    if len(want) < 2 or not want <= have:
+        return False
+    return not (have & _MUTE_TROUBLE) or bool(want & _MUTE_TROUBLE)
+
+
+def _muted_read() -> dict:
+    try:
+        got = json.loads((_config_dir() / MUTED_FILE).read_text(encoding="utf-8"))
+        return {"muted": [str(x) for x in got.get("muted", [])],
+                "recent": [str(x) for x in got.get("recent", [])]}
+    except Exception:  # noqa: BLE001 - no file, or a broken one: nothing muted
+        return {"muted": [], "recent": []}
+
+
+def _muted_write(state: dict) -> None:
+    path = _config_dir() / MUTED_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def muted() -> list:
+    return _muted_read()["muted"]
+
+
+def is_muted(words) -> bool:
+    return any(_mute_matches(p, words) for p in muted())
+
+
+def mute(phrase: str = "") -> Optional[str]:
+    """Mute one notice: the last one sent when `phrase` is empty. Returns the
+    words now muted, or None when there is nothing clear enough to mute."""
+    state = _muted_read()
+    if not phrase:
+        phrase = state["recent"][-1] if state["recent"] else ""
+    else:
+        phrase = next((r for r in reversed(state["recent"]) if _mute_matches(phrase, r)), phrase)
+    if len(_words_of(phrase)) < 2:
+        return None
+    if phrase not in state["muted"]:
+        state["muted"] = (state["muted"] + [phrase])[-MUTED_MAX:]
+        _muted_write(state)
+    return phrase
+
+
+def unmute(phrase: str = "") -> int:
+    """Take back the muted notices that match `phrase`; all of them when empty."""
+    state = _muted_read()
+    want = _words_of(phrase)
+    keep = [m for m in state["muted"] if want and not want <= _words_of(m)]
+    gone = len(state["muted"]) - len(keep)
+    if gone:
+        state["muted"] = keep
+        _muted_write(state)
+    return gone
+
+
 def tell(words: str) -> bool:
     """Show `words` once, as a status notice on the PC and the phone. Never
     raises: the work being reported is finished either way."""
     try:
+        try:
+            state = _muted_read()
+            state["recent"] = (state["recent"] + [str(words)])[-RECENT_MAX:]
+            _muted_write(state)
+            if is_muted(words):
+                return True                 # the owner asked not to be told
+        except Exception:  # noqa: BLE001 - a muting fault never loses a notice
+            pass
         sched = get()
         sched.add_at(NOTICE_KIND, sched.now() + 2.0, words, source="atlas")
         return True

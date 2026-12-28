@@ -37,6 +37,8 @@
       APK is sideloaded, never listed and non-commercial, so that cost does not
       apply here.
     -->
+    <string name="fgs_play_queue_reason">Runs the play queue the owner asked for: watches the
+        phone\'s media controls so the next thing starts when one ends.</string>
     <string name="fgs_special_use_reason">Holds the live event connection to the
         user\'s own Atlas backend, running on their own machine, so approval
         requests arrive while the screen is off.</string>
