@@ -16412,7 +16412,7 @@ function renderActivity() {
     filtered,
     (h) => {
       const outcome = activityOutcome(h);
-      const device = String(h.decided_by || h.device || h.by || "");
+      const device = decidedWhere(h.decided_by || h.device || h.by);
       const when = activityWhen(h);
       const summary = (h.notice && h.notice.summary) || h.summary || h.detail_one_line || h.what || "";
       const meta = [outcome];
@@ -16427,6 +16427,17 @@ function renderActivity() {
     },
     "Nothing decided yet."
   );
+}
+
+/** Where a card was answered, in plain words. The gate stores which part of
+ * the app answered (`desktop_spotlight`, `hud`): that is never shown.
+ * Mirrors `deviceWords` in the phone's GateHistory.kt. */
+function decidedWhere(value) {
+  const raw = String(value || "").trim();
+  const d = raw.toLowerCase();
+  if (d === "hud" || d.startsWith("desktop")) return "on the PC";
+  if (d === "phone") return "on the phone";
+  return d.includes("_") ? "" : raw;
 }
 
 /** `approved` / `denied` / `expired` (approvals.state) or `timed_out`

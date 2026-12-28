@@ -1084,6 +1084,22 @@ def _verify_gmail(values: Dict[str, str]) -> Tuple[bool, str]:
     return _imap_count(host, port, mailbox, address, password)
 
 
+def _keep_gmail_host(values: Dict[str, str]) -> None:
+    """Save Gmail's server address when the card worked without one.
+
+    `_verify_gmail` falls back to imap.gmail.com for its own test only, so a
+    card could say it worked while reading mail then answered "no mail server
+    is configured" (field test, 2026-12-27). Only fills an EMPTY address, and
+    only for a Gmail one. An address is not a secret."""
+    if mail_domain(values.get("address")) not in _GMAIL_DOMAINS or mail_settings()[0]:
+        return
+    try:
+        import jarvis_accounts
+        jarvis_accounts._save(imap_host=GMAIL_IMAP_HOST)
+    except Exception:                       # noqa: BLE001 - the sign-in is saved
+        pass                                # already; reading says what is missing
+
+
 # --------------------------------------------------------------------------
 #   Saving
 # --------------------------------------------------------------------------
@@ -1369,6 +1385,8 @@ def save_card(card_id: str, values: object, *,
     except Exception:                       # noqa: BLE001 - module absent
         in_use = dict(clean)
     ok, said = verify(svc.id, in_use)
+    if ok and svc.id == "gmail":
+        _keep_gmail_host(in_use)
     overridden = sorted(n for n, src in source.items() if src == "environment")
     receipt = {
         "ok": True,

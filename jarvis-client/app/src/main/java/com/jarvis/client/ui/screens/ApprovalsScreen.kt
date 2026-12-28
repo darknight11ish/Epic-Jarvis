@@ -316,7 +316,7 @@ private fun ApprovalRow(item: GateHistoryItem) {
                 }
                 // A row that names no device says nothing about one, rather
                 // than guessing "this PC".
-                item.device?.takeIf { it.isNotBlank() }?.let {
+                item.deviceWords?.let {
                     append(" · ")
                     append(it)
                 }

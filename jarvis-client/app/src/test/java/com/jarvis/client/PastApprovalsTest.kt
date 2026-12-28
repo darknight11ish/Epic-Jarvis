@@ -324,4 +324,16 @@ class PastApprovalsTest {
         assertEquals(1, pending.size)
         assertEquals("waiting", pending[0].jsonObject["id"]!!.jsonPrimitive.content)
     }
+
+    @Test
+    fun `the part of the app that answered is never shown by its internal name`() {
+        fun words(by: String) = decodeGateHistoryRows(
+            listOf(JarvisJson.parseToJsonElement("""{"id":"a","decided_by":"$by"}""")),
+        ).items.single().deviceWords
+        assertEquals("on the PC", words("desktop_spotlight"))
+        assertEquals("on the PC", words("hud"))
+        assertEquals("on the phone", words("phone"))
+        assertEquals("another device", words("another device"))
+        assertEquals(null, words("some_part"))
+    }
 }

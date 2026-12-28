@@ -34103,7 +34103,8 @@ def _run_connect(f: dict) -> Result:
     return Result(
         f"{svc.name}. One card is waiting on your phone and in the HUD window on your "
         f"PC: type the {boxes} on either one and press Save. " + CONNECT_SAFE_NOTE + " Then I run one real "
-        "test and tell you exactly what it proved.",
+        "test and tell you exactly what it proved. The card waits "
+        f"{int(C.CARD_TTL_S // 60)} minutes; if it closes before you press Save, nothing is saved.",
         "connect_account")
 
 
