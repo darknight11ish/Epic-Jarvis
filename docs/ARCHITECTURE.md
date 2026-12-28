@@ -6750,7 +6750,7 @@ copy; a stop from the phone reaches it through the ordinary `schedule` event.
 
 **A phone with no PC keeps its own day and preferences (2026-12-27, phone).** Dated reminders, a calendar, lists, a morning briefing (`offline/MyDay.kt`), "How you like your phone" (`offline/HowYouLike.kt`) and "What this phone can do" (`offline/PhoneCan.kt`) are for "Just this phone", where there is nothing else to keep them. The desktop gets no copy: the PC has its own reminders, lists, calendar reading and memory, and `/api/schedule` is unchanged. They are not sent to a PC that is added later; they stay on the phone, ring as before and stay deletable there. No route, no card: each change comes from the owner's own typed or spoken sentence or a button. The phone-alone cloud setting (`cloud/PhoneOnlyCloud.kt`: off, ask each time, cloud first) is one-sided too: the PC has its own cloud settings and keys, and this one only exists where there is no PC.
 
-**The tick-list after Gmail connects is the desktop's only** (2026-12-28). It is drawn under the connect-account card, which only the PC has: the password is typed there and never leaves it. The phone can still turn the same tools on from its own settings.
+**The tick-list after Gmail connects is the desktop's only** (2026-12-28). It is drawn under the connect-account card, which only the PC has: the password is typed there and never leaves it. The phone has no switches for turning tools on.
 
 ## 9. Where the backend lives
 
