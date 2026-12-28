@@ -15077,6 +15077,47 @@ object JarvisRuntime {
         }
     }
 
+    /** What the car reader says to [message], or null when it is not for the car reader. */
+    private suspend fun carAnswer(app: Context, message: String): String? {
+        val ask = com.jarvis.client.car.CarWords.parse(message) ?: return null
+        val car = com.jarvis.client.car.CarSettings(app)
+        val words = com.jarvis.client.car.CarCopy
+        return when (ask) {
+            com.jarvis.client.car.CarWords.Ask.Off -> {
+                car.on = false
+                words.TURNED_OFF
+            }
+            com.jarvis.client.car.CarWords.Ask.On -> {
+                car.on = true
+                if (car.plug == null) words.ON_PICK_PLUG else words.TURNED_ON
+            }
+            is com.jarvis.client.car.CarWords.Ask.Read -> {
+                val plug = car.plug
+                when {
+                    // Never set up: the sentence goes to Atlas like any other.
+                    plug == null && !car.on -> null
+                    !car.on -> words.IS_OFF
+                    plug == null -> words.PICK_PLUG
+                    !com.jarvis.client.car.CarCopy.permitted(app) -> words.NO_PERMISSION
+                    else -> {
+                        setNotice(words.READING)
+                        try {
+                            com.jarvis.client.car.CarLink.visit(app, plug, stillOn = { car.on }) { send ->
+                                com.jarvis.client.car.CarReport.run(ask, send)
+                            } ?: words.NOT_REACHED
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            words.NOT_REACHED
+                        } finally {
+                            if (_notice.value == words.READING) _notice.value = null
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private suspend fun sendTypedChatNow(
         message: String,
         picture: String? = null,
@@ -15100,6 +15141,16 @@ object JarvisRuntime {
         if (!fromPcWait) _phoneOffer.value = null
         // Read now, so switching Incognito mid-send cannot get this one kept.
         val incognito = chat.temporary.value
+        // The car reader add-on (car/): a typed sentence about the car is read
+        // by this phone from the plug. Nothing is intercepted until it is set up.
+        if (!fromPcWait && provenance == com.jarvis.client.net.Provenance.TYPED &&
+            picture == null && attachment == null && shared == null
+        ) {
+            appContext?.let { carAnswer(it, message) }?.let { line ->
+                chat.showPhoneAnswer(message, line)
+                return line
+            }
+        }
         // "Just this phone": no PC to try first, so straight to the phone's own answers.
         if (!fromPcWait && phoneOnlyNow()) {
             return phoneOnlyAnswer(message, provenance, picture, attachment != null, incognito)

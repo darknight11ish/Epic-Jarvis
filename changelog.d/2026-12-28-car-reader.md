@@ -1,0 +1,1 @@
+- **Car reader (optional, phone only, off to start):** with a Bluetooth OBD plug in a Chevrolet Bolt, type "check my car" for battery charge, capacity, coolant temperature, charger voltage, the 12-volt battery and stored warning codes. It only reads, never clears or changes anything, and "turn off the car reader" stops it. Not yet tried with a real plug or car.

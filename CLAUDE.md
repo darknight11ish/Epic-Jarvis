@@ -290,6 +290,14 @@ The owner's ask, 2026-12-20. A new GitHub project (credited in
 check is possible, add it there too (`GITHUB_TOOLS` for a pinned release).
 `backend/test_tool_updates_tracked.py` fails without the line.
 
+## Help the owner grow, not lean
+
+The owner's pick, 2026-12-27: **Atlas takes chores off you, not your choices.**
+It offers and the owner decides, teaches when asked, stays honest, never guilts
+or acts like a person who needs them, and its offers can be switched off. He
+does not want a user getting dumbed down or overly reliant on Atlas, so weigh
+that in every feature (`docs/ARCHITECTURE.md` §12).
+
 ## Tell the owner when something is wrong
 
 Standing instruction from them: "Tell me plainly when something in the brief is

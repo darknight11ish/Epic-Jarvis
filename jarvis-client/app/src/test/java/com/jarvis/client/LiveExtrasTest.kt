@@ -434,7 +434,10 @@ class LiveExtrasTest {
         // for "Scan the code on your PC" - QR pairing, asked for on a tap - and
         // nothing about Live uses it: the Live camera stays off until the 12 GB
         // card passes the photo test.)
-        for (p in listOf("BLUETOOTH_CONNECT", "READ_PHONE_STATE", "BLUETOOTH\"")) {
+        // BLUETOOTH_CONNECT left this list on 2026-12-28: the car reader add-on
+        // (car/, asked for by the owner) needs it to talk to the OBD plug.
+        // Live still asks for nothing; CarReaderTest keeps it to car/.
+        for (p in listOf("READ_PHONE_STATE", "BLUETOOTH\"")) {
             assertFalse("the manifest asks for $p", manifest.contains("android.permission.$p"))
         }
     }

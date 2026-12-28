@@ -24,6 +24,7 @@ class PhoneCanTest {
         assertEquals(PhoneCan.Status.NEEDS_PC, status("Email, files and web search", all))
         assertEquals(PhoneCan.Status.OFF, status("Cloud help", all))
         assertEquals(PhoneCan.Status.WORKS, status("Cloud help", all.copy(cloudOn = true)))
-        assertEquals(PhoneCan.Status.NOT_YET, status("Saved chats", all))
+        assertEquals(PhoneCan.Status.NOT_YET, status("Memory of you", all))
+        assertEquals(PhoneCan.Status.WORKS, status("Saved chats", all))
     }
 }

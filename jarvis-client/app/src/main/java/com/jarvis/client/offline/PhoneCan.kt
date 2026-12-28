@@ -41,7 +41,9 @@ object PhoneCan {
         Ability("Faces, colours and Home screen", "Change how Atlas looks.", always(Status.WORKS)),
         Ability("Screenshots on this phone", "Reads the words in your screenshots and sorts them.", always(Status.WORKS)),
         Ability("Memory of you", "Beyond your preferences, nothing is remembered between chats.", always(Status.NOT_YET)),
-        Ability("Saved chats", "Chats are gone when the app closes.", always(Status.NOT_YET)),
+        Ability("Saved chats", "What this phone answers is kept here and can be searched. You can turn it off.", always(Status.WORKS)),
+        Ability("Automations", "Say a rule, approve it, and this phone runs it.", always(Status.WORKS)),
+        Ability("Car reader", "Reads a car through a Bluetooth plug. Settings, Car reader.", always(Status.OFF)),
         Ability("Cloud help", "A free cloud model, with your own free key. You choose how much it is used.") {
             if (it.cloudOn) Status.WORKS else Status.OFF
         },

@@ -494,6 +494,8 @@ class MenuVisibilityTest {
             setOf("menus-hidden", "tail", "jump-list", "limits", "jarvis-notify", "app-control",
                 "files", "protection", "model-lane", "edit-hud", "handsfree", "phone-backup",
                 "on-device-model", "live",
+                // 2026-12-28: the car reader has its own on/off switch, off to start.
+                "car-reader",
                 // 2026-12-26: a signpost to Android's own screens, not a section to hide.
                 "reach-atlas", "read-texts")
         assertTrue("Settings items with no decision in MenuPlaces: $undecidedS", undecidedS.isEmpty())

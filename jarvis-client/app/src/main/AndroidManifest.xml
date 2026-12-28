@@ -23,6 +23,15 @@
          ignore it. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
+    <!-- The car reader add-on (car/): finds and talks to the owner's OBD plug.
+         Asked for only when the owner sets the reader up. "neverForLocation"
+         says the search is never used to work out where the phone is. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+
     <!-- Reading phone notifications (data/NotificationAllowListStore.kt
          `installedApps()`): without this, Android 11+'s package-visibility
          rules would quietly filter `PackageManager.getInstalledApplications`

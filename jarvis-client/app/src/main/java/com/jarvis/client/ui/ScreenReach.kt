@@ -22,12 +22,12 @@ fun Screen.reach(): Reach = when (this) {
     Screen.EDIT_HUD,
     Screen.FACE_STUDIO,
     Screen.FIND,
-    // With no PC, History shows the chats this phone keeps (offline/PhoneChats.kt).
-    Screen.HISTORY,
     Screen.APPEARANCE,
     Screen.PHONE_CAN,
     Screen.HOW_YOU_LIKE,
     Screen.MY_DAY,
+    // With no PC, History shows the chats this phone keeps (offline/PhoneChats.kt).
+    Screen.HISTORY,
     // The words and the matching are this app's own copy: no PC needed.
     Screen.MAKE,
     // Read and kept on this phone alone.
