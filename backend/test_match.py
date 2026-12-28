@@ -119,6 +119,12 @@ if VERSION_MATCH.is_file():
     select = re.search(r'"SELECT ([a-z_,]+)"', pending)
     fields = set(select.group(1).split(",")) if select else set()
     fields |= set(re.findall(r'd\["([a-z_]+)"\] =', pending))
+    # Modules that wrap pending() and add to each row (jarvis_card_risk). Missing
+    # one pauses Approve on every card on the phone (2026-12-28: "rating").
+    for path in sorted(HERE.glob("jarvis_*.py")):
+        text = path.read_text(encoding="utf-8")
+        if "gate.pending = " in text:
+            fields |= set(re.findall(r'row\["([a-z_]+)"\] =', text))
     cards = kotlin_set("KNOWN_CARD_FIELDS")
     check("the card fields were found", {"id", "detail", "risk", "cost"} <= fields, fields)
     check("the phone knows each card field", fields <= cards, fields - cards)
