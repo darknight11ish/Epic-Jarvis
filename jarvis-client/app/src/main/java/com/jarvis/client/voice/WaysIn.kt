@@ -32,5 +32,6 @@ object WaysIn {
     const val ASSISTANT_TITLE = "Holding the assistant button"
     const val NOTE =
         "Starting Live or listening needs this phone unlocked and App lock off; " +
-            "otherwise Atlas opens. The headphone button also needs the switch above."
+            "otherwise Atlas opens. The headphone button also needs the switch above. " +
+            "With \"Look at this\" on, the assistant button keeps reading the screen instead."
 }
