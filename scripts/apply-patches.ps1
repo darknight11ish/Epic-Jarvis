@@ -3584,6 +3584,8 @@ $SHIPPED = @(
     'jarvis_show_where.py'       # show me where to click: outline one control in another program, never click it (2026-12-13)
     'jarvis_ui_layout.py'        # screens by chat: a queue of layout commands the apps apply through their own normalizeLayout and answer; chat says what they said (2026-12-06)
     'jarvis_search_everywhere.py' # search everywhere: one question asked of the chats, facts, files and notes searches that already exist; names only, private (2026-12-13)
+    'jarvis_unified_search.py'   # "Search my stuff" in Find anything (/api/find); no patch, results are only shown
+    'jarvis_chat_meaning.py'     # "find old chats by meaning": sealed fingerprints of kept chats, on this PC only
     'jarvis_setting_preview.py'  # what would this sentence change (the Settings search box); reads only (2026-12-22)
 
     'jarvis_routines.py'         # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)

@@ -143,6 +143,169 @@ pub async fn set_search_everywhere(
     change_answer(status, &body)
 }
 
+// --- One search (2026-12-27; backend jarvis_unified_search.py) -------------
+//
+// The bar's "Search my stuff" button: `POST /api/find`. A read whose answer is
+// shown on screen only. It carries this PC's App lock and "Hide memory lists"
+// state so the PC can only leave more out, never less. Plus the one switch on
+// the Settings card, "find old chats by meaning" (`/api/find/settings`), at
+// once both ways, like the four switches above.
+
+pub(crate) const FIND_PATH: &str = "/api/find";
+pub(crate) const FIND_SETTINGS_PATH: &str = "/api/find/settings";
+pub(crate) const FIND_MISSING: &str =
+    "Your PC's Atlas cannot search like this yet - run apply-patches.ps1 on the PC.";
+
+/// A deep search opens files and reads screenshot words, so it may take longer.
+const FIND_TIMEOUT: Duration = Duration::from_secs(45);
+
+/// The body of one search. The words are the owner's own; nothing else is
+/// sent but the depth, an optional earliest date and the two lock flags.
+pub(crate) fn find_body(
+    query: &str,
+    deep: bool,
+    since: Option<f64>,
+    app_locked: bool,
+    hide_memory_lists: bool,
+) -> Result<serde_json::Value, String> {
+    let q = query.trim();
+    if q.is_empty() {
+        return Err("Type a word or two to search for.".to_string());
+    }
+    if q.chars().count() > 100 {
+        return Err("That is too long to search for. Try a few words.".to_string());
+    }
+    let mut body = serde_json::json!({
+        "q": q,
+        "depth": if deep { "deep" } else { "quick" },
+        "app_locked": app_locked,
+        "hide_memory_lists": hide_memory_lists,
+    });
+    if let Some(since) = since.filter(|s| s.is_finite() && *s > 0.0) {
+        body["since"] = serde_json::json!(since);
+    }
+    Ok(body)
+}
+
+/// The PC's answer once it carries `results` or a `why`; [`FIND_MISSING`] from
+/// a PC without the route.
+pub(crate) fn find_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return serde_json::from_str::<serde_json::Value>(body)
+            .ok()
+            .filter(|v| v.get("results").is_some_and(|r| r.is_array()))
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if status == 404 {
+        return Err(FIND_MISSING.to_string());
+    }
+    Err(backend_refusal(status, body))
+}
+
+/// The switch's answer: the PC's view with `chats_by_meaning`.
+pub(crate) fn find_view_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return serde_json::from_str::<serde_json::Value>(body)
+            .ok()
+            .filter(|v| v.get("chats_by_meaning").is_some_and(|b| b.is_boolean()))
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if status == 404 {
+        return Ok(serde_json::json!({ "available": false, "why": FIND_MISSING }));
+    }
+    Err(backend_refusal(status, body))
+}
+
+/// One search from the bar.
+#[tauri::command]
+pub async fn unified_search(
+    app: AppHandle,
+    query: String,
+    deep: bool,
+    since: Option<f64>,
+) -> Result<serde_json::Value, String> {
+    let body = find_body(
+        &query,
+        deep,
+        since,
+        crate::lock::app_locked(&app),
+        crate::lock::private_hidden(&app),
+    )?;
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(FIND_TIMEOUT))?
+        .post(format!("{base}{FIND_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    find_answer(status, &body)
+}
+
+/// Whether old chats are found by meaning: `GET /api/find`.
+#[tauri::command]
+pub async fn get_find_settings(app: AppHandle) -> Result<serde_json::Value, String> {
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(READ_TIMEOUT))?
+        .get(format!("{base}{FIND_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .send()
+        .await
+        .map_err(|e| backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    find_view_answer(status, &body)
+}
+
+/// Meaning search for old chats on or off: `POST /api/find/settings`.
+#[tauri::command]
+pub async fn set_chats_by_meaning(app: AppHandle, on: bool) -> Result<serde_json::Value, String> {
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(WRITE_TIMEOUT))?
+        .post(format!("{base}{FIND_SETTINGS_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .json(&serde_json::json!({ "chats_by_meaning": on }))
+        .send()
+        .await
+        .map_err(|e| backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    if status == 404 {
+        return Err(FIND_MISSING.to_string());
+    }
+    find_view_answer(status, &body)
+}
+
+#[cfg(test)]
+mod find_tests {
+    use super::{find_answer, find_body, find_view_answer, FIND_MISSING};
+
+    #[test]
+    fn a_search_sends_its_words_depth_and_lock_state() {
+        assert_eq!(
+            find_body("  boiler ", true, Some(100.0), false, true).unwrap(),
+            serde_json::json!({"q": "boiler", "depth": "deep", "since": 100.0,
+                               "app_locked": false, "hide_memory_lists": true})
+        );
+        let quick = find_body("boiler", false, None, true, false).unwrap();
+        assert_eq!(quick["depth"], "quick");
+        assert!(quick.get("since").is_none());
+        assert!(find_body("  ", false, None, false, false).is_err());
+        assert!(find_body(&"x".repeat(101), false, None, false, false).is_err());
+    }
+
+    #[test]
+    fn answers_are_read_or_refused_in_words() {
+        assert!(find_answer(200, r#"{"ok": true, "results": []}"#).is_ok());
+        assert!(find_answer(200, r#"{"ok": true}"#).is_err());
+        assert_eq!(find_answer(404, "").unwrap_err(), FIND_MISSING);
+        assert!(find_view_answer(200, r#"{"chats_by_meaning": true}"#).is_ok());
+        assert_eq!(find_view_answer(404, "").unwrap()["available"], false);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
