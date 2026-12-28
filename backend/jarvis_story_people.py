@@ -836,7 +836,10 @@ def _named(who: str) -> list:
             about = {}
         name = str(about.get("called") or folder.name)
         row = (D._id("p", folder.name), name, str(about.get("relation") or ""))
-        names = {_key(folder.name), _key(name)}
+        # "Test Rose (made up)" is also "Test Rose": a note in brackets is not
+        # part of the name someone says.
+        names = {_key(n) for spelt in (folder.name, name)
+                 for n in (spelt, re.sub(r"\s*\([^()]*\)\s*$", "", spelt))}
         if want in names:
             full.append(row)
         elif want == _key(row[2]) or want in {n.split()[0] for n in names if n}:

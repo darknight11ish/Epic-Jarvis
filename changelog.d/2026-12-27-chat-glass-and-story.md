@@ -1,0 +1,1 @@
+- **Chat does what it says for the glass look and the Story desk.** Asking in the PC's main window to turn the glass look on or off now really changes it. "What is still missing from Test Rose's story?" finds "Test Rose (made up)", and "turn on the story desk tool" now asks which of the two story tools you mean.

@@ -9489,6 +9489,29 @@ async function send(){
             if(step.changed) t.saveFaceTuning(step.tuning);
           }).catch(() => {});
         }
+        // "Turn on the glass look" typed here, in the PC app: this computer
+        // keeps that setting, so save it (glass-look.js's own keys; the other
+        // windows follow). Anything else this window cannot change is said,
+        // not left as "done". A browser page has no __TAURI__ and is skipped.
+        if(route.app_setting && window.__TAURI__ && window.__TAURI__.core){
+          const want = String(route.app_setting.value || "");
+          const levels = ["low", "medium", "high"];
+          let saved = false;
+          if(route.app_setting.key === "glass"){
+            try{
+              if(want === "on" || want === "off"){
+                localStorage.setItem("jarvis.glass", want); saved = true;
+              }else{
+                const now = Math.max(0, levels.indexOf(localStorage.getItem("jarvis.glassLevel") || "medium"));
+                const next = levels.includes(want) ? want
+                  : levels[Math.min(2, Math.max(0, now + (want === "more" ? 1 : want === "less" ? -1 : 0)))];
+                localStorage.setItem("jarvis.glassLevel", next);
+                localStorage.setItem("jarvis.glass", "on"); saved = true;
+              }
+            }catch(_){}
+          }
+          if(!saved) addMessage("system", "I could not change that from this window. Ask in the Atlas bar (Alt+Space), or use Settings.");
+        }
         // second-card.patch: `second_card` is set only on a turn the second
         // graphics card answered; `lane` is then the model really answering.
         const secondCard = typeof route.second_card === "string" && route.second_card;
