@@ -2184,6 +2184,18 @@ body {
   outline: var(--stroke-hair) solid var(--accent);
 }
 
+/* The mode colours: a mode looks the same in every theme. */
+:root {
+  --mode-blue: #4c8dff;
+  --mode-teal: #1fb5a8;
+  --mode-green: #3fae5a;
+  --mode-amber: #d99a1c;
+  --mode-orange: #e8702a;
+  --mode-rose: #e0567a;
+  --mode-purple: #9a6cf0;
+  --mode-grey: #8a93a0;
+}
+
 :root {
   --mood-1: #c0392b;
   --mood-2: #d97b29;
@@ -4446,18 +4458,6 @@ mark.find-current {
 .view-copy-preview { margin-top: 0.75rem; }
 .view-copy-words { font-size: 1.25rem; font-weight: 700; user-select: all; }
 .my-list-entry { margin: 0.6rem 0 1rem; }
-
-/* The mode colours: a mode looks the same in every theme. */
-:root {
-  --mode-blue: #4c8dff;
-  --mode-teal: #1fb5a8;
-  --mode-green: #3fae5a;
-  --mode-amber: #d99a1c;
-  --mode-orange: #e8702a;
-  --mode-rose: #e0567a;
-  --mode-purple: #9a6cf0;
-  --mode-grey: #8a93a0;
-}
 
 /* Modes (2026-12-27; modes.js). The colours are the closed list in
    jarvis_modes.COLOURS; the phone keeps its own shades of the same names. */
