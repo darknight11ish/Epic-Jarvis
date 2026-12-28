@@ -16,7 +16,7 @@ export const SEARCH_WORDS = Object.freeze({
   "setup-questionnaire": "quiz questions setup preferences onboarding customize",
   "welcome-setup": "new computer install getting started scan this PC download models benchmark speed test best AI for coding study gaming GPU",
   connection: "server address token pairing QR code Tailscale Meshnet NordVPN network keep PC awake sleep",
-  devices: "pair phone laptop browser paired devices remove device key clipboard",
+  devices: "pair phone laptop browser paired devices remove device key clipboard sign in a browser",
   "appearance-card": "dark mode light mode theme colors colours font text size background glow floating face avatar bubble window progress box look",
   "animal-options": "animal pet face avatar animations motion frame rate fps sharpness quality battery weather sun moon sky town",
   voice: "hey Atlas wake word wake phrase always listening microphone mic voice print speaker recognition talk to type dictation interrupt barge in hands free Atlas Live strictness false wake",
