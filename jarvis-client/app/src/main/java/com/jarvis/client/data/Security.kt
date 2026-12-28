@@ -1,5 +1,6 @@
 package com.jarvis.client.data
 
+import com.jarvis.client.voice.WayAction
 import com.jarvis.client.net.PendingItem
 import com.jarvis.client.net.SignedApproval
 
@@ -69,6 +70,13 @@ data class Security(
      * fingerprint or PIN ([SecurityRules.loosens]); off is instant.
      */
     val headsetStartsLive: Boolean = false,
+    /** What holding the headphone button does (voice/WaysIn.kt). Opening the mic still needs the switch above. */
+    val headsetAction: WayAction = WayAction.BACKGROUND,
+    /**
+     * What holding the assistant button does. A choice that opens the
+     * microphone loosens, so it asks for the fingerprint or PIN.
+     */
+    val assistantAction: WayAction = WayAction.CHAT,
     /**
      * The apps the owner never wants looked at, on top of the built-in ones
      * ([ScreenNever]: Atlas itself, password managers, bank-looking apps).
@@ -705,6 +713,7 @@ object SecurityRules {
             (from.liveEnd == LiveEnd.APP_LOCK && to.liveEnd == LiveEnd.SCREEN_LOCK) ||
             (!from.screenRead && to.screenRead) ||
             (!from.headsetStartsLive && to.headsetStartsLive) ||
+            (!from.assistantAction.opensMic && to.assistantAction.opensMic) ||
             (!from.allowCapture && to.allowCapture) ||
             ScreenNever.removes(from.neverApps, to.neverApps)
 
@@ -861,6 +870,8 @@ object SecurityRules {
         KEY_LIVE_END to s.liveEnd.wire,
         KEY_SCREEN_READ to s.screenRead.toString(),
         KEY_HEADSET_LIVE to s.headsetStartsLive.toString(),
+        KEY_HEADSET_ACTION to s.headsetAction.wire,
+        KEY_ASSISTANT_ACTION to s.assistantAction.wire,
         KEY_NEVER_APPS to ScreenNever.toStored(s.neverApps),
         KEY_ALLOW_CAPTURE to s.allowCapture.toString(),
         KEY_ATLAS_FINGERPRINT to s.atlasFingerprint.toString(),
@@ -885,6 +896,8 @@ object SecurityRules {
         screenRead = get(KEY_SCREEN_READ) == "true",
         // Missing or unreadable reads as OFF: the press only opens the screen.
         headsetStartsLive = get(KEY_HEADSET_LIVE) == "true",
+        headsetAction = WayAction.fromWire(get(KEY_HEADSET_ACTION), WayAction.BACKGROUND),
+        assistantAction = WayAction.fromWire(get(KEY_ASSISTANT_ACTION), WayAction.CHAT),
         neverApps = ScreenNever.fromStored(get(KEY_NEVER_APPS)),
         // Missing or unreadable reads as OFF: screenshots stay blocked.
         allowCapture = get(KEY_ALLOW_CAPTURE) == "true",
@@ -901,6 +914,8 @@ object SecurityRules {
     const val KEY_LIVE_END = "security_live_end"
     const val KEY_SCREEN_READ = "security_screen_read"
     const val KEY_HEADSET_LIVE = "headset_starts_live"
+    const val KEY_HEADSET_ACTION = "security_headset_action"
+    const val KEY_ASSISTANT_ACTION = "security_assistant_action"
     const val KEY_NEVER_APPS = "security_never_apps"
     const val KEY_ALLOW_CAPTURE = "security_allow_capture"
     const val KEY_ATLAS_FINGERPRINT = "security_atlas_fingerprint"

@@ -1,5 +1,9 @@
 package com.jarvis.client.assistant
 
+import com.jarvis.client.HeadsetActivity
+import com.jarvis.client.InternalLaunch
+import com.jarvis.client.voice.WayAction
+import com.jarvis.client.platform.DeviceSecure
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -163,6 +167,7 @@ class JarvisVoiceInteractionSession(
 
     /** Opens Atlas; [withLook] tells it a look (or the reason for none) is waiting on Home. */
     private fun openJarvis(withLook: Boolean) {
+        if (!withLook && !askedByApp && openChosen()) return
         if (openPanel()) return
         val intent = Intent(appContext, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -175,6 +180,30 @@ class JarvisVoiceInteractionSession(
         runCatching { startAssistantActivity(intent) }
             .onFailure { runCatching { appContext.startActivity(intent) } }
     }
+
+    /**
+     * What the owner chose for this button (voice/WaysIn.kt). Only their own
+     * gesture, never an app's request. False: carry on as before.
+     */
+    private fun openChosen(): Boolean = runCatching {
+        JarvisRuntime.initialize(appContext)
+        val security = JarvisRuntime.settings.security.value
+        val free = !security.appLock && !DeviceSecure.isLocked(appContext)
+        val intent = when (security.assistantAction) {
+            WayAction.CHAT -> return@runCatching false
+            WayAction.LIVE_SCREEN -> Intent(appContext, MainActivity::class.java)
+                .setAction(MainActivity.ACTION_OPEN_LIVE)
+            WayAction.LISTEN -> if (free) AssistPanelActivity.listenIntent(appContext) else return@runCatching false
+            WayAction.BACKGROUND -> if (free) {
+                InternalLaunch.stamp(appContext, Intent(appContext, HeadsetActivity::class.java))
+                    .putExtra(HeadsetActivity.EXTRA_FROM_ASSISTANT, true)
+            } else {
+                return@runCatching false
+            }
+        }
+        startAssistantActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        true
+    }.getOrDefault(false)
 
     /**
      * The small panel over the app in front, when the owner turned it on and
