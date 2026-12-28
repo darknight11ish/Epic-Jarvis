@@ -542,6 +542,24 @@ def t_the_full_list_is_a_top_k_diet_that_keeps_every_needed_tool():
           and AG.tool_diet_selection("hi", allowed)["tools"] == allowed)
     check("an empty question falls back too",
           AG.tool_diet_selection("", allowed)["tools"] == allowed)
+    # GitHub cases: every tool and every wanted input must really exist, so a
+    # renamed tool cannot turn a case into a silent fail.
+    wrong = []
+    for say, expected, required in TC.GITHUB_CASES:
+        for name in (() if expected is None else
+                     expected if isinstance(expected, tuple) else (expected,)):
+            tool = E.BY_NAME.get(name)
+            if tool is None:
+                wrong.append((say, name))
+            else:
+                props = tool["function"]["parameters"].get("properties", {})
+                wrong += [(say, name, k) for k in required if k not in props]
+    check("github cases name real tools and real inputs", not wrong, wrong)
+    check("a second accepted tool counts",
+          E.score_pick(("github_pr_read", "github_list"), {},
+                       {"calls": [{"name": "github_list", "args": {"scope": "repos"},
+                                   "bad_json": None}]})["right_tool"])
+
     for label, cases, wanted in (
             ("pick", TC.CASES, lambda c: [] if c[1] is None else [c[1]]),
             ("held-out", TC.HELD_OUT, lambda c: [] if c[1] is None else [c[1]]),

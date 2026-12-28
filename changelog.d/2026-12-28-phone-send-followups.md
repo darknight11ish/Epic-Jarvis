@@ -1,0 +1,1 @@
+- **Phone: "send a file to my PC" can stop looking in a folder.** A new "Stop looking there" button gives the access back, and an unreachable PC now says so instead of "Your PC lists no folders".
