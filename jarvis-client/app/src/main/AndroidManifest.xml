@@ -50,6 +50,13 @@
          that already hands over every posted notification's package name
          regardless of this element. -->
     <queries>
+        <!-- Which clock apps can take an alarm or timer (offline/PhoneToolsAndroid.kt). -->
+        <intent>
+            <action android:name="android.intent.action.SET_ALARM" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SET_TIMER" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

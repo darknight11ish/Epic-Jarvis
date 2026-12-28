@@ -8406,7 +8406,7 @@ object JarvisRuntime {
             Log.w(TAG, "could not re-read the approval queue: $error")
             refreshedSinceOpen = false
             _stale.value = true
-            _linkDetail.value = "Could not re-read what is waiting"
+            _linkDetail.value = "Your PC is not answering, so what is waiting can't be read"
             _notice.value = describe(error)
         }
     }

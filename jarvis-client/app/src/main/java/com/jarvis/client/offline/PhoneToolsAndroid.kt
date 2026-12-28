@@ -3,6 +3,7 @@ package com.jarvis.client.offline
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.provider.AlarmClock
 import com.jarvis.client.localai.SharedPrefsLocalAiFlags
 import java.io.File
@@ -84,6 +85,13 @@ object PhoneToolsAndroid {
     }
 
     private fun start(context: Context, intent: Intent): Boolean = try {
+        // With two clock apps Android asks "Open with", and backing out sets
+        // nothing (the owner's phone, 2026-12-28): use the phone's own one.
+        val apps = context.packageManager.queryIntentActivities(intent, 0).map { it.activityInfo }
+        if (apps.size > 1) {
+            apps.firstOrNull { it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
+                ?.let { intent.setPackage(it.packageName) }
+        }
         context.startActivity(intent)
         true
     } catch (e: ActivityNotFoundException) {
