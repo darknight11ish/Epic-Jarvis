@@ -633,7 +633,7 @@
       "new": "use_only",
       "private": true,
       "outside": true,
-      "text": "Turn Money back on for answers? Jarvis will use your Money facts again.\n\nFacts that count as sensitive are still kept on screen and not read aloud, and new ones still wait for your yes unless \"Also remember sensitive topics automatically\" is on.\n\nThis was asked after Atlas read outside text (an email, a web page, a file). Only say yes if it is what you want.\n\nMoney would become: Use, but don't learn.\nIf you say no: nothing about your topics changes."
+      "text": "Turn Money back on for answers? Atlas will use your Money facts again.\n\nFacts that count as sensitive are still kept on screen and not read aloud, and new ones still wait for your yes unless \"Also remember sensitive topics automatically\" is on.\n\nThis was asked after Atlas read outside text (an email, a web page, a file). Only say yes if it is what you want.\n\nMoney would become: Use, but don't learn.\nIf you say no: nothing about your topics changes."
     }
   ]
 }

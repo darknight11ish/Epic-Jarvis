@@ -1005,7 +1005,7 @@ HANDS_FREE_SCREEN = (SCREEN_ON_SCREEN, SCREEN_ALOUD)
 #:   live_button_start_only  "Only when I start it with the button" - a
 #:                           session started by voice ("Hey Atlas, let's
 #:                           talk") gets the "Hey Atlas" caution
-#:   live_like_hey_jarvis    "Be as careful as with Hey Jarvis" - always
+#:   live_like_hey_jarvis    "Be as careful as with Hey Atlas" - always
 #: A STRICTER choice is immediate; a LOOSER one raises one approval card.
 #: The default is the loosest (like `memory` and `hands_free`), and a damaged
 #: value falls back to the strictest. Under `same_as_button` this setting
@@ -1043,21 +1043,10 @@ LIVE_VOICE_STARTED = "live_voice"
 TALK_TYPE_OFF = "off"
 TALK_TYPE_ON = "on"
 TALK_TO_TYPE = (TALK_TYPE_OFF, TALK_TYPE_ON)
-#: A second "hey Atlas" detector ("Better voice", the owner's group of
-#: 2026-09-28). `one`: openWakeWord alone decides, as it always has (the
-#: default - nothing changes until the owner chooses). `both`: a wake also
-#: needs microWakeWord's own "hey Atlas" model (jarvis_microwake.py) to hear
-#: the phrase within about a second of it - a different front end and model,
-#: so the two rarely make the same mistake: fewer false wake-ups, and
-#: possibly more missed ones (jarvis_bakeoff.py --wake2 measures both).
-#: `both` is the STRICTER value (it only narrows when Atlas wakes), so it
-#: applies at once; going back to `one` is the voice card. `both` cannot be
-#: chosen while microWakeWord is not installed (setting_blocker). Checked on
-#: the PC in jarvis_speech.hear(), before the voice check and before any
-#: words exist - so it covers the phone's "hey Atlas" clips as well.
-WAKE_ONE = "one"
-WAKE_BOTH = "both"
-WAKE_CONFIRM = (WAKE_ONE, WAKE_BOTH)
+#: (The second "hey Atlas" detector of 2026-09-28, `wake_confirm`, was
+#: removed on 2026-12-20 with the old wake model it was built for: its one
+#: model only ever heard the retired phrase. A settings file that still has
+#: the key is read as if it did not.)
 #: Which STRONGER voice-ID model very strict and balanced use ("Better
 #: voice", 2026-09-28). `titanet` (strong.onnx, NeMo TitaNet-Large - the
 #: measured one, the default) or `resnet221` (WeSpeaker ResNet221, not
@@ -1073,28 +1062,25 @@ VOICE_ID_MODEL = (MODEL_TITANET, MODEL_RESNET)
 #: and hands_free_screen it is the strict value, also used for a missing,
 #: unreadable or unknown one. For memory, hands_free and hands_free_live the
 #: default is the owner's looser choice; an unknown VALUE (a damaged file)
-#: still falls back to the strict one - see settings(). wake_confirm's
-#: default is today's behaviour (one detector), which is the looser value;
-#: voice_id_model's is the measured model, which is the stricter one.
+#: still falls back to the strict one - see settings(). voice_id_model's
+#: default is the measured model, which is the stricter one.
 DEFAULTS = {"strictness": VERY_STRICT, "privacy": PRIVATE_ON_SCREEN,
             "memory": MEMORY_ALOUD, "sensitive_memory": SENSITIVE_ON_SCREEN,
             "hands_free": SAME_AS_BUTTON, "hands_free_screen": SCREEN_ON_SCREEN,
             "hands_free_live": LIVE_TRUST_FULLY, "live_end": LIVE_END_APP_LOCK,
             "talk_to_type": TALK_TYPE_OFF,
-            "wake_confirm": WAKE_ONE, "voice_id_model": MODEL_TITANET}
+            "voice_id_model": MODEL_TITANET}
 _CHOICES = {"strictness": STRICTNESS, "privacy": PRIVACY, "memory": MEMORY,
             "sensitive_memory": SENSITIVE_MEMORY, "hands_free": HANDS_FREE,
             "hands_free_screen": HANDS_FREE_SCREEN, "hands_free_live": HANDS_FREE_LIVE,
             "live_end": LIVE_END,
-            "talk_to_type": TALK_TO_TYPE, "wake_confirm": WAKE_CONFIRM,
-            "voice_id_model": VOICE_ID_MODEL}
+            "talk_to_type": TALK_TO_TYPE, "voice_id_model": VOICE_ID_MODEL}
 #: The LOOSER value of each: choosing it needs an approval card.
 LOOSER = {"strictness": BALANCED, "privacy": VOICE_IS_ENOUGH, "memory": MEMORY_ALOUD,
           "sensitive_memory": SENSITIVE_ALOUD, "hands_free": SAME_AS_BUTTON,
           "hands_free_screen": SCREEN_ALOUD, "hands_free_live": LIVE_TRUST_FULLY,
           "live_end": LIVE_END_WINDOWS_LOCK,
-          "talk_to_type": TALK_TYPE_ON, "wake_confirm": WAKE_ONE,
-          "voice_id_model": MODEL_RESNET}
+          "talk_to_type": TALK_TYPE_ON, "voice_id_model": MODEL_RESNET}
 #: Settings with MORE than two choices, strictest first: choosing a value
 #: further along than the current one loosens it (a card); nearer the
 #: start tightens it (at once). LOOSER above names the loosest.
@@ -1103,7 +1089,7 @@ _ORDER = {"hands_free_live": (LIVE_LIKE_WAKE, LIVE_BUTTON_START_ONLY, LIVE_TRUST
 #: falls back to when the file is unreadable or holds a value that is not
 #: one of its choices. Only a file that never had the key gets the default.
 _STRICT_WHEN_DAMAGED = {"memory": MEMORY_ON_SCREEN, "hands_free": BUTTON_ONLY,
-                        "hands_free_live": LIVE_LIKE_WAKE, "wake_confirm": WAKE_BOTH}
+                        "hands_free_live": LIVE_LIKE_WAKE}
 _SETTINGS_LOCK = threading.Lock()
 
 #: The least speech a COMMAND must have, in seconds (the VAD's span, which
@@ -1124,12 +1110,12 @@ def settings_path() -> Path:
 def settings() -> dict:
     """{"strictness", "privacy", "memory", "sensitive_memory", "hands_free",
     "hands_free_screen", "hands_free_live", "live_end", "talk_to_type",
-    "wake_confirm", "voice_id_model", "changed"}. The strict value for
+    "voice_id_model", "changed"}. The strict value for
     anything missing, unreadable or unknown - except that a file with no
-    "memory", "hands_free", "hands_free_live" or "wake_confirm" in it (every
+    "memory", "hands_free" or "hands_free_live" in it (every
     file written before those settings, and no file at all) gets the
-    owner's default for it: MEMORY_ALOUD, SAME_AS_BUTTON, LIVE_TRUST_FULLY,
-    WAKE_ONE. The one rule
+    owner's default for it: MEMORY_ALOUD, SAME_AS_BUTTON, LIVE_TRUST_FULLY.
+    The one rule
     applied on every read as well as every write: private answers may be
     read aloud only while the check is very strict."""
     out = {**DEFAULTS, "changed": 0.0}
@@ -1158,28 +1144,11 @@ def settings() -> dict:
     return out
 
 
-def _microwake_status() -> dict:
-    """jarvis_microwake.status(), or "not there" - never raises."""
-    try:
-        import jarvis_microwake
-        return jarvis_microwake.status()
-    except Exception:
-        return {"available": False,
-                "why": "jarvis_microwake.py is not in the backend folder (run the patch script)"}
-
-
 def setting_blocker(key: str, value: str) -> str:
     """Why `value` cannot be chosen for `key` on this PC right now, in
-    words, or "". Only the two "Better voice" choices that need something
-    installed: `both` detectors needs microWakeWord, and `resnet221` needs
-    its pinned model file. A choice that could not work is refused before
+    words, or "". Only the "Better voice" choice that needs something
+    installed: `resnet221` needs its pinned model file. A choice that could not work is refused before
     any card - never saved and then quietly ignored."""
-    if key == "wake_confirm" and value == WAKE_BOTH:
-        st = _microwake_status()
-        if not st.get("available"):
-            return ("the second \"hey Atlas\" detector (microWakeWord) is not installed on "
-                    "this PC, so it cannot be switched on: "
-                    + str(st.get("why") or "unknown reason"))
     if key == "voice_id_model" and value == MODEL_RESNET:
         if str(_cfg("speaker_model_strong", "") or "").strip():
             return ("speaker_model_strong is set in jarvis-framework.toml, and that file is "
@@ -2547,7 +2516,7 @@ def hands_free_trusted(source) -> bool:
     `live_trust_fully`, however Live was started. `live_button_start_only`
     trusts it only when Live was started with a button (`live`); a session
     started by voice (`live_voice`, jarvis_live.trust_source) then gets the
-    "hey Jarvis" caution. `live_like_hey_jarvis` gives every Live turn that
+    "Hey Atlas" caution. `live_like_hey_jarvis` gives every Live turn that
     caution. Under `same_as_button`, trusted as every turn is."""
     src = str(source or "").strip().lower()
     if src == PUSH_TO_TALK:
@@ -2774,10 +2743,8 @@ def status() -> dict:
         "live_end": s["live_end"],
         # Talk-to-type on the PC (2026-09-28): "off" (the default) or "on".
         "talk_to_type": s["talk_to_type"],
-        # "Better voice" (2026-09-28): the second "hey Atlas" detector
-        # ("one" / "both") and the stronger voice-ID model ("titanet" /
-        # "resnet221"). docs/JARVIS-API.md section 80.
-        "wake_confirm": s["wake_confirm"],
+        # "Better voice" (2026-09-28): the stronger voice-ID model
+        # ("titanet" / "resnet221"). docs/JARVIS-API.md section 80.
         "voice_id_model": s["voice_id_model"],
         "settings": {
             "strictness": s["strictness"], "privacy": s["privacy"],
@@ -2786,7 +2753,7 @@ def status() -> dict:
             "hands_free_screen": s["hands_free_screen"],
             "hands_free_live": s["hands_free_live"],
             "live_end": s["live_end"], "talk_to_type": s["talk_to_type"],
-            "wake_confirm": s["wake_confirm"], "voice_id_model": s["voice_id_model"],
+            "voice_id_model": s["voice_id_model"],
             "changed": s["changed"],
             "voice_is_enough_allowed": very,
             "min_command_seconds": MIN_COMMAND_SECONDS[s["strictness"]],
@@ -2794,8 +2761,7 @@ def status() -> dict:
             "defaults": dict(DEFAULTS),
             # Why a choice cannot be made on this PC now ("" when it can):
             # both apps grey it out with these words.
-            "blocked": {"wake_confirm": setting_blocker("wake_confirm", WAKE_BOTH),
-                        "voice_id_model": setting_blocker("voice_id_model", MODEL_RESNET)},
+            "blocked": {"voice_id_model": setting_blocker("voice_id_model", MODEL_RESNET)},
         },
         "models": {
             "small": {"installed": speaker_model, "name": model if speaker_model else "",

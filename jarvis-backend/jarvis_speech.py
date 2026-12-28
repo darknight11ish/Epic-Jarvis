@@ -86,11 +86,6 @@ The whole order, since 2026-09-23 (each step can only refuse, never add):
        "hey Atlas" in the clip?         no              -> refused, not checked, not transcribed
        (once "Train my voice" has built it, the owner's own verifier
        has the last word here - jarvis_wakeword.py, "THE OWNER'S OWN")
-       3a, since 2026-09-28 ("Better voice"), only with the owner's
-       `wake_confirm = "both"`: a second, differently-built detector
-       (microWakeWord, jarvis_microwake.py) must hear it too, within a
-       second -> else refused, not checked, not transcribed. It can only
-       say no. Not installed: the first decides alone, and status() says so.
        Just before it, since 2026-09-24: a SHORT clip that is the stop
        word ("stop", "Atlas, stop") answers `stop: true` and nothing
        else - the desktop silences Atlas's reply. Stopping speech is
@@ -227,11 +222,6 @@ try:
     import jarvis_wakeword
 except Exception:
     jarvis_wakeword = None  # type: ignore
-
-try:
-    import jarvis_microwake
-except Exception:
-    jarvis_microwake = None  # type: ignore
 
 try:
     import numpy as np
@@ -1056,8 +1046,6 @@ def reload_engines() -> None:
         _TTS_VOICES = ""
     if jarvis_wakeword is not None:
         jarvis_wakeword.reload()
-    if jarvis_microwake is not None:
-        jarvis_microwake.reload()
     try:
         import jarvis_turn
         jarvis_turn.reload()
@@ -1696,9 +1684,8 @@ def _strict_state(voice: dict) -> dict:
         # Talk-to-type on the PC (2026-09-28): "off" or "on"; "" from an
         # older jarvis_voice.py - the desktop then does not offer it.
         "talk_to_type": str(voice.get("talk_to_type") or ""),
-        # "Better voice" (2026-09-28): "one"/"both" and "titanet"/"resnet221";
-        # "" from an older jarvis_voice.py - the apps then do not offer them.
-        "wake_confirm": str(voice.get("wake_confirm") or ""),
+        # "Better voice" (2026-09-28): "titanet"/"resnet221"; "" from an
+        # older jarvis_voice.py - the apps then do not offer it.
         "voice_id_model": str(voice.get("voice_id_model") or ""),
         "settings": st or {"strictness": strict, "privacy": "private_on_screen",
                            "voice_is_enough_allowed": strict == "very_strict",
@@ -2011,10 +1998,6 @@ def status() -> dict:
             "verifier": _verifier_state(),
             # "Stop" while Atlas speaks (jarvis_wakeword.spot_stop).
             "stop_word": _stop_state(),
-            # The second detector (jarvis_microwake.py, microWakeWord's own
-            # "hey Atlas" model) and the owner's "both must agree" setting.
-            # Section 80.
-            "confirm": _wake_confirm_state(),
         },
         "audio_in": dict(AUDIO_IN),
         # Dictation into the apps' own text boxes (2026-12-10): True when this
@@ -2124,40 +2107,6 @@ def _talk_type_on() -> bool:
         return False
 
 
-def _wake_confirm_wanted() -> bool:
-    """The owner's "both detectors must agree" setting (jarvis_voice
-    settings `wake_confirm`). A jarvis_voice.py older than it: no."""
-    if jarvis_voice is None or not hasattr(jarvis_voice, "WAKE_BOTH"):
-        return False
-    try:
-        return jarvis_voice.settings().get("wake_confirm") == jarvis_voice.WAKE_BOTH
-    except Exception:
-        return False
-
-
-#: The ONE phrase microWakeWord's own model hears (jarvis_microwake.MODEL_FILE
-#: is `hey_jarvis.tflite`; the package ships no other head).
-SECOND_DETECTOR_PHRASE = "hey_jarvis"
-
-
-def _second_detector_phrase_ok() -> bool:
-    """Can the second detector hear the phrase THIS PC is set to?
-
-    microWakeWord carries one model, for "hey Atlas". On any other phrase its
-    verdict can only ever be "did not hear it", so asking it to agree would
-    make every wake fail and nothing would wake at all. It is reported as
-    unavailable instead, and the first detector decides alone - the same shape
-    as a PC that does not have the package (2026-11-25, when `hey_atlas`
-    became the shipped phrase). True when there is no jarvis_wakeword.py to
-    ask: that path already answers "cannot run" for its own reason."""
-    if jarvis_wakeword is None:
-        return True
-    try:
-        return str(jarvis_wakeword.phrase()) == SECOND_DETECTOR_PHRASE
-    except Exception:
-        return True
-
-
 def _wake_words() -> str:
     """The wake phrase in the owner's words ("Hey Atlas"), for the sentences
     this PC writes when a clip is refused. The phrase is a per-PC setting
@@ -2169,62 +2118,6 @@ def _wake_words() -> str:
         return str(jarvis_wakeword.phrase_title())
     except Exception:
         return "Hey Atlas"
-
-
-def _wake_confirm(samples, sample_rate: int, first_at: float) -> str:
-    """"off" (the setting is not on), "agreed", "disagreed", or
-    "unavailable" (on, but the second detector cannot run here - the first
-    one then decides alone, as before, and status() says so)."""
-    if not _wake_confirm_wanted():
-        return "off"
-    if jarvis_microwake is None or not _second_detector_phrase_ok():
-        return "unavailable"
-    try:
-        verdict, _spot = jarvis_microwake.confirm(samples, sample_rate, first_at)
-    except Exception:
-        return "unavailable"
-    return verdict if verdict in ("agreed", "disagreed") else "unavailable"
-
-
-def _wake_confirm_state() -> dict:
-    """status()'s wake.confirm: the setting, and whether the second
-    detector can run. Cheap (jarvis_microwake.status loads no model)."""
-    wanted = _wake_confirm_wanted()
-    if jarvis_microwake is None:
-        st = {"available": False,
-              "why": "jarvis_microwake.py is not in the backend folder (run the patch script)"}
-    else:
-        try:
-            st = jarvis_microwake.status()
-        except Exception as exc:
-            st = {"available": False, "why": f"it could not be asked ({type(exc).__name__})"}
-    if st.get("available") and not _second_detector_phrase_ok():
-        # The package is installed, but its ONE model is for another phrase:
-        # it could never agree, so it is not usable on this PC until the wake
-        # phrase is "hey_jarvis" (2026-11-25). Said here, and `_wake_confirm`
-        # treats it as unavailable so a wake is never silently dropped.
-        try:
-            heard = str(jarvis_wakeword.phrase_title())
-        except Exception:
-            heard = "Hey Atlas"
-        st = {"available": False,
-              "why": ("its own model only hears \"Hey Atlas\", and this PC listens for "
-                      f"\"{heard}\" - set [voice] wake_phrase = \"hey_jarvis\" to use it")}
-    active = wanted and bool(st.get("available"))
-    if active:
-        note = ""
-    elif wanted:
-        note = ("both detectors are chosen, but the second one cannot run on this PC ("
-                + str(st.get("why") or "unknown reason").rstrip(".")
-                + "), so the first one decides alone, as before")
-    else:
-        note = ""
-    return {"setting": "both" if wanted else "one", "active": active,
-            "available": bool(st.get("available")), "why": str(st.get("why") or ""),
-            "engine": "microWakeWord (pymicro-wakeword)",
-            "agree_seconds": getattr(jarvis_microwake, "AGREE_SECONDS", 1.0)
-            if jarvis_microwake is not None else 1.0,
-            "note": note}
 
 
 # ---------------------------------------------------------------------------
@@ -3967,19 +3860,6 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                 return Heard(False, source=source, seconds=seconds,
                              wake_score=spot.score,
                              reason=f"no \"{_wake_words()}\" in that recording")
-            # 3a (2026-09-28, "Better voice"). With the owner's "both
-            # detectors" setting, the second, differently-built detector
-            # must have heard it too, within a second of the first. It can
-            # only say no - never make a wake out of nothing - and it runs
-            # before the voice check and before any words exist, like the
-            # first. Not installed: the first decides alone, as before, and
-            # status() says so (the setting could not be chosen then).
-            confirm = _wake_confirm(samples, sample_rate, spot.at)
-            if confirm == "disagreed":
-                return Heard(False, source=source, seconds=seconds,
-                             wake_score=spot.score,
-                             reason=("the second \"hey Atlas\" detector did not hear it, "
-                                     f"so it was not taken as \"{_wake_words()}\""))
         steps["wake"] = (time.monotonic() - t) * 1000.0
 
     # Atlas Live: "stop" in a short clip silences Atlas, exactly as it

@@ -65,8 +65,7 @@ pub(crate) const SEND_FILE_MISSING: &str = "Your PC's Atlas cannot send a file t
                                             yet - update the backend by running \
                                             apply-patches.ps1 on the PC, then try again.";
 
-const STALE: &str =
-    "The connection to Atlas is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";

@@ -827,13 +827,11 @@ function paintSettings() {
       say($("vt-talktype-note"), VT.TALK_TO_TYPE.find((c) => c.id === view.talkToType).detail);
     }
   }
-  // "Better voice" (2026-09-28): the second "hey Atlas" check and the
-  // voice-ID model. Offered only when the PC reports them. A choice that
-  // needs something the PC does not have is greyed out, with the PC's own
-  // words saying why (VT.blockedWhy); the looser choice of each is held on
-  // a stale link (changeSetting, VT.loosens).
+  // "Better voice" (2026-09-28): the voice-ID model. Offered only when the
+  // PC reports it. A choice that needs something the PC does not have is
+  // greyed out, with the PC's own words saying why (VT.blockedWhy); the
+  // looser choice is held on a stale link (changeSetting, VT.loosens).
   const better = [
-    ["vt-wakeconfirm", VT.wakeConfirmChoices(phrase), view.wakeConfirm, "wake_confirm"],
     ["vt-voiceid", VT.VOICE_ID_MODEL, view.voiceIdModel, "voice_id_model"],
     ["vt-wakesens", VT.wakeSensitivityChoices(phrase), view.wakeSensitivity, "wake_sensitivity"],
   ];
@@ -842,11 +840,6 @@ function paintSettings() {
     if (!box) continue;
     box.hidden = !chosen;
     if (!chosen) continue;
-    if (id === "vt-wakeconfirm") {
-      say($("vt-wakeconfirm-title"), `Second "${phrase}" check`);
-      $("vt-wakeconfirm").setAttribute("aria-label",
-        `Second ${phrase} check: one detector, or two that must agree`);
-    }
     if (id === "vt-wakesens") {
       say($("vt-wakesens-title"), `How easily "${phrase}" wakes`);
       $("vt-wakesens").setAttribute("aria-label",

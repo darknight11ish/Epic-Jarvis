@@ -1561,7 +1561,6 @@ class _Owners:
             "hands_free_screen_answers": "screen_on_screen",
             "hands_free_live_start": "live_like_hey_jarvis",
             "live_end_rule": "live_end_app_lock",
-            "wake_detectors": "both",
             "voice_id_model_choice": "titanet",
             # 2026-12-15: the eight answer-button choices. Keyed by the
             # REGISTRY key; the stand-in keeps the module's own defaults.
@@ -1761,7 +1760,6 @@ class _Owners:
                             ("live_like_hey_jarvis", "live_button_start_only",
                              "live_trust_fully")),
         "live_end": ("live_end_rule", ("live_end_app_lock", "live_end_windows_lock")),
-        "wake_confirm": ("wake_detectors", ("both", "one")),
         "voice_id_model": ("voice_id_model_choice", ("titanet", "resnet221")),
     }
 

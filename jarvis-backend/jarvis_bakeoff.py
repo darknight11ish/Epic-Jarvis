@@ -991,226 +991,11 @@ def voice_measure(out: Out, work: Path, *, listen: bool, vram: Optional[Vram] = 
 
 
 # --------------------------------------------------------------------------
-#   "Better voice" (the owner's group of 2026-09-28): three more parts, each
-#   run only when asked for (--wake2, --vad, --voice-id), each measuring on
+#   "Better voice" (the owner's group of 2026-09-28): two more parts, each
+#   run only when asked for (--vad, --voice-id), each measuring on
 #   this PC before anything is chosen. Like the rest of this file, none of
 #   them changes a setting; each ends in a verdict by rules fixed here first.
 # --------------------------------------------------------------------------
-
-#: The second "hey Atlas" detector (microWakeWord), as a CONFIRMATION of
-#: today's: is "both must agree" worth switching on?
-TURN_ON = "turn on both detectors"
-KEEP_ONE = "keep one detector"
-WAKE2_RULES = {
-    "min_owner_clips": 10,
-    "min_room_minutes": 60.0,
-    # "Both" may miss at most this share MORE of your own recordings than
-    # today's detector alone (1 in 10).
-    "max_extra_miss_share": 0.1,
-    # A clear win in the room: at most half of today's false wake-ups
-    # (today's must have woken at least once).
-    "room_win_ratio": 0.5,
-}
-WAKE2_RULE_WORDS = (
-    "At least 10 of your own \"hey Atlas\" recordings, and at least 60 minutes of the room.",
-    "Your recordings: with both detectors, at most 1 in 10 more of them are missed than with "
-    "today's detector alone.",
-    "The room: with both, at most half as many false wake-ups as today's alone (and today's "
-    "must have woken by mistake at least once, or there is nothing to win).",
-    "The 110 built-in-voice sentences: with both, no more wake-ups on the sentences without "
-    "\"hey Atlas\" than today's alone.",
-)
-
-
-def cluster_times(times, gap: float = 2.0) -> list:
-    """Separate events from a list of moments (seconds): a moment more than
-    `gap` after the last event starts a new one - the 2-second wait a
-    listener makes after waking."""
-    out: list = []
-    for t in sorted(float(x) for x in times):
-        if not out or t - out[-1] > gap:
-            out.append(t)
-    return out
-
-
-def matched_events(first: list, second_times: list, window: float) -> list:
-    """The events in `first` that have a moment of `second_times` within
-    `window` seconds - "both heard it"."""
-    return [t for t in first if any(abs(t - s) <= window for s in second_times)]
-
-
-def wake2_verdict(m: dict, rules: dict = WAKE2_RULES) -> tuple:
-    """(TURN_ON or KEEP_ONE, [reason, ...]) from wake2_measure()'s dict.
-    Anything not met - or not measurable - keeps one detector."""
-    if not m.get("second_ok"):
-        return KEEP_ONE, [f"The second detector could not be measured: "
-                          f"{m.get('second_why') or 'unknown'}."]
-    why = []
-    own = m.get("owner") or {}
-    room = m.get("room") or {}
-    kok = m.get("kokoro") or {}
-    n = int(own.get("clips", 0))
-    if n < rules["min_owner_clips"]:
-        why.append(f"Only {n} of your own recordings (at least {rules['min_owner_clips']} "
-                   f"are needed).")
-    else:
-        extra = int(own.get("first", 0)) - int(own.get("both", 0))
-        allowed = math.floor(n * rules["max_extra_miss_share"])
-        if extra > allowed:
-            why.append(f"With both detectors, {extra} more of your {n} recordings were missed "
-                       f"than with today's alone (at most {allowed} allowed).")
-    minutes = float(room.get("minutes", 0.0))
-    if minutes < rules["min_room_minutes"]:
-        why.append(f"Only {minutes:.0f} minutes of the room (at least "
-                   f"{rules['min_room_minutes']:.0f} are needed).")
-    else:
-        first_w, both_w = int(room.get("first_wakes", 0)), int(room.get("both_wakes", 0))
-        if first_w < 1:
-            why.append("Today's detector never woke by mistake in the room, so a second one "
-                       "has nothing to win there.")
-        elif both_w > first_w * rules["room_win_ratio"]:
-            why.append(f"In the room, both together woke by mistake {both_w} times; today's "
-                       f"alone {first_w} - not a clear win (at most half is needed).")
-    if kok.get("other", 0):
-        if int(kok.get("both_other", 0)) > int(kok.get("first_other", 0)):
-            why.append(f"On the built-in voices' other sentences, both woke {kok.get('both_other')} "
-                       f"times; today's alone {kok.get('first_other')}.")
-    else:
-        why.append("The built-in voices' sentences could not be made (Kokoro is not "
-                   "installed), so that test did not run.")
-    return (KEEP_ONE, why) if why else (TURN_ON, ["Every rule was met."])
-
-
-def _stream_first(W, models, ver, samples, rate) -> list:
-    """Moments (seconds) where today's detector would wake in a long
-    recording - with the owner's own verifier deciding, as in hear(), when
-    there is one."""
-    scores, windows = W._clip_steps(models, samples, rate)
-    scores = [float(s) for s in scores]
-    for i in range(min(W.WARMUP_SCORES, len(scores))):
-        scores[i] = 0.0
-    thr = float(W.threshold())
-    hits = []
-    if ver is None:
-        hits = [i for i, s in enumerate(scores) if s >= thr]
-    else:
-        gated = [i for i, s in enumerate(scores) if s >= W.VERIFIER_GATE]
-        if gated:
-            p = ver.probabilities(np.stack([windows[i] for i in gated]))
-            hits = [i for i, v in zip(gated, p) if float(v) >= ver.threshold]
-    step = W.CHUNK / float(W.SAMPLE_RATE)
-    return [max(0.0, (i + 1) * step - W.LEAD_IN_SECONDS) for i in hits]
-
-
-def wake2_measure(out: Out, *, record: Optional[int], room_minutes: Optional[int]) -> dict:
-    import jarvis_microwake as M
-    import jarvis_wakeword as W
-    m: dict = {"second_ok": False}
-    ok, why = wake_files_ok(W)
-    if not ok:
-        m["second_why"] = f"today's detector is not set up right: {why}"
-        return m
-    st = M.status()
-    if not st["available"]:
-        m["second_why"] = st["why"]
-        return m
-    cur = W._load()
-    if cur is None:
-        m["second_why"] = W.status()["why"] or "today's detector did not load"
-        return m
-    ver = W.load_verifier("")
-    m.update(second_ok=True, second_version=st["version"], agree_seconds=M.AGREE_SECONDS,
-             verifier=ver is not None)
-    win = M.AGREE_SECONDS
-
-    def clip(x, rate) -> dict:
-        a = W.spot(x, rate)
-        b = M.spot(x, rate)
-        return {"first": bool(a.heard), "second": bool(b.ran and b.heard),
-                "both": bool(a.heard and M.agree(a.at, b, win))}
-
-    out("  Your own \"hey Atlas\" recordings")
-    clips = []
-    if record:
-        out(f"    Recording up to {record} (3.5 seconds each); none is kept")
-        clips += record_owner_clips(out, record)
-    own = {"clips": 0, "first": 0, "second": 0, "both": 0, "from_folder": 0, "unreadable": 0}
-    for p in sorted(owner_clip_dir().glob("*.wav")) if owner_clip_dir().is_dir() else []:
-        try:
-            clips.append(read_wav(p))
-            own["from_folder"] += 1
-        except ValueError:
-            own["unreadable"] += 1
-    for x, rate in clips:
-        r = clip(x, rate)
-        own["clips"] += 1
-        for k in ("first", "second", "both"):
-            own[k] += int(r[k])
-    m["owner"] = own
-    out(f"    {own['clips']} recordings heard: today's alone {own['first']}, the second alone "
-        f"{own['second']}, both together {own['both']}")
-
-    out("  The room")
-    room = {"minutes": 0.0, "first_wakes": 0, "second_wakes": 0, "both_wakes": 0}
-    if room_minutes:
-        out(f"    Listening for {room_minutes} minutes. Do not say \"hey Atlas\"; talking "
-            f"and the television are what it should hear.")
-        tmp = Path(tempfile.mkdtemp(prefix="jarvis-room2-"))
-        try:
-            for k in range(room_minutes):
-                p = tmp / "minute.wav"
-                try:
-                    record_wav(p, 60.0)
-                    x, rate = read_wav(p)
-                except (OSError, ValueError) as exc:
-                    out(f"      could not record the room: {exc}")
-                    break
-                finally:
-                    try:
-                        p.unlink()
-                    except OSError:
-                        pass
-                first = cluster_times(_stream_first(W, cur, ver, x, rate))
-                b = M.spot(x, rate)
-                second = cluster_times(b.times if b.ran else [])
-                room["first_wakes"] += len(first)
-                room["second_wakes"] += len(second)
-                room["both_wakes"] += len(matched_events(first, b.times if b.ran else [], win))
-                room["minutes"] += len(x) / float(rate) / 60.0
-                if k % 10 == 9:
-                    out(f"      {k + 1} minutes: today's woke {room['first_wakes']} times, the "
-                        f"second {room['second_wakes']}, both {room['both_wakes']}")
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
-        room["minutes"] = round(room["minutes"], 1)
-        out(f"    {room['minutes']:.0f} minutes: false wake-ups - today's alone "
-            f"{room['first_wakes']}, the second alone {room['second_wakes']}, both "
-            f"{room['both_wakes']}")
-    else:
-        out("    skipped")
-    m["room"] = room
-
-    out("  The built-in voices (110 sentences, nothing kept)")
-    kok = {"voices": 0, "hey": 0, "other": 0}
-    for k in ("first", "second", "both"):
-        kok[k + "_hey"] = kok[k + "_other"] = 0
-    for text, x, rate in kokoro_clips():
-        r = clip(x, rate)
-        kind = "hey" if text in KOKORO_HEY else "other"
-        kok[kind] += 1
-        for k in ("first", "second", "both"):
-            kok[f"{k}_{kind}"] += int(r[k])
-    kok["voices"] = (kok["hey"] + kok["other"]) // max(1, len(KOKORO_HEY + KOKORO_OTHER))
-    m["kokoro"] = kok
-    if kok["hey"]:
-        out(f"    \"hey Atlas\" heard (of {kok['hey']}): today's {kok['first_hey']}, the second "
-            f"{kok['second_hey']}, both {kok['both_hey']}; woke on the others (of "
-            f"{kok['other']}): today's {kok['first_other']}, the second {kok['second_other']}, "
-            f"both {kok['both_other']}")
-    else:
-        out("    skipped: the built-in voice (Kokoro) is not installed")
-    return m
-
 
 def kokoro_clips():
     """(text, samples, rate) for the 110-sentence test in every built-in
@@ -1660,11 +1445,11 @@ def main(argv=None) -> int:
     if np is None:
         print("numpy is not installed in this Python (py -3 -m pip install numpy).")
         return 1
-    # "Better voice" (2026-09-28): --wake2, --vad and --voice-id run only
-    # their own parts; the original two run as before when none is given.
-    do_wake2, do_vad, do_voice_id = ("--wake2" in argv, "--vad" in argv,
-                                     "--voice-id" in argv)
-    newer = do_wake2 or do_vad or do_voice_id
+    # "Better voice" (2026-09-28): --vad and --voice-id run only their own
+    # parts; the original two run as before when neither is given. (--wake2,
+    # the second wake detector, left with that detector on 2026-12-20.)
+    do_vad, do_voice_id = ("--vad" in argv, "--voice-id" in argv)
+    newer = do_vad or do_voice_id
     do_wake = ("--voice" not in argv or "--wake" in argv) and not (newer and "--wake" not in argv)
     do_voice = ("--wake" not in argv or "--voice" in argv) and not (newer and "--voice" not in argv)
     out = Out()
@@ -1725,41 +1510,9 @@ def main(argv=None) -> int:
         for w in why:
             out(f"    - {w}")
 
-    if do_wake2:
-        out("")
-        out("PART 3 - \"Hey Atlas\": one detector, or two that must agree")
-        for r in WAKE2_RULE_WORDS:
-            out(f"  rule: {r}")
-        record = room = None
-        if can_record():
-            n = ask("  Record some of your own \"hey Atlas\" now? How many? (the rules need "
-                    "10; none is kept; Enter for 0): ", "0")
-            record = int(n) if n.isdigit() else 0
-            mins = ask("  Listen to the room for how many minutes? (60 is what the rules "
-                       "need; Enter for 0): ", "0")
-            room = int(mins) if mins.isdigit() else 0
-        else:
-            out(f"  (This system cannot record; put WAV files of you saying \"hey Atlas\" "
-                f"in {owner_clip_dir()} instead.)")
-        try:
-            m = wake2_measure(out, record=record, room_minutes=room)
-        except Exception as exc:
-            m = {"second_ok": False,
-                 "second_why": f"the bake-off itself failed ({type(exc).__name__}: {exc})"}
-        verdict, why = wake2_verdict(m)
-        doc["wake2"] = {"measured": _clean_for_json(m), "verdict": verdict, "why": why,
-                        "rules": WAKE2_RULES}
-        out("")
-        out(f"  VERDICT (two detectors): {verdict.upper()}")
-        for w in why:
-            out(f"    - {w}")
-        if verdict == TURN_ON:
-            out("    You can turn it on in Settings, Voice, \"Second 'hey Atlas' check\" - "
-                "on the phone or the PC. That is at once; going back asks with a card.")
-
     if do_vad:
         out("")
-        out("PART 4 - The speech detector: Silero VAD v4 (today's) against v6")
+        out("PART 3 - The speech detector: Silero VAD v4 (today's) against v6")
         for r in VAD_RULE_WORDS:
             out(f"  rule: {r}")
         record = None
@@ -1785,7 +1538,7 @@ def main(argv=None) -> int:
 
     if do_voice_id:
         out("")
-        out("PART 5 - The voice check: the stronger model (TitaNet) against the newer one "
+        out("PART 4 - The voice check: the stronger model (TitaNet) against the newer one "
             "(ResNet221)")
         for r in VOICE_ID_RULE_WORDS:
             out(f"  rule: {r}")

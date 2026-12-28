@@ -94,12 +94,9 @@ export const FREE_SPEECH = Object.freeze([
 /* ── The wake phrase, as the copy shows it (2026-11-25) ─────────────────────
  *
  * ONE source for every sentence that names the phrase, and it is the phrase
- * the PC REPORTS (`status.wake.phrase`), never a fixed word. The reason is the
- * shipped default and the existing PC are different: a fresh install gets
- * `hey_atlas` (the owner's ruling), while an existing PC keeps whatever its own
- * `jarvis-framework.toml` says - the installer never rewrites that file - so a
- * PC left on `hey_jarvis` must read "Hey Jarvis" here, and a fresh one must
- * read "Hey Atlas". A fixed word would tell one of them the wrong thing.
+ * the PC REPORTS (`status.wake.phrase`), never a fixed word. Since 2026-12-20
+ * that is always "Hey Atlas" (a PC left on the retired `hey_jarvis` reports it
+ * too), but the page still reads it rather than assuming it.
  * `DEFAULT_WAKE_PHRASE` is used only for the moment before the first status
  * answer, so the page never shows an empty label.
  *
@@ -1012,10 +1009,6 @@ export function handsFreeLive(phrase) {
                                                 detail: withPhrase(c.detail, phrase) }));
 }
 
-export function wakeConfirmChoices(phrase) {
-  return WAKE_CONFIRM_TEMPLATES.map((c) => ({ ...c, detail: withPhrase(c.detail, phrase) }));
-}
-
 /** The three sentences the "someone else" check asks, in the PC's phrase. */
 export function otherSentences(phrase) {
   return OTHER_SENTENCE_TEMPLATES.map((text) => withPhrase(text, phrase));
@@ -1030,7 +1023,6 @@ const SETTING_NAME_TEMPLATES = {
   hands_free_live: "how far Atlas Live is trusted",
   live_end: "when Atlas Live ends on this PC",
   talk_to_type: "talk-to-type",
-  wake_confirm: "the second \"{p}\" check",
   voice_id_model: "the voice-ID model",
   wake_sensitivity: "how easily \"{p}\" wakes",
 };
@@ -1239,28 +1231,6 @@ export const TALK_TO_TYPE = Object.freeze([
 ]);
 
 /**
- * "Better voice" (the owner's group, 2026-09-28; docs/JARVIS-API.md section
- * 80). A second "hey Atlas" detector that must agree with the first. One
- * detector is the default (today's behaviour); two is the stricter choice
- * and applies at once; going back to one is the voice card. Two cannot be
- * chosen while the PC does not have the second detector (the PC's words
- * say why: `gate.settings.blocked.wake_confirm`).
- */
-const WAKE_CONFIRM_TEMPLATES = Object.freeze([
-  {
-    id: "one",
-    label: "One detector",
-    isDefault: true,
-    detail: "One detector listens for \"{p}\", as before. Your voice is still checked every time before anything is written down or done.",
-  },
-  {
-    id: "both",
-    label: "Two detectors must agree",
-    detail: "A second, differently built detector (microWakeWord) must also hear \"{p}\" within a second. Fewer false wake-ups; it may miss you a little more often. Measure it on your PC first (the backend README, \"Better voice\").",
-  },
-]);
-
-/**
  * Which stronger voice-ID model tells the owner's voice from other people's
  * (the same day). The measured one is the default and applies at once; the
  * newer, unmeasured one is the voice card, and cannot be chosen until its
@@ -1315,7 +1285,7 @@ function choiceWords(setting, value, phrase) {
     : setting === "memory" ? MEMORY : setting === "sensitive_memory" ? SENSITIVE_MEMORY
       : setting === "hands_free" ? handsFree(phrase) : setting === "hands_free_screen" ? handsFreeScreen(phrase)
         : setting === "hands_free_live" ? handsFreeLive(phrase) : setting === "live_end" ? LIVE_END
-          : setting === "talk_to_type" ? TALK_TO_TYPE : setting === "wake_confirm" ? wakeConfirmChoices(phrase)
+          : setting === "talk_to_type" ? TALK_TO_TYPE
             : setting === "voice_id_model" ? VOICE_ID_MODEL
               : setting === "wake_sensitivity" ? wakeSensitivityChoices(phrase) : [];
   return list.find((c) => c.id === value) || null;
@@ -1373,7 +1343,6 @@ export function currentSetting(status, setting) {
           : setting === "hands_free_live" ? view.handsFreeLive
             : setting === "live_end" ? view.liveEnd
               : setting === "talk_to_type" ? view.talkToType
-                : setting === "wake_confirm" ? view.wakeConfirm
                   : setting === "voice_id_model" ? view.voiceIdModel
                     : setting === "wake_sensitivity" ? view.wakeSensitivity : "";
 }
@@ -1394,20 +1363,19 @@ export function loosens(setting, value, current = "") {
     || (setting === "sensitive_memory" && value === "sensitive_aloud")
     || (setting === "hands_free" && value === "same_as_button")
     || (setting === "talk_to_type" && value === "on")
-    || (setting === "wake_confirm" && value === "one")
     || (setting === "voice_id_model" && value === "resnet221")
     || (setting === "wake_sensitivity" && value === "more_sensitive")
     || (setting === "hands_free_screen" && value === "screen_aloud")
     || (setting === "live_end" && value === "live_end_windows_lock");
 }
 
-/** The choice of each "Better voice" setting that needs something installed. */
-const NEEDS_INSTALL = Object.freeze({ wake_confirm: "both", voice_id_model: "resnet221" });
+/** The choice of the "Better voice" setting that needs something installed. */
+const NEEDS_INSTALL = Object.freeze({ voice_id_model: "resnet221" });
 
 /**
  * Why `value` cannot be chosen for `setting` on this PC now - the PC's own
  * words (`gate.settings.blocked`), as a sentence - or "" when it can. Only
- * the two "Better voice" choices that need something installed; a choice
+ * the "Better voice" choice that needs something installed; a choice
  * that is already on is never blocked (going back is always allowed).
  */
 export function blockedWhy(status, setting, value) {
@@ -1463,11 +1431,8 @@ export function settingsView(status) {
   // `gate.talk_to_type`). "" from a PC that does not have it - not offered.
   const rawTalk = s.talk_to_type !== undefined ? s.talk_to_type : gate.talk_to_type;
   const talkToType = rawTalk === "off" || rawTalk === "on" ? rawTalk : "";
-  // "Better voice" (2026-09-28): "" from a PC that does not have them - not
+  // "Better voice" (2026-09-28): "" from a PC that does not have it - not
   // offered. Any other value is read as the strict one, never the looser.
-  const rawConfirm = s.wake_confirm !== undefined ? s.wake_confirm : gate.wake_confirm;
-  const wakeConfirm = rawConfirm === undefined || rawConfirm === null || rawConfirm === ""
-    ? "" : rawConfirm === "one" ? "one" : "both";
   const rawModel = s.voice_id_model !== undefined ? s.voice_id_model : gate.voice_id_model;
   const voiceIdModel = rawModel === undefined || rawModel === null || rawModel === ""
     ? "" : rawModel === "resnet221" ? "resnet221" : "titanet";
@@ -1480,7 +1445,6 @@ export function settingsView(status) {
   const rawSens = s.wake_sensitivity !== undefined ? s.wake_sensitivity : obj(obj(status).wake).sensitivity;
   const wakeSensitivity = WAKE_SENSITIVITY_TEMPLATES.some((c) => c.id === rawSens) ? rawSens : "";
   return {
-    wakeConfirm,
     voiceIdModel,
     wakeSensitivity,
     strictness,

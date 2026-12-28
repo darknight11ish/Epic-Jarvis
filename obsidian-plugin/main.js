@@ -1145,7 +1145,7 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
     return VIEW_TYPE_JARVIS_PANEL;
   }
   getDisplayText() {
-    return "Jarvis";
+    return "Atlas";
   }
   getIcon() {
     return "message-square";
@@ -1161,7 +1161,7 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
     el.empty();
     el.addClass("jarvis-panel");
     this.resultEl = null;
-    el.createEl("h4", { text: "Jarvis" });
+    el.createEl("h4", { text: "Atlas" });
     const statusLine = el.createEl("p", { cls: "jarvis-status", text: this.plugin.statusText() });
     liveRegion(statusLine);
     this.resultEl = el.createDiv({ cls: "jarvis-result" });

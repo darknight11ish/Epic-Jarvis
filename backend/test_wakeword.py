@@ -11,10 +11,9 @@ No network, no microphone. What it proves:
      five scores, as openWakeWord does (a stand-in model, so this runs
      without the model files).
   2. The transcript check: "hey Atlas, ..." counts, "...called Atlas" does
-     not, and the words after the phrase are what Atlas is asked. Since
-     2026-11-26 the shipped phrase ALSO accepts the old spoken name - ONE WAY
-     ONLY, and `t_the_old_spoken_name_is_a_one_way_alias` proves the whole
-     matrix (including through hear(), the PC's own refusal).
+     not, and the words after the phrase are what Atlas is asked. The old
+     spoken name is not accepted (2026-12-20), and
+     `t_the_old_spoken_name_is_retired` proves it, through hear() too.
   3. The ORDER in hear() for a wake-word clip - each later step is made to
      raise if it is reached: switched off -> nothing runs; no phrase -> no
      owner check, no speech-to-text; not the owner -> no speech-to-text.
@@ -37,14 +36,12 @@ No network, no microphone. What it proves:
      the real models - keeps its owner while turning other voices away.
 
 THE PHRASE IS PINNED, NOT READ. This suite's sentences, fixtures and expected
-reasons are written for "hey Atlas", and since 2026-11-25 the SHIPPED template
-says `hey_atlas`. So `Env` patches `jarvis_wakeword.phrase` to `hey_jarvis`:
-otherwise the suite's answer would change with whichever `wake_phrase` the
-machine's config happens to hold, which is exactly what the owner's ruling says
-must not happen to a PC. `t_two_phrases_one_front_end` patches BOTH phrases
-explicitly and proves the shipped `hey_atlas` head, the old `hey_jarvis` model,
-and the transcript check for each; the shipped default itself is proved by the
-contract fixtures generated from `backend/rebuilt/jarvis-framework.toml`.
+reasons are written for "hey Atlas", the only phrase since 2026-12-20 (the
+owner's ruling: "I don't want the term Jarvis to still work"). `Env` patches  # atlas-rename: keep (the retired name)
+`jarvis_wakeword.phrase` to `hey_atlas`, so the answer does not change with
+whichever `wake_phrase` this machine's config happens to hold;
+`t_two_phrases_one_front_end` proves the shipped head and that a settings file
+still naming the retired `hey_jarvis` is read as `hey_atlas`.
 """
 import array
 import ast
@@ -114,14 +111,10 @@ class Env:
         d = Path(self.tmp.name)
         self.patches = [mock.patch.object(S, "_config_dir", return_value=d),
                         mock.patch.object(W, "_config_dir", return_value=d),
-                        # The phrase THIS SUITE's fixtures are written for.
-                        # The shipped default became `hey_atlas` on 2026-11-25,
-                        # so a test that read the machine's config would change
-                        # its answer with the template - pin it, as
-                        # `t_two_phrases_one_front_end` already does for both
-                        # phrases (that test is where the shipped default and
-                        # the old phrase are each proved).
-                        mock.patch.object(W, "phrase", return_value="hey_jarvis"),
+                        # The phrase THIS SUITE's fixtures are written for -
+                        # the only one since 2026-12-20 - pinned, so the answer
+                        # does not change with this machine's settings file.
+                        mock.patch.object(W, "phrase", return_value="hey_atlas"),
                         mock.patch.object(V, "PROFILE_PATH", d / "owner.json"),
                         # The order of the checks, not the minimum length of a
                         # command (test_voice_strict.py has that, with the
@@ -214,20 +207,20 @@ def t_the_transcript_check():
         "Hey Atlas, what time is it?": (True, "what time is it?"),
         "Hey, Atlas. Turn off the lights.": (True, "Turn off the lights."),
         "Atlas what's on today": (True, "what's on today"),
-        "Hey Javis turn off the lights in the kitchen.": (True, "turn off the lights in the kitchen."),
+        "Hey Atlus turn off the lights in the kitchen.": (True, "turn off the lights in the kitchen."),
         "Okay Atlas": (True, ""),
         "Hey Atlas.": (True, ""),
         "so anyway hey Atlas what's the weather": (True, "what's the weather"),
         "I watched a film where the computer was called Atlas.": (False, ""),
         "Put the jar of jam on the shelf, please.": (False, ""),
-        "Hey Jason, are you coming to dinner tonight?": (False, ""),
+        "Hey Alice, are you coming to dinner tonight?": (False, ""),
+        # The old name is not a wake word any more (2026-12-20).
+        "Hey Jarvis, what time is it?": (False, ""),  # atlas-rename: keep (the retired name)
         "": (False, ""),
     }
-    # The phrase these cases are written for, patched rather than read: since
-    # 2026-11-25 the shipped template says `hey_atlas`, and a transcript check
-    # that followed the machine's own config would change its answer with it.
-    # `t_two_phrases_one_front_end` proves both phrases explicitly.
-    with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
+    # The phrase these cases are written for, patched rather than read, so the
+    # answer does not depend on this machine's own settings file.
+    with mock.patch.object(W, "phrase", return_value="hey_atlas"):
         for text, want in cases.items():
             got = W.split_wake(text)
             check(f"split_wake({text!r}) -> {want}", got == want, f"got {got}")
@@ -259,27 +252,29 @@ def t_two_phrases_one_front_end():
         for n in ("melspectrogram.onnx", "embedding_model.onnx", "hey_jarvis_v0.1.onnx"):
             shutil.copyfile(OLD_HEAD if n == OLD_HEAD.name else ASSETS / n, d / n)
 
-        check("both phrases are mapped, and to different files",
-              W.PHRASE_MODELS.get("hey_atlas") == "hey_atlas.onnx"
-              and W.PHRASE_MODELS.get("hey_jarvis") == "hey_jarvis_v0.1.onnx", W.PHRASE_MODELS)
+        check("one phrase is mapped, to the shipped file (hey_jarvis retired 2026-12-20)",
+              W.PHRASE_MODELS == {"hey_atlas": "hey_atlas.onnx"}, W.PHRASE_MODELS)
         check("the shipped file is the one KNOWN_FILES pins, and it is in this repository",
               shipped.is_file() and W.sha256_file(shipped) == W.KNOWN_FILES["hey_atlas.onnx"]["sha256"],
               str(shipped))
-        check("the phone carries the atlas head only",
-              W.PHONE_PHRASES == ("hey_atlas",), W.PHONE_PHRASES)
+        check("the phone hears the atlas head, and only that phrase",
+              W.PHONE_PHRASES == ("hey_atlas",) and W.PC_PHRASES == ("hey_atlas",),
+              (W.PHONE_PHRASES, W.PC_PHRASES))
         phone_atlas = ASSETS / "hey_atlas.onnx"
         check("the phone's own copy of the atlas head is the shipped file",
               phone_atlas.is_file()
               and W.sha256_file(phone_atlas) == W.KNOWN_FILES["hey_atlas.onnx"]["sha256"],
               str(phone_atlas))
 
-        # The old phrase, untouched: no new file needed for it. The phrase is
-        # patched rather than read, so this test answers the same on a PC
-        # whose own config already says "hey_atlas".
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
-            check("hey_jarvis still resolves to its own file",
-                  Path(W.model_paths()["wake"]).name == "hey_jarvis_v0.1.onnx"
-                  and W.status()["available"], W.model_paths())
+        # A settings file that still names the retired phrase is read as the
+        # shipped one: the installer never rewrites it, so the move is on read.
+        real_cfg = W._cfg
+        with mock.patch.object(W, "_cfg", side_effect=lambda k, d=None: (
+                "hey_jarvis" if k == "wake_phrase" else real_cfg(k, d))):
+            check("a settings file still on hey_jarvis is read as hey_atlas",
+                  W.phrase() == "hey_atlas" and W.phrase_title() == "Hey Atlas", W.phrase())
+            check("...and it loads the shipped atlas head, not the old one",
+                  Path(W.model_paths()["wake"]).name == "hey_atlas.onnx", W.model_paths())
 
         with mock.patch.object(W, "phrase", return_value="hey_atlas"):
             check("hey_atlas resolves to the shipped file",
@@ -317,27 +312,21 @@ def t_two_phrases_one_front_end():
                       0.0 <= score <= 1.0, score)
             W.reload()
 
-        # The transcript check follows the phrase, both ways round. Since
-        # 2026-11-26 the shipped phrase ALSO accepts the old spoken name, one
-        # way only; its own matrix is t_the_old_spoken_name_is_a_one_way_alias.
+        # The transcript check: the name Atlas, and only it. The old spoken
+        # name is t_the_old_spoken_name_is_retired.
         with mock.patch.object(W, "phrase", return_value="hey_atlas"):
             check("hey_atlas: \"Hey Atlas, ...\" is accepted",
                   W.split_wake("Hey Atlas, what time is it?") == (True, "what time is it?"))
-            check("hey_atlas: \"Hey Atlas, ...\" is accepted as the legacy alias",
-                  W.split_wake("Hey Atlas, what time is it?") == (True, "what time is it?"))
-            check("hey_atlas: Atlas mid-sentence is not a wake",
-                  W.split_wake("I read about Atlas in a book.") == (False, ""))
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
-            check("hey_jarvis: \"Hey Jarvis, ...\" is still accepted",
-                  W.split_wake("Hey Atlas, what time is it?") == (True, "what time is it?"))
-            check("hey_jarvis: a transcript that says Atlas is NOT accepted",
-                  W.split_wake("Hey Atlas, what time is it?") == (False, ""))
+            check("hey_atlas: \"Hey Jarvis, ...\" is NOT accepted",  # atlas-rename: keep (the retired name)
+                  W.split_wake("Hey Jarvis, what time is it?") == (False, ""))  # atlas-rename: keep (the retired name)
+            check("hey_atlas: the old name mid-sentence is not a wake",
+                  W.split_wake("I read about Jarvis in a book.") == (False, ""))  # atlas-rename: keep (the retired name)
 
-        # A phrase this build does not know: refused, and it names the two it has.
+        # A phrase this build does not know: refused, and it names the one it has.
         with mock.patch.object(W, "phrase", return_value="hey_atlantis"):
             st = W.status()
-            check("an unknown wake_phrase is refused and names the phrases this build has",
-                  not st["available"] and "hey_atlas" in st["why"] and "hey_jarvis" in st["why"], st)
+            check("an unknown wake_phrase is refused and names the one phrase this build has",
+                  not st["available"] and "hey_atlas" in st["why"] and "hey_jarvis" not in st["why"], st)
             check("an unknown phrase accepts no name in the transcript",
                   W.split_wake("Hey Atlas, what time is it?") == (False, ""))
 
@@ -346,11 +335,8 @@ def t_two_phrases_one_front_end():
                "w": [0.0] * (W.EMB_WINDOW * 96), "b": 0.0, "threshold": 0.4,
                "positives": 3, "mic": ""}
         ver = W.Verifier(doc)
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
-            check("with hey_jarvis set, its own verifier may decide",
-                  W._verifier_for_current_phrase(ver))
         with mock.patch.object(W, "phrase", return_value="hey_atlas"):
-            check("after a phrase change the old verifier is not used",
+            check("a verifier trained for the retired phrase is not used",
                   not W._verifier_for_current_phrase(ver))
             # The two callers, driven with the file read stubbed out, so the
             # answer does not depend on what is enrolled on this PC.
@@ -363,104 +349,62 @@ def t_two_phrases_one_front_end():
                       not vst["trained"] and "different wake phrase" in str(vst["why"]), vst)
 
 
-# ----------------------- 10b. the old spoken name, one way only --
+# ----------------------------------------- 10b. the old spoken name, retired --
 
-def t_the_old_spoken_name_is_a_one_way_alias():
-    """The owner's ruling, 2026-11-26: configured `hey_atlas` accepts
-    "Hey Jarvis" as a LEGACY ALIAS, and configured `hey_jarvis` does NOT
-    accept "Hey Atlas".
-
-    Each row is a different promise, so the matrix is one table:
-
-      hey_atlas  + "hey atlas ..."  -> accepted   the gap this closes: the PC
-                                                   re-reads every clip and used
-                                                   to refuse a transcript that
-                                                   did not start with its own
-                                                   phrase
-      hey_atlas  + "hey atlas ..."   -> accepted   unchanged
-      hey_jarvis + "hey atlas ..."   -> rejected   that PC has the OLD acoustic
-                                                   model loaded, so "Atlas" is
-                                                   not a hearing it has; taking
-                                                   the words would claim one
-      hey_jarvis + "hey jarvis ..."  -> accepted   unchanged
-      unknown    + either name       -> rejected   with no name and no words
-
-    There is no expiry and no switch to prove: the alias is not a setting.
-    What a surface SAYS does not change either - the reported phrase stays the
-    PC's own configured phrase (`status()["title"]`, `phrase_title()`)."""
+def t_the_old_spoken_name_is_retired():
+    """The owner's ruling, 2026-12-20: "I don't want the term Jarvis to still  # atlas-rename: keep (the retired name)
+    work." The one-way legacy alias of 2026-11-26 is gone: a PC set to
+    `hey_atlas` - which every PC now is, a retired `hey_jarvis` included -
+    refuses a transcript that says "Hey Jarvis", and an unknown phrase still  # atlas-rename: keep (the retired name)
+    accepts no name at all."""
     with Env():
         rows = (
+            ("hey_atlas", "Hey Jarvis, what time is it?", (False, "")),  # atlas-rename: keep (the retired name)
             ("hey_atlas", "Hey Atlas, what time is it?", (True, "what time is it?")),
-            ("hey_atlas", "Hey Atlas, what time is it?", (True, "what time is it?")),
-            ("hey_jarvis", "Hey Atlas, what time is it?", (False, "")),
-            ("hey_jarvis", "Hey Jarvis, what time is it?", (True, "what time is it?")),
-            ("hey_atlantis", "Hey Atlas, what time is it?", (False, "")),
+            ("hey_atlantis", "Hey Jarvis, what time is it?", (False, "")),  # atlas-rename: keep (the retired name)
             ("hey_atlantis", "Hey Atlas, what time is it?", (False, "")),
         )
         for cfg, said, want in rows:
             with mock.patch.object(W, "phrase", return_value=cfg):
                 got = W.split_wake(said)
                 check(f"{cfg} + {said!r} -> {want}", got == want, f"got {got}")
-
-        # The alias is the same shape as the phrase's own name, in every
-        # position that name may take - it is not a looser rule of its own.
         with mock.patch.object(W, "phrase", return_value="hey_atlas"):
-            check("hey_atlas: the legacy name after a cue word counts too",
-                  W.split_wake("so anyway hey Atlas what's the weather")
-                  == (True, "what's the weather"))
-            check("hey_atlas: \"Okay Atlas.\" alone is a wake with no words",
-                  W.split_wake("Okay Atlas.") == (True, ""))
-            check("hey_atlas: the legacy name mid-sentence is not a wake",
-                  W.split_wake("I watched a film where the computer was called Atlas.")
-                  == (False, ""))
+            check("hey_atlas: the old name after a cue word is refused too",
+                  W.split_wake("so anyway hey Jarvis what's the weather") == (False, ""))  # atlas-rename: keep (the retired name)
+            check("hey_atlas: \"Okay Jarvis.\" alone is not a wake",  # atlas-rename: keep (the retired name)
+                  W.split_wake("Okay Jarvis.") == (False, ""))  # atlas-rename: keep (the retired name)
 
-        # ...and it is ONE WAY: the reverse wiring is not there. `hey_jarvis`
-        # has no atlas pattern at all, so no wording of Atlas can wake it.
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
-            check("hey_jarvis: \"Okay Atlas.\" is refused, cue word and all",
-                  W.split_wake("Okay Atlas.") == (False, ""))
-            check("hey_jarvis: the atlas name mid-sentence is refused too",
-                  W.split_wake("I read about Atlas in a book.") == (False, ""))
+        # A settings file still on the retired phrase reports Atlas, everywhere.
+        real_cfg = W._cfg
+        with mock.patch.object(W, "_cfg", side_effect=lambda k, d=None: (
+                "hey_jarvis" if k == "wake_phrase" else real_cfg(k, d))):
+            st = W.status()
+            check("a PC still set to hey_jarvis reports hey_atlas and \"Hey Atlas\"",
+                  st["phrase"] == "hey_atlas" and st["title"] == "Hey Atlas"
+                  and W.phrase_title() == "Hey Atlas", st)
+            check("...and refuses \"Hey Jarvis\" in the transcript",  # atlas-rename: keep (the retired name)
+                  W.split_wake("Hey Jarvis, what time is it?") == (False, ""))  # atlas-rename: keep (the retired name)
 
-        # What a surface SAYS is the PC's own phrase, alias or not.
-        for cfg, title in (("hey_atlas", "Hey Atlas"), ("hey_jarvis", "Hey Jarvis")):
-            with mock.patch.object(W, "phrase", return_value=cfg):
-                st = W.status()
-                check(f"{cfg}: the reported phrase and title are its own",
-                      st["phrase"] == cfg and st["title"] == title
-                      and W.phrase_title() == title, st)
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
-            check("...so a hey_jarvis PC still says \"Hey Jarvis\", never Atlas",
-                  "Atlas" not in W.status()["title"] and "Atlas" not in W.phrase_title())
-
-        # End to end through hear(), because the ruling is about the PC's own
-        # refusal and not only about the helper: a clip the spotter heard, from
-        # the owner, transcribed with the OLD name comes back as words on a
-        # hey_atlas PC - and is still dropped on a hey_jarvis one.
+        # End to end through hear(): a clip the spotter heard, from the owner,
+        # transcribed with the OLD name is refused on the PC, and says why.
         turn_on()
         samples, _ = S._read_wav(tone(220.0))
         V.enroll([samples] * 3, embedder=V.EcapaEmbedder(), path=V.PROFILE_PATH)
 
-        def heard_as(configured, transcript):
-            with mock.patch.object(W, "phrase", return_value=configured), \
+        def heard_as(transcript):
+            with mock.patch.object(W, "phrase", return_value="hey_atlas"), \
                     mock.patch.object(W, "spot",
                                       return_value=W.Spot(True, heard=True, score=0.97)), \
                     mock.patch.object(S, "_stt_engine", return_value=object()), \
                     mock.patch.object(S, "_transcribe", return_value=transcript):
                 return S.hear(tone(220.0), source="wake_word").as_dict()
 
-        h = heard_as("hey_atlas", "Hey Atlas, what time is it?")
-        check("hear() on a hey_atlas PC takes the words after an old-name transcript",
-              h["owner"] and h["wake_heard"] and h["text"] == "what time is it?", h)
-        h = heard_as("hey_atlas", "Hey Atlas, what time is it?")
-        check("hear() on a hey_atlas PC takes its own name as before",
-              h["owner"] and h["wake_heard"] and h["text"] == "what time is it?", h)
-        h = heard_as("hey_jarvis", "Hey Atlas, what time is it?")
-        check("hear() on a hey_jarvis PC still refuses an Atlas transcript, and says why",
+        h = heard_as("Hey Jarvis, what time is it?")  # atlas-rename: keep (the retired name)
+        check("hear() refuses an old-name transcript, and says why",
               h["owner"] and not h["wake_heard"] and h["text"] == ""
               and "ignored" in str(h["reason"]), h)
-        h = heard_as("hey_jarvis", "Hey Jarvis, what time is it?")
-        check("hear() on a hey_jarvis PC takes its own name as before",
+        h = heard_as("Hey Atlas, what time is it?")
+        check("hear() takes the words after \"Hey Atlas\" as before",
               h["owner"] and h["wake_heard"] and h["text"] == "what time is it?", h)
 
 
@@ -1318,7 +1262,7 @@ def t_quick_spellings_of_atlas():
 if __name__ == "__main__":
     for fn in (t_streaming_does_not_depend_on_chunk_size, t_the_transcript_check,
                t_two_phrases_one_front_end,
-               t_the_old_spoken_name_is_a_one_way_alias,
+               t_the_old_spoken_name_is_retired,
                t_order_wake_switched_off_runs_nothing, t_order_no_phrase_no_owner_check,
                t_order_not_the_owner_is_never_transcribed,
                t_order_the_owner_is_heard_and_the_phrase_removed, t_follow_up_window,

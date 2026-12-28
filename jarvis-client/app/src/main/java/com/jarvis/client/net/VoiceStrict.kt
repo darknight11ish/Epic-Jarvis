@@ -74,15 +74,6 @@ object VoiceStrict {
     const val LIVE_LIKE_WAKE = "live_like_hey_jarvis"
     val LIVE_ORDER: List<String> = listOf(LIVE_TRUST_FULLY, LIVE_BUTTON_START_ONLY, LIVE_LIKE_WAKE)
     /**
-     * "Better voice" (the owner's group, 2026-09-28; docs/JARVIS-API.md
-     * section 80). A second "hey Atlas" detector on the PC that must agree
-     * with the first: ONE (the default, today's behaviour) or BOTH (the
-     * stricter choice, at once; going back to one asks first). It runs on the
-     * PC, on every "hey Atlas" clip - this phone's included.
-     */
-    const val WAKE_ONE = "one"
-    const val WAKE_BOTH = "both"
-    /**
      * Which stronger voice-ID model the PC uses: the measured one (the
      * default, at once) or the newer, unmeasured one (asks first).
      */
@@ -108,7 +99,6 @@ object VoiceStrict {
     const val HANDS_FREE = "hands_free"
     const val HANDS_FREE_SCREEN = "hands_free_screen"
     const val HANDS_FREE_LIVE = "hands_free_live"
-    const val WAKE_CONFIRM = "wake_confirm"
     const val VOICE_ID_MODEL = "voice_id_model"
     const val WAKE_SENSITIVITY = "wake_sensitivity"
 
@@ -230,11 +220,6 @@ object VoiceStrict {
          * the PC sends is read as the strictest, "live_like_hey_jarvis".
          */
         val handsFreeLive: String = "",
-        /**
-         * "Better voice": "one", "both", or "" from a PC older than it (not
-         * offered). Any other value is read as the strict one, "both".
-         */
-        val wakeConfirm: String = "",
         /** "titanet", "resnet221", or "" (not offered). Anything else: "titanet". */
         val voiceIdModel: String = "",
         /**
@@ -248,8 +233,6 @@ object VoiceStrict {
          * own words, by setting (`gate.settings.blocked`); blank when it can.
          */
         val blocked: Map<String, String> = emptyMap(),
-        /** `wake.confirm.note`: "both" is chosen but the PC cannot run the second detector. */
-        val wakeConfirmNote: String = "",
         val voiceIsEnoughAllowed: Boolean = false,
         /** A spoken command needs at least this many seconds of speech (0 = not said). */
         val minCommandSeconds: Double = 0.0,
@@ -405,13 +388,6 @@ object VoiceStrict {
      */
     fun handsFreeLive(raw: String): String = if (raw in LIVE_ORDER) raw else ""
 
-    /** `gate.wake_confirm` as the screen reads it: "" stays "", "one" stays, anything else is "both". */
-    fun wakeConfirm(raw: String): String = when (raw) {
-        "" -> ""
-        WAKE_ONE -> WAKE_ONE
-        else -> WAKE_BOTH
-    }
-
     /** `gate.voice_id_model` as the screen reads it: "" stays "", "resnet221" stays, anything else is "titanet". */
     fun voiceIdModel(raw: String): String = when (raw) {
         "" -> ""
@@ -490,9 +466,6 @@ object VoiceStrict {
             handsFreeLive = handsFreeLive(gate.str("hands_free_live").ifEmpty {
                 settings?.str("hands_free_live").orEmpty()
             }),
-            wakeConfirm = wakeConfirm(gate.str(WAKE_CONFIRM).ifEmpty {
-                settings?.str(WAKE_CONFIRM).orEmpty()
-            }),
             voiceIdModel = voiceIdModel(gate.str(VOICE_ID_MODEL).ifEmpty {
                 settings?.str(VOICE_ID_MODEL).orEmpty()
             }),
@@ -501,9 +474,8 @@ object VoiceStrict {
                 status?.obj("wake")?.str("sensitivity").orEmpty()
             }),
             blocked = settings?.obj("blocked")?.let { b ->
-                listOf(WAKE_CONFIRM, VOICE_ID_MODEL).associateWith { b.str(it) }.filterValues { it.isNotEmpty() }
+                listOf(VOICE_ID_MODEL).associateWith { b.str(it) }.filterValues { it.isNotEmpty() }
             }.orEmpty(),
-            wakeConfirmNote = status?.obj("wake")?.obj("confirm")?.str("note").orEmpty(),
             voiceIsEnoughAllowed = settings?.flag("voice_is_enough_allowed") ?: false,
             minCommandSeconds = settings?.num("min_command_seconds") ?: 0.0,
             rounds = training?.flag("rounds") ?: false,
@@ -615,14 +587,13 @@ object VoiceStrict {
         HANDS_FREE to setOf(BUTTON_ONLY, SAME_AS_BUTTON),
         HANDS_FREE_SCREEN to setOf(SCREEN_ON_SCREEN, SCREEN_ALOUD),
         HANDS_FREE_LIVE to LIVE_ORDER.toSet(),
-        WAKE_CONFIRM to setOf(WAKE_BOTH, WAKE_ONE),
         VOICE_ID_MODEL to setOf(MODEL_TITANET, MODEL_RESNET),
         WAKE_SENSITIVITY to SENS_ORDER.toSet(),
     )
 
     /**
      * `{"mode": "strictness" | "privacy" | "memory" | "sensitive_memory" |
-     * "hands_free" | "hands_free_screen" | "hands_free_live" | "wake_confirm" |
+     * "hands_free" | "hands_free_screen" | "hands_free_live" |
      * "voice_id_model" | "wake_sensitivity", "value": ...}`. Only this app's fixed words go in, and
      * only a value of that setting's own.
      */
@@ -653,7 +624,6 @@ object VoiceStrict {
             (setting == SENSITIVE_MEMORY && value == SENSITIVE_ALOUD) ||
             (setting == HANDS_FREE && value == SAME_AS_BUTTON) ||
             (setting == HANDS_FREE_SCREEN && value == SCREEN_ALOUD) ||
-            (setting == WAKE_CONFIRM && value == WAKE_ONE) ||
             (setting == VOICE_ID_MODEL && value == MODEL_RESNET) ||
             (setting == WAKE_SENSITIVITY && value == SENS_MORE)
 

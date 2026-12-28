@@ -86,7 +86,7 @@ def t_the_three_sentences_he_asked_for():
     check("'open Atlas settings' is the same window, said explicitly",
           where("open Atlas settings")[:2] == ("jarvis", ""))
     check("'open atlas preferences' says the same thing",
-          where("open jarvis preferences")[:2] == ("jarvis", ""))
+          where("open atlas preferences")[:2] == ("jarvis", ""))
     # Punctuation, capitals and politeness are the owner's, not the name's.
     for said in ("Open Notion.", "Atlas, open Notion please", "can you open notion",
                  "launch notion", "please open Notion for me"):
@@ -103,7 +103,7 @@ def t_settings_is_disambiguated_and_said_out_loud():
     kind, target, note = where("open settings")
     check("'open settings' opens JARVIS's own Settings, at the top",
           (kind, target) == ("jarvis", ""), (kind, target))
-    check("...and says which one it opened", "Jarvis" in note, note)
+    check("...and says which one it opened", "Atlas" in note, note)
     check("...and names Windows' own as the other door, in the words that reach it",
           "Windows" in note and "settings" in note, note)
     check("...and does NOT send him to the phrase he just said",
@@ -124,7 +124,7 @@ def t_settings_is_disambiguated_and_said_out_loud():
     # NOT the bare phrase, which is Atlas's own window already.
     note = where("open sound")[2]
     check("a word that is also an Atlas section says so",
-          "Jarvis" in note, note)
+          "Atlas" in note, note)
     check("...and names the section jump, not the bare phrase",
           "open Atlas settings, sound" in note, note)
 

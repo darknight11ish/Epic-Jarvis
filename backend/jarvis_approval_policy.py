@@ -313,7 +313,7 @@ class PolicyError(Exception):
 
 HAND_EDIT = ("Your settings file is written in a way this page cannot change safely, "
              "so nothing was changed. Edit the line by hand in Notepad, then restart "
-             "Jarvis")
+             "Atlas")
 #: Refusals that are the same words the rest of the page already uses.
 NOT_ON_LIST = ("That is not one of the actions this PC can be asked about, so nothing "
                "was changed.")

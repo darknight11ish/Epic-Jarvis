@@ -15163,7 +15163,7 @@ the REST route does, never a copy of its logic:
 | "What asks first" - loosen/stricter | "stop asking before my calendar" / "ask me before my calendar" | `jarvis_asks_first.handle_tier()` (§32) |
 | Offering any tool to the AI model (all 60 switchable tools since 2026-11-07) | "let/don't let the AI model read my calendar", "turn on/off the browser control tool", "switch the calculator tool off" | `jarvis_asks_first.handle_tools()` (§43) - the names are generated from `TOOLS_SWITCHABLE` by `tools/gen_tool_targets.py`; the "turn on/off <name> tool" shape is closed-world (the word "tool" and a whole known alias), so a device sentence keeps its own feature |
 | Animal options (2026-09-28) | "keep the animal still", "stop the animal's nodding", "turn on the sun and moon", "turn off the weather", "use Open-Meteo for the weather", "make the animal sharper" | `jarvis_animal.set_switch()`, `jarvis_sky.handle_post()`; sharpness and frame rate go back in X-Jarvis-Route for the asking device - §93.3 |
-| How much Atlas may interrupt you (2026-10-08) | "speak up 5 times a day", "let jarvis speak up 2 times a day", "speak up less", "speak up more", "the brief at 8pm", "the digest arrives at 7 in the morning" | `jarvis_arbiter.change()` - the same function the route calls; the raise gets the same ONE card - §123.4 |
+| How much Atlas may interrupt you (2026-10-08) | "speak up 5 times a day", "let atlas speak up 2 times a day", "speak up less", "speak up more", "the brief at 8pm", "the digest arrives at 7 in the morning" | `jarvis_arbiter.change()` - the same function the route calls; the raise gets the same ONE card - §123.4 |
 
 **The table above is the 2026-09-27 slice, kept as written; the real list is the
 registry's own.** Since then `BOOL_SETTINGS` grew to **34** switches (the
@@ -15325,11 +15325,12 @@ does not recognise still never changes anything.
 
 The Settings -> Voice choices used to be reachable only by hand: "turn on talk
 to type" was even answered "no switch needed". They are now registry rows - one
-switch (`talk_to_type`) and ten named choices (`voice_strictness`,
+switch (`talk_to_type`) and nine named choices (`voice_strictness`,
 `voice_private_answers`, `voice_memory_answers`,
 `voice_sensitive_memory_answers`, `hands_free_voice_trust`,
 `hands_free_screen_answers`, `hands_free_live_start`, `live_end_rule`,
-`wake_detectors`, `voice_id_model_choice`). Every setter sends the same
+`voice_id_model_choice`; a tenth, `wake_detectors`, left with the second
+wake detector on 2026-12-20). Every setter sends the same
 `{"mode", "value"}` body the voice page posts to `POST /api/voice/enroll`, through
 `jarvis_voice_enroll.stage`, so the rule stays where it always was: making
 something stricter (or turning talk-to-type off) applies at once, and anything
@@ -18677,31 +18678,37 @@ conversation starts (§18.6).
 
 ---
 
-## 80. Better voice: a second "hey Atlas" detector, a newer speech detector, a third voice-ID model (added 2026-09-28)
+## 80. Better voice: a newer speech detector and a third voice-ID model (added 2026-09-28; the second "hey Atlas" detector removed 2026-12-20)
 
 The owner's group of 2026-09-28 (docs/RESEARCH-AUDIT-2026-09-28.md,
 sections 1.4 and 5): each part is off, or not the default, until it is
-measured on the PC (`jarvis_bakeoff.py --wake2`, `--vad`, `--voice-id`;
+measured on the PC (`jarvis_bakeoff.py --vad`, `--voice-id`;
 backend/README.md, "Better voice"). Nothing switches by itself.
 
-**No new route.** Two more voice settings on the route the other six use
-(section 16, section 72), and three new read-only fields in
+**Removed 2026-12-20: the second "hey Atlas" detector.** Its only model
+(microWakeWord's) heard the old name the owner retired that day, so it
+could never agree with "Hey Atlas". The `wake_confirm` setting, its card,
+`wake.confirm` in the status, `blocked.wake_confirm`, its choice in both
+apps and `jarvis_bakeoff.py --wake2` are gone. `{"mode": "wake_confirm"}`
+on `POST /api/voice/enroll` is refused like any unknown mode, and a
+settings file that still holds the key is read as if it did not.
+
+**No new route.** One more voice setting on the route the other voice
+settings use (section 16, section 72), and read-only fields in
 `GET /api/voice/status`.
 
-### 80.1 The two settings
+### 80.1 The setting
 
-`GET /api/voice/status` carries each twice, like `hands_free`:
+`GET /api/voice/status` carries it twice, like `hands_free`:
 
 ```
 "gate": {
-  "wake_confirm":   "one",        "one" (the default) or "both"; "" from an older PC
   "voice_id_model": "titanet",    "titanet" (the default) or "resnet221"; "" from an older PC
   "settings": {
-    "wake_confirm": "one", "voice_id_model": "titanet",
-    "choices":  {"wake_confirm": ["one", "both"], "voice_id_model": ["titanet", "resnet221"], ...},
-    "defaults": {"wake_confirm": "one", "voice_id_model": "titanet", ...},
-    "blocked":  {"wake_confirm": "<why 'both' cannot be chosen here, or ''>",
-                 "voice_id_model": "<why 'resnet221' cannot be chosen here, or ''>"}
+    "voice_id_model": "titanet",
+    "choices":  {"voice_id_model": ["titanet", "resnet221"], ...},
+    "defaults": {"voice_id_model": "titanet", ...},
+    "blocked":  {"voice_id_model": "<why 'resnet221' cannot be chosen here, or ''>"}
   },
   "models": {
     ...,
@@ -18715,28 +18722,17 @@ backend/README.md, "Better voice"). Nothing switches by itself.
 `POST /api/voice/enroll`:
 
 ```
-{"mode": "wake_confirm", "value": "both"}         200, at once, no card (stricter)
-{"mode": "wake_confirm", "value": "one"}          202, ONE card (change_own_config)
 {"mode": "voice_id_model", "value": "titanet"}    200, at once, no card
 {"mode": "voice_id_model", "value": "resnet221"}  202, ONE card
-either choice that needs something not installed  409 {"error": <the blocked words>,
+"resnet221" while its file is not installed       409 {"error": <the blocked words>,
                                                        "pending": false} - before any card
 ```
 
 The same one-at-a-time voice card, `gate.training` while it waits and
 `gate.training.last` when it ends as every other voice setting; choosing
 the stricter value while the card waits withdraws it (`withdrawn`). A
-missing, unreadable or unknown value reads as the strict one (`both`,
-`titanet`); a settings file from before these settings reads as `one`.
+missing, unreadable or unknown value reads as the strict one (`titanet`).
 
-- **`wake_confirm: "both"`**: a "hey Atlas" clip (`source=wake_word`, from
-  either app) is taken only when microWakeWord's own model also hears the
-  phrase within 1.0 s of openWakeWord. It runs in `hear()` after the first
-  detector said yes and BEFORE the voice check - so it can only refuse, and
-  a refused clip is never checked or transcribed: `{"is_owner": false,
-  "reason": "the second \"hey Atlas\" detector did not hear it, ..."}`.
-  If the package goes missing after it was chosen, the first detector
-  decides alone, as before, and `wake.confirm.note` says so.
 - **`voice_id_model: "resnet221"`**: very strict and balanced use
   WeSpeaker ResNet221 (`resnet221.onnx`, only the pinned SHA-256) as the
   stronger model, on `GENERIC_BARS` until it is measured. If its file goes
@@ -18748,10 +18744,6 @@ missing, unreadable or unknown value reads as the strict one (`both`,
 ### 80.2 What the status says
 
 ```
-"wake": {..., "confirm": {"setting": "one" | "both", "active": bool,
-                          "available": bool, "why": "...", "engine":
-                          "microWakeWord (pymicro-wakeword)",
-                          "agree_seconds": 1.0, "note": "..."}}
 "vad":  {"engine", "available", "status",
          "version": "v4" | "v6" | "configured",   the Silero file in use
          "chosen":  "v4" | "v6",                  the [voice] vad_version line
@@ -18767,14 +18759,10 @@ understand); otherwise v4, with the reason in `note`.
 ### 80.3 In the apps
 
 Both apps, Settings -> Voice (the phone: Voice check), after "Hands-free":
-**Second "hey Atlas" check** - "One detector (default)" / "Two detectors
-must agree"; **Voice-ID model** - "The stronger one (measured)
-(recommended)" / "The newer one (not measured yet)". A choice in
-`settings.blocked` is greyed out with those words. The looser choice of
-each is held on a stale link (rule 4). The desktop also shows two status
-lines: the second detector (`wake.confirm`) and the speech detector
-(`vad`). The phone's own "hey Atlas" listener is unchanged
-(ARCHITECTURE section 8).
+**Voice-ID model** - "The stronger one (measured) (recommended)" / "The
+newer one (not measured yet)". A choice in `settings.blocked` is greyed
+out with those words. The looser choice is held on a stale link (rule 4).
+The desktop also shows the speech detector's status line (`vad`).
 
 ### 80.4 Limits, said plainly
 
@@ -26318,7 +26306,7 @@ sentence in §58.2 follows):
 
 | Sentence | What it becomes |
 |---|---|
-| "speak up 5 times a day", "let jarvis speak up 2 times a day" | `{"spoken_per_day": 5}` / `2` |
+| "speak up 5 times a day", "let atlas speak up 2 times a day" | `{"spoken_per_day": 5}` / `2` |
 | "speak up less", "speak up less often" | one step DOWN from the number in force now |
 | "speak up more", "speak up more often" | one step UP - so this is the form that raises the one card |
 | "the brief at 8pm", "the brief at 20" | `{"digest_hour": 20}` |

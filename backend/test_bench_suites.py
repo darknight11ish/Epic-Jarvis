@@ -801,7 +801,7 @@ def t_vision_needs_both_tokens_and_a_vision_model():
     result = B.run_vision_suite(
         "http://127.0.0.1:11451", "qwen3-vl:8b", 16384,
         post=lambda url, payload, timeout=None: {
-            "message": {"content": "atlas 42"}})
+            "message": {"content": "jarvis 42"}})  # atlas-rename: keep (the picture reads JARVIS 42)
     check("the vision suite passes when the text is read",
           result["passed"] is True and result["score_pct"] == 100.0)
     check("a model without vision is SKIPPED, and a skip is not a pass",

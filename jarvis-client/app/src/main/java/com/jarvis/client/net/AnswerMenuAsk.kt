@@ -42,8 +42,8 @@ object AnswerMenuAsk {
         "was that right",
     )
 
-    /** "hey atlas" or "atlas" (or the old "jarvis"), with an optional comma after it, at the start. */
-    private val WAKE = Regex("""^(hey\s+(atlas)|atlas)\s*[,:;-]?\s*""")
+    /** "hey atlas" or "atlas", with an optional comma after it, at the start (the old name is not taken). */
+    private val WAKE = Regex("""^(hey\s+atlas|atlas)\s*[,:;-]?\s*""")
 
     private val WHITESPACE = Regex("""\s+""")
 
@@ -117,13 +117,13 @@ object AnswerMenuAsk {
      * Do these typed words ask for the answer's own menu?
      *
      * True only for a whole sentence on [PHRASES], optionally after "hey
-     * jarvis" / "jarvis". Everything else - a real question, a longer
+     * atlas" / "atlas". Everything else - a real question, a longer
      * sentence, a near miss - is false, and is sent to Atlas as before.
      */
     fun matches(text: String?): Boolean {
         val said = normalise(text)
         if (said.isEmpty()) return false
-        // One greeting only: "jarvis jarvis was this right" is not on the list.
+        // One greeting only: "atlas atlas was this right" is not on the list.
         val asked = said.replaceFirst(WAKE, "").trim()
         if (asked == said) return asked in PHRASES
         // Only the greeting came off, and there must be something left.

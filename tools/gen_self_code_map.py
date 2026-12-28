@@ -625,7 +625,7 @@ SUBSYSTEMS = (
             "jarvis_speech", "jarvis_voices", "jarvis_voice_enroll",
             "jarvis_voice_flow", "jarvis_polish", "jarvis_voice_training", "jarvis_voice_ui",
             "jarvis_voicebank", "jarvis_voiceprint", "jarvis_voicestudio",
-            "jarvis_wakeword", "jarvis_wakebank", "jarvis_microwake",
+            "jarvis_wakeword", "jarvis_wakebank",
             "jarvis_mouth", "jarvis_kokoro", "jarvis_f5_worker", "jarvis_barge_in",
             "jarvis_turn", "jarvis_live", "jarvis_live_turn", "jarvis_live_errands",
             "jarvis_live_cloud", "jarvis_live_gemini", "jarvis_live_speak_up", "jarvis_live_cloud_tools",

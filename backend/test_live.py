@@ -89,13 +89,12 @@ import jarvis_settings_registry as _chat_card_R  # noqa: E402
 # here; test_chat_change_card.py proves the card itself.
 _chat_card_R.CHAT_CARD_GATE = lambda action, detail, prompt: None
 import jarvis_speech as S  # noqa: E402
-# THE PHRASE IS PINNED, NOT READ (2026-11-25). Every sentence and expected
-# reason below is written for "hey Atlas"; the SHIPPED template now says
-# `hey_atlas`, so reading the machine's phrase would change this suite's
-# answers. test_wakeword.py proves both phrases and the shipped default; this
-# suite pins the old one, exactly as that suite's own Env does.
+# THE PHRASE IS PINNED, NOT READ. Every sentence and expected reason below is
+# written for "hey Atlas", the only phrase since 2026-12-20; it is pinned so
+# the machine's own settings file cannot change this suite's answers, exactly
+# as test_wakeword.py's own Env does.
 import jarvis_wakeword as W  # noqa: E402
-W.phrase = lambda: "hey_jarvis"
+W.phrase = lambda: "hey_atlas"
 import test_voice_strict as T  # noqa: E402  (its Table stand-in, clips and Temp folder)
 
 PASSED, FAILED = [], []

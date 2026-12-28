@@ -2748,7 +2748,7 @@ def t_the_owner_shaped_store_migrates_and_answers_honestly():
                                  f"{_DATE}): projects.db has no ready work item; "
                                  f"goals.db has no active goal step; the scheduler has "
                                  f"no open work-list item."), str(res.reply))
-        res = Q.answer("what's blocking the Atlas project?", sched=_AnswerSched(),
+        res = Q.answer("what's blocking the Jarvis project?", sched=_AnswerSched(),  # atlas-rename: keep (a project the test names Jarvis)
                        now=_NOW)
         check("... and the blocking answer records no blocker, naming the project",
               str(res.reply) == (f'No blockers are recorded for the "Jarvis" project '
@@ -3081,13 +3081,13 @@ def t_the_three_project_answers_answer_from_the_store():
         check("an open blocker is named for the work item",
               said == (f'"Fix the parser" is blocked by "Open blocker" (ready) '
                        f'(projects.db, read {_DATE}).'), said)
-        said = str(Q.answer("what's blocking the Atlas project?",
+        said = str(Q.answer("what's blocking the Jarvis project?",  # atlas-rename: keep (a project the test names Jarvis)
                             sched=_AnswerSched(), now=_NOW).reply)
         check("... and for the project, naming the blocked item and its blocker",
               said == (f'In the "Jarvis" project, 1 item is blocked (read {_DATE}): '
                        f'"Fix the parser" is waiting on "Open blocker" (ready).'), said)
         s.set_work_item_status(blocker["id"], "done")
-        said = str(Q.answer("what's blocking the Atlas project?",
+        said = str(Q.answer("what's blocking the Jarvis project?",  # atlas-rename: keep (a project the test names Jarvis)
                             sched=_AnswerSched(), now=_NOW).reply)
         check("a recorded blocker that is done means nothing is blocking it now",
               said == (f'Nothing is blocking the "Jarvis" project right now - every '
@@ -3110,7 +3110,7 @@ def t_the_three_project_answers_answer_from_the_store():
               str(res.reply) == (f"Nothing is ready to work on right now - projects.db "
                                  f"does not exist on this PC yet (read {_DATE})."),
               str(res.reply))
-        res = Q.answer("what's blocking the Atlas project?", sched=_AnswerSched(),
+        res = Q.answer("what's blocking the Jarvis project?", sched=_AnswerSched(),  # atlas-rename: keep (a project the test names Jarvis)
                        now=_NOW)
         check("... and the blocking answer",
               str(res.reply) == (f'There is no projects.db on this PC yet, so no '
@@ -3132,7 +3132,7 @@ def t_the_three_project_answers_answer_from_the_store():
                                  f"{_DATE}): projects.db has no ready work item; "
                                  f"goals.db has no active goal step; the scheduler has "
                                  f"no open work-list item."), str(res.reply))
-        res = Q.answer("what's blocking the Atlas project?", sched=_AnswerSched(),
+        res = Q.answer("what's blocking the Jarvis project?", sched=_AnswerSched(),  # atlas-rename: keep (a project the test names Jarvis)
                        now=_NOW)
         check("... and a project name in an empty store is honestly not found",
               str(res.reply) == (f'I don\'t see a project or work item called '

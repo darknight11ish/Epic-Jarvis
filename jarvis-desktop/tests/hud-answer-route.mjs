@@ -147,7 +147,7 @@ check("the words are normalised, and the match is the WHOLE sentence", () => {
   assert.match(HELPER_SOURCE, /\.toLowerCase\(\)/, "the helper does not lower-case the words");
   assert.match(HELPER_SOURCE, /replace\(\/\\s\+\/g, " "\)/, "the helper does not collapse internal whitespace");
   assert.match(HELPER_SOURCE, /replace\(\/\[\?!\.\]\+\$\/, ""\)/, "the helper does not strip trailing ? ! .");
-  assert.match(HELPER_SOURCE, /\(\?:hey\\s\+jarvis\|jarvis\)/, "the helper has no leading hey atlas / atlas form");
+  assert.match(HELPER_SOURCE, /\(\?:hey\\s\+atlas\|atlas\)/, "the helper has no leading hey atlas / atlas form");
   assert.match(HELPER_SOURCE, /\^\(\?:.*\)\$/, "the helper is not anchored to the whole sentence");
 });
 

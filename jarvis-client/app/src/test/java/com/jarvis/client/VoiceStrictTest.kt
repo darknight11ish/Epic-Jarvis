@@ -1155,53 +1155,38 @@ class VoiceStrictTest {
     @Test
     fun `better voice - read from the PC's real status, strict when damaged, not offered by an older PC`() {
         val v = view("trained_three_rounds")
-        assertEquals(VoiceStrict.WAKE_ONE, v.wakeConfirm)
         assertEquals(VoiceStrict.MODEL_TITANET, v.voiceIdModel)
-        // The real PC in the fixture has neither extra installed: both are blocked, in its words.
-        assertTrue(v.blocked[VoiceStrict.WAKE_CONFIRM].orEmpty().contains("not installed"))
+        // The real PC in the fixture does not have the newer model: blocked, in its words.
         assertTrue(v.blocked[VoiceStrict.VOICE_ID_MODEL].orEmpty().contains("not installed"))
-        assertEquals("", VoiceStrict.parse(withBetter("trained_three_rounds", VoiceStrict.WAKE_CONFIRM, null)).wakeConfirm)
-        assertEquals(VoiceStrict.WAKE_BOTH,
-            VoiceStrict.parse(withBetter("trained_three_rounds", VoiceStrict.WAKE_CONFIRM, "maybe")).wakeConfirm)
+        // The second wake detector left on 2026-12-20: the PC no longer reports it.
+        assertFalse(v.blocked.containsKey("wake_confirm"))
         assertEquals(VoiceStrict.MODEL_TITANET,
             VoiceStrict.parse(withBetter("trained_three_rounds", VoiceStrict.VOICE_ID_MODEL, "other")).voiceIdModel)
         assertTrue(VoiceStrict.read(status("trained_three_rounds")) is ApiResult.Ok)
     }
 
     @Test
-    fun `better voice - two detectors at once, back to one asks, the newer model asks, greyed until installed`() {
+    fun `better voice - the newer model asks, greyed until installed, and the second wake detector is gone`() {
         val real = view("trained_three_rounds")
-        assertTrue(VoiceStrict.isLoosening(VoiceStrict.WAKE_CONFIRM, VoiceStrict.WAKE_ONE))
-        assertFalse(VoiceStrict.isLoosening(VoiceStrict.WAKE_CONFIRM, VoiceStrict.WAKE_BOTH))
         assertTrue(VoiceStrict.isLoosening(VoiceStrict.VOICE_ID_MODEL, VoiceStrict.MODEL_RESNET))
         assertFalse(VoiceStrict.isLoosening(VoiceStrict.VOICE_ID_MODEL, VoiceStrict.MODEL_TITANET))
         // Not installed on the PC: greyed out, with the PC's own words.
-        val why = StrictVoice.blocker(VoiceStrict.WAKE_CONFIRM, VoiceStrict.WAKE_BOTH, real, null)
+        val why = StrictVoice.blocker(VoiceStrict.VOICE_ID_MODEL, VoiceStrict.MODEL_RESNET, real, null)
         assertTrue(why.orEmpty(), why.orEmpty().contains("not installed"))
-        assertEquals(why, StrictVoice.blockedWhy(VoiceStrict.WAKE_CONFIRM, VoiceStrict.WAKE_BOTH, real))
-        assertNull(StrictVoice.blockedWhy(VoiceStrict.WAKE_CONFIRM, VoiceStrict.WAKE_ONE, real))
-        assertTrue(StrictVoice.blocker(VoiceStrict.VOICE_ID_MODEL, VoiceStrict.MODEL_RESNET, real, null)
-            .orEmpty().contains("not installed"))
-        // Installed: two detectors never held, even on a stale link; back to one is held.
-        val ready = VoiceStrict.parse(withBetter("trained_three_rounds", VoiceStrict.WAKE_CONFIRM, VoiceStrict.WAKE_ONE))
-        assertNull(StrictVoice.blocker(VoiceStrict.WAKE_CONFIRM, VoiceStrict.WAKE_BOTH, ready, "stale"))
-        val both = VoiceStrict.parse(withBetter("trained_three_rounds", VoiceStrict.WAKE_CONFIRM, VoiceStrict.WAKE_BOTH))
-        assertEquals("stale", StrictVoice.blocker(VoiceStrict.WAKE_CONFIRM, VoiceStrict.WAKE_ONE, both, "stale"))
-        assertNull(StrictVoice.blocker(VoiceStrict.WAKE_CONFIRM, VoiceStrict.WAKE_ONE, both, null))
+        assertEquals(why, StrictVoice.blockedWhy(VoiceStrict.VOICE_ID_MODEL, VoiceStrict.MODEL_RESNET, real))
+        assertNull(StrictVoice.blockedWhy(VoiceStrict.VOICE_ID_MODEL, VoiceStrict.MODEL_TITANET, real))
         val rn = VoiceStrict.parse(withBetter("trained_three_rounds", VoiceStrict.VOICE_ID_MODEL, VoiceStrict.MODEL_TITANET))
         assertEquals("stale", StrictVoice.blocker(VoiceStrict.VOICE_ID_MODEL, VoiceStrict.MODEL_RESNET, rn, "stale"))
-        // An older PC does not offer them.
+        assertNull(StrictVoice.blocker(VoiceStrict.VOICE_ID_MODEL, VoiceStrict.MODEL_TITANET, rn, "stale"))
+        // An older PC does not offer it.
         assertEquals(StrictVoice.NOT_ON_THIS_PC,
-            StrictVoice.blocker(VoiceStrict.WAKE_CONFIRM, VoiceStrict.WAKE_BOTH, real.copy(wakeConfirm = ""), null))
+            StrictVoice.blocker(VoiceStrict.VOICE_ID_MODEL, VoiceStrict.MODEL_RESNET, real.copy(voiceIdModel = ""), null))
+        // The second wake detector's mode is no voice setting any more.
+        assertTrue(runCatching { VoiceStrict.settingBody("wake_confirm", "both") }.isFailure)
         // The bodies are the PC's own modes, only with their own values.
-        assertEquals("{\"mode\":\"wake_confirm\",\"value\":\"both\"}",
-            VoiceStrict.settingBody(VoiceStrict.WAKE_CONFIRM, VoiceStrict.WAKE_BOTH))
         assertEquals("{\"mode\":\"voice_id_model\",\"value\":\"resnet221\"}",
             VoiceStrict.settingBody(VoiceStrict.VOICE_ID_MODEL, VoiceStrict.MODEL_RESNET))
         assertTrue(runCatching { VoiceStrict.settingBody(VoiceStrict.VOICE_ID_MODEL, "resnet293") }.isFailure)
-        // "Both" chosen but the PC cannot run it: said on the plate.
-        assertEquals("Both detectors are chosen.",
-            StrictVoice.plateNote(VoiceStrict.WAKE_CONFIRM, both.copy(wakeConfirmNote = "both detectors are chosen")))
         fun last(outcome: String) =
             VoiceStrict.Last(outcome = outcome, setting = VoiceStrict.VOICE_ID_MODEL, value = VoiceStrict.MODEL_RESNET)
         assertEquals("You chose the measured model again while the card waited, so approving it changed nothing.",
@@ -1211,7 +1196,6 @@ class VoiceStrictTest {
 
     @Test
     fun `better voice - the plates use the agreed words, the same as the desktop's, and the screen shows them`() {
-        assertEquals("Second \"Hey Atlas\" check", StrictVoice.WAKE_CONFIRM_TITLE)
         assertEquals("Voice-ID model", StrictVoice.VOICE_ID_MODEL_TITLE)
         for (c in StrictVoice.VOICE_ID_MODEL) {
             assertTrue(c.detail, c.detail.contains("cannot tell your voice from a recording or a copy"))
@@ -1228,8 +1212,7 @@ class VoiceStrictTest {
             dir = dir.parentFile
         }
         val js = requireNotNull(found).readText().replace("\\\"", "\"").replace("{p}", "Hey Atlas")
-        for ((jsName, list) in listOf("WAKE_CONFIRM_TEMPLATES" to StrictVoice.WAKE_CONFIRM,
-                                      "VOICE_ID_MODEL" to StrictVoice.VOICE_ID_MODEL)) {
+        for ((jsName, list) in listOf("VOICE_ID_MODEL" to StrictVoice.VOICE_ID_MODEL)) {
             val block = requireNotNull(
                 Regex("""$jsName\s*=\s*Object\.freeze\(\[(.*?)\]\);""", RegexOption.DOT_MATCHES_ALL).find(js),
             ) { "$jsName not found in voice-training.js" }.groupValues[1]
@@ -1239,9 +1222,10 @@ class VoiceStrictTest {
             }
         }
         val page = requireNotNull(html).readText()
-        assertTrue(page.contains(">Second \"Hey Atlas\" check<") && page.contains(">Voice-ID model<"))
+        assertTrue(page.contains(">Voice-ID model<") && !page.contains("vt-wakeconfirm"))
         val src = requireNotNull(screen).readText()
-        for ((guard, name) in listOf("strict.wakeConfirm" to "WAKE_CONFIRM", "strict.voiceIdModel" to "VOICE_ID_MODEL")) {
+        assertFalse(src.contains("WAKE_CONFIRM"))
+        for ((guard, name) in listOf("strict.voiceIdModel" to "VOICE_ID_MODEL")) {
             val at = src.indexOf("if ($guard.isNotBlank()) {")
             assertTrue(guard, at >= 0)
             val block = src.substring(at, at + 400)

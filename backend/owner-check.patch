@@ -31,7 +31,7 @@
 +        by = None
 +    _audit("gate.unstamped_approval", {"id": rid, "action": action, "by": by})
 +    return Verdict(False, tier, action,
-+                   "it was marked approved, but not through Jarvis's own approval "
++                   "it was marked approved, but not through Atlas's own approval "
 +                   "check (POST /api/approve on this PC), so it was refused", rid,
 +                   outcome="refused")
 +

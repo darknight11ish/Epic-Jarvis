@@ -2042,7 +2042,7 @@ pub(crate) async fn snooze_from_toast(app: AppHandle, id: String) {
     // that were not ours to put on a toast.
     commands::notify_guarded(
         &app,
-        "Jarvis",
+        "Atlas",
         &said,
         Some(if refused { SNOOZE_REFUSED } else { SNOOZED }),
     );

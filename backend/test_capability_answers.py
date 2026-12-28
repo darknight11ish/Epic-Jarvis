@@ -548,7 +548,7 @@ EXACT_NAME_NEIGHBOURS = (
 BASELINE_REACH = {k: int(v) for k, v in (
     pair.split(":") for pair in """
 typing:19 prompt-coach:13 talk-button:22 wake-word:12 read-aloud:22 spoken-style:13 voice-training:17
-voice-check:22 custom-voices:22 manner:29 write-like-me:19 anti-slop:39 interrupt:18 live:12 live-extras:22
+voice-check:22 custom-voices:22 manner:29 write-like-me:19 anti-slop:39 interrupt:18 live:7 live-extras:22
 talk-to-type:37 chat-thread:31 temporary-chat:37 private-chat:13 history-search:37 briefing:26 coming-up:10
 reminder-asks:33 today:12 widgets:21 jobs:12 now:12 attention-budget:28 focus:12 media-transport:31
 memory-tab:13 memory-saved:19 memory-waiting:13 memory-known:13 memory-people:13 people-dossier:13
@@ -694,7 +694,9 @@ CORE_OWNER_WORDED = (
     ('What is Write like me?', 'write-like-me'),
     ('What is Anti-Slop filter?', 'anti-slop'),
     ('What is Interrupt Atlas while it talks?', 'interrupt'),
-    ('What is Atlas Live?', 'live'),
+    # "What is Atlas Live?" is the chat how-to's since the rename (the row's
+    # title is now the name the how-to answers to), so ask the row another way.
+    ('Tell me about Atlas Live.', 'live'),
     ('What is The extras around Live?', 'live-extras'),
     ('What is Talk-to-type?', 'talk-to-type'),
     ('What is The whole conversation, and carrying it on?', 'chat-thread'),

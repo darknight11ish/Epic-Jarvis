@@ -117,19 +117,17 @@ on this one (docs/JARVIS-API.md, "The stricter voice check", has the JSON):
                                          "live_like_hey_jarvis"}
     {"mode": "live_end", "value": "live_end_app_lock"|"live_end_windows_lock"}
     {"mode": "talk_to_type", "value": "off"|"on"}   (since 2026-09-28)
-    {"mode": "wake_confirm", "value": "one"|"both"}  ("Better voice", 2026-09-28:
-        "both" - a second "hey Atlas" detector must agree - is the stricter
-        value, at once; "one" is the card. docs/JARVIS-API.md section 80)
     {"mode": "wake_sensitivity", "value": "more_sensitive"|"normal"|"fewer_false_wakes"}
         (the Hey Atlas review, 2026-12-12): how easily the wake phrase fires,
         on the PC and the phone alike (jarvis_wakeword.SENSITIVITY). Its owner
         is jarvis_wakeword.SensitivitySetting, not jarvis_voice, so it needs no
         patch to the voice check. "more_sensitive" is the card; the other two
         apply at once.
-    {"mode": "voice_id_model", "value": "titanet"|"resnet221"}  (the same day:
-        "resnet221", the unmeasured newer model, is the card; "titanet" at once)
-        Either choice that needs something installed is refused (409, in
-        words) before any card while it is not - jarvis_voice.setting_blocker.
+    {"mode": "voice_id_model", "value": "titanet"|"resnet221"}  ("Better voice",
+        2026-09-28: "resnet221", the unmeasured newer model, is the card;
+        "titanet" at once. docs/JARVIS-API.md section 80). It is refused (409,
+        in words) before any card while its file is not installed -
+        jarvis_voice.setting_blocker.
         Tightening applies at once. Loosening raises ONE card
         (change_own_config), and changes nothing until it is approved.
         `voice_is_enough` is refused unless the check is very strict;
@@ -839,7 +837,7 @@ def stage(body: bytes, *, gate: Optional[Callable] = None,
         return measure(doc, measure_fn=measure_fn)
     if mode in ("strictness", "privacy", "memory", "sensitive_memory", "hands_free",
                 "hands_free_screen", "hands_free_live", "live_end",
-                "talk_to_type", "wake_confirm", "voice_id_model", "wake_sensitivity"):
+                "talk_to_type", "voice_id_model", "wake_sensitivity"):
         # Tightening is allowed while a card waits; loosening checks itself.
         return stage_setting(doc, mode, gate=gate, tier_of=tier_of, spawn=spawn)
     if mode not in ("enroll", "threshold", "train", "adapt-reset", "adapt_reset",
@@ -1657,16 +1655,6 @@ _SETTING_WORDS = {
         "You can turn it off again at any time, and that is instant.\n\n"
         "If you did not just do this, say no.\n\n"
         "If you say no: nothing changes - talk-to-type stays off."),
-    # "Better voice" (the owner's group, 2026-09-28): with both detectors on,
-    # going back to the first one alone lets Atlas wake more easily.
-    ("wake_confirm", "one"): (
-        "Go back to ONE \"hey Atlas\" detector?\n\n"
-        "Now two different detectors must both hear \"hey Atlas\" before Atlas "
-        "wakes. With one, Atlas wakes more easily - on the phrase, and more often by "
-        "mistake on something that only sounds like it. Your voice is still checked "
-        "every time before anything is written down or done.\n\n"
-        "If you did not just do this, say no.\n\n"
-        "If you say no: nothing changes - both detectors must still agree."),
     # The Hey Atlas review (2026-12-12): a lower wake bar is the looser choice.
     ("wake_sensitivity", "more_sensitive"): (
         "Make the wake phrase more sensitive?\n\n"
@@ -1699,7 +1687,6 @@ _SETTING_WORDS = {
 #: What each loosening card is about, for the card's `what` line.
 _SETTING_WHAT = {"talk_to_type": "turn on talk-to-type on this PC",
                  "wake_sensitivity": "make the wake phrase more sensitive",
-                 "wake_confirm": "go back to one \"hey Atlas\" detector",
                  "voice_id_model": "use the newer, unmeasured voice-ID model"}
 
 
@@ -1746,7 +1733,6 @@ def settings_view() -> dict:
             # "" from a jarvis_voice.py older than talk-to-type (2026-09-28).
             "talk_to_type": s.get("talk_to_type", ""),
             # "" from a jarvis_voice.py older than "Better voice" (2026-09-28).
-            "wake_confirm": s.get("wake_confirm", ""),
             "voice_id_model": s.get("voice_id_model", ""),
             # 2026-12-12: "" only when jarvis_wakeword cannot be read.
             "wake_sensitivity": _wake_sensitivity(),

@@ -213,10 +213,11 @@ SECTIONS: tuple = (
     # lists it PC-only and the phone answers "only on your PC".
     # "set up atlas" joined 2026-11-13 (the visible-only rename): the card's
     # own heading and jump link now say Atlas, and the owner may call it that.
-    # The Atlas words stay because in-chat wording still says Atlas until
-    # that later pass, and `test_self_portrait` pins the FIRST alias.
+    # Its old "jarvis" spelling left with the 2026-12-20 rename (the owner wants
+    # the old name gone, not kept as an alias); `test_self_portrait` pins
+    # the FIRST alias.
     Section("first-run", ("set up atlas", "first run setup", "the setup page",
-                          "getting started with atlas", "set up atlas"),
+                          "getting started with atlas"),
             app="desktop"),
     # "Phone settings backup" (2026-11-13, the copy-over wave; PR #1233): the
     # phone's own Settings row that seals THIS phone's settings into a
@@ -415,8 +416,7 @@ SECTIONS: tuple = (
     Section("updates", ("updates", "app updates"), app="both"),
     Section("tool-updates", ("tool updates", "check for tool updates"), app="desktop"),
     Section("more-options", ("more options", "startup and logs"), app="desktop"),
-    Section("start-jarvis", ("starting atlas for you", "start atlas automatically",
-                              "starting atlas for you", "start atlas automatically"),
+    Section("start-jarvis", ("starting atlas for you", "start atlas automatically"),
             app="desktop"),
     Section("asks-first", ("what asks first", "asks first settings")),
     # "Allow, ask or block" (2026-12-19, jarvis_asks_first.rule_for): its own
@@ -602,7 +602,6 @@ SECTIONS: tuple = (
     # and its own Settings row on the phone - the switch, which browser Atlas
     # uses, and the install line.
     Section("browser-engine", ("headless browser settings", "which browser atlas uses",
-                               "which browser atlas uses",
                                "browser settings", "the browser settings")),
     # "Pictures" (the owner's decision of 2026-09-27; pictures.patch,
     # JARVIS-API section 129): "Making pictures", which program on this PC draws
@@ -731,7 +730,7 @@ SECTIONS: tuple = (
     # section by looking for those words in settings.html - which now carries
     # the "Atlas Calendar" card's own title and sentence - so this row records
     # in_desktop_settings true in contract/feature-controls.json.
-    Section("calendar", ("the calendar", "atlas calendar", "atlas calendar", "my calendar",
+    Section("calendar", ("the calendar", "atlas calendar", "my calendar",
                          "appointments"),
             app="both", openable=False),
     # "Protected from Atlas" (2026-10-31, the owner's request): the list
@@ -2008,10 +2007,6 @@ def set_voice_hands_free_live(value: str, *, peer=None, local=None) -> Outcome:
 
 def set_voice_live_end(value: str, *, peer=None, local=None) -> Outcome:
     return _voice_mode("live_end", str(value), on_ok="Done - that applies now.")
-
-
-def set_voice_wake_confirm(value: str, *, peer=None, local=None) -> Outcome:
-    return _voice_mode("wake_confirm", str(value), on_ok="Done - that applies now.")
 
 
 def set_wake_sensitivity(value: str, *, peer=None, local=None) -> Outcome:
@@ -7246,12 +7241,6 @@ CHOICE_SETTINGS: tuple = (
         set_live_phone_open_apps,
         "where \"open\" an app goes when you are in Live on your phone (the phone or the PC)"),
     ChoiceSetting(
-        "wake_detectors",
-        ("the wake word detectors", "how many wake word detectors", "wake confirmation"),
-        "voice", {"both": "both", "two": "both", "one": "one"},
-        set_voice_wake_confirm,
-        "whether two detectors must hear the wake phrase (one asks one card)"),
-    ChoiceSetting(
         "wake_sensitivity",
         # Never "the wake phrase" or a bare "hey atlas": those already name the
         # phrase itself and the on/off switch.
@@ -8210,7 +8199,7 @@ _VOICE_MODE_KEYS = {
     "hands_free_voice_trust": "hands_free",
     "hands_free_screen_answers": "hands_free_screen",
     "hands_free_live_start": "hands_free_live", "live_end_rule": "live_end",
-    "wake_detectors": "wake_confirm", "voice_id_model_choice": "voice_id_model",
+    "voice_id_model_choice": "voice_id_model",
 }
 
 
@@ -9741,14 +9730,13 @@ _MORE_LIMIT_NAMES: tuple = (
       "the people and things pass")),
     ("voice_bar",
      ("the voice check bar", "the voice match bar", "the voice check threshold",
-      "how sure atlas must be that it is my voice",
       "how sure atlas must be that it is my voice")),
     ("trusted_actions",
      ("trusted mode uses", "trusted mode uses of one action",
       "the trusted mode limit", "how many uses trusted mode allows",
       "the trusted actions limit")),
     ("standby_hours_on",
-     ("keep atlas quiet during my hours", "keep atlas quiet during my hours",
+     ("keep atlas quiet during my hours",
       "quiet during my hours", "standby hours")),
     ("standby_hours_unload",
      ("unload the graphics cards during my hours",

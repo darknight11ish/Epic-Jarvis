@@ -614,7 +614,7 @@ NOTE = {
 _LOCK = threading.Lock()
 
 # ---- BEGIN GENERATED PERSONALITY DATA (do not edit by hand) ----
-PERSONALITIES_SHA256 = "31aa785a07d94edf4920345a42ecd4ebca36133dcca6e601ff1f3877a988e1b6"
+PERSONALITIES_SHA256 = "7dd72b0c16c4d660f43530936f1acb75c51d0922bf7a85436e82bca437b3804a"
 PERSONALITIES_DATA = json.loads(r"""
 {
   "schema": 1,

@@ -182,8 +182,8 @@ data class VoiceWake(
     val enabled: Boolean = false,
     val pending: Boolean = false,
     /**
-     * The phrase the PC reports it is listening for: `"hey_atlas"` or
-     * `"hey_jarvis"` (`jarvis_wakeword.status()["phrase"]`). This phone's own
+     * The phrase the PC reports it is listening for: `"hey_atlas"`, the only
+     * phrase since 2026-12-20 (`jarvis_wakeword.status()["phrase"]`). This phone's own
      * spotter hears "Hey Atlas" ([com.jarvis.client.voice.OrtWakeModels.WAKE_FILE]);
      * the number it takes from here is [threshold], so one bar still means one
      * thing on both devices.

@@ -83,8 +83,7 @@ pub(crate) const PAIRING_MISSING: &str = "Your PC's Atlas cannot pair phones by 
      run apply-patches.ps1 on this PC. Until then, your phone keeps using the old shared key \
      (Settings, Connection).";
 
-const STALE: &str =
-    "The connection to Atlas is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
@@ -1677,7 +1676,7 @@ mod tests {
     fn the_typed_address_is_made_into_a_name_and_a_port() {
         assert_eq!(
             split_address(" Atlas-PC.tail1234.ts.net ").unwrap(),
-            ("jarvis-pc.tail1234.ts.net".to_string(), None)
+            ("atlas-pc.tail1234.ts.net".to_string(), None)
         );
         assert_eq!(
             split_address("http://jarvis-pc.tail1234.ts.net:4719/").unwrap(),
@@ -1718,7 +1717,7 @@ mod tests {
         let out = r#"{"Version":"1.80.0","Self":{"DNSName":"Atlas-PC.tail1234.ts.net.","TailscaleIPs":["100.101.2.3"]}}"#;
         assert_eq!(
             tailscale_name(out).as_deref(),
-            Some("jarvis-pc.tail1234.ts.net")
+            Some("atlas-pc.tail1234.ts.net")
         );
         assert_eq!(tailscale_name(r#"{"Self":{"DNSName":""}}"#), None);
         assert_eq!(

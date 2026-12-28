@@ -8357,7 +8357,7 @@ function paintLive() {
   }
   dom.liveToggle.title = on
     ? "Atlas Live is on - click to end it"
-    : "Jarvis Live: talk back and forth, no \"Hey Atlas\" needed";
+    : "Atlas Live: talk back and forth, no \"Hey Atlas\" needed";
   const now = Date.now();
   const flash = now < live.flashUntil;
   const sign = liveSign(live.status, LIVE_ME, {

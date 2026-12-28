@@ -496,33 +496,8 @@
   ],
   "hardware": {
     "detected": {
-      "count": 3,
-      "cards": [
-        {
-          "index": 0,
-          "name": "NVIDIA GeForce RTX 2060",
-          "vram_gib": 12.0,
-          "uuid": "",
-          "pci_id": "0000:04:00.0",
-          "monitor": null
-        },
-        {
-          "index": 1,
-          "name": "NVIDIA GeForce RTX 2080 SUPER",
-          "vram_gib": 8.0,
-          "uuid": "",
-          "pci_id": "0000:05:00.0",
-          "monitor": null
-        },
-        {
-          "index": 2,
-          "name": "NVIDIA GeForce RTX 2080 SUPER",
-          "vram_gib": 8.0,
-          "uuid": "",
-          "pci_id": "0000:08:00.0",
-          "monitor": null
-        }
-      ],
+      "count": 0,
+      "cards": [],
       "source": "jarvis_hardware.detect()"
     },
     "questionnaire": {
@@ -550,7 +525,7 @@
           "preset": "general",
           "model": "gemma4:26b-a4b-it-qat",
           "card_index": 0,
-          "card": "NVIDIA GeForce RTX 2060",
+          "card": "card 0",
           "context": 65536,
           "tok_s": null,
           "measured": false,
@@ -561,7 +536,7 @@
           "preset": "general_uncensored",
           "model": "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g",
           "card_index": 0,
-          "card": "NVIDIA GeForce RTX 2060",
+          "card": "card 0",
           "context": 32768,
           "tok_s": null,
           "measured": false,
@@ -572,7 +547,7 @@
           "preset": "coding",
           "model": "gemma4:26b-a4b-it-qat",
           "card_index": 0,
-          "card": "NVIDIA GeForce RTX 2060",
+          "card": "card 0",
           "context": 32768,
           "tok_s": null,
           "measured": false,
@@ -583,7 +558,7 @@
           "preset": "tasks_documents",
           "model": "qwen3.5:9b",
           "card_index": 0,
-          "card": "NVIDIA GeForce RTX 2060",
+          "card": "card 0",
           "context": 196608,
           "tok_s": null,
           "measured": false,
@@ -594,7 +569,7 @@
           "preset": "pictures",
           "model": "gemma4:12b-it-qat",
           "card_index": 0,
-          "card": "NVIDIA GeForce RTX 2060",
+          "card": "card 0",
           "context": 49152,
           "tok_s": null,
           "measured": false,
@@ -605,7 +580,7 @@
           "preset": "medical",
           "model": "medgemma2:26b",
           "card_index": 0,
-          "card": "NVIDIA GeForce RTX 2060",
+          "card": "card 0",
           "context": 32768,
           "tok_s": null,
           "measured": false,
@@ -651,7 +626,7 @@
           "preset": "tasks_documents",
           "model": "qwen3.5:9b",
           "card_index": 0,
-          "card": "NVIDIA GeForce RTX 2060",
+          "card": "card 0",
           "context": 196608,
           "tok_s": 38.1,
           "measured": true,
@@ -719,12 +694,12 @@
           "preset": "tasks_documents",
           "model": "qwen3.5:9b",
           "card_index": 0,
-          "card": "NVIDIA GeForce RTX 2060 (PCI 0000:04:00.0), 12 GB",
+          "card": "a card this PC has not detected",
           "context": 196608,
           "tok_s": null,
           "measured": false,
           "best_effort_not_tested": true,
-          "note": "NVIDIA GeForce RTX 2060 (PCI 0000:04:00.0), 12 GB: Tasks & Documents, qwen3.5:9b, 196,608 window"
+          "note": "a card this PC has not detected: Tasks & Documents, qwen3.5:9b, 196,608 window"
         },
         "pictures": {
           "preset": "pictures",
@@ -757,7 +732,7 @@
       "cards": [
         {
           "role": "everyday lane: ONE card (the RTX 2060), port 11436 - the 9B long-window row (Tasks & Documents) at 196,608",
-          "card": "NVIDIA GeForce RTX 2060 (PCI 0000:04:00.0), 12 GB",
+          "card": "a card this PC has not detected",
           "context": 196608
         },
         {

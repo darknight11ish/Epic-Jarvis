@@ -152,7 +152,7 @@ class WakeListenTest {
 
     private val on = status(
         """{"available": true, "listening": {"push_to_talk": true, "wake_word": true},
-            "wake": {"enabled": true, "pending": false, "phrase": "hey_jarvis",
+            "wake": {"enabled": true, "pending": false, "phrase": "hey_atlas",
                      "threshold": 0.6, "awake_seconds": 8.0,
                      "spotter": {"available": true, "engine": "openWakeWord", "why": ""}}}""",
     )

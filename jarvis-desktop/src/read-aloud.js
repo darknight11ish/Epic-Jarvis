@@ -146,7 +146,7 @@ export const MISSING =
 export function describeReadAloud(on) {
   return on
     ? "On: a voice answer - the quickbar's push-to-talk, Atlas Live, " +
-        '"hey Atlas" - is read aloud in Jarvis\'s voice. A typed question is ' +
+        '"hey Atlas" - is read aloud in Atlas\'s voice. A typed question is ' +
         "never read automatically: use the speaker beside an answer, or " +
         '"Read out loud" in its menu. A private answer always stays on screen.'
     : "Off: no voice answer is read aloud automatically. The speaker beside an " +
