@@ -106,7 +106,7 @@ def test_list_and_state_answers_from_a_fake_registry():
               r is not None and "add-plugin.ps1" in r.reply, r.reply[:250] if r else "model")
         r = ask("what plugins are available?")
         check("available state lists catalogue names",
-              r is not None and "android-builder" in r.reply and "83" in r.reply,
+              r is not None and "android-builder" in r.reply and "84" in r.reply,
               r.reply if r else "model")
         r = ask("is docker plugin installed?")
         check("a named installed plug-in says yes", r is not None and "Yes" in r.reply,
