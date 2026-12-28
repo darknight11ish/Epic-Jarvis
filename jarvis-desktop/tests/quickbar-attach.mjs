@@ -177,7 +177,7 @@ check("the sentences are the HUD's own, word for word", () => {
   // shape the HUD writes: "That file is 4.4 MB. Files up to 2.5 MB …".
   assert.match(attachBlock(), /"That file is " \+ attachSize\(file\.size\)/);
   assert.match(attachBlock(), /Files up to "\s*\+\s*attachSize\(ATTACH_MAX_BYTES\)/);
-  assert.match(attachBlock(), /folder Jarvis may look in/);
+  assert.match(attachBlock(), /folder Atlas may look in/);
 });
 
 check("the size words are the HUD's: 1.2 MB, 640 KB, 12 bytes", () => {
@@ -199,13 +199,13 @@ check("the extension is read off a name, case and all - and none is none", () =>
 
 /* ── 2. refused before it is read, in the HUD's words ────────────────────── */
 
-check("a kind Jarvis cannot read: refused in words, nothing attached", () => {
+check("a kind Atlas cannot read: refused in words, nothing attached", () => {
   const { sandbox, node } = fakePage();
   sandbox.attachTake({ name: "song.mp3", size: 4000, type: "audio/mpeg" });
   assert.equal(sandbox.__attach(), null, "something was attached anyway");
   assert.equal(node("attach-chip").hidden, true, "a name chip is showing with nothing attached");
   assert.equal(node("attach-note").hidden, false);
-  assert.match(node("attach-note").textContent, /not a kind Jarvis reads/);
+  assert.match(node("attach-note").textContent, /not a kind Atlas reads/);
   assert.ok(node("attach-note").classList.contains("bad"), "the refusal is not marked as one");
   assert.equal(node("attach-chip-remove").hidden, true, "Remove is showing with nothing attached");
 });
@@ -226,7 +226,7 @@ check("an over-cap file is refused before it is read, and the sentence names bot
   const text = node("attach-note").textContent;
   assert.match(text, /That file is 4\.4 MB/);
   assert.match(text, /Files up to 2\.5 MB can be attached/);
-  assert.match(text, /folder Jarvis may look in/);
+  assert.match(text, /folder Atlas may look in/);
   assert.equal(sandbox.__attach(), null);
 });
 
@@ -279,7 +279,7 @@ check("a slower earlier read cannot overwrite a file dropped after it", () => {
   assert.equal(node("attach-chip-name").textContent, "quick.txt");
 });
 
-check("a drop of several files takes the first one Jarvis can read and names the rest", () => {
+check("a drop of several files takes the first one Atlas can read and names the rest", () => {
   const { sandbox, node } = fakePage();
   sandbox.attachDrop([
     { name: "song.mp3", size: 4000, type: "audio/mpeg" },
@@ -291,12 +291,12 @@ check("a drop of several files takes the first one Jarvis can read and names the
     /One file goes with a question, so the other 2 were not attached\./);
 });
 
-check("a batch with nothing Jarvis can read refuses and says none were attached", () => {
+check("a batch with nothing Atlas can read refuses and says none were attached", () => {
   const { sandbox, node } = fakePage();
   sandbox.attachDrop([{ name: "song.mp3", size: 4000 },
                       { name: "film.mp4", size: 90000 }]);
   assert.equal(sandbox.__attach(), null);
-  assert.match(node("attach-note").textContent, /not a kind Jarvis reads/);
+  assert.match(node("attach-note").textContent, /not a kind Atlas reads/);
   assert.match(node("attach-note").textContent, /None of the 2 dropped files were attached\./);
 });
 

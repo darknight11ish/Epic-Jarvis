@@ -15,7 +15,7 @@ import kotlinx.serialization.json.put
  *
  * `GET /api/skills` is read the way the desktop reads it: a `skills` list
  * (or a bare list, which the phone's `probe` hands over as `items`), each
- * with a name, a scan verdict, a description, a path, and Jarvis's own notes
+ * with a name, a scan verdict, a description, a path, and Atlas's own notes
  * about the skill (`skill-notes.patch`) - shown, because they go into the
  * model's context every time the skill is used.
  *
@@ -34,6 +34,37 @@ object Skills {
     /** The PC's skills menu read: installed AND turned-off skills (JARVIS-API section 178). */
     const val MENU_PATH = "/api/skills/menu"
 
+    /**
+     * "Is this add-on safe, and will it work here?" (`jarvis_addon_check.py`,
+     * 2026-12-26): POST starts a check or adds a checked skill, GET reads how
+     * it went, because a card can take a long time to answer.
+     */
+    const val CHECK_PATH = "/api/skills/check"
+
+    /** One answer from [CHECK_PATH]. */
+    data class AddonCheck(
+        /** The PC is still working, or waiting for a card. */
+        val working: Boolean,
+        /** The PC's own plain words. */
+        val words: String,
+        /** What to send to add it, or null when it cannot be added. */
+        val addable: String?,
+    )
+
+    fun checkBody(source: String, add: Boolean = false): String = buildJsonObject {
+        put("source", source.trim())
+        if (add) put("add", true)
+    }.toString()
+
+    fun readCheck(o: JsonObject?): AddonCheck {
+        val canAdd = (o?.get("can_add") as? JsonPrimitive)?.booleanOrNull == true
+        return AddonCheck(
+            working = o?.text("state") == "working",
+            words = o?.text("words") ?: o?.text("error") ?: "Your PC sent no answer.",
+            addable = if (canAdd) o?.text("source") else null,
+        )
+    }
+
     /** Turn one skill off or back on. */
     const val STATE_PATH = "/api/skills/state"
 
@@ -45,7 +76,7 @@ object Skills {
         val verdict: String,
         /** The verdict reads as clean ("clean", "ok", "pass"). */
         val clean: Boolean,
-        /** The lines under it: description, path, then each of Jarvis's notes. */
+        /** The lines under it: description, path, then each of Atlas's notes. */
         val lines: List<String>,
     )
 
@@ -139,9 +170,8 @@ object Skills {
 
     /** Shown before Remove - the desktop's warning, in plainer words. */
     fun removeWarning(name: String): String =
-        "Remove the skill \"$name\"? This cannot be undone from the phone. No app can install " +
-            "a skill - installing runs Atlas's safety scanner and approval rules on the PC - so " +
-            "putting it back means putting its file back on the PC."
+        "Remove the skill \"$name\"? This cannot be undone. Putting it back means adding it " +
+            "again, which runs Atlas's safety check and asks you first."
 
     /** What to say after asking the PC to remove [name]. */
     fun removeSaid(name: String, o: DesktopWrite.Outcome): String = when (o) {

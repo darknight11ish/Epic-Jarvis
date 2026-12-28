@@ -176,6 +176,11 @@ def t_runs_and_delivers():
           and fired[0].get("text") == out["answer"], fired)
     check("the answer is kept and read back", (A.last_answer(jid) or {}).get("answer")
           == out["answer"])
+    import jarvis_task_control as TC
+    runs = [h for h in TC.history(100) if h.get("kind") == "scheduled" and h.get("job") == jid]
+    check("the run is on the Recent list, without the owner's words",
+          len(runs) == 1 and runs[0]["outcome"] == "done"
+          and "week" not in str(runs[0]), runs)
     view = s.job(jid)
     check("Coming up shows the newest answer under the job",
           "Busy week" in str(view.get("note") or ""), view.get("note"))

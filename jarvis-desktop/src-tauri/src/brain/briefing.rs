@@ -16,7 +16,7 @@
 //!   only READS, so like every read it is not held on a stale link. The same
 //!   hiding applies to its answer. With `missed: true` (2026-09-25) it asks
 //!   "What did I miss?" instead - `{"missed": true}`, the same builder since
-//!   the owner last talked to Jarvis; also a read, also hidden the same way.
+//!   the owner last talked to Atlas; also a read, also hidden the same way.
 //!
 //! Settings window ("Morning briefing"):
 //! * [`get_briefing_setup`] - the briefing jobs and what a briefing
@@ -37,7 +37,7 @@
 //!   that shows more.
 //!
 //! And [`toast_ready`], which stream.rs calls when a `schedule` event says a
-//! briefing is ready: a Windows toast that says ONLY "Jarvis: your morning
+//! briefing is ready: a Windows toast that says ONLY "Atlas: your morning
 //! briefing is ready." - never a line of it, whatever the lock settings.
 //! The scheduler's own "fired" toast is skipped for a briefing
 //! (schedule.rs), so the toast never comes before the briefing does.
@@ -50,12 +50,12 @@ use crate::commands;
 
 /// A PC without the briefing. The phone says the same (`Briefing.MISSING`).
 pub(crate) const BRIEFING_MISSING: &str =
-    "Your PC's Jarvis does not have the morning briefing yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have the morning briefing yet - run apply-patches.ps1 on the PC.";
 
 /// A PC whose briefing has no senders setting. The phone says the same
 /// (`Briefing.SENDERS_MISSING`).
 pub(crate) const SENDERS_MISSING: &str =
-    "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC.";
 
 /// All a toast ever says (jarvis_briefing.LOCK_SCREEN).
 pub(crate) const LOCK_SCREEN: &str = "Atlas: your morning briefing is ready.";

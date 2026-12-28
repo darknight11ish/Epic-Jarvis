@@ -1,5 +1,5 @@
 /**
- * Settings -> "Folders Jarvis may look in" (the owner's decisions of
+ * Settings -> "Folders Atlas may look in" (the owner's decisions of
  * 2026-09-26; JARVIS-API.md section 35; backend jarvis_documents.py,
  * documents.patch).
  *

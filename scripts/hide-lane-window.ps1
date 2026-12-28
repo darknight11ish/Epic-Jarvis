@@ -3,14 +3,14 @@
 # THE OWNER'S QUESTION, 2026-10-28: "why does a powershell open automatically?
 # is that necessary? can it be done behind the scenes".
 #
-# WHAT IT REALLY IS. Not a Jarvis window. This PC's two Ollama lanes are two
+# WHAT IT REALLY IS. Not an Atlas window. This PC's two Ollama lanes are two
 # Windows logon tasks (`Jarvis Ollama - Everyday model (RTX 2060)` and
 # `Jarvis Ollama - Coding model (RTX 2080 Super)`), and each task's action is
 # `powershell.exe -NoProfile -NoLogo -NonInteractive -ExecutionPolicy Bypass
 #  -File "%LOCALAPPDATA%\JarvisOllama\start-lane.ps1" -Lane ... -Port ...`.
 # Task Scheduler runs an interactive task's console program in the owner's own
 # session, so that console is a real, visible window: at every logon, and every
-# time Jarvis restarts a lane that died (`jarvis_model_lanes.py` runs
+# time Atlas restarts a lane that died (`jarvis_model_lanes.py` runs
 # `schtasks /run /tn <name>`, and the task's own action is what draws the
 # window). Measured on this PC on 2026-10-28, with the app's own backend child
 # correctly hidden (`proctree.rs` passes CREATE_NO_WINDOW):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the "Folders Jarvis may look in" contract file for both apps, and
+"""Writes the "Folders Atlas may look in" contract file for both apps, and
 checks it.
 
     python3 tools/gen_folders_cases.py            # write both copies

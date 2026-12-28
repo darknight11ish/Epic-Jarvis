@@ -27,7 +27,7 @@ once), so both apps already show it under Coming up. A group web address or a
 picture in a listed folder becomes its Open button, which only opens when the
 owner presses it.
 
-WHAT IS KEPT: `post-drafts.db` in the Jarvis settings folder
+WHAT IS KEPT: `post-drafts.db` in the Atlas settings folder
 (JARVIS_POSTS_DB overrides it for the tests), part of the encrypted backup.
 Nothing is sent anywhere and nothing is learned as memory.
 """
@@ -256,7 +256,7 @@ def remove(post: dict, *, sched=None) -> None:
 #   Reading a sentence
 # --------------------------------------------------------------------------
 
-_LEADIN = re.compile(r"^(?:(?:hey\s+)?(?:atlas|jarvis)[,:]?\s+|(?:please|can you|could you|"
+_LEADIN = re.compile(r"^(?:(?:hey\s+)?(?:atlas)[,:]?\s+|(?:please|can you|could you|"
                      r"would you|ok|okay)[,]?\s+)+", re.I)
 _FB = r"(?:facebook|fb)"
 _POST = r"(?:post|draft)"

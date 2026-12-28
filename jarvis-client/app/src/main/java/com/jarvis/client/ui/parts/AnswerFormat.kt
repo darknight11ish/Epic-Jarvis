@@ -33,7 +33,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.ui.theme.LocalRadii
 
 /**
- * A small, hand-written formatter for Jarvis's answers - bold, italics,
+ * A small, hand-written formatter for Atlas's answers - bold, italics,
  * inline code, fenced code blocks and simple lists, the shapes a model
  * actually emits (UI-AUDIT-2026-09-26.md item 5). No markdown library: the
  * desktop's own renderer (`jarvis-desktop/src/markdown.js`, tested by
@@ -43,7 +43,7 @@ import com.jarvis.client.ui.theme.LocalRadii
  * desktop's job. The phone only ever needs what fits one screen's width.
  *
  * SECURITY (`critic.md` D1): a markdown link's own words - `[label](url)` -
- * are written by whoever the answer is quoting. Once Jarvis has read an
+ * are written by whoever the answer is quoting. Once Atlas has read an
  * email or a web page, that may not be the owner. So a link's label is
  * never the tappable text; the real address always is. `[Click
  * here](http://evil.example)` renders as a tappable `http://evil.example`,

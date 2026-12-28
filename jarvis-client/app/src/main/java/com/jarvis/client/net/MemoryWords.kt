@@ -46,7 +46,7 @@ object MemoryWords {
     const val OVERNIGHT = "Overnight tidying"
     // The overnight tidy is built since 2026-09-28 (backend/jarvis_tidy.py):
     // review cards only, once a day, while this switch is on.
-    const val OVERNIGHT_ON = "on - once a day Jarvis may ask about facts that look out of date (review cards only)"
+    const val OVERNIGHT_ON = "on - once a day Atlas may ask about facts that look out of date (review cards only)"
     const val OVERNIGHT_OFF = "off"
 
     /** What turning the overnight tidy on and off says - the desktop's brain.js
@@ -63,7 +63,7 @@ object MemoryWords {
     const val SAID_AGAIN_NONE = "nothing yet"
     const val REPEATS = "Repeated cards dropped"
     const val REASON_PREFIX = "Not saved automatically: "
-    const val OLDER_NEWS_START = "It sounds older than what Jarvis knows"
+    const val OLDER_NEWS_START = "It sounds older than what Atlas knows"
     const val NO_LONGER_USED = "no longer used"
     const val TRUE_THEN = "true then"
     const val NO_LONGER_TRUE = "no longer true"
@@ -179,7 +179,7 @@ object MemoryWords {
         }
     }
 
-    /** "Said again": how many times the owner told Jarvis something it knew. */
+    /** "Said again": how many times the owner told Atlas something it knew. */
     fun saidAgainValue(v: JsonElement?): String? {
         val n = count(v) ?: return null
         return if (n == 0L) SAID_AGAIN_NONE else times(n)
@@ -216,7 +216,7 @@ object MemoryWords {
     /**
      * `auto_reason` off a pending row. The PC's words are shown as they are,
      * trimmed and without a trailing full stop. The PC adds its "it sounds
-     * older than what Jarvis knows" warning to the same field (memory idea
+     * older than what Atlas knows" warning to the same field (memory idea
      * 4); it goes on a line of its own here, with plain dates.
      */
     fun cardLines(row: JsonObject?): CardLines {

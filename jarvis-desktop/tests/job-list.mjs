@@ -192,8 +192,8 @@ await check("the create command sends the owner's words and NO capabilities", ()
 
 /* ── 4. What the page draws ──────────────────────────────────────────────── */
 
-await check("the Work tab reads the job list", () => {
-  assert.match(BRAIN_JS, /work:\s*\["jobs",\s*"tasks",\s*"gate_history"\]/);
+await check("the Tasks tab reads the job list", () => {
+  assert.match(BRAIN_JS, /tasks:\s*\["jobs",\s*"tasks",\s*"gate_history",\s*"task_run",\s*"tool_history"\]/);
 });
 
 await check("the job list is drawn into the jobs card, after its own rows", () => {
@@ -409,7 +409,7 @@ if (playwright) {
   const page = await K.open(browser, base, "brain.html",
     { brain: { ...K.BRAIN, jobs: { available: true, jobs: [] }, tasks: PAYLOAD } },
     { width: 900, height: 1400 });
-  await page.locator("#tab-work").click();
+  await page.locator("#tab-tasks").click();
   // Wait on the observable thing, not a sleep: the page reads its sections and
   // paints the block. A fixed timeout here is the flake the 2026-10-08 fix
   // removed from chat-thread.mjs.
@@ -463,7 +463,7 @@ if (playwright) {
     ticking: true,
     status: { handlers: ["watch_github"], pending_grants: 1 },
     jobs: [
-      { id: PARKED_ID, label: "watch the jarvis repo", state: "waiting_approval",
+      { id: PARKED_ID, label: "watch the atlas repo", state: "waiting_approval",
         handler: "watch_github", caps: [], tainted: false, progress: 0, created: 1 },
     ],
     grants: [
@@ -473,7 +473,7 @@ if (playwright) {
   const page2 = await K.open(browser, base, "brain.html",
     { brain: { ...K.BRAIN, jobs: parked, tasks: { ...PAYLOAD, tasks: [] } } },
     { width: 900, height: 1400 });
-  await page2.locator("#tab-work").click();
+  await page2.locator("#tab-tasks").click();
   await page2.locator(".job-start").waitFor({ timeout: 10000 });
 
   await check("the page offers only the job kinds this PC registered", async () => {

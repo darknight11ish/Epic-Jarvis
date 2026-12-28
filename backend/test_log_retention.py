@@ -322,7 +322,7 @@ def t_nothing_outside_the_log_folder_is_reached():
 
     EV.Pump(bus=EV.Bus(), engine=None).tick()
 
-    check("the old jarvis log is gone", not good.exists(), f"{good} still there")
+    check("the old atlas log is gone", not good.exists(), f"{good} still there")
     check("a non-.jsonl file in the log folder is untouched", other.exists(),
           f"{other.name} was deleted")
     check("an ordinary file in the log folder is untouched", plain.exists(),

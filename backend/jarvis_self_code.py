@@ -1,4 +1,4 @@
-"""Jarvis's map of its own code, read from the file beside this one.
+"""Atlas's map of its own code, read from the file beside this one.
 
     import jarvis_self_code as SC
     SC.available()      # is the map installed with this build?

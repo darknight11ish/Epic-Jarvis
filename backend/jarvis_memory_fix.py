@@ -52,7 +52,7 @@ _OPENS = re.compile(
 #: The sentence must open as the owner's own statement ("No, I live in ...",
 #: "Remember: my ..."), not a story or what somebody said.
 _PLAIN = re.compile(
-    r"^\W*(?:(?:no|nope|yes|actually|correction|sorry|well|so|and|but|oh|hey|hi|ok|okay|atlas|jarvis"
+    r"^\W*(?:(?:no|nope|yes|actually|correction|sorry|well|so|and|but|oh|hey|hi|ok|okay|atlas|atlas"
     r"|please|remember|note|that|by the way|just so you know|that's|that is|thats|you're|you are"
     r"|wrong|not right|incorrect|mistaken|you got (?:that|it) wrong|i meant|now|these days)\b\W*)*"
     r"(?:i|i'm|i've|my|we|we're|we've|our)\b", re.I)
@@ -287,8 +287,8 @@ def quick(messages, *, conversation_id=None, learning_on: bool = True, extract=N
 
 _FACT = r"(?:memory|memories|fact|saved fact|thing you (?:just )?(?:saved|remembered))"
 _ABOUT = re.compile(
-    r"(?:what(?: all)?|everything) (?:do )?(?:you|atlas|jarvis) (?:know|remember) about me"
-    r"|(?:tell|show) me (?:what|everything) (?:you|atlas|jarvis) (?:know|remember)s? about me"
+    r"(?:what(?: all)?|everything) (?:do )?(?:you|atlas) (?:know|remember) about me"
+    r"|(?:tell|show) me (?:what|everything) (?:you|atlas) (?:know|remember)s? about me"
     r"|what have you (?:got )?(?:saved|stored|remembered) about me")
 _LAST = re.compile(
     r"what did you (?:just )?(?:save|remember|store)(?: about me)?(?: just now)?"
@@ -326,10 +326,10 @@ _LOUD = re.compile(
 
 def _norm(text) -> str:
     s = re.sub(r"\s+", " ", str(text or "").replace("\u2019", "'").strip().lower())
-    s = re.sub(r"^(?:(?:hey |ok |okay )?(?:atlas|jarvis)[, ]+|(?:please|so|and|but|can you|could you) )+",
+    s = re.sub(r"^(?:(?:hey |ok |okay )?(?:atlas)[, ]+|(?:please|so|and|but|can you|could you) )+",
                "", s)
     s = re.sub(r"[?.! ]+$", "", s)
-    return re.sub(r"[, ]+(?:please|atlas|jarvis)$", "", s)
+    return re.sub(r"[, ]+(?:please|atlas)$", "", s)
 
 
 def parse(text) -> Optional[dict]:

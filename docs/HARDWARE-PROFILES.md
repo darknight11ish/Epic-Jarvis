@@ -22,9 +22,9 @@ approval card at a time.
 
 ## The short version
 
-**What it is for.** Today Jarvis is hand-tuned for one card, the RTX 2080
+**What it is for.** Today Atlas is hand-tuned for one card, the RTX 2080
 Super (8 GB), and the second-card features are hand-tuned for one extra card,
-the RTX 2060 12 GB. This design makes Jarvis work out a sensible setup
+the RTX 2060 12 GB. This design makes Atlas work out a sensible setup
 for **any single 8 GB card, and any pair of cards up to 24 GB in total**,
 and offer it to you as three choices in plain words:
 
@@ -34,7 +34,7 @@ and offer it to you as three choices in plain words:
 - **Most features** - a balanced everyday model, plus pictures and long
   conversations wherever there is room left over.
 
-Jarvis finds your cards by itself, shows the three choices with a memory bar
+Atlas finds your cards by itself, shows the three choices with a memory bar
 for each card, and says what each choice switches off and why. **Nothing
 changes until you pick one**, and picking one raises the same approval cards
 you already know (model install, model switch). Settings Ollama reads at
@@ -172,7 +172,7 @@ model, `size`, `size_vram` and `context_length` (`api/types.go:854-863`) -
 `size_vram` smaller than `size` means part of the model is on the processor.
 (`/api/experimental/model-recommendations` exists but fetches a list from
 ollama.com and is not about your hardware: `server/model_recommendations.go:23`,
-`:373-408`. Jarvis must not use it.)
+`:373-408`. Atlas must not use it.)
 
 **Card ids.** Ollama's own ids are plain numbers in list order
 (`discover/llama_server.go:321-323`). When you set `CUDA_VISIBLE_DEVICES`
@@ -219,7 +219,7 @@ every model in that Ollama** (`docs/faq.mdx:356-358`). Default is `f16`
 | Ampere 8.x, Ada 8.9, Blackwell 12.0 | tensor-core kernels (Ada and newer use a vector kernel for one-word-at-a-time decoding) | supported | `q8_0` |
 | AMD RDNA3 via ROCm (RX 7000) | same CUDA code compiled for HIP; tile or WMMA kernels | supported (same code) | `q8_0`, best effort (not tested here) |
 | AMD RDNA2 `gfx1030` via ROCm | tile kernels | supported | `q8_0`, best effort |
-| AMD RX 6600/6700, Intel Arc (Vulkan) | Vulkan supports flash attention with `q8_0` **only if the driver offers two GPU features ("subgroup shuffle" and "subgroup vote") or cooperative matrices** (`ggml/src/ggml-vulkan/ggml-vulkan.cpp:15034-15060`) | depends on the driver | **`f16` by default.** Because `q8_0` forces flash attention on and skips the safety test, a card without those features would run that step on the processor - slow, with no message. Offer `q8_0` as "try it, and Jarvis measures". |
+| AMD RX 6600/6700, Intel Arc (Vulkan) | Vulkan supports flash attention with `q8_0` **only if the driver offers two GPU features ("subgroup shuffle" and "subgroup vote") or cooperative matrices** (`ggml/src/ggml-vulkan/ggml-vulkan.cpp:15034-15060`) | depends on the driver | **`f16` by default.** Because `q8_0` forces flash attention on and skips the safety test, a card without those features would run that step on the processor - slow, with no message. Offer `q8_0` as "try it, and Atlas measures". |
 | NVIDIA below 6.0 (Maxwell) | Ollama forces flash attention off | **`q8_0` makes the model fail to load** | `f16` only |
 
 MODEL-TOPOLOGY.md's advice not to set `OLLAMA_FLASH_ATTENTION` still holds.
@@ -411,7 +411,7 @@ MODEL-TOPOLOGY.md's "~1.1 GiB DWM and the Tauri shell" and
 `jarvis_second_card.py`'s "about 0.6 GiB kept by the driver" on a card with
 no monitor are not sourced anywhere I could find. This design keeps them as
 **placeholders** and replaces them with a measurement (4.1): free memory
-with Jarvis's windows open and no model loaded.
+with Atlas's windows open and no model loaded.
 
 ### 2.7 Reading the cards without `nvidia-smi` (AMD, Intel)
 
@@ -438,7 +438,7 @@ with Jarvis's windows open and no model loaded.
   It prints one line per card on the screen; nothing is written anywhere.
   (Some older drivers may store the size in a different form; unverified.)
 - **Which card drives the monitor:** `nvidia-smi` reports `display_active`
-  for NVIDIA cards (Jarvis already reads it: `backend/rebuilt/jarvis_compute.py:138`).
+  for NVIDIA cards (Atlas already reads it: `backend/rebuilt/jarvis_compute.py:138`).
   For other cards I found no documented, reliable one-liner.
   `Win32_VideoController`'s `CurrentHorizontalResolution` is filled in for
   an adapter that is showing a picture, which is a reasonable hint but
@@ -539,7 +539,7 @@ Each item: what is written today, what the source says now, and what to do.
 | 1 | `jarvis-primary` at 16,384 is 6.48 GiB against a 6.90 GiB ceiling (MODEL-TOPOLOGY.md, "The budget"). | llama.cpp keeps 1 GiB free (2.5). 4.67 + 1.20 + 0.30 = 6.17 GiB of model needs 6.17 + 1.10 + 0.33 + 1.00 = **8.60 GiB of an 8.0 GiB card**. | **Calculated: about 0.6 GiB over, so fit would put ~4 of 37 layers on the processor** (a layer is ~0.16 GiB: 4.67 ÷ 36 weights + 1.20 ÷ 36 cache). Check with 4.7. If confirmed: 8,192 lands exactly on the limit (5.57 of 5.57); 6,144 fits; or lower the margin (decision 1). |
 | 2 | "Run the one command" pins the everyday Ollama with `CUDA_VISIBLE_DEVICES` (SECOND-CARD.md). | Vulkan still sees the other card (2.3). | Add `OLLAMA_VULKAN=0` to that line, and make the second Ollama set it too instead of removing `GGML_VK_VISIBLE_DEVICES` (`jarvis_second_card.py:566-569`). |
 | 3 | "Reads off → `q8_0` KV is being silently ignored ... spills" (MODEL-TOPOLOGY.md:124-127). Verify with `OLLAMA_DEBUG=1` (`:118`). | Off + `q8_0` = the model **fails to load** (2.2). The `starting llama-server` line with the full command is logged at normal level (`llm/llama_server.go:436`), so `OLLAMA_DEBUG` is not needed. | Replace the verify step with 4.7's. `[second_card] flash_attention = "off"` (`jarvis_second_card.py:583-584`) should be refused while the lane uses `q8_0`. |
-| 4 | Ollama's estimator "rounds `q8_0` to 1.0, under-counts by ~6%" (MODEL-TOPOLOGY.md:148-151; `vram-estimate.patch`). | It now assumes `f16` and over-counts by ~1.88× (2.5). | Harmless for a single model; it matters for co-resident models and two-card placement (2.3, 2.4). The Jarvis estimator should model *both*: llama.cpp's fit (real) and Ollama's guess (the gate). |
+| 4 | Ollama's estimator "rounds `q8_0` to 1.0, under-counts by ~6%" (MODEL-TOPOLOGY.md:148-151; `vram-estimate.patch`). | It now assumes `f16` and over-counts by ~1.88× (2.5). | Harmless for a single model; it matters for co-resident models and two-card placement (2.3, 2.4). The Atlas estimator should model *both*: llama.cpp's fit (real) and Ollama's guess (the gate). |
 | 5 | 12 GB second card: `qwen3:14b` at 16,384, "10.38 GiB, fits, 1 GiB spare" (`jarvis_second_card.py:157`). | With the 1 GiB margin: 10.10 + 0.60 (no monitor) + 0.33 + 1.00 = 12.03 of 12.0. | 0.03 GiB over by calculation - use 12,288 (9.77 GiB) until measured. The 11 GB → 8B at 32,768 conclusion still holds (7.36 GiB, 1.7 GiB to spare). |
 | 6 | "Plug the monitors into the 2080 Super" (MODEL-TOPOLOGY.md, install step 2), and the main card is "the one your monitor is plugged into" (`jarvis_compute.py:258-285`). | With the 1 GiB margin, the monitor's share on the 8 GB card is what squeezes chat to 6,144 (section 4.4, case 8 + 12). With the monitor on the 2060 instead, chat on the 2080 Super gets 12,288, and the 2060's lane drops from 14B to 8B. | Worth measuring both ways. Either way, **"main card = the card with the monitor" must go**: the main card should be the fastest one (4.1), or moving a cable silently moves chat to the slower card. |
 | 7 | The second-card features need a *second* card of ≥ 10 GB (`jarvis_second_card.py:133-139`, `:400-422`, `:478`). | One 16 or 24 GB card can hold chat plus pictures in one Ollama (2.4). | Generalise to "spare capacity" (4.3). |
@@ -559,7 +559,7 @@ that the lane has more room than the everyday model (`LONG_BIG` in
 
 ### 4.1 Detection
 
-**Plain words:** Jarvis asks, in this order, the sources that know most
+**Plain words:** Atlas asks, in this order, the sources that know most
 about your cards, and says which one it used.
 
 | Order | Source | Gives | When |
@@ -570,14 +570,14 @@ about your cards, and says which one it used.
 | 4 | `Win32_VideoController` | names only (its memory field stops at 4 GB) | last resort; never for sizing |
 
 Ollama's log sees each card only as Ollama sees it (a card Ollama dropped
-is missing), so Jarvis joins sources 1-3 by PCI id or name + memory and
+is missing), so Atlas joins sources 1-3 by PCI id or name + memory and
 shows **every** card, with the reason a card is not used - taken from
 Ollama's own log lines where they exist (`dropping ROCm device ...`,
 `skipping CUDA device ...`, `NVIDIA driver too old`, `dropping integrated
 GPU`).
 
 **Which card is fastest.** Words per second depend mostly on memory speed.
-Jarvis keeps a small built-in table of published memory speeds for common
+Atlas keeps a small built-in table of published memory speeds for common
 cards (labelled "published spec", e.g. 2080 Ti ~616, 2080 Super ~496,
 2060 12 GB ~336 GB/s - MODEL-TOPOLOGY.md's figures) and, when both cards are
 known, uses it; otherwise, and always once both cards are in, **measures**:
@@ -586,7 +586,7 @@ the same short prompt on each card, recorded by the speed recorder (4.7).
 with the monitor" stops being a rule.
 
 **The desktop's share (display reserve).** Measured, not assumed: free
-memory on each card with Jarvis's windows open and **no model loaded**
+memory on each card with Atlas's windows open and **no model loaded**
 (Ollama idle, or source 2), taken as `total − free`. Until measured, the
 placeholders are 1.10 GiB for the monitor card and 0.60 GiB for a card with
 no monitor (today's figures, unsourced).
@@ -677,7 +677,7 @@ and the other features go there, biggest useful first.
 | Hardware | Everyday Ollama | Second Ollama |
 |---|---|---|
 | One card, any size | one, sees that card | none. Lanes are extra models in the same Ollama. |
-| Two cards | one, pinned to the chat card | one, pinned to the other card, started and stopped by Jarvis (as today) |
+| Two cards | one, pinned to the chat card | one, pinned to the other card, started and stopped by Atlas (as today) |
 
 **Changes to `jarvis_second_card.py`** (keep the file, the feature ids, the
 five switches, the main switch, the approval card `second_card_enable` at
@@ -1093,7 +1093,7 @@ Generated from `backend/fixtures/hardware_cases.json` - the planner's own output
 
 ### 4.5 Applying a preset
 
-**Plain words:** you press **Use this**. Jarvis shows exactly what will
+**Plain words:** you press **Use this**. Atlas shows exactly what will
 happen, then asks you with the same approval cards as today, one at a time.
 Anything Ollama only reads when it starts is a line you run yourself.
 
@@ -1110,9 +1110,9 @@ Step by step:
    `jarvis-primary` is made by hand with `ollama create`.)
 4. **Switching chat:** the existing `POST /api/models/switch` card.
 5. **Lanes:** the existing `second_card_enable` card per feature.
-6. **Start-up settings:** Jarvis generates **one PowerShell line**
+6. **Start-up settings:** Atlas generates **one PowerShell line**
    (5.1-safe) for the detected cards, shown with a Copy button. For the
-   planned 2080 Super + 2060 it would be (the id is made up; Jarvis fills in
+   planned 2080 Super + 2060 it would be (the id is made up; Atlas fills in
    the real one):
 
    ```powershell
@@ -1135,8 +1135,8 @@ Step by step:
 
 **What needs an Ollama restart:** any of those variables (Ollama reads them
 once, at start-up - `envconfig` is read from the process environment).
-**What does not:** installing, creating or switching models; lanes (Jarvis
-starts and stops the second Ollama itself). Jarvis notices a pending restart
+**What does not:** installing, creating or switching models; lanes (Atlas
+starts and stops the second Ollama itself). Atlas notices a pending restart
 by comparing the user settings with the `user overrode visible devices`
 and `starting llama-server ... --cache-type-k` lines in Ollama's log, and
 says "Ollama has not picked this up yet - restart it" until they match.
@@ -1200,7 +1200,7 @@ recorder (`backend/jarvis_speed.py`) has rows for that exact preset on
 that exact hardware (keyed by a fingerprint: card names + total memory +
 Ollama version + preset).
 
-After a preset is applied, Jarvis offers **Measure** (one button, one short
+After a preset is applied, Atlas offers **Measure** (one button, one short
 prompt per role, `kind: "bench"` rows as today) and records:
 
 - words per second and time to first word (already recorded);
@@ -1218,7 +1218,7 @@ only; reads Ollama's log file):
 Select-String -Path "$env:LOCALAPPDATA\Ollama\server.log" -Pattern 'offloaded \d+/\d+ layers to GPU|flash_attn|starting llama-server' | Select-Object -Last 4 | ForEach-Object { $_.Line }
 ```
 
-Run it after sending Jarvis one message. `offloaded 37/37` means the whole
+Run it after sending Atlas one message. `offloaded 37/37` means the whole
 of Qwen 3 8B is on the card. A smaller first number means item 1 in section
 3 is real. (37 = 36 layers + the output layer, as llama.cpp counts them;
 check the second number rather than trusting mine.)
@@ -1316,7 +1316,7 @@ measured, against the Qwen choice; not in any preset until then.
   yes, the docs table says only RX 7000).
 - Spark-X2.5-4B's minimum Ollama version, quality and tool use.
 - A reliable one-liner for "which non-NVIDIA card drives the monitor".
-- `nvidia-smi`'s `display_active` meaning under Windows (Jarvis already
+- `nvidia-smi`'s `display_active` meaning under Windows (Atlas already
   relies on it; this design stops relying on it for choosing the main card).
 
 **Design risks:**
@@ -1327,7 +1327,7 @@ measured, against the Qwen choice; not in any preset until then.
 - A preset is a promise about memory. Anything else using the card (a game,
   a browser with hardware video) can break it after the fact; the measured
   check must be repeatable at any time, not once.
-- Two Ollamas mean two sets of settings. The second is Jarvis's; the first
+- Two Ollamas mean two sets of settings. The second is Atlas's; the first
   is the owner's. A mismatch (say, the owner removes `OLLAMA_VULKAN=0`) must
   show on the Hardware screen, not only in a log.
 
@@ -1416,7 +1416,7 @@ rather than quietly:
 - **Detection.** `Win32_VideoController` (source 4) is not read: its memory
   field stops at 4 GB and the registry already gives the names. The
   "fastest card" is published speed where both are known (only the three
-  cards MODEL-TOPOLOGY.md gives figures for), then a card Jarvis's settings
+  cards MODEL-TOPOLOGY.md gives figures for), then a card Atlas's settings
   are made for (NVIDIA, RTX 20 or newer) before a best-effort one, then the
   newer generation, then more room. **The measured "same prompt on each card"
   comparison is not built.** `jarvis_compute.primary()` (the monitor rule)

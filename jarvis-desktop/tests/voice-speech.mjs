@@ -101,7 +101,8 @@ await check("barge-in via push-to-talk stops a reply still queued or playing", a
   const page = await quickbar({
     heard: K.HEARD_OWNER,
     chatReplies: [[delta("One. "), delta("Two. "), delta("Three. ")]],
-    speakDelayMs: 150, // slow enough to hold "One." in flight when we interrupt
+    // "One." stays in flight long after we interrupt, even on a busy machine.
+    speakDelayMs: 1500,
   });
   // As below: a press barges in only with the mic button set to stop.
   await page.evaluate(() => { window.__micPress = "stop"; });
@@ -110,7 +111,7 @@ await check("barge-in via push-to-talk stops a reply still queued or playing", a
   // Barge in: hold the mic again, as if starting a new utterance.
   await page.hover("#mic");
   await page.mouse.down();
-  await page.waitForTimeout(400); // let everything that was going to happen, happen
+  await page.waitForTimeout(2500); // past "One.", so a kept queue would ask for "Two."
   await page.mouse.up();
   const spoken = await speakCalls(page);
   await page.close();
@@ -125,7 +126,7 @@ await check("barge-in via automatic listening's voice-speech-started stops a que
   const page = await quickbar({
     heard: K.HEARD_OWNER,
     chatReplies: [[delta("One. "), delta("Two. "), delta("Three. ")]],
-    speakDelayMs: 150,
+    speakDelayMs: 1500,
   });
   // Automatic mode must be on for this event to mean anything real, but the
   // event itself is what is under test here, emitted directly.
@@ -134,7 +135,7 @@ await check("barge-in via automatic listening's voice-speech-started stops a que
   await page.evaluate((heard) => window.__emit("voice-heard", heard), K.HEARD_OWNER);
   await page.waitForTimeout(60);
   await page.evaluate(() => window.__emit("voice-speech-started", null));
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(2500);
   const spoken = await speakCalls(page);
   await page.close();
   assert.ok(!spoken.includes("Two.") && !spoken.includes("Three."),

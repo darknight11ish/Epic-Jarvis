@@ -79,8 +79,8 @@ object RecommendedModels {
     val GEMMA4_E2B = Entry(
         fileName = "gemma-4-E2B-it.litertlm",
         title = "Gemma 4 E2B (Google's engine)",
-        line = "Google's own small model, on Google's engine. Smarter, but bigger and slower on " +
-            "older phones; its speed on this phone is not measured yet.",
+        line = "Google's own small model, on Google's engine. It can look at photos. Smarter, but " +
+            "bigger and slower on older phones; its speed on this phone is not measured yet.",
         link = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
         sha256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
         bytes = 2_588_147_712L,

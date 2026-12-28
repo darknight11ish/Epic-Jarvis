@@ -187,18 +187,18 @@ class PastApprovalsTest {
             """
             [
               {"id": "a", "action": "send_email", "created": 1, "state": "approved",
-               "notice": {"title": "Jarvis wants to send an email", "body": "to the doctor"}},
+               "notice": {"title": "Atlas wants to send an email", "body": "to the doctor"}},
               {"id": "b", "action": "run_command", "created": 2, "state": "approved"}
             ]
             """.trimIndent(),
         )
-        assertEquals("Jarvis wants to send an email", read.items[0].title)
+        assertEquals("Atlas wants to send an email", read.items[0].title)
         // The notice's one-line body is the summary when the row says no more.
         assertEquals("to the doctor", read.items[0].summary)
         // No notice: the same action-name fallback a live card with no notice
         // uses (CardWords.fallbackTitle) - which reads neither `detail` nor
         // `prompt`, the two columns a decided row never carries anyway.
-        assertEquals("Jarvis wants your OK for \"run command\"", read.items[1].title)
+        assertEquals("Atlas wants your OK for \"run command\"", read.items[1].title)
     }
 
     // ------------------------------------------------------------- the rule ----
@@ -323,5 +323,17 @@ class PastApprovalsTest {
         val pending = (queue as ApiResult.Ok).value
         assertEquals(1, pending.size)
         assertEquals("waiting", pending[0].jsonObject["id"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `the part of the app that answered is never shown by its internal name`() {
+        fun words(by: String) = decodeGateHistoryRows(
+            listOf(JarvisJson.parseToJsonElement("""{"id":"a","decided_by":"$by"}""")),
+        ).items.single().deviceWords
+        assertEquals("on the PC", words("desktop_spotlight"))
+        assertEquals("on the PC", words("hud"))
+        assertEquals("on the phone", words("phone"))
+        assertEquals("another device", words("another device"))
+        assertEquals(null, words("some_part"))
     }
 }

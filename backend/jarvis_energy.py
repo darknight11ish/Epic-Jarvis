@@ -32,7 +32,7 @@ card in this machine. There is no upload, no leaderboard and no analytics.
 
 WHERE IT GOES
 
-`energy.jsonl`, in the same settings folder everything else in Jarvis uses -
+`energy.jsonl`, in the same settings folder everything else in Atlas uses -
 `jarvis_framework.CONFIG_DIR` if the framework is importable, else
 `OPENJARVIS_CONFIG_DIR`, else `JARVIS_CONFIG_DIR`, else `~/.openjarvis` -
 exactly the rule `jarvis_speed.py` follows, so both files sit side by side.

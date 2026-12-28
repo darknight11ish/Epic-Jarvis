@@ -67,7 +67,7 @@ function containerIds(html, at) {
 await check("the Learning card exists, and its rows are drawn inside it", () => {
   assert.match(HTML, /<section class="card" id="learning">/,
     "settings.html has no #learning card");
-  // 2026-11-02: "Save facts even when Jarvis had to reword them" is the
+  // 2026-11-02: "Save facts even when Atlas had to reword them" is the
   // third row in this card.
   for (const id of ["learning-background", "learning-sensitive",
     "learning-paraphrase"]) {

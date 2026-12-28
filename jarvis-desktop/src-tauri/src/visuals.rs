@@ -2,7 +2,7 @@
 //! backend/jarvis_visuals.py).
 //!
 //! * [`chat_visual`] - `GET /api/chat/visual?id=<32 hex>`. The chat stream
-//!   said `: jarvis-visual <id>`; the Jarvis bar asks for the card here and
+//!   said `: jarvis-visual <id>`; the Atlas bar asks for the card here and
 //!   `visual-chat.js` checks it again and draws it.
 //! * [`save_visual`] - `POST /api/chat/visual/export` with the card the bar is
 //!   showing and a format, then Windows' own "Save as" box. The PC writes the

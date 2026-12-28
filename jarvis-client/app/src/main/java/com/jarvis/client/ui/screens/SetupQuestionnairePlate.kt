@@ -43,7 +43,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.launch
 
 /**
- * "Personalize Jarvis" on Settings (docs/JARVIS-API.md section 147; the PC's
+ * "Personalize Atlas" on Settings (docs/JARVIS-API.md section 147; the PC's
  * module is `backend/jarvis_setup.py`; [SetupQuestionnaire] holds every rule).
  *
  * READ-ONLY. The same twenty-five questions split into the PC's own sections -

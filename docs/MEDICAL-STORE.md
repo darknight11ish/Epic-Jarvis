@@ -1,7 +1,7 @@
 # The medical record, kept apart - and now locked
 
 **Written 2026-10-24, updated the same day after the owner's decision.** This
-page explains, in plain words, what Jarvis now has for medical records, what it
+page explains, in plain words, what Atlas now has for medical records, what it
 deliberately does **not** have, and the one question that is still yours to
 answer. It describes the code in `backend/jarvis_medical_advocate.py` (and its
 copy in `jarvis-backend/`).
@@ -29,7 +29,7 @@ Three small things that share one subject:
    `C:\Users\<you>\.openjarvis\medical\health.db`
 
    Not in `memory.db`. Not in `projects.db`. Not in `today.db`. Nothing in
-   Jarvis's general memory reads it, and nothing in it is learned as a "fact
+   Atlas's general memory reads it, and nothing in it is learned as a "fact
    about you". Its own key lives in Windows Credential Manager, and the record
    travels in your `.jbak` backup under its own `medical/` folder.
 
@@ -93,7 +93,7 @@ before trusting the rest.
    a record's words). They can see that a medical row exists and when. They
    cannot see what it says without the key. A second key does not make this
    unbreakable: anyone who is already you on this PC, and can run programs as
-   you, can ask Windows Credential Manager for the key the same way Jarvis does.
+   you, can ask Windows Credential Manager for the key the same way Atlas does.
    Encryption protects the file at rest, on a disk, in a copy - not against
    someone who already controls your Windows account.
 4. **Your chat history still contains the medical conversation, and it IS
@@ -289,7 +289,7 @@ file."** Both halves are now built, and the choice is written down in
 now contains the medical record (encrypted, with its key inside the same
 encrypted archive). If a backup folder is synced by a cloud program, that
 program copies the encrypted file - the same as it already does for chat
-history. Jarvis itself still sends nothing anywhere.
+history. Atlas itself still sends nothing anywhere.
 
 ---
 

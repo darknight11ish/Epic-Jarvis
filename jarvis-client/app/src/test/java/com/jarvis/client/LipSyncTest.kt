@@ -33,7 +33,7 @@ import kotlin.math.sin
  * The two apps cannot share code, so each has its own copy of the lip-sync
  * analysis: `lipsync.js` on the desktop and [LipSync] here.
  * `tools/gen_lipsync.py` runs the JavaScript over the test clips in
- * `src/test/resources/lipsync/` - Jarvis's own Kokoro voice, in its default
+ * `src/test/resources/lipsync/` - Atlas's own Kokoro voice, in its default
  * voice and three animal voices (docs/LIPSYNC.md) - and saves every frame of
  * every mouth track in `lipsync-golden.json`. This checks the Kotlin copy
  * gives the same numbers. If it fails after a change to one copy, make the

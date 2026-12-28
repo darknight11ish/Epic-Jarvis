@@ -940,7 +940,7 @@ Where these differ from sections 1 to 8 above, these win.
   PC's Rust adds `lists_hidden: true` to every answer while the lists are hidden.
   Show on the PC is the Windows Hello gate for "Hide memory lists"; it cannot lift
   App lock, so when the picture is still hidden afterwards the line says "Still
-  hidden. If Jarvis is locked, unlock it first, then press Show." The phone's
+  hidden. If Atlas is locked, unlock it first, then press Show." The phone's
   Show is the fingerprint or PIN the other Brain sections use.
 - **Colours.** The ladder is 0.40 / 0.58 / 0.79 / 1.0 over the panel surface, and
   is held to measured contrast (`shading.require`): level 1 at least 1.5:1 over

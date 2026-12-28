@@ -15,7 +15,7 @@
  * - the rule is the phone's rule - App lock OR the hide-lists setting - and it
  *   is ON when the lock would ask for Windows Hello and OFF while the owner is
  *   there, so a locked screen is not capturable and an unlocked one is;
- * - it reaches every window Jarvis can put its words in, named one by one, so a
+ * - it reaches every window Atlas can put its words in, named one by one, so a
  *   window added later is a deliberate choice and not a silent hole - the
  *   floating face and the widget (the approval card) included, which are the
  *   ones that stay on screen once the lock has hidden the rest;
@@ -28,7 +28,7 @@
  *   `set_pairing_code_shown` - it no longer sets the attribute itself, which
  *   let an unlock sweep clear a code that was still live
  *   (BUG-AUDIT-2026-10-24 RUST-1);
- * - the two status badges - "Jarvis is watching", the Live badge - are NOT
+ * - the two status badges - "Atlas is watching", the Live badge - are NOT
  *   excluded: their whole job is to be seen, and a capture that missed them
  *   would hide the notice instead of the secret.
  *
@@ -168,7 +168,7 @@ await check("the block is applied on lock, on unlock, and as a window appears", 
   );
 });
 
-/* ── every window Jarvis puts its words in ──────────────────────────────── */
+/* ── every window Atlas puts its words in ──────────────────────────────── */
 
 await check("every window labelled is one this app really builds", async () => {
   // The one Tauri declares...
@@ -184,7 +184,7 @@ await check("every window labelled is one this app really builds", async () => {
       FLOATING_LABEL: "floating", BRAIN_LABEL: "brain", SETTINGS_LABEL: "settings",
       FACES_LABEL: "faces", FEATURES_LABEL: "features", ONBOARDING_LABEL: "onboarding",
       STORIES_LABEL: "stories" }[name];
-    assert.ok(label, `${name} is not a Jarvis window constant`);
+    assert.ok(label, `${name} is not an Atlas window constant`);
     assert.ok(built.has(label), `${label} is not a window this app builds`);
     assert.ok(
       declared.has(label)
@@ -195,10 +195,10 @@ await check("every window labelled is one this app really builds", async () => {
 });
 
 await check("the windows that stay visible while locked are in the list", async () => {
-  // The gap this feature closes: App lock HIDES the Jarvis bar, the Brain,
+  // The gap this feature closes: App lock HIDES the Atlas bar, the Brain,
   // Settings and the HUD, but the widget and the floating face stay on screen -
   // the widget because its approval card is the point of it, the floating face
-  // because the owner put it there. Both show Jarvis, so both are excluded.
+  // because the owner put it there. Both show Atlas, so both are excluded.
   const labels = snapshotLabels();
   for (const must of ["WIDGET_LABEL", "FLOATING_LABEL", "QUICKBAR_LABEL", "HUD_LABEL",
     "BRAIN_LABEL", "SETTINGS_LABEL"]) {
@@ -206,9 +206,9 @@ await check("the windows that stay visible while locked are in the list", async 
   }
 });
 
-await check("the badges that say Jarvis is watching are NOT excluded", async () => {
+await check("the badges that say Atlas is watching are NOT excluded", async () => {
   // Deliberate, and the opposite way round from every other window here: a
-  // capture that missed "Jarvis is watching" would hide the notice that Jarvis
+  // capture that missed "Atlas is watching" would hide the notice that Atlas
   // is looking, which is the one thing those windows exist to say.
   const labels = snapshotLabels();
   assert.ok(!labels.includes("BADGE_LABEL"), "a watching badge is excluded from a capture");

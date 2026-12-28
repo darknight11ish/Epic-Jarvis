@@ -84,7 +84,7 @@ class ApprovalWidget : GlanceAppWidget() {
         // the launcher's `initialLayout` (Glance's own bare ProgressBar),
         // because no Glance worker ever ran in the release APK (see
         // proguard-rules.pro). Two things follow from that, and both are here:
-        //  * the layout a widget shows before its first draw is now Jarvis's
+        //  * the layout a widget shows before its first draw is now Atlas's
         //    own sentence (res/layout/widget_initial.xml), not a spinner; and
         //  * nothing this class waits for is open-ended any more
         //    (WidgetRuntime.start), so a slow or wedged startup is a state.
@@ -154,7 +154,7 @@ class ApprovalWidget : GlanceAppWidget() {
                 WidgetStates.Approval.CARD -> ActiveApproval(pending.first(), extra, hidden)
                 WidgetStates.Approval.EMPTY -> EmptyState()
                 else -> {
-                    val words = WidgetStates.approvalWords(state)
+                    val words = WidgetStates.approvalWords(state, com.jarvis.client.JarvisRuntime.phoneOnlyNow())
                     MessageState(words.first, words.second)
                 }
             }
@@ -210,7 +210,7 @@ class ApprovalWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // The same label as every card (CardWords): the headline below
-                // already says "Jarvis wants to ...", and the tier word ("ASK")
+                // already says "Atlas wants to ...", and the tier word ("ASK")
                 // meant nothing to the reader.
                 Text(
                     text = CardWords.KICKER,

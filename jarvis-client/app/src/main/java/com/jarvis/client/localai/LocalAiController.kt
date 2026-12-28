@@ -45,6 +45,8 @@ data class LocalAiState(
     val engine: EngineState = EngineState.OFF,
     val models: List<LocalAiModel> = emptyList(),
     val loadedModel: String? = null,
+    /** The loaded model was loaded so it can also look at a photo. */
+    val picturesReady: Boolean = false,
     /** A copy, a load or a reply is running: the screen disables what would collide. */
     val busy: Boolean = false,
     val importName: String? = null,
@@ -310,7 +312,7 @@ class LocalAiController(
      * header it could not read - and refuses anything when the switch is off.
      * This is the only method that creates the engine.
      */
-    suspend fun load(name: String) {
+    suspend fun load(name: String, pictures: Boolean = false) {
         if (closed) return
         val current = _state.value
         if (!current.switchOn) {
@@ -362,6 +364,7 @@ class LocalAiController(
                         threads = tier.safeThreads,
                         contextTokens = contextTokens,
                         maxTokens = replyBudget,
+                        pictures = pictures && PhonePhotos.takesPictures(name),
                     ),
                 )
             }
@@ -391,6 +394,7 @@ class LocalAiController(
                         busy = false,
                         engine = EngineState.READY,
                         loadedModel = name,
+                        picturesReady = pictures && PhonePhotos.takesPictures(name),
                         notice = null,
                         noticeIsProblem = false,
                     )
@@ -444,7 +448,7 @@ class LocalAiController(
      * flag at the hard cap, which the native loop sees at its next token. The
      * measured speed comes from the native stats, never from a Kotlin timer.
      */
-    suspend fun send(text: String, systemPrompt: String = LocalAiPrompt.SYSTEM) {
+    suspend fun send(text: String, systemPrompt: String = LocalAiPrompt.SYSTEM, picture: ByteArray? = null) {
         val prompt = text.trim()
         if (closed || prompt.isEmpty()) return
         // The crisis check (offline/PhoneCrisis.kt): the PC's fixed words, and
@@ -465,6 +469,10 @@ class LocalAiController(
             return
         }
         if (current.generating || current.busy) return
+        if (picture != null && !current.picturesReady) {
+            notice(PhonePhotos.CANNOT_SEE, problem = true)
+            return
+        }
 
         // The whole prompt, built BEFORE the new line is added: the JNI call
         // takes one string, and the model itself has no memory between calls.
@@ -531,7 +539,18 @@ class LocalAiController(
                             reply.append(piece)
                             _state.update { state -> state.copy(streamingText = reply.toString()) }
                         }
-                        if (engine.formatsChatItself) {
+                        if (picture != null) {
+                            engine.generateWithPicture(
+                                system = systemPrompt,
+                                history = keptTurns,
+                                message = fitted.message,
+                                picture = picture,
+                                maxTokens = replyBudget,
+                                temperature = temperature,
+                                onToken = onPiece,
+                                stopped = { stopRequested.get() },
+                            )
+                        } else if (engine.formatsChatItself) {
                             engine.generateChat(
                                 system = systemPrompt,
                                 history = keptTurns,

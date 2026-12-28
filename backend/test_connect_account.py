@@ -1,4 +1,4 @@
-"""Connecting an account by talking to Jarvis (2026-10-28).
+"""Connecting an account by talking to Atlas (2026-10-28).
 
     python3 test_connect_account.py
 
@@ -88,7 +88,7 @@ import threading
 import unicodedata
 from pathlib import Path
 
-# The receipt file (2026-11-08) lands in the Jarvis settings folder, which the
+# The receipt file (2026-11-08) lands in the Atlas settings folder, which the
 # environment names. Point it at this suite's own temp folder BEFORE anything
 # imports jarvis_framework: a test run must never write into the owner's config.
 _TMP = Path(tempfile.mkdtemp(prefix="jarvis-connect-account-"))
@@ -242,7 +242,7 @@ def t_every_service_field_maps_to_a_real_store_entry():
                             "password": CAL.PASSWORD_TARGET},
         "github": {"token": RES.TOKEN_TARGET},
         # DEF-096 (2026-11-25): Gmail writes where the MAIL TOOLS ALREADY READ,
-        # so the card configures the mailbox the rest of Jarvis uses and there
+        # so the card configures the mailbox the rest of Atlas uses and there
         # is no second store.
         "gmail": {"address": EMAIL.IMAP_USER_TARGET,
                   "app_password": EMAIL.IMAP_PASSWORD_TARGET},
@@ -1866,6 +1866,10 @@ def t_the_gmail_save_writes_the_mail_entries_and_reads_one_count():
         receipt = with_imap(FakeImap, lambda: C.save_card(
             card["card_id"],
             {"address": GMAIL_ADDRESS, "app_password": GMAIL_SECRET}))
+        check("Gmail's server address is kept, so reading works afterwards (field test)",
+              __import__("jarvis_accounts").value("imap_host") == C.GMAIL_IMAP_HOST,
+              __import__("jarvis_accounts").value("imap_host"))
+        __import__("jarvis_accounts")._save(imap_host="")     # later checks start unset
         check("the address went to the mail module's own username entry",
               shelf.wrote(EMAIL.IMAP_USER_TARGET) == [GMAIL_ADDRESS],
               shelf.wrote(EMAIL.IMAP_USER_TARGET))

@@ -601,7 +601,7 @@ def _numbers(text: str) -> list:
 def parse(text: str) -> Optional[dict]:
     """{"act", "n": [numbers]} for a whole sentence about tidying chats, or None."""
     t = " ".join(str(text or "").lower().replace("’", "'").split()).strip(" .!?")
-    t = re.sub(r"^(?:atlas|jarvis|please)[\s,]+", "", t)
+    t = re.sub(r"^(?:atlas|please)[\s,]+", "", t)
     t = re.sub(r"[\s,]+please$", "", t)
     if "chat" not in t and "tidy" not in t and "conversation" not in t:
         return None

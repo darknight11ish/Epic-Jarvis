@@ -1,0 +1,7 @@
+{
+  "name": "modes",
+  "summary": "one mode for both apps: GET/POST /api/modes. Start, edit, hide and remove modes; a mode can change wording, look, model (with its card), hold back tools and only ever raise the security level.",
+  "module": "jarvis_modes",
+  "install": "handler",
+  "stack_order": 212
+}

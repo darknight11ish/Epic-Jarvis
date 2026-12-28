@@ -1,6 +1,6 @@
 # The base backend
 
-**This folder is a copy of the Python program that is Jarvis on the owner's
+**This folder is a copy of the Python program that is Atlas on the owner's
 PC, published as plain source.** It is here so that this repository can be
 *cloned and run*, rather than only patched: `backend/` is the patch
 directory, and a patch is only useful if you already have the thing it
@@ -75,7 +75,8 @@ plus these files:
         2026-12-22, critter-council.js, critter-music.js and critters-council-gen.js
         since 2026-12-24), face-studio.js and face-studio.css (its own window only),
         face-words.js and jarvis-link.js which its inline script imports, and
-        card-words.js and replace-confirm.js which jarvis-link.js imports
+        card-words.js, replace-confirm.js, card-risk.js and status-art.js which
+        jarvis-link.js imports, and motion.js which status-art.js imports
         (the browser HUD's face, 2026-10-25: the owner chose to serve it),
         three.min.js (three.js r128, MIT - the HUD's offline 3D library,
         vendored 2026-10-27 for the approved "exact Gemini cosmos" port; it is

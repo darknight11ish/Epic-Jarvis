@@ -507,7 +507,7 @@ def t_rapidocr_shapes():
 
 
 def t_measurement_writes_nothing_of_the_owners():
-    """The measurement must not change which reader the owner's Jarvis uses,
+    """The measurement must not change which reader the owner's Atlas uses,
     and must not write into the owner's config folder AT ALL.
 
     This is not a hypothetical guard: the first version of compare_pictures

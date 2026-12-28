@@ -12,6 +12,11 @@ setting changes, tool runs and more. With an initial approval card and
 additional cards if there's any interest connection that could compromise
 privacy" ("interest" read as "internet").
 
+**2026-12-27:** the owner asked that anything scheduled which needs his yes
+gets it at set-up time, and pauses if something differs. So the set-up card now
+covers the Internet steps too (below). This replaces "Internet steps still ask
+each time".
+
 ## How it works
 
 - A mode is a repeat (every day, weekdays, weekly...) and up to 6 steps. A step
@@ -35,7 +40,11 @@ privacy" ("interest" read as "internet").
 | Turn a listed setting or a tool **off**; lockdown **on**; quiet time; PC notices and sounds | runs by itself |
 | A timer, a to-do item | runs by itself |
 | Turn web search, background learning, screen picture or the headless browser **on** | that setting's own card, every time |
-| Weather, news, your briefing | a `schedule_action` card, every time |
+| Weather, news, your briefing | covered by the set-up card for 30 days (JARVIS-API 21.19); asks again if your news feeds or weather source change, Lockdown is on, or the approval ran out |
+
+If a step does not work, the later steps wait and a card asks, unless you turn
+on "Carry on past a failed step" for that mode. A mode saved before 2026-12-27
+keeps asking for Internet steps each time.
 
 The list is in `backend/jarvis_scheduled_modes.py` (`classify`) and is checked
 again at every run.

@@ -2,11 +2,11 @@
 
 **Check one Amazon product page for sponsored-review and incentive patterns.**
 The owner's choice of 2026-11-04, in their own words: *"Wire the existing
-product check into Jarvis"* - the engine, the read half and the capture seam
+product check into Atlas"* - the engine, the read half and the capture seam
 had shipped, and nothing imported them.
 
 **Drop-in.** Copy this folder into the backend's `jarvis_plugins\` folder (or
-run `scripts\add-plugin.ps1 -Name product-check`) and restart Jarvis. The module
+run `scripts\add-plugin.ps1 -Name product-check`) and restart Atlas. The module
 it names ships with this repository (`backend/jarvis_product_check.py`), copied
 into the backend by `scripts/apply-patches.ps1`; this folder adds no patch to
 `jarvis_hud.py`. (One small patch, `product-check.patch`, adds the gate's own
@@ -49,7 +49,7 @@ using a persistent profile in the config folder so a sign-in the owner completed
 once is still there after a restart. One navigation, one read of the loaded
 document. No click, no typing, no form, no download, no second page, no CAPTCHA
 solved and no retry against a challenge. If Amazon asks for a sign-in, the
-window stays open for the owner and the answer says so; Jarvis never sees or
+window stays open for the owner and the answer says so; Atlas never sees or
 types the password.
 
 The page's words are outside text: never learned, never acted on, and nothing

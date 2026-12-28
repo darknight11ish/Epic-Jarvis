@@ -149,7 +149,7 @@ private fun optionSanitised(o: JsonObject): JsonObject {
  * (jarvis-desktop/src/jarvis-link.js) already does or safer:
  *
  * - `id`: a string, or a number turned into one.
- * - `title`: what Jarvis wants to do, from `notice.title` (built by the
+ * - `title`: what Atlas wants to do, from `notice.title` (built by the
  *   PC from its own tables, backend/jarvis_card_words.py) or else the PC's
  *   fallback built from the action's name ([CardWords.fallbackTitle]). The server sends
  *   no `title`; this used to default to "Approval required" on every card and
@@ -208,6 +208,11 @@ internal fun normalisePendingRow(row: JsonElement, nowMs: Long): JsonObject? {
     // wire detail, before it is rewritten below. Always set here, so a row
     // that carries a "sign_text" of its own is overwritten.
     out["sign_text"] = JsonPrimitive(SignedApproval.wordsTextOf(rawDetail))
+    // Parts of this card this app cannot show (VersionMatch): the PC is newer.
+    // Always set or removed here, so a row cannot bring its own.
+    val unknown = VersionMatch.unknownCardFields(obj)
+    if (unknown.isEmpty()) out.remove("unknown_fields")
+    else out["unknown_fields"] = JsonArray(unknown.map { JsonPrimitive(it) })
     // The picture of a filled-in form, from the raw detail (FormReview). Always
     // set or removed here, so a row cannot bring its own "form_picture".
     val formPicture = FormReview.pictureIdOf(rawDetail)

@@ -50,7 +50,7 @@ os.environ.pop("JARVIS_BACKEND", None)
 #: against these, not the other way round, so an edit to the product's own
 #: words has to be a deliberate edit here too.
 DESKTOP_WORDS = "You are talking to me from the desktop program on your PC."
-PHONE_WORDS = "You are talking to me from the Jarvis app on your Android phone."
+PHONE_WORDS = "You are talking to me from the Atlas app on your Android phone."
 UNKNOWN_WORDS = ("This request did not say which app it came from, so I cannot "
                  "tell whether you are talking to me from the phone or the "
                  "desktop program.")
@@ -172,8 +172,8 @@ def main():
     # --- 5. A leading "hey"/"jarvis" and a trailing "?" are the same. -------
     S.set_current(S.DESKTOP)
     try:
-        for text in ("Hey Jarvis, where am I talking from?",
-                     "jarvis which app am i using",
+        for text in ("Hey Atlas, where am I talking from?",
+                     "atlas which app am i using",
                      "Where am I talking from right now?"):
             r = ask(text)
             check(f"same question: {text!r}", r is not None

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-modes-change"
+description = "Enables the modes_change command without any pre-configured scope."
+commands.allow = ["modes_change"]
+
+[[permission]]
+identifier = "deny-modes-change"
+description = "Denies the modes_change command without any pre-configured scope."
+commands.deny = ["modes_change"]

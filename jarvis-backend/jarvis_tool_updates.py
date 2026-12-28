@@ -1,5 +1,5 @@
 """jarvis_tool_updates.py - "Check for tool updates", on request: is each
-Python package, Rust building block and pinned GitHub-hosted tool Jarvis is
+Python package, Rust building block and pinned GitHub-hosted tool Atlas is
 built from still the newest version, or is a newer one out.
 
 NEW MODULE, shipped whole. tool-updates.patch adds one call at start-up,
@@ -10,7 +10,7 @@ and jarvis_stop_all.py), which answers GET /api/tool_updates and POST
 
 THE OWNER'S REQUEST (asked directly, not from the feasibility backlog):
 "a feature that allows me to run it on request that looks for updates of
-current tools that are integrated into Jarvis already (through GitHub)."
+current tools that are integrated into Atlas already (through GitHub)."
 
 REPORT ONLY - NEVER AN UPDATE ITSELF
 This never runs `pip install`, `cargo update`, or anything else that changes
@@ -27,7 +27,7 @@ This is a new named way out of the PC (docs/ARCHITECTURE.md section 4): it
 calls PyPI, crates.io and (if `GITHUB_TOOLS` below is ever non-empty)
 GitHub's API, over the internet. The owner decided: ask with a card the
 FIRST time this check is ever run; once approved, `tool_updates.json` in the
-Jarvis settings folder remembers it (`{"approved": true, "changed": epoch}`)
+Atlas settings folder remembers it (`{"approved": true, "changed": epoch}`)
 and every later run skips the card - the shape
 `jarvis_asks_first.loosen_what_asks_first` uses for "ask once, remember the
 answer, never ask that same thing again", simplified: there is no ON/OFF
@@ -106,7 +106,7 @@ GITHUB TOOLS: WHY THE LIST BELOW IS EMPTY TODAY
 The brief's own two candidates were checked against the real docs, and
 neither actually fits this shape, so nothing is hand-written here as a
 guess:
-  * **Everything / `es.exe` (voidtools)** is NOT integrated into Jarvis at
+  * **Everything / `es.exe` (voidtools)** is NOT integrated into Atlas at
     all - `backend/README.md` ("Owner steps") and `docs/JARVIS-API.md`
     section 35.6 both say so plainly: "'Where's that file?' does not use
     Everything (`es.exe`)... it is a separate program to install and keep
@@ -118,7 +118,7 @@ guess:
     against; it is always current by construction. Comparing it to
     "GitHub's latest release" would always say "up to date" and add
     nothing a real check could ever catch.
-  * **livekit-wakeword** (`livekit/livekit-wakeword`, the "hey Jarvis"
+  * **livekit-wakeword** (`livekit/livekit-wakeword`, the "hey Atlas"
     detector's optional training step) IS integrated and IS pinned - but to
     a COMMIT (`95448a7559c453fcd87645bd67b247ffb45f85b0`,
     `backend/README.md`, "Train my voice"), not a named release. GitHub's
@@ -190,26 +190,26 @@ ACTION = "check_tool_updates"
 # ---------------------------------------------------------------------------
 
 TITLE = "Check for tool updates"
-DETAIL = ("Jarvis can look up whether the Python packages, the Rust building blocks and any "
+DETAIL = ("Atlas can look up whether the Python packages, the Rust building blocks and any "
           "pinned GitHub-hosted tool it is built from have a newer version out. It only "
           "reports - it never installs or changes anything itself; it shows the exact command "
-          "to run yourself. The first time you run this, Jarvis asks once, because it means "
+          "to run yourself. The first time you run this, Atlas asks once, because it means "
           "reaching the websites that publish them (PyPI for Python, crates.io for Rust, and "
           "GitHub) over the internet; after that one yes it never asks again.")
-MISSING = "Your PC's Jarvis cannot check for tool updates yet - run apply-patches.ps1 on this PC."
+MISSING = "Your PC's Atlas cannot check for tool updates yet - run apply-patches.ps1 on this PC."
 BUTTON_LABEL = "Check for tool updates"
 WAITING = "Waiting for your yes on the approval card."
 
 CARD = "\n".join([
-    "Let Jarvis check for tool updates?",
+    "Let Atlas check for tool updates?",
     "",
-    "Jarvis will ask three services, on the open internet, which version of each tool it is "
+    "Atlas will ask three services, on the open internet, which version of each tool it is "
     "built from is newest: PyPI (pypi.org) for its Python packages, crates.io for the Rust "
-    "building blocks in Jarvis Desktop, and GitHub (api.github.com) for any pinned tool "
+    "building blocks in Atlas Desktop, and GitHub (api.github.com) for any pinned tool "
     "installed from there. Only a tool or package's NAME and the version number it is pinned "
     "to are ever sent - never a file path, a folder name, or anything about you.",
     "",
-    "This only reports. Jarvis never installs, upgrades or changes a file by itself - it "
+    "This only reports. Atlas never installs, upgrades or changes a file by itself - it "
     "shows you the exact command to run yourself, and stops there.",
     "",
     "This is the only time you are asked: once you say yes, later checks (the same button) "
@@ -222,7 +222,7 @@ CARD = "\n".join([
 
 #: How the last card went, in words the apps show.
 LAST_WORDS = {
-    "approved": "You said yes. Jarvis is checking now, and will not ask again.",
+    "approved": "You said yes. Atlas is checking now, and will not ask again.",
     "denied": "The card was turned down, so nothing was checked.",
     "timed_out": "Nobody answered the card in time, so nothing was checked.",
     "refused": "Your PC's settings do not let this be approved, so nothing was checked.",
@@ -251,7 +251,7 @@ class GithubTool:
 GITHUB_TOOLS: tuple = ()
 
 GITHUB_TOOLS_NOTE = ("No hand-installed tool pinned to one fixed GitHub release is checked "
-                      "yet. Everything (es.exe) is not actually used by Jarvis today; colibri "
+                      "yet. Everything (es.exe) is not actually used by Atlas today; colibri "
                       "always installs \"the newest release\", so there is no pinned version "
                       "to compare; livekit-wakeword is pinned to a commit, not a release, which "
                       "this check cannot honestly compare against \"the latest release\". See "
@@ -309,6 +309,7 @@ GITHUB_PROJECTS: tuple = (
     "m4rc1e/Chakra-Petch",
     "met4citizen/HeadTTS",
     "met4citizen/TalkingHead",
+    "adaptech-cz/Tesseract4Android",
     "microsoft/markitdown",
     "microsoft/onnxruntime",
     "microsoft/playwright-python",
@@ -383,6 +384,7 @@ PHONE_LIBRARIES: tuple = (
     "com.microsoft.onnxruntime:onnxruntime-android",
     "com.squareup.okhttp3:okhttp",
     "com.squareup.okio:okio",
+    "cz.adaptech.tesseract4android:tesseract4android",
     "org.jetbrains.kotlinx:kotlinx-coroutines-android",
     "org.jetbrains.kotlinx:kotlinx-serialization-json",
 )
@@ -535,9 +537,9 @@ def _set_models_approved() -> None:
 #   only reached after a person's yes) opens a socket.
 # ---------------------------------------------------------------------------
 
-_PYPI_UA = "Jarvis-tool-update-check/1 (local, non-commercial)"
-_CRATES_UA = "Jarvis-tool-update-check/1 (local, non-commercial)"
-_GITHUB_UA = "Jarvis-tool-update-check/1 (local, non-commercial)"
+_PYPI_UA = "Atlas-tool-update-check/1 (local, non-commercial)"
+_CRATES_UA = "Atlas-tool-update-check/1 (local, non-commercial)"
+_GITHUB_UA = "Atlas-tool-update-check/1 (local, non-commercial)"
 _TIMEOUT = 20.0
 
 
@@ -761,19 +763,63 @@ def _bump_kind(current: str, target: str) -> str:
     """`"patch"`, `"minor"`, `"major"` or `"unknown"` between two versions.
 
     Digits are compared position by position (major, then minor, then
-    patch); a version this loose comparison cannot place - no digits at all,
-    or a change only after the first three parts - is `"unknown"` rather
-    than a guess. It is only ever a label for the card, never a decision."""
+    patch). Two special cases, because the plain comparison misled the card:
+    a version that starts with 0 has no promise of compatibility, so a change
+    in its second number is `"major"`; and a version that starts with a year
+    (2026.11.20) is a date, so the size of the change is `"unknown"` unless
+    only the last part moved. It is only ever a label, never a decision."""
     old = [int(p) for p in re.findall(r"\d+", str(current or ""))]
     new = [int(p) for p in re.findall(r"\d+", str(target or ""))]
     if not old or not new:
         return "unknown"
-    for index, name in ((0, "major"), (1, "minor"), (2, "patch")):
-        old_part = old[index] if index < len(old) else 0
-        new_part = new[index] if index < len(new) else 0
-        if old_part != new_part:
-            return name
-    return "unknown"
+    part = lambda v, i: v[i] if i < len(v) else 0
+    changed = next((i for i in (0, 1, 2) if part(old, i) != part(new, i)), None)
+    if changed is None:
+        return "unknown"
+    if changed < 2 and old[0] >= 2000 and new[0] >= 2000:
+        return "unknown"
+    if changed == 1 and old[0] == 0 and new[0] == 0:
+        return "major"
+    return ("major", "minor", "patch")[changed]
+
+
+#: How big a change is, in words a person can act on. Shown on the Settings
+#: page, on every update card and in chat.
+RISK_WORDS = {
+    "major": ("Big version jump. Its maker may have changed or removed things, so part of "
+              "Atlas could stop working."),
+    "minor": ("Medium change. It mostly adds things, but now and then something behaves "
+              "differently."),
+    "patch": "Small fix. Usually safe.",
+    "unknown": ("The version numbers do not say how big this change is, so treat it as a "
+                "big one."),
+}
+RUST_RISK_WORDS = ("It is built into the desktop app, so nothing changes until the app "
+                   "itself is rebuilt and updated.")
+MODEL_RISK_WORDS = ("Ollama keeps no copy of the old version, so this cannot be undone. "
+                    "The new one may answer differently or need more graphics memory.")
+
+
+def is_big(item: dict) -> bool:
+    """An update worth a warning: a big or unknown-size jump, a new security
+    problem in the newer version, or a release its maker withdrew."""
+    return (item.get("bump") in ("major", "unknown") or bool(item.get("target_advisories"))
+            or item.get("yanked") is True or bool(item.get("needs_code_change")))
+
+
+def risk_words(item: dict) -> str:
+    """The plain-language risk of one outdated row. Only what the row's own
+    facts support - never a claim that something is safe to install."""
+    words = [RISK_WORDS.get(str(item.get("bump")), RISK_WORDS["unknown"])]
+    if item.get("advisories"):
+        n = len(item["advisories"])
+        words.append(f"The version you have now has {n} known security "
+                     f"problem{'s' if n != 1 else ''}, so updating is worth it.")
+    if item.get("target_advisories"):
+        words.append("Warning: the newer version also has a known security problem.")
+    if item.get("yanked") is True:
+        words.append("Warning: its maker has withdrawn this release.")
+    return " ".join(words)
 
 
 def _pypi_advisory_ids(name: str, version: str, *,
@@ -788,9 +834,13 @@ def _pypi_advisory_ids(name: str, version: str, *,
     url = (f"https://pypi.org/pypi/{urllib.parse.quote(name)}/"
            f"{urllib.parse.quote(str(version))}/json")
     data = fetch(url)
+    return _listed_ids(data.get("vulnerabilities") if isinstance(data, dict) else None)
+
+
+def _listed_ids(entries) -> list:
+    """The advisory ids in PyPI's `vulnerabilities` list, withdrawn left out."""
     out = []
-    entries = data.get("vulnerabilities") if isinstance(data, dict) else None
-    for entry in entries or []:
+    for entry in entries if isinstance(entries, list) else []:
         if not isinstance(entry, dict) or entry.get("withdrawn"):
             continue
         ident = entry.get("id")
@@ -935,7 +985,9 @@ def _python_group(backend_dir: Path, pypi_fetch: Optional[Callable],
             continue
         outdated = _version_key(latest) > _version_key(current)
         item = {"name": orig, "current": current, "latest": latest, "outdated": outdated,
-                "command": f"py -3 -m pip install --upgrade {orig}" if outdated else None}
+                "installed": real is not None,
+                "command": (f"py -3 -m pip install --upgrade {orig}"
+                            if outdated and real else None)}
         if outdated:
             # The card-ready evidence (2026-10-23, audit Part 4 item 1).
             released = _pypi_release_day(data, latest)
@@ -949,6 +1001,12 @@ def _python_group(backend_dir: Path, pypi_fetch: Optional[Callable],
                 # wait; null when the date is unknown - never guessed.
                 "eligible_after_7_days": (age >= 7 if age is not None else None),
                 "bump": _bump_kind(current, latest),
+                # The same answer already describes the NEWEST release: the
+                # security problems PyPI lists for it, and whether its maker
+                # withdrew it. No extra request.
+                "target_advisories": _listed_ids(data.get("vulnerabilities")),
+                "yanked": any(isinstance(f, dict) and f.get("yanked") is True
+                              for f in (data.get("urls") or [])),
             })
             try:
                 item["advisories"] = _pypi_advisory_ids(
@@ -959,6 +1017,10 @@ def _python_group(backend_dir: Path, pypi_fetch: Optional[Callable],
                 item["advisories"] = None
                 words = f"the advisory list could not be read ({_problem_words(exc)})"
                 item["note"] = words
+            item["risk"] = (risk_words(item) if real else
+                            "Not installed on this PC, so there is nothing to update.")
+            if real and lock_version and lock_version != latest:
+                item["risk"] += f" Atlas was tested with {lock_version}."
         if note:
             item["note"] = f"{note}; {item['note']}" if item.get("note") else note
         items.append(item)
@@ -1044,6 +1106,7 @@ def _rust_group(backend_dir: Path, crates_fetch: Optional[Callable],
             if not item["command"]:
                 item["needs_code_change"] = True
                 item["note"] = f"{NEEDS_CODE_WORDS}; {item['note']}"
+            item["risk"] = f"{RISK_WORDS.get(item['bump'], RISK_WORDS['unknown'])} {RUST_RISK_WORDS}"
         items.append(item)
     return {"ecosystem": "Rust crates", "available": True, "why": "", "items": items,
             "unreachable": unreachable}
@@ -1099,7 +1162,7 @@ def not_checked(additions: Optional[Callable[[], list]] = None) -> list:
 
 def _summary(outdated: int, checked: int, unreachable: int, code_change: int = 0) -> str:
     if checked == 0 and unreachable == 0:
-        return "Jarvis has nothing to check yet."
+        return "Atlas has nothing to check yet."
     parts = []
     if checked:
         s = "s" if checked != 1 else ""
@@ -1246,8 +1309,8 @@ def _run_in_background(run: Callable[[], dict]) -> None:
 def _decide(pid: str, gate: Callable, tier_of: Callable, write: Callable[[], None],
            run: Callable[[], dict]) -> None:
     detail = {"text": CARD, "what": "check online for newer versions of "
-                                    "the tools Jarvis is built from",
-              # True: approving it is what lets Jarvis ask PyPI, crates.io and
+                                    "the tools Atlas is built from",
+              # True: approving it is what lets Atlas ask PyPI, crates.io and
               # GitHub over the internet.
               "leaves_this_pc": True}
     try:
@@ -1453,7 +1516,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 #   done ONLY by this module, ONLY for a row the last report listed as
 #   outdated, and ONLY after a card for THAT ONE update is answered yes:
 #     * a Python package  -> card action `modify_own_code` (it changes the
-#       code Jarvis runs), then `pip install name==target` in this Python
+#       code Atlas runs), then `pip install name==target` in this Python
 #     * an Ollama model   -> card action `download_model` (the same card the
 #       model installer raises), then a re-pull of the same name
 #   WHAT IS NOT UPDATED, ON PURPOSE, AND SAID SO: Rust crates (they need the
@@ -1478,9 +1541,9 @@ _VER_RE = re.compile(r"^[0-9][0-9A-Za-z.!+_-]{0,39}$")
 _MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$")
 
 MODELS_CARD = "\n".join([
-    "Let Jarvis check which of your Ollama models have a newer version?",
+    "Let Atlas check which of your Ollama models have a newer version?",
     "",
-    "Jarvis will ask Ollama's public model library (registry.ollama.ai) for the newest "
+    "Atlas will ask Ollama's public model library (registry.ollama.ai) for the newest "
     "fingerprint of each model you have installed. Only the model's NAME is sent - never a "
     "file path, a chat, or anything about you.",
     "",
@@ -1567,7 +1630,8 @@ def _models_group(local_models: Optional[Callable] = None,
         outdated = bool(have) and want != have
         base["items"].append({
             "name": ref, "current": have[:12], "latest": want[:12], "outdated": outdated,
-            "target": ref, "command": f"ollama pull {ref}" if outdated else None})
+            "target": ref, "command": f"ollama pull {ref}" if outdated else None,
+            "risk": MODEL_RISK_WORDS if outdated else None})
     return dict(base, available=True, why="")
 
 
@@ -1631,7 +1695,9 @@ def updatable_items(report: Optional[dict] = None) -> list:
         if kind is None:
             continue
         for it in g.get("items") or ():
-            if it.get("outdated") and it.get("target"):
+            # A package this PC does not have is never "updated": pip would
+            # install something new that nothing asked for.
+            if it.get("outdated") and it.get("target") and it.get("installed") is not False:
                 out.append(dict(it, kind=kind))
     return out
 
@@ -1649,33 +1715,154 @@ def _problem_with(item: dict) -> str:
     return ""
 
 
-def _card_for(item: dict) -> tuple:
-    """(action, detail, text) for one update's own card."""
+def _card_for(item: dict, preview: Optional[dict] = None) -> tuple:
+    """(action, detail, text) for one update's own card. `preview` is what
+    `_default_preview` found would move along with it, or None."""
     if item["kind"] == "python":
         adv = item.get("advisories")
         adv_words = ("PyPI lists no advisory for the version you have." if adv == []
                      else f"PyPI lists advisories for your current version: {', '.join(adv)}."
                      if adv else "Its advisory list could not be read.")
-        text = "\n".join([
+        lines = [
             f"Update the Python package {item['name']} from {item['current']} to "
             f"{item['target']}?",
+            "", f"Risk: {item.get('risk') or risk_words(item)}",
             "", f"Released {item.get('released') or 'on an unknown date'}; "
-                f"{item.get('bump', 'unknown')} change. {adv_words}",
-            "It is installed with pip into the Python Jarvis runs in. Restart Jarvis "
+                f"{item.get('bump', 'unknown')} change. {adv_words}"]
+        lines += _preview_lines(preview)
+        lines += [
+            f"What changed is listed at pypi.org/project/{item['name']}/{item['target']}/",
+            "It is installed with pip into the Python Atlas runs in. Restart Atlas "
             "afterwards to use it.",
             "Every installed version is saved first, so \"undo the tool update\" can put "
             "them back.",
-            "", "If you did not just ask for this, say no."])
+            "", "If you did not just ask for this, say no."]
+        text = "\n".join(lines)
         return ("modify_own_code", {"text": text, "what": f"update {item['name']}",
                                     "package": item["name"], "from": item["current"],
                                     "to": item["target"], "leaves_this_pc": True}, text)
     text = "\n".join([
         f"Download the newer version of the model {item['name']}?",
+        "", f"Risk: {MODEL_RISK_WORDS}",
         "", "Only the changed parts are downloaded from Ollama's library, and the model "
-            "keeps its name. Nothing else changes.",
+            "keeps its name. No other model changes.",
         "", "If you did not just ask for this, say no."])
     return ("download_model", {"text": text, "ref": item["name"], "size_gb": None,
                                "fits": True, "update": True, "leaves_this_pc": True}, text)
+
+
+# ---------------------------------------------------------------------------
+#   What else an update would move, worked out BEFORE its card
+# ---------------------------------------------------------------------------
+
+PREVIEW_TIMEOUT = 180.0
+PREVIEW_UNKNOWN = ("Atlas could not work out in advance whether other packages would "
+                   "change too.")
+
+
+def _short(rows: list, sep: str = ", ") -> str:
+    """At most eight, so a card stays readable on a phone."""
+    more = len(rows) - 8
+    return sep.join(rows[:8]) + (f"{sep}and {more} more" if more > 0 else "")
+
+
+def _preview_lines(preview: Optional[dict]) -> list:
+    if preview is None:
+        return []
+    if preview.get("error"):
+        return [str(preview["error"])]
+    others = preview.get("also") or []
+    breaks = preview.get("breaks") or []
+    lines = ([f"It would also change {len(others)} other package"
+              f"{'s' if len(others) != 1 else ''}: {_short(others)}."] if others
+             else ["No other package would change."])
+    if breaks:
+        lines.append(f"Warning, this may break something: {_short(breaks, '; ')}.")
+    return lines
+
+
+def _requirement_class():
+    # Named in requirements.txt. Imported here so a PC without it only loses
+    # this one warning (the caller catches the error).
+    from packaging.requirements import Requirement
+    return Requirement
+
+
+def _newly_broken(new: dict, installed: dict, requires: dict) -> list:
+    """Installed packages whose own requirement the new versions would no
+    longer meet. `new`/`installed` are {canonical name: version}; `requires`
+    is {canonical name: [requirement strings]}. pip's resolver does not look
+    at these, so an update can break them without saying so."""
+    Requirement = _requirement_class()
+    out = []
+    for owner, reqs in sorted(requires.items()):
+        if owner in new:            # it moves too; pip picked a version that fits
+            continue
+        for raw in reqs or ():
+            try:
+                r = Requirement(raw)
+                if r.marker is not None and not r.marker.evaluate({"extra": ""}):
+                    continue
+                name = _canon(r.name)
+                if (name in new and name in installed
+                        and r.specifier.contains(installed[name], prereleases=True)
+                        and not r.specifier.contains(new[name], prereleases=True)):
+                    out.append(f"{owner} needs {r.name}{r.specifier}, but it would become "
+                               f"{new[name]}")
+            except Exception:
+                continue
+    return out
+
+
+def _installed_requires() -> dict:
+    out: dict = {}
+    for dist in (_im.distributions() if _im is not None else ()):
+        try:
+            name = dist.metadata.get("Name")
+            if name:
+                out.setdefault(_canon(name), list(dist.requires or ()))
+        except Exception:
+            continue
+    return out
+
+
+def _default_pip_plan(item: dict) -> list:
+    """[(name, version)] pip says it would install - a dry run, so nothing is
+    installed. `--only-binary` means no package code is run to work it out."""
+    import subprocess
+    import sys
+    import jarvis_child_env
+    proc = subprocess.run(
+        [sys.executable, "-m", "pip", "install", "--dry-run", "--only-binary=:all:",
+         "--quiet", "--no-input", "--disable-pip-version-check", "--report", "-",
+         f"{item['name']}=={item['target']}"],
+        capture_output=True, text=True, timeout=PREVIEW_TIMEOUT, shell=False,
+        env=jarvis_child_env.inherited())
+    if proc.returncode != 0:
+        raise RuntimeError("pip could not work out the plan")
+    doc = json.loads(proc.stdout)
+    return [(str(r["metadata"]["name"]), str(r["metadata"]["version"]))
+            for r in doc["install"]]
+
+
+def _default_preview(item: dict, plan: Optional[Callable] = None,
+                     freeze: Optional[Callable[[], dict]] = None,
+                     requires: Optional[Callable[[], dict]] = None) -> dict:
+    """{"also": [words], "breaks": [words]} or {"error": words}. Never raises."""
+    if _lockdown_on():
+        return {"error": "Lockdown is on, so Atlas did not look ahead at what else would "
+                         "change."}
+    try:
+        rows = (plan or _default_pip_plan)(item)
+        installed = (freeze or _default_freeze)()
+        new = {_canon(n): v for n, v in rows}
+        target = _canon(item["name"])
+        also = [f"{n} {installed[n]} to {v}" if n in installed else f"{n} {v} (new)"
+                for n, v in sorted(new.items()) if n != target and installed.get(n) != v]
+        breaks = _newly_broken(new, installed, (requires or _installed_requires)())
+        return {"also": also, "breaks": breaks}
+    except Exception:
+        return {"error": PREVIEW_UNKNOWN}
 
 
 def _default_runner(item: dict) -> dict:
@@ -1702,12 +1889,21 @@ def _default_runner(item: dict) -> dict:
 
 
 def _apply_worker(items: list, gate: Callable, tier_of: Callable, runner: Callable,
-                  freeze: Optional[Callable[[], dict]] = None) -> None:
+                  freeze: Optional[Callable[[], dict]] = None,
+                  preview: Optional[Callable[[dict], dict]] = None) -> None:
     freeze = freeze or _default_freeze
     snap = None   # the saved "before" list, taken just before the first pip install
     try:
         for item in items:
-            action, detail, text = _card_for(item)
+            seen = None
+            # Only for a card that can actually be asked.
+            if (preview is not None and item["kind"] == "python"
+                    and tier_of("modify_own_code") == "ask"):
+                try:
+                    seen = preview(item)
+                except Exception:
+                    seen = {"error": PREVIEW_UNKNOWN}
+            action, detail, text = _card_for(item, seen)
             row = {"kind": item["kind"], "name": item["name"], "to": item["target"],
                    "at": time.time()}
             try:
@@ -1761,7 +1957,8 @@ def request_apply(body=None, *, gate: Optional[Callable] = None,
                   tier_of: Optional[Callable[[str], str]] = None,
                   spawn: Optional[Callable] = None,
                   runner: Optional[Callable[[dict], dict]] = None,
-                  freeze: Optional[Callable[[], dict]] = None) -> tuple:
+                  freeze: Optional[Callable[[], dict]] = None,
+                  preview: Optional[Callable[[dict], dict]] = None) -> tuple:
     """POST /api/tool_updates/apply {"kind": "python"|"model"|"all", "name": "..."}.
     Raises ONE card per update, one after another, in the background. Before
     the first pip install, every installed version is saved (see
@@ -1790,9 +1987,12 @@ def request_apply(body=None, *, gate: Optional[Callable] = None,
             return 202, {"ok": True, "already_running": True, "view": apply_view()}
         _A_STATE.update(running=True, queue=[dict(name=i["name"], kind=i["kind"])
                                              for i in ready], results=[], changes=None)
+    if preview is None and runner is None:   # a fake runner gets no real pip
+        preview = _default_preview
     try:
         (spawn or _spawn)(lambda: _apply_worker(ready, gate or _gate, tier_of or _tier,
-                                                runner or _default_runner, freeze))
+                                                runner or _default_runner, freeze,
+                                                preview))
     except Exception:
         with _A_LOCK:
             _A_STATE["running"] = False

@@ -48,7 +48,7 @@ import kotlinx.coroutines.launch
  * Home, and a notification; nothing is sent before a yes).
  * One going: its state in the PC's words, the counts, Pause / Resume / Stop,
  * Change limits (a NEW card), the chatbot's question about the owner if it
- * asked one (never answered by Jarvis), and the transcript - the chatbot's
+ * asked one (never answered by Atlas), and the transcript - the chatbot's
  * words in an outlined plate marked "outside text". After it ends: the
  * summary, kept on screen. Nothing here is read aloud.
  *
@@ -58,7 +58,7 @@ import kotlinx.coroutines.launch
  * chatbot's line, Pause / Resume / Stop for the whole comparison, and each
  * conversation under its chatbot's name; at the end ONE summary (where they
  * agree, where they disagree and who said what, the sources each gave - not
- * checked by Jarvis - and who dropped out), in the same outlined
+ * checked by Atlas - and who dropped out), in the same outlined
  * outside-text plate, never read aloud.
  *
  * While a conversation is going [JarvisRuntime.watchChatbot] keeps the
@@ -513,7 +513,7 @@ private fun SessionPart(
     }
 }
 
-/** One message: Jarvis's plainly, the chatbot's in the outlined outside-text plate. */
+/** One message: Atlas's plainly, the chatbot's in the outlined outside-text plate. */
 @Composable
 private fun TurnPart(name: String, t: Chatbot.Turn) {
     val chrome = LocalChrome.current

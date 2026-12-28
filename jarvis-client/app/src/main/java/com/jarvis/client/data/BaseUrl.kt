@@ -6,7 +6,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * What the owner typed as the desktop's address, made into the base URL every
  * request is built from.
  *
- * **A bare name now gets Jarvis's port.** `my-pc.nord` used to
+ * **A bare name now gets Atlas's port.** `my-pc.nord` used to
  * become `http://my-pc.nord` - port 80, where nothing listens -
  * with no warning, and the pairing screen's Meshnet hint did not even mention
  * `:4719`. The backend's port is 4719 unless someone changed it
@@ -14,7 +14,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * port gets 4719. A port the owner typed is always kept.
  *
  * Only for plain `http` (and a bare name, which is http): an `https://`
- * address with no port means 443 on purpose - something in front of Jarvis
+ * address with no port means 443 on purpose - something in front of Atlas
  * is answering there - and is left alone.
  *
  * The host always comes from OkHttp's own parser, the one the request uses

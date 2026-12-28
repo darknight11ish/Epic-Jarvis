@@ -639,7 +639,7 @@ export function fogDensityAt(distance, reference = 250) {
  * `source` is a saved thing (where a fact came from) and `skill` is a
  * capability, so they join the memory and tool halves respectively rather than
  * inventing a sixth category. An unknown group is treated as memory: it is the
- * half that holds "things Jarvis has", which is the safer guess for a group
+ * half that holds "things Atlas has", which is the safer guess for a group
  * this module has never heard of.
  */
 export const ROLE_OF_GROUP = Object.freeze({
@@ -714,7 +714,7 @@ export function parentOf(nodes, links) {
  * (0 = own vault, 1 = behind a gate, 2 = external). `/api/graph` sends no such
  * field, so the three rings here are THREE KINDS OF THING instead:
  *
- *   ring 0 - Jarvis itself and what it runs on (core, brains, ability groups)
+ *   ring 0 - Atlas itself and what it runs on (core, brains, ability groups)
  *   ring 1 - what it can do (abilities and skills)
  *   ring 2 - everything it has saved (facts, documents, knowledge, projects,
  *            personas, sources)

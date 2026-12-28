@@ -637,6 +637,47 @@ def t_the_week_summary_counts_four_stores():
         w.close()
 
 
+def t_the_week_shows_goal_progress_and_one_hand_over():
+    w = World()
+    try:
+        goals = [{"text": "Insulate the garage", "status": "active", "plan": [
+            {"step": "Measure the walls", "state": "done", "done": True},
+            {"step": "Buy insulation", "state": "open", "done": False}]}]
+        old = [{"text": "Call the roofer", "created": _day_epoch("2026-09-01")}]
+        quiet = {"goal_reader": lambda a, b: 0, "reminder_reader": lambda a, b: 0,
+                 "mood_reader": lambda a, b: 0}
+        text = H.week_summary("2026-11-03", goals_reader=lambda: goals,
+                              todo_reader=lambda: old, **quiet)["text"]
+        check("goal progress is shown", 'Goal "Insulate the garage": 1 of 2 steps done'
+              in text, text)
+        check("it asks what to hand over, and says it can be skipped",
+              "hand over next? You can skip this." in text, text)
+        check("the idea is the next open step, as a sentence he can say",
+              'remind me about Buy insulation on Saturday' in text, text)
+        check("only one idea", text.count("One idea") == 1, text)
+        text = H.week_summary("2026-11-03", goals_reader=lambda: [],
+                              todo_reader=lambda: old, **quiet)["text"]
+        check("with no goal, an old to-do is the idea",
+              'remind me about Call the roofer tomorrow at 9' in text, text)
+        text = H.week_summary("2026-11-03", goals_reader=lambda: [],
+                              todo_reader=lambda: [{"text": "New thing",
+                                                    "created": _day_epoch("2026-11-01")}],
+                              **quiet)["text"]
+        check("a new to-do is never the idea", "One idea" not in text, text)
+        real = H._coaching_quiet
+        H._coaching_quiet = lambda day=None: True
+        try:
+            text = H.week_summary("2026-11-03", goals_reader=lambda: goals,
+                                  todo_reader=lambda: old, **quiet)["text"]
+        finally:
+            H._coaching_quiet = real
+        check("coaching off: progress stays, no question and no idea",
+              "1 of 2 steps done" in text and "hand over" not in text
+              and "One idea" not in text, text)
+    finally:
+        w.close()
+
+
 def t_a_count_that_cannot_be_read_says_so():
     """BLOCKED is never a pass: a store this PC cannot read is reported as
     "not read", never as a confident zero."""
@@ -946,6 +987,7 @@ def main():
              t_stopping_twice_is_not_an_error,
              t_the_note_is_deterministic_and_carries_no_score,
              t_the_week_summary_counts_four_stores,
+             t_the_week_shows_goal_progress_and_one_hand_over,
              t_a_count_that_cannot_be_read_says_so,
              t_a_real_goal_step_is_counted_from_the_goals_store,
              t_the_weekly_review_is_one_tap_on_and_one_tap_off,

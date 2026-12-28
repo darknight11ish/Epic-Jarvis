@@ -42,7 +42,7 @@ object OwnNetwork {
      * sentence, by [PhoneAddress], which the app asks instead of this alone.
      */
     const val MESSAGE =
-        "Jarvis's address {address} is not on your own networks, so this app will not " +
+        "Atlas's address {address} is not on your own networks, so this app will not " +
             "send your pairing key there: on this phone, use your PC's Tailscale name " +
             "(ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
 

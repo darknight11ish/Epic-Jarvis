@@ -23,7 +23,7 @@ server:
   # place, so no secret is committed here and the live file gets a key of its
   # own.
   secret_key: "ultrasecretkey"
-  # Jarvis reads a 429 from SearXNG as "too many searches (its limiter is on)"
+  # Atlas reads a 429 from SearXNG as "too many searches (its limiter is on)"
   # and tells the owner to switch it off by hand (backend/jarvis_search.py:
   # 1025-1028). The pinned image already defaults to false; this line keeps that
   # true if a later tag changes its default. Switching the limiter on would also
@@ -32,7 +32,7 @@ server:
   limiter: false
 
 search:
-  # THE setting Jarvis cannot work without. SearXNG ships HTML output only
+  # THE setting Atlas cannot work without. SearXNG ships HTML output only
   # (searx/settings.yml inside the image: "formats:" then "- html"), so a
   # request asking for JSON is answered 403 Forbidden - the exact answer
   # backend/jarvis_search.py:1020-1024 explains to the owner ("its JSON output is

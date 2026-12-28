@@ -1032,7 +1032,7 @@ def _do_sign_in(d: str, page: str, *, store_factory, hooks: dict) -> str:
             return (f"The sign-in page is not on {d} itself, so nothing was typed there. "
                     + finish)
         if B._owner_challenge(look) in ("captcha", "unusual"):
-            B._mark_waiting(SIGNIN_SESSION, B._owner_challenge(look), url)
+            B._mark_waiting(SIGNIN_SESSION, B._owner_challenge(look), url, look)
             return f"{d} is asking for a check only you can pass. " + finish
         users, pw, buttons = _sign_in_boxes(look)
         if not users and not pw:
@@ -1111,12 +1111,12 @@ _STOP_RX = _re.compile(
     r"^(?:stop signing (?:in|into)|(?:do not|don't|never) sign (?:in|into)|"
     r"turn off (?:signing in|sign[- ]?in) (?:for|on))(?: to)? (?P<site>\S+\.\S+?)[.!]?$")
 _ALLOW_RX = _re.compile(
-    r"^(?:(?:let|allow) (?:atlas|jarvis|you) (?:to )?sign (?:in|into)|"
+    r"^(?:(?:let|allow) (?:atlas|you) (?:to )?sign (?:in|into)|"
     r"turn on (?:signing in|sign[- ]?in) (?:for|on)|try signing (?:in|into))"
     r"(?: to)? (?P<site>\S+\.\S+?)(?: again)?[.!]?$")
 _STAY_RX = _re.compile(
     r"^(?:stay (?:signed|logged) in (?:to|on)|"
-    r"keep (?:me|atlas|jarvis|yourself) (?:signed|logged) in (?:to|on)) "
+    r"keep (?:me|atlas|yourself) (?:signed|logged) in (?:to|on)) "
     r"(?P<site>\S+\.\S+?)[.!]?$")
 _UNSTAY_RX = _re.compile(
     r"^(?:stop staying (?:signed|logged) in (?:to|on)|"
@@ -1141,7 +1141,7 @@ def parse_login_words(text) -> Optional[tuple]:
     "now", site) / ("page", site, address) / ("warning", "on" | "off"), or None.
     Whole sentences only; anything else is not ours."""
     t = " ".join(str(text or "").lower().replace("\u2019", "'").split()).strip()
-    t = _re.sub(r"^(?:hey )?(?:atlas|jarvis)[, ]+", "", t)
+    t = _re.sub(r"^(?:hey )?(?:atlas)[, ]+", "", t)
     t = _re.sub(r"^(?:please |can you |could you )", "", t).rstrip("?. ")
     if _LIST_RX.match(t) or _LIST_RX.match(t + "?"):
         return ("list", "")

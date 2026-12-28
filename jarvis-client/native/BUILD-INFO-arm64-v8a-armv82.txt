@@ -1,0 +1,14 @@
+jarvis_llama tuned native build
+built_at_utc      : 2026-12-27T05:27:29Z
+abi               : arm64-v8a
+platform          : android-33
+arch              : armv8.2-a+dotprod+fp16+i8mm
+ndk_revision      : 27.2.12479018
+source            : PrivateLM 8a5f3b0c0ca8c2108b76ac9619fe5faf6a6a098e, tree 9ecc1ed57a9e235f4e7a5c94840ab32a6ec7b7badb2bed390d34ab2dd8d40b51
+workflow_run      : https://github.com/darknight11ish/Epic-Jarvis/actions/runs/52058584205
+commit            : 17caa6d5b2dba80711b1a4108f1dc23b96816673
+size_bytes        : 4312832
+sha256            : 8277292637bd20f5054f442f7860446c52aece1de15ce1fcdb3eb668fc351b15
+jni_symbols       : 8
+sdot_udot         : 970
+smmla_ummla       : 260

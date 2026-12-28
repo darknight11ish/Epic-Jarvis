@@ -233,7 +233,7 @@ await check("CONTROL: there is no catalogue - no list of models that could be in
 
 // Play tester, 2026-09-27: "Use" was offered on nomic-embed-text, a model
 // that only turns text into numbers for memory search. Switching to it would
-// leave Jarvis unable to answer anything.
+// leave Atlas unable to answer anything.
 const modelRow = (page, ref) =>
   page.locator("#models .row-item").filter({ has: page.locator(".row-title", { hasText: ref }) });
 
@@ -296,7 +296,7 @@ await check("jobs in the phone's field names still read, and the retired Undo sh
   const jobs = { available: true, jobs: [
     { id: "pj", label: "weekly digest", state: "running", capabilities: ["memory.read"],
       private: true, progress: 0.5 }] };
-  const page = await tab("work", { jobs });
+  const page = await tab("tasks", { jobs });
   // ATTENTION-FIRST (2026-11-04): a job nothing is waiting on is folded under
   // the "Quiet / healthy" bar, so its row is hidden until the bar is opened.
   const bar = page.locator("#jobs .quiet-bar");

@@ -45,7 +45,7 @@ export const EMPTY_TODO = "Nothing on your to-do list.";
 
 /** A PC without the scheduler (Rust answers `{available: false}`). */
 export const SCHEDULE_MISSING =
-  "Your PC's Jarvis does not have timers and reminders yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have timers and reminders yet - run apply-patches.ps1 on the PC.";
 
 /** The buttons. */
 import {
@@ -127,7 +127,7 @@ export const STANDBY_DEFAULT_START = "01:00";
 export const STANDBY_DEFAULT_END = "07:00";
 
 /**
- * "Tell me when" (backend jarvis_tellme.py, 2026-09-25): Jarvis looks every
+ * "Tell me when" (backend jarvis_tellme.py, 2026-09-25): Atlas looks every
  * few minutes for an email from someone, or a Home Assistant device doing
  * something, and ONLY tells - urgently, ringing until seen, if asked. Set
  * up by saying or typing it, with ONE approval card on the PC; each sits in
@@ -237,7 +237,7 @@ export const TIMER_ALOUD = "Your timer is done.";
 
 /**
  * The line to say aloud for a `schedule` event, or null. Only a TIMER
- * going off, and only while the Jarvis bar is listening hands-free - "when
+ * going off, and only while the Atlas bar is listening hands-free - "when
  * voice is on" (the owner's decision of 2026-09-25). A kind that notifies
  * nobody says nothing.
  */
@@ -341,6 +341,9 @@ export function readSchedule(answer) {
     // absent for an item written today.
     createdDate: text(j.created_date),
     carry: text(j.carry),
+    // What was approved ahead (2026-12-27): the PC's own lines, and each
+    // allowance as a switch or a choice. Absent while the words are hidden.
+    approval: approvalOf(j.approval),
   });
   const lists = Array.isArray(a.lists) ? a.lists.filter((l) => l && typeof l === "object"
     && typeof l.name === "string" && l.name && Number.isInteger(l.open) && l.open > 0)
@@ -387,6 +390,26 @@ export function readSchedule(answer) {
       }))
       : [],
   };
+}
+
+/**
+ * A job's approve-ahead block, read: {lines, options} or null. Only an
+ * allowance with a key, a label and a plain value is kept.
+ */
+export function approvalOf(a) {
+  if (!a || typeof a !== "object" || !Array.isArray(a.lines)) return null;
+  const plain = (v) => typeof v === "boolean" || Number.isInteger(v);
+  const options = (Array.isArray(a.options) ? a.options : [])
+    .filter((o) => o && typeof o.key === "string" && plain(o.value))
+    .map((o) => ({
+      key: o.key,
+      label: text(o.label),
+      value: o.value,
+      choices: (Array.isArray(o.choices) ? o.choices : [])
+        .filter((c) => c && plain(c.value))
+        .map((c) => ({ value: c.value, label: text(c.label) })),
+    }));
+  return { lines: a.lines.map(text).filter(Boolean), options };
 }
 
 /** Seconds left on a timer now, from what the PC said `sinceMs` ago. */

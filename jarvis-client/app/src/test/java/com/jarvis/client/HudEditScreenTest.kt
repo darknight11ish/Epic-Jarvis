@@ -467,9 +467,10 @@ class HudEditScreenTest {
         // 33, not 32, since 2026-12-15: "Search everywhere" (its own Settings row, at 9) sits above it too.
         // 34, not 33: "Run routines by name" (its own Settings row, at 10) sits above it too.
         // 36, not 35, since 2026-12-26: "Reading new things" (at 10) sits above it.
+        // 35 since 2026-12-27: the seven headings of that day moved rows about.
         // 36, not 35, since 2026-12-26: "Read my texts" (at 21) sits above it.
         // 37 with both of those in one tree.
-        assertTrue("\"edit-hud\" to 37", settingsSrc.contains("\"edit-hud\" to 37"))
+        assertTrue("\"edit-hud\" to 35", settingsSrc.contains("\"edit-hud\" to 35"))
         // The search index can find it by the words on the row.
         val search = source("jarvis-client/app/src/main/java/com/jarvis/client/ui/SettingsSearch.kt")
         assertTrue("the search index has the row", search.contains("key = \"edit-hud\""))

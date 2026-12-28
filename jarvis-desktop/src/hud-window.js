@@ -16,16 +16,16 @@
  * WHERE IT IS KEPT, AND WHY NOT SOMEWHERE ELSE. It is a per-computer
  * cosmetic choice, so it lives in this window origin's `localStorage`
  * (key below), the same place and for the same reasons as the floating
- * face (floating.js), "Interrupt Jarvis while it talks" (barge-in.js,
+ * face (floating.js), "Interrupt Atlas while it talks" (barge-in.js,
  * live-rules.js) and the face tuning (face-tuning.js): one key, read by the
  * Settings window that changes it and by the HUD window that obeys it, and
- * no roundtrip to the backend for a switch that changes nothing Jarvis does.
+ * no roundtrip to the backend for a switch that changes nothing Atlas does.
  *
  * It raises NO approval card and is never held on a stale link. CLAUDE.md's
  * rule for a cosmetic option is that it changes at once: showing or hiding
- * this button changes nothing about what Jarvis does, asks or remembers -
+ * this button changes nothing about what Atlas does, asks or remembers -
  * the window's own chat box, its Send and the mic button are untouched, and
- * Alt+Space still opens the Jarvis bar.
+ * Alt+Space still opens the Atlas bar.
  *
  * WHY THE BOOTSTRAP NAMES THE KEY A SECOND TIME. `hud_bootstrap.js` is
  * injected into the HUD page as a plain script, so it cannot `import` this
@@ -104,7 +104,7 @@ export function describeOpenBar(on) {
    step, and the same DOM ids are in the document in every mode.
 
    WHERE IT IS KEPT, AND WHY THE SAME PLACE AS THE OPEN-BAR SWITCH ABOVE. It is
-   a per-computer cosmetic choice with no effect on what Jarvis does, so it
+   a per-computer cosmetic choice with no effect on what Atlas does, so it
    lives in the HUD window origin's `localStorage` under the key below -
    exactly the mechanism the "Open the Atlas bar" button setting already uses,
    and the same reason: one key, read by the Settings window that changes it and

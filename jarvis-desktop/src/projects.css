@@ -244,7 +244,7 @@
   max-width: 260px;
 }
 
-/* An app Jarvis builds (docs/APPS-IN-PROJECTS-DESIGN.md): its section, tasks
+/* An app Atlas builds (docs/APPS-IN-PROJECTS-DESIGN.md): its section, tasks
    and the whole change as text. Colours come from the theme's own tokens. */
 .pj-app {
   margin: 4px 0 8px;

@@ -432,7 +432,7 @@ await check("the page and hud-presets.js are byte-identical in all three served 
  * THE OWNER'S FIELD BUG (2026-11-08, ~19:05 PT). The top-right chip read
  * Qwen3.5:9b while the Current Models panel said the Coding preset's
  * qwen3-coder-30b-a3b-ud-q3-k-xl was answering, and the chip's door promises
- * "what Jarvis is using and has loaded". Boot painted the chip from
+ * "what Atlas is using and has loaded". Boot painted the chip from
  * /api/status's default_model alone, and nothing repainted it until a chat
  * turn's route or a preset apply - so a chosen preset could never show.
  */

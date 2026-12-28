@@ -7,7 +7,7 @@
  *  - set_limit:   POST /api/limits/settings - ONE limit, one value.
  *
  * The page decides nothing. It sends a key and a value; the BACKEND compares
- * it with the number already in force, and a change that lets Jarvis do more is
+ * it with the number already in force, and a change that lets Atlas do more is
  * a loosening it puts to the owner on an approval card before writing anything.
  * WHICH DIRECTION THAT IS, IS THE ROW'S OWN (corrected 2026-10-09): on most rows
  * a bigger number is the loosening, and on the voice check's bar a SMALLER one

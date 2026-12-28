@@ -453,7 +453,7 @@ def t_price_card_and_look():
         page["price"] = None
         w.look(jid)
         check("no price on the page: said under the watch",
-              TM._state(jid, w.s)["look_said"] == "Could not look: Jarvis could not find a "
+              TM._state(jid, w.s)["look_said"] == "Could not look: Atlas could not find a "
                                                  "price on that page.")
         w2 = World(now, name="price2")
         TM.DEPS.price_fetch = lambda url: 10.0

@@ -72,7 +72,7 @@ def phone_why(f: dict) -> str:
     """The row's words as the PHONE may show them.
 
     A `desktop`-surface row's `where` is the PC's own place - "Settings,
-    Accounts - the private calendar link", "Brain, Memory, What Jarvis knows
+    Accounts - the private calendar link", "Brain, Memory, What Atlas knows
     about you", "Settings, Shortcuts" - and this artifact is drawn on the
     phone, which has no Accounts section, no tray icon and no Brain rail tabs.
     Read on the phone with no qualifier, those words dead-end: the settings

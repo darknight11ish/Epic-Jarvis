@@ -1,4 +1,4 @@
-"""A documents table another program made is never read into Jarvis's prompts.
+"""A documents table another program made is never read into Atlas's prompts.
 
     python3 test_documents_owned.py
 

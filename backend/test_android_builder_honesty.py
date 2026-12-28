@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Android-builder honesty (2026-10-31).
 
-Live Jarvis said it could not build Android apps because it has no tools to
+Live Atlas said it could not build Android apps because it has no tools to
 write code or compile projects. False: backend/jarvis_android_builder.py builds
 a fixed minimal WebView project in one project task (gradlew.bat assembleDebug
 behind app_build_android) and installs the APK over the cable (adb install -r

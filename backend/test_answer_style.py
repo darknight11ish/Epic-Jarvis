@@ -248,7 +248,7 @@ def t_the_note_reaches_a_typed_turn():
         got = _turn(history)
         check("a typed follow-up carries the declared note",
               note in got, [str(m.get("content"))[:30] for m in got])
-        check("... after the Jarvis rules", got[0] == rules,
+        check("... after the Atlas rules", got[0] == rules,
               [str(m.get("content"))[:20] for m in got[:2]])
         check("... and before the newest user message", got[-1] == history[-1])
         check("... with nothing else between it and the question",
@@ -339,13 +339,13 @@ def t_the_settings_row_and_the_desktop_control():
         AS.set_style("auto")
     html = (HERE.parent / "jarvis-desktop" / "src" / "settings.html").read_text(
         encoding="utf-8")
-    check("the desktop Settings page has the control beside How Jarvis talks",
+    check("the desktop Settings page has the control beside How Atlas talks",
           'id="as-list"' in html and 'id="as-choices"' in html
           and 'id="as-status"' in html, "the #as-* ids are missing")
     check("... loaded by its own module, next to manner-settings.js",
           'src="answer-style-settings.js"' in html
           and html.index("manner-settings.js") < html.index("answer-style-settings.js"))
-    check("... and the row is inside the How Jarvis talks card",
+    check("... and the row is inside the How Atlas talks card",
           html.index('id="manner"') < html.index('id="as-list"'),
           "the control is outside #manner")
     js = (HERE.parent / "jarvis-desktop" / "src" / "answer-style-settings.js").read_text(

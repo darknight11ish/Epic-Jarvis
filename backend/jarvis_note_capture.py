@@ -29,7 +29,7 @@ Two ways in, one path:
     a job id, and `capture_status()` says honestly what happened: filed,
     waiting for approval, refused, or failed - and why.
   - `jarvis_agent.py`'s `append_logseq_journal` / `create_joplin_note` /
-    `append_obsidian_daily` tools, for when the owner asks Jarvis in chat.
+    `append_obsidian_daily` tools, for when the owner asks Atlas in chat.
     Same plan, same gate, same run.
 
 WHICH TARGETS ARE SET UP
@@ -63,7 +63,7 @@ sentence too long for the title became a plausible-looking half of one. The
 rule now, here and (by that commit) there:
 
   - a name is a few words. A name that joins a second instruction ("and",
-    "then", "but", "plus"), asks Jarvis to do something ("add", "pin", "set"
+    "then", "but", "plus"), asks Atlas to do something ("add", "pin", "set"
     ...), trails off in an ellipsis, or runs past NAME_MAX_WORDS or
     NAME_MAX_CHARS is REFUSED in plain words: the sentence is quoted, it is
     said to be a sentence or an instruction, and the owner is asked for just
@@ -249,7 +249,7 @@ _NAME_AFTER_A_COMMAND = frozenset({
 #: off BEFORE the name check, because otherwise the phrase's own opening verb
 #: ("add") is read as the name's first word and the whole sentence is refused as
 #: an instruction - measured: `note_name_problem("add a note titled Ideas 2027")`
-#: said it "is an instruction, not a note name (it asks Jarvis to \"add\")".
+#: said it "is an instruction, not a note name (it asks Atlas to \"add\")".
 #: The vocabulary is this project's own, not invented here: "add" is the owner's
 #: word in DEF-105 and one of `jarvis_quick.py`'s `_NOTE_CREATE_REFUSED` verbs;
 #: create/make/start are the three `_NOTE_CREATE_NAMED` already reads; the bare
@@ -425,7 +425,7 @@ def note_name_problem(name) -> str:
       * it contains a clause joining word ("and", "then", "but", "plus"), so a
         second instruction is riding on the first;
       * it uses a command verb in the imperative ("add", "pin", "set", ...),
-        which is the owner telling Jarvis to do something, not naming a note;
+        which is the owner telling Atlas to do something, not naming a note;
       * it is longer than NAME_MAX_WORDS words or NAME_MAX_CHARS characters.
 
     One thing is taken off before those rules, added 2026-11-26 (DEF-105): an
@@ -459,7 +459,7 @@ def note_name_problem(name) -> str:
         after = words[i + 1] if i + 1 < len(words) else ""
         if i == 0 or words[i - 1] in _NAME_JOINERS or after in _NAME_AFTER_A_COMMAND:
             return (f'the name "{_named(text)}" is an instruction, not a note name '
-                    f'(it asks Jarvis to "{word}") - nothing was filed; say just the '
+                    f'(it asks Atlas to "{word}") - nothing was filed; say just the '
                     f"note's name, {_NAME_EXAMPLE}")
     if len(words) > NAME_MAX_WORDS or len(text) > NAME_MAX_CHARS:
         return (f'the name "{_named(text)}" is too long to be a note name '
@@ -631,7 +631,7 @@ def daily_name(fmt: str, day: _dt.date) -> tuple:
                 j += 1
             run = fmt[i:j]
             if run not in _TOKENS:
-                return "", (f'the date format "{fmt}" uses "{run}", which Jarvis does not '
+                return "", (f'the date format "{fmt}" uses "{run}", which Atlas does not '
                             f"write out (only YYYY, YY, MM, M, DD and D) - so it cannot "
                             f"be sure of the file name")
             out.append(_TOKENS[run].format(y=day.year, yy=day.year % 100,
@@ -639,7 +639,7 @@ def daily_name(fmt: str, day: _dt.date) -> tuple:
             i = j
             continue
         if ch not in _PLAIN:
-            return "", (f'the date format "{fmt}" has "{ch}", which Jarvis does not '
+            return "", (f'the date format "{fmt}" has "{ch}", which Atlas does not '
                         f"follow in a file name")
         out.append(ch)
         i += 1
@@ -740,7 +740,7 @@ def daily_note_path(vault: Path, day: _dt.date) -> tuple:
     obs = vault / ".obsidian"
     if _periodic_notes_owns_daily(obs):
         return "", ("the Periodic Notes plugin is turned on in this vault and can "
-                    "decide the daily note's name, and Jarvis does not read its "
+                    "decide the daily note's name, and Atlas does not read its "
                     "settings - turn its daily notes off, or that plugin off")
     settings, why = daily_settings(vault)
     if why:
@@ -805,7 +805,7 @@ def plan(target: str, text: str, *, title: str = "", notebook: str = "",
         if why:
             p.reason_empty = why
             return p
-        # Protected from Jarvis (2026-10-31): a blocked or read-only file
+        # Protected from Atlas (2026-10-31): a blocked or read-only file
         # is never written; the plan says so before any card.
         _P = _protection()
         if _P is not None:
@@ -865,7 +865,7 @@ def plan(target: str, text: str, *, title: str = "", notebook: str = "",
 def describe(p: Plan) -> str:
     """The card text. The exact words and the exact place - never a summary."""
     if p.reason_empty:
-        return f"Jarvis would file a note, but {p.reason_empty}. Nothing would be written."
+        return f"Atlas would file a note, but {p.reason_empty}. Nothing would be written."
     if p.target == "logseq":
         lines = [f"Add this to your Logseq journal for {p.day}:", "",
                  logseq_block(p.text).rstrip("\n"), "",

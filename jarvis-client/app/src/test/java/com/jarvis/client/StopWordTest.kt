@@ -20,7 +20,7 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * "Stop" while Jarvis talks: the phone's copy of the stop head does the PC's
+ * "Stop" while Atlas talks: the phone's copy of the stop head does the PC's
  * arithmetic, and the rules for what a heard word may do.
  *
  * `stop-golden.json` is written by tools/train_stopword.py from the PC's own
@@ -93,14 +93,14 @@ class StopWordTest {
     }
 
     @Test
-    fun `stop only stops, and hey Jarvis wins`() {
+    fun `stop only stops, and hey Atlas wins`() {
         fun decide(stop: Float, wake: Float, saying: String? = "It is sunny today.") =
             BargeIn.decide(stop, wake, stopThreshold = 0.5f, wakeThreshold = 0.5f, speakingText = saying)
         assertEquals(BargeIn.Action.NONE, decide(0.2f, 0.2f))
         assertEquals(BargeIn.Action.STOP_SPEAKING, decide(0.9f, 0.2f))
         assertEquals(BargeIn.Action.WAKE, decide(0.2f, 0.9f))
         assertEquals(BargeIn.Action.WAKE, decide(0.9f, 0.9f))
-        // Jarvis's own sentence says "stop": its own voice may be what was heard.
+        // Atlas's own sentence says "stop": its own voice may be what was heard.
         assertEquals(BargeIn.Action.NONE, decide(0.9f, 0.2f, "The bus will stop at the corner."))
         assertEquals(BargeIn.Action.STOP_SPEAKING, decide(0.9f, 0.2f, null))
         assertTrue(BargeIn.saysStop("Stopping the timer now."))
@@ -113,7 +113,7 @@ class StopWordTest {
      * must still not count as the owner's.
      */
     @Test
-    fun `stop said by Jarvis a sentence ago is still not trusted`() {
+    fun `stop said by Atlas a sentence ago is still not trusted`() {
         fun decide(saying: String?, recent: List<String>) = BargeIn.decide(
             0.9f, 0.2f, stopThreshold = 0.5f, wakeThreshold = 0.5f,
             speakingText = saying, recentlySaid = recent,
@@ -125,7 +125,7 @@ class StopWordTest {
         assertEquals(BargeIn.Action.STOP_SPEAKING, decide("It leaves at nine.", listOf("It is sunny.", "It leaves at nine.")))
         // Between two sentences nothing is playing, and the last one said it.
         assertEquals(BargeIn.Action.NONE, decide(null, listOf("Say stop to end it.")))
-        // "Hey Jarvis" still always wins.
+        // "Hey Atlas" still always wins.
         assertEquals(
             BargeIn.Action.WAKE,
             BargeIn.decide(0.9f, 0.9f, 0.5f, 0.5f, speakingText = null, recentlySaid = listOf("stop")),

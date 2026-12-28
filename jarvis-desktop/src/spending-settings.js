@@ -163,7 +163,7 @@ function cleanFile() {
   return pickedFile;
 }
 
-/** The Bank file picker: the files the PC found in the folders Jarvis may
+/** The Bank file picker: the files the PC found in the folders Atlas may
  *  look in (paths never typed by hand). */
 function paintPicker() {
   const options = pickerOptions(view);

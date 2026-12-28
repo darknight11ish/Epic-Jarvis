@@ -2,7 +2,7 @@
 
 WHAT IT IS, IN PLAIN WORDS
 
-Every fact Jarvis saves is already linked to the people, pets, places and
+Every fact Atlas saves is already linked to the people, pets, places and
 things it names, by fixed rules and no model (rebuilt/jarvis_memory.py, "The
 entity layer": capitalised names, and "my sister is called Priya" / "my
 brother Arjun" / "Mario is my manager"). Those rules are English only and

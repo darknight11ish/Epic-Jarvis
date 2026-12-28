@@ -26,6 +26,7 @@ class PickUpTest {
         val offer = PickUp.pick(listOf(row("here"), row("last"), row("older")), current = "here", skipped = null, nowSeconds = now)
         assertEquals("last", offer?.id)
         assertEquals("Pick up where we left off: “Planning the trip”?", offer?.words)
+        assertEquals("Pick up where we left off: “What did I miss?”", PickUp.words("What did I miss?"))
     }
 
     @Test

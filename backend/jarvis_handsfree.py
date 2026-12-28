@@ -27,9 +27,11 @@ It is the PC half. It:
     immediate and raises nothing;
   * announces every waiting approval card to the phone as a new
     `handsfree_card` event, carrying the card's OWN plain words
-    (`jarvis_gate.notice_for`, which is built from the gate's own tables and
-    never reads the payload - the same rule that makes a notice safe on a
-    lock screen);
+    (`jarvis_gate.notice_for`, built from the gate's own tables) - and, since
+    the owner's pick of 2026-12-27, who it reaches and what it sends, read from
+    the card's own words (`who_and_what`), so a spoken yes is never given
+    without hearing them. That part is NOT safe to put on a lock screen: it is
+    spoken, on a phone whose owner turned hands-free on;
   * answers ONE card from one spoken clip: the clip is turned into words by
     `jarvis_speech._transcribe` ON THIS PC (a client never does
     speech-to-text), the owner's voice print is checked first
@@ -76,6 +78,7 @@ import binascii
 import hashlib
 import json
 import os
+import re
 import tempfile
 import threading
 import time
@@ -166,7 +169,7 @@ SAID_ASK = 'Say "yes" to approve it or "no" to refuse.'
 #: module sends on `GET /api/handsfree`; these are what it shows when the PC is
 #: too old to send them, so the two copies cannot say the switch two ways.
 LABEL = "Hands-free mode"
-DETAIL = "Off (the default): every card needs a tap, exactly as it always has. On: every approval card that starts waiting is read out to your phone, and one word - yes, yeah, confirm, approve, do it, go ahead, okay, or no, nope, deny, cancel, stop, don't - answers THAT one card, within a minute of hearing it. It also answers the cards that would otherwise wait for Windows Hello or your phone's fingerprint; that is the part to understand before turning it on. The words are made on your PC, never by the phone; Jarvis checks the voice is yours BEFORE it turns the clip into words; with no voice trained it will not take a spoken yes at all; and one card gets one decision - an unclear answer is asked once more and then treated as a no. Turning it on raises one approval card. Turning it off is instant and asks nothing."
+DETAIL = "Off (the default): every card needs a tap, exactly as it always has. On: every approval card that starts waiting is read out to your phone - for an email or a message that includes who it goes to and its subject or words, out loud - and one word - yes, yeah, confirm, approve, do it, go ahead, okay, or no, nope, deny, cancel, stop, don't - answers THAT one card, within a minute of hearing it. It also answers the cards that would otherwise wait for Windows Hello or your phone's fingerprint; that is the part to understand before turning it on. The words are made on your PC, never by the phone; Atlas checks the voice is yours BEFORE it turns the clip into words; with no voice trained it will not take a spoken yes at all; and one card gets one decision - an unclear answer is asked once more and then treated as a no. Turning it on raises one approval card. Turning it off is instant and asks nothing."
 
 
 class Refused(ValueError):
@@ -259,7 +262,7 @@ def set_enabled(on: bool, *, path: Optional[Path] = None) -> dict:
     says it is on and is not is worse than one that says it failed."""
     p = Path(path) if path is not None else settings_path()
     if not p.is_file():
-        raise Refused("Jarvis could not find your settings file "
+        raise Refused("Atlas could not find your settings file "
                       f"({CONFIG_NAME}), so nothing was changed.")
     with _FILE_LOCK:
         try:
@@ -382,7 +385,7 @@ _ON_CARD = ("Turn on hands-free mode. While it is on, every approval card is "
             "saying yes. The answer must be one word from a short list (yes, "
             "yeah, confirm, approve, do it, go ahead, okay / no, nope, deny, "
             "cancel, stop, don't), within a minute of the card being read out, "
-            "and only after Jarvis has checked that the voice is yours. "
+            "and only after Atlas has checked that the voice is yours. "
             "Turning it off is instant and raises nothing.")
 
 
@@ -437,6 +440,74 @@ def _card_deadline(item: dict, at: float) -> float:
     return at + min(WINDOW_SEC, left)
 
 
+#: WHO AND WHAT, said before a spoken yes can count (the owner's pick,
+#: 2026-12-27). The read-out used to be the title and the risk alone, so a
+#: "yes" could send an email whose recipient had never been heard. The words
+#: come from the card itself (`jarvis_gate.card_text`), the same words on screen.
+SAID_CHECK_CARD = "Check the card on screen for who and what before you say yes."
+SAID_RUSHED = "Careful: text from outside tried to hurry you, so check the card first."
+SAID_PRIVATE_WORDS = "The message mentions a password or code, so it is only on the card."
+_SAY_MAX = 200
+_SAY_PRIVATE = re.compile(r"\b(?:pass\s?word|passcode|pass\s?phrase|pin|code|cvv|"
+                          r"social security|account number)\b", re.I)
+
+
+def _spoken(words: str, limit: int = _SAY_MAX) -> str:
+    """One line, with any key or token taken out, cut at `limit`."""
+    try:
+        import jarvis_scrub
+        words = jarvis_scrub.scrub_text(words, identifiers=False)
+    except Exception:                       # noqa: BLE001 - say nothing unscrubbed
+        return ""
+    words = " ".join(str(words).split())
+    if len(words) > limit:
+        words = words[:limit].rsplit(" ", 1)[0] + ", and more"
+    return words.rstrip(" .:")
+
+
+def who_and_what(item: dict, gate) -> str:
+    """One or two sentences naming who a card reaches and what it sends, or ""
+    when the card's words cannot be read out sensibly."""
+    try:
+        text = str(gate.card_text(item.get("detail"), item.get("prompt")) or "").strip()
+    except Exception:                       # noqa: BLE001 - an older gate
+        return ""
+    if not text:
+        return ""
+    # A text or chat message: who, then the message itself.
+    m = re.match(r"Send (?:a text message|this message) to (.+?)(?:, word for word)?:\n\n"
+                 r"(.*)", text, re.S)
+    if m:
+        message = m.group(2).split(SMS_CARD_TAIL)[0].split("\n\nWhat shaped this request:")[0]
+        said = (SAID_PRIVATE_WORDS if _SAY_PRIVATE.search(message)
+                else "It says: %s." % _spoken(message))
+        return "To %s. %s" % (_spoken(m.group(1), 80), said)
+    # An email: everyone it goes to, and the subject. Not the body.
+    head = dict(re.findall(r"^(To|Cc|Subject): (.*)$", text.split("\n\n", 2)[1]
+                           if text.startswith("Send this email") and "\n\n" in text else "",
+                           re.M))
+    if head.get("To"):
+        parts = []
+        for key in ("To", "Cc"):
+            people = [p.strip() for p in str(head.get(key) or "").split(",")
+                      if p.strip() and p.strip() != "(nobody)"]
+            if not people:
+                continue
+            said = _spoken(", ".join(people[:3]), 160)
+            if len(people) > 3:
+                said += " and %d more" % (len(people) - 3)
+            parts.append("%s %s." % ("To" if key == "To" else "Copied to", said))
+        if head.get("Subject"):
+            parts.append("Subject: %s." % _spoken(head["Subject"], 120))
+        return " ".join(parts)
+    # Anything else: the card's own first line. A raw tool line is not speech.
+    first = text.split("\n", 1)[0].strip()
+    if first.startswith(("tool ", "plan step ", "{")):
+        return ""
+    line = _spoken(first, 160)
+    return line + "." if line else ""
+
+
 def read_out(item: dict, *, now: Optional[float] = None,
              gate: Optional[Callable] = None) -> dict:
     """The `handsfree_card` payload for one waiting row, and the record that
@@ -447,7 +518,12 @@ def read_out(item: dict, *, now: Optional[float] = None,
     action = str(item.get("action") or "")
     g = gate if gate is not None else _gate()
     notice = g.notice_for(item)
-    say = f"{notice.get('title', '')}. {notice.get('body', '')}".strip()
+    details = who_and_what(item, g)
+    if not details and str((item.get("risk") or {}).get("reach") or "") == "outbound":
+        details = SAID_CHECK_CARD
+    if item.get("raised"):
+        details = (SAID_RUSHED + " " + details).strip()
+    say = f"{notice.get('title', '')}. {details} {notice.get('body', '')}".strip()
     try:
         import jarvis_card_words
         ask = jarvis_card_words.HANDSFREE_ASK
@@ -471,6 +547,13 @@ def _clear(card_id: Optional[str] = None) -> None:
             _READOUTS.clear()
         else:
             _READOUTS.pop(str(card_id), None)
+
+
+def read_again() -> None:
+    """Forget what has been read out, so the next `tick` reads every waiting
+    card again ("repost the questions"). Decides nothing; no-op when the mode
+    is off, because nothing was read."""
+    _clear()
 
 
 def _last_readout() -> Optional[dict]:
@@ -819,7 +902,7 @@ MAX_RECEIPT = 300
 
 SMS_CARD_LEAD = "Send a text message to {contact}:"
 SMS_CARD_TAIL = ("Your phone looks the contact up in its own contacts and sends "
-                 "it - Jarvis never stores a phone number, and nothing is sent "
+                 "it - Atlas never stores a phone number, and nothing is sent "
                  "until you approve this card.")
 
 

@@ -56,6 +56,7 @@ bool pc_setup_notification
 bool phone_notifications
 bool pick_up
 bool pictures
+bool point_on_screen_enabled
 bool pr_worker
 bool price_radar
 bool product_check
@@ -64,6 +65,7 @@ bool quiet_recall
 bool read_moment
 bool routines_enabled
 bool sandbox_exec
+bool say_missed_tool
 bool screen_picture
 bool screenshot_search
 bool search_everywhere_chats
@@ -73,9 +75,11 @@ bool search_everywhere_notes
 bool second_card_combined
 bool second_card_suggest_correction
 bool second_card_suggest_struggle
+bool show_targets_enabled
 bool show_where_enabled
 bool skip_questions
 bool smartwatch_notifications
+bool steady_tool_picking
 bool story_backup
 bool talk_to_type
 bool timeline_chats
@@ -129,11 +133,13 @@ bool-no-toggle merge_repeats
 bool-no-toggle model_switch_every_time
 bool-no-toggle pay_saved_card
 bool-no-toggle phone_notifications
+bool-no-toggle point_on_screen_enabled
 bool-no-toggle pr_worker
 bool-no-toggle price_radar
 bool-no-toggle product_check
 bool-no-toggle quiet_recall
 bool-no-toggle routines_enabled
+bool-no-toggle say_missed_tool
 bool-no-toggle screenshot_search
 bool-no-toggle search_everywhere_chats
 bool-no-toggle search_everywhere_facts
@@ -142,9 +148,11 @@ bool-no-toggle search_everywhere_notes
 bool-no-toggle second_card_combined
 bool-no-toggle second_card_suggest_correction
 bool-no-toggle second_card_suggest_struggle
+bool-no-toggle show_targets_enabled
 bool-no-toggle show_where_enabled
 bool-no-toggle skip_questions
 bool-no-toggle smartwatch_notifications
+bool-no-toggle steady_tool_picking
 bool-no-toggle story_backup
 bool-no-toggle talk_to_type
 bool-no-toggle timeline_chats
@@ -192,6 +200,7 @@ choice live_cloud_voice
 choice live_end_rule
 choice live_finish_wait
 choice live_phone_open_apps
+choice live_slow_answers
 choice live_speak_up
 choice live_speed
 choice memory_total_chars
@@ -216,7 +225,6 @@ choice voice_sensitive_memory_answers
 choice voice_speaker
 choice voice_speed
 choice voice_strictness
-choice wake_detectors
 choice wake_sensitivity
 number approval_wait
 number jobs_per_tick
@@ -244,6 +252,7 @@ number voice_graphics_card_auto
 number voice_on_graphics_card
 number watch_star_floor
 number watch_star_jump
+toggle adblock-switch
 toggle autostart
 toggle be-switch
 toggle br-senders

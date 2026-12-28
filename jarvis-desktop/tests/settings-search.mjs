@@ -109,13 +109,14 @@ await check("typing filters the cards, and puts the page's heading away with the
   assert.ok(left.includes("backup"), `Backups is not among ${left.join(", ")}`);
   assert.ok(!left.includes("voice"), "a card that cannot match is still drawn");
   // The Everyday/Rare bands went on 2026-10-27; the one heading left is
-  // "What Jarvis does", and a ranked list must not carry a category heading
+  // "What Atlas does", and a ranked list must not carry a category heading
   // partway down it, so it is put away while the box has words in it.
   assert.deepEqual(await bands(page), [],
     "a group heading is still drawn in the middle of a ranked list");
   await type(page, "");
-  assert.deepEqual(await bands(page), ["What Atlas does"],
-    "the page's heading did not come back when the box was cleared");
+  assert.deepEqual(await bands(page), ["Start and devices", "Talk and voice", "Daily help",
+    "What Atlas may do", "Look", "Safety and backups", "Model and updates"],
+    "the page's headings did not come back when the box was cleared");
   await page.close();
 });
 
@@ -191,6 +192,24 @@ await check("searching 'update' lists Updates first", async () => {
   assert.ok(left.indexOf("tool-updates") > left.indexOf("updates"),
     "the tool-updates card came before the Updates card");
   await page.close();
+});
+
+await check("words typed key by key are ranked the same as words pasted in", async () => {
+  // Every other case here uses `fill()`, which is a paste: ONE search. A
+  // person types, which is a search per letter, and the second one used to
+  // land its results after a card the first one had moved.
+  for (const words of ["update", "backup"]) {
+    const pasted = await open();
+    await type(pasted, words);
+    const want = await showing(pasted);
+    await pasted.close();
+
+    const typed = await open();
+    await typed.locator("#settings-search-input").pressSequentially(words, { delay: 30 });
+    await typed.waitForTimeout(250);
+    assert.deepEqual(await showing(typed), want, `typing "${words}" ranked differently`);
+    await typed.close();
+  }
 });
 
 await check("a title or catalogue alias outranks a card that only mentions the word", async () => {

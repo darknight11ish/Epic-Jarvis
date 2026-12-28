@@ -37,7 +37,7 @@ await check("the page has no inline script or style, and its stylesheet writes n
 });
 
 await check("nothing on these screens builds markup from data", () => {
-  for (const f of ["stories.js", "stories-people.js", "stories-cover.js", "stories-print.js"]) {
+  for (const f of ["stories.js", "stories-people.js", "stories-cover.js", "stories-print.js", "stories-book.js"]) {
     const code = read(f).replace(/\/\*[\s\S]*?\*\//g, "");
     assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(code), `${f} builds markup from text`);
   }
@@ -348,6 +348,22 @@ await check("family copies: what to sort out, a printer message to copy, and tic
   const out = await text(page, ".st-print");
   assert.ok(out.includes("Atlas orders nothing") && !/\bnull\b|undefined/.test(out));
   assert.ok(verbs(back).some((v) => v.do === "publish_set" && v.binding === "staple"));
+  await done();
+});
+
+await check("see it as a book: pages turn, saving asks the PC once, Escape closes", async () => {
+  const { page, back, done } = await rosa();
+  await page.click("#st-tab-finish");
+  await page.click("text=See it as a book");
+  await page.waitForSelector(".st-book .st-page text", { timeout: 15000 });
+  assert.equal(await text(page, ".st-book-where"), "Cover");
+  await page.click("[data-k=book-next]");
+  assert.match(await text(page, ".st-book-where"), /^Page 1 of \d+$/);
+  await page.click("[data-k=book-save]");
+  await page.waitForSelector("#st-toast:has-text('Saved')");
+  assert.equal(verbs(back).filter((v) => v.do === "book_pdf").length, 1);
+  await page.keyboard.press("Escape");
+  assert.equal((await page.$(".st-book")) === null, true, "Escape did not close the book");
   await done();
 });
 

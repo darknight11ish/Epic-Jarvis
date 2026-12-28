@@ -564,6 +564,9 @@ OPTIONAL_IMPORTS = {
     # longer an import the base satisfies by falling through. A stale entry
     # here would be red (the check below fails one), so an empty table is the
     # honest report rather than a tidy-up.
+    # Modes (2026-12-27): jarvis_modes.py uses the security levels module when
+    # it is there; it arrives with its own pull request. Delete this entry then.
+    "jarvis_security_level",
 }
 
 
@@ -625,13 +628,29 @@ def t_the_files_beside_the_code_are_there():
           "jarvis_hud.py:2226 serves HERE/jarvis_hud.html at \"/\"; without it that URL answers HTTP 500")
 
 
+def tracked_in_base() -> set[str] | None:
+    """Paths git tracks under the base, or None when git cannot say."""
+    try:
+        out = subprocess.run(["git", "-C", str(BASE), "ls-files", "-z"],
+                             capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return {p for p in out.decode("utf-8").split("\0") if p} or None
+
+
 def t_no_private_or_generated_file_was_swept_in():
     bad = []
+    tracked = tracked_in_base()
     for p in sorted(BASE.rglob("*")):
-        name = p.name + ("/" if p.is_dir() else "")
+        rel = p.relative_to(BASE).as_posix()
+        # Running any suite leaves bytecode in the base folder. It is only
+        # swept in if git carries it, so the untracked kind is not reported.
+        if (tracked is not None and ("__pycache__" in p.parts or p.suffix == ".pyc")
+                and not any(t == rel or t.startswith(rel + "/") for t in tracked)):
+            continue
         for pattern, why in FORBIDDEN:
             if re.search(pattern, p.name):
-                bad.append(f"{p.relative_to(BASE).as_posix()}{'/' if p.is_dir() else ''} - {why}")
+                bad.append(f"{rel}{'/' if p.is_dir() else ''} - {why}")
     check("no private, generated or superseded file is in the base",
           not bad, "; ".join(sorted(set(bad))))
 

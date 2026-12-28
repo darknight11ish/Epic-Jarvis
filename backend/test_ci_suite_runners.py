@@ -193,12 +193,25 @@ def t_two_face_suites_never_run_at_once():
         shutil.rmtree(where, ignore_errors=True)
 
 
+def t_the_job_picker_never_pipes_into_grep():
+    """pipefail + `printf | grep -q` answered "no match" for a match on a big
+    pull request, so rust and the Windows suites were skipped (2026-12-27)."""
+    ci = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    block = ci.split("\n  changes:\n", 1)[1].split("\n  backend-windows-shard:\n", 1)[0]
+    pick = block.split("pick() {", 1)[1].split("\n          }", 1)[0]
+    check("the picker was read out of ci.yml", "grep -qE" in pick, pick)
+    check("... and nothing is piped into it",
+          not any("| grep" in line for line in pick.splitlines()
+                  if not line.strip().startswith("#")), pick)
+
+
 def main():
     for fn in (t_every_windows_suite_is_in_exactly_one_shard,
                t_a_failure_fails_and_states_are_separate,
                t_every_desktop_suite_is_in_exactly_one_shard,
                t_two_face_suites_never_run_at_once,
-               t_a_windows_run_alone_suite_has_nothing_beside_it):
+               t_a_windows_run_alone_suite_has_nothing_beside_it,
+               t_the_job_picker_never_pipes_into_grep):
         print(f"--- {fn.__name__} ---")
         try:
             fn()

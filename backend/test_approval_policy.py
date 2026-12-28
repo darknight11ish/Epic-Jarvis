@@ -1,5 +1,5 @@
 """test_approval_policy.py - changing what needs a card, a second yes or
-Windows Hello by talking to Jarvis (jarvis_approval_policy.py; the owner's
+Windows Hello by talking to Atlas (jarvis_approval_policy.py; the owner's
 ask of 2026-11-05).
 
     python3 backend/test_approval_policy.py

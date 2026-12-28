@@ -6,7 +6,7 @@ import com.jarvis.client.face.Palette
 
 /**
  * A theme's colours — the parts of the interface that say nothing about what
- * Jarvis is doing.
+ * Atlas is doing.
  *
  * The split this class encodes is the whole theme design, so it is worth
  * stating plainly. Every colour in the app falls into one of three classes, and
@@ -162,7 +162,7 @@ fun contrastRatio(a: Color, b: Color): Float {
  *
  * This is the load-bearing idea of the whole theme system. The accent is not a
  * token a theme chooses — it is a function of the bindings — so a theme can
- * never disagree with the face about what colour Jarvis is. Re-roll idle to
+ * never disagree with the face about what colour Atlas is. Re-roll idle to
  * violet and the caret, the focus ring and the streaming hairline all become
  * violet, on the phone and on the desktop, because both compute the same
  * function from the same bindings. (The focus ring is the 2dp border

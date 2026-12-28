@@ -9,7 +9,7 @@
  * sentence turns that half off (`request_one_moment`). The behaviour plays the
  * clip only when BOTH are on (`main.js`: `loadMoment() && voiceFlow.moment`),
  * so after "stop saying one moment" in chat the row still said
- * "On: ... it says 'One moment.'" while Jarvis had stopped - words claiming a
+ * "On: ... it says 'One moment.'" while Atlas had stopped - words claiming a
  * state the store did not have.
  *
  * The fix is ONE reader of the two stores ([readOneMoment]); this suite holds
@@ -62,7 +62,7 @@ test("both halves on: the row says On and the tick is on", () => {
 
 test("this window is on but a chat sentence turned the PC's half off: the row must NOT say On", () => {
   // The audit's exact words: owner says "stop saying one moment", the PC half
-  // goes off, Jarvis really stops - and the row still said On.
+  // goes off, Atlas really stops - and the row still said On.
   const row = readOneMoment(true, PC_MOMENT_OFF);
   assert.equal(row.on, false, "the behaviour ANDs both halves, so the row is not on");
   assert.equal(row.half, "pc-off");

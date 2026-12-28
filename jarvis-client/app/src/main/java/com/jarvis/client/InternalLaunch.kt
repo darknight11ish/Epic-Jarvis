@@ -10,7 +10,7 @@ import java.security.SecureRandom
  *
  * Why this exists: MainActivity is exported (it is the launcher's activity),
  * so any other app on the phone can send it any intent action. Three actions
- * do real things - "start Jarvis Live" (opens the microphone), "resume Live"
+ * do real things - "start Atlas Live" (opens the microphone), "resume Live"
  * and "open the Solve it here screen" - so they are honoured only when the
  * intent carries a secret only this app knows. This app's own Live tile,
  * "Live ended - Resume" notification and "a website needs you" alert put it

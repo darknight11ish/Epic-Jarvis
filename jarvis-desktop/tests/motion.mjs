@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import * as M from "../src/motion.js";
 import * as S from "../src/switch-style.js";
+import * as P from "../src/status-art.js";
 import * as A from "../src/app-settings-route.js";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
@@ -114,6 +115,35 @@ await check("no page writes a speed the Motion setting cannot reach", () => {
       assert.equal(bare, null, `${f}: ${m[1]}:${m[2].trim()} ignores the Motion setting`);
     }
   }
+});
+await check("each status picture has its own Custom part, held still on its own", () => {
+  for (const [kind, area] of Object.entries(P.ART_AREA)) {
+    assert.ok(M.MOTION_AREAS.includes(area), area);
+    const custom = { style: "custom", off: [area] };
+    assert.equal(P.artMoves(kind, custom, false), false);
+    assert.equal(P.artMoves(kind, M.normaliseMotion(null), false), true);
+    assert.equal(P.artMoves(kind, M.normaliseMotion(null), true), false);
+  }
+});
+await check("a one-off picture is not played while it is held still", () => {
+  const added = [];
+  const doc = {
+    body: { append: (n) => added.push(n) },
+    createElement: () => ({}), createElementNS: () => ({}), querySelector: () => null,
+  };
+  const still = { style: "still", off: [] };
+  assert.equal(P.playMoment("approve", { doc, motion: still, systemStill: false }), false);
+  assert.equal(P.playMoment("wait", { doc }), false);
+  assert.equal(added.length, 0);
+});
+await check("quiet hours: the start is quiet, the end is not, midnight is crossed", () => {
+  const at = (h, m = 0) => h * 60 + m;
+  assert.equal(P.quietNow(true, "22:00", "07:00", at(22)), true);
+  assert.equal(P.quietNow(true, "22:00", "07:00", at(3)), true);
+  assert.equal(P.quietNow(true, "22:00", "07:00", at(7)), false);
+  assert.equal(P.quietNow(false, "22:00", "07:00", at(23)), false);
+  assert.equal(P.quietNow(true, "09:00", "09:00", at(9)), false);
+  assert.equal(P.quietNow(true, "", "07:00", at(3)), false);
 });
 await check("the face page reads the same key", () => {
   assert.ok(read("faces.html").includes(`"${M.MOTION_KEY}"`));

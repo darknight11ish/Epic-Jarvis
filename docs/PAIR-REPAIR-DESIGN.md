@@ -27,7 +27,7 @@
 - **The recommended way** (section 3, option 1) keeps a human in the loop: the
   PC remembers that *a* device was paired before, offers ONE card naming it,
   and the owner approves with Windows Hello. No code, no scanning - and the
-  card says plainly that Jarvis cannot prove the caller is that phone.
+  card says plainly that Atlas cannot prove the caller is that phone.
 - **What must never happen**, whichever option is chosen, is section 3:
   nothing gets a key without a person approving it, and nothing about risky
   approvals or the old shared key changes.
@@ -69,7 +69,7 @@ as a first pairing does, and the old record is replaced.
   asking from.
 - **What makes it as tight as it can be:** one card, one use, a short expiry
   (2 minutes), never an "always allow", refused on a stale event stream, and
-  the card's own words say Jarvis cannot prove the caller is that phone. It
+  the card's own words say Atlas cannot prove the caller is that phone. It
   hands out a **new** key; the old one is already gone.
 - **What it does not touch:** risky approvals. A re-paired phone starts with
   no approval-signing key, so it cannot approve a risky card until the owner
@@ -122,7 +122,7 @@ QR, and the PC still raises its card.
    rests on goes with it, so it must pair the full way again. (This is
    question 2 below - the owner may want the record kept instead, but the
    default has to be the safe way round.)
-5. **The card says what it cannot prove.** Its words state that Jarvis cannot
+5. **The card says what it cannot prove.** Its words state that Atlas cannot
    tell this phone from a program claiming to be it, and name the address the
    ask came from - the same discipline as the voice check, which says plainly
    that it cannot tell a recording from the real voice.

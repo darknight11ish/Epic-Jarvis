@@ -3,7 +3,7 @@
     python -B backend/test_notes_delete.py
 
 WHY THIS SUITE EXISTS (the owner's request, 2026-11-23, in their words): "i want
-Jarvis to be able to delete obsidian notes , even multiple at a time. but it
+Atlas to be able to delete obsidian notes , even multiple at a time. but it
 will always require a card with fingerprint or windows hello confirmation", and
 "it will list the names of the notes it wants to delete (from my request) in the
 card and the conversation as well". Asked which shape a delete takes, they chose

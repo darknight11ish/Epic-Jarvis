@@ -22,16 +22,24 @@ fun Screen.reach(): Reach = when (this) {
     Screen.EDIT_HUD,
     Screen.FACE_STUDIO,
     Screen.FIND,
+    Screen.APPEARANCE,
+    Screen.PHONE_CAN,
+    Screen.HOW_YOU_LIKE,
+    Screen.MY_DAY,
+    // With no PC, History shows the chats this phone keeps (offline/PhoneChats.kt).
+    Screen.HISTORY,
+    // The words and the matching are this app's own copy: no PC needed.
+    Screen.MAKE,
+    // Read and kept on this phone alone.
+    Screen.SCREENSHOTS,
     -> Reach.WORKS_ALONE
 
     // Everything here reads from, or acts on, Atlas on a PC.
     Screen.BRAIN,
     Screen.INBOX,
-    Screen.APPEARANCE,
     Screen.VOICE,
     Screen.VOICE_CHECK,
     Screen.VOICES,
-    Screen.HISTORY,
     Screen.LIVE,
     Screen.HANDOFF,
     Screen.APPROVALS,
@@ -40,5 +48,7 @@ fun Screen.reach(): Reach = when (this) {
     Screen.CALENDAR,
     Screen.REMINDERS,
     Screen.STORY,
+    Screen.TASKS,
+    Screen.MODES,
     -> Reach.NEEDS_PC
 }

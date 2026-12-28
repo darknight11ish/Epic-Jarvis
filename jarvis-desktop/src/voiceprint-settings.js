@@ -1,5 +1,5 @@
 /**
- * Settings -> How Jarvis talks -> "Write like me" (JARVIS-API section 133).
+ * Settings -> How Atlas talks -> "Write like me" (JARVIS-API section 133).
  *
  * Mounted into the empty `<section id="voiceprint">` in settings.html by ONE
  * call from manner-settings.js (the module that owns that card), so there is

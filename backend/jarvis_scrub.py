@@ -508,14 +508,14 @@ _CONTEXT_SHAPES: List[Tuple[str, "re.Pattern[str]", str]] = [
     # jdk1.<device id>.<43 characters>. Found even out of context - that is
     # what its prefix is for. Replaced whole, first, so the header and
     # labelled shapes after it see only the marker.
-    ("Jarvis device key",
+    ("Atlas device key",
      re.compile(r"(?<![A-Za-z0-9_-])jdk1\.d[0-9a-f]{8}\.[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])"),
-     _mark("Jarvis device key")),
+     _mark("Atlas device key")),
     # This project's own header. The Android crash log already strips it
     # (CrashLog.kt).
-    ("Jarvis pairing token",
+    ("Atlas pairing token",
      re.compile(r"(?i)(x-jarvis-token[\"']?\s*[:=]\s*[\"']?)" + _VAL),
-     _keep1("Jarvis pairing token")),
+     _keep1("Atlas pairing token")),
     # Authorization: Bearer/Basic/Token <value>. Sixteen characters or more,
     # so "Basic authentication failed" survives.
     ("authorization header",

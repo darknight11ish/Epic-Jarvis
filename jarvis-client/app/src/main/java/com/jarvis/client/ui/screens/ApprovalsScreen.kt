@@ -169,6 +169,13 @@ fun ApprovalsScreen(
                 )
             }
 
+            // Which tools are on, off, used or not used - the desktop keeps
+            // it in the same Activity card (ToolHistoryPlate.kt). Above the
+            // past cards, which can be long; its own list stays folded.
+            item(key = "tool-history") {
+                ToolHistorySection(hidden = privateHidden, refresh = reads)
+            }
+
             item(key = "lead") {
                 Plate {
                     Text(
@@ -309,7 +316,7 @@ private fun ApprovalRow(item: GateHistoryItem) {
                 }
                 // A row that names no device says nothing about one, rather
                 // than guessing "this PC".
-                item.device?.takeIf { it.isNotBlank() }?.let {
+                item.deviceWords?.let {
                     append(" · ")
                     append(it)
                 }

@@ -38,11 +38,14 @@ fun KeptForPcList(
     if (state.items.isEmpty()) return
     val chrome = LocalChrome.current
     Column(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-        Text(
-            "${PcWaitWords.TITLE} (${state.items.size})",
-            style = MaterialTheme.typography.labelMedium,
-            color = chrome.textMid,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StatusArt(com.jarvis.client.ui.theme.MotionArea.HOURGLASS, Modifier.padding(end = 6.dp), size = 14.dp)
+            Text(
+                "${PcWaitWords.TITLE} (${state.items.size})",
+                style = MaterialTheme.typography.labelMedium,
+                color = chrome.textMid,
+            )
+        }
         PcWaitWords.holdLine(state.hold)?.let { line ->
             Text(
                 line,

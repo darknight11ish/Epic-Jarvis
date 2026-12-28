@@ -213,6 +213,43 @@ def entries() -> list:
     return out[:KEEP_ENTRIES]
 
 
+# A pop-up after an update lists new features first and bug fixes below. The
+# entry says which it is inside its date, "(2026-12-27, fix)" or
+# "(2026-12-27, feature)". An entry written before that has no word there, so
+# its title is read instead; that is a guess and only decides which of the two
+# lists the line sits under.
+_TAG = re.compile(r"\((?:19|20)\d\d(?:-\d\d){0,2},\s*(fix|feature)\b", re.IGNORECASE)
+_FIX_WORDS = re.compile(r"\b(fix|fixes|fixed|bug|broken|fails?|failed|no longer)\b", re.IGNORECASE)
+
+
+def _is_fix(raw_title: str, body: str) -> bool:
+    tag = _TAG.search(raw_title) or _TAG.search(body[:400])
+    if tag:
+        return tag.group(1).lower() == "fix"
+    return bool(_FIX_WORDS.search(_clean(raw_title)))
+
+
+def fixes(dated: list | None = None) -> list:
+    """The titles among [entries] that are bug fixes, in the same order."""
+    kinds: dict = {}
+    texts = []
+    if FRAGMENTS.is_dir():
+        for path in sorted(FRAGMENTS.glob("*.md"), key=lambda p: p.name, reverse=True):
+            if _DATE.match(path.name):
+                m = _ENTRY.search(path.read_text(encoding="utf-8", errors="replace"))
+                if m:
+                    texts.append(m)
+    try:
+        rolled = CHANGELOG.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        rolled = ""
+    texts.extend(_ENTRY.finditer(rolled))
+    for m in texts:
+        kinds.setdefault(_clean(m.group(1)).lower(), _is_fix(m.group(1), m.group(2)))
+    rows = entries() if dated is None else dated
+    return [row[1] for row in rows if kinds.get(row[1].lower())]
+
+
 def render(items: list, dated: list | None = None) -> str:
     """The whole module's text, deterministic byte for byte."""
     header = (
@@ -248,6 +285,11 @@ def render(items: list, dated: list | None = None) -> str:
     for row in (entries() if dated is None else dated):
         body.append(f"    {tuple(row)!r},\n")
     body.append(")\n")
+    body.append("\n#: The titles in ENTRIES that are bug fixes. The rest are features.\n")
+    body.append("FIXES = (\n")
+    for title in fixes(dated):
+        body.append(f"    {title!r},\n")
+    body.append(")\n")
     tail = (
         "\n\n"
         "#: One fixed sentence for a record that carries nothing - never an\n"
@@ -276,7 +318,7 @@ def render(items: list, dated: list | None = None) -> str:
         "def answer(limit: int = 3) -> str:\n"
         '    """What changed in the last update: the version, then the real bullets."""\n'
         "    got = version()\n"
-        "    lead = (f\"This PC runs Jarvis {got}.\" if got\n"
+        "    lead = (f\"This PC runs Atlas {got}.\" if got\n"
         '            else "The version is not written down beside the program on this PC.")\n'
         "    items = bullets(limit)\n"
         "    if not items:\n"

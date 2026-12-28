@@ -1,6 +1,9 @@
 package com.jarvis.client.localai
 
 import com.jarvis.client.offline.PhoneSuggest
+import com.jarvis.client.phonemodel.PhoneModelWords
+import com.jarvis.client.phonemodel.Purpose
+import com.jarvis.client.phonemodel.TestOutcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -70,11 +73,17 @@ object PhoneFallbackPolicy {
 
     /**
      * Whether to try the phone's own model: the PC cannot be reached, the
-     * owner already switched Local AI on, and the question is plain words (a
-     * photo or a file needs the PC's tools to read it).
+     * owner already switched Local AI on, and the question is plain words, or
+     * comes with a photo and a model here can look at it ([PhonePhotos]). A
+     * file still needs the PC's tools to read it.
      */
-    fun eligible(kind: String?, localAiOn: Boolean, hasPicture: Boolean, hasFile: Boolean): Boolean =
-        localAiOn && !hasPicture && !hasFile && pcUnreachable(kind)
+    fun eligible(
+        kind: String?,
+        localAiOn: Boolean,
+        hasPicture: Boolean,
+        hasFile: Boolean,
+        photoModel: Boolean = false,
+    ): Boolean = localAiOn && (!hasPicture || photoModel) && !hasFile && pcUnreachable(kind)
 
     /**
      * Whether Send may be pressed while the link to the PC is NOT up.
@@ -89,9 +98,22 @@ object PhoneFallbackPolicy {
      */
     fun sendsWithoutLink(linkUp: Boolean, localAiOn: Boolean): Boolean = !linkUp && localAiOn
 
-    /** The biggest model the phone's tier says it can hold, or null when none fits. */
-    fun pick(models: List<LocalAiModel>): LocalAiModel? =
-        models.filter { it.verdict.fits }.maxByOrNull { it.bytes }
+    /**
+     * The model for [purpose]: the one the owner chose for it, when it is here
+     * and fits; otherwise the smallest that fits for a quick answer and the
+     * biggest that fits for everything else. With [pictures], only one that can
+     * look at a photo. Null when none fits.
+     */
+    fun pick(
+        models: List<LocalAiModel>,
+        purpose: Purpose = Purpose.EVERYDAY,
+        chosen: String? = null,
+        pictures: Boolean = false,
+    ): LocalAiModel? {
+        val fitting = models.filter { it.verdict.fits && (!pictures || PhonePhotos.takesPictures(it.name)) }
+        fitting.firstOrNull { it.name == chosen }?.let { return it }
+        return if (purpose == Purpose.QUICK) fitting.minByOrNull { it.bytes } else fitting.maxByOrNull { it.bytes }
+    }
 
     fun label(answer: String): String = PhoneFallbackWords.PREFIX + answer.trim()
 }
@@ -109,17 +131,27 @@ object PhoneFallbackPolicy {
 class PhoneFallback(
     private val newController: () -> LocalAiController,
     private val scope: CoroutineScope,
+    /** The model the owner chose for a job (phonemodel/PhoneModelChoices.kt), or null. */
+    private val chosen: (Purpose) -> String? = { null },
 ) {
     private val lock = Mutex()
-    private var controller: LocalAiController? = null
+
+    @Volatile private var controller: LocalAiController? = null
     private var ticker: Job? = null
+
+    /** Climbs on every [release], so a speed test knows the screen took over. */
+    @Volatile private var releases = 0
+
+    @Volatile private var testingSpeed = false
 
     /** The labelled answer, or null when nothing could answer (the failure notice then stays). */
     suspend fun answer(
         question: String,
         system: String = PhoneFallbackWords.SYSTEM,
+        picture: ByteArray? = null,
+        // Last, so a caller can hand it as a trailing lambda.
         onTool: (PhoneSuggest.Tool) -> Unit = {},
-    ): String? = answerPlain(question, system)?.let { reply ->
+    ): String? = answerPlain(question, system, picture = picture)?.let { reply ->
         // The tool line is for the app, never shown (offline/PhoneSuggest.kt).
         val (words, tool) = PhoneSuggest.split(reply)
         tool?.let(onTool)
@@ -131,7 +163,12 @@ class PhoneFallback(
      * answer. [answer] labels them for the PC-unreachable case; a quick answer
      * while the PC is slow labels them its own way ([ConnectedHelpWords.quickLabel]).
      */
-    suspend fun answerPlain(question: String, system: String): String? = if (
+    suspend fun answerPlain(
+        question: String,
+        system: String,
+        purpose: Purpose = Purpose.EVERYDAY,
+        picture: ByteArray? = null,
+    ): String? = if (
         // The crisis check (offline/PhoneCrisis.kt): the model never runs for
         // such a message. Callers show the PC's fixed words before reaching here.
         com.jarvis.client.offline.PhoneCrisis.crisis(question)
@@ -142,21 +179,26 @@ class PhoneFallback(
             drop(cancelTicker = true)
             return@withLock null
         }
-        if (ready.engine != EngineState.READY || ready.loadedModel == null) {
-            c.refreshModels()
-            val model = PhoneFallbackPolicy.pick(c.state.value.models)
-            if (model == null) {
-                drop(cancelTicker = true)
-                return@withLock null
-            }
-            c.load(model.name)
+        val wantsPicture = picture != null
+        c.refreshModels()
+        val model = PhoneFallbackPolicy.pick(c.state.value.models, purpose, chosen(purpose), wantsPicture)
+        if (model == null) {
+            drop(cancelTicker = true)
+            return@withLock null
+        }
+        // Loaded again only when a different model is wanted for this job, or
+        // the loaded one was not opened for pictures.
+        if (ready.engine != EngineState.READY || ready.loadedModel != model.name ||
+            (wantsPicture && !ready.picturesReady)
+        ) {
+            c.load(model.name, pictures = wantsPicture)
             if (c.state.value.engine != EngineState.READY) {
                 drop(cancelTicker = true)
                 return@withLock null
             }
         }
         val before = c.state.value.lines.size
-        c.send(question, system)
+        c.send(question, system, picture)
         val lines = c.state.value.lines
         val last = lines.lastOrNull()
         startTicker()
@@ -167,8 +209,51 @@ class PhoneFallback(
         }
     }
 
-    /** Frees the model now. Called before the Local AI screen opens. */
-    suspend fun release() = lock.withLock { drop(cancelTicker = true) }
+    /**
+     * Loads [name] and runs the same speed test as the Local AI screen, saved
+     * to the same history. One at a time with everything else here.
+     */
+    suspend fun speedTest(name: String): TestOutcome {
+        val mine = releases
+        return lock.withLock {
+            if (releases != mine) return@withLock TestOutcome.Stopped
+            val c = controller ?: newController().also { controller = it }
+            if (!c.state.value.switchOn) {
+                drop(cancelTicker = true)
+                return@withLock TestOutcome.Failed(BenchmarkWords.TURN_ON_FIRST)
+            }
+            c.refreshModels()
+            if (c.state.value.engine != EngineState.READY || c.state.value.loadedModel != name) c.load(name)
+            if (c.state.value.engine != EngineState.READY) {
+                val why = c.state.value.notice ?: PhoneModelWords.TEST_FAILED
+                drop(cancelTicker = true)
+                return@withLock if (releases != mine) TestOutcome.Stopped else TestOutcome.Failed(why)
+            }
+            val before = c.state.value.benchmarks.firstOrNull()
+            testingSpeed = true
+            try {
+                c.runBenchmark()
+            } finally {
+                testingSpeed = false
+            }
+            val newest = c.state.value.benchmarks.firstOrNull()
+            val why = c.state.value.notice
+            startTicker()
+            when {
+                releases != mine -> TestOutcome.Stopped
+                newest != null && newest != before && newest.modelName == name -> TestOutcome.Ok(newest)
+                else -> TestOutcome.Failed(why ?: PhoneModelWords.TEST_FAILED)
+            }
+        }
+    }
+
+    /** Frees the model now, stopping a speed test. Called before the Local AI screen opens. */
+    suspend fun release() {
+        releases++
+        // A speed test can run for a minute: stop it. A real answer is let finish.
+        if (testingSpeed) controller?.close()
+        lock.withLock { drop(cancelTicker = true) }
+    }
 
     private fun drop(cancelTicker: Boolean) {
         controller?.close()

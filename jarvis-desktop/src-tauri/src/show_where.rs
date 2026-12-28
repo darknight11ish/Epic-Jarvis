@@ -46,6 +46,14 @@ const MAX_SECONDS: u64 = 30;
 /// The largest outline drawn, in pixels either way (several 4K screens).
 const MAX_SIDE: i64 = 16_000;
 
+/// The read of the marks and notes, and the window they are drawn in.
+pub(crate) const SCREEN_NOTES_PATH: &str = "/api/screen-notes";
+pub const NOTES_LABEL: &str = "screen-notes";
+/// Room kept round the marks for their notes, in screen pixels.
+const NOTE_ROOM: i64 = 320;
+/// Which marks are up, so an older one's timer never closes newer ones.
+static NOTED: AtomicU64 = AtomicU64::new(0);
+
 /// Which outline is up, so an older one's timer never hides a newer one.
 static SHOWN: AtomicU64 = AtomicU64::new(0);
 
@@ -163,6 +171,143 @@ fn show(app: &AppHandle, at: Outline) -> Result<(), String> {
     Ok(())
 }
 
+/// The window that holds every mark and its note, and the marks moved into its
+/// own coordinates. None for anything that is not one to four sane marks.
+pub(crate) fn notes_frame(body: &serde_json::Value) -> Option<(Outline, serde_json::Value)> {
+    let marks = body.get("marks")?.as_array()?;
+    if marks.is_empty() || marks.len() > 4 {
+        return None;
+    }
+    let mut boxes = Vec::new();
+    for m in marks {
+        let n = |k: &str| m.get(k).and_then(|v| v.as_i64());
+        let (x, y, w, h) = (n("x")?, n("y")?, n("w")?, n("h")?);
+        if !(4..=MAX_SIDE).contains(&w) || !(4..=MAX_SIDE).contains(&h) {
+            return None;
+        }
+        if x.abs() > MAX_SIDE * 4 || y.abs() > MAX_SIDE * 4 {
+            return None;
+        }
+        boxes.push((x, y, w, h));
+    }
+    let left = boxes.iter().map(|b| b.0).min()? - NOTE_ROOM;
+    let top = boxes.iter().map(|b| b.1).min()? - NOTE_ROOM;
+    let right = boxes.iter().map(|b| b.0 + b.2).max()? + NOTE_ROOM;
+    let bottom = boxes.iter().map(|b| b.1 + b.3).max()? + NOTE_ROOM;
+    if right - left > MAX_SIDE || bottom - top > MAX_SIDE {
+        return None;
+    }
+    let moved: Vec<serde_json::Value> = marks
+        .iter()
+        .zip(&boxes)
+        .map(|(m, b)| {
+            serde_json::json!({
+                "n": m.get("n").and_then(|v| v.as_i64()).unwrap_or(0),
+                "x": b.0 - left, "y": b.1 - top, "w": b.2, "h": b.3,
+                "shape": m.get("shape").and_then(|v| v.as_str()).unwrap_or("box"),
+                "note": m.get("note").and_then(|v| v.as_str()).unwrap_or(""),
+            })
+        })
+        .collect();
+    let seconds = body
+        .get("seconds")
+        .and_then(|v| v.as_i64())
+        .unwrap_or(20)
+        .clamp(1, MAX_SECONDS as i64) as u64;
+    Some((
+        Outline {
+            x: left as i32,
+            y: top as i32,
+            w: (right - left) as u32,
+            h: (bottom - top) as u32,
+            seconds,
+        },
+        serde_json::json!({ "marks": moved }),
+    ))
+}
+
+fn close_notes(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(NOTES_LABEL) {
+        let _ = window.destroy();
+    }
+}
+
+/// The `screen_notes` event (stream.rs): `show` reads the marks from the PC and
+/// draws them, `clear` closes them. The event itself carries no words.
+pub fn on_notes_event(app: &AppHandle, data: &serde_json::Value) {
+    let mine = NOTED.fetch_add(1, Ordering::SeqCst) + 1;
+    close_notes(app);
+    if data.get("state").and_then(|s| s.as_str()) != Some("show") {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let Some((at, marks)) = read_notes(&app).await.as_ref().and_then(notes_frame) else {
+            return;
+        };
+        if NOTED.load(Ordering::SeqCst) != mine {
+            return;
+        }
+        if let Err(e) = show_notes(&app, at, &marks) {
+            eprintln!("atlas: could not draw the screen notes: {e}");
+            return;
+        }
+        tokio::time::sleep(Duration::from_secs(at.seconds)).await;
+        if NOTED.load(Ordering::SeqCst) == mine {
+            close_notes(&app);
+        }
+    });
+}
+
+async fn read_notes(app: &AppHandle) -> Option<serde_json::Value> {
+    let base = jarvis_base(app);
+    let response = jarvis_client(Some(READ_TIMEOUT))
+        .ok()?
+        .get(format!("{base}{SCREEN_NOTES_PATH}"))
+        .headers(jarvis_headers(app).ok()?)
+        .send()
+        .await
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    response.json().await.ok()
+}
+
+fn show_notes(app: &AppHandle, at: Outline, marks: &serde_json::Value) -> Result<(), String> {
+    // A new window each time: the page draws once, from what it is given here.
+    let window = tauri::WebviewWindowBuilder::new(
+        app,
+        NOTES_LABEL,
+        tauri::WebviewUrl::App("screen-notes.html".into()),
+    )
+    .initialization_script(format!("window.__ATLAS_NOTES__ = {marks};"))
+    .title("Atlas notes")
+    .resizable(false)
+    .maximizable(false)
+    .minimizable(false)
+    .decorations(false)
+    .transparent(true)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .shadow(false)
+    .content_protected(true)
+    .focused(false)
+    .visible(false)
+    .build()
+    .map_err(|e| format!("unable to open the notes: {e}"))?;
+    let _ = window.set_ignore_cursor_events(true);
+    window
+        .set_position(PhysicalPosition::new(at.x, at.y))
+        .map_err(|e| e.to_string())?;
+    window
+        .set_size(PhysicalSize::new(at.w, at.h))
+        .map_err(|e| e.to_string())?;
+    window.show().map_err(|e| e.to_string())?;
+    let _ = window.set_ignore_cursor_events(true);
+    Ok(())
+}
+
 fn readable(v: &serde_json::Value) -> bool {
     v.get("enabled").is_some_and(|e| e.is_boolean())
 }
@@ -198,11 +343,17 @@ pub(crate) fn change_answer(status: u16, body: &str) -> Result<serde_json::Value
     Err(backend_refusal(status, body))
 }
 
-/// The body of the one change there is: the switch.
-pub(crate) fn change_body(enabled: Option<bool>) -> Result<serde_json::Value, String> {
-    match enabled {
-        Some(on) => Ok(serde_json::json!({ "enabled": on })),
-        None => Err("Say whether Show me where to click should be on or off.".to_string()),
+/// The body of one change: exactly one of the card's two switches.
+pub(crate) fn change_body(
+    enabled: Option<bool>,
+    point: Option<bool>,
+    targets: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    match (enabled, point, targets) {
+        (Some(on), None, None) => Ok(serde_json::json!({ "enabled": on })),
+        (None, Some(on), None) => Ok(serde_json::json!({ "point": on })),
+        (None, None, Some(on)) => Ok(serde_json::json!({ "targets": on })),
+        _ => Err("Say which one switch to change.".to_string()),
     }
 }
 
@@ -211,6 +362,8 @@ pub(crate) fn change_body(enabled: Option<bool>) -> Result<serde_json::Value, St
 #[serde(default)]
 pub struct ShowWhereChange {
     pub enabled: Option<bool>,
+    pub point: Option<bool>,
+    pub targets: Option<bool>,
 }
 
 /// The switch: `GET /api/show-where`.
@@ -235,7 +388,7 @@ pub async fn set_show_where(
     app: AppHandle,
     change: ShowWhereChange,
 ) -> Result<serde_json::Value, String> {
-    let body = change_body(change.enabled)?;
+    let body = change_body(change.enabled, change.point, change.targets)?;
     let base = jarvis_base(&app);
     let response = jarvis_client(Some(WRITE_TIMEOUT))?
         .post(format!("{base}{SHOW_WHERE_PATH}"))
@@ -252,9 +405,28 @@ pub async fn set_show_where(
 #[cfg(test)]
 mod tests {
     use super::{
-        ask_of, change_answer, change_body, view_answer, Ask, Outline, SHOW_WHERE_MISSING,
-        SHOW_WHERE_PATH,
+        ask_of, change_answer, change_body, notes_frame, view_answer, Ask, Outline,
+        SHOW_WHERE_MISSING, SHOW_WHERE_PATH,
     };
+
+    #[test]
+    fn notes_are_framed_round_the_marks() {
+        let body = serde_json::json!({"seconds": 600, "marks": [
+            {"n": 1, "x": 500, "y": 400, "w": 60, "h": 30, "shape": "circle", "note": "first"},
+            {"n": 2, "x": 700, "y": 500, "w": 40, "h": 20}]});
+        let (at, moved) = notes_frame(&body).unwrap();
+        assert_eq!(
+            (at.x, at.y, at.w, at.h, at.seconds),
+            (180, 80, 880, 760, 30)
+        );
+        assert_eq!(moved["marks"][0]["x"], 320);
+        assert_eq!(moved["marks"][1]["shape"], "box");
+        assert!(notes_frame(&serde_json::json!({"marks": []})).is_none());
+        assert!(
+            notes_frame(&serde_json::json!({"marks": [{"x": 1, "y": 1, "w": 1, "h": 9}]}))
+                .is_none()
+        );
+    }
 
     #[test]
     fn an_event_is_four_numbers_or_a_clear() {
@@ -310,10 +482,14 @@ mod tests {
         assert_eq!(old["available"], false);
         assert_eq!(old["why"], SHOW_WHERE_MISSING);
         assert_eq!(
-            change_body(Some(false)).unwrap(),
+            change_body(Some(false), None, None).unwrap(),
             serde_json::json!({"enabled": false})
         );
-        assert!(change_body(None).is_err());
+        assert!(change_body(None, None, None).is_err());
+        assert_eq!(
+            change_body(None, Some(true), None).unwrap(),
+            serde_json::json!({"point": true})
+        );
         assert_eq!(change_answer(200, VIEW).unwrap()["enabled"], true);
         assert_eq!(change_answer(404, "").unwrap_err(), SHOW_WHERE_MISSING);
     }

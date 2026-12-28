@@ -267,7 +267,7 @@ await check("the tray can open it too, and the command is wired end to end", () 
     "show_features does not open features.html");
 });
 
-await check("CONTROL: only the button's own window may open it, and the window itself holds no command", () => {
+await check("CONTROL: only the button's own window may open it, and the window holds only the chat-box and test-note commands", () => {
   const surfaces = read("src-tauri/permissions/surfaces.toml");
   assert.equal((surfaces.match(/"allow-open-features"/g) || []).length, 1,
     "allowed on more than one surface");
@@ -287,8 +287,16 @@ await check("CONTROL: only the button's own window may open it, and the window i
   const cap = JSON.parse(read("src-tauri/capabilities/features.json"));
   assert.deepEqual(cap.windows, ["features"]);
   for (const p of cap.permissions) {
-    assert.ok(String(p).startsWith("core:"), `the window is granted ${p}, which is not a core call`);
+    // "make-chat" (2026-12-27) is the "Make your own" page's one command: it
+    // only puts a sentence in the chat box (tests/make-your-own.mjs).
+    // "atlas-lab" (2026-12-27): Atlas Lab is a page of this window, and reads
+    // and saves the owner's own test notes. Pinned to those two below.
+    assert.ok(String(p).startsWith("core:") || p === "make-chat" || p === "atlas-lab",
+      `the window is granted ${p}, which is not a core call`);
   }
+  assert.match(surfaces,
+    /identifier = "atlas-lab"[\s\S]*?permissions = \[\s*"allow-lab-results",\s*"allow-lab-set-result",\s*(?:#[^\n]*\n\s*)*"allow-get-asks-first",\s*"allow-set-tool-enabled",\s*\]/,
+    "the Lab's permission set grew");
   assert.ok(!cap.permissions.includes("core:event:allow-listen"),
     "the window can listen to every event, including the approval queue");
 });

@@ -6,7 +6,7 @@
 The file holds fixed rating sequences run straight through the library (not
 through backend/jarvis_decks.py), fuzzing off, no learning steps: what py-fsrs
 6.3.2 says each card's numbers are after each rating. backend/test_decks.py runs
-the same sequences through Jarvis's own wrapper and compares, so a changed pin,
+the same sequences through Atlas's own wrapper and compares, so a changed pin,
 or a wrapper that drifts, fails loudly. These are py-fsrs's numbers only; they
 are NOT checked against Anki's.
 

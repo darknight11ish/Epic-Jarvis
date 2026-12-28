@@ -89,7 +89,7 @@ import com.jarvis.client.ui.theme.LocalRadii
  *  * **Waiting for you** - the review queue. First, because it is the only
  *    heading on Brain that is waiting on the owner: everything else is
  *    something to look at, this one is a decision.
- *  * **What Jarvis knows about you** - the saved facts themselves: what it
+ *  * **What Atlas knows about you** - the saved facts themselves: what it
  *    learned on its own, what is always kept in mind, "between us", the topics
  *    it may learn about, the people and things those facts name, the wiki,
  *    "what did I believe on this date?", and the chat history those facts and
@@ -113,7 +113,7 @@ import com.jarvis.client.ui.theme.LocalRadii
  *  * **Atlas on your PC** - the machine Jarvis runs on and the way into the
  *    rest of the app: the model, the graphics cards and compute plan, its
  *    skills, the audit chain, what this backend supports, the deep questions,
- *    PC help, the tutorials, "everything Jarvis can do", and Settings.
+ *    PC help, the tutorials, "everything Atlas can do", and Settings.
  *
  * Seven headings for the whole screen. Every plate keeps its own `item(key =
  * ...)`, its own words and its own behaviour.
@@ -225,7 +225,7 @@ internal object BrainSections {
         ),
         Section(
             key = "knows",
-            title = "What Jarvis knows about you",
+            title = "What Atlas knows about you",
             hint = "",
             plates = listOf(
                 Plate("memory-counts", guard = "brain.memory.learning"),

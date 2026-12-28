@@ -1,5 +1,5 @@
 /**
- * "Coach this" - the prompt coach in the Jarvis bar, and the panel its
+ * "Coach this" - the prompt coach in the Atlas bar, and the panel its
  * critique opens (the owner's request of 2026-10-08 and their answers the same
  * day; docs/PROMPT-COACH-DESIGN.md; backend jarvis_prompt_coach.py,
  * JARVIS-API.md section 119; src-tauri/src/prompt_coach.rs).

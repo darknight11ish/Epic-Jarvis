@@ -3,8 +3,8 @@ warm_after_waking, warm_after_learning, and warm-prefix.patch.
 
     python3 test_warm_prefix.py
 
-After Jarvis loads or wakes the model, and after a learning pass on a
-one-card PC, the first question used to read Jarvis's rules and tool list
+After Atlas loads or wakes the model, and after a learning pass on a
+one-card PC, the first question used to read Atlas's rules and tool list
 from nothing (3,000-4,000 tokens). The warm-up sends exactly the start a real
 question sends, with one word as the question and one word of answer, and
 throws the answer away. What this proves, against a fake Ollama listening on
@@ -25,7 +25,7 @@ throws the answer away. What this proves, against a fake Ollama listening on
     learner has its own lane (the second card);
   - a question arriving while it runs cuts it off, and does not wait for it;
   - `[power] warm_prefix = false` switches it off, and only a real false;
-  - the wake-up path calls it once the model is loaded, and not when Jarvis
+  - the wake-up path calls it once the model is loaded, and not when Atlas
     went back on standby;
   - the model's OWN earlier words are made canonical before they go back
     (trailing whitespace only, assistant messages only), in dress_messages,
@@ -300,9 +300,17 @@ def t_a_real_question_starts_the_same_way():
         check("... and the real question shows the diet for its own words",
               real_tools == AG.tool_diet("what is on my calendar tomorrow", allowed_now),
               (real_tools, AG.tool_diet("what is on my calendar tomorrow", allowed_now)))
-        check("... every other field but messages, max_tokens and tools is the same",
-              {k: v for k, v in real.items() if k not in ("messages", "max_tokens", "tools")}
-              == {k: v for k, v in w.items() if k not in ("messages", "max_tokens", "tools")})
+        # 2026-12-27: a tool-picking round runs cooler (`_steady_for_picking`).
+        # Temperature is sampling only - it does not change the cached prefix -
+        # so it may differ, and only to that one value on the real question.
+        check("... every other field but messages, max_tokens, tools and temperature is the same",
+              {k: v for k, v in real.items()
+               if k not in ("messages", "max_tokens", "tools", "temperature")}
+              == {k: v for k, v in w.items()
+                  if k not in ("messages", "max_tokens", "tools", "temperature")})
+        check("... temperature differs only by the steadier tool-picking value",
+              real.get("temperature") in (w.get("temperature"), AG.STEADY_TEMPERATURE),
+              (real.get("temperature"), w.get("temperature")))
         check("the warm-up's only words from anyone are the one word",
               w["messages"][-1] == {"role": "user", "content": AG.WARM_WORD}
               and [m["role"] for m in w["messages"][:-1]] == ["system"] * (len(w["messages"]) - 1))
@@ -517,7 +525,7 @@ def t_after_waking():
         with AG._LIVE_LOCK:
             AG._LAST_TURN.clear()
         out = AG.warm_after_waking(MODEL, fake.url)
-        check("no question since Jarvis started: nothing sent (it would have to guess the "
+        check("no question since Atlas started: nothing sent (it would have to guess the "
               "tools)", out["state"] == "skipped" and fake.chats() == [], out)
         real_turn(fake, enabled={"web_search"})
         n = len(fake.chats())
@@ -578,7 +586,7 @@ def t_after_waking():
 
 
 def t_live_warms_the_model_chat_uses():
-    """Effectiveness audit 2026-09-28, 3.2: Jarvis Live's warm-up
+    """Effectiveness audit 2026-09-28, 3.2: Atlas Live's warm-up
     (warm_everyday) loads the model chat really uses now, not the fixed
     JARVIS_MODEL name, and sends no keep_alive (Ollama's own setting stays).
 
@@ -926,7 +934,7 @@ def t_live_warms_the_prefix_as_well_as_loading_the_model():
 
     Measured on this PC (2026-10-15): the first request after a load takes
     10.49 s and the next two take 0.03 s, and most of the 10.49 s is reading
-    Jarvis's rules and tool list from nothing - 3,838 tokens. That is llama.cpp
+    Atlas's rules and tool list from nothing - 3,838 tokens. That is llama.cpp
     #29513, whose own title names the RTX 2060 / sm_75, the owner's card.
     `warm_everyday` used to load the model and return, so Live's first question
     paid all of it; it now warms the prefix as well, the way the waking path

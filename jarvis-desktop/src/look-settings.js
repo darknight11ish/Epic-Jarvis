@@ -5,13 +5,13 @@
  *
  * One Rust command (src-tauri/src/look.rs `screen_never`), Settings only:
  *  - list: the Never look at list, in the PC's words. A read.
- *  - add {kind, value}: at once (it only makes Jarvis look at LESS).
- *  - remove {kind, value}: ONE approval card on the PC, decided in the Jarvis
+ *  - add {kind, value}: at once (it only makes Atlas look at LESS).
+ *  - remove {kind, value}: ONE approval card on the PC, decided in the Atlas
  *    bar; nothing changes before a person says yes. Held on a stale link.
  * and `screen_status` for whether looking at the screen works on this PC.
  *
  * The keys ("Look at this", "Watch with me") are in Shortcuts; Watch with me
- * itself starts from the Jarvis bar's button, the tray and its own key. The
+ * itself starts from the Atlas bar's button, the tray and its own key. The
  * page never sees a picture or a word from the screen: there are none here.
  *
  * @module look-settings
@@ -56,7 +56,7 @@ const el = {
 };
 
 let view = null;
-// True when this PC's Jarvis has no "Look at this" yet: Picture mode is greyed.
+// True when this PC's Atlas has no "Look at this" yet: Picture mode is greyed.
 let lookMissing = false;
 let busy = false;
 let poll = null;

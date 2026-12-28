@@ -28,7 +28,7 @@
  *     gives up: "may be out of date" would understate that, and "it failed"
  *     would be a lie in the other direction;
  *   - they must SURVIVE `problemWords()`, or the ordinary error path replaces
- *     the honest sentence with "Could not ask Jarvis." and says nothing true.
+ *     the honest sentence with "Could not ask Atlas." and says nothing true.
  *
  * CONTROL: the same card with `pair_start` answering normally must not be
  * stuck, so this can never pass by the card being broken for an unrelated
@@ -78,7 +78,7 @@ await check("the card has a sentence for a late ANSWER, and it is not the read o
 await check("... and the honest sentence survives problemWords()", async () => {
   assert.ok(W && W.problemWords, "problemWords is gone from the words module");
   // The ordinary error path must pass it through unchanged: if the filter
-  // swallows it, the owner is told "Could not ask Jarvis." instead of the truth.
+  // swallows it, the owner is told "Could not ask Atlas." instead of the truth.
   assert.equal(W.problemWords(new Error(W.LATE_ACTION)), W.LATE_ACTION,
     "problemWords() replaced the sentence that says what is actually true");
   assert.doesNotMatch(W.LATE_ACTION, /[{}<>]|::|not allowed|undefined|null/i, W.LATE_ACTION);

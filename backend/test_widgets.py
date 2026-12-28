@@ -673,9 +673,9 @@ def fill(block, r=None):
 
 def t_filling_in():
     b = fill({"type": "list", "source": "reminders", "max": 2})
-    check("reminders: soonest first, capped, the rest counted",
-          b["items"] == [{"text": "Alarm", "when": "10:10"}, {"text": "call mum", "when": "12:00"}]
-          and b["more"] == 1, b)
+    check("coming up: a running timer, then soonest first, capped, the rest counted",
+          b["items"] == [{"text": "pasta", "when": "4:32 left"}, {"text": "Alarm", "when": "10:10"}]
+          and b["more"] == 2, b)
     check("reminders are private", b["private"] is True)
     b = fill({"type": "list", "source": "timers"})
     check("timers: time left", b["items"] == [{"text": "pasta", "when": "4:32 left"}], b)

@@ -38,7 +38,6 @@ class OpenPlaceAreasTest {
             "brain" to Screen.BRAIN,
             "inbox" to Screen.INBOX,
             "settings" to Screen.SETTINGS,
-            "reminders" to Screen.REMINDERS,
             "approvals" to Screen.APPROVALS,
             "history" to Screen.HISTORY,
             "conversations" to Screen.HISTORY,
@@ -53,6 +52,11 @@ class OpenPlaceAreasTest {
         )) {
             assertEquals(id, OpenPlace.Where.Go(screen, null), OpenPlace.whereFor(id))
         }
+        // "Open reminders" lands on that tab of My day, not on Today.
+        assertEquals(
+            OpenPlace.Where.Go(Screen.REMINDERS, "Reminders"),
+            OpenPlace.whereFor("reminders"),
+        )
     }
 
     @Test
@@ -123,7 +127,7 @@ class OpenPlaceAreasTest {
         // Plugins are chat-only on the phone; they may not open another screen.
         val plugins = OpenPlace.whereFor("plugins") as? OpenPlace.Where.OnPc
         assertTrue("plugins must be refused in words", plugins != null)
-        assertTrue(plugins!!.notice.contains("asking Jarvis in chat"))
+        assertTrue(plugins!!.notice.contains("asking Atlas in chat"))
         assertTrue(plugins.notice.contains("no Plugins screen"))
     }
 

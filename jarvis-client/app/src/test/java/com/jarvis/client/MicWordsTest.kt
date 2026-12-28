@@ -150,7 +150,7 @@ class MicWordsTest {
         // verbal message to jarvis, dont have it confirm my voice through the
         // voice id". The clip is still sent and still heard; it is the voice
         // print that no longer runs, and this one line is shared with "hey
-        // Jarvis" and Live, which ARE still checked - so it must describe what
+        // Atlas" and Live, which ARE still checked - so it must describe what
         // the PC is doing without claiming a check either way.
         val line = MicWords.WAITING
         assertTrue("the waiting line is blank", line.isNotBlank())

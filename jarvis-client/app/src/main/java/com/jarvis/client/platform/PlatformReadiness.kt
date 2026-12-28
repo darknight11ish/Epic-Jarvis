@@ -154,7 +154,7 @@ object PlatformReadiness {
      *
      * Not whether the role EXISTS on this device (`isRoleAvailable` - every
      * phone this app's minSdk reaches has it) but whether the OWNER actually
-     * picked Jarvis for it, which is the thing worth reporting: the plain
+     * picked Atlas for it, which is the thing worth reporting: the plain
      * `ACTION_ASSIST` intent-filter alone made this app a candidate in the
      * old-style "Assist app" picker some OEMs still show, but said nothing
      * about the newer role-based one, and nothing in the app could tell

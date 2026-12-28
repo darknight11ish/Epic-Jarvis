@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-tidy-speech"
+description = "Enables the get_tidy_speech command without any pre-configured scope."
+commands.allow = ["get_tidy_speech"]
+
+[[permission]]
+identifier = "deny-get-tidy-speech"
+description = "Denies the get_tidy_speech command without any pre-configured scope."
+commands.deny = ["get_tidy_speech"]

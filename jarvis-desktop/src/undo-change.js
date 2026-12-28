@@ -21,7 +21,7 @@
  * PC has answered, yes or no, there is no second button for it.
  *
  * Held on a stale link (the button is greyed and Rust refuses too), and while
- * Jarvis is locked or the private lists are hidden (Rust does not ask the PC;
+ * Atlas is locked or the private lists are hidden (Rust does not ask the PC;
  * the line says to unlock). Nothing here is stored or read aloud.
  *
  * @module undo-change
@@ -37,9 +37,9 @@ export const WORDS = Object.freeze({
   undone: "Approved. The change was put back.",
   lost: "Could not find out how the Undo card ended. Check the approval card.",
   again: "Another Undo card was waiting, so this change was not asked about. You can press Undo again.",
-  locked: "Unlock Jarvis to undo this.",
-  stale: "The connection to Jarvis is catching up, so nothing can be sent until it does.",
-  gone: "This change can no longer be undone - Jarvis no longer has its record.",
+  locked: "Unlock Atlas to undo this.",
+  stale: "The connection to Atlas is catching up, so nothing can be sent until it does.",
+  gone: "This change can no longer be undone - Atlas no longer has its record.",
   already: "This change was already undone.",
 });
 

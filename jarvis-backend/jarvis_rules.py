@@ -96,6 +96,17 @@ RULES = (
                               "Atlas Live may go to an online AI, after a card every time."),),
        why_asks=r"(?:send|share|upload)\b.{0,40}\b(?:my|our)\b.{0,30}\b(?:data|memory|memories|email|emails|files|facts)\b.{0,30}\b(?:cloud|online|anywhere|company|companies|internet)"
                 r"|(?:memory|memories|data|files|facts)\b.{0,20}\bstay\b.{0,20}\b(?:pc|computer|local)"),
+    _r("screenshots_local", "fixed", "Screenshots never go to a cloud model",
+       "Atlas reads your screenshots only on your own phone or PC. Neither the pictures nor "
+       "the words read from them are sent to a cloud model or an online service, and no card "
+       "can approve it.",
+       "So what is in your screenshots is not scanned by a company.",
+       "you", "You said on 27 December 2026 that you don't want your screenshots scanned by "
+       "a cloud model.", _KEEP,
+       ("backend/jarvis_screenshot_lock.py", "screenshots, and words read from them, never leave this PC"),
+       r"screen ?shots?",
+       changed=(("2026-12-27", "You said screenshots are never to be scanned by a cloud model."),),
+       why_asks=r"(?:send|upload|share|scan|read)\b.{0,30}\bscreen ?shots?\b.{0,30}\b(?:cloud|online|internet|company)"),
     _r("no_tunnel", "fixed", "Never open to the public internet",
        "Your phone reaches your PC only over your own private network, Tailscale or "
        "NordVPN Meshnet. Atlas never makes a public link to itself.",
@@ -103,7 +114,7 @@ RULES = (
        "fixed", "It is the second of the five fixed rules. The record I have does not "
        "say what day it was set.", _KEEP,
        ("CLAUDE.md", "The app never opens a public tunnel"),
-       r"tunnels?|public (?:links?|internet|access)|ngrok|cloudflare|share (?:my|your) (?:atlas|jarvis)",
+       r"tunnels?|public (?:links?|internet|access)|ngrok|cloudflare|share (?:my|your) (?:atlas)",
        why_asks=r"(?:open|make|create|use)\b.{0,20}\b(?:public (?:links?|tunnels?)|tunnels?|ngrok)"),
     _r("keys", "fixed", "Keys are kept secret",
        "Atlas may hold keys for services you connect. A key goes only to the service "
@@ -200,9 +211,9 @@ RULES = (
        "Rewording can lose a small word like \"not\" and turn a fact around.",
        "picked", "The check was written on 24 September 2026. On 2 November 2026 you "
        "picked a switch that lets reworded facts save by themselves.",
-       "The switch is in Settings, Learning: \"Save facts even when Jarvis had to reword "
+       "The switch is in Settings, Learning: \"Save facts even when Atlas had to reword "
        "them\". Turning it on asks for your yes.",
-       ("docs/DECISIONS.md", "One memory switch that trusts Jarvis's rewording, and nothing else"),
+       ("docs/DECISIONS.md", "One memory switch that trusts Jarvis's rewording, and nothing else"),  # Atlas: a dated title keeps the old name
        r"reword(?:ed|ing)?(?: facts?)?|exact words|paraphras\w+",
        now=("Saving reworded facts without asking", _learning("auto_paraphrase")),
        changed=(("2026-11-02", "You picked a switch that lets reworded facts save."),)),
@@ -235,6 +246,19 @@ RULES = (
        "you", "The record calls it your decision, from 25 September 2026.", _KEEP,
        ("docs/ARCHITECTURE.md", "A temporary chat uses and makes no memory"),
        r"(?:temporary|private|incognito) chats?"),
+    _r("growth", "asking", "Chores off you, not your choices",
+       "I take chores off you, not your choices. I offer and you decide. I teach when "
+       "you want to learn, stay honest, never guilt you or act like a person who needs "
+       "you, and my offers can be switched off.",
+       "You said you do not want a user getting dumbed down or overly reliant on a "
+       "program like Atlas.",
+       "picked", "You picked it on 27 December 2026.",
+       "Set Coaching to Off in Settings to stop the week in review asking what to hand "
+       "over. Say \"teach me how to\" and a task to learn it yourself.",
+       ("docs/ARCHITECTURE.md", "Atlas takes chores off you, not your choices"),
+       r"chores|(?:over.?)?relian(?:t|ce)|depend(?:ent|ence|ing) on (?:you|atlas)|"
+       r"dumb(?:ed|ing)? down|teach(?:ing)? me",
+       changed=(("2026-12-27", "You added it."),)),
     _r("mood", "memory", "Habits and moods are never learned",
        "What you log as a habit or a mood stays in that log. It never becomes a saved "
        "fact about you.",
@@ -276,16 +300,19 @@ RULES = (
        ("docs/DECISIONS.md", "each measured by the memory self-test"),
        r"(?:memory )?improvements?|quieter recall|memory tests?",
        now=("Quieter recall", _quiet)),
-    _r("modes", "memory", "Modes change how I talk, not what I may do",
-       "A mode can change wording, answer length, tone, humour and the desktop layout. "
-       "It cannot change memory, privacy or what asks first.",
+    _r("modes", "memory", "Modes never let me do more",
+       "A mode can change how I talk and look, pick a face and a model, hold tools back "
+       "and make security stricter. It can never make me ask less or do more.",
        "So switching a mode never loosens anything by accident.",
-       "check", "You asked for modes on 8 December 2026; the limit was set while they "
-       "were being built. On 22 December 2026 you chose to let a mode pick what memory "
-       "focuses on. That is planned but not built yet.", _CODE,
+       "check", "You asked for modes on 8 December 2026, kept to wording and look. On 27 "
+       "December 2026 you asked for modes to be a core part of Atlas, shared by both apps "
+       "and easy to change. Letting a mode pick what memory focuses on is planned but not "
+       "built yet.", _CODE,
        ("docs/DECISIONS.md", "Modes are a bundle of wording and look settings only"),
        r"modes?(?: (?:changing|touching|and) .*)?",
-       changed=(("2026-12-22", "You chose to let a mode pick what memory focuses on. Planned, not built yet."),)),
+       changed=(("2026-12-22", "You chose to let a mode pick what memory focuses on. Planned, not built yet."),
+                ("2026-12-27", "A mode can now also pick a colour, face and model, hold tools "
+                               "back and raise security. It still never loosens anything."))),
 
     _r("no_bulk", "asking", "No \"approve all\" button",
        "Each request gets its own yes or no.",
@@ -335,16 +362,19 @@ RULES = (
        why_asks=r"(?:turn off|switch off|disable)\b.{0,14}\block ?down|stop asking\b.{0,20}\b(?:from|on) (?:my |the )?phone",
        changed=(("2026-12-13", "The phone may now ask to loosen what asks first, with a "
                                "checked card."),)),
-    _r("scheduled", "asking", "Scheduled modes run on one approval",
-       "For a scheduled mode, one card lists every step and the steps it marks then run "
-       "by themselves. Steps that use the Internet still ask each time. This is the only "
-       "standing approval of this kind.",
-       "So a morning routine does not need a tap every day.",
-       "you", "You decided it on 22 December 2026.",
-       "Delete the schedule to stop it. Loosening it further needs your decision.",
+    _r("scheduled", "asking", "A schedule asks when you set it up",
+       "When something you schedule needs your yes, one card asks as you set it up. "
+       "It then runs without asking unless something differs from what you approved; "
+       "then it waits and asks. You can allow some differences. A repeat asks again "
+       "after 30 days.",
+       "So a plan does not stall at the moment it should run.",
+       "you", "You decided it on 27 December 2026.",
+       "Delete it under Coming up to stop it. Loosening what may differ takes a card.",
        ("CLAUDE.md", "scheduled modes run under one standing"),
-       r"scheduled modes?|standing approvals?|schedules?",
-       changed=(("2026-12-22", "New: one approval card can cover a scheduled mode."),)),
+       r"scheduled (?:modes?|tasks?)|standing approvals?|schedules?|approved? ahead",
+       changed=(("2026-12-22", "New: one approval card can cover a scheduled mode."),
+                ("2026-12-27", "You widened it: everything you schedule asks when you set "
+                               "it up, and waits if something differs."))),
 
     _r("phone_limits", "limits", "The phone may do more than it used to",
        "The phone may browse the model list, edit the memory map and edit deep settings, "
@@ -406,7 +436,8 @@ _BY_ID = {r["id"]: r for r in RULES}
 
 #: The rules whose reason is written in the record itself, not worked out later.
 _WHY_RECORDED = frozenset({"own_words", "corrections", "reworded", "old_chats", "mood",
-                           "erase", "measured", "modes", "outside_text"})
+                           "erase", "measured", "modes", "outside_text",
+                           "growth"})
 
 
 # --------------------------------------------------------------------------
@@ -550,9 +581,9 @@ def changeable_words() -> str:
 
 def _norm(text) -> str:
     s = re.sub(r"\s+", " ", str(text or "").replace("\u2019", "'").strip().lower())
-    s = re.sub(r"^(?:(?:hey |ok |okay )?(?:atlas|jarvis)[, ]+|(?:please|so|and|but) )+", "", s)
+    s = re.sub(r"^(?:(?:hey |ok |okay )?(?:atlas)[, ]+|(?:please|so|and|but) )+", "", s)
     s = re.sub(r"[?.! ]+$", "", s)
-    return re.sub(r"[, ]+(?:please|atlas|jarvis)$", "", s)
+    return re.sub(r"[, ]+(?:please|atlas)$", "", s)
 
 
 def _bare(s: str) -> str:
@@ -759,7 +790,7 @@ def answer(got: dict, chat: str = "", now: Optional[float] = None) -> str:
 
 _ASKS_RULES = re.compile(r"\b(?:rules?|allowed to|not allowed|who decided|why (?:can't|cannot|"
                          r"won't|don't|aren't)|restrict\w*)\b")
-_SELF = re.compile(r"\b(?:you|your|atlas|jarvis)\b")
+_SELF = re.compile(r"\b(?:you|your|atlas)\b")
 
 
 def note_for(question) -> str:

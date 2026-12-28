@@ -156,7 +156,7 @@ NUMBER_GAPS = (
     ("watch for ten more minutes", "screen_more"),
     ("watch twenty more minutes", "screen_more"),
     ("speak up three times a day", "settings_budget"),
-    ("let jarvis speak up two times a day", "settings_budget"),
+    ("let atlas speak up two times a day", "settings_budget"),
     ("the brief arrives at eight", "settings_budget"),
     ("the brief arrives at eight in the morning", "settings_budget"),
     ("the brief at eight pm", "settings_budget"),

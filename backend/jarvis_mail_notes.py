@@ -56,7 +56,7 @@ SWITCH_CARD = ("Let Atlas read new mail in the mailbox set up on this PC and kee
                "of text, marks nothing as read, and follows your email reading setting. You can "
                "edit or remove any note, leave senders out, and turn it off any time.")
 SWITCH_WHAT = "read your new email on this PC to keep short notes"
-READ_CARD = "Jarvis would like to read the new messages in your mailbox to keep short notes on them."
+READ_CARD = "Atlas would like to read the new messages in your mailbox to keep short notes on them."
 
 _LOCK = threading.RLock()
 _PENDING: dict = {}
@@ -393,6 +393,14 @@ def change(line_id: str, do: str, text: str = "", *, log=None) -> str:
                           at=entry.read_at)
             return words
     raise RL.LogError("That note is not there any more.")
+
+
+def quotes_notes(*, log=None) -> bool:
+    """Whether "what are my email notes?" would read out any note's words."""
+    try:
+        return any(not ln["held"] for g in topics(log=log) for ln in g["lines"])
+    except RL.LogError:
+        return False
 
 
 def spoken_list(*, log=None) -> str:

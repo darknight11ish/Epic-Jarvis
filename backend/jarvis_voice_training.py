@@ -291,7 +291,7 @@ def should_adapt(*, owner, score, threshold, condition, seconds,
     elif refused or crisis:
         why = "refusals and crisis turns are never used to adapt"
     elif side_talk:
-        why = "side talk is not the owner addressing Jarvis"
+        why = "side talk is not the owner addressing Atlas"
     elif not live:
         why = "only a Live verification may adapt the print"
     elif too_short or (isinstance(seconds, (int, float)) and seconds < MIN_LIVE_SECONDS):

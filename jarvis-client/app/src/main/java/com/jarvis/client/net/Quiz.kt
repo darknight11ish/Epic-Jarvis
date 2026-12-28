@@ -25,7 +25,7 @@ import kotlinx.serialization.json.put
  *
  * Answers are typed. A client must not do speech-to-text.
  *
- * The pasted text is outside text ([OUTSIDE_TEXT]): Jarvis never learns facts
+ * The pasted text is outside text ([OUTSIDE_TEXT]): Atlas never learns facts
  * from it. A mark is never a fact about the owner, and there is no streak,
  * no letter grade and no number shown as if it were exact.
  *

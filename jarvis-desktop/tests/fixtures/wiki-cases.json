@@ -45,7 +45,7 @@
     },
     "ingest_unreadable": {
       "body": {
-        "error": "\"plot-map.pdf\" cannot be added: Jarvis reads only .md and .txt files for now; this is a .pdf.",
+        "error": "\"plot-map.pdf\" cannot be added: Atlas reads only .md and .txt files for now; this is a .pdf.",
         "ok": false,
         "state": "refused"
       },
@@ -240,7 +240,7 @@
           {
             "name": "plot-map.pdf",
             "state": "unreadable",
-            "why": "Jarvis reads only .md and .txt files for now; this is a .pdf."
+            "why": "Atlas reads only .md and .txt files for now; this is a .pdf."
           },
           {
             "name": "seed-list.txt",
@@ -286,7 +286,7 @@
           {
             "name": "plot-map.pdf",
             "state": "unreadable",
-            "why": "Jarvis reads only .md and .txt files for now; this is a .pdf."
+            "why": "Atlas reads only .md and .txt files for now; this is a .pdf."
           },
           {
             "name": "seed-list.txt",
@@ -336,7 +336,7 @@
           {
             "name": "plot-map.pdf",
             "state": "unreadable",
-            "why": "Jarvis reads only .md and .txt files for now; this is a .pdf."
+            "why": "Atlas reads only .md and .txt files for now; this is a .pdf."
           },
           {
             "name": "seed-list.txt",

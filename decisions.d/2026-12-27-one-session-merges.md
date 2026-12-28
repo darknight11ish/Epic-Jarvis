@@ -1,0 +1,1 @@
+- **2026-12-27 — One session combines and merges:** the owner chose this after too many parallel sessions and pull requests stopped working for them. Other sessions may open pull requests; one session at a time batches and merges them, in small batches, after checking what is already open. Rules: none.

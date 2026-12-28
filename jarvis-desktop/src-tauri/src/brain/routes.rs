@@ -36,7 +36,7 @@ const READ_ROUTES: &[(&str, &str)] = &[
     ("model_recommendations", "/api/models/recommendations"),
     // The Brain Model pane's "Loaded now / Resources" plate (2026-11-09):
     // what is loaded right now, its context size, its spill, the cards
-    // carrying it, each card's free memory, and Jarvis's own RAM/CPU.
+    // carrying it, each card's free memory, and Atlas's own RAM/CPU.
     // A READ of the PC's own lanes and nvidia-smi: it loads nothing,
     // switches nothing and raises no card.
     ("model_resources", "/api/models/resources"),
@@ -55,6 +55,10 @@ const READ_ROUTES: &[(&str, &str)] = &[
     // for private words to reach a screen. Read-only: every steering action
     // is a POST on purpose, through [`brain_task_act`].
     ("tasks", "/api/tasks"),
+    // The Tasks tab (2026-12-27): what is running and what finished, the same
+    // `/api/task` the progress box reads. Fixed words and numbers only, and a
+    // GET; Stop, Pause and Continue are their own commands.
+    ("task_run", "/api/task"),
     // "Activity" (ease-of-use audit, 2026-09-27, row 11): past approvals,
     // read-only. The SAME route [`crate::stream`]'s own polling reads for
     // the live queue - `{"available", "pending", "history"}` - asked for
@@ -64,6 +68,11 @@ const READ_ROUTES: &[(&str, &str)] = &[
     // GET to an idempotent, already-classified route; nothing here decides
     // anything, so it needs no write command of its own.
     ("gate_history", "/api/pending"),
+    // Which tools were on, off, used or not used (the owner's question of
+    // 2026-12-27): names, counts and times from the PC's log. A read; drawn
+    // under Activity, and hidden in brain.rs under App lock and the hidden
+    // lists.
+    ("tool_history", "/api/tools/history"),
     ("ledger", "/api/ledger"),
     ("content_risk", "/api/content-risk"),
     ("watch", "/api/watch"),
@@ -106,10 +115,13 @@ const READ_ROUTES: &[(&str, &str)] = &[
     ("digest", "/api/digest"),
     ("config", "/api/config"),
     // The file guardian's history (LM-2C; JARVIS-API section 140): the copies
-    // Jarvis took of a file before changing it, newest first and bounded. A
+    // Atlas took of a file before changing it, newest first and bounded. A
     // read. Hidden whole in brain.rs under App lock and the hidden lists; the
     // two commands that can act on it are brain/guardian.rs's own.
     ("guardian_history", SNAPSHOTS_PATH),
+    // Today's and tomorrow's appointments on My day (field test, 2026-12-28).
+    // Titles are taken out in brain.rs while the lists are hidden.
+    ("calendar", "/api/calendar?days=2"),
 ];
 
 pub(super) fn route_for(section: &str) -> Option<&'static str> {
@@ -232,7 +244,7 @@ mod tests {
         // `memory_fault` (2026-11-09) is the learning-fault banner: the PC's
         // own reason and its own sentence about a broken CHECK, a count of
         // cards it parked and times. It holds no fact, no name and no count
-        // of what Jarvis knows - the same kind of thing as the learning
+        // of what Atlas knows - the same kind of thing as the learning
         // switches, which are drawn while the lists are hidden too - so it is
         // deliberately not on PRIVATE_LISTS.
         const NOT_A_LIST: &[&str] = &["/api/memory/status", "/api/memory/fault"];

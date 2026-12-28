@@ -15,11 +15,11 @@ jarvis_power_switch.py (only the gate, Ollama and jarvis_models are fakes):
   - setting it up is ONE schedule_repeat card, tier "ask" only, listing the
     next three windows and what each end does; denied or refused sets up
     nothing; there is only ever one;
-  - at the start, Jarvis goes on standby through jarvis_power_switch.set_mode
+  - at the start, Atlas goes on standby through jarvis_power_switch.set_mode
     (power_manage, the same call as the Standby button), which unloads every
     model the everyday Ollama holds; at the end it wakes and loads the chat
     model again; an end that finds it already there does nothing;
-  - the end wakes Jarvis ONLY if the schedule put it on standby (the owner's
+  - the end wakes Atlas ONLY if the schedule put it on standby (the owner's
     decision of 2026-09-25): Standby chosen by hand - before the start or
     during the window - stays; woken by hand, the end does nothing and does
     not put it back; a backend restart inside the window comes back awake;
@@ -27,7 +27,7 @@ jarvis_power_switch.py (only the gate, Ollama and jarvis_models are fakes):
   - a start refused because a task runs is skipped, and said;
   - the PC off all night (both ends overdue): awake, whichever runs first;
     the PC coming on inside the window: standby, once, late;
-  - timers still go off while Jarvis is on standby; the standby job's own
+  - timers still go off while Atlas is on standby; the standby job's own
     event says "notify": false (no toast, no notification at 01:00) and
     carries no words;
   - the routes: POST /api/schedule/add with kind "standby" is 202 and a card;
@@ -353,7 +353,7 @@ def t_the_two_ends():
         timer_ev = [d for k, d in w.events if d.get("kind") == "timer" and d["state"] == "fired"]
         check("a timer's event says notify true (the flag the phone reads)",
               timer_ev and timer_ev[-1].get("notify") is True, timer_ev)
-        check("Jarvis is on standby, through power_manage like the Standby button",
+        check("Atlas is on standby, through power_manage like the Standby button",
               P.current() == "standby" and gate.asked and gate.asked[-1][0] == "power_manage"
               and "asked from the standby schedule" in gate.asked[-1][1], gate.asked)
         check("... recorded as the standby schedule, not 'the owner' (the tray's 'set by hand')",
@@ -505,7 +505,7 @@ def t_only_the_schedules_own_standby_is_woken():
         finally:
             P.status = real_status
         check("who chose Standby cannot be read: left on standby, and said",
-              P.current() == "standby" and note.startswith("Left on standby at 07:00: Jarvis "
+              P.current() == "standby" and note.startswith("Left on standby at 07:00: Atlas "
                                                             "could not tell who chose Standby"),
               note)
         check("set_by_schedule: True, False, or None when it cannot say",
@@ -596,7 +596,7 @@ def t_missed_while_the_pc_was_off():
         went = w.s.tick()
         _settled()
         v = w.s.job(j["id"])
-        check("the PC off all night: it goes off ONCE, late, and Jarvis is awake",
+        check("the PC off all night: it goes off ONCE, late, and Atlas is awake",
               went == [j["id"]] and P.current() == "active" and gate.asked == []
               and v.get("missed") == "missed at 01:00", (went, v))
         check("... and the next end is tonight's 01:00, not a burst",
@@ -635,7 +635,7 @@ def t_turning_it_off():
         code, out = w.s.act(j["id"], "delete")
         check("Delete: immediate, no card, gone from the list",
               code == 200 and len(w.cards) == n and w.s.listed() == [])
-        check("... and it does NOT wake Jarvis (that is what Active is for)",
+        check("... and it does NOT wake Atlas (that is what Active is for)",
               P.current() == "standby")
         w.clock.t = local(2026, 9, 27, 7, 0)
         check("... and 07:00 does nothing any more", w.s.tick() == [] and P.current() == "standby")

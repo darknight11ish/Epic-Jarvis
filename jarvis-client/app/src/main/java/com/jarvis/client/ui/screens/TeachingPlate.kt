@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 /**
  * "Teaching" ([TutorSettings], backend/jarvis_tutor_prefs.py): piece size, hints,
  * depth and how much to cover (Quick / Normal / Deep), the same four the desktop's
- * Settings shows, in the PC's own words. It sits under "How Jarvis talks", like the
+ * Settings shows, in the PC's own words. It sits under "How Atlas talks", like the
  * desktop's. Each tap posts ONE key; the screen is then re-read from the PC, so what
  * is drawn is the PC's value, never the tap. No approval card (it only paces a
  * lesson), but held on a stale link like every other change ([canAct]).

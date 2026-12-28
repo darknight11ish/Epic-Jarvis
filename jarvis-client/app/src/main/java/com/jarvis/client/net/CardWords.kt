@@ -5,20 +5,21 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 
 /**
- * The words on an approval card, and what Jarvis says aloud about a card -
- * the same on this phone as in the desktop's Jarvis bar, widget and HUD.
+ * The words on an approval card, and what Atlas says aloud about a card -
+ * the same on this phone as in the desktop's Atlas bar, widget and HUD.
  *
  * The creativity audit (2026-09-25, docs/creativity-2026-09-25/experience.md
  * finding 1) found the card speaking three dialects - this phone said
- * "Jarvis wants to learning enable", the desktop showed `switch_model`, and
+ * "Atlas wants to learning enable", the desktop showed `switch_model`, and
  * Approve and Deny swapped places between screens. Now the PC writes every
  * title (backend/jarvis_card_words.py, served as each row's `notice.title`)
  * and every screen shows the same layout:
  *
  *     Needs your yes                    <- [KICKER]
- *     Jarvis wants to search the web    <- the title
+ *     Atlas wants to search the web    <- the title
  *     ...the rest of the card...
  *     [Deny]  [Approve]                 <- Deny left, Approve right ([BUTTONS])
  *
@@ -38,7 +39,7 @@ object CardWords {
     val BUTTONS = listOf("Deny", "Approve")
 
     /** The title of a row that names no action at all. */
-    const val NO_ACTION = "Jarvis is asking for your approval"
+    const val NO_ACTION = "Atlas is asking for your approval"
 
     /**
      * What an EXPIRED card says - the FACT, and the one sentence both apps
@@ -46,7 +47,7 @@ object CardWords {
      * renders from `card-words.js`'s `CARD_TIMED_OUT`. The owner's ruling of
      * 2026-10-28, that "the cards on android should match the cards on
      * desktop", is what put this in one place: the phone said "Timed out — ask
-     * the desktop to raise this again." and the PC said "Timed out: Jarvis
+     * the desktop to raise this again." and the PC said "Timed out: Atlas
      * stopped waiting and refused it by itself." for the same event.
      *
      * An expired card is not decidable on either screen: the gate refuses it by
@@ -86,7 +87,7 @@ object CardWords {
     const val OPEN_CARD = "Open the card"
 
     /**
-     * What Jarvis says during a SPOKEN question that waits on a card, and
+     * What Atlas says during a SPOKEN question that waits on a card, and
      * afterwards - keyed by the chat stream's `: jarvis-status` word
      * (backend/jarvis_agent.py: "approval", then the gate's outcome). Fixed
      * sentences: nothing from the card. There is no approving by voice: the
@@ -132,7 +133,7 @@ object CardWords {
             .joinToString(" ")
             .take(60)
             .trim()
-        return if (words.isEmpty()) NO_ACTION else "Jarvis wants your OK for \"$words\""
+        return if (words.isEmpty()) NO_ACTION else "Atlas wants your OK for \"$words\""
     }
 
     /**
@@ -188,6 +189,26 @@ object CardBodyWords {
      */
     private val SENTENCE_KEYS = setOf("from", "to", "why", "reason")
 
+    /**
+     * Fields beside a card's own words that only record how it was made. They
+     * are not part of what is being agreed to, and the PC does not draw them.
+     */
+    private val BOOKKEEPING = setOf(
+        "text", "what", "setting", "leaves_this_pc", "raised_by", "count", "kind", "for",
+        "everyday", "asked_for_task", "asked_in_chat", "text_hidden", "id", "pid",
+        // Drawn by the form-review picture itself; its value is not words.
+        "picture",
+        // Said in a sentence below when the words do not already.
+        "costs_money",
+    )
+
+    private val MONEY_WORDS = listOf("cost", "bill", "charge", "money", "pay")
+
+    /** A card the PC wrote for a person to read, not a command or a plan. */
+    private val WRITTEN_MARKS = setOf("what", "setting", "leaves_this_pc", "raised_by")
+
+    private val LIST_STAR = Regex("(?m)^\\* ")
+
     /** Keys whose value is the reason a card was raised, so it goes in brackets. */
     private val REASON_KEYS = setOf("why", "reason")
 
@@ -201,7 +222,7 @@ object CardBodyWords {
         if (!looksMachine(trimmed)) return trimmed
         val element = runCatching { JarvisJson.parseToJsonElement(trimmed) }.getOrNull()
         return when (element) {
-            is JsonObject -> objectWords(element)
+            is JsonObject -> ownWords(element)?.let { written(element, it) } ?: objectWords(element)
             is JsonArray -> listWords(element)
             // JSON-shaped, but not a document this helper can say in words:
             // leave it out rather than print it raw.
@@ -229,6 +250,56 @@ object CardBodyWords {
                 (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
                     (trimmed.startsWith("[") && trimmed.endsWith("]"))
                 )
+
+    /**
+     * True when [detail] is better drawn in the ordinary face than in the
+     * code face: words the PC wrote for a person. A command, a diff or a plan
+     * keeps the code face, where every character is easy to tell apart.
+     */
+    fun isWritten(detail: String?): Boolean {
+        val trimmed = detail?.trim().orEmpty()
+        if (!looksMachine(trimmed)) return false
+        val obj = runCatching { JarvisJson.parseToJsonElement(trimmed) }.getOrNull() as? JsonObject
+            ?: return false
+        return ownWords(obj) != null && obj.keys.any { it in WRITTEN_MARKS }
+    }
+
+    /** The card's own words, when the PC sent them as `text`. */
+    private fun ownWords(obj: JsonObject): String? =
+        (obj["text"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.takeIf { it.isNotEmpty() }
+
+    /**
+     * A card that carries its own words is those words, as on the PC. Another
+     * field is added only when it says something the words do not, so nothing
+     * about what is being agreed to is lost. "* " list lines become dots.
+     */
+    private fun written(obj: JsonObject, text: String): String {
+        val said = text.lowercase()
+        val extra = obj.entries.mapNotNull { (key, value) ->
+            val field = fieldKey(key)
+            if (field.isEmpty() || field in BOOKKEEPING || field.endsWith("_id") || field.endsWith("_ids")) {
+                return@mapNotNull null
+            }
+            val primitive = value as? JsonPrimitive
+            if (primitive != null && primitive !is JsonNull && !primitive.isString &&
+                primitive.booleanOrNull != null
+            ) {
+                return@mapNotNull null
+            }
+            val words = valueWords(value) ?: return@mapNotNull null
+            val parts = if (value is JsonArray) words.split(", ") else listOf(words)
+            if (parts.all { it.lowercase() in said }) return@mapNotNull null
+            "${label(field)}: $words"
+        }.toMutableList()
+        val costs = (obj["costs_money"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+        if (!costs.isNullOrBlank() && costs != "false" && MONEY_WORDS.none { it in said }) {
+            extra.add("This costs money.")
+        }
+        val leaves = (obj["leaves_this_pc"] as? JsonPrimitive)?.booleanOrNull == true
+        if (leaves && "leave" !in said) extra.add("This sends something off your PC.")
+        val body = LIST_STAR.replace(text, "\u2022 ")
+        return if (extra.isEmpty()) body else body + "\n\n" + extra.joinToString("\n")
+    }
 
     /** One JSON object, as one sentence for the common from/to/why shape, else one line per field. */
     private fun objectWords(obj: JsonObject): String {

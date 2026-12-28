@@ -80,6 +80,8 @@ helping you: the detailed checks, the test script and the answer key.
 - [ ] Read a page to "Rosa", change something she asks for, and mark it agreed.
 - [ ] Make the finished copy and open it.
 - [ ] Make the cover request. If you choose to, paste it into Gemini or similar.
+- [ ] Open "See it as a book" (Finish), turn the pages, try each page size, and press "Save as PDF". Open the PDF from the person's folder and check names with accents. On the phone, keep a copy and open it there.
+- [ ] Ask in chat "show me Nana's story as a book" (with their name): the desk should open on the book, on the PC and on the phone.
 - [ ] Open "Print family copies" and copy the printer message.
 
 **Good if:** you'd proudly hand this to someone. **Result:** ______
@@ -244,7 +246,7 @@ Brain, Story desk. If it says "Your PC's Atlas has no Story desk yet - run apply
 #### 1.2 A test folder
 
 Ask the owner to make an empty folder, for example `C:\AtlasStoryTest`, and add it in Settings under
-"Folders Jarvis may look in" (it asks with a card; the owner approves). Open the Story desk and choose it.
+"Folders Atlas may look in" (it asks with a card; the owner approves). Open the Story desk and choose it.
 Expect: `Made "Family stories" in AtlasStoryTest. Now add the first person.`
 
 #### 1.3 Make the test audio (about 4 minutes)

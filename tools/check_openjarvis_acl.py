@@ -31,7 +31,7 @@ import jarvis_data_backup as jdb  # noqa: E402
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="check_openjarvis_acl.py")
     parser.add_argument("--home", default=None,
-                        help="the settings folder to read (default: the one Jarvis uses)")
+                        help="the settings folder to read (default: the one Atlas uses)")
     args = parser.parse_args(argv)
     home = Path(args.home) if args.home else jdb.default_source()
     if os.name != "nt":
@@ -48,7 +48,7 @@ def main(argv=None) -> int:
         for problem in problems:
             print(f"        {problem}")
         print("        The databases there are not encrypted at rest. Remove the extra "
-              "ACEs with icacls, or move Jarvis's data to a folder only this account "
+              "ACEs with icacls, or move Atlas's data to a folder only this account "
               "can read.")
         return 1
     print(f"ok    {home}: only the owner, SYSTEM and Administrators are listed.")

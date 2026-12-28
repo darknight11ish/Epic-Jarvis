@@ -25,7 +25,7 @@ import java.io.File
 /**
  * The owner's 2026-10-27 bug, pinned so it cannot come back silently.
  *
- * On two phones every Jarvis home-screen widget sat on a spinner for ever
+ * On two phones every Atlas home-screen widget sat on a spinner for ever
  * while the app itself was connected and drawing live PC data. The spinner
  * was not this app's - it was the launcher's `initialLayout`, Glance's own
  * bare ProgressBar, because no Glance worker could run in the release APK

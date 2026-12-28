@@ -228,17 +228,17 @@ _APP = (r"(?:\s+(?:in|on)\s+(?:this|the|your|my)\s+"
 _LIST = re.compile(
     rf"(?:(?:what|which)\s+(?:(?:different|other)\s+)?(?P<k1>{_ANY_KIND})\s+"
     rf"(?:do\s+(?:you|i)\s+(?:have|offer)|have\s+you\s+got|are\s+(?:there|available)|"
-    rf"does\s+(?:atlas|jarvis|the\s+(?:phone|desktop)\s+app)\s+have|"
+    rf"does\s+(?:atlas|the\s+(?:phone|desktop)\s+app)\s+have|"
     rf"can\s+i\s+(?:pick|choose|use|type)(?:\s+from)?)"
     rf"|(?:list|show\s+me|name|tell\s+me)\s+(?:all\s+)?(?:of\s+)?(?:your|the)\s+"
     rf"(?:available\s+)?(?P<k2>{_ANY_KIND})){_APP}\s*\??")
 
 _HAVE = re.compile(
-    r"(?:(?:do|does)\s+(?:you|atlas|jarvis|the\s+(?:phone\s+|desktop\s+)?app)\s+"
+    r"(?:(?:do|does)\s+(?:you|atlas|the\s+(?:phone\s+|desktop\s+)?app)\s+"
     r"(?:have|offer|include)|have\s+you\s+got|got|is\s+there|are\s+there|"
     r"can\s+you\s+(?:be|look\s+like|turn\s+into))\s+"
     r"(?:(?:a|an|the|any)\s+(?:other\s+)?)?(?P<rest>[a-z0-9' -]{1,60}?)"
-    rf"{_APP}(?:\s+(?:in|on)\s+(?:you|atlas|jarvis))?\s*\??")
+    rf"{_APP}(?:\s+(?:in|on)\s+(?:you|atlas))?\s*\??")
 
 _QUIZ = re.compile(
     r"(?:quiz|test)\s+yourself(?:\s+(?:on|about)\s+(?:yourself|what\s+you\s+(?:have|can\s+do)))?"

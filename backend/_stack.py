@@ -614,7 +614,7 @@ RATCHET = {
     #: `approve_web_search_for_conversation` -> `grant_web_search_conversation`
     #: and `stop_web_search_approval` -> `revoke_web_search_grant`. Without them
     #: `action_for_tool()` answers `unclassified_tool` for both, so "What can
-    #: Jarvis reach" calls them unclassified and the card shown is not the one
+    #: Atlas reach" calls them unclassified and the card shown is not the one
     #: the tool raises - the very gap `gate-tool-actions-gap.patch` fixed for
     #: four tools, and `backend/test_gate_tool_actions.py` (merged from main)
     #: caught it the first time this branch met that test. The hunk's seven

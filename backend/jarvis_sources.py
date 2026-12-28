@@ -41,7 +41,7 @@ TWO THINGS, BUILT FROM THE SAME MOMENT
 WHY IN MEMORY, NOT A DATABASE
 A source's `ref`/`path`/`url` and a note's TITLE are the by-product of one
 answer, not a fact the owner chose to keep - unlike a saved memory (which
-the owner asked Jarvis to remember) or a chat-history row (kept because the
+the owner asked Atlas to remember) or a chat-history row (kept because the
 owner turned chat history on). So this is a bounded, per-process dict,
 keyed by turn_id, the same shape of cache `jarvis_agent.py` already keeps
 for other per-process, non-durable things (`_CTX_CACHE`, `_TOOLS_CACHE`): a
@@ -148,7 +148,7 @@ def _web_source(url, title) -> Optional[dict]:
 
 
 def page_source(url, title="", text="") -> Optional[dict]:
-    """The source row for ONE web page the owner asked Jarvis to read: its
+    """The source row for ONE web page the owner asked Atlas to read: its
     canonical address and its title, in exactly the shape `record()` takes -
     the same row `from_tool_result` builds for a `web_search` result.
 

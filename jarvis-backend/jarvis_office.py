@@ -14,7 +14,7 @@ THE TWO STEPS (the approval card sits between them)
 
 THE RULES IT KEEPS
     * Off until you give it a folder: the chat door (`my_files` action
-      `make_file`) writes only inside a folder you listed under "Folders Jarvis
+      `make_file`) writes only inside a folder you listed under "Folders Atlas
       may look in", which is empty by default, and every file asks first (the
       gate action `office_create_file`, tier ask, refused at any other tier).
       `[office] enabled = "off"` in jarvis-framework.toml switches the door off
@@ -64,7 +64,7 @@ _LOCK = threading.RLock()
 OFF_MESSAGE = ("The office helpers are switched off in the settings file "
                "(`[office] enabled = \"off\"`). Remove that line and I will make new files "
                "in a folder you listed.")
-NO_FOLDER = ("I have no folder to put it in. Add a folder under \"Folders Jarvis may look in\" "
+NO_FOLDER = ("I have no folder to put it in. Add a folder under \"Folders Atlas may look in\" "
              "(Settings), then ask again - I only make new files inside a folder you listed.")
 NOT_ASKED = ("I will not make a file unless it asks you first, and \"What asks first\" is set "
              "to {tier} for this. Put it back to ask.")
@@ -467,7 +467,7 @@ def prepare(args: dict, *, tier_of=None, listed=None, framework: Optional[dict] 
             raise ValueError("That folder is not there.")
         if listed is None and not _inside_listed(folder):
             raise ValueError("I only make files inside a folder you listed under "
-                             "\"Folders Jarvis may look in\".")
+                             "\"Folders Atlas may look in\".")
     else:
         folder = os.path.abspath(roots[0])
         if not os.path.isdir(folder):

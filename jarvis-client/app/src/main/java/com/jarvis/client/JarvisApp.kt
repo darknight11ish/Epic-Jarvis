@@ -84,6 +84,12 @@ class JarvisApp : Application() {
         // app is updated, so the saved ones are handed back at every start.
         // Nothing is asked and nothing leaves the phone.
         runCatching { com.jarvis.client.service.PlaceAlerts.registerAll(this) }
+        // The same for the automations and their timers (2026-12-27).
+        runCatching { com.jarvis.client.service.PhoneAutomationAlerts.registerAll(this) }
+
+        // The phone's own reminders and briefing (offline/MyDay.kt), set again
+        // at every start; a repeat only has its next few times armed at once.
+        com.jarvis.client.offline.MyDayAndroid.resync(this)
 
         val manager = ContextCompat.getSystemService(this, NotificationManager::class.java)
             ?: return
@@ -111,7 +117,7 @@ class JarvisApp : Application() {
                 ApprovalNotifier.CHANNEL_ID,
                 getString(R.string.channel_approval_name),
                 // HIGH, not MAX: it makes a sound and heads-up, it does not take
-                // over the screen. Nothing Jarvis asks for is worth a full-screen
+                // over the screen. Nothing Atlas asks for is worth a full-screen
                 // intent, and an item that claims to be urgent is exactly the one
                 // that should not be able to demand the whole display.
                 NotificationManager.IMPORTANCE_HIGH,

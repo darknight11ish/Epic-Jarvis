@@ -1,8 +1,12 @@
 //! The update's one choice and the last failed check, on the Settings Updates
 //! card (JARVIS-API section 158.6). Two calls to the PC's own backend; nothing
 //! here starts, approves or installs anything.
+//!
+//! It also shows one notice when an extra check that ran after an update
+//! failed (`tools/update_backend.py`, `later-checks.json`).
 
-use std::time::Duration;
+use std::path::Path;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tauri::AppHandle;
 
@@ -13,6 +17,68 @@ use crate::commands::{
 const STATUS_PATH: &str = "/api/update/status";
 const SETTING_PATH: &str = "/api/update/setting";
 const TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Written in the backend folder by `tools/update_backend.py`.
+const LATER_FILE: [&str; 2] = ["_jarvis-logs", "later-checks.json"];
+const LATER_LOOK_EVERY: Duration = Duration::from_secs(60);
+/// Longer than the late checks ever take, so "still running" after this means
+/// they were cut off (the PC was shut down, say).
+const LATER_TOO_LONG_SECS: f64 = 2.0 * 3600.0;
+
+/// The notice this `later-checks.json` asks for, or `None`.
+fn late_notice(text: &str, now: f64) -> Option<String> {
+    let doc: serde_json::Value = serde_json::from_str(text).ok()?;
+    if doc["told"].as_bool() == Some(true) {
+        return None;
+    }
+    match doc["state"].as_str()? {
+        "failed" => Some(
+            doc["plain"]
+                .as_str()
+                .unwrap_or("An extra check failed after the update, which was kept.")
+                .to_string(),
+        ),
+        "running" if now - doc["started_at"].as_f64()? > LATER_TOO_LONG_SECS => Some(
+            "The extra checks for the last update did not finish. The update was kept.".to_string(),
+        ),
+        _ => None,
+    }
+}
+
+/// The same file with `told` set, so one result is one notice.
+fn marked_told(text: &str) -> Option<String> {
+    let mut doc: serde_json::Value = serde_json::from_str(text).ok()?;
+    doc.as_object_mut()?
+        .insert("told".to_string(), serde_json::Value::Bool(true));
+    serde_json::to_string(&doc).ok()
+}
+
+/// Looks once a minute, for as long as the app is open.
+pub async fn watch_later_checks(app: AppHandle) {
+    loop {
+        tokio::time::sleep(LATER_LOOK_EVERY).await;
+        let Some(backend) = crate::backend_update::locate(&app).backend else {
+            continue;
+        };
+        let path = Path::new(&backend).join(LATER_FILE[0]).join(LATER_FILE[1]);
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0.0, |d| d.as_secs_f64());
+        let Some(words) = late_notice(&text, now) else {
+            continue;
+        };
+        // Marked first: a file that cannot be written must not repeat the
+        // notice every minute.
+        if let Some(told) = marked_told(&text) {
+            if std::fs::write(&path, told).is_ok() {
+                crate::commands::notify_guarded(&app, "Atlas update check", &words, None);
+            }
+        }
+    }
+}
 
 /// `GET /api/update/status`, passed on as the PC said it.
 #[tauri::command]
@@ -72,7 +138,22 @@ fn answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::setting_body;
+    use super::{late_notice, marked_told, setting_body};
+
+    #[test]
+    fn a_late_check_is_noticed_once_and_only_when_it_needs_saying() {
+        let failed = r#"{"state":"failed","plain":"1 extra check failed."}"#;
+        assert_eq!(
+            late_notice(failed, 0.0).as_deref(),
+            Some("1 extra check failed.")
+        );
+        assert_eq!(late_notice(&marked_told(failed).unwrap(), 0.0), None);
+        assert_eq!(late_notice(r#"{"state":"passed"}"#, 0.0), None);
+        let running = r#"{"state":"running","started_at":1000.0}"#;
+        assert_eq!(late_notice(running, 1000.0 + 60.0), None);
+        assert!(late_notice(running, 1000.0 + 3.0 * 3600.0).is_some());
+        assert_eq!(late_notice("not json", 0.0), None);
+    }
 
     #[test]
     fn trimming_can_only_be_switched_off_from_here() {

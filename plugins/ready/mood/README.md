@@ -6,7 +6,7 @@ to look at. Kept on this PC, never learned, never sent anywhere.
 **Drop-in, and this one replaces NO patch.** Nothing about `jarvis_hud.py`
 changes to add this, and there is nothing in the core to take out: the feature
 was born as a folder. Copy this folder into the backend's `jarvis_plugins\`
-folder (or run `scripts\add-plugin.ps1 -Name mood`) and restart Jarvis.
+folder (or run `scripts\add-plugin.ps1 -Name mood`) and restart Atlas.
 
 - Module the loader calls: `jarvis_mood.install()` (takes the core's Handler)
 - The patch this replaces: none - this is not a feature that used to be a patch

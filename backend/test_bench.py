@@ -742,9 +742,9 @@ def t_standby_is_refused():
                           busy=lambda: None, standby=lambda: True,
                           tasks=lambda: [], running=lambda: None,
                           body={"confirm": {"may_evict": True}})
-    check("Jarvis on standby is a 409", code == 409, code)
+    check("Atlas on standby is a 409", code == 409, code)
     check("... with the words copied from the existing refusal",
-          "on standby" in body["error"] and "Wake Jarvis first" in body["error"],
+          "on standby" in body["error"] and "Wake Atlas first" in body["error"],
           body)
 
 

@@ -140,7 +140,7 @@ internal object MoreMenuWords {
         "Old chats are in History, one tap away. New chat is in More, or under a finished answer."
 
     /**
-     * "Jarvis Presets" (the owner's words) - opens the Brain's Hardware plate.
+     * "Atlas Presets" (the owner's words) - opens the Brain's Hardware plate.
      *
      * NO LONGER DRAWN IN MORE (2026-10-30): Home already has a one-tap
      * "Presets →" door in ModelDoorsRow beside the Galaxy (2026-10-27), so this
@@ -164,6 +164,9 @@ internal object MoreMenuWords {
      */
     const val FILE = "Attach a file"
 
+    /** Under "Attach a file" while this phone's own model is the one that would look. */
+    const val FILE_PHONE_DETAIL = "A photo only for now. This phone looks at it itself; nothing is sent."
+
     /**
      * Under "Attach a file": what really happens to it, so the row is not
      * mistaken for an upload that is kept somewhere. Every kind and every
@@ -181,6 +184,8 @@ internal object MoreMenuWords {
 
     /** "Quick note" - opens the note plate in the conversation. */
     const val QUICK_NOTE = "Quick note"
+    const val HELP = "Help"
+    const val HELP_DETAIL = "Answers, tutorials, and Find anything"
 
     /** The dialog's own close, the app's word for it everywhere. */
     const val CLOSE = "Close"

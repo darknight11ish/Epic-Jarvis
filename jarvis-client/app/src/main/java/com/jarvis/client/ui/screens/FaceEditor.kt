@@ -55,7 +55,7 @@ import kotlin.math.roundToInt
  *    second colour system.
  *  - Everything else ([FaceTuning]) is this phone's own and never leaves it.
  *
- * Nothing here changes Jarvis's real state: State only picks what the preview
+ * Nothing here changes Atlas's real state: State only picks what the preview
  * above shows, and which state Pattern and Colour are editing.
  */
 @Composable
@@ -166,7 +166,7 @@ internal fun FaceEditor(
             // same control as "Sharpness" under Animal options - the two names
             // sat on one screen over one value (first Android audit, finding 12).
             // Sharpness is what the rest of the app calls it: the section that
-            // draws it there, and every sentence Jarvis says about it
+            // draws it there, and every sentence Atlas says about it
             // (net/AnimalOptions.kt, ChatSession.kt).
             title = "Sharpness",
             caption = when {

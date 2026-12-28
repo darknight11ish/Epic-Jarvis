@@ -1,5 +1,5 @@
 """test_mail_mask.py - one-time codes and sign-in links are hidden in the
-email text Jarvis reads; ordinary numbers and links are not.
+email text Atlas reads; ordinary numbers and links are not.
 
     python3 backend/test_mail_mask.py
 

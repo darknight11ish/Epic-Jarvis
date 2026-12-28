@@ -10,6 +10,7 @@ import com.jarvis.client.net.Quiz
 import com.jarvis.client.net.StoryDesk
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.text.SimpleDateFormat
 import java.util.Base64
@@ -29,8 +30,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 /** What the controller needs from the app: the PC, and the safety rule on a stale link. */
@@ -281,17 +284,41 @@ class StoryController(
 
     /** The new person's id is `StoryDesk.madeId(answer.body, "person")`. */
     suspend fun addPerson(
-        name: String, form: String? = null, share: String? = null, consent: String? = null,
+        name: String, form: String? = null, share: String? = null, consent: String? = null, treeKind: String? = null,
     ): StoryDesk.Answer = busily {
-        val a = post(StoryDesk.personAddBody(name, form, share, consent))
+        val a = post(StoryDesk.personAddBody(name, form, share, consent, treeKind))
         if (a.ok) loadDesk()
         a
     }
 
+    /**
+     * The one-step start: make the person, send their recordings, then ask (one card) to type
+     * them up. Returns the new person's id, or "" when the person could not be made. It carries
+     * on if the screen closes.
+     */
+    suspend fun startFromRecordings(name: String, consent: String, uris: List<Uri>): String =
+        scope.async {
+            val added = addPerson(name, consent = consent)
+            val id = StoryDesk.madeId(added.body, "person")
+            if (!added.ok || id.isEmpty()) {
+                ""
+            } else {
+                openPerson(id)
+                var all = true
+                for (uri in uris) if (!addFile(id, uri, intoFiles = false).ok) all = false
+                if (all) make(id, "transcribe")
+                id
+            }
+        }.await()
+
+    /** "Not sure": Atlas does not ask that again. */
+    suspend fun skipQuestion(personId: String, questionId: String) =
+        change(personId, "skip_question") { put("id", questionId) }
+
     suspend fun setPerson(
         personId: String, form: String? = null, share: String? = null, consent: String? = null,
-        asked: String? = null,
-    ) = change(personId, StoryDesk.personSetBody(personId, form, share, consent, asked), alsoDesk = true)
+        asked: String? = null, treeKind: String? = null,
+    ) = change(personId, StoryDesk.personSetBody(personId, form, share, consent, asked, treeKind), alsoDesk = true)
 
     suspend fun setProfile(
         personId: String, called: String? = null, relation: String? = null, born: String? = null,
@@ -577,6 +604,41 @@ class StoryController(
         },
     ) { StoryDesk.feedback(it.body) }
 
+    // ------------------------------------------------------- as a book ----
+
+    /** The person a chat answer asked to see as a book, until the screen has opened it. */
+    val askedBook = MutableStateFlow<String?>(null)
+
+    suspend fun book(personId: String): StoryDesk.Book? = busily {
+        val a = get(StoryDesk.bookPath(personId))
+        if (a.ok) StoryDesk.book(a.body) else null
+    }
+
+    /** Has the PC save a new PDF beside their pages. Returns its file name. */
+    suspend fun savePdf(personId: String): String? = busily {
+        val a = post(StoryDesk.body("book_pdf", personId))
+        if (a.ok) (a.body?.get("file") as? JsonPrimitive)?.contentOrNull else null
+    }
+
+    /** Copies that saved PDF to [out], on this phone, in pieces. */
+    suspend fun copyPdf(personId: String, file: String, out: OutputStream): Boolean = busily {
+        var from = 0L
+        var done = false
+        while (true) {
+            val a = get(StoryDesk.bookPdfPath(personId, file, from))
+            val piece = (if (a.ok) StoryDesk.filePiece(a.body) else null) ?: break
+            val wrote = runCatching { withContext(Dispatchers.IO) { out.write(piece.data) } }.isSuccess
+            if (!wrote || (piece.next != 0L && piece.next <= from)) break
+            if (piece.next == 0L) {
+                done = true
+                break
+            }
+            from = piece.next
+        }
+        tell(if (done) "Saved a copy on this phone." else "The copy on this phone is not complete. The PC still has it.")
+        done
+    }
+
     // ------------------------------------------------------ family copies ----
 
     /** What is still needed before printing. Atlas orders nothing. */
@@ -827,13 +889,16 @@ class StoryController(
         StoryDesk.Answer {
         val copy = File.createTempFile("story-add-", ".tmp", app.cacheDir)
         try {
-            val opened = runCatching {
+            // null: it could not be read or kept; false: it is over what the PC takes.
+            val fitted = runCatching {
                 app.contentResolver.openInputStream(uri)!!.use { input ->
-                    copy.outputStream().use { input.copyTo(it) }
+                    copy.outputStream().use { StoryDesk.copyUpTo(input, it) }
                 }
-            }.isSuccess
-            val sent = if (!opened) {
-                StoryDesk.Sent(false, "That file could not be opened.")
+            }.getOrNull()
+            val sent = if (fitted == null) {
+                StoryDesk.Sent(false, StoryDesk.NOT_COPIED)
+            } else if (!fitted) {
+                StoryDesk.Sent(false, StoryDesk.TOO_BIG)
             } else {
                 upload(
                     personId, nameOf(uri), copy, title, recorded = false, intoFiles = intoFiles,

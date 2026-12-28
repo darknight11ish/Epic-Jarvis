@@ -260,7 +260,7 @@ pub fn clear_widget_effects(_window: &WebviewWindow) -> Result<(), String> {
 /// A HIDDEN WINDOW MUST NOT HOLD A DWM BACKDROP (2026-10-13).
 ///
 /// The owner's desktop carried two flat `rgb(84,84,84)` rectangles that vanish
-/// when Jarvis exits and return when it starts. They are these two windows: the
+/// when Atlas exits and return when it starts. They are these two windows: the
 /// bar, 1125x120 at (398,259), and the widget, 472x66 at (1440,480), both
 /// `transparent(true)`, both `alwaysOnTop(true)`, both carrying an Acrylic
 /// backdrop, and both reported not visible. The floating face - the one window
@@ -522,7 +522,7 @@ pub(crate) fn show_quickbar_unlocked(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Jarvis Live: puts the quickbar on screen, if it is hidden, WITHOUT taking
+/// Atlas Live: puts the quickbar on screen, if it is hidden, WITHOUT taking
 /// the keyboard from the program in front - a Live answer arrives in it
 /// (the Live review of 2026-09-28, #10: answers streamed into a hidden bar).
 /// Never while App lock would ask (Live has ended then anyway), and never
@@ -550,7 +550,7 @@ pub(crate) fn show_quickbar_quietly(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether the Jarvis bar is on screen, as the HUD's own button needs it.
+/// Whether the Atlas bar is on screen, as the HUD's own button needs it.
 ///
 /// `false` when the window has gone: a bar that does not exist is not showing.
 pub fn is_quickbar_visible(app: &AppHandle) -> bool {
@@ -559,7 +559,7 @@ pub fn is_quickbar_visible(app: &AppHandle) -> bool {
         .unwrap_or(false)
 }
 
-/// Tells the HUD whether the Jarvis bar is on screen, on the feed's own "bar"
+/// Tells the HUD whether the Atlas bar is on screen, on the feed's own "bar"
 /// channel (`hud_bootstrap.js` section 2's `barStateChanged`).
 ///
 /// THE OWNER'S ASK (2026-10-09, with a screenshot): the button beside the big
@@ -780,7 +780,7 @@ pub const SETTINGS_LABEL: &str = "settings";
 /// thread, and nothing here waits for it.
 ///
 /// Why this is not three calls in a row, from the command's own thread
-/// (finding, 2026-10-11 - the owner's "I pressed Settings and Jarvis froze"):
+/// (finding, 2026-10-11 - the owner's "I pressed Settings and Atlas froze"):
 /// [`crate::window_memory::restore`] calls `tauri-plugin-window-state`'s
 /// `restore_state`, which holds the plugin's global window-state cache lock
 /// while it asks Tauri for the window's geometry. Every one of those getters
@@ -838,7 +838,7 @@ pub fn show_settings(app: &AppHandle) -> Result<(), String> {
 /// press now); the closed mapping stays for every other surface that can ask
 /// for the Updates card by name.
 ///
-/// `"personalize-jarvis"` (2026-11-03, Wave B) is the "Personalize Jarvis"
+/// `"personalize-jarvis"` (2026-11-03, Wave B) is the "Personalize Atlas"
 /// card's own id, so the HUD's "Finish now" and the tray's "Setup unfinished"
 /// row can open Settings straight at the quiz. It is a place, not a control:
 /// nothing here answers a question, and applying still needs the card's own
@@ -989,11 +989,11 @@ pub fn show_brain(app: &AppHandle) -> Result<(), String> {
     show_brain_unlocked(app)
 }
 
-/// The Brain places a tray item or the Jarvis bar may open it at. The page
+/// The Brain places a tray item or the Atlas bar may open it at. The page
 /// is told the name alone (`#history` on a new window, the
 /// [`BRAIN_PLACE_EVENT`] event on an open one), never anything else.
 ///
-/// `"tutorials"` is the second one (2026-10-10): the "Set up Jarvis" card's own
+/// `"tutorials"` is the second one (2026-10-10): the "Set up Atlas" card's own
 /// "Read the FAQ" button, which used to scroll to a card this app no longer has.
 /// It is the view's own key in `brain.js`'s `VIEWS`, and the same destination the
 /// palette's Help row already opens - so the first-run card now points at help
@@ -1010,7 +1010,21 @@ pub fn show_brain(app: &AppHandle) -> Result<(), String> {
 /// `"projects"` is the fourth (2026-12-11): "open my projects" / "show the Atlas
 /// project" said in chat. It is `VIEWS.projects` in `brain.js`, so the page
 /// needs nothing new. Navigation only.
-pub(crate) const BRAIN_PLACES: [&str; 4] = ["history", "tutorials", "work", "projects"];
+///
+/// `"tasks"` and `"coming-up"` (2026-12-27): a finished job's toast opens
+/// `"tasks"` (the Tasks page), and the HUD's "Coming up" card, when its panel
+/// is hidden, opens `"coming-up"` - the card on the My day page.
+/// `"modes"` (2026-12-27): the mode label on the Atlas bar.
+pub(crate) const BRAIN_PLACES: [&str; 8] = [
+    "myday",
+    "history",
+    "tutorials",
+    "work",
+    "projects",
+    "tasks",
+    "coming-up",
+    "modes",
+];
 
 /// The event an open Brain hears a place by.
 pub(crate) const BRAIN_PLACE_EVENT: &str = "brain-place";
@@ -1020,7 +1034,7 @@ pub(crate) const BRAIN_PLACE_EVENT: &str = "brain-place";
 static PENDING_PLACE: std::sync::Mutex<Option<&'static str>> = std::sync::Mutex::new(None);
 
 /// Opens the Brain at one of [`BRAIN_PLACES`] - "Chat history…" in the tray
-/// and "Earlier chats" in the Jarvis bar (the chat audit, 2026-09-28).
+/// and "Earlier chats" in the Atlas bar (the chat audit, 2026-09-28).
 /// Navigation only; App lock still applies, as for [`show_brain`].
 pub fn show_brain_at(app: &AppHandle, place: &str) -> Result<(), String> {
     let place = BRAIN_PLACES
@@ -1078,7 +1092,7 @@ pub(crate) fn show_brain_unlocked(app: &AppHandle) -> Result<(), String> {
 pub const FACES_LABEL: &str = "faces";
 
 /// Opens Faces — every face the spec defines, drawn live, and the bindings
-/// that decide which one Jarvis wears in each state.
+/// that decide which one Atlas wears in each state.
 ///
 /// Built on demand, and the heaviest window in the app by a distance: twenty
 /// procedural canvases animating at once, several of them integrating a
@@ -1197,10 +1211,11 @@ pub const FEATURES_LABEL: &str = "features";
 ///
 /// Built on demand, like Faces: most sessions never open it. It reads one
 /// bundled JSON file (`src/features.json`, held byte-identical to the phone's
-/// copy by tools/check_feature_list.py) and draws it. It calls no command of its
-/// own, listens to no event and reaches no network, so
-/// `capabilities/features.json` grants it the core window calls and the theme,
-/// and nothing else. Its size is not remembered: `window_memory.rs` tracks the
+/// copy by tools/check_feature_list.py) and draws it. The same window shows
+/// "Make your own" (`make.html`), whose one command, `make_in_chat`, only puts
+/// a sentence in the chat box. It listens to no event and reaches no network,
+/// so `capabilities/features.json` grants it the core window calls and that one
+/// set, and nothing else. Its size is not remembered: `window_memory.rs` tracks the
 /// four windows that place themselves, and this one centres like the
 /// walkthrough, so a stray entry in that store cannot move a window that has no
 /// business being there.
@@ -1234,7 +1249,7 @@ pub fn show_features(app: &AppHandle) -> Result<(), String> {
 /// Label of the first-run walkthrough.
 pub const ONBOARDING_LABEL: &str = "onboarding";
 /// Opens the first-run walkthrough: plain-language screens covering what
-/// Jarvis is and that it runs on this PC, the tray icon, an approval, memory,
+/// Atlas is and that it runs on this PC, the tray icon, an approval, memory,
 /// how to talk to it and where the settings live - the things DESKTOP-BUILD's
 /// own support notes and the 2026-10-05 UI audit said a new owner asks about
 /// first (`docs/UI-AUDIT-2026-10-05.md` section 5 and its "what I would
@@ -1273,13 +1288,39 @@ pub fn show_onboarding(app: &AppHandle) -> Result<(), String> {
     .map_err(|e| format!("unable to open the walkthrough: {e}"))
 }
 
+pub const WHATS_NEW_LABEL: &str = "whats-new";
+
+/// The "What's new" pop-up after an update (the owner, 2026-12-27). Made
+/// HIDDEN: `whats-new-popup.js` asks the PC what changed and shows the window
+/// only when there is something it has not shown before, otherwise it closes
+/// it again. Nothing here reads or decides anything.
+pub fn show_whats_new(app: &AppHandle) -> Result<(), String> {
+    if app.get_webview_window(WHATS_NEW_LABEL).is_some() {
+        return Ok(());
+    }
+    tauri::WebviewWindowBuilder::new(
+        app,
+        WHATS_NEW_LABEL,
+        tauri::WebviewUrl::App("whats-new.html".into()),
+    )
+    .title("What's new in Atlas")
+    .inner_size(460.0, 560.0)
+    .min_inner_size(380.0, 400.0)
+    .center()
+    .visible(false)
+    .theme(Some(tauri::Theme::Dark))
+    .build()
+    .map(|_| ())
+    .map_err(|e| format!("unable to open what's new: {e}"))
+}
+
 /// Shows the HUD and brings it forward, whatever state it was in.
 ///
 /// Separate from [`toggle_hud`] because the tray's "Show HUD Window" and its
 /// approvals row both mean *show it* — a toggle there would hide the window for
 /// anyone who clicked while it was already open behind something else.
 pub fn show_hud(app: &AppHandle) -> Result<(), String> {
-    // Behind the app lock, like the Jarvis bar, the Brain and Settings (apps
+    // Behind the app lock, like the Atlas bar, the Brain and Settings (apps
     // security audit M3). `Ok` while Windows Hello is asked: lock.rs shows
     // the HUD once the owner confirms.
     if !crate::lock::may_open(app, crate::lock::Covered::Hud) {
@@ -1741,7 +1782,7 @@ pub const FLOATING_SIZES: [f64; 4] = [160.0, 200.0, 240.0, 300.0];
 ///
 /// The Widget's own embedded face is 120 CSS px (widget.css `#face-frame`),
 /// but it sits inside a 320px card whose header and status row already say
-/// what Jarvis is doing; here the face is the ONLY thing on screen, so it
+/// what Atlas is doing; here the face is the ONLY thing on screen, so it
 /// gets more room — 200 is inside the 160–220 range this feature was scoped
 /// to (CLAUDE.md), big enough that the face's own expressions read at a
 /// glance from across a desk, small enough that it does not cover whatever
@@ -2064,7 +2105,7 @@ pub fn step_floating_size(app: &AppHandle, bigger: bool) -> Result<f64, String> 
 }
 
 /// Opens the floating face — the picture-in-picture-style mode: just
-/// Jarvis's animated face, voice-only, no title bar, no resize handles, no
+/// Atlas's animated face, voice-only, no title bar, no resize handles, no
 /// text box — or brings it forward if it is already open. Built on demand,
 /// like Faces, Settings and the Brain: most sessions never turn this on, so
 /// a hidden webview living for the run of the app would be pure cost.
@@ -2072,7 +2113,7 @@ pub fn step_floating_size(app: &AppHandle, bigger: bool) -> Result<f64, String> 
 /// NOT behind the app lock (contrast [`show_quickbar`], [`show_brain`],
 /// [`show_settings`], [`show_hud`]): it shows nothing the tray icon does
 /// not already show to anyone at the keyboard — which of the states in
-/// `jarvis-visual-spec.json` Jarvis is in — never a word of text, a memory
+/// `jarvis-visual-spec.json` Atlas is in — never a word of text, a memory
 /// or a chat. lock.rs's own reasoning for leaving the widget uncovered
 /// ("the widget stays on the desktop... Deny still works from the widget")
 /// applies here even more directly: this window carries strictly less
@@ -2119,7 +2160,7 @@ pub fn show_floating(app: &AppHandle) -> Result<(), String> {
     // A TRANSPARENT WINDOW MUST SAY SO IN ITS BACKGROUND, OR THE PLATFORM SAYS
     // IT IN GREY (2026-10-11).
     //
-    // The owner reported two flat grey boxes that vanish when Jarvis exits and
+    // The owner reported two flat grey boxes that vanish when Atlas exits and
     // return when it starts. `rgb(84,84,84)` appears NOWHERE in this repository
     // - the only hit is the comment in `tools/find-flat-regions.ps1` about this
     // very defect - so it is a platform/WebView2 default, not a colour anybody
@@ -2159,7 +2200,7 @@ pub fn show_floating(app: &AppHandle) -> Result<(), String> {
 
     // The floating face is off by default but can be switched on from the tray
     // or Settings at any moment - including while the app is locked, when it
-    // stays visible (it is the face, not Jarvis's words). It must therefore
+    // stays visible (it is the face, not Atlas's words). It must therefore
     // never be exposed for even the few seconds before the watch's next look
     // (`lock::sweep`, which knows which windows a capture must not show).
     crate::lock::sweep(app);
@@ -2660,7 +2701,7 @@ mod tests {
             "updates"
         );
         // Wave B: the HUD's "Finish now" and the tray's "Setup unfinished" row
-        // open the Personalize Jarvis card by name. The id is the card's own,
+        // open the Personalize Atlas card by name. The id is the card's own,
         // which `the_settings_place_event_is_one_name_in_both_languages` below
         // checks the page really holds.
         assert_eq!(
@@ -2674,7 +2715,7 @@ mod tests {
             "updates#more",
             "../updates",
             "rare",
-            "Personalize Jarvis",
+            "Personalize Atlas",
             "personalize_jarvis",
             "personalize",
             "setup-questionnaire",

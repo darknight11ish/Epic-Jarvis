@@ -227,6 +227,10 @@ CATALOGUE = [
     "picture_look",
     "plugin_list",
     "plugin_switch",
+    # point_on_screen (2026-12-26): offered only when the owner asks to be shown
+    # something (jarvis_agent._with_point_on_screen), never through
+    # `[tools].enabled`, like picture_look above.
+    "point_on_screen",
     "product_check",
     "project_checkpoint_reflect",
     "project_create",

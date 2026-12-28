@@ -94,7 +94,7 @@ internal fun TemporaryChatStrip(
 
 /**
  * The facts behind "Used 2 memories" under an answer on Home, and behind
- * "Jarvis remembered 2 things" in Mind (the owner's decisions of
+ * "Atlas remembered 2 things" in Mind (the owner's decisions of
  * 2026-09-25; [MemoryUsed], docs/JARVIS-API.md sections 4, 6 and 19.5).
  *
  * Their words are read from the PC by id ([load]) when this is shown - the
@@ -320,13 +320,13 @@ internal fun UsedFactsList(
 /**
  * "Where this came from" under an answer (feasibility I42/I132; [ChatSources],
  * docs/JARVIS-API.md section 55) - what a reading tool actually returned
- * this turn, by reference only, plus any quoted phrase Jarvis could not
+ * this turn, by reference only, plus any quoted phrase Atlas could not
  * find in what it read.
  *
  * Read-only: there is no Forget or Erase here, only [view] - already
  * fetched by the caller ([com.jarvis.client.ui.screens.SourcesAnswer.load]).
  * A web source is the one kind that opens - tapping it hands the link to
- * the real browser ([LocalUriHandler]), never a preview fetched by Jarvis;
+ * the real browser ([LocalUriHandler]), never a preview fetched by Atlas;
  * every other row shows a plain reference. A quote the PC could not find is
  * shown as a plain warning: it changes nothing about the answer already on
  * screen.
@@ -346,7 +346,7 @@ internal fun ChatSourcesList(view: ChatSources.View) {
             Gap(6)
             if (ChatSources.isOpenable(s)) {
                 // The full link is handed to the real browser only once
-                // tapped - never fetched or previewed by Jarvis, and the
+                // tapped - never fetched or previewed by Atlas, and the
                 // row itself shows the host only ([ChatSources.line]).
                 Quiet(ChatSources.line(s), color = LocalAccent.current,
                     onClick = { s.url?.let(uriHandler::openUri) })

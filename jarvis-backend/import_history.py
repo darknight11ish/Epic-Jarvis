@@ -44,7 +44,7 @@ memory-intake.patch makes propose() itself refuse as well, for every caller.
 THAT LAST PART IS THE POINT, NOT A LIMITATION TO WORK AROUND. Two full
 conversation histories could easily be thousands of conversations. There is
 no bulk-approve here and there will not be one - "There is no approve-all
-anywhere in Jarvis; do not build one" is a rule stated more than once in this
+anywhere in Atlas; do not build one" is a rule stated more than once in this
 project, and a history importer is exactly the tool that would tempt someone
 into breaking it "just this once, there's a lot of data." Every fact this
 produces still gets exactly one human decision, exactly the way a fact from
@@ -650,7 +650,7 @@ def _real(path: Path) -> Path:
 
 
 def _in_jarvis_own_place(real: Path) -> bool:
-    """Jarvis's own config folder (tokens, setup answers, chat history): never
+    """Atlas's own config folder (tokens, setup answers, chat history): never
     read, even through a link inside an export folder."""
     try:
         own = Path.home() / ".openjarvis"
@@ -662,7 +662,7 @@ def _in_jarvis_own_place(real: Path) -> bool:
 
 def _within(root: Path, f: Path) -> bool:
     """True when `f` (links followed) is the root or inside it, and is not in
-    Jarvis's own places."""
+    Atlas's own places."""
     real, base = _real(f), _real(root)
     return (real == base or base in real.parents) and not _in_jarvis_own_place(real)
 
@@ -1369,7 +1369,7 @@ def run(sources: list[tuple[str, Path]], *, say=print, on_step=None,
                     _save_progress(done)
                     step(SUMMARY)
                     say(f"\n  Stopped: the AI model on this PC did not answer, so this "
-                        f"chat was not read. Nothing is lost - start Jarvis's model "
+                        f"chat was not read. Nothing is lost - start Atlas's model "
                         f"(Ollama), then run this again to carry on from here.")
                     return 0
                 done.add(conv_id)

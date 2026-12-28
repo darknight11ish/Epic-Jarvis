@@ -81,6 +81,12 @@ object PhoneCloudAndroid {
         }
     }
 
+    /** Takes any card down and ends a "yes for this session". */
+    fun forget() {
+        grant.end()
+        _ask.value = null
+    }
+
     fun hasKey(context: Context, routeId: String) = keys(context).has(routeId)
 
     fun keyRefused(routeId: String) = roster.isRefused(routeId)

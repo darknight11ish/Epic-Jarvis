@@ -6,7 +6,7 @@ import org.junit.Test
 
 /**
  * A bare Meshnet or Tailscale name used to become port 80, where nothing
- * listens, with no warning. It now gets Jarvis's port, 4719; anything the
+ * listens, with no warning. It now gets Atlas's port, 4719; anything the
  * owner typed explicitly is kept.
  */
 class BaseUrlTest {

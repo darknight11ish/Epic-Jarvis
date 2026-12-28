@@ -4633,10 +4633,10 @@
      },
      "long": "chat",
      "notes": [
-      "Chat runs on the RTX 2080 SUPER (it is the card Jarvis's settings are made for; the other is best effort)."
+      "Chat runs on the RTX 2080 SUPER (it is the card Atlas's settings are made for; the other is best effort)."
      ],
      "off": [
-      "Extra features on the RX 7600: not possible yet. Jarvis starts its second copy of Ollama only on an NVIDIA card, pinned by the card's id."
+      "Extra features on the RX 7600: not possible yet. Atlas starts its second copy of Ollama only on an NVIDIA card, pinned by the card's id."
      ],
      "pictures": null,
      "settings": [
@@ -4692,10 +4692,10 @@
      },
      "long": null,
      "notes": [
-      "Chat runs on the RTX 2080 SUPER (it is the card Jarvis's settings are made for; the other is best effort)."
+      "Chat runs on the RTX 2080 SUPER (it is the card Atlas's settings are made for; the other is best effort)."
      ],
      "off": [
-      "Extra features on the RX 7600: not possible yet. Jarvis starts its second copy of Ollama only on an NVIDIA card, pinned by the card's id.",
+      "Extra features on the RX 7600: not possible yet. Atlas starts its second copy of Ollama only on an NVIDIA card, pinned by the card's id.",
       "Long conversations: no. Chat gets only 8,192 tokens."
      ],
      "pictures": null,
@@ -4752,10 +4752,10 @@
      },
      "long": null,
      "notes": [
-      "Chat runs on the RTX 2080 SUPER (it is the card Jarvis's settings are made for; the other is best effort)."
+      "Chat runs on the RTX 2080 SUPER (it is the card Atlas's settings are made for; the other is best effort)."
      ],
      "off": [
-      "Extra features on the RX 7600: not possible yet. Jarvis starts its second copy of Ollama only on an NVIDIA card, pinned by the card's id.",
+      "Extra features on the RX 7600: not possible yet. Atlas starts its second copy of Ollama only on an NVIDIA card, pinned by the card's id.",
       "Long conversations: no. Chat gets only 8,192 tokens."
      ],
      "pictures": null,

@@ -1,7 +1,7 @@
 package com.jarvis.client.data
 
 /**
- * "Live activity panel" (Settings -> How it looks -> Floating Jarvis, under
+ * "Live activity panel" (Settings -> How it looks -> Floating Atlas, under
  * the floating face it shares the circle with; the owner's request of
  * 2026-12-14): when the small panel that shows what Atlas is doing on the PC
  * and the phone opens by itself.

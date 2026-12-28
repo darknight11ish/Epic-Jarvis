@@ -221,7 +221,7 @@ def t_erase_a_current_fact():
     check("the word index is still sound", fts_ok(st) is True, fts_ok(st))
     check("edit() refuses it (it is retired history now)", st.edit(fid, "new words") is False)
     past = [f for f in st.known_at(out["erased_at"] - 0.001) if f["id"] == fid]
-    check("'what did Jarvis know then' still lists it - erased, never the words",
+    check("'what did Atlas know then' still lists it - erased, never the words",
           len(past) == 1 and past[0]["text"] == M.ERASED_TEXT and past[0]["erased_at"], past)
     chain = st.timeline("filler fact number 3")
     check("the timeline rows carry erased_at (a column, so every reader sees it)",

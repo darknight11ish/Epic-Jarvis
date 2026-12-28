@@ -2,14 +2,14 @@
  * Sending email (the owner's decision of 2026-09-25, after the Muse audit;
  * JARVIS-API.md section 26; backend jarvis_email_send.py, email-send.patch).
  *
- * Jarvis may send an email from the owner's own account, ONE approval card
+ * Atlas may send an email from the owner's own account, ONE approval card
  * per email, the card showing the recipients, the subject and every word.
  * This module holds what the desktop needs for that, with no DOM:
  *
- *  - how an email's card is recognised and read WORD FOR WORD (the Jarvis
+ *  - how an email's card is recognised and read WORD FOR WORD (the Atlas
  *    bar shows it in a <pre>, never as Markdown - Markdown would turn
  *    `[words](link)` into "words" and hide where the link goes);
- *  - the widget's words: an email is approved in the Jarvis bar, where all
+ *  - the widget's words: an email is approved in the Atlas bar, where all
  *    of it can be read, never from the widget's one line (Rust holds the
  *    same rule in commands.rs, `waiting_email`);
  *  - the Settings line: `get_email_sending` (email_sending.rs) reads
@@ -35,7 +35,7 @@ export const DRAFT_EMAIL_ACTION = "draft_email";
  * The gate action every inbox tidy is asked under (jarvis_inbox_tidy.ACTION;
  * JARVIS-API.md section 95). Its card lists every email that will be touched
  * (sender, subject, date - words from outside), so it too is shown verbatim
- * and approved only in the Jarvis bar, where the whole list can be read.
+ * and approved only in the Atlas bar, where the whole list can be read.
  */
 export const TIDY_INBOX_ACTION = "tidy_inbox";
 
@@ -53,7 +53,7 @@ export const MISSING = "Your PC's Atlas cannot send email yet - run apply-patche
 
 /** The widget's line for an email card, and its Approve button. */
 export const EMAIL_DETAIL = "An email - open the Atlas bar to read all of it before approving.";
-export const EMAIL_APPROVE = "Read it in the Jarvis bar";
+export const EMAIL_APPROVE = "Read it in the Atlas bar";
 /** The widget's line for an inbox tidy's card (the same button). */
 export const TIDY_DETAIL = "Emails to tidy - open the Atlas bar to read every one before approving.";
 

@@ -1,5 +1,5 @@
 /**
- * Settings -> "How Jarvis talks" -> "Long answers" (2026-11-25;
+ * Settings -> "How Atlas talks" -> "Long answers" (2026-11-25;
  * jarvis_answer_style.py, GET/POST /api/answer-style).
  *
  * The owner's ask: "if atlas has a long response can it be put with bullet

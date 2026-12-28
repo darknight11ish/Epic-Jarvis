@@ -132,7 +132,9 @@ BROWSER_CONTROL_IMPORTERS = (
     # read/act/observe, so it never reaches the module's own launch.
     "test_web_tasks.py",
     # 2026-12-23: "Solve it here" for a stopped tab. Fake pages only.
-    "test_handoff_browser.py")
+    "test_handoff_browser.py",
+    # 2026-12-27: the ad blocker's checks use fake pages only - no launch.
+    "test_adblock.py")
 
 #: The workflow whose backend jobs run the suites on a machine with no
 #: Playwright browser, and must therefore carry the opt-in. The sweep job is

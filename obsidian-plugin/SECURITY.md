@@ -1,11 +1,11 @@
-# Security and privacy - Jarvis notes bridge
+# Security and privacy - Atlas notes bridge
 
 This page is for anyone deciding whether to trust this plugin with a vault. It
 says what the plugin can do, what it cannot do, where the token lives, and how
 to check the important claims yourself - including the exact commands that
 check the shipped file Obsidian loads.
 
-Plain words first: **the plugin asks Jarvis to change a note, and Jarvis asks
+Plain words first: **the plugin asks Atlas to change a note, and Atlas asks
 you first.** The plugin holds no approval power and writes no note.
 
 ## What the plugin can do
@@ -14,11 +14,11 @@ you first.** The plugin holds no approval power and writes no note.
   headings, outgoing/incoming/unresolved links, frontmatter keys.
 - Read up to 12,000 characters of the active note, and up to 12,000 characters
   of the selected text, to send with a question.
-- Ask Jarvis a question (`POST /api/chat`) and show the answer.
-- Ask Jarvis to file text into today's daily note.
-- Ask Jarvis to make one small, exact edit: insert under a heading, bold,
+- Ask Atlas a question (`POST /api/chat`) and show the answer.
+- Ask Atlas to file text into today's daily note.
+- Ask Atlas to make one small, exact edit: insert under a heading, bold,
   italic, checklist, replace, set a tag, create a note from a template.
-- Read the template **names** Jarvis knows, and the first ~600 characters of a
+- Read the template **names** Atlas knows, and the first ~600 characters of a
   template file in your vault, to preview it.
 - Copy a **read-only** `obsidian://open` link to the active note - a link that
   only opens the note in Obsidian, never one that changes it.
@@ -33,21 +33,21 @@ configure.
 | It cannot | Why not |
 |---|---|
 | Approve or deny a card | It never calls `/api/approve` or `/api/deny`, and it has no code that could. The card is raised on the PC and answered on the PC. |
-| Write, create, delete or rename a note itself | Nothing calls `vault.modify`, and it does not create or delete notes either - creation goes through Jarvis, after a card. Changes are made by the backend, with the File Guardian copy and Undo. |
+| Write, create, delete or rename a note itself | Nothing calls `vault.modify`, and it does not create or delete notes either - creation goes through Atlas, after a card. Changes are made by the backend, with the File Guardian copy and Undo. |
 | Drive Obsidian through `obsidian://` write actions | The only `obsidian://` link it builds is `open`, which just shows a note. It never builds `new`, `daily`, `unique` or the `prepend`/`append` actions, so no link it copies can change the vault. |
 | Talk to any other computer | The only address in the bundle is the backend URL, default `127.0.0.1:4719`. No telemetry, no analytics, no crash reporting, no update check, no remote fonts or images. |
 | Keep working when the token is wrong | The backend answers `401` and the plugin reports it. Nothing is raised, nothing is written. |
-| Hide what it did from you | Every write is a card on your PC with Jarvis's own sentence, and the answer is the backend's own sentence - saved, denied, failed or conflict. |
+| Hide what it did from you | Every write is a card on your PC with Atlas's own sentence, and the answer is the backend's own sentence - saved, denied, failed or conflict. |
 
 ## The token
 
-The plugin needs the same token the phone uses: the Jarvis backend's **pairing
+The plugin needs the same token the phone uses: the Atlas backend's **pairing
 token**. On this PC it normally lives in **Windows Credential Manager** under
 `Jarvis Backend/pairing token`, encrypted to your Windows account (DPAPI).
 
 | Question | Answer |
 |---|---|
-| Where do I get it? | The Jarvis desktop app's **Settings -> "Your phone needs the same token" -> Show the token for my phone**. Or, in the backend folder, `py -3 jarvis_token_store.py show`. Both show it on purpose. |
+| Where do I get it? | The Atlas desktop app's **Settings -> "Your phone needs the same token" -> Show the token for my phone**. Or, in the backend folder, `py -3 jarvis_token_store.py show`. Both show it on purpose. |
 | Where does the plugin keep it? | **Preferred:** it stores the **name** of a secret in Obsidian's secret storage and reads the value when it makes a request. **Fallback:** the value itself, in this plugin's `data.json`, inside the vault folder - plain text, warned about on the settings screen. |
 | How does it travel? | As the `X-Jarvis-Token` header, on a request to the configured backend URL, and nowhere else. |
 | Is it ever in a URL? | No. Query strings carry the note's vault-relative path, never the token. |
@@ -55,7 +55,7 @@ token**. On this PC it normally lives in **Windows Credential Manager** under
 | Is it ever printed? | Not in a message and not in an error. The fallback field holds it, masked, and that is the only place in the plugin it appears. |
 
 **Wrong token, in order:** the backend answers `401` with the sentence *bad or
-missing X-Jarvis-Token*; the status bar reads `Jarvis: token refused`; no card
+missing X-Jarvis-Token*; the status bar reads `Atlas: token refused`; no card
 is raised; nothing is written. Fix it by copying the token again in full from
 the desktop app (the plugin trims surrounding spaces, so a stray space is not
 the cause).
@@ -68,7 +68,7 @@ plugins. Treat every plugin in a vault as code you trust.
 
 ## The one-card rule, and why the plugin cannot approve
 
-Every write in this project goes through the same door: Jarvis's approval card,
+Every write in this project goes through the same door: Atlas's approval card,
 raised by the PC backend, answered on the PC. A note edit is no different. The
 plugin sends the request and then **waits** - it polls the backend for the
 outcome and shows you the backend's own sentence.
@@ -145,7 +145,7 @@ means the request never leaves this PC. The settings screen treats `127.0.0.1`,
 `localhost` and `::1` as this PC.
 
 If you type any other address, the plugin shows this warning right under the
-field: *"This address is not on this PC. The Jarvis token would be sent to that
+field: *"This address is not on this PC. The Atlas token would be sent to that
 host - only do this if you mean it."* Do not ignore it. If this PC is ever
 reached from other devices, it is over Tailscale or NordVPN Meshnet (private
 device-to-device networks). **This project never opens a public tunnel** - no
@@ -201,16 +201,16 @@ Said plainly, because a security page that only lists strengths is marketing:
 Turn it off, then take the token away. Do as much as you need, in this order:
 
 1. **Stop the plugin:** Obsidian **Settings -> Community plugins**, turn
-   **Jarvis notes bridge** off.
+   **Atlas notes bridge** off.
 2. **Delete its copy:** delete `<vault>\.obsidian\plugins\jarvis-notes-bridge\`.
    That removes `data.json`, and with it any fallback token.
 3. **Remove the secret** in Obsidian's **Settings -> Secret storage**, if you made
    one for this plugin.
 4. **Change the token itself** - only if you think it has leaked, because every
-   Jarvis client must be paired again afterwards:
-   - If you ever typed a token into the **Jarvis desktop app's Settings**, press
+   Atlas client must be paired again afterwards:
+   - If you ever typed a token into the **Atlas desktop app's Settings**, press
      its **Clear token** button first. `forget` below cannot remove that one, and
-     the desktop passes it to the backend when it starts Jarvis.
+     the desktop passes it to the backend when it starts Atlas.
    - In the backend folder, `py -3 jarvis_token_store.py forget` deletes the
      stored token. The next start makes a new one and every device must pair
      again. `py -3 jarvis_token_store.py where` says where it is kept, without

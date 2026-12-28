@@ -262,7 +262,7 @@ _SCHEMA = (
     " read_at REAL NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0,"
     " data BLOB NOT NULL, PRIMARY KEY (source, ikey))",
 )
-_CHECK = "jarvis reading log"
+_CHECK = "atlas reading log"
 
 #: fn(source, [item]) - told when rows are removed, so anything made elsewhere
 #: from those items (a topic note line) can go too.

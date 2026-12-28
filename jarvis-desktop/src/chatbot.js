@@ -3,7 +3,7 @@
  * 2026-09-28; docs/CHATBOT-DRIVER-DESIGN.md; JARVIS-API.md section 87;
  * backend jarvis_chatbot.py and jarvis_chatbot_routes.py).
  *
- * Jarvis asks an AI chatbot (Gemini first) about something for the owner
+ * Atlas asks an AI chatbot (Gemini first) about something for the owner
  * and writes its own follow-ups on the PC, within limits the owner set on
  * ONE approval card. This module holds the words and reads what the PC
  * sends; brain.js draws the Work tab's card (the form, the live
@@ -46,12 +46,12 @@ import { readHandoff } from "./handoff.js";
 export const WORDS = {
   title: "Talk to a chatbot for me",
   detail:
-    "Jarvis asks an AI chatbot about something for you, and writes its own follow-up " +
+    "Atlas asks an AI chatbot about something for you, and writes its own follow-up " +
     "questions on this PC, within limits you set. One approval card covers the whole " +
-    "conversation. While it does this, Jarvis knows only your goal - not your memory, " +
+    "conversation. While it does this, Atlas knows only your goal - not your memory, " +
     "email, calendar, notes or files.",
   chatbot_label: "Chatbot",
-  goal_label: "What should Jarvis find out?",
+  goal_label: "What should Atlas find out?",
   goal_note: "These words will be sent to the chatbot exactly as you type them.",
   messages_label: "Most messages",
   minutes_label: "Most minutes",
@@ -66,35 +66,35 @@ export const WORDS = {
   transcript_title: "The conversation",
   outside_note:
     "The chatbot's words are outside text: shown here, never learned from, never read aloud.",
-  summary_title: "What Jarvis found",
+  summary_title: "What Atlas found",
   summary_note:
     "Written on this PC from the chatbot's words, so it is outside text too.",
   history_kept: "Kept in your encrypted chat history on the PC.",
   history_not_kept: "Not kept in your chat history: {why}",
   history_open: "Open in History",
   history_open_title: "Read it, or delete it, in History.",
-  claim_sourced: "it gave a source (not checked by Jarvis)",
+  claim_sourced: "it gave a source (not checked by Atlas)",
   claim_unsourced: "no source given",
   open_title: "Still open",
   question_title: "The chatbot asked about you",
   question_note:
-    "Jarvis never answers questions about you. It is shown here for you to decide.",
+    "Atlas never answers questions about you. It is shown here for you to decide.",
   none_built:
     "No chatbot can be reached from this PC yet. The line beside each one says what is missing. Start waits until one can.",
   sign_in_pc:
-    "Signing in to the chatbot's account happens on the PC only, in the browser window Jarvis uses.",
-  missing: "Your PC's Jarvis cannot talk to chatbots yet - run apply-patches.ps1 on the PC.",
+    "Signing in to the chatbot's account happens on the PC only, in the browser window Atlas uses.",
+  missing: "Your PC's Atlas cannot talk to chatbots yet - run apply-patches.ps1 on the PC.",
   gone:
-    "That conversation is no longer in memory: Jarvis on the PC restarted. If chat history is on, a conversation that finished is in History.",
+    "That conversation is no longer in memory: Atlas on the PC restarted. If chat history is on, a conversation that finished is in History.",
   hidden: "The goal and the conversation are hidden until you confirm it is you.",
   version: "Version",
   notify_running: "Talking to {name}, {used} of {max}",
   notify_waiting: "Waiting for your yes to talk to {name}",
   notify_paused: "Paused: talking to {name}, {used} of {max}",
-  notify_locked: "Jarvis is talking to a chatbot for you.",
+  notify_locked: "Atlas is talking to a chatbot for you.",
   compare_toggle: "Ask several and compare",
   compare_detail:
-    "Jarvis asks two or more chatbots the same goal, one after another, each in its own " +
+    "Atlas asks two or more chatbots the same goal, one after another, each in its own " +
     "conversation under the same limits. One approval card lists every chatbot it will ask. " +
     "At the end, one summary shows where they agree, where they disagree, and the sources " +
     "each gave.",
@@ -106,7 +106,7 @@ export const WORDS = {
     "Written on this PC from the chatbots' words, so it is outside text too.",
   agree_title: "They agree",
   disagree_title: "They disagree",
-  sources_title: "Sources each gave (not checked by Jarvis)",
+  sources_title: "Sources each gave (not checked by Atlas)",
   dropped_title: "Dropped out",
   conversations_title: "Each conversation",
   compare_too_few: "Pick at least {min} chatbots to compare.",
@@ -114,7 +114,7 @@ export const WORDS = {
   compare_not_enough:
     "Fewer than two chatbots can be reached from this PC, so there is nothing to compare yet.",
   compare_gone:
-    "That comparison is no longer in memory: Jarvis on the PC restarted. If chat history is on, a comparison that finished is in History.",
+    "That comparison is no longer in memory: Atlas on the PC restarted. If chat history is on, a comparison that finished is in History.",
   notify_compare_running: "Comparing {count} chatbots: asking {name}, {at} of {count}",
   notify_compare_waiting: "Waiting for your yes to ask {count} chatbots",
   notify_compare_paused: "Paused: comparing {count} chatbots",
@@ -126,10 +126,10 @@ export const WORDS = {
   money_left:
     "About {left} of {limit} left this month for {company} (prices are estimates you can correct on the PC).",
   money_pc_only:
-    "Each service with a key needs a monthly money limit before Jarvis uses it. You can raise one here with your fingerprint or PIN; lowering one, removing one and correcting a price change at once, with no card. The amounts are estimates.",
+    "Each service with a key needs a monthly money limit before Atlas uses it. You can raise one here with your fingerprint or PIN; lowering one, removing one and correcting a price change at once, with no card. The amounts are estimates.",
   // Under an answer the money limit's answer-length cap cut short (the
   // PC's `cut_off: true` on that transcript entry).
-  cut_off: "Jarvis asked for a short answer so it stays within your limit; the rest was cut off.",
+  cut_off: "Atlas asked for a short answer so it stays within your limit; the rest was cut off.",
 };
 
 /** How each chatbot is reached (`kind`), in the order the chooser groups them. */
@@ -138,7 +138,7 @@ export const KINDS = ["website", "api", "local"];
 /** The states in which a conversation is still going. */
 export const LIVE = new Set(["asking", "approved", "running", "paused"]);
 
-/** Held on a stale link: they make Jarvis send, or ask a card to. */
+/** Held on a stale link: they make Atlas send, or ask a card to. */
 export const HELD_WHEN_STALE = new Set(["start", "resume", "limits"]);
 
 /** How often the card reads again while a conversation is live. */
@@ -172,7 +172,7 @@ function readTurn(t) {
     // the flag says.
     outside: who === "chatbot" || o.outside_text === true,
     move: text(o.move),
-    // Cut short by the answer-length cap Jarvis asked for (an API
+    // Cut short by the answer-length cap Atlas asked for (an API
     // service's money limit): WORDS.cut_off is shown under it.
     cutOff: who === "chatbot" && o.cut_off === true,
   };
@@ -360,7 +360,7 @@ function readCompareSummary(s) {
       views: list(d.views).map((v) => ({ who: text(v.who), said: text(v.said) }))
         .filter((v) => v.who && v.said),
     })).filter((d) => d.point && d.views.length),
-    // Every source is the chatbot's own and NOT checked by Jarvis, whatever
+    // Every source is the chatbot's own and NOT checked by Atlas, whatever
     // the flag says.
     sources: list(o.sources).map((x) => ({ who: text(x.who), items: texts(x.items) }))
       .filter((x) => x.who && x.items.length),

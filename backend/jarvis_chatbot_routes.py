@@ -1,4 +1,4 @@
-"""jarvis_chatbot_routes.py - the routes both apps use to have Jarvis talk to
+"""jarvis_chatbot_routes.py - the routes both apps use to have Atlas talk to
 an AI chatbot for the owner (docs/JARVIS-API.md section 87; step 3 of the
 chatbot driver's build, docs/CHATBOT-DRIVER-DESIGN.md section 8).
 
@@ -52,10 +52,10 @@ driver, reached through the same routes file:
                                       `companies`; and `support_tier`
     POST /api/chatbot/support/start   plan() then start(): ONE details card
                                       (support_chat) listing every detail
-                                      Jarvis may give. A refused plan is a
+                                      Atlas may give. A refused plan is a
                                       400 with the reason, and no card.
     POST /api/chatbot/support/stop    stop(): never a card
-    POST /api/chatbot/support/takeover  Jarvis stops sending within a few
+    POST /api/chatbot/support/takeover  Atlas stops sending within a few
                                       seconds; the owner types in the
                                       window. Never a card.
     POST /api/chatbot/support/answer  the owner's choice about a waiting
@@ -88,6 +88,8 @@ driver, reached through the same routes file:
                                       picture.
     POST /api/chatbot/handoff/start   {"kind", "id"}: start passing that one
                                       window on. No card.
+    GET  /api/chatbot/handoff/preview ?kind=&id=: ONE picture for the phone's
+                                      alert, captcha only, not kept
     GET  /api/chatbot/handoff/frame   ?h=: ONE picture of that window, not
                                       kept. 410 once the hand-off has ended.
     POST /api/chatbot/handoff/input   {"h", "type": tap|text|key|scroll}:
@@ -156,6 +158,7 @@ HANDOFF_START_ROUTE = "/api/chatbot/handoff/start"
 HANDOFF_FRAME_ROUTE = "/api/chatbot/handoff/frame"
 HANDOFF_INPUT_ROUTE = "/api/chatbot/handoff/input"
 HANDOFF_END_ROUTE = "/api/chatbot/handoff/end"
+HANDOFF_PREVIEW_ROUTE = "/api/chatbot/handoff/preview"
 #: How long the hand-off stays on offer (backend/jarvis_handoff_mode.py; the
 #: owner's decision of 2026-10-08): the setting BOTH apps show. Deliberately
 #: NOT under "/api/chatbot/handoff/" - the desktop names none of the hand-off's
@@ -175,7 +178,7 @@ POST_ROUTES = (START_ROUTE, STOP_ROUTE, LIMITS_ROUTE, COMPARE_START_ROUTE, COMPA
                SUPPORT_ANSWER_ROUTE, HANDOFF_MODE_ROUTE,
                HANDOFF_FRONT_ROUTE) + HANDOFF_POST_ROUTES
 GET_ROUTES = (STATUS_ROUTE, SUPPORT_EXPORT_ROUTE, HANDOFF_FRAME_ROUTE, HANDOFF_MODE_ROUTE,
-              HANDOFF_FRONT_ROUTE)
+              HANDOFF_FRONT_ROUTE, HANDOFF_PREVIEW_ROUTE)
 SUPPORT_BUSY = "A customer-support chat is still going - stop it or let it finish first."
 
 #: What a conversation id looks like (jarvis_chatbot._new_id).
@@ -186,12 +189,12 @@ _CMP_ID = re.compile(r"^cmp_[0-9a-f]{12}$")
 #: The sentences both apps show, word for word (tools/gen_chatbot_cases.py).
 WORDS = {
     "title": "Talk to a chatbot for me",
-    "detail": ("Jarvis asks an AI chatbot about something for you, and writes its own "
+    "detail": ("Atlas asks an AI chatbot about something for you, and writes its own "
                "follow-up questions on this PC, within limits you set. One approval card "
-               "covers the whole conversation. While it does this, Jarvis knows only your "
+               "covers the whole conversation. While it does this, Atlas knows only your "
                "goal - not your memory, email, calendar, notes or files."),
     "chatbot_label": "Chatbot",
-    "goal_label": "What should Jarvis find out?",
+    "goal_label": "What should Atlas find out?",
     "goal_note": "These words will be sent to the chatbot exactly as you type them.",
     "messages_label": "Most messages",
     "minutes_label": "Most minutes",
@@ -206,7 +209,7 @@ WORDS = {
     "transcript_title": "The conversation",
     "outside_note": ("The chatbot's words are outside text: shown here, never learned from, "
                      "never read aloud."),
-    "summary_title": "What Jarvis found",
+    "summary_title": "What Atlas found",
     # Since the chat audit (2026-09-28) a finished conversation is kept in
     # the encrypted History (jarvis_chat_log.record_chatbot) - when history is
     # on and the PC could write it. The apps no longer promise it: they say
@@ -216,29 +219,29 @@ WORDS = {
     "history_not_kept": "Not kept in your chat history: {why}",
     "history_open": "Open in History",
     "history_open_title": "Read it, or delete it, in History.",
-    "claim_sourced": "it gave a source (not checked by Jarvis)",
+    "claim_sourced": "it gave a source (not checked by Atlas)",
     "claim_unsourced": "no source given",
     "open_title": "Still open",
     "question_title": "The chatbot asked about you",
-    "question_note": ("Jarvis never answers questions about you. It is shown here for you to "
+    "question_note": ("Atlas never answers questions about you. It is shown here for you to "
                       "decide."),
     "none_built": ("No chatbot can be reached from this PC yet. The line beside each one "
                    "says what is missing. Start waits until one can."),
     "sign_in_pc": ("Signing in to the chatbot's account happens on the PC only, in the "
-                   "browser window Jarvis uses."),
-    "missing": ("Your PC's Jarvis cannot talk to chatbots yet - run apply-patches.ps1 on "
+                   "browser window Atlas uses."),
+    "missing": ("Your PC's Atlas cannot talk to chatbots yet - run apply-patches.ps1 on "
                 "the PC."),
-    "gone": ("That conversation is no longer in memory: Jarvis on the PC restarted. If chat "
+    "gone": ("That conversation is no longer in memory: Atlas on the PC restarted. If chat "
              "history is on, a conversation that finished is in History."),
     "hidden": ("The goal and the conversation are hidden until you confirm it is you."),
     "version": "Version",
     "notify_running": "Talking to {name}, {used} of {max}",
     "notify_waiting": "Waiting for your yes to talk to {name}",
     "notify_paused": "Paused: talking to {name}, {used} of {max}",
-    "notify_locked": "Jarvis is talking to a chatbot for you.",
+    "notify_locked": "Atlas is talking to a chatbot for you.",
     # "Ask several and compare" (jarvis_chatbot_compare.py).
     "compare_toggle": "Ask several and compare",
-    "compare_detail": ("Jarvis asks two or more chatbots the same goal, one after another, each "
+    "compare_detail": ("Atlas asks two or more chatbots the same goal, one after another, each "
                        "in its own conversation under the same limits. One approval card lists "
                        "every chatbot it will ask. At the end, one summary shows where they "
                        "agree, where they disagree, and the sources each gave."),
@@ -250,14 +253,14 @@ WORDS = {
                              "text too."),
     "agree_title": "They agree",
     "disagree_title": "They disagree",
-    "sources_title": "Sources each gave (not checked by Jarvis)",
+    "sources_title": "Sources each gave (not checked by Atlas)",
     "dropped_title": "Dropped out",
     "conversations_title": "Each conversation",
     "compare_too_few": "Pick at least {min} chatbots to compare.",
     "compare_too_many": "Pick at most {max} chatbots in this version.",
     "compare_not_enough": ("Fewer than two chatbots can be reached from this PC, so there is "
                            "nothing to compare yet."),
-    "compare_gone": ("That comparison is no longer in memory: Jarvis on the PC restarted. If "
+    "compare_gone": ("That comparison is no longer in memory: Atlas on the PC restarted. If "
                      "chat history is on, a comparison that finished is in History."),
     "notify_compare_running": "Comparing {count} chatbots: asking {name}, {at} of {count}",
     "notify_compare_waiting": "Waiting for your yes to ask {count} chatbots",
@@ -280,14 +283,14 @@ WORDS = {
     # same). {left}, {limit} are the PC's own "$4.02"; {company} "OpenAI".
     "money_left": ("About {left} of {limit} left this month for {company} (prices are "
                    "estimates you can correct on the PC)."),
-    "money_pc_only": ("Each service with a key needs a monthly money limit before Jarvis uses "
+    "money_pc_only": ("Each service with a key needs a monthly money limit before Atlas uses "
                       "it. You can raise one here with your fingerprint or PIN; lowering one, "
                       "removing one and correcting a price change at once, with no card. The "
                       "amounts are estimates."),
     # Under a chatbot's answer that the money limit's answer-length cap cut
     # short (`cut_off: true` on that transcript entry;
     # jarvis_chatbot_api.CUT_OFF, word for word).
-    "cut_off": ("Jarvis asked for a short answer so it stays within your limit; the rest was "
+    "cut_off": ("Atlas asked for a short answer so it stays within your limit; the rest was "
                 "cut off."),
 }
 
@@ -335,7 +338,7 @@ def _limits_view(session_id: str) -> dict:
 
 def _end_forgotten(deps) -> None:
     """End a paused conversation jarvis_task_control has let go of (see
-    UNHELD_GRACE). Stopping only ever makes Jarvis do less."""
+    UNHELD_GRACE). Stopping only ever makes Atlas do less."""
     try:
         import jarvis_task_control as tc
         p = tc.paused()
@@ -630,6 +633,12 @@ def handle_frame(query: str = "") -> tuple:
     return HO.frame((q.get("h") or [""])[0])
 
 
+def handle_preview(query: str = "") -> tuple:
+    """GET /api/chatbot/handoff/preview?kind=&id= - one picture for the alert."""
+    q = parse_qs(str(query or ""))
+    return HO.preview((q.get("kind") or [""])[0], (q.get("id") or [""])[0])
+
+
 def handle_handoff_mode(body, *, spawn: Optional[Callable] = None) -> tuple:
     """POST /api/chatbot/handoff_mode {"mode"} - the owner's choice of how long
     the hand-off stays on offer (jarvis_handoff_mode.py). "Stop early" is at
@@ -637,7 +646,7 @@ def handle_handoff_mode(body, *, spawn: Optional[Callable] = None) -> tuple:
     a person says yes."""
     if HM is None:
         return 503, {"ok": False,
-                     "error": ("Your PC's Jarvis does not have the hand-off setting yet - run "
+                     "error": ("Your PC's Atlas does not have the hand-off setting yet - run "
                                "apply-patches.ps1 on the PC.")}
     try:
         return HM.request(body.get("mode"), spawn=spawn)
@@ -652,7 +661,7 @@ def handle_handoff_mode_get() -> tuple:
     both apps show. A read: never held on a stale link, no card."""
     if HM is None:
         return 503, {"ok": False,
-                     "error": ("Your PC's Jarvis does not have the hand-off setting yet - run "
+                     "error": ("Your PC's Atlas does not have the hand-off setting yet - run "
                                "apply-patches.ps1 on the PC.")}
     return 200, HM.view()
 
@@ -664,7 +673,7 @@ def handle_handoff_front(body, *, spawn: Optional[Callable] = None) -> tuple:
     until a person says yes."""
     if HF is None:
         return 503, {"ok": False,
-                     "error": ("Your PC's Jarvis does not have the captcha window setting yet - "
+                     "error": ("Your PC's Atlas does not have the captcha window setting yet - "
                                "run apply-patches.ps1 on the PC.")}
     try:
         return HF.request(body.get("mode"), spawn=spawn)
@@ -679,7 +688,7 @@ def handle_handoff_front_get() -> tuple:
     both apps show. A read: never held on a stale link, no card."""
     if HF is None:
         return 503, {"ok": False,
-                     "error": ("Your PC's Jarvis does not have the captcha window setting yet - "
+                     "error": ("Your PC's Atlas does not have the captcha window setting yet - "
                                "run apply-patches.ps1 on the PC.")}
     return 200, HF.view()
 
@@ -731,7 +740,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     answered here, after the server's own origin and token checks. Every
     other request goes straight to the original."""
     get0, post0 = handler_cls.do_GET, handler_cls.do_POST
-    # Both apps can reach a conversation from here on: "What Jarvis can
+    # Both apps can reach a conversation from here on: "What Atlas can
     # reach" (jarvis_reach._chatbot_status) reads this, and without it
     # showed every chatbot way out as Off.
     CB.ROUTED = True
@@ -763,6 +772,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                 code, out = handle_export(parsed.query)
             elif route == HANDOFF_FRAME_ROUTE:
                 code, out = handle_frame(parsed.query)
+            elif route == HANDOFF_PREVIEW_ROUTE:
+                code, out = handle_preview(parsed.query)
             elif route == HANDOFF_MODE_ROUTE:
                 code, out = handle_handoff_mode_get()
             elif route == HANDOFF_FRONT_ROUTE:

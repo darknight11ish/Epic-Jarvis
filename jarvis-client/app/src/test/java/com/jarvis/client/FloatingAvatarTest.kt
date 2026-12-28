@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** "Floating Jarvis" (data/FloatingAvatar.kt): the three-state setting and
+/** "Floating Atlas" (data/FloatingAvatar.kt): the off-or-overlay setting and
  *  what App lock does to what the avatar may show. */
 class FloatingAvatarTest {
 
@@ -27,7 +27,12 @@ class FloatingAvatarTest {
     fun `wire values are stable and distinct`() {
         val wires = FloatingAvatarMode.entries.map { it.wire }
         assertEquals(wires.toSet().size, wires.size)
-        assertEquals(setOf("off", "bubble", "overlay"), wires.toSet())
+        assertEquals(setOf("off", "overlay"), wires.toSet())
+    }
+
+    @Test
+    fun `a phone that had picked the removed Bubble gets the Overlay`() {
+        assertEquals(FloatingAvatarMode.OVERLAY, FloatingAvatarMode.fromWire("bubble"))
     }
 
     @Test

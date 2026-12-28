@@ -1,5 +1,5 @@
 /**
- * The pygmy owl's body language, for each of Jarvis's eight states.
+ * The pygmy owl's body language, for each of Atlas's eight states.
  *
  * Loaded after critter-pose.js, which holds what every animal shares (the
  * blink, the settling from one state to the next, the rotation sums); this adds

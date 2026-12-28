@@ -67,7 +67,7 @@
 //!   clipboard - and only reads the text when the sequence changed. It never
 //!   writes anything to disk, and it never logs a copied word.
 //! * THE LOCK. App lock (`lock.rs`) and the Windows session lock (the same
-//!   check `live.rs` already uses to end Jarvis Live) both wipe the ring AND
+//!   check `live.rs` already uses to end Atlas Live) both wipe the ring AND
 //!   turn capture off, on the first tick that sees either. The drawer is told
 //!   with an event that carries no text, so an open drawer clears itself too.
 //! * NOT PERSISTED. The switch starts OFF on every launch. Nothing about this
@@ -76,7 +76,7 @@
 //! ## Where it is reached from
 //!
 //! The global hotkey (`hotkeys::ACTIONS`, `Alt+Shift+C` by default and
-//! rebindable in Settings) opens the drawer at the Jarvis bar. The drawer
+//! rebindable in Settings) opens the drawer at the Atlas bar. The drawer
 //! itself is `src/clipboard-drawer.js`, mounted in `src/index.html`, drawn with
 //! `style.css` - see its own doc comment. The six Tauri commands at the bottom
 //! of this file are the whole IPC surface, each granted to the quickbar only
@@ -206,7 +206,7 @@ const WATCH_EVERY: Duration = Duration::from_millis(700);
 /// The plain words the drawer shows when App lock would ask before anything
 /// private here may be read or changed.
 const LOCKED_WORDS: &str =
-    "Jarvis is locked. Open the Atlas bar and unlock it, then open clipboard history again.";
+    "Atlas is locked. Open the Atlas bar and unlock it, then open clipboard history again.";
 
 // ---------------------------------------------------------------------------
 //   The ring
@@ -1827,7 +1827,7 @@ fn capture_once(app: &AppHandle) -> bool {
 /// reads no clipboard text, only the sequence number and the lock state.
 pub fn spawn_watch(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
-        // Whatever is already on the clipboard when Jarvis starts is not
+        // Whatever is already on the clipboard when Atlas starts is not
         // something the owner copied after turning the feature on.
         {
             let state = app.state::<TimeMachineState>();
@@ -1875,7 +1875,7 @@ pub fn spawn_watch(app: AppHandle) {
     });
 }
 
-/// The hotkey's whole job: open the drawer at the Jarvis bar.
+/// The hotkey's whole job: open the drawer at the Atlas bar.
 ///
 /// Through the app lock like every other way in (`windows::show_quickbar`
 /// asks Windows Hello first when it would ask). While the machine is locked

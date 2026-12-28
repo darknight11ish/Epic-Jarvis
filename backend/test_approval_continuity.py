@@ -1,6 +1,6 @@
 """An approved card is not lost when the app's stream dies while it waits.
 
-THE BUG (owner-reported, 2026-11-01: "approved card, then Jarvis forgets my
+THE BUG (owner-reported, 2026-11-01: "approved card, then Atlas forgets my
 question"). Measured on his own run, 15:44-15:47, and written up in
 `.dsh-scratch/APPROVAL-CONTINUITY-2026-11-01/EVIDENCE.md`:
 

@@ -46,7 +46,7 @@ Ollama to load jarvis_models.current_model() with no prompt - nothing is
 generated - and leaves keep_alive to Ollama's own setting (-1, "keep it
 loaded", on the owner's PC). Refused, with the reason, for a cloud model
 (":cloud", "-cloud") or an OLLAMA_URL that is not this PC - the same two
-checks the chat path makes (ARCHITECTURE section 4). If Jarvis is back on
+checks the chat path makes (ARCHITECTURE section 4). If Atlas is back on
 standby by the time the model has loaded, it is unloaded again. The second
 card's own engines are not warmed: they start when a feature needs them, as
 before - the chosen pooled Coding lane is the one exception, below.
@@ -90,12 +90,12 @@ question loads it at the lane's own setting, which is the right size, rather
 than being preloaded at a smaller one. `keep_alive` is still left alone.
 
 WITH WORDS (added 2026-09-28). Loading alone left the first question to
-read Jarvis's rules and tool list from nothing - 3,000-4,000 tokens, a few
-seconds on the 8 GB card. Once the model is loaded (and Jarvis is not back
+read Atlas's rules and tool list from nothing - 3,000-4,000 tokens, a few
+seconds on the 8 GB card. Once the model is loaded (and Atlas is not back
 on standby), jarvis_agent.warm_after_waking sends exactly the start a real
 question sends, with the one word "hi" and one word of answer, thrown away:
 no chat history, no speed row, nothing learned. It uses the settings of the
-last question answered since Jarvis started (the model, the address, the
+last question answered since Atlas started (the model, the address, the
 enabled tools), so with none yet it sends nothing; and it never loads a
 model itself. `[power] warm_prefix = false` switches it off. The result is
 the sentence in `warm_status()["why"]`; the state is "ready" either way,
@@ -110,7 +110,7 @@ and is written to the audit log.
 PERMISSION - the one model, and why it does not ask by default
 It goes through jarvis_gate.check("power_manage", ...), like everything else.
 The owner's jarvis-framework.toml sets `power_manage = "auto"`, with the
-reason written next to it: "Putting Jarvis into quiet/standby, or waking it,
+reason written next to it: "Putting Atlas into quiet/standby, or waking it,
 is the safe direction either way, so it does not interrupt you for a yes."
 Nothing here overrides that: set the tier to "ask" in that file and a card
 appears, and this waits for it. Both directions are treated the same because
@@ -118,7 +118,7 @@ that file says both are safe; waking only restores the ordinary state. The
 apps hold WAKING on a stale link (rule 4) and let going quieter through.
 
 What is still gated elsewhere and NOT reachable from here: the RULES that put
-Jarvis under on their own (quiet hours, the idle timer) - that is
+Atlas under on their own (quiet hours, the idle timer) - that is
 `change_own_config`, and there is no setter for it on purpose. The standby
 schedule (jarvis_standby_schedule.py) is not one of those: it is a job on
 the one scheduler, set up by its own approval card (schedule_repeat), and
@@ -172,9 +172,9 @@ except Exception:  # pragma: no cover - shipped beside it on the PC
 MODES = ("active", "quiet", "standby")
 
 _WORDS = {
-    "active": "Active: Jarvis answers, and may speak first.",
-    "quiet": "Quiet: Jarvis still answers you, but starts nothing on its own.",
-    "standby": ("Standby: Jarvis frees its graphics cards by unloading its models. The "
+    "active": "Active: Atlas answers, and may speak first.",
+    "quiet": "Quiet: Atlas still answers you, but starts nothing on its own.",
+    "standby": ("Standby: Atlas frees its graphics cards by unloading its models. The "
                 "next answer takes 5-15 seconds while it loads again."),
 }
 
@@ -223,7 +223,7 @@ def _busy_reason():
 
 def _busy_sentence(current: str, held: str) -> str:
     return (f"Nothing was unloaded - {held}, and standby would take the model out "
-            f"from under it. Jarvis stays {current}; ask again once it has finished.")
+            f"from under it. Atlas stays {current}; ask again once it has finished.")
 
 
 def _unload_models(models) -> dict:
@@ -433,7 +433,7 @@ def lane_context(url: str, model: str) -> Optional[int]:
     nothing can say - and then no preload is sent at all.
 
     One place owns the answer, so this module's wake-up preload and
-    jarvis_agent.warm_everyday (Jarvis Live) cannot disagree about it. Read
+    jarvis_agent.warm_everyday (Atlas Live) cannot disagree about it. Read
     only; never raises."""
     try:
         return EverydayOllama(url).context_for(model)
@@ -538,7 +538,7 @@ def warm_up(power=None, ollama=None, model: Optional[str] = None,
         return dict(WARM)
 
     if not name:
-        return done("skipped", "Jarvis could not tell which model chat uses, so the first "
+        return done("skipped", "Atlas could not tell which model chat uses, so the first "
                                "answer will load it (5-15 seconds).")
     if _is_cloud_model(name):
         return done("skipped", f"\"{name}\" is one of Ollama's cloud models, which run on "
@@ -570,11 +570,11 @@ def warm_up(power=None, ollama=None, model: Optional[str] = None,
                 o.unload(name)
             except Exception:
                 pass
-            return done("skipped", "Jarvis went back on standby while it loaded, so it "
+            return done("skipped", "Atlas went back on standby while it loaded, so it "
                                    "was unloaded again.")
     except Exception:
         pass
-    # Loaded. Now have it read the start every question shares - Jarvis's
+    # Loaded. Now have it read the start every question shares - Atlas's
     # rules and tool list - so the first question does not (jarvis_agent.
     # warm_after_waking; "Warm-up with words" in backend/README.md). Never
     # the reason this reports anything but "ready": the model IS loaded.
@@ -595,11 +595,11 @@ def words_note(words: dict) -> str:
     """One plain sentence for WARM's `why` after the model loaded."""
     state = str((words or {}).get("state") or "")
     if state == "warmed":
-        return "It has also read Jarvis's rules and tool list, so the first answer starts sooner."
+        return "It has also read Atlas's rules and tool list, so the first answer starts sooner."
     if state == "off":
         return "Reading the rules ahead is switched off ([power] warm_prefix = false)."
     why = str((words or {}).get("why") or "").strip()
-    return ("It did not read Jarvis's rules ahead" + (f" ({why})" if why else "")
+    return ("It did not read Atlas's rules ahead" + (f" ({why})" if why else "")
             + "; the first answer reads them.")
 
 
@@ -749,7 +749,7 @@ def _free_other_engines(others=None) -> list:
     out = []
     for mod in others:
         try:
-            answer = mod.sleep("Jarvis is on standby") or {}
+            answer = mod.sleep("Atlas is on standby") or {}
         except Exception as exc:
             said = f"Could not free {getattr(mod, '__name__', 'an engine')} ({type(exc).__name__})."
         else:
@@ -770,10 +770,10 @@ def _free_other_engines(others=None) -> list:
 
 def card_text(mode: str, current: str) -> str:
     return "\n".join([
-        f"Switch Jarvis from {current} to {mode}.", "",
+        f"Switch Atlas from {current} to {mode}.", "",
         _WORDS[mode], "",
         "Nothing leaves this PC. You can switch back at any time from either app.",
-        "", "If you say no: Jarvis stays " + current + "."])
+        "", "If you say no: Atlas stays " + current + "."])
 
 
 def set_mode(mode, *, by: str = "", gate_check: Optional[Callable] = None,
@@ -836,7 +836,7 @@ def set_mode(mode, *, by: str = "", gate_check: Optional[Callable] = None,
         if not getattr(verdict, "allowed", False):
             box["out"] = (200, {"ok": False, "mode": current, "changed": False,
                                 "outcome": str(getattr(verdict, "outcome", "refused")),
-                                "message": f"Not changed - Jarvis stays {current}."})
+                                "message": f"Not changed - Atlas stays {current}."})
             return
         if mode == "standby" and _running_tasks():
             # Checked again: with the tier at "ask" the card may have waited
@@ -845,7 +845,7 @@ def set_mode(mode, *, by: str = "", gate_check: Optional[Callable] = None,
                                 "outcome": "refused",
                                 "message": (f"Not changed - a task started while the card "
                                             f"waited, and standby would unload the model it "
-                                            f"is using. Jarvis stays {current}; stop the task "
+                                            f"is using. Atlas stays {current}; stop the task "
                                             f"first.")})
             return
         if mode == "standby":
@@ -858,7 +858,7 @@ def set_mode(mode, *, by: str = "", gate_check: Optional[Callable] = None,
                                     "outcome": "refused", "held": held,
                                     "message": (f"Not changed - {held} started while the "
                                                 f"card waited, and standby would take the "
-                                                f"model out from under it. Jarvis stays "
+                                                f"model out from under it. Atlas stays "
                                                 f"{current}.")})
                 return
         power.set_mode(mode, why=why or f"the owner, from {by or 'an app'}")

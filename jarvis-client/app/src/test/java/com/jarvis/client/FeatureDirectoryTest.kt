@@ -139,7 +139,7 @@ class FeatureDirectoryTest {
     @Test
     fun `the phone's document and Notion doors are in the directory`() {
         // 2026-11-06: the two doors the phone grew on 2026-11-05 were missing
-        // from the feature list, so Jarvis told the owner it could not import a
+        // from the feature list, so Atlas told the owner it could not import a
         // document from the phone at all. The generated directory must carry
         // them, and the Notion row must say BOTH apps (its old desktop-only
         // words said the phone had no Notion-import screen - false).
@@ -158,7 +158,7 @@ class FeatureDirectoryTest {
             assertTrue("the row does not say where the file lands: ${document.why}",
                 document.why.contains("From my phone"))
             assertTrue("the row does not name the phone's Settings row: ${document.why}",
-                document.why.contains("Folders Jarvis may look in"))
+                document.why.contains("Folders Atlas may look in"))
         }
         val notion = rows.firstOrNull { it.id == "notion-import" }
         assertTrue("the Notion row is missing from the directory", notion != null)

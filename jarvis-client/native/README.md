@@ -58,3 +58,10 @@ Built and proven: CPU inference on the real phone (CPH2419) through a standalone
 cancellation, unload and destroy all PASS. The in-app Local AI screen is the next proof; it is
 BLOCKED until driven on a real phone, never assumed. Vulkan GPU offload, in-app download and vision
 are later waves (E2/E3).
+
+## The tuned build for newer phones
+
+`libjarvis_llama_armv82.so` (arm64 only) is the same source built for newer Arm cores. It comes
+from GitHub's "Phone engine tuned build" job (`.github/workflows/native-arm-build.yml`), which
+uploads it with `BUILD-INFO-arm64-v8a-armv82.txt`. After changing the native code, copy both from
+the job's download and update `PROVENANCE.json` and `THIRD-PARTY-NOTICES.txt`.

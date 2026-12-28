@@ -372,7 +372,7 @@ export const SUGGEST_ERROR_FALLBACK = "Your PC did not change that setting.";
 export const SUGGEST_ERRORS = Object.freeze({
   bad_request: "That request was not understood.",
   no_local_model:
-    "Jarvis needs a model on this PC to do this, and none answered. It does not use a cloud model for this.",
+    "Atlas needs a model on this PC to do this, and none answered. It does not use a cloud model for this.",
   no_tags: "Make a tag first.",
 });
 /** This app's own words (not in the shared list): a PC that cannot suggest tags yet. */

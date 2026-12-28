@@ -97,7 +97,7 @@ DISCLAIMER = "This is a simplified what-if, not financial advice."
 PLACEHOLDER_NOTE = ("The return, swing and inflation figures are placeholders for a mix of "
                     "stocks and bonds, not a forecast. You can change them. Real life will differ.")
 TODAYS_MONEY = "All amounts are in today's money, so inflation is already taken out."
-DETAIL = ("Type your own numbers and Jarvis plays out 10,000 made-up futures. The answer is "
+DETAIL = ("Type your own numbers and Atlas plays out 10,000 made-up futures. The answer is "
           "a range, never one exact figure. It stays on screen only: never read aloud, never "
           "remembered, never sent to a web search or a chatbot, and not saved.")
 HIDDEN = "Retirement what-if hidden"

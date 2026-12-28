@@ -90,7 +90,7 @@ class HomeNavRowTest {
             "the Reminders button is not drawn with the drawn bell",
             row.contains("icon = { RemindersIcon(chrome.textMid) }"),
         )
-        assertTrue("the Reminders button has no label", row.contains("label = \"Reminders\""))
+        assertTrue("the My day button has no label", row.contains("label = \"My day\""))
         assertTrue(
             "the Reminders button opens the wrong thing",
             row.contains("onClick = actions.onOpenReminders"),
@@ -188,7 +188,8 @@ class HomeNavRowTest {
         )
         assertTrue(
             "the Settings screen's own Appearance row must still open the screen",
-            activity.contains("onOpenAppearance = if (paired)"),
+            // A phone with no PC has a look of its own to change (2026-12-27).
+            activity.contains("onOpenAppearance = if (paired || phoneOnlyMode)"),
         )
     }
 

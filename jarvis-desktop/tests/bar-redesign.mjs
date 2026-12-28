@@ -196,10 +196,10 @@ await check("the mode row is flat 3px plates with mono, uppercase, tracked label
     assert.equal(r.border, "1px", `#${r.id} lost its 1px plate border`);
     assert.match(r.font, /Cascadia|IBM Plex Mono|JetBrains Mono|Consolas|monospace/i,
       `#${r.id}'s label is not mono: ${r.font}`);
-    assert.equal(r.size, "10px", `#${r.id}'s label is ${r.size}, not the HUD's 10px`);
+    assert.equal(r.size, "12px", `#${r.id}'s label is ${r.size}, not the 12px the owner picked`);
     assert.equal(r.casing, "uppercase", `#${r.id}'s label is ${r.casing}, not uppercase`);
-    assert.equal(r.tracking, "1.4px",
-      `#${r.id}'s tracking is ${r.tracking}, not the 0.14em this bar settled on`);
+    assert.equal(r.tracking, "0.72px",
+      `#${r.id}'s tracking is ${r.tracking}, not the 0.06em that keeps 12px words in the row`);
   }
   assert.equal(got.routeRadius, "3px", `the lane badge is ${got.routeRadius}, not a 3px plate`);
   assert.equal(got.routeFont.includes("mono") || /Cascadia|Consolas/.test(got.routeFont), true,
@@ -457,7 +457,8 @@ await check("the bar is still 80px tall with its two rows, under the 720px shell
              stack: Boolean(document.getElementById("stack")),
              zones: [...document.querySelector(".bar-meta").children]
                .map((el) => el.className.split(" ")[0]),
-             attachHidden: document.getElementById("attach-chip").hidden };
+             attachHidden: document.getElementById("attach-chip").hidden,
+             modeHidden: document.getElementById("mode-chip").offsetWidth === 0 };
   });
   await page.close();
   assert.equal(got.barH, 80, `the bar is ${got.barH}px tall - the window's 80px row moved`);
@@ -468,8 +469,10 @@ await check("the bar is still 80px tall with its two rows, under the 720px shell
   // empty and hidden until a file is dropped, so the 80px row is unchanged.
   // The project list (chat-project.js, 2026-12-11) is hidden until the Project
   // chip is pressed, so it adds no height either.
+  // The mode label (mode-chip.js, 2026-12-27) is hidden until a mode is on.
+  assert.equal(got.modeHidden, true, "the mode label takes space with no mode on");
   assert.deepEqual(got.zones,
-    ["model-pill", "mode-strip", "project-menu", "attach-chip", "utility-cluster"],
+    ["preset-chip", "model-pill", "mode-strip", "project-menu", "attach-chip", "utility-cluster"],
     "the bar's second row is not the zones the redesign is, plus the project list and the file chip");
   assert.equal(got.attachHidden, true, "the file chip takes space with no file attached");
 });

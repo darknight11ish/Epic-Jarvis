@@ -199,6 +199,8 @@ code, out = do("listen", person=P, rec=R, at=20)
 check("Atlas points at a real line and asks one open question", out.get("line", {}).get("i") == lines[11]
       and out["question"].startswith("What did"), out)
 check("the model is told never to write", "NEVER write" in ASKED[-1][0])
+check("picking a line worth keeping gets the craft guide, after the rules", D.CRAFT in ASKED[-1][0]
+      and ASKED[-1][0].startswith(D.HOUSE_RULES + " " + D.CRAFT), ASKED[-1][0])
 REPLY.update(line=999, question="Was it frightening when Captain Reyes knocked?")
 out = do("listen", person=P, rec=R, at=20)[1]
 check("a line that is not there, and a question with a made-up name, are dropped",
@@ -257,6 +259,21 @@ check("if the older copy cannot be kept, the page is not changed",
 seams()
 
 # --- feedback ------------------------------------------------------------------------------
+# the craft guide: short, only where a page is judged, and gone when emptied (the comparison script)
+check("the craft guide stays short, for a small model", len(D.CRAFT.split()) <= 120, len(D.CRAFT.split()))
+REPLY.clear()
+REPLY.update(good={}, notes=[], paragraphs=[{"n": 1, "kind": "scene", "does": "Opens."}], questions=["What happened next?"])
+for kind, guided in (("read", True), ("questions", True), ("outline", False)):
+    do("feedback", person=P, kind=kind, text=TEXT)
+    check(f"{kind}: {'gets' if guided else 'does not get'} the craft guide", (D.CRAFT in ASKED[-1][0]) is guided
+          and ASKED[-1][0].startswith(D.HOUSE_RULES), ASKED[-1][0])
+kept_guide, D.CRAFT = D.CRAFT, ""
+do("feedback", person=P, kind="questions", text=TEXT)
+check("with the guide emptied, the prompt is the old one", ASKED[-1][0].startswith(D.HOUSE_RULES + " Ask up to six"),
+      ASKED[-1][0])
+D.CRAFT = kept_guide
+REPLY.clear()
+
 out = do("feedback", person=P, kind="sources", text=TEXT)[1]
 check("names and years the recordings do not back up are pointed at, and backed ones are not",
       {r["quote"] for r in out["notes"]} == {"Zelda", "1962", "Hale"}, out["notes"])

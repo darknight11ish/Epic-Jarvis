@@ -15,15 +15,15 @@ import kotlin.math.sin
 
 /**
  * The voice flow on this phone (docs/JARVIS-API.md section 17):
- * interrupting Jarvis by talking, "One moment." when a tool starts, a small
+ * interrupting Atlas by talking, "One moment." when a tool starts, a small
  * "I heard you" sound, and `waited_ms`. Pure - no Android - so it is tested
  * (`VoiceFlowTest`), and these are the desktop's rules word for word
  * (jarvis-desktop `src/voice-flow.js`): both apps are held to one list of
  * cases, `jarvis-desktop/tests/fixtures/voice-flow-cases.json`.
  *
  * INTERRUPTING BY TALKING - "pause first, decide second" (LiveKit agents'
- * shape; the voice research of 2026-09-24, recommendation 4). While Jarvis
- * speaks and "Interrupt Jarvis while it talks" is on, the hands-free
+ * shape; the voice research of 2026-09-24, recommendation 4). While Atlas
+ * speaks and "Interrupt Atlas while it talks" is on, the hands-free
  * listener hears the room through the echo canceller. When [SpeechRun]
  * has heard [ONSET_MS] of speech, the reply is PAUSED at once
  * ([InterruptFlow.onset]) - not talked over for the two seconds the check
@@ -37,7 +37,7 @@ import kotlin.math.sin
  * the PC never transcribes a barge-in clip.
  *
  * The first [GRACE_MS] of a reply are ignored: that is when the echo
- * canceller is still learning the room and Jarvis's own voice most often
+ * canceller is still learning the room and Atlas's own voice most often
  * comes back through the microphone (kyutai unmute waits 3 s for the same
  * reason). "Stop" is not affected: the phone's own stop-word head
  * ([BargeIn]) works from the first word, as before.
@@ -74,7 +74,7 @@ object VoiceFlow {
 
     /**
      * Keep listening after a question (section 17, 5): does [text] - the last
-     * sentence Jarvis spoke - end with a question mark? Closing quotes and
+     * sentence Atlas spoke - end with a question mark? Closing quotes and
      * brackets after it are allowed; a plain ";" counts only in Greek, where
      * Unicode folds the Greek question mark into it. The PC's
      * `ends_with_question`, the same rule.
@@ -150,7 +150,7 @@ class InterruptFlow {
     fun onset(now: Long, id: Long, allowed: Boolean, graceMs: Long = VoiceFlow.GRACE_MS): VoiceFlow.Action {
         val started = replyStartedAt
         if (!allowed || pausedAt != null || started == null) return VoiceFlow.Action.NONE
-        // Jarvis Live passes 0: talking over the first three seconds reaches it too.
+        // Atlas Live passes 0: talking over the first three seconds reaches it too.
         if (now - started < graceMs) return VoiceFlow.Action.NONE
         pausedAt = now
         asked = id
@@ -428,7 +428,7 @@ object HeardSound {
     const val FADE_MS = 10
     const val GAIN = 0.16
 
-    /** The sound as 16-bit samples. [tones]: another pair of notes made the same way (Jarvis Live's end tone). */
+    /** The sound as 16-bit samples. [tones]: another pair of notes made the same way (Atlas Live's end tone). */
     fun samples(tones: List<Pair<Int, Int>> = TONES): ShortArray {
         val fade = (RATE * FADE_MS / 1000.0).roundToInt()
         val gap = (RATE * GAP_MS / 1000.0).roundToInt()

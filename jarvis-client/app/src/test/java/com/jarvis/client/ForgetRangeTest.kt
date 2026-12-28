@@ -291,7 +291,7 @@ class ForgetRangeTest {
     }
 
     @Test
-    fun `the Jarvis bar's answer opens this one place only`() {
+    fun `the Atlas bar's answer opens this one place only`() {
         assertEquals(ForgetRange.PLACE,
             ForgetRange.openFromRoute("""{"quick": "forget_range", "open_brain": "forget-range"}"""))
         assertNull(ForgetRange.openFromRoute("""{"open_brain": "somewhere-else"}"""))

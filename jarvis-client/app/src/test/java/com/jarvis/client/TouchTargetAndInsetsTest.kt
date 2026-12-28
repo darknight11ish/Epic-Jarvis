@@ -195,7 +195,7 @@ class TouchTargetAndInsetsTest {
         // 468/497 -> 522/551 when Help gained the Find row, 2026-10-25;
         // 522/551 -> 541/570 when three Help answers were corrected, 2026-11-18).
         val faq = repoFile("jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/FaqScreen.kt").readLines()
-        for (lineNumber in listOf(541, 570)) {
+        for (lineNumber in listOf(554, 583)) {
             val window = faq.drop(lineNumber - 1).take(12).joinToString("\n")
             assertTrue("FaqScreen.kt:$lineNumber still pressable:\n$window", window.contains(".pressable("))
             assertFalse(
