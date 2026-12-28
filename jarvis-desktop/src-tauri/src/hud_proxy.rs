@@ -23,7 +23,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::commands::{jarvis_base, jarvis_client, jarvis_headers};
 use crate::ChatState;
@@ -363,6 +363,25 @@ pub fn chat_payload(body: &serde_json::Value) -> Result<serde_json::Value, Strin
     Ok(serde_json::Value::Object(out))
 }
 
+/// The event main.js listens for, with the route text as its payload.
+const HUD_ROUTE_EVENT: &str = "hud-route";
+
+/// Whether a chat route asks for something only the Jarvis bar does: keep one
+/// of this PC's settings, show or hide a menu, or open Settings or the Brain.
+fn wants_the_bar(raw: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(raw).is_ok_and(|route| {
+        [
+            "app_setting",
+            "menu_visibility",
+            "open_settings",
+            "open_brain",
+        ]
+        .iter()
+        .any(|key| route.get(key).is_some_and(|v| !v.is_null()))
+            || route.get("open_app_kind").and_then(|v| v.as_str()) == Some("jarvis")
+    })
+}
+
 /// One reply, as the page's `fetch` shim rebuilds it into a `Response`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -634,6 +653,12 @@ async fn pump(
     });
     if let Some(raw) = route.as_deref() {
         crate::lock::apply_screen_hiding_from_route(raw, app);
+        // "Turn off the glass look" typed in the main window: the Jarvis bar
+        // holds the commands for this PC's own settings and this window does
+        // not, so the PC's route (never words from the page) is handed to it.
+        if wants_the_bar(raw) {
+            let _ = app.emit_to(crate::QUICKBAR_LABEL, HUD_ROUTE_EVENT, raw.to_string());
+        }
     }
     send_frame(
         on_event,
@@ -693,6 +718,16 @@ async fn pump(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_bar_work_is_handed_to_the_bar() {
+        assert!(wants_the_bar(
+            r#"{"app_setting":{"key":"glass","value":"off"}}"#
+        ));
+        assert!(wants_the_bar(r#"{"open_app_kind":"jarvis"}"#));
+        assert!(!wants_the_bar(r#"{"lane":"x","face_tuning":"sharper"}"#));
+        assert!(!wants_the_bar("not json"));
+    }
 
     #[test]
     fn the_page_reads_are_allowed_exactly() {

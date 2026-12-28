@@ -16412,6 +16412,8 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
         tool = R.find_tool_target(name)
         if tool is not None:
             return Intent("settings_tool", {"tool": tool, "on": bool(on)})
+        if re.fullmatch(r"(?:the )?story ?desk", name.strip()):
+            return Intent("story_tool_which", {"on": bool(on)})
     # PHONE CONTROL IN THE OWNER'S OWN WORDS (2026-11-28). It sits HERE, beside
     # the tool grammar above, because it is the same act - offering one tool to
     # the model - and the registry simply has no alias for it: its table calls
@@ -53851,6 +53853,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_heritage(f)
     if n == "screen_hiding":
         return _run_screen_hiding(f)
+    if n == "story_tool_which":
+        way = "on" if f.get("on") else "off"
+        return Result("The Story desk has two tools, so say which: \"turn " + way
+                      + " the story look tool\" (reading your Story desk) or \"turn "
+                      + way + " the story add tool\" (adding to it). Each is switched "
+                      "on its own. Nothing changed yet.", "story_tool_which")
     if n == "font_ask":
         return Result("Neither app has a choice of font. You can change the text "
                       "size: say \"make the text bigger\" or \"make the text smaller\".",
