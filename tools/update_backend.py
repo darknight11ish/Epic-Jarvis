@@ -32,6 +32,9 @@ resolves the published desktop release's own `commit` from `latest.json` (the
 file the app's updater already downloads), else `origin/main` after a READ-ONLY
 `git fetch origin`, and reads the whole run from a clean detached worktree at
 that commit - so the backend half and the desktop half come from one release.
+When the app starts the run it has already downloaded its own installer, and
+names that release's commit (JARVIS_UPDATE_RELEASE_COMMIT), so `latest.json` is
+not read a second time (2026-12-27).
 `git fetch` writes no working-tree file, so the owner's checkout is left exactly
 as they left it, and the throwaway worktree is removed on every exit path.
 `--ref HEAD` / `--ref <branch>` / `--ref <commit>` is the developer's own
@@ -3827,6 +3830,22 @@ def read_published_release(repo, *, opener=None) -> dict:
     return {"version": version, "commit": commit, "why": ""}
 
 
+def release_pinned_by_app(environ=None):
+    """The release the desktop app already chose for this run, or None.
+
+    The app downloads its own installer FIRST and names that release here, so
+    both halves come from one release even when a newer one is published while
+    this run works (seen 2026-12-27). Same shape as `read_published_release`;
+    anything that is not a hex commit is ignored and the feed is read as before.
+    """
+    env = os.environ if environ is None else environ
+    commit = str(env.get("JARVIS_UPDATE_RELEASE_COMMIT") or "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        return None
+    version = str(env.get("JARVIS_UPDATE_RELEASE_VERSION") or "").strip()
+    return {"version": version, "commit": commit, "why": ""}
+
+
 def installed_commit(backend) -> str:
     """The commit the live files were last deployed from, "" when no marker says."""
     for name in (DEPLOY_MANIFEST_NAME, SOURCE_COMMIT_NAME):
@@ -3874,7 +3893,7 @@ def resolve_deploy_commit(repo, *, ref=None, installed="") -> dict:
     if fetch_failed:
         note = (f"the read-only git fetch did not finish ({err or code}), so this "
                 f"run could only use a commit this checkout already had")
-    release = read_published_release(repo)
+    release = release_pinned_by_app() or read_published_release(repo)
     published = ""
     release_why = release["why"]
     if release["commit"]:
