@@ -391,17 +391,28 @@
   };
   /** Mini agents at work, in a 400 x 400 box. `list`: [{look, state}], as the PC last said it
    *  (jarvis_helpers.snapshot) - nothing here guesses a state or moves one on. Each keeps its own
-   *  place, so nobody seems to walk off with work that is not being fetched. `still`: no movement. */
+   *  place, so nobody seems to walk off with work that is not being fetched. None of them ever looks
+   *  frozen: a working one bounces and reads, a waiting one breathes, sways and looks about, a
+   *  finished one gives a little hop now and then, a stuck one shakes its head now and then. The
+   *  sign beside the head stays put, to be read. `still`: no movement at all. */
   const agents = (t, list, still) => {
     const n = list.length, size = n > 3 ? 1 : 1.2;
     let out = "";
     for (let i = 0; i < n; i++) {
       const st = list[i].state, k = KINDS[list[i].look] ? list[i].look : "box", q = still ? .4 : t * .7 + i * 1.7, x = n < 2 ? 318 : 62 + 276 * i / (n - 1);
       const resting = st === "waiting" || st === "stopped" || st === "failed", hop = st === "needs_you" && !still ? 3 * Math.max(0, Math.sin(t * 2.4)) : 0;
-      const eye = resting ? .3 : !still && (t + i) % 4.3 < .12 ? .1 : 1;
-      const front = st === "working" ? `<g transform="translate(0 -9)">${SHEET}</g>` : st === "stuck" ? `<g transform="translate(16 -7) rotate(24)">${SHEET}</g>` : "";
-      const pose = { t: q, walk: 0, dir: 1, eye: eye, lx: 0, ly: st === "needs_you" ? .8 : st === "working" ? -.7 : 0, hand: st === "needs_you" ? "up" : st === "working" ? "work" : "", carry: "", happy: st === "done", squash: st === "stuck" ? .5 : resting ? .3 : 0 };
-      out += `<g transform="translate(${x.toFixed(1)} ${(392 - hop).toFixed(1)}) scale(${size})"><g opacity="${st === "stopped" ? .5 : 1}">${helper(k, TINT[k], pose)}${front}</g>${SIGN[st] || ""}</g>`;
+      // Each one's own beat, so they never move as one.
+      const beat = t + i * 1.3, breath = still ? 0 : Math.sin(beat * 1.7);
+      const work = st === "working" && !still ? Math.abs(Math.sin(beat * 4.2)) : 0;
+      const cheer = st === "done" && !still && beat % 4 < .7 ? Math.sin(beat % 4 / .7 * Math.PI) : 0;
+      // How far it leans, in degrees. A stopped or failed one only breathes.
+      const sway = still ? 0 : st === "working" ? 3 * Math.sin(beat * 2.1) : st === "waiting" ? 4 * Math.sin(beat * .9) : st === "done" ? 2 * Math.sin(beat * 1.3) : st === "stuck" && beat % 3.5 < .9 ? 7 * Math.sin(beat % 3.5 / .9 * Math.PI * 4) : 0;
+      const eye = resting ? (!still && beat % 4.3 < .15 ? .08 : .3) : !still && (t + i) % 4.3 < .12 ? .1 : 1;
+      // A working one reads across its page; a waiting one looks about now and then.
+      const lx = still ? 0 : st === "working" ? .7 * Math.sin(beat * 1.9) : st === "waiting" ? .9 * Math.max(0, Math.sin(beat * .6) - .5) * 2 - .9 * Math.max(0, -Math.sin(beat * .6) - .5) * 2 : 0;
+      const front = st === "working" ? `<g transform="translate(0 ${(-9 + 2 * work).toFixed(2)})">${SHEET}</g>` : st === "stuck" ? `<g transform="translate(16 -7) rotate(24)">${SHEET}</g>` : "";
+      const pose = { t: q, walk: 0, dir: 1, eye: eye, lx: lx, ly: st === "needs_you" ? .8 : st === "working" ? -.7 : 0, hand: st === "needs_you" ? "up" : st === "working" ? "work" : "", carry: "", happy: st === "done", squash: st === "stuck" ? .5 : resting ? .3 + .09 * breath : .04 * breath };
+      out += `<g transform="translate(${x.toFixed(1)} ${(392 - hop - 3.5 * work - 6 * cheer).toFixed(1)}) scale(${size})"><g opacity="${st === "stopped" ? .5 : 1}" transform="rotate(${sway.toFixed(2)})">${helper(k, TINT[k], pose)}${front}</g>${SIGN[st] || ""}</g>`;
     }
     return out;
   };

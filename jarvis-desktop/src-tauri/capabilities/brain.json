@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/windows-schema.json",
   "identifier": "brain",
-  "description": "`hud-speech` (\"Read aloud\" under one of the owner's own messages in History): the one command `speak_reply`, which asks this PC for the sound of one piece of text. The Brain: the memory graph, the live trace, and every faculty the backend exposes. It reads widely, can revert, cancel, watch, remove a skill, change the model, ask the model advisor what to look at or change (a lookup, a benchmark, and two questions - it downloads and applies nothing itself), decide one memory fact at a time, and ask the PC to apply one focus preset (the PC's own card) - but it cannot answer an approval, and it has no path to the connection settings or backend supervision.",
+  "description": "`hud-speech` (\"Read aloud\" under one of the owner's own messages in History): the one command `speak_reply`, which asks this PC for the sound of one piece of text. The Brain: the memory graph, the live trace, and every faculty the backend exposes. It reads widely, can revert, cancel, watch, remove a skill, change the model, ask the model advisor what to look at or change (a lookup, a benchmark, and two questions - it downloads and applies nothing itself), decide one memory fact at a time, and ask the PC to apply one focus preset (the PC's own card), and pause, stop or continue the running task from its Tasks tab - but it cannot answer an approval, and it has no path to the connection settings or backend supervision.",
   "windows": [
     "brain"
   ],
@@ -23,6 +23,7 @@
     "theme-write",
     "brain-read",
     "brain-act",
+    "brain-task-control",
     "brain-faculties",
     "brain-memory",
     "memory-used",

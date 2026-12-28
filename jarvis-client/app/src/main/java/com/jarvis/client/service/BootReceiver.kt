@@ -35,6 +35,7 @@ class BootReceiver : BroadcastReceiver() {
                 // Android forgets their alerts at a restart and an update, so
                 // they are handed back to it here first.
                 runCatching { PlaceAlerts.registerAll(context) }
+                runCatching { PhoneAutomationAlerts.registerAll(context) }
                 // The phone's own alarms (2026-12-24) ring with no PC, so they
                 // too are set again before anything about pairing.
                 runCatching { PhoneAlarms.rearm(context) }
@@ -45,8 +46,8 @@ class BootReceiver : BroadcastReceiver() {
                 }
                 Log.i(TAG, "restarting link after ${intent.action}")
                 EventService.start(context)
-                // "Hey Jarvis" is NOT restarted here - Android does not let
-                // an app open the microphone from the background, and Jarvis
+                // "Hey Atlas" is NOT restarted here - Android does not let
+                // an app open the microphone from the background, and Atlas
                 // opens it only from the owner's tap anyway. If the owner had
                 // it on, ONE quiet notification says so; its tap opens the
                 // app, which starts listening from there (WakeResume).

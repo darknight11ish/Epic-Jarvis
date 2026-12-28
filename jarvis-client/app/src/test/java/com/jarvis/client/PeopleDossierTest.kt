@@ -63,7 +63,7 @@ class PeopleDossierTest {
         val read = PeopleDossier.parse(
             obj("""{"ok": true, "withheld": false, "name": "Nobody", "text": ""}"""),
         ) as PeopleDossier.Read.Shown
-        assertEquals("Jarvis has no saved facts about them.", read.body)
+        assertEquals("Atlas has no saved facts about them.", read.body)
     }
 
     @Test

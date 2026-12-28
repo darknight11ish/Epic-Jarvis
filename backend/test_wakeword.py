@@ -1,4 +1,4 @@
-""""Hey Jarvis": the spotter, the order in hear(), and the switch's card.
+""""Hey Atlas": the spotter, the order in hear(), and the switch's card.
 
     python3 test_wakeword.py
 
@@ -10,16 +10,15 @@ No network, no microphone. What it proves:
   1. The spotter's streaming is chunk-size independent and ignores its first
      five scores, as openWakeWord does (a stand-in model, so this runs
      without the model files).
-  2. The transcript check: "hey Jarvis, ..." counts, "...called Jarvis" does
-     not, and the words after the phrase are what Jarvis is asked. Since
-     2026-11-26 the shipped phrase ALSO accepts the old spoken name - ONE WAY
-     ONLY, and `t_the_old_spoken_name_is_a_one_way_alias` proves the whole
-     matrix (including through hear(), the PC's own refusal).
+  2. The transcript check: "hey Atlas, ..." counts, "...called Atlas" does
+     not, and the words after the phrase are what Atlas is asked. The old
+     spoken name is not accepted (2026-12-20), and
+     `t_the_old_spoken_name_is_retired` proves it, through hear() too.
   3. The ORDER in hear() for a wake-word clip - each later step is made to
      raise if it is reached: switched off -> nothing runs; no phrase -> no
      owner check, no speech-to-text; not the owner -> no speech-to-text.
-  4. "Hey Jarvis." on its own opens ONE follow-up window, owner-checked,
-     for the microphone that heard it only; and one "hey Jarvis" heard by
+  4. "Hey Atlas." on its own opens ONE follow-up window, owner-checked,
+     for the microphone that heard it only; and one "hey Atlas" heard by
      the phone AND the PC is answered once (the voice play test, F2,
      2026-09-27) - the other copy is `other_device`, no words kept.
   5. The switch: ON is one approval card and nothing else - denied, timed
@@ -28,23 +27,21 @@ No network, no microphone. What it proves:
      off. OFF never waits. The card says what saying no costs.
   6. Nothing is written or logged by the spotter module.
   7. 48 kHz audio (the desktop's microphone) is filtered, not folded.
-  8. With the real models: synthesised "hey Jarvis" clips are heard and
+  8. With the real models: synthesised "hey Atlas" clips are heard and
      ordinary sentences are not; speech-to-text hears the command.
   9. The owner's verifier: it is built only from clips the spotter heard
-     "hey Jarvis" in, holds numbers and never audio, decides on every step
+     "hey Atlas" in, holds numbers and never audio, decides on every step
      the first model is at least a little interested in (and only those),
      falls back to the first model when missing or unreadable, and - with
      the real models - keeps its owner while turning other voices away.
 
 THE PHRASE IS PINNED, NOT READ. This suite's sentences, fixtures and expected
-reasons are written for "hey Jarvis", and since 2026-11-25 the SHIPPED template
-says `hey_atlas`. So `Env` patches `jarvis_wakeword.phrase` to `hey_jarvis`:
-otherwise the suite's answer would change with whichever `wake_phrase` the
-machine's config happens to hold, which is exactly what the owner's ruling says
-must not happen to a PC. `t_two_phrases_one_front_end` patches BOTH phrases
-explicitly and proves the shipped `hey_atlas` head, the old `hey_jarvis` model,
-and the transcript check for each; the shipped default itself is proved by the
-contract fixtures generated from `backend/rebuilt/jarvis-framework.toml`.
+reasons are written for "hey Atlas", the only phrase since 2026-12-20 (the
+owner's ruling: "I don't want the term Jarvis to still work"). `Env` patches  # atlas-rename: keep (the retired name)
+`jarvis_wakeword.phrase` to `hey_atlas`, so the answer does not change with
+whichever `wake_phrase` this machine's config happens to hold;
+`t_two_phrases_one_front_end` proves the shipped head and that a settings file
+still naming the retired `hey_jarvis` is read as `hey_atlas`.
 """
 import array
 import ast
@@ -114,14 +111,10 @@ class Env:
         d = Path(self.tmp.name)
         self.patches = [mock.patch.object(S, "_config_dir", return_value=d),
                         mock.patch.object(W, "_config_dir", return_value=d),
-                        # The phrase THIS SUITE's fixtures are written for.
-                        # The shipped default became `hey_atlas` on 2026-11-25,
-                        # so a test that read the machine's config would change
-                        # its answer with the template - pin it, as
-                        # `t_two_phrases_one_front_end` already does for both
-                        # phrases (that test is where the shipped default and
-                        # the old phrase are each proved).
-                        mock.patch.object(W, "phrase", return_value="hey_jarvis"),
+                        # The phrase THIS SUITE's fixtures are written for -
+                        # the only one since 2026-12-20 - pinned, so the answer
+                        # does not change with this machine's settings file.
+                        mock.patch.object(W, "phrase", return_value="hey_atlas"),
                         mock.patch.object(V, "PROFILE_PATH", d / "owner.json"),
                         # The order of the checks, not the minimum length of a
                         # command (test_voice_strict.py has that, with the
@@ -211,23 +204,23 @@ def t_streaming_does_not_depend_on_chunk_size():
 
 def t_the_transcript_check():
     cases = {
-        "Hey Jarvis, what time is it?": (True, "what time is it?"),
-        "Hey, Jarvis. Turn off the lights.": (True, "Turn off the lights."),
-        "Jarvis what's on today": (True, "what's on today"),
-        "Hey Javis turn off the lights in the kitchen.": (True, "turn off the lights in the kitchen."),
-        "Okay Jarvis": (True, ""),
-        "Hey Jarvis.": (True, ""),
-        "so anyway hey Jarvis what's the weather": (True, "what's the weather"),
-        "I watched a film where the computer was called Jarvis.": (False, ""),
+        "Hey Atlas, what time is it?": (True, "what time is it?"),
+        "Hey, Atlas. Turn off the lights.": (True, "Turn off the lights."),
+        "Atlas what's on today": (True, "what's on today"),
+        "Hey Atlus turn off the lights in the kitchen.": (True, "turn off the lights in the kitchen."),
+        "Okay Atlas": (True, ""),
+        "Hey Atlas.": (True, ""),
+        "so anyway hey Atlas what's the weather": (True, "what's the weather"),
+        "I watched a film where the computer was called Atlas.": (False, ""),
         "Put the jar of jam on the shelf, please.": (False, ""),
-        "Hey Jason, are you coming to dinner tonight?": (False, ""),
+        "Hey Alice, are you coming to dinner tonight?": (False, ""),
+        # The old name is not a wake word any more (2026-12-20).
+        "Hey Jarvis, what time is it?": (False, ""),  # atlas-rename: keep (the retired name)
         "": (False, ""),
     }
-    # The phrase these cases are written for, patched rather than read: since
-    # 2026-11-25 the shipped template says `hey_atlas`, and a transcript check
-    # that followed the machine's own config would change its answer with it.
-    # `t_two_phrases_one_front_end` proves both phrases explicitly.
-    with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
+    # The phrase these cases are written for, patched rather than read, so the
+    # answer does not depend on this machine's own settings file.
+    with mock.patch.object(W, "phrase", return_value="hey_atlas"):
         for text, want in cases.items():
             got = W.split_wake(text)
             check(f"split_wake({text!r}) -> {want}", got == want, f"got {got}")
@@ -237,7 +230,7 @@ def t_the_transcript_check():
 
 #: The phone's assets: the three files both apps have always shared.
 ASSETS = HERE.parent / "jarvis-client" / "app" / "src" / "main" / "assets" / "wakeword"
-#: The old "Hey Jarvis" head is a test file only: it left the APK 2026-12-22.
+#: The old "Hey Atlas" head is a test file only: it left the APK 2026-12-22.
 OLD_HEAD = (HERE.parent / "jarvis-client" / "app" / "src" / "test" / "resources" / "wakeword"
             / "hey_jarvis_v0.1.onnx")
 
@@ -259,27 +252,29 @@ def t_two_phrases_one_front_end():
         for n in ("melspectrogram.onnx", "embedding_model.onnx", "hey_jarvis_v0.1.onnx"):
             shutil.copyfile(OLD_HEAD if n == OLD_HEAD.name else ASSETS / n, d / n)
 
-        check("both phrases are mapped, and to different files",
-              W.PHRASE_MODELS.get("hey_atlas") == "hey_atlas.onnx"
-              and W.PHRASE_MODELS.get("hey_jarvis") == "hey_jarvis_v0.1.onnx", W.PHRASE_MODELS)
+        check("one phrase is mapped, to the shipped file (hey_jarvis retired 2026-12-20)",
+              W.PHRASE_MODELS == {"hey_atlas": "hey_atlas.onnx"}, W.PHRASE_MODELS)
         check("the shipped file is the one KNOWN_FILES pins, and it is in this repository",
               shipped.is_file() and W.sha256_file(shipped) == W.KNOWN_FILES["hey_atlas.onnx"]["sha256"],
               str(shipped))
-        check("the phone carries the atlas head only",
-              W.PHONE_PHRASES == ("hey_atlas",), W.PHONE_PHRASES)
+        check("the phone hears the atlas head, and only that phrase",
+              W.PHONE_PHRASES == ("hey_atlas",) and W.PC_PHRASES == ("hey_atlas",),
+              (W.PHONE_PHRASES, W.PC_PHRASES))
         phone_atlas = ASSETS / "hey_atlas.onnx"
         check("the phone's own copy of the atlas head is the shipped file",
               phone_atlas.is_file()
               and W.sha256_file(phone_atlas) == W.KNOWN_FILES["hey_atlas.onnx"]["sha256"],
               str(phone_atlas))
 
-        # The old phrase, untouched: no new file needed for it. The phrase is
-        # patched rather than read, so this test answers the same on a PC
-        # whose own config already says "hey_atlas".
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
-            check("hey_jarvis still resolves to its own file",
-                  Path(W.model_paths()["wake"]).name == "hey_jarvis_v0.1.onnx"
-                  and W.status()["available"], W.model_paths())
+        # A settings file that still names the retired phrase is read as the
+        # shipped one: the installer never rewrites it, so the move is on read.
+        real_cfg = W._cfg
+        with mock.patch.object(W, "_cfg", side_effect=lambda k, d=None: (
+                "hey_jarvis" if k == "wake_phrase" else real_cfg(k, d))):
+            check("a settings file still on hey_jarvis is read as hey_atlas",
+                  W.phrase() == "hey_atlas" and W.phrase_title() == "Hey Atlas", W.phrase())
+            check("...and it loads the shipped atlas head, not the old one",
+                  Path(W.model_paths()["wake"]).name == "hey_atlas.onnx", W.model_paths())
 
         with mock.patch.object(W, "phrase", return_value="hey_atlas"):
             check("hey_atlas resolves to the shipped file",
@@ -317,27 +312,21 @@ def t_two_phrases_one_front_end():
                       0.0 <= score <= 1.0, score)
             W.reload()
 
-        # The transcript check follows the phrase, both ways round. Since
-        # 2026-11-26 the shipped phrase ALSO accepts the old spoken name, one
-        # way only; its own matrix is t_the_old_spoken_name_is_a_one_way_alias.
+        # The transcript check: the name Atlas, and only it. The old spoken
+        # name is t_the_old_spoken_name_is_retired.
         with mock.patch.object(W, "phrase", return_value="hey_atlas"):
             check("hey_atlas: \"Hey Atlas, ...\" is accepted",
                   W.split_wake("Hey Atlas, what time is it?") == (True, "what time is it?"))
-            check("hey_atlas: \"Hey Jarvis, ...\" is accepted as the legacy alias",
-                  W.split_wake("Hey Jarvis, what time is it?") == (True, "what time is it?"))
-            check("hey_atlas: Atlas mid-sentence is not a wake",
-                  W.split_wake("I read about Atlas in a book.") == (False, ""))
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
-            check("hey_jarvis: \"Hey Jarvis, ...\" is still accepted",
-                  W.split_wake("Hey Jarvis, what time is it?") == (True, "what time is it?"))
-            check("hey_jarvis: a transcript that says Atlas is NOT accepted",
-                  W.split_wake("Hey Atlas, what time is it?") == (False, ""))
+            check("hey_atlas: \"Hey Jarvis, ...\" is NOT accepted",  # atlas-rename: keep (the retired name)
+                  W.split_wake("Hey Jarvis, what time is it?") == (False, ""))  # atlas-rename: keep (the retired name)
+            check("hey_atlas: the old name mid-sentence is not a wake",
+                  W.split_wake("I read about Jarvis in a book.") == (False, ""))  # atlas-rename: keep (the retired name)
 
-        # A phrase this build does not know: refused, and it names the two it has.
+        # A phrase this build does not know: refused, and it names the one it has.
         with mock.patch.object(W, "phrase", return_value="hey_atlantis"):
             st = W.status()
-            check("an unknown wake_phrase is refused and names the phrases this build has",
-                  not st["available"] and "hey_atlas" in st["why"] and "hey_jarvis" in st["why"], st)
+            check("an unknown wake_phrase is refused and names the one phrase this build has",
+                  not st["available"] and "hey_atlas" in st["why"] and "hey_jarvis" not in st["why"], st)
             check("an unknown phrase accepts no name in the transcript",
                   W.split_wake("Hey Atlas, what time is it?") == (False, ""))
 
@@ -346,11 +335,8 @@ def t_two_phrases_one_front_end():
                "w": [0.0] * (W.EMB_WINDOW * 96), "b": 0.0, "threshold": 0.4,
                "positives": 3, "mic": ""}
         ver = W.Verifier(doc)
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
-            check("with hey_jarvis set, its own verifier may decide",
-                  W._verifier_for_current_phrase(ver))
         with mock.patch.object(W, "phrase", return_value="hey_atlas"):
-            check("after a phrase change the old verifier is not used",
+            check("a verifier trained for the retired phrase is not used",
                   not W._verifier_for_current_phrase(ver))
             # The two callers, driven with the file read stubbed out, so the
             # answer does not depend on what is enrolled on this PC.
@@ -363,104 +349,62 @@ def t_two_phrases_one_front_end():
                       not vst["trained"] and "different wake phrase" in str(vst["why"]), vst)
 
 
-# ----------------------- 10b. the old spoken name, one way only --
+# ----------------------------------------- 10b. the old spoken name, retired --
 
-def t_the_old_spoken_name_is_a_one_way_alias():
-    """The owner's ruling, 2026-11-26: configured `hey_atlas` accepts
-    "Hey Jarvis" as a LEGACY ALIAS, and configured `hey_jarvis` does NOT
-    accept "Hey Atlas".
-
-    Each row is a different promise, so the matrix is one table:
-
-      hey_atlas  + "hey jarvis ..."  -> accepted   the gap this closes: the PC
-                                                   re-reads every clip and used
-                                                   to refuse a transcript that
-                                                   did not start with its own
-                                                   phrase
-      hey_atlas  + "hey atlas ..."   -> accepted   unchanged
-      hey_jarvis + "hey atlas ..."   -> rejected   that PC has the OLD acoustic
-                                                   model loaded, so "Atlas" is
-                                                   not a hearing it has; taking
-                                                   the words would claim one
-      hey_jarvis + "hey jarvis ..."  -> accepted   unchanged
-      unknown    + either name       -> rejected   with no name and no words
-
-    There is no expiry and no switch to prove: the alias is not a setting.
-    What a surface SAYS does not change either - the reported phrase stays the
-    PC's own configured phrase (`status()["title"]`, `phrase_title()`)."""
+def t_the_old_spoken_name_is_retired():
+    """The owner's ruling, 2026-12-20: "I don't want the term Jarvis to still  # atlas-rename: keep (the retired name)
+    work." The one-way legacy alias of 2026-11-26 is gone: a PC set to
+    `hey_atlas` - which every PC now is, a retired `hey_jarvis` included -
+    refuses a transcript that says "Hey Jarvis", and an unknown phrase still  # atlas-rename: keep (the retired name)
+    accepts no name at all."""
     with Env():
         rows = (
-            ("hey_atlas", "Hey Jarvis, what time is it?", (True, "what time is it?")),
+            ("hey_atlas", "Hey Jarvis, what time is it?", (False, "")),  # atlas-rename: keep (the retired name)
             ("hey_atlas", "Hey Atlas, what time is it?", (True, "what time is it?")),
-            ("hey_jarvis", "Hey Atlas, what time is it?", (False, "")),
-            ("hey_jarvis", "Hey Jarvis, what time is it?", (True, "what time is it?")),
+            ("hey_atlantis", "Hey Jarvis, what time is it?", (False, "")),  # atlas-rename: keep (the retired name)
             ("hey_atlantis", "Hey Atlas, what time is it?", (False, "")),
-            ("hey_atlantis", "Hey Jarvis, what time is it?", (False, "")),
         )
         for cfg, said, want in rows:
             with mock.patch.object(W, "phrase", return_value=cfg):
                 got = W.split_wake(said)
                 check(f"{cfg} + {said!r} -> {want}", got == want, f"got {got}")
-
-        # The alias is the same shape as the phrase's own name, in every
-        # position that name may take - it is not a looser rule of its own.
         with mock.patch.object(W, "phrase", return_value="hey_atlas"):
-            check("hey_atlas: the legacy name after a cue word counts too",
-                  W.split_wake("so anyway hey Jarvis what's the weather")
-                  == (True, "what's the weather"))
-            check("hey_atlas: \"Okay Jarvis.\" alone is a wake with no words",
-                  W.split_wake("Okay Jarvis.") == (True, ""))
-            check("hey_atlas: the legacy name mid-sentence is not a wake",
-                  W.split_wake("I watched a film where the computer was called Jarvis.")
-                  == (False, ""))
+            check("hey_atlas: the old name after a cue word is refused too",
+                  W.split_wake("so anyway hey Jarvis what's the weather") == (False, ""))  # atlas-rename: keep (the retired name)
+            check("hey_atlas: \"Okay Jarvis.\" alone is not a wake",  # atlas-rename: keep (the retired name)
+                  W.split_wake("Okay Jarvis.") == (False, ""))  # atlas-rename: keep (the retired name)
 
-        # ...and it is ONE WAY: the reverse wiring is not there. `hey_jarvis`
-        # has no atlas pattern at all, so no wording of Atlas can wake it.
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
-            check("hey_jarvis: \"Okay Atlas.\" is refused, cue word and all",
-                  W.split_wake("Okay Atlas.") == (False, ""))
-            check("hey_jarvis: the atlas name mid-sentence is refused too",
-                  W.split_wake("I read about Atlas in a book.") == (False, ""))
+        # A settings file still on the retired phrase reports Atlas, everywhere.
+        real_cfg = W._cfg
+        with mock.patch.object(W, "_cfg", side_effect=lambda k, d=None: (
+                "hey_jarvis" if k == "wake_phrase" else real_cfg(k, d))):
+            st = W.status()
+            check("a PC still set to hey_jarvis reports hey_atlas and \"Hey Atlas\"",
+                  st["phrase"] == "hey_atlas" and st["title"] == "Hey Atlas"
+                  and W.phrase_title() == "Hey Atlas", st)
+            check("...and refuses \"Hey Jarvis\" in the transcript",  # atlas-rename: keep (the retired name)
+                  W.split_wake("Hey Jarvis, what time is it?") == (False, ""))  # atlas-rename: keep (the retired name)
 
-        # What a surface SAYS is the PC's own phrase, alias or not.
-        for cfg, title in (("hey_atlas", "Hey Atlas"), ("hey_jarvis", "Hey Jarvis")):
-            with mock.patch.object(W, "phrase", return_value=cfg):
-                st = W.status()
-                check(f"{cfg}: the reported phrase and title are its own",
-                      st["phrase"] == cfg and st["title"] == title
-                      and W.phrase_title() == title, st)
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
-            check("...so a hey_jarvis PC still says \"Hey Jarvis\", never Atlas",
-                  "Atlas" not in W.status()["title"] and "Atlas" not in W.phrase_title())
-
-        # End to end through hear(), because the ruling is about the PC's own
-        # refusal and not only about the helper: a clip the spotter heard, from
-        # the owner, transcribed with the OLD name comes back as words on a
-        # hey_atlas PC - and is still dropped on a hey_jarvis one.
+        # End to end through hear(): a clip the spotter heard, from the owner,
+        # transcribed with the OLD name is refused on the PC, and says why.
         turn_on()
         samples, _ = S._read_wav(tone(220.0))
         V.enroll([samples] * 3, embedder=V.EcapaEmbedder(), path=V.PROFILE_PATH)
 
-        def heard_as(configured, transcript):
-            with mock.patch.object(W, "phrase", return_value=configured), \
+        def heard_as(transcript):
+            with mock.patch.object(W, "phrase", return_value="hey_atlas"), \
                     mock.patch.object(W, "spot",
                                       return_value=W.Spot(True, heard=True, score=0.97)), \
                     mock.patch.object(S, "_stt_engine", return_value=object()), \
                     mock.patch.object(S, "_transcribe", return_value=transcript):
                 return S.hear(tone(220.0), source="wake_word").as_dict()
 
-        h = heard_as("hey_atlas", "Hey Jarvis, what time is it?")
-        check("hear() on a hey_atlas PC takes the words after an old-name transcript",
-              h["owner"] and h["wake_heard"] and h["text"] == "what time is it?", h)
-        h = heard_as("hey_atlas", "Hey Atlas, what time is it?")
-        check("hear() on a hey_atlas PC takes its own name as before",
-              h["owner"] and h["wake_heard"] and h["text"] == "what time is it?", h)
-        h = heard_as("hey_jarvis", "Hey Atlas, what time is it?")
-        check("hear() on a hey_jarvis PC still refuses an Atlas transcript, and says why",
+        h = heard_as("Hey Jarvis, what time is it?")  # atlas-rename: keep (the retired name)
+        check("hear() refuses an old-name transcript, and says why",
               h["owner"] and not h["wake_heard"] and h["text"] == ""
               and "ignored" in str(h["reason"]), h)
-        h = heard_as("hey_jarvis", "Hey Jarvis, what time is it?")
-        check("hear() on a hey_jarvis PC takes its own name as before",
+        h = heard_as("Hey Atlas, what time is it?")
+        check("hear() takes the words after \"Hey Atlas\" as before",
               h["owner"] and h["wake_heard"] and h["text"] == "what time is it?", h)
 
 
@@ -484,7 +428,7 @@ def t_order_no_phrase_no_owner_check():
                 mock.patch.object(S, "_transcribe", boom("speech-to-text")):
             h = S.hear(tone(), source="wake_word")
         d = h.as_dict()
-        check("no 'hey Jarvis': not owner-checked, not transcribed, dropped",
+        check("no 'hey Atlas': not owner-checked, not transcribed, dropped",
               not d["owner"] and not d["ok"] and not d["wake_heard"] and d["threshold"] == 0
               and d["wake_score"] == 0.02, d)
 
@@ -497,7 +441,7 @@ def t_order_not_the_owner_is_never_transcribed():
         with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.99)), \
                 mock.patch.object(S, "_transcribe", boom("speech-to-text")):
             h = S.hear(tone(880.0), source="wake_word")
-        check("'hey Jarvis' from a stranger: refused by the owner check, never transcribed",
+        check("'hey Atlas' from a stranger: refused by the owner check, never transcribed",
               not h.is_owner and h.threshold > 0 and h.text == "", h)
 
 
@@ -519,7 +463,7 @@ def t_order_the_owner_is_heard_and_the_phrase_removed():
 
         def stt(*a, **k):
             order.append("stt")
-            return "Hey Jarvis, what is on my calendar?"
+            return "Hey Atlas, what is on my calendar?"
         with mock.patch.object(W, "spot", spot), mock.patch.object(V, "verify", verify), \
                 mock.patch.object(S, "_stt_engine", return_value=object()), \
                 mock.patch.object(S, "_transcribe", stt):
@@ -535,9 +479,9 @@ def t_order_the_owner_is_heard_and_the_phrase_removed():
         with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)), \
                 mock.patch.object(S, "_stt_engine", return_value=object()), \
                 mock.patch.object(S, "_transcribe",
-                                  return_value="The computer in that film was called Jarvis."):
+                                  return_value="The computer in that film was called Atlas."):
             h = S.hear(tone(220.0), source="wake_word").as_dict()
-        check("a sentence that merely MENTIONS Jarvis is dropped, words and all",
+        check("a sentence that merely MENTIONS Atlas is dropped, words and all",
               h["owner"] and not h["wake_heard"] and h["text"] == "" and "ignored" in h["reason"], h)
 
 
@@ -548,9 +492,9 @@ def t_follow_up_window():
         V.enroll([samples] * 3, embedder=V.EcapaEmbedder(), path=V.PROFILE_PATH)
         with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)), \
                 mock.patch.object(S, "_stt_engine", return_value=object()), \
-                mock.patch.object(S, "_transcribe", return_value="Hey Jarvis."):
+                mock.patch.object(S, "_transcribe", return_value="Hey Atlas."):
             first = S.hear(tone(220.0), source="wake_word").as_dict()
-        check("'Hey Jarvis.' alone opens the follow-up window",
+        check("'Hey Atlas.' alone opens the follow-up window",
               first["awake"] and first["wake_heard"] and first["text"] == ""
               and first["awake_seconds"] > 0, first)
         with mock.patch.object(W, "spot", boom("the spotter")), \
@@ -568,17 +512,17 @@ def t_follow_up_window():
         with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)), \
                 mock.patch.object(S, "_transcribe", boom("speech-to-text")):
             S.hear(tone(880.0), source="wake_word")
-        check("a stranger's 'hey Jarvis' opens no window", not S._take_awake())
+        check("a stranger's 'hey Atlas' opens no window", not S._take_awake())
         with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)), \
                 mock.patch.object(S, "_stt_engine", return_value=object()), \
-                mock.patch.object(S, "_transcribe", return_value="Hey Jarvis"):
+                mock.patch.object(S, "_transcribe", return_value="Hey Atlas"):
             S.hear(tone(220.0), source="wake_word")
         S.set_wake_enabled(False)
         check("turning the wake word off closes an open window", not S._take_awake())
 
 
 def _owner_wake(transcript, heard=True):
-    """The spotter hears (or not) "hey Jarvis", and speech-to-text says
+    """The spotter hears (or not) "hey Atlas", and speech-to-text says
     `transcript` - for the owner's enrolled 220 Hz voice."""
     return (mock.patch.object(W, "spot", return_value=W.Spot(True, heard=heard,
                                                              score=0.9 if heard else 0.01)),
@@ -619,14 +563,14 @@ def _desktop_drops(w):
 
 
 def t_the_follow_up_window_is_per_device():
-    """The voice play test's F2 (2026-09-27): "Hey Jarvis." opens a window
+    """The voice play test's F2 (2026-09-27): "Hey Atlas." opens a window
     for the microphone that heard it, not for the whole PC."""
     with Env():
         turn_on()
         samples, _ = S._read_wav(tone(220.0))
         V.enroll([samples] * 3, embedder=V.EcapaEmbedder(), path=V.PROFILE_PATH)
-        first = _hear("Hey Jarvis.", "desktop")
-        check("'Hey Jarvis.' to the desktop opens a window", first["awake"], first)
+        first = _hear("Hey Atlas.", "desktop")
+        check("'Hey Atlas.' to the desktop opens a window", first["awake"], first)
         S._SAME_WAKE.clear()          # not the same words heard twice: a later clip
         phone = _hear("What time is it?", "phone", heard=False)
         check("the phone's clip without the phrase does not use the desktop's window",
@@ -659,14 +603,14 @@ def t_the_follow_up_window_is_per_device():
 def t_one_hey_jarvis_heard_by_two_devices():
     """The voice play test's F2 (2026-09-27), reproduced with this file's own
     harness (the tester's repro_two_devices.py): both the phone and the PC
-    hear one "Hey Jarvis". Before the fix both were answered, or the second
+    hear one "Hey Atlas". Before the fix both were answered, or the second
     copy used the window up and the real question was dropped."""
     with Env():
         turn_on()
         samples, _ = S._read_wav(tone(220.0))
         V.enroll([samples] * 3, embedder=V.EcapaEmbedder(), path=V.PROFILE_PATH)
-        # 1. "Hey Jarvis, what time is it?" - one answer.
-        pc = _hear("Hey Jarvis, what time is it?", "desktop")
+        # 1. "Hey Atlas, what time is it?" - one answer.
+        pc = _hear("Hey Atlas, what time is it?", "desktop")
         order = []
         real_verify = V.verify
 
@@ -676,7 +620,7 @@ def t_one_hey_jarvis_heard_by_two_devices():
 
         def stt(*a, **k):
             order.append("stt")
-            return "Hey Jarvis, what time is it?"
+            return "Hey Atlas, what time is it?"
         history = []
         with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)), \
                 mock.patch.object(V, "verify", verify), \
@@ -698,12 +642,12 @@ def t_one_hey_jarvis_heard_by_two_devices():
         check("the one that WAS answered says nothing about another device",
               pc["other_device"] is False, pc)
 
-        # 2. "Hey Jarvis." on its own, heard by both, then the question.
+        # 2. "Hey Atlas." on its own, heard by both, then the question.
         S._reset_wake_for_tests()
         turn_on()
-        a = _hear("Hey Jarvis.", "desktop")
-        b = _hear("Hey Jarvis.", "phone")
-        check("the first 'Hey Jarvis.' opens its device's window", a["awake"], a)
+        a = _hear("Hey Atlas.", "desktop")
+        b = _hear("Hey Atlas.", "phone")
+        check("the first 'Hey Atlas.' opens its device's window", a["awake"], a)
         check("the second copy opens none, and says why",
               not b["awake"] and b["other_device"] and _phone_verdict(b) == "IGNORE", b)
         check("the phone has no window to use", not S._take_awake("phone"))
@@ -714,8 +658,8 @@ def t_one_hey_jarvis_heard_by_two_devices():
         # 3. Whichever arrives first is answered - the phone, this time.
         S._reset_wake_for_tests()
         turn_on()
-        first = _hear("Hey Jarvis, next song.", "phone")
-        second = _hear("Hey Jarvis, next song.", "desktop")
+        first = _hear("Hey Atlas, next song.", "phone")
+        second = _hear("Hey Atlas, next song.", "desktop")
         check("the phone first: the phone answers, the PC does not",
               first["text"] == "next song." and second["other_device"] and second["text"] == "",
               (first, second))
@@ -723,12 +667,12 @@ def t_one_hey_jarvis_heard_by_two_devices():
         # 4. What is NOT matched.
         S._reset_wake_for_tests()
         turn_on()
-        one = _hear("Hey Jarvis, what time is it?", "desktop")
-        two = _hear("Hey Jarvis, and the date?", "desktop")
+        one = _hear("Hey Atlas, what time is it?", "desktop")
+        two = _hear("Hey Atlas, and the date?", "desktop")
         check("the same microphone twice is the owner talking again: both answered",
               one["text"] and two["text"] == "and the date?" and not two["other_device"], two)
         S._SAME_WAKE["at"] -= S.SAME_WAKE_SECONDS + 0.5
-        late = _hear("Hey Jarvis, set a timer.", "phone")
+        late = _hear("Hey Atlas, set a timer.", "phone")
         check(f"another device more than {S.SAME_WAKE_SECONDS} s later is answered",
               late["text"] == "set a timer." and not late["other_device"], late)
         with mock.patch.object(S, "_stt_engine", return_value=object()), \
@@ -738,19 +682,19 @@ def t_one_hey_jarvis_heard_by_two_devices():
               push["ok"] and push["text"] == "what is the weather" and not push["other_device"], push)
         S._reset_wake_for_tests()
         turn_on()
-        a, b2, c2 = _owner_wake("Hey Jarvis, what time is it?")
+        a, b2, c2 = _owner_wake("Hey Atlas, what time is it?")
         with a, b2, mock.patch.object(S, "_transcribe", boom("speech-to-text")):
             stranger = S.hear(tone(880.0), source="wake_word", mic="phone").as_dict()
-        owner = _hear("Hey Jarvis, what time is it?", "desktop")
+        owner = _hear("Hey Atlas, what time is it?", "desktop")
         check("a stranger's clip claims nothing: refused as before, not transcribed",
               not stranger["ok"] and not stranger["other_device"], stranger)
         check("... and the owner's own clip right after it is answered",
               owner["text"] == "what time is it?" and not owner["other_device"], owner)
         S._reset_wake_for_tests()
         turn_on()
-        noted = _hear("The computer in that film was called Jarvis.", "desktop")
-        after = _hear("Hey Jarvis, what time is it?", "phone")
-        check("a clip that was not addressed to Jarvis claims nothing",
+        noted = _hear("The computer in that film was called Atlas.", "desktop")
+        after = _hear("Hey Atlas, what time is it?", "phone")
+        check("a clip that was not addressed to Atlas claims nothing",
               noted["text"] == "" and not noted["other_device"]
               and after["text"] == "what time is it?" and not after["other_device"], (noted, after))
 
@@ -768,7 +712,7 @@ def t_two_devices_at_once():
         def one(mic):
             gate.wait()
             out[mic] = S.hear(tone(220.0), source="wake_word", mic=mic).as_dict()
-        a, b, c = _owner_wake("Hey Jarvis, set a timer for ten minutes.")
+        a, b, c = _owner_wake("Hey Atlas, set a timer for ten minutes.")
         with a, b, c:
             ts = [threading.Thread(target=one, args=(m,)) for m in ("phone", "desktop")]
             for t in ts:
@@ -851,7 +795,7 @@ def _said(text, mic=""):
 
 def t_after_a_question():
     """Keep listening after a question (the owner's decision of 2026-09-25):
-    when the last sentence Jarvis spoke asks something, the next wake-word
+    when the last sentence Atlas spoke asks something, the next wake-word
     clip needs no phrase - the owner check still runs, and only a clip that
     passes it uses the window up."""
     import json as _json
@@ -874,7 +818,7 @@ def t_after_a_question():
               _said("It is ten o'clock.") is not None and not S._question_open())
         _said("Shall I book the table?")
         check("a question said aloud opens the window", S._question_open())
-        # Jarvis's own voice, the TV, anyone else: not the owner - and the
+        # Atlas's own voice, the TV, anyone else: not the owner - and the
         # window is NOT used up by them.
         with mock.patch.object(W, "spot", boom("the spotter")), \
                 mock.patch.object(S, "_transcribe", boom("speech-to-text")):
@@ -884,7 +828,7 @@ def t_after_a_question():
         with mock.patch.object(W, "spot", boom("the spotter")), owner, \
                 mock.patch.object(S, "_transcribe", return_value="Yes please, at eight."):
             reply = S.hear(tone(220.0), source="wake_word").as_dict()
-        check("the owner's answer needs no \"hey Jarvis\"", reply["ok"] and reply["wake_heard"]
+        check("the owner's answer needs no \"hey Atlas\"", reply["ok"] and reply["wake_heard"]
               and reply["text"] == "Yes please, at eight.", reply)
         check("used once", not S._question_open())
 
@@ -903,9 +847,9 @@ def t_after_a_question():
 
         _said("Shall I book it?")
         with mock.patch.object(W, "spot", boom("the spotter")), owner, \
-                mock.patch.object(S, "_transcribe", return_value="Hey Jarvis, yes."):
+                mock.patch.object(S, "_transcribe", return_value="Hey Atlas, yes."):
             said_it = S.hear(tone(220.0), source="wake_word").as_dict()
-        check("\"hey Jarvis\" said anyway: the words after it are the answer",
+        check("\"hey Atlas\" said anyway: the words after it are the answer",
               said_it["ok"] and said_it["text"] == "yes.", said_it)
 
         _said("Shall I book it?")
@@ -1076,7 +1020,7 @@ def t_the_verifier():
     rng = np.random.default_rng(3)
     own = lambda: _win(1.0) + rng.normal(0, 0.05, (16, 96)).astype(np.float32)   # noqa: E731
     other = lambda: _win(-1.0) + rng.normal(0, 0.05, (16, 96)).astype(np.float32)  # noqa: E731
-    # Clips 0-2: "hey Jarvis" (the spotter fires on two steps); 3-5: other speech.
+    # Clips 0-2: "hey Atlas" (the spotter fires on two steps); 3-5: other speech.
     table = {i: ([0.0, 0.9, 0.8, 0.0] + [0.0] * 25, [other(), own(), own()] + [other()] * 26)
              for i in range(3)}
     table.update({i: ([0.0] * 20, [other() for _ in range(20)]) for i in range(3, 6)})
@@ -1091,7 +1035,7 @@ def t_the_verifier():
               and set(doc) == {"version", "model", "mic", "w", "b", "threshold", "gate",
                                "positives", "negatives", "clips", "bank", "created"}, sorted(doc))
         few = W.build_verifier(clips[:1] + clips[3:])
-        check("one 'hey Jarvis' sentence is not enough, and says why",
+        check("one 'hey Atlas' sentence is not enough, and says why",
               not few["built"] and "1 of the sentences" in few["why"], few)
         with mock.patch.object(W, "_load", return_value=None):
             nomodel = W.build_verifier(clips)
@@ -1154,10 +1098,10 @@ def t_enrolment_builds_and_replaces_the_verifier():
               p.is_file() and json.loads(p.read_text())["positives"] == 6
               and p.parent == V.PROFILE_PATH.parent and "built from 3" in line, line)
         with mock.patch.object(W, "build_verifier",
-                               return_value={"built": False, "why": "no hey Jarvis heard"}):
+                               return_value={"built": False, "why": "no hey Atlas heard"}):
             line = E._wake_verifier([b"\x00\x01" * 1600] * 3)
         check("a new voice print with no verifier deletes the OLD one (it was the old voice's)",
-              not p.exists() and "no hey Jarvis heard" in line, line)
+              not p.exists() and "no hey Atlas heard" in line, line)
         with mock.patch.object(W, "build_verifier", side_effect=RuntimeError("boom")):
             line = E._wake_verifier([b"\x00\x01" * 1600] * 3)
         check("a crash in building it is named, not raised", "RuntimeError" in line, line)
@@ -1209,8 +1153,8 @@ def t_real_models():
               and st["wake"]["spotter"]["available"], (st["stt"], st["tts"], st["vad"], st["wake"]))
         hits, misses = [], []
         for sid in (0, 9):
-            for text, want in (("Hey Jarvis, what time is it?", True),
-                               ("Hey Jarvis, turn off the lights.", True),
+            for text, want in (("Hey Atlas, what time is it?", True),
+                               ("Hey Atlas, turn off the lights.", True),
                                ("Let's move the meeting to Thursday afternoon.", False),
                                ("Hey Jason, are you coming to dinner tonight?", False)):
                 with kokoro_voice(sid):
@@ -1227,28 +1171,28 @@ def t_real_models():
                     x48 = np.interp(np.arange(int(len(x) * 2)) / 2.0, np.arange(len(x)), x)
                     s48 = W.spot(x48.astype(np.float32), sr * 2)
                     check(f"...and at 48 kHz too ({text!r})", s48.heard, s48)
-        check("the spotter: every 'hey Jarvis' heard, no ordinary sentence",
+        check("the spotter: every 'hey Atlas' heard, no ordinary sentence",
               not misses, misses)
         noise = (np.random.default_rng(1).normal(0, 0.01, 32000)).astype(np.float32)
         check("the VAD finds no speech in noise", S._speech_span(noise, 16000) is None)
 
         # The owner's verifier, end to end: "Train my voice" sentences from
-        # one voice (Kokoro 9), then "hey Jarvis" from it and from two others.
+        # one voice (Kokoro 9), then "hey Atlas" from it and from two others.
         # None of Kokoro's voices is in the bank (that is Piper's).
         def said(text, sid):
             with kokoro_voice(sid):
                 return S._read_wav(S.say(text))
-        training = ("Hey Jarvis, what's on my calendar today?",
+        training = ("Hey Atlas, what's on my calendar today?",
                     "The quick brown fox jumps over the lazy dog.",
-                    "Hey Jarvis, turn the lights down a little.",
+                    "Hey Atlas, turn the lights down a little.",
                     "Please remind me to call my sister on Thursday.",
-                    "Hey Jarvis, play some quiet music.",
+                    "Hey Atlas, play some quiet music.",
                     "What is the weather going to be like this weekend?",
-                    "Hey Jarvis, set a timer for ten minutes.",
+                    "Hey Atlas, set a timer for ten minutes.",
                     "Six thick thistle sticks stood by the gate.")
         clips = [W.to_16k(*said(t, 9)) for t in training]
         out = W.build_verifier(clips)
-        check("a verifier is built from the four 'hey Jarvis' sentences",
+        check("a verifier is built from the four 'hey Atlas' sentences",
               out["built"] and out["clips"] >= 3 and out["bank"] > 100,
               {k: v for k, v in out.items() if k != "doc"})
         if out.get("built"):
@@ -1256,8 +1200,8 @@ def t_real_models():
                 p = W.verifier_path("")
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text(__import__("json").dumps(out["doc"]), encoding="utf-8")
-                own = W.spot(*said("Hey Jarvis, what time is it?", 9))
-                others = [W.spot(*said("Hey Jarvis, what time is it?", sid)) for sid in (0, 5)]
+                own = W.spot(*said("Hey Atlas, what time is it?", 9))
+                others = [W.spot(*said("Hey Atlas, what time is it?", sid)) for sid in (0, 5)]
             check(f"...which lets its owner through ({own.verifier_score:.2f})",
                   own.heard and own.verified, own)
             check("...and turns two other voices away "
@@ -1318,7 +1262,7 @@ def t_quick_spellings_of_atlas():
 if __name__ == "__main__":
     for fn in (t_streaming_does_not_depend_on_chunk_size, t_the_transcript_check,
                t_two_phrases_one_front_end,
-               t_the_old_spoken_name_is_a_one_way_alias,
+               t_the_old_spoken_name_is_retired,
                t_order_wake_switched_off_runs_nothing, t_order_no_phrase_no_owner_check,
                t_order_not_the_owner_is_never_transcribed,
                t_order_the_owner_is_heard_and_the_phrase_removed, t_follow_up_window,

@@ -1,5 +1,5 @@
 {
-  "about": "How both apps interrupt Jarvis by talking, when they play \"One moment.\", and the small \"I heard you\" sound (docs/JARVIS-API.md section 17). Written by hand: these are the apps' own rules, with no backend answer to record. Read by jarvis-desktop/tests/voice-flow.mjs (src/voice-flow.js) and jarvis-client VoiceFlowTest.kt (voice/VoiceFlow.kt). The numbers must be the ones each app uses; every scenario is played through each app's pure rules, step by step, and must give `expect` at every step that has one. Times are milliseconds on one clock.",
+  "about": "How both apps interrupt Atlas by talking, when they play \"One moment.\", and the small \"I heard you\" sound (docs/JARVIS-API.md section 17). Written by hand: these are the apps' own rules, with no backend answer to record. Read by jarvis-desktop/tests/voice-flow.mjs (src/voice-flow.js) and jarvis-client VoiceFlowTest.kt (voice/VoiceFlow.kt). The numbers must be the ones each app uses; every scenario is played through each app's pure rules, step by step, and must give `expect` at every step that has one. Times are milliseconds on one clock.",
   "numbers": {
     "grace_ms": 3000,
     "onset_ms": 500,
@@ -125,7 +125,7 @@
       ]
     }
   ],
-  "question_about": "Keep listening after a question: when the last sentence Jarvis spoke ends with one of `question_marks` (closing quotes and brackets after it allowed; a plain \";\" only in Greek text, where Unicode folds the Greek question mark into it), the next hands-free clip needs no \"hey Jarvis\". Read by backend test_wakeword.py (jarvis_speech.ends_with_question) and the phone's VoiceFlowTest.kt (VoiceFlow.endsWithQuestion).",
+  "question_about": "Keep listening after a question: when the last sentence Atlas spoke ends with one of `question_marks` (closing quotes and brackets after it allowed; a plain \";\" only in Greek text, where Unicode folds the Greek question mark into it), the next hands-free clip needs no \"hey Atlas\". Read by backend test_wakeword.py (jarvis_speech.ends_with_question) and the phone's VoiceFlowTest.kt (VoiceFlow.endsWithQuestion).",
   "question_marks": ["?", "？", ";"],
   "question_cases": [
     {"text": "Shall I book it?", "question": true},

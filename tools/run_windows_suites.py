@@ -10,7 +10,7 @@ two things differ from the loop this replaced (2026-12-27):
 
 * **K suites run at once** (a GitHub Windows runner has 4 processors and the
   loop used one). Each worker gets its own config folder, framework TOML, audit
-  log folder and Jarvis home, so two suites never write into one place.
+  log folder and Atlas home, so two suites never write into one place.
 * **The shards are balanced by measured time** instead of by position, so no
   shard runs much longer than the others.
 

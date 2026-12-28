@@ -68,9 +68,9 @@ describe("the a11y helpers set the attributes a screen reader reads", () => {
 
   test("group names a row of controls without changing its role away from group", () => {
     const el = attrs();
-    group(el, "Edit the selection through Jarvis");
+    group(el, "Edit the selection through Atlas");
     assert.equal(el.get("role"), "group");
-    assert.equal(el.get("aria-label"), "Edit the selection through Jarvis");
+    assert.equal(el.get("aria-label"), "Edit the selection through Atlas");
     assert.throws(() => group(attrs(), ""), /must not be empty/);
   });
 
@@ -105,7 +105,7 @@ describe("the UI source still uses the helpers where it matters", () => {
       [panel, "Line to insert under the heading"],
       [panel, "Template for a new note"],
       [panel, "New note path in the vault"],
-      [settings, "Jarvis backend URL"],
+      [settings, "Atlas backend URL"],
       [settings, "Token in SecretStorage - the secret's name"],
       [settings, "Fallback token - stored on this PC, not encrypted by Obsidian"],
       [settings, "Templates folder"],
@@ -145,7 +145,7 @@ describe("the UI source still uses the helpers where it matters", () => {
   });
 
   test("the selection buttons are one named group, and a stale disabled state is not used", () => {
-    assert.ok(/group\(selectionRow, "Edit the selection through Jarvis"\)/.test(panel));
+    assert.ok(/group\(selectionRow, "Edit the selection through Atlas"\)/.test(panel));
     assert.ok(/Select text in the note to use Bold/.test(panel), "the visible hint must still be there");
     // Selecting text does not re-render the panel, so the buttons must stay
     // reachable and refuse in the live result line instead of being disabled.
@@ -194,7 +194,7 @@ describe("the UI source still uses the helpers where it matters", () => {
 
   test("the status bar is a live region, not an icon with a hidden label", () => {
     assert.ok(/liveRegion\(this\.statusEl\)/.test(main));
-    assert.ok(!/aria-label", "Jarvis connection"/.test(main), "a label must not hide the connection state");
+    assert.ok(!/aria-label", "Atlas connection"/.test(main), "a label must not hide the connection state");
   });
 
   test("placeholders are decoration, never the only label", () => {

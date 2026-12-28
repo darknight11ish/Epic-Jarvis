@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
  * with settings inside both the android app and desktop program";
  * docs/DOCKER-INTEGRATION-DESIGN.md).
  *
- * Docker does exactly one thing in Jarvis today: it runs SearXNG, the default
+ * Docker does exactly one thing in Atlas today: it runs SearXNG, the default
  * web-search provider. This is the phone's half of being able to see that and
  * start or stop it, instead of typing `docker compose up -d` on the PC.
  *
@@ -42,8 +42,8 @@ import kotlinx.coroutines.launch
  *    whose image is not already on the PC comes back refused by the PC
  *    ([Docker.Service.canStart] false), because a download is a way out of the
  *    PC and needs its own card naming the exact image and registry;
- *  * no button on a container that is not Jarvis's own ([Docker.Service.ours]).
- *    One it did not create is listed as "Not one of Jarvis's" with no buttons,
+ *  * no button on a container that is not Atlas's own ([Docker.Service.ours]).
+ *    One it did not create is listed as "Not one of Atlas's" with no buttons,
  *    so silence never reads as ownership;
  *  * no restart, no logs, no delete - none of them is built yet, and the row
  *    says what each service is for instead of pretending to more.
@@ -151,7 +151,7 @@ internal fun DockerSection(canAct: Boolean = false) {
                         }
                         Gap(4)
                         when {
-                            // Not one of Jarvis's: say so, offer nothing. The PC
+                            // Not one of Atlas's: say so, offer nothing. The PC
                             // would refuse anyway; showing no button is the
                             // honest version of that.
                             !s.present || !s.ours -> Text(

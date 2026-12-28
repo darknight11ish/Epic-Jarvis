@@ -16,7 +16,7 @@ import com.jarvis.client.ui.theme.LocalChrome
  *
  * ## What this promises, and what it must never promise
  *
- * The setting is **"while Jarvis is on screen, ask the screen for this rate"**.
+ * The setting is **"while Atlas is on screen, ask the screen for this rate"**.
  * It is not "change my phone's refresh rate", and it never can be: a
  * sideloaded app has no `WRITE_SECURE_SETTINGS` and no
  * `CAPABILITY_CONTROL_DISPLAY_MODES`, and `DisplayManager.setUserPreferredDisplayMode()`
@@ -39,7 +39,7 @@ import com.jarvis.client.ui.theme.LocalChrome
  *
  * ## Shapes
  *
- * Saved on this phone only, like Floating Jarvis and Quick Settings tiles
+ * Saved on this phone only, like Floating Atlas and Quick Settings tiles
  * above it, so nothing here checks `canAct`: there is no route, no approval
  * card and nothing that reaches the PC. "Follow the phone" is always offered
  * first - that is the way back to whatever the phone was using.

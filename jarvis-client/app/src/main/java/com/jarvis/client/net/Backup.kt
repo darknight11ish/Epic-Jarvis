@@ -142,7 +142,7 @@ object Backup {
             "Nothing has been written yet."
 
     /** The state could not be read at all. */
-    const val MISSING = "Your PC's Jarvis cannot make backups yet - run apply-patches.ps1 on " +
+    const val MISSING = "Your PC's Atlas cannot make backups yet - run apply-patches.ps1 on " +
         "the PC."
 
     /**
@@ -195,7 +195,7 @@ object Backup {
             val limit: String,
         )
 
-        /** The last run THIS PC's Jarvis made, remembered in the PC's memory. */
+        /** The last run THIS PC's Atlas made, remembered in the PC's memory. */
         data class Attempt(val ok: Boolean, val at: Double?, val error: String)
     }
 
@@ -384,7 +384,7 @@ object Backup {
     /**
      * "Last backup: 3 days ago." - or [NEVER_MADE] when the folder holds none.
      * The time is the newest kept file's own date, which is TRUE after the PC's
-     * Jarvis restarts (it is read from the folder, not from the PC's memory).
+     * Atlas restarts (it is read from the folder, not from the PC's memory).
      */
     fun line(status: Status, nowSeconds: Double = System.currentTimeMillis() / 1000.0): String {
         val at = status.lastBackupAt ?: return NEVER_MADE
@@ -416,13 +416,13 @@ object Backup {
         return when (c.why) {
             "complete" -> "Atlas checked the newest backup just now: it is complete."
             "empty", "no_folder" -> NEVER_MADE
-            "missing" -> "Jarvis cannot find that backup file in the folder any more."
+            "missing" -> "Atlas cannot find that backup file in the folder any more."
             "too_small" -> "That backup file is smaller than a real backup can be, so it is " +
                 "not usable - make a new one on your PC."
-            "unreadable" -> "Jarvis could not read that backup file just now - another " +
+            "unreadable" -> "Atlas could not read that backup file just now - another " +
                 "program may be holding it."
-            "not_a_backup" -> "That file is not one of Jarvis's own backup files."
-            else -> "Jarvis could not check the newest backup."
+            "not_a_backup" -> "That file is not one of Atlas's own backup files."
+            else -> "Atlas could not check the newest backup."
         }
     }
 
@@ -490,14 +490,14 @@ object Backup {
      * How many screens are showing a one-time recovery code right now
      * ([BackupPlate]'s RecoveryCodeDialog raises it while the code is drawn,
      * and lowers it when the dialog goes). MainActivity blocks screenshots of
-     * Jarvis while this is above zero - the same shape as [FormReview.shown]
+     * Atlas while this is above zero - the same shape as [FormReview.shown]
      * for a form picture, and the same reason it is a counter rather than a
      * boolean: a count can never be left stuck on by a screen that closed
      * twice, because every leave is paired with an enter and it never goes
      * below zero.
      *
      * WHY IT IS NEEDED AT ALL (privacy audit P-3, 2026-10-27): the code is
-     * shown once, Jarvis keeps no copy, and it is the whole key to a backup
+     * shown once, Atlas keeps no copy, and it is the whole key to a backup
      * holding memory, chat history and settings - so a screenshot, a cast, or
      * the recent-apps picture taken with the dialog up would hand it over.
      * `SecurityRules.blockScreenCapture` reads this as its `codeShown` input.

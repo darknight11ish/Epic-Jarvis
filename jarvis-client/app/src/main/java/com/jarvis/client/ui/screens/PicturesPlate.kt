@@ -83,7 +83,7 @@ import kotlinx.coroutines.withContext
  * may still be drawing and offers no confirm again, and a `409 needs:
  * "drawing"` is the PC's own "wait for that one" sentence, shown as sent. An
  * OLDER PC's `403 pc_only` is its sentence plus one line saying it needs the
- * newer Jarvis - never a raw code.
+ * newer Atlas - never a raw code.
  *
  * HIDDEN WITH THE PRIVATE THINGS. The prompts are the owner's own words, so
  * this whole section hides under "Hide memory lists and chat history" — added
@@ -420,7 +420,7 @@ internal fun PicturesSection(
                 Text(said, style = MaterialTheme.typography.bodyMedium)
                 if (oldPc) {
                     // The PC's own sentence first, then the fact that this PC
-                    // needs the newer Jarvis. No code and nothing sent again:
+                    // needs the newer Atlas. No code and nothing sent again:
                     // this phone's confirm cannot work there until the PC is
                     // updated.
                     Gap(4)

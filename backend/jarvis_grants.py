@@ -106,7 +106,7 @@ WHERE THE CAP'S DEFAULT LIVES, AND WHY IT IS NOT A CONSTANT
     This module only READS the setting: changing it is the existing
     `POST /api/limits/settings` gate action (a raise asks one card, exactly
     like every other limit), and no code here writes a setting. The chat and
-    Jarvis Live sentences that name this setting - and the `NUMBER_SETTINGS`
+    Atlas Live sentences that name this setting - and the `NUMBER_SETTINGS`
     row that lets the spoken settings runner find it - arrive with the wiring
     PR; this PR registers the limit and reads it.
 
@@ -268,7 +268,7 @@ MAX_TRUSTED_ACTIONS_CEILING = 30
 #: in the settings file, declared ONCE as `jarvis_limits.LIMITS["trusted_actions"]`
 #: (1..30, default 20), with its words and its card in that table. The engine
 #: only READS it, at the moment a window opens; changing it is the existing
-#: limits route's gate action, never a write from here. The chat and Jarvis Live
+#: limits route's gate action, never a write from here. The chat and Atlas Live
 #: sentences that name it arrive with the wiring PR.
 SETTING_KEY = "trusted_actions"
 
@@ -382,7 +382,7 @@ _VOID_TEXT = {
 
 _BAN_TEXT = {
     "auto_merge": "Auto-merge is a standing ban; a merge is decided once, on a card.",
-    "squash": "Squash-merging is a standing ban; every merge Jarvis makes is one merge commit.",
+    "squash": "Squash-merging is a standing ban; every merge Atlas makes is one merge commit.",
     "rebase": "Rebase-merging is a standing ban.",
     "force_push": "Force-pushing is a standing ban.",
     "admin_bypass": "An admin bypass is a standing ban; checks are not something a grant can step over.",
@@ -391,7 +391,7 @@ _BAN_TEXT = {
     "delete_branch": "Deleting a branch is a standing ban.",
     "delete_release": "Deleting a release is a standing ban.",
     "gist": "Gists are a standing ban; they are public by default and an exfiltration sink.",
-    "merge_method": "Jarvis merges with one merge commit; this merge method is not one it offers.",
+    "merge_method": "Atlas merges with one merge commit; this merge method is not one it offers.",
     "protected_branch": (
         "Pushing directly to main, master, release/* or hotfix/* is a standing ban."
     ),
@@ -1255,7 +1255,7 @@ class GrantStore:
             grants = list(self._grants.values())
             self._grants.clear()
         for grant in grants:
-            grant._close("Jarvis restarted", "restarted")
+            grant._close("Atlas restarted", "restarted")
 
     def clear(self) -> None:
         """Silent clear for tests; the production paths always log."""
@@ -1639,9 +1639,9 @@ def _trusted_decision(
             action,
             target,
             grant,
-            "Jarvis restarted since this trust window opened, and every grant "
+            "Atlas restarted since this trust window opened, and every grant "
             "dies with the process that opened it.",
-            "Trust was given to one running Jarvis that the owner was watching. "
+            "Trust was given to one running Atlas that the owner was watching. "
             "After a restart nobody is watching, and a saved session would be "
             "authority nobody renewed.",
         )
@@ -1801,9 +1801,9 @@ def _plan_decision(
             action,
             target,
             grant,
-            "Jarvis restarted since this plan was approved, and every grant dies "
+            "Atlas restarted since this plan was approved, and every grant dies "
             "with the process that approved it.",
-            "A plan is approval of one run by one Jarvis. A restarted process "
+            "A plan is approval of one run by one Atlas. A restarted process "
             "cannot prove it is still that run.",
         )
     if now < grant.issued_at:
@@ -1967,7 +1967,7 @@ def consult(
             grant,
             f"{_BAN_TEXT[ban]} This request asked for {ban.replace('_', ' ')}, so "
             "it is refused - a grant cannot lift a ban.",
-            "A ban is not an approval that was skipped; it is something Jarvis "
+            "A ban is not an approval that was skipped; it is something Atlas "
             "does not offer at all. Letting a grant name it would turn the grant "
             "into a new permission.",
         )
@@ -1976,7 +1976,7 @@ def consult(
             action,
             None,
             grant,
-            "The event stream is stale, so Jarvis cannot see what is happening "
+            "The event stream is stale, so Atlas cannot see what is happening "
             "on GitHub right now. Nothing runs - not even a write a grant would "
             "otherwise cover - until the stream is fresh again."
             + (
@@ -2004,7 +2004,7 @@ def consult(
             None,
             "This is a read: it changes nothing, so it needs no grant.",
             "Reads are the one thing that cannot use a grant to change state; "
-            "carding them would make Jarvis slower without making it safer.",
+            "carding them would make Atlas slower without making it safer.",
         )
     if action in ALWAYS_OWN_CARD:
         return _card(
@@ -2072,7 +2072,7 @@ def consult(
                 grant,
                 "Trusted mode covers GitHub writes only. Email, files, "
                 "credentials and spending stay carded.",
-                "The owner trusted Jarvis with one surface for one hour. "
+                "The owner trusted Atlas with one surface for one hour. "
                 "Widening that to the rest of the PC is not what 'go trusted' "
                 "meant, and those four are the things the design keeps carded.",
             )

@@ -362,7 +362,7 @@
    "no_answer": "There is no answer to compare with, so it is marked Again."
   },
   "key_label_model": "Answer key written by the model",
-  "spanish_notice": "Jarvis cannot recognise a crisis message written in Spanish. If you are in danger, call or text 988, or 911.",
+  "spanish_notice": "Atlas cannot recognise a crisis message written in Spanish. If you are in danger, call or text 988, or 911.",
   "video_label": "From a video's captions"
  },
  "ratings": [
@@ -574,7 +574,7 @@
     "key_source": "model",
     "level": "B1",
     "mode": "spanish",
-    "notice": "Jarvis cannot recognise a crisis message written in Spanish. If you are in danger, call or text 988, or 911.",
+    "notice": "Atlas cannot recognise a crisis message written in Spanish. If you are in danger, call or text 988, or 911.",
     "questions": [
      {
       "kind": "blank",
@@ -671,7 +671,7 @@
   "save": "Save",
   "section_title": "My study decks",
   "show_answer": "Show answer",
-  "spanish_intro": "Type your answers in Spanish. Paste some Spanish text of your own and the questions come from it, or leave the box empty and Jarvis writes the sentences. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.",
+  "spanish_intro": "Type your answers in Spanish. Paste some Spanish text of your own and the questions come from it, or leave the box empty and Atlas writes the sentences. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.",
   "spanish_placeholder": "Paste Spanish text (optional)",
   "start_button": "Write questions",
   "stop": "Stop",

@@ -58,6 +58,19 @@ class PhoneEngine(
     ): GenerationResult = current?.generateChat(system, history, message, maxTokens, temperature, onToken, stopped)
         ?: GenerationResult.NotReady(LiteRtWords.NO_MODEL)
 
+    override fun generateWithPicture(
+        system: String,
+        history: List<LocalAiPrompt.Turn>,
+        message: String,
+        picture: ByteArray,
+        maxTokens: Int,
+        temperature: Float,
+        onToken: (String) -> Unit,
+        stopped: () -> Boolean,
+    ): GenerationResult = current?.generateWithPicture(
+        system, history, message, picture, maxTokens, temperature, onToken, stopped,
+    ) ?: GenerationResult.NotReady(LiteRtWords.NO_MODEL)
+
     override fun stats(): EngineStats? = current?.stats()
 
     override fun unload() {

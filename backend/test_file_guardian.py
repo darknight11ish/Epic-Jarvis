@@ -1,4 +1,4 @@
-"""test_file_guardian.py - Pillar 18, the local "time machine" for the files Jarvis changes
+"""test_file_guardian.py - Pillar 18, the local "time machine" for the files Atlas changes
 (jarvis_file_guardian.py, its journal, its content-addressed blob store, and the
 EXISTING jarvis_receipts.py undo receipts).
 
@@ -40,7 +40,7 @@ What it proves:
     read: an oversized file is refused with `error="file_too_large_for_guardian"`
     plus `size_bytes`/`max_file_bytes`, the read is never called, and a caller
     may lower the ceiling for its own call.
- 8. ALLOWED FOLDERS: the owner's own "Folders Jarvis may look in" list and the
+ 8. ALLOWED FOLDERS: the owner's own "Folders Atlas may look in" list and the
     configured Obsidian vault both make a folder allowed, through the REAL
     jarvis_documents.py / jarvis_notes.py modules.
  9. THE HOME FOLDER: `OPENJARVIS_HOME` is honoured and a second one is a
@@ -726,24 +726,24 @@ def t_a_path_outside_the_allowed_folders_is_refused():
     outside = TMP / "outside"
     outside.mkdir(exist_ok=True)
     stranger = outside / "stranger.txt"
-    stranger.write_bytes(b"not Jarvis's file\n")
+    stranger.write_bytes(b"not Atlas's file\n")
     result = snapshot(stranger)
     check("a file outside every allowed folder is refused in plain words",
           refused(result, "not inside a folder"), result)
     check("... nothing was copied and no row was written",
           blob_names() == [] and row_list() == [], (blob_names(), row_list()))
     check("... and the outside file is untouched",
-          stranger.read_bytes() == b"not Jarvis's file\n")
+          stranger.read_bytes() == b"not Atlas's file\n")
 
     cards = Cards("approved")
     restored = G.restore_version(str(stranger), "a" * 64, gate=cards.gate)
     check("a restore outside the allowed folders is refused",
           refused(restored, "not inside a folder")
-          and stranger.read_bytes() == b"not Jarvis's file\n", restored)
+          and stranger.read_bytes() == b"not Atlas's file\n", restored)
     check("... and no card was raised for it", cards.cards == [])
 
     check("with no allowed folder at all, every path is refused (fail closed)",
-          refused(snapshot(str(stranger), roots=[]), "no folder is on Jarvis's list"))
+          refused(snapshot(str(stranger), roots=[]), "no folder is on Atlas's list"))
 
 
 def t_a_folder_or_a_missing_file_is_refused():
@@ -873,7 +873,7 @@ def t_the_allowed_folders_come_from_the_owners_lists():
     try:
         D._save([{"path": str(ALLOWED), "added": 1.0}])
         roots = [os.path.realpath(r) for r in G.allowed_roots()]
-        check("a folder on the owner's \"Folders Jarvis may look in\" list is allowed",
+        check("a folder on the owner's \"Folders Atlas may look in\" list is allowed",
               os.path.realpath(str(ALLOWED)) in roots, roots)
         listed = write("listed.txt", b"a file in a listed folder\n")
         check("... and a file in it can be snapshotted with no extra argument",
@@ -1273,7 +1273,7 @@ def t_the_vault_helper_is_scoped_to_the_configured_vault():
                 os.environ[N.OBSIDIAN_VAULT_ENV] = saved
     check("with NO vault configured the helper fails closed (no folder is on the list)",
           no_vault.get("ok") is False
-          and "no folder is on jarvis's list" in str(no_vault.get("error")).lower(),
+          and "no folder is on atlas's list" in str(no_vault.get("error")).lower(),
           no_vault)
 
     real_module = sys.modules.get("jarvis_file_guardian")

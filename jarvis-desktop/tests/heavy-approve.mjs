@@ -198,7 +198,7 @@ async function main() {
 
   await check("CONTROL: a labelled heavy card is still heavy, and a labelled normal local card is not", () => {
     // The new gate must not have replaced the old one: `isHeavy` keeps its
-    // meaning for the Jarvis bar's own delay-and-scroll gate.
+    // meaning for the Atlas bar's own delay-and-scroll gate.
     const heavyLocal = { notice: { weight: "heavy" }, risk: { reach: "local", reversible: "yes" } };
     assert.equal(isHeavy(heavyLocal), true);
     assert.equal(needsFullCard(heavyLocal), false, "needsFullCard answers the reach question only");

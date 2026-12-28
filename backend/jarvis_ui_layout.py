@@ -69,7 +69,7 @@ CARDS = {
     "approvals": ("Waiting for you", ("waiting for you", "approvals", "approval cards")),
     "voice_controls": ("Voice controls", ("voice controls", "voice buttons", "microphone")),
     "conversation": ("Conversation", ("conversation", "chat", "chat window")),
-    "composer": ("Ask Jarvis", ("ask atlas", "ask jarvis", "message box", "composer",
+    "composer": ("Ask Atlas", ("ask atlas", "ask atlas", "message box", "composer",
                                 "where i type")),
     "galaxy": ("Galaxy", ("galaxy",)),
     "reminders": ("Reminders", ("reminders",)),
@@ -349,7 +349,9 @@ _VERBS = (
 _LAYOUT_SWITCH = re.compile(
     r"^(?:switch|change|go|swap|flip)(?:\s+(?:over\s+)?(?:to|back\s+to))\s+(?P<name>.+?)\s+layout$"
     r"|^(?:use|load|open|apply|set)\s+(?:the\s+|my\s+)?(?P<name2>.+?)\s+layout$"
-    r"|^go\s+back\s+to\s+(?P<name3>just talk|simple|one box|custom grid|face only)$")
+    r"|^go\s+back\s+to\s+(?P<name3>just talk|simple|one box|custom grid|face only)$"
+    # "use face only" names a layout nobody would call anything else (field test).
+    r"|^(?:use|switch to|change to|go to)\s+(?P<name4>face only|just the face)$")
 
 _UNDO = re.compile(
     r"^(?:undo|take back|reverse)\s+(?:that|the last|my last)\s+(?:layout|screen|card)\s+change$"
@@ -395,7 +397,8 @@ def parse(text: str) -> Optional[dict]:
         return out
     lm = _LAYOUT_SWITCH.match(t)
     if lm:
-        got = find_layout(lm.group("name") or lm.group("name2") or lm.group("name3"))
+        got = find_layout(lm.group("name") or lm.group("name2") or lm.group("name3")
+                          or lm.group("name4"))
         if got is None:
             return None                 # "switch to the dark layout" is not ours to guess
         out["verb"] = "layout"
@@ -688,7 +691,10 @@ def words_for(cmd: dict, *, waited: bool = True, hint: bool = True) -> str:
         if hint:
             parts.append(_hint_for(cmd, done))
     for d, why in refused:
-        if cmd.get("verb") in ("undo", "redo") and "no layout change" in str(why):
+        # The desktop and the phone word "nothing to take back" differently.
+        if cmd.get("verb") in ("undo", "redo") and any(
+                x in str(why) for x in ("no layout change", "nothing of mine to undo",
+                                        "nothing to redo")):
             parts.append(f"Your {d} had no change of mine to "
                          f"{'put back' if cmd.get('verb') == 'undo' else 'do again'}, so it stayed as it is.")
             continue

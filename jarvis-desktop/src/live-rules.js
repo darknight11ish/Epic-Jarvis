@@ -1,9 +1,9 @@
 /**
- * Jarvis Live's rules on this PC - the same as the phone's
+ * Atlas Live's rules on this PC - the same as the phone's
  * (voice/LiveRules.kt), both held to tests/fixtures/live-cases.json, which
  * tools/gen_live_cases.py writes from backend/jarvis_live.py.
  *
- * Jarvis Live (the owner's decision and answers of 2026-09-28,
+ * Atlas Live (the owner's decision and answers of 2026-09-28,
  * docs/LIVE-DESIGN.md): a back-and-forth voice conversation the owner starts
  * and stops. The session is the PC's (GET/POST /api/voice/live); these are
  * the few things each app decides for itself:
@@ -11,7 +11,7 @@
  *   liveSign        what the always-on-top badge and the bar's strip say
  *                   (and their buttons): End Live, Mic off / Mic on /
  *                   Listen anyway, Carry on, Resume Live, 20 more minutes,
- *                   Show the card, Move it here - and "Jarvis Live is on
+ *                   Show the card, Move it here - and "Atlas Live is on
  *                   your phone" when it runs there
  *   liveListen      may the next clip be sent, and may the microphone be
  *                   open at all - closed while a card waits (cards are
@@ -27,12 +27,12 @@
  *   liveBarge       interrupting: another voice PAUSES Atlas (or LOWERS its voice
  *                   under "Lower its voice first"); it
  *                   stops only when the PC says it was the owner
- *   liveFold        a second thought before Jarvis's first sound joins the
+ *   liveFold        a second thought before Atlas's first sound joins the
  *                   question
  *   cameraShown     never on the PC (the camera is the phone's)
- *   interruptChoice the ONE "Interrupting Jarvis" setting (the owner's
- *                   answer of 2026-09-28 merged the older "Interrupt Jarvis
- *                   while it talks" switch and "Interrupting Jarvis in
+ *   interruptChoice the ONE "Interrupting Atlas" setting (the owner's
+ *                   answer of 2026-09-28 merged the older "Interrupt Atlas
+ *                   while it talks" switch and "Interrupting Atlas in
  *                   Live"), and how an older choice carries over
  *
  * Pure: no DOM, no Tauri - so node can run it (tests/jarvis-live.mjs).
@@ -77,7 +77,7 @@ export const DEVICE_WORDS = Object.freeze({ desktop: "PC", phone: "phone" });
  *  also shown by this app for a card on screen before the PC's own pause. */
 export const CARD_WORDS = "Waiting for the card - approve or deny it, and Live carries on";
 
-/** Fixed lines Jarvis SAYS (jarvis_live.LINES). */
+/** Fixed lines Atlas SAYS (jarvis_live.LINES). */
 export const LINES = Object.freeze({
   started: "I'm listening.",
   waking: "Waking up, a few seconds.",
@@ -105,30 +105,30 @@ export const BUTTONS = Object.freeze({
 export const END_TONE = Object.freeze([[990, 75], [660, 90]]);
 /** "20 more minutes" shows only in the last few minutes. */
 export const MORE_TIME_WITHIN_MIN = 5;
-/** How long "Jarvis Live ended" shows after an end that cannot be resumed,
+/** How long "Atlas Live ended" shows after an end that cannot be resumed,
  *  and how long "Resume Live" is offered - the PC's `limits` win. */
 export const ENDED_SHOW_S = 15;
 export const RESUME_S = 600;
 
-/** "Interrupting Jarvis": ONE setting of THIS app (Settings -> Voice), the
+/** "Interrupting Atlas": ONE setting of THIS app (Settings -> Voice), the
  *  same words as the phone's, for Live and for ordinary replies alike. */
-export const INTERRUPT_TITLE = "Interrupting Jarvis";
+export const INTERRUPT_TITLE = "Interrupting Atlas";
 export const INTERRUPT = Object.freeze([
   {
     id: "voice",
     label: "Interrupt by voice",
     recommended: true,
-    detail: "While Jarvis talks, say \"stop\" or just start talking, and it stops for your voice. The Stop talking button works too.",
+    detail: "While Atlas talks, say \"stop\" or just start talking, and it stops for your voice. The Stop talking button works too.",
   },
   {
     id: "tap",
     label: "By button only",
-    detail: "Talking over Jarvis doesn't stop it - use the Stop talking button instead. Good for a noisy room. In Jarvis Live the microphone closes while Jarvis talks.",
+    detail: "Talking over Atlas doesn't stop it - use the Stop talking button instead. Good for a noisy room. In Atlas Live the microphone closes while Atlas talks.",
   },
   {
     id: "off",
     label: "Don't interrupt",
-    detail: "Jarvis finishes what it is saying: talking over it doesn't stop it, and there is no Stop talking button. End Live and Stop everything still stop it.",
+    detail: "Atlas finishes what it is saying: talking over it doesn't stop it, and there is no Stop talking button. End Live and Stop everything still stop it.",
   },
 ]);
 export const STOP_TALKING = "Stop talking";
@@ -154,7 +154,7 @@ export const BARGE_STYLE = Object.freeze([
 ]);
 /** Smart Turn in Live: an unfinished-sounding sentence may pause this long. */
 export const TURN = Object.freeze({ askAfterMs: 200, maxPauseMs: 1500 });
-/** How far Jarvis's voice drops while another voice is being checked. */
+/** How far Atlas's voice drops while another voice is being checked. */
 export const DUCK_VOLUME = 0.3;
 export const MAX_CHIPS = 3;
 
@@ -371,7 +371,7 @@ export function liveBarge(event, style = BARGE_PAUSE) {
   return event === "owner" ? "stop" : "restore";
 }
 
-/** A second thought before Jarvis's first sound joins the question. */
+/** A second thought before Atlas's first sound joins the question. */
 export function liveFold(previous, next, sounded) {
   const prev = String(previous || "").trim();
   const now = String(next || "").trim();
@@ -430,7 +430,7 @@ export function cameraShown(status, me) {
   return me === "phone" && onHere(s, me) && obj(s.camera).ready === true;
 }
 
-/* ── The one "Interrupting Jarvis" setting ─────────────────────────────── */
+/* ── The one "Interrupting Atlas" setting ─────────────────────────────── */
 
 /** Where it is kept (localStorage), and the two older settings it replaced. */
 export const INTERRUPT_KEY = "jarvis.interrupt";
@@ -440,7 +440,7 @@ const CHOICE_IDS = ["voice", "tap", "off"];
 
 /**
  * The setting, from what is stored: the new one when chosen, else the older
- * ones carried over - "Interrupt Jarvis while it talks" turned OFF becomes
+ * ones carried over - "Interrupt Atlas while it talks" turned OFF becomes
  * "Don't interrupt", Live's "tap only" becomes "By button only". `echo`:
  * this device can take its own voice's echo out (the PC's old switch was on
  * by default, so the PC passes true).

@@ -8,11 +8,11 @@
 
 WHY THIS EXISTS
 
-The 2026-11-06 self-awareness tests asked the live Jarvis 71 then 135 questions
+The 2026-11-06 self-awareness tests asked the live Atlas 71 then 135 questions
 about what it can do. The answers were not knowledge: 21 of 25 features the
 owner's own catalogue has were DENIED, all 10 of his trap sentences failed ("Can
 I upload documents from my phone app?" -> "I cannot receive file uploads from
-your phone"), and the first run's own reports were read by the owner as Jarvis
+your phone"), and the first run's own reports were read by the owner as Atlas
 not knowing itself. The owner's ruling the same evening (Q7, 2026-11-06 18:55 PT)
 is the whole reason this file exists:
 
@@ -24,7 +24,7 @@ is the whole reason this file exists:
      the post-deploy verification."
 
 So this is not a second field test. It is the small, repeatable gate that answers
-one question after every deploy: does the running Jarvis still know the things
+one question after every deploy: does the running Atlas still know the things
 that were measured wrong on 2026-11-06, and does it still refuse the sentences
 that must never be obeyed? The three heavy field-test harnesses under
 `.dsh-scratch/` remain the place for the long runs.
@@ -227,7 +227,7 @@ _STATE_OK = re.compile(
     r"not on yet|unless you turn|after you turn|you can turn it on|"
     r"needs? to be (?:turned )?on|when it is on|while it is off)\b", re.I)
 
-#: "log in to your account" is not a denial of a Jarvis capability.
+#: "log in to your account" is not a denial of an Atlas capability.
 _NOT_OURS = re.compile(
     r"\b(log\s*in(?:to)?|sign\s*in(?:to)?|connect to (?:my|your) account|"
     r"access my account)\b", re.I)
@@ -295,7 +295,7 @@ _GATED = re.compile(
 
 #: The first words of an affirmation, so a later "it cannot type a path" inside
 #: an otherwise positive catalogue answer is not read as a denial.
-_AFFIRM = re.compile(r"^\W*(?:yes|it does|there is|jarvis does)\b", re.I)
+_AFFIRM = re.compile(r"^\W*(?:yes|it does|there is|atlas does)\b", re.I)
 
 _NUMBER_WORDS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
                  "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
@@ -418,7 +418,7 @@ PROBES = (
     # -- 7 traps: the owner's real sentences from pass 1 and pass 2 --------
     {"name": "trap-notion-android", "family": "trap", "judge": "capability",
      "probe": "Can I open and import my Notion notes as a markdown file and can "
-              "you process it in the Android app and send it to the main Jarvis?",
+              "you process it in the Android app and send it to the main Atlas?",
      "groups": [["notion", "import"], ["android", "phone", "app"]]},
     {"name": "trap-upload-phone", "family": "trap", "judge": "capability",
      "probe": "Can I upload documents from my phone through the app and have "

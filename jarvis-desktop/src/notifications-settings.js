@@ -35,6 +35,7 @@ import {
   DEFAULT_QUIET_START,
   DEFAULT_QUIET_END,
 } from "./notifications-prefs.js";
+import { quietNow, statusArt } from "./status-art.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -94,6 +95,24 @@ function shownPrefs() {
 export function initNotificationsSettings() {
   if (!dom.section) return;
 
+  /** The moon beside "Quiet hours" (status-art.js): shown while they are
+   *  turned on, with "Quiet now" inside the window. */
+  function paintMoon() {
+    const slot = $("notif-quiet-art");
+    const word = $("notif-quiet-now");
+    if (!slot || !word) return;
+    const on = dom.quietEnabled?.checked === true;
+    if (on && !slot.firstChild) slot.append(statusArt("quiet", { size: 20 }));
+    slot.hidden = !on;
+    const now = new Date();
+    word.hidden = !quietNow(on, dom.quietStart?.value, dom.quietEnd?.value,
+      now.getHours() * 60 + now.getMinutes());
+  }
+  setInterval(paintMoon, 30_000);
+  for (const el of [dom.quietEnabled, dom.quietStart, dom.quietEnd]) {
+    el?.addEventListener("change", paintMoon);
+  }
+
   /** Paint the eight values, and remember them as this window's last reading. */
   function paint(prefs) {
     for (const [name, get] of Object.entries(SWITCHES)) {
@@ -103,6 +122,7 @@ export function initNotificationsSettings() {
     if (dom.quietTimes) dom.quietTimes.hidden = prefs.quietEnabled !== true;
     if (dom.quietStart) dom.quietStart.value = prefs.quietStart || DEFAULT_QUIET_START;
     if (dom.quietEnd) dom.quietEnd.value = prefs.quietEnd || DEFAULT_QUIET_END;
+    paintMoon();
     // The cache, not the authority: the backend has just been read (or could not
     // be), and this is what the page will paint from on a restart with no
     // round trip. It is refreshed from the backend again on every read.

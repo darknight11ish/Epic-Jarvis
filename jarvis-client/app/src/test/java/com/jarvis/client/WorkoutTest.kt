@@ -122,7 +122,7 @@ class WorkoutTest {
     }
 
     @Test
-    fun `no sentence praises, scores or pushes, and none says Jarvis`() {
+    fun `no sentence praises, scores or pushes, and none says Atlas`() {
         val all = listOf(
             Workout.UNDER, Workout.MISSING, Workout.SAFETY, Workout.CHAT_TIP,
             Workout.summary(Workout.BLANK), Workout.summary(Workout.parse(obj(raw))!!.profile),

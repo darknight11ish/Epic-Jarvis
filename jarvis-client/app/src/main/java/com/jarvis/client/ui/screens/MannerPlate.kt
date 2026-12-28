@@ -34,8 +34,8 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.launch
 
 /**
- * "How Jarvis talks" on Mind ([Manner], the owner's decision of 2026-09-25) -
- * the desktop's Settings -> How Jarvis talks, in the same words: on the
+ * "How Atlas talks" on Mind ([Manner], the owner's decision of 2026-09-25) -
+ * the desktop's Settings -> How Atlas talks, in the same words: on the
  * phone, settings for a PC feature live on Mind.
  *
  * ONE list, from the PC. Since 2026-10-28 the same `GET /api/manner` answer
@@ -45,11 +45,11 @@ import kotlinx.coroutines.launch
  * Settings panel draws the same answer and hides the same legacy warm/plain
  * pair (`manner-settings.js` `paintPersona()`); before this the phone marked
  * "Plain" whenever the PC was on any preset but Warm Collaborator, because
- * `manner` is derived on the PC - a screen naming a preset Jarvis was not in.
+ * `manner` is derived on the PC - a screen naming a preset Atlas was not in.
  *
  * The PC's older Warm/Plain pair is still drawn when its answer has no
  * personality list (an older backend): the phone keeps working, and nothing
- * here pretends a list the PC did not send. Wording only - never what Jarvis
+ * here pretends a list the PC did not send. Wording only - never what Atlas
  * does, asks or remembers - so neither choice raises an approval card. ONE tap
  * is ONE change, held on a stale link ([JarvisRuntime.setManner],
  * [JarvisRuntime.usePersonality]).
@@ -328,7 +328,7 @@ internal fun MannerSection(canAct: Boolean) {
                         Gap(12)
                     }
                     // "Write like me" (PR #665's UI): the owner's own samples
-                    // and their switch, under the same "How Jarvis talks"
+                    // and their switch, under the same "How Atlas talks"
                     // card. An older PC says so in one line instead of drawing
                     // controls that could only fail.
                     val vpErr = vpReadError

@@ -4,7 +4,7 @@
  * `notice.weight: "heavy"` already exists (docs/ARCHITECTURE.md §3): earned
  * by an action that cannot be undone, leaves this machine, or had its tier
  * pushed up by outside text. This module is the one place both desktop
- * surfaces (the Jarvis bar, `main.js`; the widget, `widget.js`) keep such a
+ * surfaces (the Atlas bar, `main.js`; the widget, `widget.js`) keep such a
  * card's Approve button disabled for a moment, so it cannot be rubber-
  * stamped the instant it appears.
  *
@@ -27,7 +27,7 @@
  * ALSO HERE: [`needsFullCard`] - the same thought taken one step further.
  * A card whose reach or reversibility matters may not be decided on a surface
  * that clamps its text to two lines, whether or not the backend labelled it
- * `heavy`. The widget redirects those to the Jarvis bar, exactly as it
+ * `heavy`. The widget redirects those to the Atlas bar, exactly as it
  * already does for App lock and email cards. See that function's own comment.
  */
 
@@ -77,13 +77,13 @@ export function isHeavy(approval) {
  *
  * NOTE the deliberate asymmetry with [`isHeavy`], which stays `"stricter
  * only"`: this is a *redirect*, not a lock-out. A `true` here only sends the
- * decision to the Jarvis bar, where the whole card is shown and Windows Hello
+ * decision to the Atlas bar, where the whole card is shown and Windows Hello
  * decides - it never disables Deny, and it never decides anything by itself.
  */
 export function needsFullCard(approval) {
   if (!approval) return true;
   // Review ruling 8.2 (2026-10-20): a card that REPLACES what is already on
-  // the PC needs the Jarvis bar for the same reason a heavy card does, and for
+  // the PC needs the Atlas bar for the same reason a heavy card does, and for
   // one more - the bar is where the two-press confirm lives
   // (replace-confirm.js). The widget's clamped strip never shows the heading
   // and is built for one tap, so it must not decide one of these; Approve

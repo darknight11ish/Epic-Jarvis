@@ -5,7 +5,7 @@
     "Deny",
     "Approve"
   ],
-  "no_action": "Jarvis is asking for your approval",
+  "no_action": "Atlas is asking for your approval",
   "voice": {
     "waiting": "I need your OK for that. There's a card on your screen.",
     "approved": "Approved. Carrying on.",
@@ -45,6 +45,10 @@
     {
       "action": "append_obsidian_daily",
       "title": "Atlas wants to add to today's Obsidian daily note"
+    },
+    {
+      "action": "bedtime_work",
+      "title": "Atlas wants to work on your tasks while you are away"
     },
     {
       "action": "better_voice_enable",
@@ -956,6 +960,18 @@
         "full": "adds one entry to the end of today's Obsidian daily note on this PC; nothing already there is changed. nothing has happened yet.",
         "body": "adds one entry to the end of today's Obsidian daily note on this PC; nothing already there is changed. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "bedtime_work",
+      "notice": {
+        "title": "Atlas wants to work on your tasks while you are away",
+        "summary": "Atlas wants to work on your tasks while you are away.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }
@@ -3412,31 +3428,31 @@
   "fallback": [
     {
       "action": "frobnicate_widget",
-      "title": "Jarvis wants your OK for \"frobnicate widget\""
+      "title": "Atlas wants your OK for \"frobnicate widget\""
     },
     {
       "action": "",
-      "title": "Jarvis is asking for your approval"
+      "title": "Atlas is asking for your approval"
     },
     {
       "action": "   ",
-      "title": "Jarvis is asking for your approval"
+      "title": "Atlas is asking for your approval"
     },
     {
       "action": "a__b",
-      "title": "Jarvis wants your OK for \"a b\""
+      "title": "Atlas wants your OK for \"a b\""
     },
     {
       "action": "Weird-Name!!",
-      "title": "Jarvis wants your OK for \"Weird Name\""
+      "title": "Atlas wants your OK for \"Weird Name\""
     },
     {
       "action": "café_lights",
-      "title": "Jarvis wants your OK for \"caf lights\""
+      "title": "Atlas wants your OK for \"caf lights\""
     },
     {
       "action": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      "title": "Jarvis wants your OK for \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\""
+      "title": "Atlas wants your OK for \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\""
     }
   ],
   "voice_script": [
@@ -3556,7 +3572,7 @@
       {
         "id": "start_short",
         "label": "Start short (default)",
-        "detail": "A card shows one line saying what Atlas wants to do, and an \"Explain more\" button opens the whole card: exactly what changes, why it matters, and what happens if you say no. Nothing is hidden from you - it is one tap away.",
+        "detail": "A card shows one line saying what Atlas wants to do, and an \"Explain more\" button opens the whole card: exactly what changes, why it matters, and what happens if you say no. Cards that cannot be undone, leave your PC or were rushed by outside text start open.",
         "default": true
       },
       {

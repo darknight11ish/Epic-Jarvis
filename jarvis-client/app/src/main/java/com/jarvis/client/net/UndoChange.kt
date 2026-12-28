@@ -57,11 +57,11 @@ object UndoChange {
         "undone" to "Approved. The change was put back.",
         "lost" to "Could not find out how the Undo card ended. Check the approval card.",
         "again" to "Another Undo card was waiting, so this change was not asked about. You can press Undo again.",
-        "locked" to "Unlock Jarvis to undo this.",
-        "stale" to "The connection to Jarvis is catching up, so nothing can be sent until it does.",
-        "gone" to "This change can no longer be undone - Jarvis no longer has its record.",
+        "locked" to "Unlock Atlas to undo this.",
+        "stale" to "The connection to Atlas is catching up, so nothing can be sent until it does.",
+        "gone" to "This change can no longer be undone - Atlas no longer has its record.",
         "already" to "This change was already undone.",
-        "missing" to "Your PC's Jarvis cannot undo changes from here yet - update the backend on the PC.",
+        "missing" to "Your PC's Atlas cannot undo changes from here yet - update the backend on the PC.",
     )
 
     /** One of [WORDS]. */
@@ -185,6 +185,6 @@ object UndoChange {
         reply.code == 409 -> Press(false, w("already"), false)
         // Any other refusal is the PC's own sentence; the change was not asked
         // about, so the button stays.
-        else -> Press(false, text(reply.body, "error").ifBlank { "Jarvis could not ask for the Undo card." }, true)
+        else -> Press(false, text(reply.body, "error").ifBlank { "Atlas could not ask for the Undo card." }, true)
     }
 }

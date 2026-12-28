@@ -13,7 +13,7 @@ import kotlinx.serialization.json.longOrNull
  * "Always keep in mind" - the owner's decision of 2026-09-24, and
  * docs/JARVIS-API.md section 6 (`GET` / `POST /api/memory/profile`).
  *
- * A short list of facts the owner pins. Jarvis reads them with every
+ * A short list of facts the owner pins. Atlas reads them with every
  * question, word for word: a search alone only finds facts that share words
  * or meaning with the question, so "the owner is vegetarian" was missing
  * from "what should I cook tonight?". The PC keeps fact ids only; the words
@@ -62,7 +62,7 @@ object MemoryProfile {
     const val EMPTY = "Nothing pinned yet. Use Pin on a fact to have Atlas read it with every question."
 
     /** A PC without the list: a 404 or a 501 on the read. */
-    const val MISSING = "Your PC's Jarvis does not have the \"Always keep in mind\" list yet."
+    const val MISSING = "Your PC's Atlas does not have the \"Always keep in mind\" list yet."
 
     /** A pin the PC could not do at all (no route, or an older store). */
     const val TOO_OLD =

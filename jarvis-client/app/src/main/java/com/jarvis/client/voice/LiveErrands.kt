@@ -38,6 +38,9 @@ object LiveErrands {
         "failed" to "Sorry, your errand didn't finish. Try asking again.",
         "stopped" to "Okay, I stopped that errand.",
         "gone" to "That errand isn't here any more.",
+        "slow_ask" to "This is taking a while. Should I keep working on it in the background while we talk?",
+        "slow_moved" to "This is taking a while, so I'll keep working on it in the background and tell you when it's done.",
+        "slow_wait" to "Okay, I'll keep working on it here.",
     )
 
     /** What the phone SHOWS as the status line (jarvis_live_errands.SEEN). */
@@ -153,5 +156,83 @@ object LiveErrands {
             val id = s("id")
             if (s("device") == me && s("state") == "done" && !heard && id != null && ID.matches(id)) id else null
         }
+    }
+
+    // ---------------------------------------------- slow Live answers ----
+    // The owner's pick of 2026-12-26 ("All of them should be built with ask me
+    // as the default"; jarvis_live_errands.slow_step and slow_reply, the PC's
+    // `slow` setting under Atlas Live in Settings, also changed by telling
+    // Atlas). After [SLOW_SECONDS] with no words of the answer yet, "ask" says
+    // SAY["slow_ask"] and a yes moves it; "hand_off" says SAY["slow_moved"]
+    // and moves it; "said" waits as before. Moving it lets go of this answer
+    // (the PC stops making it) and asks the same question as an errand.
+
+    const val SLOW_SECONDS = 10
+    val SLOW_CHOICES: List<String> = listOf("said", "ask", "hand_off")
+    const val SLOW_DEFAULT = "ask"
+    private const val MAX_WORKING = 2
+
+    data class Slow(val choice: String = SLOW_DEFAULT, val seconds: Int = SLOW_SECONDS)
+
+    /** The PC's choice and seconds, from Live's status (`errands.slow`). */
+    fun slowOf(status: JsonObject?): Slow {
+        val e = status?.get("errands") as? JsonObject
+        val got = (e?.get("slow") as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val secs = (e?.get("slow_s") as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+            ?.takeIf { it > 0 } ?: SLOW_SECONDS
+        return Slow(if (got != null && got in SLOW_CHOICES) got else SLOW_DEFAULT, secs)
+    }
+
+    /** "none", "ask" or "hand_off" for an answer still not started. */
+    fun slowStep(
+        choice: String?,
+        waitedS: Double,
+        wordsCame: Boolean = false,
+        offered: Boolean = false,
+        cardShown: Boolean = false,
+        working: Int = 0,
+    ): String {
+        val c = if (choice != null && choice in SLOW_CHOICES) choice else SLOW_DEFAULT
+        if (waitedS.isNaN()) return "none"
+        if (c == "said" || wordsCame || offered || cardShown || waitedS < SLOW_SECONDS ||
+            working >= MAX_WORKING
+        ) {
+            return "none"
+        }
+        return if (c == "ask") "ask" else "hand_off"
+    }
+
+    private const val FILLER = "(?:hey|hi|ok|okay|so|alright|all right|um|uh|please|atlas|and)"
+    private val SLOW_FILLER = Regex("^(?:$FILLER\\b[\\s,.:;!-]*)+", RegexOption.IGNORE_CASE)
+    private val SLOW_YES = Regex(
+        "^(?:yes|yeah|yep|yup|sure|ok|okay|please|go ahead|do it|do that|" +
+            "please do|yes please|sure thing|sounds good|that's fine|that is fine|" +
+            "background|in the background|the background|keep going|carry on|" +
+            "keep working|keep working on it|move it|hand it off|do it in the background|" +
+            "yes in the background|yes do it in the background|yes keep going|" +
+            "yes please do|yeah go ahead|yes go ahead|okay go ahead|ok go ahead)$",
+    )
+    private val SLOW_NO = Regex(
+        "^(?:no|nope|nah|no thanks|no thank you|wait|i'll wait|i will wait|" +
+            "wait here|stay|stay here|keep it here|not now|no i'll wait|no wait|" +
+            "no keep it here|i can wait|no i can wait)$",
+    )
+    private val SLOW_TAIL = Regex("\\s*\\b(?:atlas|please|thanks|thank you)$")
+    private val SPACES = Regex("\\s+")
+    private val MARKS = Regex("[.!?,;:]+")
+
+    private fun squash(t: String): String = t.split(SPACES).filter { it.isNotEmpty() }.joinToString(" ")
+
+    /** The owner's answer to SAY["slow_ask"]: "move", "wait" or null. */
+    fun slowReply(text: String?): String? {
+        var t = squash((text ?: "").lowercase().replace('\u2019', '\''))
+        t = squash(t.replace(MARKS, " "))
+        if (t.isEmpty() || t.split(" ").size > 7) return null
+        for (raw in listOf(t, t.replace(SLOW_FILLER, "").trim())) {
+            val cand = raw.replace(SLOW_TAIL, "").trim()
+            if (SLOW_YES.matches(cand)) return "move"
+            if (SLOW_NO.matches(cand)) return "wait"
+        }
+        return null
     }
 }

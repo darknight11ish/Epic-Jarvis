@@ -48,13 +48,13 @@ export const SET_LIMIT_COMMAND = "set_limit";
 /**
  * The eight limits rows, in the order the card draws them: the five toggles
  * (alarms, reminders, the briefing, the website hand-off, "Personalize
- * Jarvis"), the quiet-hours switch, then the window's two ends.
+ * Atlas"), the quiet-hours switch, then the window's two ends.
  *
  * `key` is the limits-table row (`backend/jarvis_limits.py`), `pref` is the name
  * this module and Rust use, and `mode` says where a change goes: `"limit"` means
  * the backend owns it and this page only asks (see `saveNotificationPrefs`).
  *
- * WAVE B (2026-11-03) AND THE EIGHTH ROW. "Personalize Jarvis" has its own
+ * WAVE B (2026-11-03) AND THE EIGHTH ROW. "Personalize Atlas" has its own
  * switch - `notif_setup` -> `setup`, `notifications.rs` `Kind::Setup`. It is
  * here because the row now EXISTS: `settings.html` draws it from
  * `backend/jarvis_settings_registry.py`'s SETTINGS_ROWS through

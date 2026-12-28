@@ -18,7 +18,7 @@ import kotlinx.serialization.Serializable
  * here. The phone asks the PC to run ITS OWN Windows logon task for the lane
  * the chat uses ([START_PATH]), and the PC looks that task up on itself, by the
  * half of its name a rename does not touch. There is no lane name in
- * [startBody]: the PC starts the lane Jarvis is pointed at (`OLLAMA_URL`'s
+ * [startBody]: the PC starts the lane Atlas is pointed at (`OLLAMA_URL`'s
  * port - 11436 on his PC), never a guessed one and never both.
  *
  * STARTING IS NOT ARRIVING, and this file is shaped around that. Starting a
@@ -137,8 +137,8 @@ object ModelLane {
      * simply no button to offer.
      */
     const val MISSING =
-        "This PC's Jarvis is missing this feature. In PowerShell on the PC, in the Jarvis " +
-            "folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis."
+        "This PC's Atlas is missing this feature. In PowerShell on the PC, in the Atlas " +
+            "folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas."
 
     /**
      * Whether the button is offered at all. Only the PC saying a press would
@@ -218,10 +218,10 @@ object ModelLane {
      *
      * IT IS THE PC'S OWN SENTENCE, VERBATIM - [ModelLaneInfo.autoNote]. This
      * phone composes nothing: one place writes the words, so the phone, the
-     * Jarvis bar and the widget cannot come to three ways of saying one fact
+     * Atlas bar and the widget cannot come to three ways of saying one fact
      * (the same rule the approval notice follows, ARCHITECTURE §3). The PC
      * sends it whenever there is something to say, including while the lane is
-     * UP - "it went down and Jarvis started it again" is news about a lane that
+     * UP - "it went down and Atlas started it again" is news about a lane that
      * is now working, which is exactly when the standing warning has cleared.
      */
     fun notice(info: ModelLaneInfo?): String = info?.autoNote.orEmpty().trim()
@@ -296,7 +296,7 @@ object ModelLane {
 @Serializable
 data class ModelLaneInfo(
     val ok: Boolean = true,
-    /** "everyday" or "coding"; empty when Jarvis is not pointed at a lane here. */
+    /** "everyday" or "coding"; empty when Atlas is not pointed at a lane here. */
     val lane: String = "",
     /** What that lane is, in the PC's own words. */
     val words: String = "",
@@ -330,7 +330,7 @@ data class ModelLaneInfo(
      * What JARVIS did about a dead lane by itself, in the PC's own words - the
      * sentence the phone draws verbatim, and composes nothing of its own. Empty
      * when there is nothing to say; it is reported while the lane is UP, too,
-     * because "it went down and Jarvis started it again" is news about a lane
+     * because "it went down and Atlas started it again" is news about a lane
      * that is working again.
      */
     @SerialName("auto_note") val autoNote: String = "",

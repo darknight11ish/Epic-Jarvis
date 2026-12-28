@@ -385,7 +385,7 @@ body {
   flex: none;
 }
 
-/* "What Jarvis knows about you": filters the loaded list (brain.js renderFacts). */
+/* "What Atlas knows about you": filters the loaded list (brain.js renderFacts). */
 .memory-facts-filter {
   display: block;
   max-width: 100%;
@@ -3306,7 +3306,7 @@ body {
   margin-top: 0;
 }
 
-/* "Jarvis remembered 2 things": a quiet line, never a pop-up. */
+/* "Atlas remembered 2 things": a quiet line, never a pop-up. */
 #memory-saved-line:not(:empty) {
   margin-bottom: 8px;
 }
@@ -4169,7 +4169,7 @@ mark.find-current {
   transition: outline-color 120ms ease-out, box-shadow 120ms ease-out;
 }
 
-/* ── "What's new in Jarvis" (tutorials.js, Task-50, Wave 12) ───────────────
+/* ── "What's new in Atlas" (tutorials.js, Task-50, Wave 12) ───────────────
    One quiet pane at the top of the Help tab, drawn from the generated
    recent-changes module. A list of the project's own sentences - never a
    badge, a percentage or a nudge - and its one button only opens
@@ -4530,4 +4530,85 @@ mark.find-current {
   align-items: center;
   gap: 8px;
   padding: 4px 0;
+
+/* ==========================================================================
+   Tasks (2026-12-27): four parts, one shown at a time. The sliding pill under
+   the chosen part is a solid panel like the rest of this window (the glass
+   look is for the floating windows only, the owner, 2026-12-22).
+   ========================================================================== */
+.task-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 14px 18px 0;
+  padding: 4px;
+  align-self: flex-start;
+  border: var(--stroke-hair) solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-1);
+}
+.task-part {
+  min-height: 30px;
+  padding: 4px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.task-part:hover {
+  color: var(--text);
+}
+.task-part[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-faint);
+  color: var(--text);
+}
+#view-tasks[data-part="now"] [data-tasks-part]:not([data-tasks-part="now"]),
+#view-tasks[data-part="scheduled"] [data-tasks-part]:not([data-tasks-part="scheduled"]),
+#view-tasks[data-part="history"] [data-tasks-part]:not([data-tasks-part="history"]),
+#view-tasks[data-part="approvals"] [data-tasks-part]:not([data-tasks-part="approvals"]) {
+  display: none;
+}
+.task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.task-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 0;
+  border-top: var(--stroke-hair) solid var(--border);
+}
+.task-row:first-child {
+  border-top: none;
+}
+.task-row progress {
+  width: 100%;
+  height: 4px;
+}
+.task-row summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.task-basis {
+  color: var(--text-muted);
+}
+.task-basis.stuck,
+.task-paused {
+  color: var(--warn);
+}
+.task-steps {
+  margin: 4px 0 0 18px;
+  padding: 0;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.task-controls-page {
+  justify-content: flex-start;
+  margin-top: 8px;
 }

@@ -1,4 +1,4 @@
-# Jarvis next to the others, file by file
+# Atlas next to the others, file by file
 
 [`PEERS.md`](PEERS.md) is what other projects built. **This** is what changes
 when you put their code beside ours and read both.
@@ -23,7 +23,7 @@ openai/codex       codex-rs/core/src/tools/approvals.rs
 
 ---
 
-## Is Jarvis redundant? No, and here is the test that settles it
+## Is Atlas redundant? No, and here is the test that settles it
 
 The honest way to ask this is not "does something similar exist" — a dozen
 things do — but **"does any existing project meet the four constraints, so
@@ -43,7 +43,7 @@ under the old rule.
 
 | | local-only | no keys | reviewed memory | one-action gate | Windows desktop |
 |---|---|---|---|---|---|
-| **Jarvis** | yes | yes | **yes** | **yes** | yes |
+| **Atlas** | yes | yes | **yes** | **yes** | yes |
 | Jan | yes | yes | no memory | n/a | yes |
 | Open WebUI | yes | yes | no | tools only, Aug 2026 | web |
 | Khoj | self-host | yes | no | no | web |
@@ -87,7 +87,7 @@ AND EXTEND, three BUILD CUSTOM. Details and the four things it settled are in
 **It changes nothing in the table above, and that is the point.** The grader
 answers *"is this repository's code safe and sane to take"* — popularity,
 maintenance, licence. It cannot answer *"does this project already do what
-Jarvis does"*. `openai/codex` grades ADOPT and is a coding CLI; `syncthing`
+Atlas does"*. `openai/codex` grades ADOPT and is a coding CLI; `syncthing`
 grades ADOPT and is a file-sync daemon. Both are excellent, neither is a
 local-first assistant with a reviewed memory.
 
@@ -112,7 +112,7 @@ needs.
 
 ## The scorecard
 
-| | Jarvis | best peer | who is ahead |
+| | Atlas | best peer | who is ahead |
 |---|---|---|---|
 | memory reviewed before writing | **yes**, one fact one decision | nobody | **us** |
 | memory deleted | never | Khoj and Open WebUI hard-delete | **us** |

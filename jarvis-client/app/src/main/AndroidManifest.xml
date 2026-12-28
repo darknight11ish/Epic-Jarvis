@@ -23,6 +23,15 @@
          ignore it. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
+    <!-- The car reader add-on (car/): finds and talks to the owner's OBD plug.
+         Asked for only when the owner sets the reader up. "neverForLocation"
+         says the search is never used to work out where the phone is. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+
     <!-- Reading phone notifications (data/NotificationAllowListStore.kt
          `installedApps()`): without this, Android 11+'s package-visibility
          rules would quietly filter `PackageManager.getInstalledApplications`
@@ -74,7 +83,7 @@
          2026-10-11; platform/UpdateChecker.kt). Install-time permission, no
          dialog and no runtime grant: it lets THIS app hand a file to
          Android's own package installer, which still asks the owner once
-         ("allow installs from Jarvis") and still shows its own confirmation.
+         ("allow installs from Atlas") and still shows its own confirmation.
          The file handed over is only ever one whose signing certificate has
          been read out of it and matched against the digest pinned in the app;
          an unverified file never reaches this call. -->
@@ -109,7 +118,7 @@
          answer - the only thing that stops working is writing a text, and the
          row says so in words rather than showing a button that fails.
 
-         WHY SEND_SMS AND NOT THE SMS APP. The owner asked for Jarvis to WRITE
+         WHY SEND_SMS AND NOT THE SMS APP. The owner asked for Atlas to WRITE
          the message, not to open a composer he then has to send. The other
          route (`ACTION_SENDTO` with an `sms_body`) needs no permission at all,
          but it hands the words to another app and the owner presses Send there,
@@ -144,6 +153,11 @@
          (ReadTextsSection.kt); nothing is read while that switch is off. -->
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- "Screenshots on this phone" (2026-12-27, screenshots/): read the
+         pictures in the Screenshots folder, on the phone. Asked only when the
+         owner turns it on. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <!-- Reading the pairing QR code on the PC (docs/PAIRING-DESIGN.md §8.3,
          ui/screens/QrScanScreen.kt). Asked for only when the owner taps
          "Scan the code on your PC", after one sentence saying why; refused,
@@ -152,7 +166,7 @@
     <!-- Not required: a phone without a camera still installs, and pairs by
          typing the code. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <!-- "Hey Jarvis" on this phone (WakeWordService). Listening with the
+    <!-- "Hey Atlas" on this phone (WakeWordService). Listening with the
          screen off or the app in the background needs a foreground service
          of type microphone, and on Android 14+ this permission with it.
          Only ever started from the app's own Checks screen (or the app
@@ -175,27 +189,27 @@
     <!-- Usage access: the ONLY way to know which app is in front while the
          screen is shared (screen sharing does not say). A special switch the
          owner turns on in Android's own settings, never a dialog; it shows
-         Jarvis which app is open and nothing done inside it. Without it, Watch
+         Atlas which app is open and nothing done inside it. Without it, Watch
          does not start and no picture is ever taken. -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-    <!-- "Interrupt Jarvis while it talks" (Speaker.beginVoiceCall): the reply
+    <!-- "Interrupt Atlas while it talks" (Speaker.beginVoiceCall): the reply
          plays in voice-call mode so Android's echo canceller can take it back
          out of the microphone. Switching the audio mode and the call's output
          device needs this. A normal permission (granted at install, no
          dialog) that allows changing the phone's audio settings; the app
-         uses it only here, and puts the mode back when Jarvis stops. -->
+         uses it only here, and puts the mode back when Atlas stops. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
-    <!-- The Overlay path of "Floating Jarvis" (data/FloatingAvatar.kt,
+    <!-- The Overlay path of "Floating Atlas" (data/FloatingAvatar.kt,
          service/AvatarOverlayService.kt): the small draggable window drawn
          on top of every other app. This is a manifest declaration, not the
          grant itself - the grant is `Settings.canDrawOverlays`, a special
          app-access toggle only the owner can flip, in Android's own
          "draw over other apps" screen, which `FloatingAvatarPlate.kt`
          explains in plain words before ever opening it. Requested only when
-         the owner picks Overlay, never at launch and never for Bubble. -->
+         the owner picks Overlay, never at launch. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- While an approval card is on screen, ask Android to hide every
@@ -298,13 +312,8 @@
                  do the work. It also changes nothing about edge-to-edge: this
                  app targets 36, `decorFitsSystemWindows` is false, so the
                  inset is still delivered to `WindowInsets.ime`. -->
-            <!-- resizeableActivity: recommended for the Activity a chat
-                 bubble expands into ("Floating Jarvis: Bubble",
-                 service/WakeWordService.kt's attachBubble) - the bubble's
-                 floating window resizes this same Activity rather than a
-                 second, cut-down one. Harmless with Floating Jarvis off. -->
             <!-- supportsPictureInPicture (2026-10-30, docs/PIP-DESIGN.md §3):
-                 Android's own picture-in-picture window - the small Jarvis
+                 Android's own picture-in-picture window - the small Atlas
                  window that stays on screen while the owner uses other apps.
                  MAIN ACTIVITY ONLY: the window is a miniature of THIS app, so
                  the activity the owner leaves is the one that has to ask for it.
@@ -353,7 +362,7 @@
                  button's own rule - only while the PC says Pictures on the
                  second graphics card works, and shrunk to the same limits
                  (ChatPicture, PictureEncoder). When Pictures is off the share
-                 still opens Jarvis, and Home says in words why the photo was
+                 still opens Atlas, and Home says in words why the photo was
                  not attached: it is never silently dropped. Never sent on its
                  own - the owner types the question and taps Send. One image
                  only: SEND, not SEND_MULTIPLE. -->
@@ -385,7 +394,7 @@
 
             <!-- Makes this app a candidate for the older, plain-intent style
                  of Settings -> Apps -> Default apps -> Digital assistant app
-                 some OEMs still use. Picking Jarvis here just means a
+                 some OEMs still use. Picking Atlas here just means a
                  long-press of the home button, or the assist gesture, opens
                  this activity like any other launch. Nothing about what
                  happens once it opens changes - that is true of this
@@ -426,6 +435,37 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- Atlas in Android Auto (2026-12-27, service/CarMediaService.kt).
+             DISABLED until the owner turns the switch on, so Android Auto
+             does not list Atlas before then. Exported because Android Auto is
+             another app; it cannot be given a permission Android Auto would
+             hold, so the service itself lets only Android Auto browse it. -->
+        <service
+            android:name=".service.CarMediaService"
+            android:exported="true"
+            android:enabled="false"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
+        <!-- The small panel over other apps (2026-12-27,
+             assistant/AssistPanelActivity.kt). Only the assistant gesture
+             opens it, and only when the owner turned it on. NOT exported, so
+             no other app can open it or its microphone; kept out of Recents.
+             Translucent: the app in front stays visible behind it. -->
+        <activity
+            android:name=".assistant.AssistPanelActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Jarvis.Panel" />
+
         <!-- "Ask Atlas" in the menu that appears when text is selected in
              another app (owner, 2026-12-22). It only hands the words to the
              normal share path below: held in the composer, outside text,
@@ -443,7 +483,7 @@
             </intent-filter>
         </activity>
 
-        <!-- "Talk about this in Live" (the Jarvis Live extras, 2026-09-28):
+        <!-- "Talk about this in Live" (the Atlas Live extras, 2026-09-28):
              a SECOND entry in another app's Share sheet, text only. It is
              the same MainActivity (an alias, no new code path), which sees
              it by this name, holds the text on the Live screen as a
@@ -544,11 +584,11 @@
              power-mode.patch; the phone's Mind screen has the buttons), but the
              answer is often not "done": waking is held on a stale link, and the
              desktop decides through its approval gate (power_manage). A tile has
-             nowhere to say that, and a tile that appeared to switch Jarvis to
+             nowhere to say that, and a tile that appeared to switch Atlas to
              Quiet and silently did not would be worse than no tile. This one
              carries the link's real state and mutes spoken interruptions, which
              /api/attention/mute supports. Its label names that tap
-             (@string/link_tile_label, "Mute Jarvis"): it used to be
+             (@string/link_tile_label, "Mute Atlas"): it used to be
              @string/app_name, so a tile labelled "Jarvis" silently muted Jarvis. -->
         <service
             android:name=".service.LinkTileService"
@@ -570,7 +610,7 @@
              same pattern as SYSTEM_ALERT_WINDOW above. Bound is the whole
              point of BIND_NOTIFICATION_LISTENER_SERVICE: only the system
              may connect to it, exported="false" narrows that further so no
-             other app can even try. Jarvis's OWN switch
+             other app can even try. Atlas's OWN switch
              (phone_notifications_read, off by default) and its own per-app
              allow list (empty by default) still gate everything this
              service actually stores, on top of this OS-level grant. -->
@@ -620,7 +660,7 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
-        <!-- The Jarvis Live tile (service/LiveTileService.kt; the Jarvis Live
+        <!-- The Atlas Live tile (service/LiveTileService.kt; the Atlas Live
              extras, 2026-09-28): start or end Live, with the minutes left.
              End happens in the tile, never held; Start opens the app, which
              starts Live after App lock - a microphone service may only start
@@ -651,6 +691,13 @@
             android:enabled="true"
             android:exported="false" />
 
+        <!-- Automations (2026-12-27): the same kind of proximity alert, and
+             the Stop button on an automation's timer. Not exported. -->
+        <receiver
+            android:name=".service.PhoneAutomationReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
         <!-- Unknown callers (2026-12-12): Android binds this only after the
              owner gave Atlas the "Caller ID and spam" role on Android's own
              screen, and then only for numbers not in the owner's contacts.
@@ -676,6 +723,8 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
 
@@ -706,7 +755,7 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
-        <!-- Jarvis Live on this phone (service/LiveService.kt;
+        <!-- Atlas Live on this phone (service/LiveService.kt;
              docs/LIVE-DESIGN.md): the microphone while a Live conversation
              the owner started is on, and only then. Started from the app's
              own Live screen (or its "let's talk" reply), never at boot;
@@ -746,7 +795,7 @@
              docs/SCREEN-DESIGN.md section 4): the screen shared while the
              owner has it on, and only then. Started from the app's own Home
              right after Android's own screen-sharing question, never at boot;
-             START_NOT_STICKY; its notification says "Jarvis is watching this
+             START_NOT_STICKY; its notification says "Atlas is watching this
              phone" and has Stop. It ends after 30 minutes, when the screen
              goes off, or when Android ends the sharing. -->
         <service
@@ -774,7 +823,7 @@
              PC's own (`expires_in_sec`, a minute at most; the clip is capped
              at the PC's 30 seconds). It is the microphone because a card can
              arrive while the app is in the background (the whole point of the
-             mode), so it needs the same permission "hey Jarvis" already
+             mode), so it needs the same permission "hey Atlas" already
              declares - and its own service and type, not a mode of Live's,
              because it is started and stopped by the PC's own state and must
              keep working with Live off. Started ONLY while the PC says the
@@ -787,7 +836,7 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
-        <!-- The Overlay path of "Floating Jarvis" (data/FloatingAvatar.kt).
+        <!-- The Overlay path of "Floating Atlas" (data/FloatingAvatar.kt).
              specialUse: it holds a window and no data of its own - see
              §3.1(2)'s reasoning for specialUse over dataSync, which applies
              here too. The microphone type is added only while the owner
@@ -833,7 +882,7 @@
                 android:resource="@xml/widget_quicklink_info" />
         </receiver>
 
-        <!-- "Jarvis widget" 1-6 (docs/JARVIS-API.md section 86): each draws
+        <!-- "Atlas widget" 1-6 (docs/JARVIS-API.md section 86): each draws
              the saved widget the owner gave its slot under Brain, Widgets.
              Six fixed receivers (three until 2026-12-11), like the Quick Settings tile slots:
              Android cannot add a widget type while the app runs. Exported
@@ -915,6 +964,18 @@
              updatePeriodMillis in widget_calendar_info.xml - which is the
              launcher's half-hour floor, and the honest limit that a closed app
              can still show yesterday for up to half an hour after midnight. -->
+        <!-- Numbers only, for the lock screen or home screen (2026-12-27). -->
+        <receiver
+            android:name=".widget.CountsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_counts_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_counts_info" />
+        </receiver>
         <receiver
             android:name=".widget.CalendarWidgetReceiver"
             android:exported="true"
@@ -965,6 +1026,9 @@
                 android:resource="@xml/accessibility_service_config" />
         </service>
 
+        <!-- The three providers below each name their OWN class
+             (platform/FileProviders.kt). Android keeps one provider per class
+             name, so sharing androidx's class made it serve only the first. -->
         <!-- Hands a VERIFIED downloaded APK to Android's own installer. A
              bare file path cannot be read by another app on Android 7+, so
              the one file in this app's own cache is shared by content URI
@@ -972,7 +1036,7 @@
              (`platform/UpdateChecker.install`). Exported is required for the
              installer to read it; nothing else is shared, ever. -->
         <provider
-            android:name="androidx.core.content.FileProvider"
+            android:name=".platform.UpdateFileProvider"
             android:authorities="${applicationId}.updates"
             android:exported="false"
             android:grantUriPermissions="true">
@@ -988,7 +1052,7 @@
              can write there, and the content URI is granted read-only for that
              one intent. Its own authority, so the two shares stay separate. -->
         <provider
-            android:name="androidx.core.content.FileProvider"
+            android:name=".platform.SendFileProvider"
             android:authorities="${applicationId}.sendfile"
             android:exported="false"
             android:grantUriPermissions="true">
@@ -1001,7 +1065,7 @@
              (docs/JARVIS-API.md section 269): one file in this app's private
              cache, granted read-only for that one Share. -->
         <provider
-            android:name="androidx.core.content.FileProvider"
+            android:name=".platform.CardFileProvider"
             android:authorities="${applicationId}.cards"
             android:exported="false"
             android:grantUriPermissions="true">

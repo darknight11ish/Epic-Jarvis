@@ -43,9 +43,11 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="glass.css" />
     <link rel="stylesheet" href="visual-card.css" />
+    <link rel="stylesheet" href="tidy.css" />
     <link rel="stylesheet" href="switches.css" />
     <script type="module" src="glass-follow.js"></script>
     <script type="module" src="switches-on.js"></script>
+    <link rel="stylesheet" href="status-art.css" />
     <link rel="stylesheet" href="motion.css" />
     <script type="module" src="motion-on.js"></script>
     <link rel="stylesheet" href="font-choice.css" />
@@ -252,8 +254,25 @@
             <span class="chip-label" aria-hidden="true">Dictate</span>
           </button>
 
+          <!-- Tidy up (2026-12-27; tidy.js): spelling and grammar of the words
+               in the box, with what changed and an Undo. Sends nothing. Hidden
+               until the PC says it can. -->
+          <button
+            id="tidy"
+            class="icon-button mode-chip"
+            type="button"
+            hidden
+            title="Tidy up: fix the spelling and grammar of the words in the box. Nothing is sent."
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path d="M2 4h9M2 8h6M2 12h4M9 11l2 2 4-4" />
+            </svg>
+            <span class="chip-label" aria-hidden="true">Tidy up</span>
+            <span class="sr-only">Tidy up the words in the box</span>
+          </button>
+
           <!-- Switches #mic between push-to-talk and listening for "hey
-               Jarvis". Off by default. The first time, turning it on asks
+               Atlas". Off by default. The first time, turning it on asks
                for the approval card instead of opening the microphone (the
                PC's wake word is off until you approve it). It has never run
                against a real microphone. -->
@@ -545,6 +564,8 @@
         <!-- Tap a wrong word after Dictate (tap-words.js). In the stack, so the
              window grows for it: the bar's own two rows stay 80px tall. -->
         <div class="heard-words" id="heard-words" role="group" aria-label="Words Atlas heard" hidden></div>
+        <!-- What "Tidy up" changed, with Undo (tidy.js). -->
+        <div class="tidy-strip" id="tidy-strip" role="group" aria-label="What Tidy up changed" hidden></div>
         <!-- The file's own line, directly under the bar: while a file waits,
              its name, size and "Read on your PC." plus the HUD's two warnings;
              after a refusal, the HUD's own sentence saying why nothing was
@@ -1005,6 +1026,10 @@
                the context is text from the page being judged, so it stays behind
                a disclosure until asked for. There is deliberately no control
                here that clears the latch. ───────────────────────────────── -->
+          <!-- The PC's risk rating (card-risk.js): a word with a shape, never
+               colour alone; opening it lists every reason. -->
+          <details class="card-risk" id="approval-risk" hidden></details>
+
           <div class="raised" id="approval-raised" hidden>
             <div class="raised-head">
               <span class="raised-chip" id="raised-chip"></span>
@@ -1049,6 +1074,13 @@
                cannot be read the PC sends the reason instead of a number, and
                this line shows the reason - never an invented figure. -->
           <div class="approval-cost" id="approval-cost" hidden></div>
+
+          <!-- "Approval cards read short" (card-fold.js): the PC's short line,
+               the button that opens the whole card, and the card's own words.
+               While folded, the preview below and the form picture are hidden. -->
+          <p class="approval-summary" id="approval-summary" hidden></p>
+          <button type="button" class="approval-more" id="approval-more" aria-expanded="false" hidden>Explain more</button>
+          <p class="approval-full" id="approval-full" hidden></p>
 
           <div class="approval-preview markdown" id="approval-preview"></div>
 

@@ -1,5 +1,5 @@
 /*
- * The one network door of the Jarvis notes bridge plugin.
+ * The one network door of the Atlas notes bridge plugin.
  *
  * Every request goes out through Obsidian's `requestUrl`, which the official
  * docs describe as "similar to fetch(), without any CORS restrictions". That is
@@ -139,7 +139,7 @@ export class JarvisClient {
     return interpretChatReply(status, body);
   }
 
-  /** Template names Jarvis knows (names only - the backend never returns template text). */
+  /** Template names Atlas knows (names only - the backend never returns template text). */
   async listTemplates(): Promise<TemplateListOutcome> {
     const request = templatesRequest();
     const { status, body } = await this.send(request.method, request.route);
@@ -152,7 +152,7 @@ export class JarvisClient {
   }
 
   /* ------------------------------------------------------------------ */
-  /* Write routes - every one raises Jarvis's own ONE card               */
+  /* Write routes - every one raises Atlas's own ONE card               */
   /* ------------------------------------------------------------------ */
 
   /** Capture to today's daily note through the existing capture route. */
@@ -240,7 +240,7 @@ export class JarvisClient {
 
   /**
    * Poll one write job until it is no longer waiting. This is how the plugin
-   * waits for a card the owner answers in the Jarvis window - it never answers
+   * waits for a card the owner answers in the Atlas window - it never answers
    * one, and never claims a write landed before the backend says so.
    */
   async pollChange(
@@ -258,7 +258,7 @@ export class JarvisClient {
     };
     for (let attempt = 1; attempt <= POLL_MAX_ATTEMPTS; attempt++) {
       if (shouldContinue && !shouldContinue()) {
-        return { ...last, message: "Stopped checking because the Jarvis panel closed. The write may still have happened." };
+        return { ...last, message: "Stopped checking because the Atlas panel closed. The write may still have happened." };
       }
       await sleep(pollDelayMs(attempt));
       const { status, body } = await this.send("GET", ROUTES.change, { id: jobId });

@@ -16,7 +16,7 @@ repository (backend/rebuilt/) unless the backend has its own. Pinned:
    everyday Ollama holds, not only the ones jarvis_models names, and says
    plainly what is still loaded; this PC's Ollama only. Leaving standby
    loads the chat model again (the warm-up) - never a cloud model, never
-   another machine's Ollama, and unloaded again if Jarvis went back on
+   another machine's Ollama, and unloaded again if Atlas went back on
    standby meanwhile. The answer comes when the mode has changed, not
    after every card is freed.
 """
@@ -312,7 +312,7 @@ def t_standby_asks_the_pooled_lane_to_sleep_too():
     asked = []
     real = L.sleep
 
-    def recorder(why="Jarvis is on standby"):
+    def recorder(why="Atlas is on standby"):
         asked.append(why)
         return {"stopped": True,
                 "sentence": "The pooled coding lane on port 11450 was stopped too."}
@@ -324,9 +324,9 @@ def t_standby_asks_the_pooled_lane_to_sleep_too():
     finally:
         L.sleep = real
     check("standby asks every engine its real list names, and the pooled lane is "
-          "in that list", asked == ["Jarvis is on standby"], (asked, code, out))
+          "in that list", asked == ["Atlas is on standby"], (asked, code, out))
     check("... and it is asked BEFORE the answer is given, for the reason every "
-          "other engine is asked: standby", asked == ["Jarvis is on standby"], asked)
+          "other engine is asked: standby", asked == ["Atlas is on standby"], asked)
     check("... and the owner is told the big coding model was freed too",
           "The pooled coding lane on port 11450 was stopped too." in " ".join(out.get("also") or [])
           and "11450" in out.get("message", ""), out)

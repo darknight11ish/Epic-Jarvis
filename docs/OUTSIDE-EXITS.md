@@ -33,7 +33,7 @@ drop-in), the same way that drop-in also serves the answer-button routes.
 ## Door A - the backend's own connections (watched by the hook)
 
 Any module that opens a connection from the backend process is covered, including one
-added tomorrow, because the hook is on the socket and not on the module. These 89
+added tomorrow, because the hook is on the socket and not on the module. These 90
 modules import a network library today; `backend/test_outside_exits.py` fails if a new
 one appears that is not named here, so a new door cannot arrive unnoticed. Many of them
 only talk to services on this PC (Ollama, Joplin, the second card) - the hook ignores
@@ -49,6 +49,7 @@ those. The rest are what appears in the list.
 - `jarvis_big_model.py`
 - `jarvis_browser.py`
 - `jarvis_calendar.py`
+- `jarvis_card_risk.py`
 - `jarvis_catch_up.py`
 - `jarvis_chatbot.py`
 - `jarvis_chatbot_api.py`
@@ -136,7 +137,8 @@ those. The rest are what appears in the list.
 - `git` - `jarvis_github`, `jarvis_pr_worker`, `jarvis_review`, `jarvis_work`,
   `jarvis_app_workspace`, `jarvis_apps`, `jarvis_tool_router`, `jarvis_storage_health`,
   `jarvis_presets`, `jarvis_router`.
-- `pip` and `npm` / `npx` / `curl` - `jarvis_tool_updates`, `jarvis_menus`,
+- `pip` and `npm` / `npx` / `curl` - `jarvis_tool_updates` (including a dry run
+  before an update's card, which asks PyPI what else would change), `jarvis_menus`,
   `jarvis_settings_registry`, `jarvis_mcp`, `jarvis_rea`, `jarvis_secret_rules`.
 - `gh` (GitHub's command-line tool) - `jarvis_watch_ci`, `jarvis_rea`.
 - `ollama pull` (Ollama downloads a model) - `jarvis_agent`, `jarvis_quick`,

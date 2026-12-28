@@ -27,7 +27,9 @@ export const ALONE = new Set(["bar-face.mjs", "home-cards.mjs", "hud.mjs"]);
 // The face and animal suites draw in software on a GitHub runner, and one of
 // them takes most of its processors. Three at once left pages still loading
 // after 30 seconds, so they take turns: never two of them at the same time.
-export const takesTurns = (name) => /^(faces\.mjs$|face-|animal-)/.test(name);
+// a11y.mjs opens the Faces picker (20+ animated cards): beside a face suite its
+// page load passed 30 s twice on 2026-12-27.
+export const takesTurns = (name) => /^(a11y\.mjs$|faces\.mjs$|face-|animal-)/.test(name);
 
 // Seconds each slow suite took on ubuntu-latest (measured 2026-12-26). Only
 // used to share the work out and to start the long ones first: a stale or

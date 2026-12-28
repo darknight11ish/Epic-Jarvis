@@ -147,7 +147,7 @@ def _read_one(path: str) -> tuple:
 def _find(args: dict) -> dict:
     """`find`: the notes that are ABOUT the question, by meaning as well as by words.
 
-    Read-only and bounded. The vault, the "Protected from Jarvis" list and the
+    Read-only and bounded. The vault, the "Protected from Atlas" list and the
     outside-text marking are the same ones list/read use; the ranking itself is
     jarvis_vault_find.py's.
     """
@@ -205,7 +205,7 @@ def _links(args: dict) -> dict:
 
     Read-only and bounded, and it returns only paths, titles and counts - never a
     note's words - so there is no outside text to mark. The vault and the
-    "Protected from Jarvis" list are the same ones list/read/find use: a protected
+    "Protected from Atlas" list are the same ones list/read/find use: a protected
     folder is never opened, so its notes are not in the map at all.
     """
     try:
@@ -227,7 +227,7 @@ def _links(args: dict) -> dict:
             return _refused(str(said), 403)
         blocked = guard.blocked_path if guard is not None else None
     except Exception:  # noqa: BLE001 - fail closed: no guard answer, no map
-        return _refused("the Protected from Jarvis list could not be read, so no notes were mapped.", 503)
+        return _refused("the Protected from Atlas list could not be read, so no notes were mapped.", 503)
     try:
         limit = max(1, min(int(args.get("limit") or 10), 25))
     except (TypeError, ValueError):
@@ -265,7 +265,7 @@ def _tags(args: dict) -> dict:
     does not have yet. Every suggestion names the neighbours that carry it, so the
     owner (and the model) can see WHY. Nothing is written: adding one is a separate
     vault_write op=tag with its one approval card. Words of notes are never
-    returned, only paths, titles and tags; the vault and the "Protected from Jarvis"
+    returned, only paths, titles and tags; the vault and the "Protected from Atlas"
     list are the same ones find/links use, and no guard answer means no suggestion.
     """
     name = str(args.get("path") or "").strip()
@@ -290,7 +290,7 @@ def _tags(args: dict) -> dict:
             return _refused(str(said), 403)
         blocked = guard.blocked_path if guard is not None else None
     except Exception:  # noqa: BLE001 - fail closed
-        return _refused("the Protected from Jarvis list could not be read, so no tags were suggested.", 503)
+        return _refused("the Protected from Atlas list could not be read, so no tags were suggested.", 503)
     try:
         limit = max(1, min(int(args.get("limit") or 5), 10))
     except (TypeError, ValueError):

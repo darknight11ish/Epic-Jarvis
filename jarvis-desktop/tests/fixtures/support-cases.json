@@ -8,7 +8,7 @@
   },
   "answer_decline": {
     "body": {
-      "message": "Declining: Jarvis sends the polite no within a few seconds.",
+      "message": "Declining: Atlas sends the polite no within a few seconds.",
       "ok": true,
       "support": "sup_000000000004"
     },
@@ -95,7 +95,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     }
   },
   "decline_line": "Thank you, but I'd rather not accept that. Is there another option?",
@@ -246,7 +246,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     }
   },
   "done": {
@@ -386,7 +386,7 @@
           "kind": "offer_answer",
           "offer": 1,
           "outside_text": false,
-          "text": "You approved the offer card; Jarvis accepted it in your name.",
+          "text": "You approved the offer card; Atlas accepted it in your name.",
           "who": "note"
         },
         {
@@ -439,7 +439,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     }
   },
   "export": {
@@ -447,7 +447,7 @@
       "filename": "jarvis-support-groupon-2027-01-15.txt",
       "note": "This file is NOT encrypted: anyone who can open it can read the whole chat, with the details you allowed. Keep it somewhere safe, or delete it when you no longer need it.",
       "ok": true,
-      "text": "Support chat with Groupon (https://www.groupon.com/customer-support)\nStarted: 2027-01-15 08:00\nGoal: Get a refund for my spa voucher: the spa closed before I could use it.\nDetails Jarvis could give: Order number: 4481902217; Email: alex.q@example.net\n\n[08:00:00] You (sent by Jarvis): Hi, I bought a spa voucher and the spa has closed. Could I get a refund?\n[08:00:04] Groupon (notice) [outside text]: You are number 2 in the queue.\n[08:00:06] Groupon (notice) [outside text]: Priya joined the chat.\n[08:00:08] Groupon [outside text]: Hi, I'm Priya from Groupon. Could I have your order number please?\n[08:00:08] You (sent by Jarvis): It's 4481902217.\n[08:00:12] Groupon [outside text]: Thank you. I can offer you a full refund of $45 to your original payment method. Would you like me to go ahead?\n[08:00:12] Note: An offer card was raised: Thank you. I can offer you a full refund of $45 to your original payment method. Would you like me to go ahead?\n[08:00:14] Note: You approved the offer card; Jarvis accepted it in your name.\n[08:00:14] You (sent by Jarvis): Yes, I accept that. Thank you.\n[08:00:18] Groupon [outside text]: Done, the refund is on its way. Is there anything else I can help you with?\n[08:00:20] You (sent by Jarvis): No, that's everything, thank you. Could I have a reference number for this chat, and a short written summary of what was agreed?\n[08:00:24] Groupon [outside text]: Your reference number is GRP48213.\n[08:00:26] Groupon (notice) [outside text]: This chat has ended.\n\nOffer card 1: accepted - Thank you. I can offer you a full refund of $45 to your original payment method. Would you like me to go ahead?\nReference number: GRP48213\nEnded: Groupon ended the chat.\n\nThis file is NOT encrypted: anyone who can open it can read the whole chat, with the details you allowed. Keep it somewhere safe, or delete it when you no longer need it.\n"
+      "text": "Support chat with Groupon (https://www.groupon.com/customer-support)\nStarted: 2027-01-15 08:00\nGoal: Get a refund for my spa voucher: the spa closed before I could use it.\nDetails Atlas could give: Order number: 4481902217; Email: alex.q@example.net\n\n[08:00:00] You (sent by Atlas): Hi, I bought a spa voucher and the spa has closed. Could I get a refund?\n[08:00:04] Groupon (notice) [outside text]: You are number 2 in the queue.\n[08:00:06] Groupon (notice) [outside text]: Priya joined the chat.\n[08:00:08] Groupon [outside text]: Hi, I'm Priya from Groupon. Could I have your order number please?\n[08:00:08] You (sent by Atlas): It's 4481902217.\n[08:00:12] Groupon [outside text]: Thank you. I can offer you a full refund of $45 to your original payment method. Would you like me to go ahead?\n[08:00:12] Note: An offer card was raised: Thank you. I can offer you a full refund of $45 to your original payment method. Would you like me to go ahead?\n[08:00:14] Note: You approved the offer card; Atlas accepted it in your name.\n[08:00:14] You (sent by Atlas): Yes, I accept that. Thank you.\n[08:00:18] Groupon [outside text]: Done, the refund is on its way. Is there anything else I can help you with?\n[08:00:20] You (sent by Atlas): No, that's everything, thank you. Could I have a reference number for this chat, and a short written summary of what was agreed?\n[08:00:24] Groupon [outside text]: Your reference number is GRP48213.\n[08:00:26] Groupon (notice) [outside text]: This chat has ended.\n\nOffer card 1: accepted - Thank you. I can offer you a full refund of $45 to your original payment method. Would you like me to go ahead?\nReference number: GRP48213\nEnded: Groupon ended the chat.\n\nThis file is NOT encrypted: anyone who can open it can read the whole chat, with the details you allowed. Keep it somewhere safe, or delete it when you no longer need it.\n"
     },
     "code": 200
   },
@@ -482,7 +482,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     }
   },
   "hold_line": "One moment please, I'm just checking that.",
@@ -576,7 +576,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     }
   },
   "no_chat": {
@@ -613,7 +613,7 @@
           "value": "alex.q@example.net"
         }
       ],
-      "ended": "The chat was not opened in the window within 10 minutes, so Jarvis stopped. Nothing was sent.",
+      "ended": "The chat was not opened in the window within 10 minutes, so Atlas stopped. Nothing was sent.",
       "goal": "Get a refund for my spa voucher: the spa closed before I could use it.",
       "help_url": "https://www.groupon.com/customer-support",
       "id": "sup_000000000008",
@@ -639,7 +639,7 @@
         "agreed": [],
         "answer": "No summary was written; the whole chat is below.",
         "by_model": false,
-        "ended": "The chat was not opened in the window within 10 minutes, so Jarvis stopped. Nothing was sent.",
+        "ended": "The chat was not opened in the window within 10 minutes, so Atlas stopped. Nothing was sent.",
         "messages": 0,
         "open": [],
         "outside_text": true,
@@ -664,7 +664,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     }
   },
   "nothing": {
@@ -698,7 +698,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     }
   },
   "offer_accept_line": "Yes, I accept that. Thank you.",
@@ -823,7 +823,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     }
   },
   "offer_waiting": {
@@ -968,7 +968,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     }
   },
   "paused_bot_question": {
@@ -1017,7 +1017,7 @@
       "minutes_used": 0.0,
       "offer": null,
       "offers": [],
-      "paused": "Groupon's agent asked whether they are talking to a bot or a person. Jarvis never claims to be a person, and sent nothing. Answer it yourself in the chat window on the PC, then press Resume if you want Jarvis to carry on, or Stop.",
+      "paused": "Groupon's agent asked whether they are talking to a bot or a person. Atlas never claims to be a person, and sent nothing. Answer it yourself in the chat window on the PC, then press Resume if you want Atlas to carry on, or Stop.",
       "paused_code": "bot_question",
       "problem": "",
       "question": "Quick check - am I talking to a bot or a real person?",
@@ -1052,7 +1052,7 @@
           "at": 1800000004.0,
           "kind": "handed_over",
           "outside_text": false,
-          "text": "The agent asked whether they are talking to a bot. Jarvis sent nothing and handed it to you.",
+          "text": "The agent asked whether they are talking to a bot. Atlas sent nothing and handed it to you.",
           "who": "note"
         }
       ],
@@ -1068,7 +1068,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     }
   },
   "paused_identity": {
@@ -1117,7 +1117,7 @@
       "minutes_used": 0.0,
       "offer": null,
       "offers": [],
-      "paused": "Groupon's agent asked for an identity check (like the last digits of a card, a security question or a code). Jarvis never answers those. Answer it yourself in the chat window on the PC, then press Resume, or Stop.",
+      "paused": "Groupon's agent asked for an identity check (like the last digits of a card, a security question or a code). Atlas never answers those. Answer it yourself in the chat window on the PC, then press Resume, or Stop.",
       "paused_code": "identity",
       "problem": "",
       "question": "For security, please confirm the last 4 digits of the card.",
@@ -1168,7 +1168,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     }
   },
   "paused_takeover": {
@@ -1217,7 +1217,7 @@
       "minutes_used": 0.0,
       "offer": null,
       "offers": [],
-      "paused": "You took over. Jarvis sends nothing now: type in the chat window on the PC yourself. Press Resume when you want Jarvis to carry on - what you typed is kept as yours.",
+      "paused": "You took over. Atlas sends nothing now: type in the chat window on the PC yourself. Press Resume when you want Atlas to carry on - what you typed is kept as yours.",
       "paused_code": "takeover",
       "problem": "",
       "question": "",
@@ -1254,13 +1254,13 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     }
   },
   "start_asking": {
     "body": {
       "asking": true,
-      "message": "Nothing has been sent yet. An approval card shows the company, your goal and every detail Jarvis may give; the chat starts only if you approve it.",
+      "message": "Nothing has been sent yet. An approval card shows the company, your goal and every detail Atlas may give; the chat starts only if you approve it.",
       "ok": true,
       "support": "sup_000000000003"
     },
@@ -1276,7 +1276,7 @@
   },
   "start_refused_detail": {
     "body": {
-      "error": "\"Password\" can never be on the card: Jarvis never gives passwords, PINs, security questions and answers, payment card numbers and their digits, ID numbers (a Social Security number, a passport), sign-in details, one-time codes and bank account numbers. If the agent asks, Jarvis hands it to you.",
+      "error": "\"Password\" can never be on the card: Atlas never gives passwords, PINs, security questions and answers, payment card numbers and their digits, ID numbers (a Social Security number, a passport), sign-in details, one-time codes and bank account numbers. If the agent asks, Atlas hands it to you.",
       "ok": false,
       "support": "sup_000000000001"
     },
@@ -1291,7 +1291,7 @@
   },
   "takeover_answer": {
     "body": {
-      "message": "Jarvis stops sending within a few seconds. Type in the chat window on the PC; press Resume when you want Jarvis to carry on.",
+      "message": "Atlas stops sending within a few seconds. Type in the chat window on the PC; press Resume when you want Atlas to carry on.",
       "ok": true,
       "support": "sup_000000000007"
     },
@@ -1299,7 +1299,7 @@
   },
   "takeover_while_paused": {
     "body": {
-      "message": "Jarvis is already paused: type in the chat window on the PC. Press Resume when you want Jarvis to carry on.",
+      "message": "Atlas is already paused: type in the chat window on the PC. Press Resume when you want Atlas to carry on.",
       "ok": true,
       "support": "sup_000000000005"
     },
@@ -1312,23 +1312,23 @@
     "agreed_title": "What they agreed to",
     "company_label": "Company",
     "decline": "Decline",
-    "detail": "Jarvis chats with a company's customer support for you (Groupon first), in your name, in a browser window on the PC. One approval card lists exactly which of your details it may give. Every offer - a refund, a credit, a cancellation - gets its own card, and nothing is accepted before you approve it.",
+    "detail": "Atlas chats with a company's customer support for you (Groupon first), in your name, in a browser window on the PC. One approval card lists exactly which of your details it may give. Every offer - a refund, a credit, a cancellation - gets its own card, and nothing is accepted before you approve it.",
     "detail_name": "Name (like Order number)",
     "detail_value": "Exact value",
-    "details_label": "Details Jarvis may give (one per row: a name and its exact value)",
-    "details_note": "Never a password, PIN, security answer, card number or ID number: those are refused, and if the agent asks, Jarvis hands it to you.",
+    "details_label": "Details Atlas may give (one per row: a name and its exact value)",
+    "details_note": "Never a password, PIN, security answer, card number or ID number: those are refused, and if the agent asks, Atlas hands it to you.",
     "export": "Export transcript",
     "export_note": "This file is NOT encrypted: anyone who can open it can read the whole chat, with the details you allowed. Keep it somewhere safe, or delete it when you no longer need it.",
     "export_pc_only": "Export transcript is on the PC only.",
-    "goal_label": "What should Jarvis get done?",
-    "goal_note": "Jarvis writes its own messages from these words, in your name.",
-    "gone": "That chat is gone from the screen: Jarvis on the PC restarted. The encrypted chat history keeps a copy.",
+    "goal_label": "What should Atlas get done?",
+    "goal_note": "Atlas writes its own messages from these words, in your name.",
+    "gone": "That chat is gone from the screen: Atlas on the PC restarted. The encrypted chat history keeps a copy.",
     "hidden": "The chat and your details are hidden until you confirm it is you.",
-    "holding": "Jarvis told the agent \"One moment please\" {holds} of {most} times.",
+    "holding": "Atlas told the agent \"One moment please\" {holds} of {most} times.",
     "messages_label": "Most messages",
     "minutes_label": "Most minutes of chat",
-    "missing": "Your PC's Jarvis cannot chat with customer support yet - run apply-patches.ps1 on the PC.",
-    "notify_locked": "Jarvis is chatting with customer support for you.",
+    "missing": "Your PC's Atlas cannot chat with customer support yet - run apply-patches.ps1 on the PC.",
+    "notify_locked": "Atlas is chatting with customer support for you.",
     "notify_offer": "Chat with {company}: offer waiting",
     "notify_paused": "Paused: chat with {company}",
     "notify_running": "Chat with {company}: {used} of {max} messages",
@@ -1338,7 +1338,7 @@
     "offer_title": "An offer is waiting for your answer",
     "open_title": "Still open",
     "outside_note": "The company's words are outside text: shown here, never learned from, never read aloud.",
-    "question_note": "Jarvis never answers this. Answer it yourself in the chat window on the PC, then press Resume - or Stop.",
+    "question_note": "Atlas never answers this. Answer it yourself in the chat window on the PC, then press Resume - or Stop.",
     "question_title": "Handed to you",
     "queue_label": "Most minutes in the queue",
     "queue_line": "In the queue: number {position}",
@@ -1349,23 +1349,23 @@
     "saved_no": "Not kept in your chat history: {why}",
     "saved_yes": "Kept in your encrypted chat history on the PC.",
     "say_else": "Say something else",
-    "say_note": "Your words go through the same check as Jarvis's. To accept, approve the card instead.",
+    "say_note": "Your words go through the same check as Atlas's. To accept, approve the card instead.",
     "say_send": "Send",
-    "sign_in_pc": "You sign in to your own account by hand in the window on the PC, and open the company's chat there yourself (its Chat or Help button). Jarvis never types, sees or keeps a password.",
+    "sign_in_pc": "You sign in to your own account by hand in the window on the PC, and open the company's chat there yourself (its Chat or Help button). Atlas never types, sees or keeps a password.",
     "start": "Start",
     "start_note": "Nothing is sent until you approve the card.",
     "stop": "Stop",
     "summary_note": "Written on this PC from the chat, so it is outside text too.",
     "summary_title": "What happened",
     "take_over": "Take over",
-    "take_over_note": "Jarvis stops sending; you type in the chat window on the PC.",
+    "take_over_note": "Atlas stops sending; you type in the chat window on the PC.",
     "terms_title": "Terms risk",
     "title": "Chat with customer support for me",
     "transcript_title": "The chat",
     "version": "Version",
-    "waiting_for_chat": "Open the chat on the company's help page in the window on the PC (its Chat or Help button). Jarvis starts once it shows.",
+    "waiting_for_chat": "Open the chat on the company's help page in the window on the PC (its Chat or Help button). Atlas starts once it shows.",
     "who_button": "You pressed",
-    "who_jarvis": "You (sent by Jarvis)",
+    "who_jarvis": "You (sent by Atlas)",
     "who_owner": "You"
   }
 }

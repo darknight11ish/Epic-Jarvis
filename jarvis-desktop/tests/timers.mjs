@@ -3,7 +3,7 @@
  * waits the app now asks for instead.
  *
  * WHAT IS PINNED, and why this way. The bug was a flat `setInterval(..., 1000)`
- * in `main.js` (the Jarvis bar) and `widget.js` (the widget window): 60 calls a
+ * in `main.js` (the Atlas bar) and `widget.js` (the widget window): 60 calls a
  * minute to repaint one line, whether or not a card was on screen and whether
  * or not anybody was looking at the window. A test that merely watched the
  * countdown text would pass just as happily with the old timer, so the check
@@ -24,9 +24,9 @@
  *
  * Numbers, one simulated minute (2026-10-08):
  *
- *   Jarvis bar, no card        before 60  ->  after 0
+ *   Atlas bar, no card        before 60  ->  after 0
  *   widget, no card            before 60  ->  after 0
- *   Jarvis bar, card counting down   before 60 -> after 0 own wakes
+ *   Atlas bar, card counting down   before 60 -> after 0 own wakes
  *   widget, card counting down       before 60 -> after 0 own wakes
  *   the same, window hidden          before 60 -> after 0
  *
@@ -322,7 +322,7 @@ async function aMinute(file, data, viewport, { hidden = false } = {}) {
   return { asked, wakes: wakeUps(asked, 60_000), text, firstText };
 }
 
-await check("the Jarvis bar's clock: 60 wakes a minute becomes none when there is no card", async () => {
+await check("the Atlas bar's clock: 60 wakes a minute becomes none when there is no card", async () => {
   const none = await aMinute("index.html", { pending: [] }, { width: 760, height: 1600 });
   assert.ok(none.asked.length > 0, "the clock's timer was never armed");
   assert.equal(none.wakes, 0,

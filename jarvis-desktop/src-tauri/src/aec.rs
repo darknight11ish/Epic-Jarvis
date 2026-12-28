@@ -1,10 +1,10 @@
-//! Windows' own echo cancelling, for "hey Jarvis" listening while Jarvis
+//! Windows' own echo cancelling, for "hey Atlas" listening while Atlas
 //! speaks.
 //!
 //! WHAT PROBLEM THIS SOLVES
-//! While Jarvis reads an answer aloud, the microphone hears it too. Every
-//! sentence of Jarvis's own voice is then sent to the server as a clip
-//! (dropped there, but it drowns the owner's "hey Jarvis" or "stop" said over
+//! While Atlas reads an answer aloud, the microphone hears it too. Every
+//! sentence of Atlas's own voice is then sent to the server as a clip
+//! (dropped there, but it drowns the owner's "hey Atlas" or "stop" said over
 //! the top of it). An *echo canceller* removes what the speakers are playing
 //! from what the microphone hears, so the owner's voice is left.
 //!
@@ -14,11 +14,11 @@
 //! Windows 11, the system's own "Voice Clarity" - communications processing,
 //! which on most machines includes acoustic echo cancellation. It uses what
 //! the PC is playing as its reference, so it needs nothing from the page
-//! that plays Jarvis's voice.
+//! that plays Atlas's voice.
 //!
 //! WHY NOT A LIBRARY. `webrtc-audio-processing` (the WebRTC echo canceller)
 //! builds C++ through meson at compile time, which this project cannot build
-//! for the Windows target from its Linux checks, and it would need Jarvis's
+//! for the Windows target from its Linux checks, and it would need Atlas's
 //! own audio fed to it sample-accurately - but the reply is played by the
 //! webview, not by Rust. The pure-Rust ports are young. Windows' own is
 //! already on the machine and is what calling apps rely on.
@@ -42,7 +42,7 @@
 //!
 //! DUCKING. Windows turns other sounds down by default while a
 //! communications stream is open ("Communications activity" in the Sound
-//! settings) - which would have turned Jarvis's own voice down every time
+//! settings) - which would have turned Atlas's own voice down every time
 //! listening started. The stream opts out (`SetDuckingPreference(TRUE)`),
 //! best effort: a Windows that refuses it only logs.
 //!
@@ -201,7 +201,7 @@ mod imp {
         on
     }
 
-    /// Asks Windows not to turn other sounds - Jarvis's own voice among
+    /// Asks Windows not to turn other sounds - Atlas's own voice among
     /// them - down while this communications stream is open. Best effort.
     unsafe fn opt_out_of_ducking(client: &IAudioClient2) -> Result<(), String> {
         let session: IAudioSessionControl = client

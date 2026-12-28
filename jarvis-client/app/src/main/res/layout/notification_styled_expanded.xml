@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The EXPANDED body of a styled Jarvis notification (2026-10-30).
+  The EXPANDED body of a styled Atlas notification (2026-10-30).
 
   The same shape as notification_styled.xml, with room for the whole body: the
   expanded area can be as little as 252dp, and a notification whose body is

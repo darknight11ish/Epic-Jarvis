@@ -603,7 +603,7 @@ class FakeProjects:
     def check_folder(path):
         if str(path) in FakeProjects.trusted:
             return str(path)
-        raise ValueError("that folder is not on \"Folders Jarvis may look in\"")
+        raise ValueError("that folder is not on \"Folders Atlas may look in\"")
 
 
 class fake_projects:

@@ -9,7 +9,7 @@
  *   the list's 1,200 characters are used ("19 of 1,200 characters used");
  * - every pinned fact is listed word for word, with an Unpin;
  * - wherever a current fact has Forget - "Saved automatically" and "What
- *   Jarvis knows about you" - it has Pin (or Unpin, when it is pinned); a
+ *   Atlas knows about you" - it has Pin (or Unpin, when it is pinned); a
  *   forgotten fact has neither;
  * - a tap sends ONE brain_memory_pin with that one id and asks nothing
  *   first (no card, no confirm: the owner's own tap, like the Pin it is);
@@ -54,7 +54,7 @@ const check = async (name, fn) => {
 
 const NOW = Math.floor(Date.now() / 1000);
 const LIST = [
-  { id: 12, text: "Is building Jarvis, a local assistant.", saved_at: NOW - 300,
+  { id: 12, text: "Is building Atlas, a local assistant.", saved_at: NOW - 300,
     provenance: "typed", device: "desktop" },
   { id: 11, text: "Owner is vegetarian", saved_at: NOW - 7200,
     provenance: "voice", device: "phone" },
@@ -167,7 +167,7 @@ await check("a tap sends ONE pin for that id, asks nothing, and the list shows i
   assert.equal(asked, false, "pinning asked a question - it is the owner's own tap");
   assert.deepEqual(sent, [{ cmd: "brain_memory_pin", id: 12, pinned: true }]);
   assert.equal(listed.length, 2);
-  assert.match(listed[1], /Is building Jarvis/);
+  assert.match(listed[1], /Is building Atlas/);
   assert.equal(toast, PINNED);
   assert.equal(autoButtons[0], UNPIN_LABEL, "the row still says Pin after pinning");
 });
@@ -206,7 +206,7 @@ await check("on a stale link Pin and Unpin are greyed, like Forget", async () =>
   await page.close();
   assert.equal(pin, true, "Pin was offered on a stale link");
   assert.equal(unpin, true, "Unpin was offered on a stale link");
-  assert.equal(inFacts, true, "Pin was offered on a stale link (What Jarvis knows)");
+  assert.equal(inFacts, true, "Pin was offered on a stale link (What Atlas knows)");
 });
 
 await check("hidden with the other memory lists until Windows Hello says it is you", async () => {

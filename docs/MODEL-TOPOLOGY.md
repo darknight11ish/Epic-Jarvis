@@ -200,7 +200,7 @@ reading to use on that day; the 2026-11-18 reading above is the one to use now,
 and every section below keeps the date it was measured.
 
 - **Port 11436 is the everyday lane.** `GET http://127.0.0.1:11436/api/ps`
-  reported `qwen3.5:9b` loaded with **`ctx=196608`**. This is the lane Jarvis's
+  reported `qwen3.5:9b` loaded with **`ctx=196608`**. This is the lane Atlas's
   chat uses (`OLLAMA_URL`), and the lane the logon task `Jarvis Ollama -
   Everyday model (RTX 2060)` starts with `-ContextLength 196608`.
 - **Port 11434 is Ollama's own default server,** a different process. The same
@@ -366,7 +366,7 @@ forcing `0` makes the model refuse to load.
 
 ## Then verify, before trusting any of it
 
-Send Jarvis one message, then run this one line in PowerShell. It only reads
+Send Atlas one message, then run this one line in PowerShell. It only reads
 Ollama's log file (the same check as HARDWARE-PROFILES section 4.7):
 
 ```powershell
@@ -527,7 +527,7 @@ loop"). Read at Ollama `5f4b01e`, 2026-09-24, not run.
 
 **The start every question shares is read ahead (2026-09-28).** Ollama
 reuses the part of the last prompt a new one starts with, and every local
-question starts with the Jarvis rules and the tool list (roughly 550 tokens
+question starts with the Atlas rules and the tool list (roughly 550 tokens
 with only web search on, roughly 3,000 with every tool). Loading the model,
 and on one card the background learner, threw that away. Now the warm-up
 on waking and after each learning pass sends exactly that start with one
@@ -574,14 +574,14 @@ Two settings of the engine inside Ollama (llama.cpp) that the research audit
 worth measuring. **Neither is switched on.** Both are read by the engine
 from the environment: Ollama starts it with its own environment, so any
 `LLAMA_ARG_...` setting reaches it (the audit read this in Ollama's and
-llama.cpp's source; it has not been tried on the PC). Jarvis already sets
+llama.cpp's source; it has not been tried on the PC). Atlas already sets
 one this way, `LLAMA_ARG_FIT_TARGET`, in the Hardware presets.
 
 Measure before and after with the speed record's quick mode - it times
 `jarvis-primary` alone (1st, 2nd and 3rd request after loading, words per
 second, a note-tidying job, and how much is on the card) and adds one line
 to `C:\Users\alex\jarvis-model-tryout\speed-only.jsonl`, so before and
-after sit next to each other. About 2 minutes; run it when Jarvis is idle,
+after sit next to each other. About 2 minutes; run it when Atlas is idle,
 from this repository's folder:
 
 ```powershell
@@ -590,8 +590,8 @@ py -3 tools\model_tryout\chat_tryout.py --speed-only; Write-Host "Added to $env:
 
 **1. Cap the engine's prompt memory in system RAM: `LLAMA_ARG_CACHE_RAM=3072`.**
 The engine keeps recent prompts in the PC's main memory so a repeated start
-(Jarvis's rules and tool list) is not read again. Its default allows 8 GB
-per running copy, and Jarvis can run up to three copies (the main one, the
+(Atlas's rules and tool list) is not read again. Its default allows 8 GB
+per running copy, and Atlas can run up to three copies (the main one, the
 second card's, the big model's). 3072 caps each at 3 GB. What to watch: the
 2nd and 3rd "first word" times should stay the same (if they grow, the cap
 is too small), and the memory Ollama's programs use should drop. This one
@@ -601,7 +601,7 @@ line prints that memory (it only reads):
 "{0:N1} GB used by Ollama's programs" -f ((Get-Process -Name 'ollama*','llama*' -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum / 1GB)
 ```
 
-This line reaches the **main** Ollama only. The copies Jarvis starts itself
+This line reaches the **main** Ollama only. The copies Atlas starts itself
 - the second card's Ollama and the big model - are handed a fixed list of
 settings (`jarvis_child_env.py`, checked 2026-09-28) that does not include
 it; adding it there is a small code change for later, once the second card
@@ -637,7 +637,7 @@ picked up. Send the `speed-only.jsonl` lines back.
 
 **A hidden place settings can come from.** The same engine also reads
 `%PROGRAMDATA%\llama.cpp\config.ini` and `%APPDATA%\llama.cpp\config.ini`
-(the audit's item 3). Nothing in Jarvis writes them, and nothing in Jarvis
+(the audit's item 3). Nothing in Atlas writes them, and nothing in Atlas
 would show a setting that came from them, so the preflight
 (`py -3 backend\selftest.py --preflight`) now warns when either exists, with
 the settings' names and the one line that renames the file.
@@ -689,7 +689,7 @@ is the baseline row the two settings above are compared against:
     loading), 29.0 words/s, 41.6 tokens/s, tidying a note 46.5 tokens/s,
     100% on the graphics card (5.85 GB)
 
-The prompt was 3,838 tokens - Jarvis's rules and tool list, the "3,000-4,000"
+The prompt was 3,838 tokens - Atlas's rules and tool list, the "3,000-4,000"
 quoted above - and the load itself was 7.58 s of that 10.49 s.
 
 **The first request after loading takes 10.5 s and the next two take 0.03 s.**
@@ -790,7 +790,7 @@ be the **bigger or longer-context lane, not the fast one**.
   the **12 GB 2060**, which is GPU 0, and the 2080 SUPER is GPU 1 and runs
   the desktop (`MEASURED-2026-10-05-owner-pc.md`). No speed comparison
   between these two cards has been measured on this PC, so this page does
-  not make one. With `[compute] primary_gpu` empty, Jarvis does not pin a
+  not make one. With `[compute] primary_gpu` empty, Atlas does not pin a
   card at all and leaves the choice to Ollama; the Hardware screen's
   "Everyday chat runs on" setting is where you pin one, and it reports which
   card the model is really on rather than assuming one.
@@ -833,7 +833,7 @@ Qwen 3 8B  Q4_K_M, q8_0 KV @ 32K   4.67 + 2.39 + 0.63   =  7.69 GiB  ✓ 2.7 spa
 
 (12K: 87,040 B × 12,288 = 1.00 GiB.) 0.02 GiB is not a margin: Ollama's own
 estimate under-counts a `q8_0` cache by about 6% (see "The budget"), which
-alone is more than that. So on an 11 GB card Jarvis uses **Qwen 3 8B at 32K**
+alone is more than that. So on an 11 GB card Atlas uses **Qwen 3 8B at 32K**
 for the longer-conversation lane - twice the main card's context, same model
 family, fast memory. The 14B at 12K would fit with little room and gives
 less context than the main card's 8B at 16K, so it is not offered.
@@ -1162,7 +1162,7 @@ medgemma run (`model-bench run 20261109-105956`):
 | The four-token answer | 7.89 tok/s |
 
 It has **NO tool capability** - `ollama show` reports no `tools` - so it cannot
-use Jarvis's tools, browser or files. It reports vision (pictures), but its
+use Atlas's tools, browser or files. It reports vision (pictures), but its
 picture quality is not measured here. It is slow and it pauses the everyday and
 Fast models while it runs; the preset's own card says both plainly, and the
 preset is not a doctor: no diagnosis, no prescription and no replacement for
@@ -1270,7 +1270,7 @@ P100's 16GB of HBM2 at ~732 GB/s is genuinely fast memory attached to a chip
 that cannot use it for the arithmetic this workload actually does.
 
 The one case for a P100 is fp16 work — unquantised models, or training — where
-its 2:1 FP16 rate is real and unusual for Pascal. That is not what Jarvis does.
+its 2:1 FP16 rate is real and unusual for Pascal. That is not what Atlas does.
 
 ## Sources
 
@@ -1500,7 +1500,7 @@ produced the after-table numbers above (66-71 tok/s, fully resident) - the reaso
 it is not the deploy step is not that it fails, it is that the variable is
 inherited by **every CUDA process the owner starts afterwards**, not only
 Ollama. On this PC that already includes other CUDA software the owner runs at
-login, and any future Jarvis child that forgets to set its own card would
+login, and any future Atlas child that forgets to set its own card would
 silently see one card of three. This is kept for the record and for reproducing
 the measurement. **Do not deploy it.**
 
@@ -1563,7 +1563,7 @@ now runs `qwen3.5:4b` at 16,384 tokens on the everyday lane (11436) - see the
 bigger than 8 GiB - those belong on the 2060's lane. The recommended
 task-scoped route leaves every other CUDA program
 on this PC alone; only the old Option A route would have changed the user's
-global environment, and Jarvis's own Ollama children are unaffected either way
+global environment, and Atlas's own Ollama children are unaffected either way
 because each sets its own card (the everyday lane by UUID, the pooled Coding
 lane by removing the variable so it sees all cards, the picture reader by `-1`).
 Rollback is the three commands above, not a registry edit.

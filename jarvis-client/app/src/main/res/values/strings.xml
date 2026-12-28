@@ -132,6 +132,10 @@
     <string name="wake_stop">Stop listening</string>
 
     <string name="widget_quicklink_name">Atlas quick link</string>
+    <string name="widget_counts_name">Atlas counts</string>
+    <string name="widget_counts_desc">How many things wait. Numbers only, safe on the lock screen.</string>
+    <string name="widget_counts_sample_waiting">2 waiting for your yes</string>
+    <string name="widget_counts_sample_events">3 events today</string>
     <string name="widget_quicklink_desc">Connection, Note, and Talk (opens Atlas).</string>
 
     <!-- "Widgets you describe" (widget/JarvisBoardWidget.kt; JARVIS-API.md section 86). -->

@@ -98,7 +98,7 @@ CALM_PROGRAMS = {
 #: identity, per-card memory, heat/power/fan/load, pstate, clocks and the two
 #: driver flags. CARD is a working 2080 SUPER; IDLE_CARD the same card resting
 #: (the state this PC's two cards are in); the 2060 is the measured display-
-#: less card nearly full with Jarvis's model on it, its power-cap flag Active
+#: less card nearly full with Atlas's model on it, its power-cap flag Active
 #: while resting - the trap the words must not call throttling.
 CARD = {"name": "NVIDIA GeForce RTX 2080 SUPER", "uuid": U_2080S,
         "pci_id": "00000000:0a:00.0", "display_active": True, "index": 0,
@@ -200,7 +200,7 @@ CASES = {
                                             display_active=False)],
                                 models=[{"name": "qwen3:8b", "vram_bytes": 11.4 * GB}],
                                 apps=APPS_PAIR),
-    # Processor and memory are calm, but Jarvis's model's card is nearly full:
+    # Processor and memory are calm, but Atlas's model's card is nearly full:
     # "why is my PC slow" must say that, and what to do about it.
     "full_quiet": readers(programs=CALM_PROGRAMS,
                           memory={"total_bytes": 32 * GB, "available_bytes": 24 * GB},

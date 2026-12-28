@@ -83,6 +83,28 @@ check("outside text never reaches the model",
 check("'what did I add' gives the additions",
       'the skill "weather"' in F.note_for("what skills have I added?"))
 
+import jarvis_recent_changes as RC                                   # noqa: E402
+
+had = getattr(RC, "FIXES", None)
+RC.FIXES = (C.atlas()[0][1],)
+marked = [i for d in C.days(T + 6 * DAY) for i in d["items"] if i["kind"] == "atlas"]
+check("a change the record calls a fix is marked, the rest are not",
+      [i["title"] for i in marked if i["fix"]] == [C.atlas()[0][1]], marked[:3])
+if had is None:
+    del RC.FIXES
+    check("an older record with no list of fixes marks nothing", C.fix_titles() == frozenset())
+else:
+    RC.FIXES = had
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import gen_recent_changes as G                                        # noqa: E402
+
+check("the word in the date decides", G._is_fix("Timers (2026-12-27, fix).", ""))
+check("... both ways", not G._is_fix("Timers no longer beep (2026-12-27, feature).", ""))
+check("an old entry is read from its title", G._is_fix("Atlas no longer stops early", ""))
+check("... and a new thing is not a fix", not G._is_fix("Emojis in chats", ""))
+check("the generated module lists its fixes", "FIXES = (" in G.render(["a"], [("", "a", "")]))
+
 date, title, detail = C.atlas()[3]
 asked = f'Tell me about the change log entry "{title}" ({date}).'
 note = F.note_for(asked)

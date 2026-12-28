@@ -39,7 +39,7 @@ const FOUND = { available: "0.2.0", notes: "Fixed the thing.", date: "2026-09-20
 
 /* BOTH OR NEITHER (the owner's standing rule, stated 2026-11-20 21:12 PT).
  * When the backend half cannot run, the Install press installs NOTHING: it says
- * in one plain line which folder/thing is missing, and it never claims Jarvis
+ * in one plain line which folder/thing is missing, and it never claims Atlas
  * was updated. Every test that drives the desktop download/progress/restart
  * path therefore opens a PC whose backend half CAN run - the only state in
  * which the desktop may be installed at all. */
@@ -86,7 +86,7 @@ await check("CONTROL: the button runs BOTH halves, so the negatives mean somethi
 });
 
 await check("the update button installs nothing when the backend cannot run", async () => {
-  // The owner's standing rule, 2026-11-20 21:12 PT: "when I update Jarvis the
+  // The owner's standing rule, 2026-11-20 21:12 PT: "when I update Atlas the
   // HUD and backend should always update at the same time." This press must
   // therefore do NOTHING when the backend half cannot run - no desktop-only
   // install, no claim that anything was updated - and must say in one plain
@@ -343,7 +343,7 @@ await check("a backend behind the desktop reads as a MISMATCH that finishes auto
       backend: "0.2.484",
       state: "backend-older",
       words: "MISMATCH: the backend 0.2.484, but this HUD expects 0.2.486. The update " +
-        "runs both halves - Jarvis finishes the backend half automatically after a " +
+        "runs both halves - Atlas finishes the backend half automatically after a " +
         "desktop-only update, so this usually clears on its own. If it does not, Finish " +
         "the backend update - Settings, then Updates, and press Update everything there " +
         "(that one press updates both halves).",
@@ -388,7 +388,7 @@ await check("the card's three version states each say the truth, and never each 
   const behind = await readSync({
     desktop: "0.2.486", backend: "0.2.484", state: "backend-older",
     words: "MISMATCH: the backend 0.2.484, but this HUD expects 0.2.486. The update " +
-      "runs both halves - Jarvis finishes the backend half automatically after a " +
+      "runs both halves - Atlas finishes the backend half automatically after a " +
       "desktop-only update. Finish the backend update by pressing Update everything " +
       "in Settings, then Updates.",
   });
@@ -477,7 +477,7 @@ await check("\"not set up yet\" follows the build's key in Updates, and the FAQ 
   assert.deepEqual([withKey.off, withKey.on], [false, true],
     "a build WITH a key still said updates were not set up");
   // THE FAQ HALF OF THIS. The old Settings card swapped a live line into its
-  // "Will Jarvis update itself without asking?" answer from `paintUpdate()`,
+  // "Will Atlas update itself without asking?" answer from `paintUpdate()`,
   // and this check used to read the two spans that did it. The answer moved to
   // the Brain's Help tab on 2026-10-08, where the live swap is deliberately
   // GONE: a page that no longer renders beside the Updates card must not claim
@@ -487,7 +487,7 @@ await check("\"not set up yet\" follows the build's key in Updates, and the FAQ 
   const answer = DESKTOP_FAQ.find((q) => q.id === "updates-itself");
   assert.ok(answer, "desktop-help.js no longer holds the update FAQ answer");
   assert.match(answer.a, /never installs one on its own/i,
-    `the FAQ no longer says Jarvis never installs by itself: "${answer.a}"`);
+    `the FAQ no longer says Atlas never installs by itself: "${answer.a}"`);
   assert.match(answer.a, /Updates card/,
     "the FAQ no longer sends the owner to the Updates card for whether this copy can check");
   assert.doesNotMatch(answer.a, /not set up yet/i,

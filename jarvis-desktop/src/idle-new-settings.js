@@ -9,13 +9,13 @@
  * there is no Rust command, no HTTP request, no approval card and no
  * stale-link hold here. The choice is written to localStorage
  * (chat-history.js's `saveIdleNewChoice`) and read straight back by the
- * Jarvis bar when it decides whether a question starts a new conversation.
+ * Atlas bar when it decides whether a question starts a new conversation.
  * Nothing about it ever leaves this PC; the phone keeps its own choice of the
  * same five (ChatHistory.kt).
  *
  * The five choices and their words are chat-history.js's own
  * (`IDLE_NEW_CHOICES`, `IDLE_NEW_DETAIL`, `IDLE_NEW_TAIL`), so this file holds
- * only the page: the same `theme-row` radios the "How Jarvis talks" card uses,
+ * only the page: the same `theme-row` radios the "How Atlas talks" card uses,
  * one row per choice, the chosen one ticked.
  *
  * 30 minutes is the DEFAULT and stays the default: `storedIdleNewChoice()`

@@ -68,7 +68,7 @@ object LipSync {
     /**
      * Where the phrases end, worked out before they are heard - the desktop's
      * `JarvisLipSync.phraseEnds` (see its note). The talking gestures land on
-     * the end of one of Jarvis's phrases, and the whole clip is read before it
+     * the end of one of Atlas's phrases, and the whole clip is read before it
      * plays, so from its own loudness ([Track.level]) the same rules as the
      * live finder (`CritterPose.pauseStep`) can find the ends ahead of time: a
      * stretch of [PhraseRule.QUIET] seconds under [PhraseRule.OFF] after at
@@ -411,7 +411,7 @@ object LipSync {
 
     private fun coef(ms: Double) = 1 - exp(-1000.0 / FPS / ms)
 
-    // The tuning, measured on Jarvis's real voice (Kokoro) in its default and
+    // The tuning, measured on Atlas's real voice (Kokoro) in its default and
     // three animal voices - docs/LIPSYNC.md has the numbers. Hz for band
     // edges, dB for levels and thresholds, ms for smoothing. The same table
     // as lipsync.js's K.

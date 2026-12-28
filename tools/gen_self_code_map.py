@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build `backend/jarvis-self-code.json`: a map of Jarvis's own code.
+"""Build `backend/jarvis-self-code.json`: a map of Atlas's own code.
 
     py -3 tools/gen_self_code_map.py
     py -3 tools/gen_self_code_map.py --check       # main's snapshot, not a PR
@@ -11,7 +11,7 @@ answered "I don't have a public GitHub repository of my own" - it had no idea
 that the code it runs IS this repository. `jarvis_repomap.py` can map a folder
 the owner names; `jarvis_self_portrait.py` knows its version and its tools;
 `jarvis_feature_catalogue.py` knows what features DO. None of them knows which
-module implements which part of Jarvis. This generator writes that down, so a
+module implements which part of Atlas. This generator writes that down, so a
 shipped reader (`backend/jarvis_self_code.py`) can answer from it with no model
 and no code execution.
 
@@ -113,7 +113,7 @@ TWIN_REL = "jarvis-backend/jarvis-self-code.json"
 #: history the squash actually lands on.
 MAIN_REF = "origin/main"
 
-#: The public repository the map says Jarvis's code lives in. This is the one
+#: The public repository the map says Atlas's code lives in. This is the one
 #: fact the live backend got wrong before the map existed.
 OWNER_REPO = "darknight11ish/Epic-Jarvis"
 
@@ -173,7 +173,7 @@ SUBSYSTEMS = (
                    "decided by the owner on the PC, with a plain reason and no way to "
                    "batch a yes.",
         "modules": (
-            "jarvis_approval_policy", "jarvis_asks_first", "jarvis_card_summary",
+            "jarvis_approval_policy", "jarvis_asks_first", "jarvis_card_risk", "jarvis_card_summary",
             "jarvis_card_words", "jarvis_claims", "jarvis_verify", "jarvis_owner_check",
             "jarvis_limits", "jarvis_receipts", "jarvis_ledger",
             "jarvis_grants",
@@ -193,7 +193,7 @@ SUBSYSTEMS = (
         "title": "Memory: facts, recall and the learning that feeds them",
         "group": "runtime",
         "areas": ("backend",),
-        "purpose": "What Jarvis remembers about the owner, where each fact came from, "
+        "purpose": "What Atlas remembers about the owner, where each fact came from, "
                    "how it is recalled and how it is forgotten - learned from the "
                    "owner's own words, never from pages or tool output.",
         "modules": (
@@ -204,6 +204,7 @@ SUBSYSTEMS = (
             "jarvis_tidy", "jarvis_smart_memory",
             "jarvis_review_runner", "jarvis_review_steps", "jarvis_review_modes", "jarvis_test_with_me",
             "jarvis_history_import", "jarvis_history_purge", "jarvis_chat_log",
+            "jarvis_phone_sync",
             "jarvis_chat_tidy",
             "jarvis_decks", "jarvis_study_record", "import_history",
         ),
@@ -284,7 +285,7 @@ SUBSYSTEMS = (
                    "question and answers it on this PC in a second, with the model "
                    "asleep - timers, reminders, settings and the small honest answers.",
         "modules": (
-            "jarvis_quick", "jarvis_sayable", "jarvis_reach",
+            "jarvis_quick", "jarvis_sayable", "jarvis_make_your_own", "jarvis_reach",
             "jarvis_settings_registry", "jarvis_menus", "jarvis_notification_styles",
             "jarvis_notify_prefs", "jarvis_surface", "jarvis_widgets", "jarvis_visuals",
             "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout", "jarvis_modes",
@@ -336,7 +337,7 @@ SUBSYSTEMS = (
     },
     {
         "id": "tools",
-        "title": "The tools Jarvis can run on the PC",
+        "title": "The tools Atlas can run on the PC",
         "group": "runtime",
         "areas": ("backend",),
         "purpose": "The hands: opening programs, clicking and typing in other "
@@ -393,9 +394,9 @@ SUBSYSTEMS = (
         "purpose": "Finding and reading the owner's files and documents, reading one "
                    "code file inside a folder he listed, bringing one "
                    "in from the phone, sending one out, and keeping a backup of what "
-                   "Jarvis changes.",
+                   "Atlas changes.",
         "modules": (
-            "jarvis_documents", "jarvis_project_read", "jarvis_send_copy", "jarvis_story_desk", "jarvis_story_people", "jarvis_story_cover", "jarvis_story_publish", "jarvis_view_copy", "jarvis_my_lists", "jarvis_story_typing", "jarvis_send_file", "jarvis_upload",
+            "jarvis_documents", "jarvis_project_read", "jarvis_send_copy", "jarvis_story_desk", "jarvis_story_people", "jarvis_story_cover", "jarvis_story_publish", "jarvis_story_book", "jarvis_view_copy", "jarvis_my_lists", "jarvis_story_typing", "jarvis_send_file", "jarvis_upload",
             "jarvis_attached_file", "jarvis_file_guardian", "jarvis_backup",
             "jarvis_defender",
             "jarvis_storage", "jarvis_storage_health", "jarvis_data_health",
@@ -418,14 +419,14 @@ SUBSYSTEMS = (
         "title": "Calendar, accounts and the GitHub connection",
         "group": "runtime",
         "areas": ("backend",),
-        "purpose": "The calendar Jarvis owns and the real one it may read, plus the "
+        "purpose": "The calendar Atlas owns and the real one it may read, plus the "
                    "accounts it can connect to and the one GitHub integration with its "
                    "four small actions.",
         "modules": (
             "jarvis_calendar", "jarvis_google_calendar", "jarvis_google_tasks",
-            "jarvis_local_calendar",
+            "jarvis_local_calendar", "jarvis_spotted",
             "jarvis_accounts", "jarvis_connect_account",
-            "jarvis_connect_account_wiring", "jarvis_github", "jarvis_pr_worker",
+            "jarvis_connect_account_wiring", "jarvis_github", "jarvis_pr_worker", "jarvis_pr_queue",
             # The two read-only pre-push gates (2026-11-10, wave 16E): the
             # review packet and the repository record check. They sit in this
             # subsystem because they are the local half of the same GitHub work
@@ -436,6 +437,9 @@ SUBSYSTEMS = (
             # pull request, so it sits with the GitHub work; reviews/ holds
             # the reports those pull requests add.
             "jarvis_conversation_review",
+            # The records chore in plain code (2026-12-27): one card, one pull
+            # request with the tidied records.
+            "jarvis_upkeep",
         ),
         "paths": ("reviews/*",),
         "key_modules": ("jarvis_calendar", "jarvis_local_calendar", "jarvis_github",
@@ -482,7 +486,7 @@ SUBSYSTEMS = (
         "modules": (
             "jarvis_packs", "jarvis_plugins", "jarvis_private_addons", "jarvis_skill_discovery",
             "jarvis_skill_hub", "jarvis_skill_menu", "jarvis_mcp",
-            "jarvis_skill_import",
+            "jarvis_skill_import", "jarvis_addon_check",
         ),
         "paths": ("plugins/*", "skills/*"),
         "key_modules": ("jarvis_plugins", "jarvis_packs", "jarvis_mcp",
@@ -508,7 +512,7 @@ SUBSYSTEMS = (
             "jarvis_today", "jarvis_standby_schedule", "jarvis_next_time",
             "jarvis_briefing", "jarvis_power_switch", "jarvis_wifi",
             "jarvis_offline",
-            "jarvis_referee", "jarvis_ai_jobs", "jarvis_scheduled_modes",
+            "jarvis_referee", "jarvis_ai_jobs", "jarvis_scheduled_modes", "jarvis_bedtime", "jarvis_preapproval",
             "jarvis_texts",
         ),
         "paths": ("backend/rebuilt/jarvis_power.py",
@@ -532,7 +536,7 @@ SUBSYSTEMS = (
                    "NordVPN Meshnet, and the older app kept for reference.",
         "modules": (
             "jarvis_android_control", "jarvis_android_builder", "jarvis_phone_apps",
-            "jarvis_phone_notifications", "jarvis_devices", "jarvis_find_phone",
+            "jarvis_phone_notifications", "jarvis_devices", "jarvis_match", "jarvis_find_phone",
             "jarvis_token_store", "jarvis_browser",
         ),
         "paths": ("jarvis-client/*", "jarvis-android/*", "server/*",
@@ -569,12 +573,12 @@ SUBSYSTEMS = (
         "title": "Self-knowledge and awareness",
         "group": "runtime",
         "areas": ("backend",),
-        "purpose": "What Jarvis can say about itself from a measured value rather than "
+        "purpose": "What Atlas can say about itself from a measured value rather than "
                    "a guess: its version, stores, tools, hardware, and the map of its "
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_confidence", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_helpers", "jarvis_overnight", "jarvis_answer_buttons", "jarvis_outside_log", "jarvis_voice_fixes", "jarvis_model_compare", "jarvis_model_quiz", "jarvis_model_talk", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "jarvis_loose_ends", "jarvis_catch_up", "selftest", "jarvis_self_code", "jarvis_photo_search", "jarvis_file_cleaner", "jarvis_screenshot_words", "jarvis_chat_notes", "jarvis_mail_notes", "jarvis_audio_episode", "jarvis_wake_pc", "jarvis_private_link", "jarvis_payments", "jarvis_prep_facts", "jarvis_screen_history", "jarvis_checkin_list", "jarvis_reading_log",
+            "jarvis_identity", "jarvis_confidence", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_helpers", "jarvis_overnight", "jarvis_answer_buttons", "jarvis_outside_log", "jarvis_voice_fixes", "jarvis_model_compare", "jarvis_model_quiz", "jarvis_model_talk", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "jarvis_loose_ends", "jarvis_catch_up", "selftest", "jarvis_self_code", "jarvis_photo_search", "jarvis_file_cleaner", "jarvis_screenshot_words", "jarvis_screenshot_lock", "jarvis_chat_notes", "jarvis_mail_notes", "jarvis_audio_episode", "jarvis_wake_pc", "jarvis_private_link", "jarvis_payments", "jarvis_prep_facts", "jarvis_screen_history", "jarvis_checkin_list", "jarvis_reading_log",
             "jarvis_job_prefill",
             "jarvis_recent_changes", "jarvis_changelog", "jarvis_atlas_facts", "jarvis_homework",
             "jarvis_self_catalogue", "jarvis_self_catalogue_data",
@@ -598,7 +602,7 @@ SUBSYSTEMS = (
         "title": "The feature catalogue and the guide",
         "group": "runtime",
         "areas": ("backend", "docs"),
-        "purpose": "The one list of what Jarvis can do, what each feature asks before "
+        "purpose": "The one list of what Atlas can do, what each feature asks before "
                    "it acts, where its switch is, and the tutorial that teaches it.",
         "modules": ("jarvis_feature_catalogue", "jarvis_feature_guide",
                     "jarvis_tutorials"),
@@ -621,7 +625,7 @@ SUBSYSTEMS = (
             "jarvis_speech", "jarvis_voices", "jarvis_voice_enroll",
             "jarvis_voice_flow", "jarvis_polish", "jarvis_voice_training", "jarvis_voice_ui",
             "jarvis_voicebank", "jarvis_voiceprint", "jarvis_voicestudio",
-            "jarvis_wakeword", "jarvis_wakebank", "jarvis_microwake",
+            "jarvis_wakeword", "jarvis_wakebank",
             "jarvis_mouth", "jarvis_kokoro", "jarvis_f5_worker", "jarvis_barge_in",
             "jarvis_turn", "jarvis_live", "jarvis_live_turn", "jarvis_live_errands",
             "jarvis_live_cloud", "jarvis_live_gemini", "jarvis_live_speak_up", "jarvis_live_cloud_tools",
@@ -638,6 +642,7 @@ SUBSYSTEMS = (
                         "jarvis_voices"),
         "tests": ("backend/test_speech.py", "backend/test_wakeword.py",
                   "backend/test_live.py", "backend/test_voice_flow.py", "backend/test_polish.py",
+                  "backend/test_tidy.py",
                   "backend/test_voices.py", "backend/test_read_aloud.py",
                   "backend/test_mic_press.py"),
         "docs": ("docs/DESIGN-VOICE-BARGE-IN.md", "docs/VOICESTUDIO.md", "docs/ARCHITECTURE.md"),
@@ -706,7 +711,7 @@ SUBSYSTEMS = (
                    "search, a price, a product check - and saying where the answer "
                    "came from.",
         "modules": (
-            "jarvis_browser_control", "jarvis_browser_engine", "jarvis_readpage", "jarvis_shared_chat",
+            "jarvis_browser_control", "jarvis_browser_engine", "jarvis_adblock", "jarvis_readpage", "jarvis_shared_chat",
             "jarvis_readpages", "jarvis_webarchive", "jarvis_youtube", "jarvis_watch_along", "jarvis_research", "jarvis_sources",
             "jarvis_pulse_sources", "jarvis_product_read", "jarvis_product_capture",
             "jarvis_product_research", "jarvis_product_check", "jarvis_news",
@@ -950,7 +955,7 @@ TOP_LEVEL = {
     "tools": "the generators and checkers that keep the records true",
     "scripts": "the installer, the patch applier and the Windows checks",
     "contract": "the cross-app fixtures both clients are compared against",
-    "docker": "the one container Jarvis may run (a private search engine)",
+    "docker": "the one container Atlas may run (a private search engine)",
     "server": "the old Android app's WebSocket server, kept for reference",
     "videos": "every numbered launch video, kept rather than replaced",
     "obsidian-plugin": "the Obsidian plug-in for the note vault",
@@ -1306,7 +1311,7 @@ def build_map(root: Path, files: list, *, ref: str, built_at: str,
         "built_at": built_at,
         "version": version,
         "generated_by": "tools/gen_self_code_map.py",
-        "about": ("A map of Jarvis's own code as it stood at this commit: the major "
+        "about": ("A map of Atlas's own code as it stood at this commit: the major "
                   "parts, the files each part owns, the module to start reading for "
                   "each, and the suites and documents that go with it. It names code; "
                   "it does not hold code and it runs nothing."),

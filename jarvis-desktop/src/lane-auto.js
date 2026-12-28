@@ -1,5 +1,5 @@
 /**
- * Jarvis restarted the local model by itself - said on both desktop windows,
+ * Atlas restarted the local model by itself - said on both desktop windows,
  * and the switch that lets the owner tell it not to.
  *
  * WHY THIS EXISTS. `lane-warning.js` is the standing line both windows draw
@@ -13,7 +13,7 @@
  *
  * A SILENT AUTO-RESTART WOULD BE A CHANGE TO HIS MACHINE HE DID NOT MAKE, so
  * nothing here is left to be noticed by inference. The backend writes the
- * sentence - "Jarvis started the local model again at 08:19, because it was not
+ * sentence - "Atlas started the local model again at 08:19, because it was not
  * running." - and carries it in `GET /api/model-lanes`'s `auto_note`. THIS FILE
  * DRAWS THAT STRING AND COMPOSES NOTHING: one place writes the words, so the
  * bar, the widget and the phone cannot come to three different ways of saying
@@ -29,10 +29,10 @@
  * AND IT MUST BE ABLE TO SAY THE OPPOSITE. A dead process carries no intent:
  * "it crashed" and "I closed it on purpose" are the same fact from the PC. So
  * the answer is not a cleverer test, it is this switch - off in one press,
- * immediate, no card (it only narrows what Jarvis does; turning it back on is
+ * immediate, no card (it only narrows what Atlas does; turning it back on is
  * the same action the button beside it takes in the same second, so a card
  * would be stricter than the button). The residual risk is real and is stated
- * rather than hidden: with the switch on, Jarvis will start a lane the owner
+ * rather than hidden: with the switch on, Atlas will start a lane the owner
  * stopped deliberately, and this line is how he finds out it did.
  *
  * Pure where it can be: [autoNotice] is a plain function of its argument, so
@@ -68,12 +68,12 @@ export function autoSwitchOn(lane) {
 /**
  * Whether the line is drawn at all, what it says, and what its button does.
  *
- * `null` or an absent reading draws NOTHING: "the PC did not say" is not "Jarvis
+ * `null` or an absent reading draws NOTHING: "the PC did not say" is not "Atlas
  * restarted something", which is the same rule the standing line already
  * follows for an absent `ollama` field.
  *
  * The words are the backend's own sentence, verbatim - `auto_note`. It is
- * non-empty whenever there is something to say, including "Jarvis is not
+ * non-empty whenever there is something to say, including "Atlas is not
  * starting the local model by itself: automatic restarting is off.", which the
  * backend reports whenever the switch is off, so there is always one press
  * available to turn it back on. A window therefore never has to decide whether

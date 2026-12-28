@@ -21,7 +21,7 @@ HOW IT WORKS, IN PLAIN WORDS
          a made-up number that fails it is left alone), a crypto wallet (its
          own check digits too), an IBAN (mod-97), an email address and an
          IP address;
-       * two small patterns of Jarvis's own, because the two above miss
+       * two small patterns of Atlas's own, because the two above miss
          them: a value written next to the word "password", "PIN" or
          "secret" (gitleaks's broad rule wants 10 characters or more), and a
          private key that is cut off before its end line.
@@ -119,7 +119,7 @@ BUDGET_S = 15.0
 #: (plus a tenth of its height), so an edge of a letter is never left out.
 PAD_PX = 3
 
-NOT_CHECKED = ("Jarvis could not check this picture for keys, passwords and card numbers, so it "
+NOT_CHECKED = ("Atlas could not check this picture for keys, passwords and card numbers, so it "
                "is not using it.")
 
 
@@ -395,7 +395,7 @@ def _pii_spans(text: str, kinds: Iterable[str], deadline: float = float("inf")) 
 
 
 # --------------------------------------------------------------------------
-#   Jarvis's own three small patterns
+#   Atlas's own three small patterns
 # --------------------------------------------------------------------------
 
 #: A value written right after the word password / passcode / PIN / secret and

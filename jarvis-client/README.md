@@ -1,11 +1,11 @@
-# Jarvis Client
+# Atlas Client
 
-The Android companion app for Jarvis. **This is the app to install** - the
+The Android companion app for Atlas. **This is the app to install** - the
 one published to the [`client-latest`
 release](https://github.com/darknight11ish/Epic-Jarvis/releases/tag/client-latest).
 `jarvis-android`, elsewhere in this repository, is an older app kept only for
 reference: it speaks a connection method the backend never had, so it cannot
-talk to Jarvis at all (see that folder's own README).
+talk to Atlas at all (see that folder's own README).
 
 Kotlin, Jetpack Compose, Material 3. `compileSdk` 36, `targetSdk` 36,
 `minSdk` 33 (Android 13 and newer).
@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3. `compileSdk` 36, `targetSdk` 36,
 Talks to the real backend over the real API (`docs/JARVIS-API.md`), reached
 over Tailscale or NordVPN Meshnet - never the home network (Android refuses
 this app plain http:// to it) and never a public
-tunnel (`docs/ARCHITECTURE.md`, rule 2). Chat, voice ("Hey Jarvis" and
+tunnel (`docs/ARCHITECTURE.md`, rule 2). Chat, voice ("Hey Atlas" and
 push-to-talk), approvals, the Brain (memory, history, settings), the
 floating avatar (Bubble/Overlay mode), notifications, and a home-screen
 widget. What each screen must and must not do is written down in
@@ -86,7 +86,7 @@ debug APK, and how to add a reflective entry point when a new one appears.
 
 ## Connecting to a backend
 
-The app pairs with one Jarvis backend at a time (QR code, with a short
+The app pairs with one Atlas backend at a time (QR code, with a short
 typed code as a backup), confirmed by an approval card on the PC first.
 The address it's given must be on the owner's own networks - this PC,
 Tailscale, or NordVPN Meshnet. A home-network address is on them, but Android

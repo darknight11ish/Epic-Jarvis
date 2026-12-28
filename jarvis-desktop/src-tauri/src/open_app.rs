@@ -1,4 +1,4 @@
-//! "open Notion", "open settings", "open Jarvis settings": opening a program
+//! "open Notion", "open settings", "open Atlas settings": opening a program
 //! or a Windows panel because the owner asked for it in his own words.
 //!
 //! The owner's request of 2026-10-10: *"can it control parts of my pc like if
@@ -7,7 +7,7 @@
 //!
 //! WHERE THIS SITS
 //! `jarvis_open.py` (the PC's backend, SHIPPED whole) reads the sentence and
-//! decides WHAT was named - an app, a Windows panel, one of Jarvis's own
+//! decides WHAT was named - an app, a Windows panel, one of Atlas's own
 //! Settings sections, or a shell target - and answers with the one plain
 //! sentence plus `open_app` / `open_app_kind` / `open_place` on
 //! `X-Jarvis-Route`. This module is the half that runs on the PC the owner is

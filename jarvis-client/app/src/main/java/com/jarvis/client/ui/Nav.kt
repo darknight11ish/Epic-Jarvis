@@ -82,7 +82,7 @@ import kotlinx.coroutines.CancellationException
 enum class Screen {
     HOME, BRAIN, INBOX, CHECKS, APPEARANCE, FAQ, VOICE, SECURITY, VOICE_CHECK, VOICES, HISTORY, SETTINGS,
 
-    /** Jarvis Live (ui/screens/LiveScreen.kt). Last, for the same reason as the others. */
+    /** Atlas Live (ui/screens/LiveScreen.kt). Last, for the same reason as the others. */
     LIVE,
 
     /** "Solve it here" (ui/screens/HandoffScreen.kt). Last, for the same reason. */
@@ -103,6 +103,13 @@ enum class Screen {
      * stack from an older build restores by name.
      */
     FEATURES,
+
+    /**
+     * "Make your own" (ui/screens/MakeScreen.kt, the owner's ask of
+     * 2026-12-27): say an idea, see how to build it. Opened from "Everything
+     * Atlas can do" and from Find.
+     */
+    MAKE,
 
     /**
      * "Find anything" (ui/screens/FindScreen.kt, ui/FindAnything.kt): the typed
@@ -127,7 +134,7 @@ enum class Screen {
 
     /**
      * "Atlas Calendar" (ui/screens/CalendarPlate.kt, the owner's ask of
-     * 2026-10-29: a full calendar of Jarvis's own, on by default, with its own
+     * 2026-10-29: a full calendar of Atlas's own, on by default, with its own
      * home-screen widget). Opened from the Brain row beside "Coming up" and
      * from the calendar widget's tap. Last, for the same reason as every entry
      * above it: the back stack is saved as names, so a new screen must never
@@ -186,6 +193,23 @@ enum class Screen {
      */
     STORY,
 
+    /** "What this phone can do" (offline/PhoneCan.kt, 2026-12-27). */
+    PHONE_CAN,
+
+    /** "How you like your phone" (offline/HowYouLike.kt). */
+    HOW_YOU_LIKE,
+
+    /** The phone's own reminders, calendar, lists and briefing (offline/MyDay.kt). */
+    MY_DAY,
+
+    /**
+     * "Screenshots on this phone" (ui/screens/ScreenshotsScreen.kt, 2026-12-27):
+     * search and sort the screenshots whose words were read on this phone.
+     * Opened from Settings, from Find and by "open my screenshots". Works
+     * with no PC.
+     */
+    SCREENSHOTS,
+
     /**
      * "Face studio" (ui/screens/FaceStudioScreen.kt, the owner's ask of
      * 2026-12-22): what the face wears, its place, the holidays, hanging out on
@@ -194,6 +218,14 @@ enum class Screen {
      * studio". Last, for the same reason as every entry above it.
      */
     FACE_STUDIO,
+
+    /**
+     * "Tasks" (ui/screens/TasksScreen.kt, 2026-12-27): what is running, what
+     * is scheduled, what finished and what was approved, in one place. Opened
+     * from Jobs and approvals, Find, and "open my tasks". Added at the end, for the same
+     * reason as every entry above it.
+     */
+    TASKS,
 
     /**
      * "Modes" (ui/screens/ModesScreen.kt, 2026-12-27): one mode for this phone

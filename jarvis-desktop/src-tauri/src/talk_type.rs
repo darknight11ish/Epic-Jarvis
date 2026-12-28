@@ -1,9 +1,9 @@
-//! Talk-to-type on the PC: hold a key, speak, and Jarvis types what you said
+//! Talk-to-type on the PC: hold a key, speak, and Atlas types what you said
 //! into the program in front.
 //!
 //! The owner's decision (2026-09-27): "Talk-to-type on the PC: one approval
 //! card to switch it on, then no card each time. Hold a key, speak, and
-//! Jarvis types what was said into the program in front - speech-to-text on
+//! Atlas types what was said into the program in front - speech-to-text on
 //! the PC only, as always. Switching it off is immediate. Not on the phone
 //! (a client must not do speech-to-text)." docs/JARVIS-API.md section 72.
 //!
@@ -21,7 +21,7 @@
 //! 1. The key goes down (`Alt+Shift+T` unless the owner changed it). The
 //!    window in front is remembered. The synchronous gates are asked FIRST:
 //!    the event stream must be live (rule 4), App lock must not be locked,
-//!    Jarvis must be on THIS PC (the audio never leaves it), and nothing else
+//!    Atlas must be on THIS PC (the audio never leaves it), and nothing else
 //!    may hold the microphone. Then the microphone opens AT ONCE, and the
 //!    PC is asked whether the switch is on while it is already listening:
 //!    the words spoken during that request are kept in a bounded 300 ms
@@ -35,7 +35,7 @@
 //!    face, when it is shown) says "listening". Let go after a HOLD and it
 //!    stops; a quick TAP keeps it listening until the key is pressed again.
 //!    Two minutes at most, then it stops by itself.
-//! 3. The clip goes to the Jarvis server on this PC over loopback, as
+//! 3. The clip goes to the Atlas server on this PC over loopback, as
 //!    `source=talk_to_type`. The server does what it does for every clip:
 //!    is there speech, is it the owner's voice - and only then the words.
 //!    It cleans out "um" and "uh", keeps nothing (no chat history), and the
@@ -48,6 +48,13 @@
 //!
 //! Any refusal is one notification in plain words. The words spoken are
 //! never in a notification, a log line or a file.
+//!
+//! With "Tidy what I say" on (tidy.rs) the clip is sent as
+//! `talk_to_type_polished`, and the PC's own model tidies the words first.
+//! If something was typed into this same window in the last two minutes, a
+//! whole spoken command ("make it shorter", "undo that") changes it instead:
+//! the old words are selected only if they can be read back, exactly, just
+//! before the cursor.
 //!
 //! "Stop everything" ends all of it at once: the microphone closes, the clip
 //! is dropped, and nothing is typed.
@@ -154,6 +161,17 @@ pub struct TalkTypeState {
     generation: AtomicU64,
     /// When the PC last said the switch is on.
     on_seen: Mutex<Option<Instant>>,
+    /// The PC said, with that, that it can tidy words.
+    can_tidy: AtomicBool,
+    /// What was last typed and where: what a spoken "make it shorter" may
+    /// replace. In memory only, for `REDO_WINDOW`.
+    typed: Mutex<Option<Typed>>,
+}
+
+struct Typed {
+    target: isize,
+    text: String,
+    at: Instant,
 }
 
 impl TalkTypeState {
@@ -162,7 +180,7 @@ impl TalkTypeState {
     }
 
     /// Talk-to-type holds, or is about to hold, the microphone. Read by the
-    /// talk button, "hey Jarvis" listening and Settings' recorder, which
+    /// talk button, "hey Atlas" listening and Settings' recorder, which
     /// must not open a second capture on the same device.
     pub(crate) fn mic_busy(&self) -> bool {
         matches!(
@@ -173,6 +191,18 @@ impl TalkTypeState {
 
     fn current(&self, gen: u64) -> bool {
         self.generation.load(Ordering::SeqCst) == gen
+    }
+
+    fn typed(&self) -> MutexGuard<'_, Option<Typed>> {
+        self.typed.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// What was typed into `target` a moment ago, if anything.
+    fn typed_in(&self, target: isize) -> Option<String> {
+        self.typed()
+            .as_ref()
+            .filter(|t| t.target == target && t.at.elapsed() < REDO_WINDOW)
+            .map(|t| t.text.clone())
     }
 }
 
@@ -328,9 +358,9 @@ fn may_act(app: &AppHandle) -> Result<(), &'static str> {
 }
 
 fn mic_free(app: &AppHandle) -> Result<(), &'static str> {
-    // Live first: its listener is the same one "hey Jarvis" uses, so the
-    // check below would blame "hey Jarvis" - and a paused Live has no
-    // listener open at all, yet will want the microphone back. (Jarvis Live
+    // Live first: its listener is the same one "hey Atlas" uses, so the
+    // check below would blame "hey Atlas" - and a paused Live has no
+    // listener open at all, yet will want the microphone back. (Atlas Live
     // owns the microphone while it is on, also while closed for a pause,
     // exactly as for the talk button - voice.rs start_voice_capture.)
     if crate::voice::LIVE_MODE.load(Ordering::SeqCst) {
@@ -365,6 +395,13 @@ async fn switch_on(app: &AppHandle) -> Result<(), String> {
     let status = crate::voice::get_voice_status(app.clone())
         .await
         .map_err(|e| format!("{} Nothing was typed.", sentence(&e)))?;
+    state.can_tidy.store(
+        status
+            .pointer("/dictate/tidy")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
+        Ordering::SeqCst,
+    );
     match switch_from_status(&status) {
         Switch::On => {
             *state.on_seen.lock().unwrap_or_else(|p| p.into_inner()) = Some(Instant::now());
@@ -377,7 +414,7 @@ async fn switch_on(app: &AppHandle) -> Result<(), String> {
 
 async fn start(app: AppHandle, gen: u64) {
     // The synchronous gates first: nothing opens a microphone while the link
-    // is stale, the app is locked, Jarvis is not on this PC, or another
+    // is stale, the app is locked, Atlas is not on this PC, or another
     // feature holds the device.
     if let Err(why) = may_act(&app).and_then(|()| mic_free(&app)) {
         end_if(&app, gen);
@@ -595,10 +632,18 @@ async fn finish(app: &AppHandle, gen: u64, capture: Capture, target: isize) -> R
     // Loopback only (may_act), and read once: the address checked is the
     // address sent to.
     let base = crate::commands::jarvis_base(app);
-    let reply =
-        crate::voice::post_utterance(app, &base, spec, &samples, "talk_to_type", None).await?;
+    let tidy = crate::tidy::speech_on(app) && state.can_tidy.load(Ordering::SeqCst);
+    let before = state.typed_in(target).filter(|_| tidy);
+    let source = talk_source(tidy, before.is_some());
+    let reply = crate::voice::post_utterance(app, &base, spec, &samples, source, None).await?;
     drop(samples);
     let words = words_to_type(&reply)?;
+    // A spoken change replaces what was typed just before, and nothing else.
+    let replacing = if reply.rewrite {
+        Some(before.ok_or_else(|| NOT_FOUND.to_string())?)
+    } else {
+        None
+    };
 
     if !state.current(gen) {
         return Ok(());
@@ -607,9 +652,19 @@ async fn finish(app: &AppHandle, gen: u64, capture: Capture, target: isize) -> R
 
     let checker = app.clone();
     let wanted = move || checker.state::<TalkTypeState>().current(gen);
-    tauri::async_runtime::spawn_blocking(move || type_into(target, &words, &wanted))
-        .await
-        .map_err(|e| format!("Typing stopped unexpectedly ({e}). Nothing was typed."))?
+    let text = words.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        type_into(target, &text, replacing.as_deref(), &wanted)
+    })
+    .await
+    .map_err(|e| format!("Typing stopped unexpectedly ({e}). Nothing was typed."))??;
+    // Kept only so a spoken change can find it; not when tidying is off.
+    *state.typed() = tidy.then(|| Typed {
+        target,
+        text: words,
+        at: Instant::now(),
+    });
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -628,7 +683,12 @@ fn foreground() -> isize {
 
 /// Every check before the paste, then the paste. Blocking.
 #[cfg(windows)]
-fn type_into(target: isize, text: &str, wanted: &dyn Fn() -> bool) -> Result<(), String> {
+fn type_into(
+    target: isize,
+    text: &str,
+    replacing: Option<&str>,
+    wanted: &dyn Fn() -> bool,
+) -> Result<(), String> {
     use paste_tx::Settled;
 
     if target == 0 {
@@ -653,6 +713,14 @@ fn type_into(target: isize, text: &str, wanted: &dyn Fn() -> bool) -> Result<(),
     if !wanted() {
         return Ok(());
     }
+    if let Some(old) = replacing {
+        if !paste_windows::select_typed(old) {
+            return Err(NOT_FOUND.to_string());
+        }
+        if paste_windows::foreground_root() != target {
+            return Err(MOVED.to_string());
+        }
+    }
     match paste_windows::paste(text).map_err(|e| format!("{} Nothing was typed.", sentence(&e)))? {
         Settled::Read => Ok(()),
         Settled::NotRead => Err(NOT_TAKEN.to_string()),
@@ -661,6 +729,11 @@ fn type_into(target: isize, text: &str, wanted: &dyn Fn() -> bool) -> Result<(),
 }
 
 #[cfg(not(windows))]
-fn type_into(_target: isize, _text: &str, _wanted: &dyn Fn() -> bool) -> Result<(), String> {
+fn type_into(
+    _target: isize,
+    _text: &str,
+    _replacing: Option<&str>,
+    _wanted: &dyn Fn() -> bool,
+) -> Result<(), String> {
     Err(NEEDS_WINDOWS.to_string())
 }

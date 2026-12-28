@@ -52,14 +52,14 @@ NAMES = {
     "groq": ("groq_api",),
 }
 
-_LEAD = (r"^\s*(?:(?:hey|ok|okay)\s+)?(?:(?:atlas|jarvis)\b[\s,:]*)?"
+_LEAD = (r"^\s*(?:(?:hey|ok|okay)\s+)?(?:(?:atlas)\b[\s,:]*)?"
          r"(?:(?:can|could|would|will)\s+you\s+|please\s+)*")
 _VERB = (r"(?:ask|chat\s+with|talk\s+to|talk\s+with|start\s+a\s+(?:chat|conversation)\s+with|"
          r"have\s+a\s+(?:chat|conversation)\s+with)\s+(?:the\s+)?")
 _HOW = r"(?P<how>\s+(?:on|through|with|using|via)\s+(?:the\s+|its\s+)?(?:website|web\s+page|api))?"
 _SEP = (r"(?P<sep>\s*[:,]\s*|\s+(?:about|to|for|what|how|why|whether|if|when|who|where|which|"
         r"is|are|can|does|do)\b)")
-#: Words that point at something only Jarvis can see: the model handles those.
+#: Words that point at something only Atlas can see: the model handles those.
 _POINTS_HERE = re.compile(
     r"^(?:review|check|look\s+at|read|summari[sz]e|fix)\b"
     r"|^(?:explain|translate|rewrite|improve|finish)\s+(?:this|that|it|these|those)\b"
@@ -67,7 +67,7 @@ _POINTS_HERE = re.compile(
     r"|\b(?:this|that|these|those)\s*[.?!]*$", re.IGNORECASE)
 
 _TEACH = re.compile(
-    _LEAD + r"(?:teach\s+(?:yourself|atlas|jarvis)?\s*|learn\s+|add\s+)"
+    _LEAD + r"(?:teach\s+(?:yourself|atlas)?\s*|learn\s+|add\s+)"
     r"(?:a|the|this|another|a\s+new)?\s*(?:new\s+)?chat\s?bot(?:\s+(?:web\s?site|site))?"
     r"(?:\s+(?:at\s+)?(?P<url>https?://\S+?))?[\s.!?]*$", re.IGNORECASE)
 _FORGET = re.compile(

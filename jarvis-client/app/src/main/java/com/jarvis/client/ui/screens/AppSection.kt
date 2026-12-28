@@ -28,7 +28,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 
 /**
  * The "App" part of a project page (docs/APPS-IN-PROJECTS-DESIGN.md section
- * 5): a Jarvis-built app's latest saved version, its open tasks, and the last
+ * 5): an Atlas-built app's latest saved version, its open tasks, and the last
  * merge's outcome. One task opens [TaskView] - the whole change, in pages,
  * then Merge (one approval card) or Discard.
  *

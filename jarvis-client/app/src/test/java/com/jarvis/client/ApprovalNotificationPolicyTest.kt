@@ -213,4 +213,22 @@ class ApprovalNotificationPolicyTest {
             assertFalse("readApprovalIntent must not use $forbidden", reader.contains(forbidden))
         }
     }
+
+    @Test
+    fun `an unchanged card is not posted again`() {
+        val mark = ApprovalNotificationPolicy.mark("t", "b", loud = true, deny = true, locked = false)
+        assertTrue(ApprovalNotificationPolicy.needsPost(null, mark))
+        assertFalse(ApprovalNotificationPolicy.needsPost(mark, mark))
+        val locked = ApprovalNotificationPolicy.mark("t", "b", loud = true, deny = true, locked = true)
+        assertTrue(ApprovalNotificationPolicy.needsPost(mark, locked))
+    }
+
+    @Test
+    fun `the app buzzes only when the notification will not`() {
+        assertFalse(ApprovalNotificationPolicy.arrivalNeedsHaptic(emptyList(), true))
+        assertFalse(ApprovalNotificationPolicy.arrivalNeedsHaptic(listOf(true), true))
+        assertFalse(ApprovalNotificationPolicy.arrivalNeedsHaptic(listOf(false, true), true))
+        assertTrue(ApprovalNotificationPolicy.arrivalNeedsHaptic(listOf(false), true))
+        assertTrue(ApprovalNotificationPolicy.arrivalNeedsHaptic(listOf(true), false))
+    }
 }

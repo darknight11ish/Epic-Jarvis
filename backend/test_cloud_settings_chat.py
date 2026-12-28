@@ -225,6 +225,9 @@ def t_escalation_state_on_is_plain():
           "money is spent" in r and "only when you tap Send it" in r, r)
     check("... and it names the provider the messages would go to", "DeepSeek" in r, r)
     check("... and how to stop it", "turn escalation off" in r, r)
+    r = words("is cloud help on?") or ""
+    check("'cloud help' is the same switch: the real state, not the model's guess",
+          "Escalation is ON" in r, r)
     r = words("will you send things to the cloud by yourself?") or ""
     check("'will you send things to the cloud by yourself?' -> the same real state, "
           "never read as the command to start", "Escalation is ON" in r, r)
@@ -319,11 +322,11 @@ def t_the_older_doors_keep_their_own_sentences():
         # test_capability_answers.py): the `cloud-escalation` CATALOGUE row's
         # own ordinary shapes. "what is cloud escalation?" is that row's id
         # words in a "What is X?" shape, and "does jarvis escalate to the
-        # cloud?" is its "escalate to the cloud" alias in a "Does Jarvis X?"
+        # cloud?" is its "escalate to the cloud" alias in a "Does Atlas X?"
         # shape. Both must reach the catalogue lane, never this settings lane:
         # a definition/capability question about the feature is not a read of
         # the switch's state.
-        ("does jarvis escalate to the cloud?", "capability_answer"),
+        ("does atlas escalate to the cloud?", "capability_answer"),
         ("what is cloud escalation?", "feature_explain"),
     )
     for sentence, name in cases:

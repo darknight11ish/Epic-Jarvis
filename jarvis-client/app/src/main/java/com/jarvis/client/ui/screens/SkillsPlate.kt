@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,7 +34,8 @@ import kotlinx.serialization.json.JsonObject
  * Remove asks "are you sure" in place, in the desktop's words, then goes -
  * never held on a stale link, because it only takes something away. If the
  * PC raises an approval card for it, the line under the list says so and
- * where the card is. There is no Install: no app can install a skill.
+ * where the card is. The one way to add a skill from here is by naming it in
+ * [AddonCheckBlock]: the PC checks it first and asks on its own cards.
  *
  * When the answer has not come back, or holds no list, [fallback] draws the
  * section as before (the raw keys, "Reading…", "Not on this backend").
@@ -149,6 +151,56 @@ internal fun SkillsSection(data: JsonObject?, menu: JsonObject? = null, fallback
                 Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textHi,
                     modifier = Modifier.liveStatus())
             }
+            Gap(12)
+            AddonCheckBlock()
+        }
+    }
+}
+
+/** "Is this safe, and will it work here?" - the desktop's "Check an add-on first". */
+@Composable
+private fun AddonCheckBlock() {
+    val chrome = LocalChrome.current
+    val scope = rememberCoroutineScope()
+    var source by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<Skills.AddonCheck?>(null) }
+
+    fun send(what: String, add: Boolean) {
+        busy = true
+        result = null
+        scope.launch {
+            result = JarvisRuntime.checkAddon(what, add)
+            busy = false
+        }
+    }
+
+    Text("Check an add-on first", style = MaterialTheme.typography.labelSmall, color = chrome.textHi)
+    Text(
+        "Type a ClawHub or Hermes skill (clawhub:name or hermes:name). Atlas says whether it " +
+            "looks OK and what would not work here. It never runs anything in it.",
+        style = MaterialTheme.typography.labelSmall,
+        color = chrome.textLo,
+    )
+    OutlinedTextField(
+        value = source,
+        onValueChange = { source = it.take(500) },
+        label = { Text("Add-on to check") },
+        placeholder = { Text("clawhub:name") },
+        singleLine = true,
+        enabled = !busy,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Quiet("Check", enabled = !busy && source.isNotBlank(), onClick = { send(source, false) })
+    if (busy) {
+        Text("Checking. If a card appears, answer it.", style = MaterialTheme.typography.bodySmall,
+            color = chrome.textHi, modifier = Modifier.liveStatus())
+    }
+    result?.let { r ->
+        Text(r.words, style = MaterialTheme.typography.bodySmall, color = chrome.textHi,
+            modifier = Modifier.liveStatus())
+        r.addable?.let { name ->
+            Quiet("Add it (turned off)", enabled = !busy, onClick = { send(name, true) })
         }
     }
 }

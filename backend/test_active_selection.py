@@ -5,9 +5,9 @@
 What this proves, with NO desktop, NO owner's window and NO real UI Automation
 call: `jarvis_ui_control.read_selection()` returns the selected text, the
 program's name and whether the project's scrubber changed anything - and it
-refuses in plain words when there is no selection, the program is one Jarvis
+refuses in plain words when there is no selection, the program is one Atlas
 never reads (the owner's Never look at list, a private browser window, a
-password box, the lock screen, Jarvis's own windows, capture protection), the
+password box, the lock screen, Atlas's own windows, capture protection), the
 scrubber is not available, or the platform cannot read the selection.
 
 The privacy rules are the EXISTING ones, not a second copy: these checks run
@@ -215,7 +215,7 @@ def t_excluded_windows_are_refused_before_anything_is_read():
         ("a password box in front",
          front(password_focused=True), "password_box", never_list()),
         ("the lock screen", front(locked=True), "lock_screen", never_list()),
-        ("one of Jarvis's own windows",
+        ("one of Atlas's own windows",
          front(title="Jarvis", cls="WebView2"), "jarvis", never_list()),
         ("a window that asks not to be captured",
          front(capture_protected=True), "protected", never_list()),

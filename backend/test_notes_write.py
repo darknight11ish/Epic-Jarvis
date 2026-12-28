@@ -335,7 +335,7 @@ def t_create_denied_writes_nothing_and_no_receipt():
 
 def t_create_is_one_path_and_respects_protection():
     if PROTECTION is None:
-        skip("create: Protected from Jarvis", "jarvis_protection is not on this tree")
+        skip("create: Protected from Atlas", "jarvis_protection is not on this tree")
         return
     reset_vault()
     (VAULT / "Safe").mkdir(parents=True, exist_ok=True)

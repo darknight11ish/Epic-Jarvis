@@ -78,7 +78,7 @@ module. A new module would drag in `backend/_where.py`'s SHIPPED list, a
 (`sky.js` classic + **27** `type="module"`) — the earlier "26 modules" was wrong.
 
 Structure: **37** `<section class="card" id>` + one `<details id="more-options">`
-(2231); **3** heading bands (Everyday 184 / Rare 1102 / What Jarvis does 2358);
+(2231); **3** heading bands (Everyday 184 / Rare 1102 / What Atlas does 2358);
 a **static** `<nav class="settings-jump">` with **35** links; **26**
 `<label class="toggle">` rows and **20** `class="toggle-detail"` spans.
 

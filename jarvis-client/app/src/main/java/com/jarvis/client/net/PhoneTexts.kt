@@ -34,7 +34,8 @@ object PhoneTexts {
     const val SECTION = "Reading texts"
     const val SWITCH_TITLE = "Read your text messages"
 
-    const val ABOUT = "Atlas reads your texts only when you ask (\"read my texts\"), " +
+    const val ABOUT = "Atlas reads your texts only when you ask (\"read my texts\" or " +
+        "\"find texts about the dentist\"), " +
         "or on a schedule you set (\"check my texts every 3 hours\"), from either app. " +
         "They go to your PC, never to a cloud model."
 
@@ -62,6 +63,8 @@ object PhoneTexts {
         val contact: String,
         val skip: List<String>,
         val expires: Double,
+        /** A topic to search for, or "" to read the newest. */
+        val about: String = "",
     )
 
     data class Row(
@@ -84,6 +87,7 @@ object PhoneTexts {
             skip = (obj["skip"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
                 .orEmpty(),
             expires = (obj["expires"] as? JsonPrimitive)?.doubleOrNull ?: 0.0,
+            about = text(obj, "about"),
         )
     }
 
@@ -111,11 +115,28 @@ object PhoneTexts {
         }
     }
 
-    /** Is this row part of the answer: new enough, not skipped, from the person asked about? */
+    private val FILLER = setOf(
+        "a", "an", "the", "my", "our", "your", "his", "her", "their", "this", "that", "these", "those", "any",
+        "some", "about", "of", "for", "to", "from", "and", "or", "with", "on", "in", "at", "is", "it",
+    )
+
+    /** The PC's own rule (jarvis_texts.mentions): every topic word, a long one also as a word's start. */
+    fun mentions(body: String, about: String): Boolean {
+        val have = words(body)
+        val want = words(about).filter { it !in FILLER }
+        return want.isNotEmpty() &&
+            want.all { w -> have.any { it == w || (w.length >= 4 && it.startsWith(w)) } }
+    }
+
+    /**
+     * Is this row part of the answer: new enough, not skipped, from the person asked about, and
+     * about the topic searched for?
+     */
     fun wanted(row: Row, request: Request): Boolean =
         row.at > request.since &&
             !skipped(row.from, row.number, request.skip) &&
-            (request.contact.isBlank() || skipped(row.from, row.number, listOf(request.contact)))
+            (request.contact.isBlank() || skipped(row.from, row.number, listOf(request.contact))) &&
+            (request.about.isBlank() || mentions(row.body, request.about))
 
     /** The newest [Request.limit] wanted rows, oldest first, codes hidden. */
     fun pick(rows: List<Row>, request: Request): List<Row> =
@@ -124,9 +145,10 @@ object PhoneTexts {
             .takeLast(request.limit)
             .map { it.copy(body = NotificationRedactor.redact(it.body).take(MAX_BODY)) }
 
-    fun answerBody(id: String, ok: Boolean, why: String, rows: List<Row>): String =
+    fun answerBody(id: String, ok: Boolean, why: String, rows: List<Row>, searched: Boolean = false): String =
         buildJsonObject {
             put("id", id)
+            if (searched) put("searched", true)
             put("ok", ok)
             put("why", why)
             putJsonArray("messages") {

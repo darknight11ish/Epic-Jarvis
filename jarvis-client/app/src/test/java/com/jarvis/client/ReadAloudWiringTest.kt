@@ -326,7 +326,7 @@ class ReadAloudWiringTest {
         // The review's F1 (2026-10-27): the read refused to START over a voice
         // turn, but nothing stopped one already playing - and the talk button's
         // recorder takes its clip on VOICE_RECOGNITION with no echo canceller
-        // (audio/Recorder.kt), so Jarvis's own reading could be recorded as the
+        // (audio/Recorder.kt), so Atlas's own reading could be recorded as the
         // owner's question. Pinned: the stop runs on EVERY turn (not only one
         // that has a "Try it" clip), the runtime installs it, it is guarded so
         // it cannot cut a spoken answer, the old KDoc is gone, and leaving the

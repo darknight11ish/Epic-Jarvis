@@ -47,7 +47,6 @@ import sys
 import tempfile
 import threading
 import time
-from copy import deepcopy
 from pathlib import Path
 from typing import Any, Optional
 
@@ -366,6 +365,22 @@ def _warn_once(msg: str, key: Optional[str] = None) -> None:
     print(f"jarvis_framework: {msg}", file=sys.stderr)
 
 
+def _fresh(value: Any) -> Any:
+    """A new copy of parsed TOML: tables and arrays copied, values shared.
+
+    `deepcopy` did this and was the slowest part of an instant answer that
+    changes something: the config is loaded over a thousand times in one.
+    Parsed TOML is a plain tree (no shared or self-referring containers)
+    whose values cannot be changed in place, so walking the two containers
+    is the same copy.
+    """
+    if isinstance(value, dict):
+        return {k: _fresh(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_fresh(v) for v in value]
+    return value
+
+
 def load_framework(*_args: Any, **_kwargs: Any) -> dict:
     """The parsed config, as a plain dict of sections.
 
@@ -405,7 +420,7 @@ def load_framework(*_args: Any, **_kwargs: Any) -> dict:
                 key = (str(path), None, None)
 
         if _CACHE is not None and key == _CACHE_KEY:
-            return deepcopy(_CACHE)
+            return _fresh(_CACHE)
 
         data: dict = {}
         if path is None:
@@ -453,7 +468,7 @@ def load_framework(*_args: Any, **_kwargs: Any) -> dict:
                 data = {}
 
         _CACHE, _CACHE_KEY = data, key
-        return deepcopy(data)
+        return _fresh(data)
 
 
 def reload_framework() -> dict:
@@ -497,12 +512,12 @@ def unknown_action_tier() -> str:
     or MORE PERMISSIVE than "ask".
 
     THIS CLAMPS, and an earlier version of this function did not - it is the
-    "no approve-all anywhere in Jarvis; do not build one" rule, applied to a
+    "no approve-all anywhere in Atlas; do not build one" rule, applied to a
     fallback rather than a feature. `[autonomy].unknown_action_tier = "auto"`
     used to be honoured after one stderr line, on the reasoning that
     jarvis_jobs._freeze_caps enforces a ceiling downstream and this module
     only reads config. That module is real - it is on the machine that runs
-    Jarvis, not in this repository - but nothing HERE can verify it, and a
+    Atlas, not in this repository - but nothing HERE can verify it, and a
     single edit to one config key is exactly the shape of "a control that
     approves everything nobody got round to classifying". The config's own
     comment already says the honest answer: "'ask' is the only defensible
@@ -517,7 +532,7 @@ def unknown_action_tier() -> str:
         _warn_once(
             f"[autonomy].unknown_action_tier is {val!r}: an action NOBODY "
             f"CLASSIFIED would be auto-approved. Refusing to honour it - "
-            f"there is no approve-all in Jarvis - and using "
+            f"there is no approve-all in Atlas - and using "
             f"{DEFAULT_UNKNOWN_TIER!r} instead.",
             key=f"unknown_tier_permissive:{val}")
         return DEFAULT_UNKNOWN_TIER

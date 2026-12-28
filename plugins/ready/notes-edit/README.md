@@ -6,7 +6,7 @@ both apps."*
 
 **Drop-in.** Nothing about `jarvis_hud.py` changes to add this. Copy this
 folder into the backend's `jarvis_plugins\` folder (or run
-`scripts\add-plugin.ps1 -Name notes-edit`) and restart Jarvis.
+`scripts\add-plugin.ps1 -Name notes-edit`) and restart Atlas.
 
 - Module the loader calls: `jarvis_notes_edit.install()` (takes the core's Handler)
 - The module itself is one of the ones this repository already ships

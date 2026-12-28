@@ -11,7 +11,7 @@
      falling through to the first available service when the configured one
      went missing - then EVERY SpeechRecognizer call on the device would have
      returned ERROR_CLIENT instantly, because that is all this stub does.
-     Gboard voice typing, every other app, with nothing naming Jarvis as the
+     Gboard voice typing, every other app, with nothing naming Atlas as the
      cause. From an app whose own rule is that it does no speech recognition.
 
      The intent-filter is gone for the same reason and costs nothing:

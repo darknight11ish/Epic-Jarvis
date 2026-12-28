@@ -650,7 +650,7 @@ import {
   }
 
   /* The Brain leaves the ids of chats it deleted here (chat-history.js,
-   * CHAT_GONE_KEY). The Jarvis bar already listened; this window did not, so a
+   * CHAT_GONE_KEY). The Atlas bar already listened; this window did not, so a
    * deleted chat's words stayed on screen (found live, 2026-12-05). The bar
    * removes the key after reading it, so read the event's own value. */
   function chatWasDeleted(key, value, current) {
@@ -712,7 +712,9 @@ import {
 
   /** The one line, in plain words. */
   function pickUpWords(title) {
-    return "Pick up where we left off: “" + text(title) + "”?";
+    const t = text(title);
+    // A title that already ends a sentence needs no second mark.
+    return "Pick up where we left off: “" + t + "”" + (/[?.!]$/.test(t) ? "" : "?");
   }
 
   /**

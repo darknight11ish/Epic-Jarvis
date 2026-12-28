@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atlas Desktop — Make your own</title>
+    <!--
+      "Make your own" (the owner's ask, 2026-12-27). Opens in the "Everything
+      Atlas can do" window. No inline script and no style="..." (the packaged
+      CSP, tests/csp.mjs and tests/csp-inline.mjs); make.js does the work.
+    -->
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="settings.css" />
+    <link rel="stylesheet" href="motion.css" />
+    <script type="module" src="motion-on.js"></script>
+    <style>
+      #make-line {
+        font-size: var(--text-md);
+        font-weight: 600;
+      }
+      #make-idea {
+        width: 100%;
+        box-sizing: border-box;
+        margin: 6px 0 10px;
+        resize: vertical;
+      }
+      .make-examples {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+      .make-example {
+        text-align: left;
+      }
+      .make-blocked {
+        color: var(--warn);
+      }
+      #make-status {
+        min-height: 1.4em;
+      }
+    </style>
+    <link rel="stylesheet" href="font-choice.css" />
+    <script type="module" src="font-choice.js"></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-head">
+        <h1 id="make-title">Make your own</h1>
+        <p class="sub" id="make-line"></p>
+      </header>
+
+      <p class="note"><a href="features.html">Back to Everything Atlas can do</a></p>
+      <p class="note" id="make-intro"></p>
+      <p class="note" id="make-honest"></p>
+
+      <section class="card">
+        <label id="make-ask" for="make-idea"></label>
+        <textarea id="make-idea" rows="2"></textarea>
+        <button class="btn" id="make-show" type="button">Show me how</button>
+      </section>
+
+      <section class="card" id="make-result" role="status" aria-live="polite" hidden>
+        <div id="make-plan"></div>
+        <div id="make-send-row" hidden>
+          <p id="make-box"></p>
+          <button class="btn" id="make-send" type="button">Put it in the chat box</button>
+          <p class="note" id="make-send-note"></p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 id="make-examples-title">Try one of these</h2>
+        <div class="make-examples" id="make-examples"></div>
+      </section>
+
+      <p class="note" id="make-status" role="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="make.js"></script>
+  </body>
+</html>

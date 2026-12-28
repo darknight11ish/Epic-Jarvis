@@ -1,5 +1,5 @@
 """test_github_tools_by_chat.py - the owner talks about the GitHub tools, and
-switches them on, in chat or Jarvis Live (2026-11-15).
+switches them on, in chat or Atlas Live (2026-11-15).
 
     python3 backend/test_github_tools_by_chat.py
 

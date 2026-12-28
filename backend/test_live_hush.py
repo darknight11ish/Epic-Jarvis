@@ -69,7 +69,7 @@ def _turn(words, *, live):
 
 def t_a_live_stop_quiets_the_voice_only():
     for words in ("stop", "Stop.", "stop talking", "be quiet", "that's enough",
-                  "Atlas, stop", "hey atlas stop", "Jarvis stop"):
+                  "Atlas, stop", "hey atlas stop"):   # the old name left 2026-12-20
         res, calls = _turn(words, live=True)
         check(f"Live {words!r} answers live_hush",
               res is not None and res.intent == "live_hush",

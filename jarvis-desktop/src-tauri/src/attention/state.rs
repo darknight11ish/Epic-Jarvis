@@ -34,7 +34,7 @@ pub struct Attention {
     /// on the reactor's rim ring — it is NOT the approval queue, which is
     /// `LinkState::approvals` and counts things awaiting a decision.
     pub pending: u32,
-    /// The server's own answer to "is Jarvis sitting on things silently".
+    /// The server's own answer to "is Atlas sitting on things silently".
     /// Read, never derived.
     pub banked: bool,
     /// Local hour the daily brief is due at.
@@ -101,7 +101,7 @@ impl Attention {
     }
 }
 
-/// What the reactor should show, given what Jarvis is doing and whether the
+/// What the reactor should show, given what Atlas is doing and whether the
 /// day's interruptions are banked.
 ///
 /// This is a line-for-line copy of `jarvis_arbiter.face_state`:
@@ -127,9 +127,9 @@ impl Attention {
 /// — one function, one caller vocabulary — so if the server ever does publish a
 /// resolved state, this is the only thing to delete.
 pub fn face_state(activity: &str, banked: bool) -> &'static str {
-    // `banked` replaces a RESTING face only. If Jarvis is mid-sentence to
+    // `banked` replaces a RESTING face only. If Atlas is mid-sentence to
     // somebody who asked it something, that is foreground and keeps its own
-    // state: the budget governs what Jarvis starts, never what it is in the
+    // state: the budget governs what Atlas starts, never what it is in the
     // middle of.
     if activity == "idle" && banked {
         return "banked";

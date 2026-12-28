@@ -5,7 +5,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Every notification Jarvis posts stays on this phone unless the owner
+ * Every notification Atlas posts stays on this phone unless the owner
  * turned on "Show notifications on a compatible watch" (Brain, off by
  * default; [com.jarvis.client.net.WatchNotify], the owner's decision,
  * 2026-09-25, reconfirmed 2026-09-27, Q17). Android copies a phone's

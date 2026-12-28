@@ -128,7 +128,7 @@ need the owner, make it and say so; ask only when it does.**
 
 ## 7. Things that will surprise the new session (all in the handoff, section 8)
 
-- The phone's build and tests are a **separate GitHub workflow, `Jarvis client`**. It is not in
+- The phone's build and tests are a **separate GitHub workflow, `Atlas client`**. It is not in
   the pull request's usual check list. Read it every time.
 - Two patches that touch the same lines must be ordered (`form-review.patch` then
   `web-search-switch.patch`); the test stand-in can hide a bad hunk. After editing a patch:

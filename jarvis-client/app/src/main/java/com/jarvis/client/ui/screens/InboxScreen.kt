@@ -77,7 +77,7 @@ fun InboxScreen(
      * counting something else again.
      *
      * This is NOT [Attention.pending]. That field counts the arbiter's queued
-     * intents - things Jarvis wants to TELL the owner (`jarvis_arbiter.pending_count`,
+     * intents - things Atlas wants to TELL the owner (`jarvis_arbiter.pending_count`,
      * the "notches the reactor's rim ring draws"), which is what Brain's budget
      * plate says as "N things waiting to be told". This header used it to say
      * "waiting" too, so the 2026-10-29 field test read "3 of 3 spoken
@@ -115,6 +115,8 @@ fun InboxScreen(
     pastApprovals: List<GateHistoryItem> = emptyList(),
     /** Opens the "Past approvals" screen ([ApprovalsScreen]). */
     onOpenApprovals: () -> Unit = {},
+    /** The Tasks screen (ui/screens/TasksScreen.kt). */
+    onOpenTasks: () -> Unit = {},
     /** The task board (2026-12-19, net/TaskBoard.kt): lanes over the jobs. Off by default. */
     board: Boolean = false,
 ) {
@@ -190,6 +192,11 @@ fun InboxScreen(
             // going back to Home, and the row here just did not change.
             if (notice != null) {
                 item(key = "notice") { Notice(notice, onDismissNotice) }
+            }
+
+            // The Tasks screen: what is running, scheduled and finished.
+            item(key = "tasks-page") {
+                Quiet("Tasks: now, scheduled and history", onClick = onOpenTasks)
             }
 
             if (read != null) {
@@ -457,12 +464,12 @@ private fun ReadProblem(
  *
  * The count is [pendingCards] - the size of the same list Home's "N waiting"
  * line counts and the "Open the card" line shows - and NOT [Attention.pending].
- * `Attention.pending` counts queued things Jarvis wants to tell the owner; this
+ * `Attention.pending` counts queued things Atlas wants to tell the owner; this
  * header was using it to say "0 waiting", so the 2026-10-29 field test saw
  *
  *     Inbox / 3 of 3 spoken interruptions left. 0 waiting.
  *
- * printed directly above a "Needs your OK / Jarvis wants to switch to a
+ * printed directly above a "Needs your OK / Atlas wants to switch to a
  * different AI model / Open the card →" card, twice, four minutes apart, while
  * Home said "Connected · 1 waiting" at the same moment. Counting a different
  * fact is how a screen says "nothing is waiting" over something that is.

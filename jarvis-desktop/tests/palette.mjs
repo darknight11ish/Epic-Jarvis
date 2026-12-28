@@ -173,6 +173,7 @@ check("every row's place exists on the page it opens", () => {
         assert.equal(place.card, "", `${row.id} is a tab and names a card as well`);
       } else if (m.kind === "card") {
         assert.equal(place.card, row.id, `${row.id} is a card and opens something else`);
+        assert.ok(brainIds.has(row.id), `${row.id} is a card the Brain page does not have`);
       } else if (m.kind === "entry") {
         // A Brain ENTRY is a way in, not a card (`entry.help` since 2026-10-08:
         // the Help row opens the Brain's "Tutorials and the FAQ" tab; the
@@ -264,7 +265,7 @@ check("a screen is found by the word the owner would use", () => {
   assert.equal(work.id, "brain.tab.work", `"work" found ${work.id}`);
 });
 
-check("the words Jarvis itself answers to are searchable", () => {
+check("the words Atlas itself answers to are searchable", () => {
   // The catalogue's aliases are what voice and chat already match, so typing
   // one has to reach the same row here - otherwise the palette is harder to
   // use than asking out loud. (A group may come first when its own name is

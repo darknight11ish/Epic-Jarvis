@@ -180,7 +180,7 @@ def t_it_never_writes_to_the_vault():
 
 
 class Protect:
-    """A stand-in for the "Protected from Jarvis" list."""
+    """A stand-in for the "Protected from Atlas" list."""
 
     def __init__(self, blocked_names=(), refuse_all=""):
         self.blocked_names, self.refuse_all, self.asked = set(blocked_names), refuse_all, []

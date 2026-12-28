@@ -38,7 +38,7 @@ What it proves:
  14. Clearing the saved voice training (2026-10-19): ONE card of action
      change_own_config, nothing deleted until it is approved, and denied /
      timed out / refused / any tier but "ask" deletes nothing. The exact
-     deletion set (per-microphone prints, "hey Jarvis" verifiers, the
+     deletion set (per-microphone prints, "hey Atlas" verifiers, the
      live-adaptation store and a half-written copy) and what it deliberately
      leaves alone (custom speaking voices, chat history, phone pairing, voice
      settings, synthetic self-test clips). One card at a time; a file that
@@ -101,7 +101,7 @@ def _block(text, marker):
     return (ast.get_source_segment(text, best) or "") if best is not None else ""
 
 # Every enrolment here, real or fake, lands in a temporary folder. Approving
-# a card also rebuilds (or deletes) the "hey Jarvis" verifier that sits
+# a card also rebuilds (or deletes) the "hey Atlas" verifier that sits
 # beside the voice print, and this suite, run on the owner's PC, must never
 # touch theirs.
 V.PROFILE_PATH = Path(tempfile.mkdtemp(prefix="jarvis-enrol-suite-")) / "owner.json"
@@ -467,7 +467,7 @@ def t_nothing_logs_audio_or_tokens():
     # The module's source: no print, no logging, no file writes. The clips
     # live in memory only - "never written to disk" is checked, not claimed.
     # ONE write is allowed, and pinned: _wake_verifier saves the "hey
-    # Jarvis" verifier - json.dumps of build_verifier's doc, weights and
+    # Atlas" verifier - json.dumps of build_verifier's doc, weights and
     # counts, never audio (what that doc holds is checked in
     # test_wakeword.py's verifier tests).
     tree = ast.parse((HERE / "jarvis_voice_enroll.py").read_text(encoding="utf-8"))
@@ -989,13 +989,13 @@ def t_clear_card_and_approval():
             action, detail, prompt = gate.calls[0]
             check("ONE card, action change_own_config", action == "change_own_config"
                   and len(gate.calls) == 1, (action, len(gate.calls)))
-            check("the card says what is deleted (prints, the hey Jarvis check, Live notes)",
-                  "voice print" in prompt and '"hey Jarvis" check' in prompt
+            check("the card says what is deleted (prints, the hey Atlas check, Live notes)",
+                  "voice print" in prompt and '"hey Atlas" check' in prompt
                   and "learning your voice in Live" in prompt, prompt)
             check("the card says what is NOT deleted",
                   "custom speaking voices" in prompt and "chat history" in prompt
                   and "phone pairing" in prompt, prompt)
-            check("the card says Jarvis will not recognise the voice until trained again",
+            check("the card says Atlas will not recognise the voice until trained again",
                   "will not recognise your voice" in prompt
                   and "again in Settings, Voice" in prompt, prompt)
             check("the card says nothing is deleted until it is approved",
@@ -1052,7 +1052,7 @@ def t_clear_card_and_approval():
         check("after the clear, every microphone's print is untrained",
               all(not p["trained"] for p in vst["prints"].values()), vst["prints"])
         import jarvis_wakeword as W
-        check("after the clear, the 'hey Jarvis' check is not trained",
+        check("after the clear, the 'hey Atlas' check is not trained",
               W.verifier_status()["trained"] is False, W.verifier_status())
         found, label = V.find_profile("")
         check("after the clear, there is no print to check against", found is None,
@@ -1214,7 +1214,7 @@ def t_a_clear_evicts_the_loaded_verifier_cache():
 
     jarvis_voice reads the owner's print from disk on every verify(), so that
     half already refuses immediately. jarvis_wakeword keeps the last loaded
-    "hey Jarvis" verifier - a speaker model - in `_VER_CACHE`; a clear must
+    "hey Atlas" verifier - a speaker model - in `_VER_CACHE`; a clear must
     drop it as well, or the process that had loaded it keeps the old voice in
     memory after the owner asked for it to be gone."""
     fresh()

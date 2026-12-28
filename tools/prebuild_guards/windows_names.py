@@ -65,7 +65,7 @@ RESERVED_DEVICE_NAMES = frozenset(
     | {f"LPT{i}" for i in range(1, 10)})
 
 #: Extensions P-Doc accepts from a phone upload. Everything else is refused:
-#: a project document is read by Jarvis, so an executable, script or archive is
+#: a project document is read by Atlas, so an executable, script or archive is
 #: never a document.
 ALLOWED_DOCUMENT_EXTENSIONS = frozenset(
     {".pdf", ".docx", ".xlsx", ".pptx", ".md", ".txt", ".csv"})
@@ -196,7 +196,7 @@ def sanitize_upload_name(raw_name: str, *,
     if ext not in allowed_extensions:
         allowed = ", ".join(sorted(allowed_extensions))
         shown = ext if ext else "(no extension)"
-        _refuse(f"Jarvis can only keep these kinds of file from a project "
+        _refuse(f"Atlas can only keep these kinds of file from a project "
                 f"upload: {allowed}. This name ends in {shown}, which is not one "
                 f"of them. Please choose a document and try again.")
     stem = name[:-len(ext)].rstrip(" .")

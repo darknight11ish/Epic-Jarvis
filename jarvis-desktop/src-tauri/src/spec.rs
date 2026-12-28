@@ -7,7 +7,7 @@
 //! > with Randomise. Run the bound pattern through `resolve()` exactly as a
 //! > face does and use the colour it returns. A tray with constants in it is
 //! > wrong the moment the user changes anything, and then the tray and the face
-//! > disagree about what Jarvis is doing, which is worse than no tray colour
+//! > disagree about what Atlas is doing, which is worse than no tray colour
 //! > at all.
 //!
 //! So there is not one hex literal in the tray. [`resolve`] below is a
@@ -934,7 +934,7 @@ mod tests {
             "standby",
             "error",
             // Added by the second face audit. Not a mood: things are waiting
-            // and Jarvis is not going to say them out loud.
+            // and Atlas is not going to say them out loud.
             "banked",
         ] {
             assert!(has_state(id), "spec is missing the `{id}` state");
@@ -1272,7 +1272,7 @@ mod tests {
 
     /// The other side of the same fix: a slow, ordinary transition must never
     /// be held. A governor that clamps everything would "solve" flashing by
-    /// making Jarvis look broken instead.
+    /// making Atlas look broken instead.
     #[test]
     fn governor_does_not_touch_a_slow_transition() {
         let bind = state_binding("error").expect("error is a state"); // pulse, ~1.8s period

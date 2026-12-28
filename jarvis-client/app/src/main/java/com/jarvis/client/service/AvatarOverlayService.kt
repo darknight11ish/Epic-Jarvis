@@ -97,8 +97,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The Overlay path of "Floating Jarvis" (`data/FloatingAvatar.kt`,
- * `docs/JARVIS-API.md` section 56): a small, draggable Jarvis avatar drawn
+ * The Overlay path of "Floating Atlas" (`data/FloatingAvatar.kt`,
+ * `docs/JARVIS-API.md` section 56): a small, draggable Atlas avatar drawn
  * on top of every other app (`TYPE_APPLICATION_OVERLAY`).
  *
  * Voice only. This window shows two things - a coloured
@@ -278,11 +278,11 @@ class AvatarOverlayService : Service() {
                 JarvisRuntime.link,
                 JarvisRuntime.settings.security,
                 WakeWordService.state,
-                // "Floating Jarvis" yields to Android's picture-in-picture
+                // "Floating Atlas" yields to Android's picture-in-picture
                 // window (2026-10-30, docs/PIP-DESIGN.md §2.2): while that
                 // window is up this overlay hides its own view - GONE, not a
                 // stop, so the setting is untouched - and comes back when the
-                // window ends. One Jarvis on screen, and the one showing real
+                // window ends. One Atlas on screen, and the one showing real
                 // content is the one that stays.
                 PipPresence.up,
             ) { link, security, listening, pipUp -> Facts(link, security, listening, pipUp) }
@@ -498,7 +498,7 @@ class AvatarOverlayService : Service() {
      * overlay YIELDS (2026-10-30, `docs/PIP-DESIGN.md` §2.2) - the whole view
      * goes [View.GONE], not stopped, so the setting and the permission are
      * untouched and the face is shown again the moment the window ends. One
-     * Jarvis on screen, and the one showing the owner real content - the small
+     * Atlas on screen, and the one showing the owner real content - the small
      * window with the answer or the conversation - is the one that stays.
      */
     private fun updateAvatar(

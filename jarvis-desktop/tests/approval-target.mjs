@@ -4,7 +4,7 @@
  *
  * The widget has one pair of Approve and Deny buttons and one card whose words
  * are replaced whenever the queue changes. A card decided elsewhere - the
- * phone, the Jarvis bar - left the queue, the next one slid into slot 0, and a
+ * phone, the Atlas bar - left the queue, the next one slid into slot 0, and a
  * click aimed at the card the owner was reading decided the card that replaced
  * it: one they had never seen. `syncApprovalButtons` could not catch it (it
  * disables the buttons for a stale stream or a decision in flight), and nothing
@@ -20,7 +20,7 @@
  *   different card is on screen by the time the click lands;
  * - Deny is refused the same way (the same wrong-card decision, opposite sign)
  *   and is still never disabled by a swap, and Approve still redirects to the
- *   Jarvis bar for a locked, email or heavy card;
+ *   Atlas bar for a locked, email or heavy card;
  * - the row the decision is for is the queue's OWN row, so `risk` and `notice`
  *   are the ones every other surface reads;
  * - CONTROL: with nothing swapped, a click still decides the card on screen.
@@ -198,7 +198,7 @@ await check("the buttons' rules: Deny is held by nothing but a decision already 
   const decide = uncommented(fnBody(widget, "async function decide(approved, optionId = null) {"));
   assert.match(decide,
     /approved && \(state\.appLock \|\| isEmailCard\(approval\) \|\| needsFullCard\(approval\)\)/,
-    "the redirect to the Jarvis bar no longer covers lock, email and cards whose text is clamped");
+    "the redirect to the Atlas bar no longer covers lock, email and cards whose text is clamped");
   assert.match(decide, /await approveInBar\(\)/);
   const sync = uncommented(fnBody(widget, "function syncApprovalButtons() {"));
   // MOVED WITH THE RULE, deliberately (2026-10-17, #522). This used to pin
@@ -217,7 +217,7 @@ await check("card-link asks for the HUD; the widget's redirect keeps the bar (th
   // ONE command, TWO callers, TWO surfaces on purpose (2026-10-17):
   // - card-link's "Open the card" click asks for the HUD (target: "hud");
   // - the widget's redirect sends no target, which the command maps to the
-  //   Jarvis bar - the surface where heavy-approve.js's delay-and-scroll gate
+  //   Atlas bar - the surface where heavy-approve.js's delay-and-scroll gate
   //   lives. Routing this to the HUD would remove that gate while looking
   //   like a simplification (commands::card_open_target says so too).
   const link = uncommented(fnBody(read("src/jarvis-link.js"), "export async function openCardInBar(id = null) {"));

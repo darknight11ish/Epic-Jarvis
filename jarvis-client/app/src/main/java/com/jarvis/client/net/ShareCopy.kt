@@ -29,7 +29,7 @@ object ShareCopy {
     const val PASTE_HINT = "Paste their reply here. It is kept beside this, marked with their " +
         "name, and Atlas reads it only when you ask."
     const val NOTHING_LEFT = "Every line is left out, so there is nothing to save or copy."
-    const val OLDER_PC = "Share a copy needs a newer Jarvis on the PC. Update it there, then try again."
+    const val OLDER_PC = "Share a copy needs a newer Atlas on the PC. Update it there, then try again."
 
     /** Longest name and reply the PC keeps (jarvis_send_copy.py). */
     const val NAME_MAX = 40

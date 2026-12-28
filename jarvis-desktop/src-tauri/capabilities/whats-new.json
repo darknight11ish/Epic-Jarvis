@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/windows-schema.json",
+  "identifier": "whats-new",
+  "description": "The \"What's new\" pop-up after an update (windows.rs `show_whats_new`, whats-new.html). It reads the theme and the PC's list of changes, and may show, focus and close its own window. It cannot read the event stream, the approval queue, memory or anything else, and it can change nothing on the PC.",
+  "windows": [
+    "whats-new"
+  ],
+  "permissions": [
+    "core:app:default",
+    "core:path:default",
+    "core:webview:default",
+    "core:window:default",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "core:window:allow-close",
+    "theme-read",
+    "whats-new-read"
+  ]
+}

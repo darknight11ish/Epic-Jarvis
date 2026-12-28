@@ -10,11 +10,11 @@ this page. Nothing in `scripts/` has been touched.
 
 `backend/selftest.py` is the preflight: the check that walks every real chain
 on the PC and ends in "N pass, N fail, N warn". One of its checks is called
-`modules`, and its own question is *"Is the file Jarvis runs the file you
+`modules`, and its own question is *"Is the file Atlas runs the file you
 think?"*
 
 It cannot answer that question today, and it never can while it is written the
-way it is: it compares the **installed** Jarvis against **the copy of the
+way it is: it compares the **installed** Atlas against **the copy of the
 modules in whichever checkout the check is being run from**. Two people in two
 checkouts, looking at the same install, get two different verdicts — and
 neither is wrong, because the check never says which copy is the right one.
@@ -28,7 +28,7 @@ one line, 1343:
 theirs, ours = live.backend / leaf, HERE / rel
 ```
 
-* `theirs` — the file in your installed Jarvis folder. That folder comes from
+* `theirs` — the file in your installed Atlas folder. That folder comes from
   `JARVIS_BACKEND` if it is set, and otherwise from the checkout itself
   (`_where.py:89`).
 * `ours` — `HERE`, which is the folder `selftest.py` is sitting in
@@ -44,7 +44,7 @@ alone is not reported. Any other difference is a FAIL, with no threshold
 ```
 FAIL  jarvis_limits.py in the backend folder is not this repository's copy
       (dc77f1b9 there, d5fd7aad here)
-      Most likely an older one. Run apply-patches.ps1, then restart Jarvis.
+      Most likely an older one. Run apply-patches.ps1, then restart Atlas.
 ```
 
 A shipped module that is missing from the install is its own FAIL
@@ -193,7 +193,7 @@ check now:
 * FAILs when a shipped module is absent from the install — the silent "feature
   switched off" incident this whole check was built for;
 * WARNs, naming them, about installed `.py` files the record does not speak for;
-* WARNs about files edited after the running Jarvis started, exactly as before;
+* WARNs about files edited after the running Atlas started, exactly as before;
 * PASSes with a count of the files that still match the record, and says nothing
   any more about "this repository's copies".
 

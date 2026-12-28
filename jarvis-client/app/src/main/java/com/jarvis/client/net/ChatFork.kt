@@ -77,7 +77,7 @@ object ChatFork {
 
     /**
      * Whether a message gets the button: the chat is forkable, the message is
-     * one the owner sent or one of Jarvis's kept answers, and the PC numbered it.
+     * one the owner sent or one of Atlas's kept answers, and the PC numbered it.
      */
     fun offered(forkable: Boolean, role: String, idx: Int?): Boolean =
         forkable && (role == "user" || role == "assistant") && idx != null && idx >= 0

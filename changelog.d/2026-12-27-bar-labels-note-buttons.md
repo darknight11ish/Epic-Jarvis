@@ -1,0 +1,1 @@
+- **Clearer labels on the PC.** The words under the quick bar's buttons are bigger, and the widget's note buttons now say Logseq, Joplin and Obsidian instead of #log, #jop and #obs.

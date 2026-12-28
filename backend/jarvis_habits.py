@@ -10,7 +10,7 @@ the drop-in folder `plugins/ready/habits` - there is no patch to
 WHAT IT IS FOR, IN PLAIN WORDS
 A habit is a repeating thing the owner wants to do - walk, stretch, practise -
 with a frequency in their own words and a time they picked. Once it exists,
-Jarvis asks at that time (the one scheduler already owns the clock), and a
+Atlas asks at that time (the one scheduler already owns the clock), and a
 single tap on either app writes ONE row saying "this happened on this day".
 That is the entire feature. There is no score, no streak, no percentage and no
 "longest run": this project has removed a streak twice on purpose
@@ -40,7 +40,7 @@ WHAT IT DELIBERATELY DOES NOT DO
     the absence is pinned by a test.
 
 WHAT IS KEPT, AND WHERE
-`habits.db` in the Jarvis settings folder, beside goals.db, schedule.db and
+`habits.db` in the Atlas settings folder, beside goals.db, schedule.db and
 memory.db (JARVIS_HABITS_DB overrides it, for the tests). Two tables:
 `habits` (one row per habit: the owner's own words, the repeating rule as
 accepted, the scheduler job id, and when it was stopped) and `ticks` (one row
@@ -749,8 +749,84 @@ def _mood_days(start: str, end: str, reader=None):
         return None
 
 
+#: The weekly look back's two extras (2026-12-27, the owner's pick): progress on
+#: the goals he set, and one question about what to hand over. No streaks, no
+#: scores, nothing about what he missed, and no question while coaching is off.
+GOALS_SHOWN = 3
+OLD_TODO_DAYS = 14
+_STEP_MAX = 80
+
+
+def _goals_now(reader=None) -> list:
+    """The goals he is working on now, as jarvis_goals views; [] when unread."""
+    if reader is not None:
+        return reader()
+    try:
+        import jarvis_goals
+        return [g for g in jarvis_goals.Goals().list()       # read only
+                if g.get("status") == "active"]
+    except Exception:
+        return []
+
+
+def _goal_progress(goals: list) -> list:
+    out = []
+    for g in goals[:GOALS_SHOWN]:
+        plan = g.get("plan") or []
+        if plan:
+            out.append({"text": str(g.get("text") or ""), "total": len(plan),
+                        "done": sum(1 for st in plan if st.get("done"))})
+    return out
+
+
+def _open_todos(reader=None) -> list:
+    """His plain to-do items (not the shopping or other named lists)."""
+    if reader is not None:
+        return reader()
+    try:
+        sched = _scheduler()
+        if sched is None:
+            return []
+        return [t for t in sched.get().todos() if not t.get("list_name")]
+    except Exception:
+        return []
+
+
+def _short_words(text) -> str:
+    text = " ".join(str(text or "").split()).rstrip(" .!?")
+    return text if len(text) <= _STEP_MAX else ""
+
+
+def _coaching_quiet(day=None) -> bool:
+    try:
+        import jarvis_coaching
+        return bool(jarvis_coaching.quiet(day))
+    except Exception:
+        return False
+
+
+def _hand_over(goals: list, todos: list, end: str) -> str:
+    """ONE idea of something to take off him, or "". The next open step of a
+    goal first; else a to-do that has been on the list a while. Only his own
+    stored words, and only a sentence he can say: nothing is set up here."""
+    for g in goals:
+        for st in g.get("plan") or []:
+            step = _short_words(st.get("step"))
+            if st.get("state") == "open" and step:
+                return (f"One idea: I remind you of the next step for "
+                        f"\"{_short_words(g.get('text')) or 'your goal'}\". Say "
+                        f"\"remind me about {step} on Saturday\".")
+    before = _day_end(end) - OLD_TODO_DAYS * 86400
+    for t in sorted(todos, key=lambda t: t.get("created") or 0):
+        words = _short_words(t.get("text"))
+        if words and (t.get("created") or before + 1) <= before:
+            return (f"One idea: \"{words}\" has been on your to-do list a while. "
+                    f"Say \"remind me about {words} tomorrow at 9\".")
+    return ""
+
+
 def week_summary(day=None, *, goal_reader=None, reminder_reader=None,
-                 mood_reader=None) -> dict:
+                 mood_reader=None, goals_reader=None, todo_reader=None) -> dict:
     """The week that passed, as COUNTS OF STORED ROWS and nothing else.
 
     Four numbers, each from a store this project already keeps:
@@ -793,6 +869,11 @@ def week_summary(day=None, *, goal_reader=None, reminder_reader=None,
         "mood_days_in_week": 7,
         "note": WORDS["counts_note"],
     }
+    goals = _goals_now(goals_reader)
+    out["goals"] = _goal_progress(goals)
+    out["ask_hand_over"] = not _coaching_quiet(day)
+    out["hand_over"] = (_hand_over(goals, _open_todos(todo_reader), end)
+                        if out["ask_hand_over"] else "")
     out["text"] = render_week(out)
     return out
 
@@ -824,7 +905,13 @@ def render_week(summary: dict) -> str:
         lines.append("Mood entries: not read on this PC")
     else:
         lines.append(f"Mood entries: {mood} of {summary.get('mood_days_in_week', 7)} days")
+    for g in summary.get("goals") or []:
+        lines.append(f"Goal \"{g['text']}\": {g['done']} of {g['total']} steps done")
     lines.append(summary.get("note") or WORDS["counts_note"])
+    if summary.get("ask_hand_over"):
+        lines.append("What would you like to hand over next? You can skip this.")
+        if summary.get("hand_over"):
+            lines.append(summary["hand_over"])
     return "\n".join(lines)
 
 

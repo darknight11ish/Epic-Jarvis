@@ -123,7 +123,7 @@
       "args": {},
       "must_contain": [
         "nothing was changed",
-        "Read out answers that use what Jarvis remembers"
+        "Read out answers that use what Atlas remembers"
       ]
     },
     {
@@ -274,11 +274,11 @@
     {
       "id": "SS-7",
       "family": "settings-state",
-      "sentence": "what is the jarvis live timeout set to?",
+      "sentence": "what is the atlas live timeout set to?",
       "intent": "setting_explain",
       "args": {},
       "must_contain": [
-        "How long Jarvis Live waits"
+        "How long Atlas Live waits"
       ]
     },
     {

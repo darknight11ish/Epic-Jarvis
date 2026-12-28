@@ -1,5 +1,5 @@
 /**
- * What a screen reader is told about Jarvis's face - the same plain sentences
+ * What a screen reader is told about Atlas's face - the same plain sentences
  * the phone says (FaceShellRules.kt `FaceWords`), so the two apps cannot drift
  * apart. `tests/fixtures/face-words.json` holds both to one list.
  *
@@ -14,10 +14,10 @@
  * for the short line that names a distraction.
  */
 
-/** Said while Jarvis cannot be reached. */
+/** Said while Atlas cannot be reached. */
 export const OFFLINE_WORDS = "Atlas isn't connected";
 
-/** Said while a focus session has put Jarvis on Quiet and the focus buddy shows. */
+/** Said while a focus session has put Atlas on Quiet and the focus buddy shows. */
 export const FOCUS_WORDS =
   "Atlas is working beside you in your focus session and will not speak, except to name a distraction";
 

@@ -782,7 +782,7 @@ def t_owner_check_does_not_refuse_a_card_with_no_deadline():
 
     row = {"id": "r1", "action": "pair_device", "tier": "ask",
            "detail": {"text": "words"}, "prompt": "connect a new device",
-           "notice": {"title": "Jarvis wants to connect a new device",
+           "notice": {"title": "Atlas wants to connect a new device",
                       "body": "check the words"},
            "risk": {"reversible": "yes", "reach": "local", "why": "a test",
                     "swipe_ok": True, "classified": True}}

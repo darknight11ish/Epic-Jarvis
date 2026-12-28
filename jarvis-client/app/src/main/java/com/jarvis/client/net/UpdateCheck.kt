@@ -27,8 +27,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * installer. Nothing moves until that button is pressed: the check itself
  * still only reads a few kilobytes of JSON.
  *
- * Nothing Jarvis knows goes anywhere near this request, and it never touches
- * the desktop - it is not a Jarvis request at all, which is also why it does
+ * Nothing Atlas knows goes anywhere near this request, and it never touches
+ * the desktop - it is not an Atlas request at all, which is also why it does
  * not carry `X-Jarvis-Client`. The "Check for new versions" setting turns it
  * off entirely.
  *
@@ -38,6 +38,17 @@ import kotlinx.serialization.json.JsonPrimitive
 object UpdateCheck {
 
     const val URL = "https://api.github.com/repos/darknight11ish/Epic-Jarvis/releases/tags/client-latest"
+
+    /**
+     * The same answer after the repository is renamed to Atlas. GitHub answers
+     * the old address with a redirect, the check follows none, so it asks this
+     * one when [URL] says it has moved ([hasMoved]). Written here, never taken
+     * from the reply.
+     */
+    const val RENAMED_URL = "https://api.github.com/repos/darknight11ish/Atlas/releases/tags/client-latest"
+
+    /** Whether an HTTP [code] means "this repository is at another name now". */
+    fun hasMoved(code: Int): Boolean = code == 301 || code == 302 || code == 307 || code == 308
 
     /**
      * Where the button goes. Fixed here, not taken from the answer: the
@@ -189,15 +200,18 @@ object UpdateCheck {
      * Whether [url] is a file on this repository's own releases - the only
      * address the Download button may fetch. GitHub hands us this string, and
      * the app never follows a link a reply chose: it must be `https` on
-     * `github.com`, under this repository's `releases/download/` path, and
-     * nothing else. Anything else is treated as "no download offered".
+     * `github.com`, under this repository's `releases/download/` path (by its
+     * old name or its new one, [REPO_URL] or [RENAMED_REPO_URL]), and nothing
+     * else. Anything else is treated as "no download offered".
      */
     fun isReleaseDownload(url: String): Boolean {
         val u = url.trim()
         if (!u.startsWith("https://github.com/", ignoreCase = true)) return false
         if (u.contains("@")) return false          // no credentials before the host
         if (u.contains("\n") || u.contains("\r")) return false
-        return u.startsWith("$REPO_URL/releases/download/", ignoreCase = true)
+        return listOf(REPO_URL, RENAMED_REPO_URL).any {
+            u.startsWith("$it/releases/download/", ignoreCase = true)
+        }
     }
 
     /**
@@ -267,7 +281,7 @@ object UpdateCheck {
     }
 
     /**
-     * "Jarvis client - latest build (main @ abc1234)" -> "main". The title
+     * "Atlas client - latest build (main @ abc1234)" -> "main". The title
      * is the workflow's own; anything else is simply not shown.
      */
     internal fun branchOf(title: String?): String? =
@@ -480,6 +494,9 @@ object UpdateCheck {
 
     /** This repository, as the release downloads are addressed. */
     const val REPO_URL = "https://github.com/darknight11ish/Epic-Jarvis"
+
+    /** The same repository under its new name. GitHub lists files there once renamed. */
+    const val RENAMED_REPO_URL = "https://github.com/darknight11ish/Atlas"
 
     /**
      * The largest app file this will download. The published APK is around

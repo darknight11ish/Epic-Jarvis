@@ -1,10 +1,10 @@
 # chatbot-routes
 
-the routes both apps use to have Jarvis talk to an AI chatbot for the owner.
+the routes both apps use to have Atlas talk to an AI chatbot for the owner.
 
 **Drop-in.** Nothing about `jarvis_hud.py` changes to add this. Copy
 this folder into the backend's `jarvis_plugins\` folder (or run
-`scripts\add-plugin.ps1 -Name chatbot-routes`) and restart Jarvis.
+`scripts\add-plugin.ps1 -Name chatbot-routes`) and restart Atlas.
 
 - Module the loader calls: `jarvis_chatbot_routes.install()` (takes the core's Handler)
 - The patch this replaces: `backend/chatbot-routes.patch`

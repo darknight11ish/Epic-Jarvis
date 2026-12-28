@@ -40,7 +40,7 @@ WHAT IT READS
         `<title>`, every `<h2>`, `<h3>` and `<summary>`, and the text of every
         `<button>`. This is where the real button labels live
         (`Choose a folder...`, `Choose the .zip...`) and where the real section
-        headings live (`Picture mode`, `Hands-free ("Hey Jarvis")`).
+        headings live (`Picture mode`, `Hands-free ("Hey Atlas")`).
       - every `*.js` under `jarvis-desktop/src/`, for four label shapes only: a
         `title:` field, a constant whose own name ends `_LABEL` or `_TITLE`
         (`SENSITIVE_LABEL`), the text `node(...)`/`el(...)` puts on a control it
@@ -95,7 +95,7 @@ Five shapes are LEFT OUT on purpose, because they cannot be decided reliably
 and a guard that cries wolf is worse than no guard:
 
   1. a `where` line with no `->`. It is a sentence ("The HUD window", "Any
-     approval card", "The tray icon, or the Jarvis bar on the PC"), and pulling
+     approval card", "The tray icon, or the Atlas bar on the PC"), and pulling
      button names out of a sentence needs the kind of guessing that would fail
      an honest line. The proof this is a real gap: a wrong name written that
      way - "tap to talk, on the phone" - is not caught by this check.
@@ -529,7 +529,7 @@ def names_from_desktop_html(directory: Path):
             return [], f"{page} could not be read ({err})"
         for match in HTML_PIECES.finditer(text):
             if match.group("page") is not None:
-                # "Jarvis — Brain" names the page twice: the app, and the window
+                # "Atlas — Brain" names the page twice: the app, and the window
                 for piece in re.split(r"[\u2014\u2013-]", match.group("page")):
                     if piece.strip():
                         found.append(piece)

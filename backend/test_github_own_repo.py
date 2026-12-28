@@ -46,7 +46,7 @@ WHAT THIS SUITE PROVES, all read-only and with no network and no real token:
      explicit foreign name passes through unchanged, and when no repository is
      given the existing ask/refusal is exactly what it was;
   6. every GitHub tool whose schema has a `repo` argument carries the sentence
-     that says a bare name is fine and Jarvis fills in the owner - the 2026-11-18
+     that says a bare name is fine and Atlas fills in the owner - the 2026-11-18
      instruction lives in the tool's own description, not in the lane prompt;
   7. a write planned from the bare name shows the FULL name on its card, and a
      read's plan is otherwise byte-for-byte what the full name produced;
@@ -324,6 +324,18 @@ def t_the_owners_own_repository_is_named_in_his_own_words():
     for junk in ("", "   ", "widgets", "a/b/c", "owner/../etc"):
         check(f"{junk!r} does not resolve to the owner's repository",
               GH.repo_from_words(junk) != OWN, GH.repo_from_words(junk))
+
+
+def t_the_renamed_repository_is_still_the_owners_own():
+    for name in ("darknight11ish/Epic-Jarvis", "darknight11ish/Atlas",
+                 "DarkNight11ish/atlas"):
+        check(f"{name!r} is the owner's own repository", GH.is_own_repo(name))
+        plan, kind, _why = GH._check_plan(name, "main", HEAD_SHA, None, {}, "", [])
+        check(f"... and {name!r} keeps the seven required checks",
+              kind == "" and plan.get("names") == tuple(GH.REQUIRED_CHECKS), plan)
+    for name in ("someone-else/Atlas", "darknight11ish/Atlas-other", "Atlas", ""):
+        check(f"{name!r} is not the owner's own repository",
+              not GH.is_own_repo(name))
 
 
 # --------------------------------------------------------------------------
@@ -789,7 +801,7 @@ def t_the_fast_path_is_not_used_while_the_read_card_is_on():
 #   8. The lead's live battery (2026-11-18 17:57Z): what the questions reach
 # --------------------------------------------------------------------------
 #
-# The eight questions asked of the live Jarvis at 17:57Z, verbatim. The
+# The eight questions asked of the live Atlas at 17:57Z, verbatim. The
 # evidence is in `~/.openjarvis/logs/jarvis-2026-11-18.jsonl` and
 # `speed.jsonl`: seven answered with no tool call, one (the second) DID call
 # `github_list` and was refused for the bare name. `speed.jsonl`'s `tools`
@@ -1111,6 +1123,7 @@ def main() -> int:
     try:
         with NoSocket():
             t_the_owners_own_repository_is_named_in_his_own_words()
+            t_the_renamed_repository_is_still_the_owners_own()
             t_a_bare_owner_name_reaches_every_read_planner()
             t_the_owners_exact_sentence_reads_his_own_pull_requests()
             t_the_read_tiers_are_auto_in_the_shipped_config()

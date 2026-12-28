@@ -1,0 +1,581 @@
+From c3b1111ccc07195b515595be5195a9d45dc0d9d2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 23:34:11 +0000
+Subject: [PATCH 1/2] Ask on the phone to watch its screen
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01HpPQDrr7p5pGWaupXBA39E
+---
+ backend/jarvis_quick.py                       | 21 +++++++++++++++++++
+ backend/test_screen_turn.py                   | 15 +++++++++++++
+ .../2026-12-23-watch-phone-by-asking.md       |  1 +
+ .../2026-12-23-watch-phone-by-asking.md       |  1 +
+ docs/JARVIS-API.md                            | 11 +++++++---
+ jarvis-backend/jarvis_quick.py                | 21 +++++++++++++++++++
+ .../java/com/jarvis/client/MainActivity.kt    |  4 ++++
+ .../com/jarvis/client/net/AppSettingRoute.kt  |  2 ++
+ 8 files changed, 73 insertions(+), 3 deletions(-)
+ create mode 100644 changelog.d/2026-12-23-watch-phone-by-asking.md
+ create mode 100644 decisions.d/2026-12-23-watch-phone-by-asking.md
+
+diff --git a/backend/jarvis_quick.py b/backend/jarvis_quick.py
+index 15d0481cfe..9c6049417e 100644
+--- a/backend/jarvis_quick.py
++++ b/backend/jarvis_quick.py
+@@ -8751,6 +8751,8 @@ _WATCH_START = (
+     r"(?:start|begin|turn\s+on|switch\s+on)\s+watch(?:ing)?\s+with\s+me(?:\s+(?:for|of)\s+(?P<d2>.+))?",
+     r"(?:start|begin)\s+watching\s+(?:my\s+)?screen(?:\s+(?:for|of)\s+(?P<d3>.+))?",
+     r"watch\s+(?:my\s+)?screen\s+with\s+me(?:\s+(?:for|of)\s+(?P<d4>.+))?",
++    r"(?:(?:turn|switch)\s+on\s+)?watch(?:ing)?\s+(?:(?:my|this)\s+phone|my\s+screen)"
++    r"(?:\s+with\s+me)?(?:\s+(?:for|of)\s+(?P<d6>.+))?",
+     r"watch\s+along(?:\s+with\s+me)?(?:\s+(?:for|of)\s+(?P<d5>.+))?",
+ )
+ _WATCH_STOP = re.compile(
+@@ -9111,6 +9113,10 @@ SCREEN_PC_ONLY = ("Watch with me looks at this PC's screen, so it can only be st
+                   "or asked about from this PC.")
+ 
+ 
++SCREEN_PHONE_ASK = ("To watch this phone, Android asks you to share the screen - nothing starts "
++                    "unless you say yes. Atlas needs to be open on the phone for that.")
++
++
+ def _run_screen(intent: Intent, peer, local) -> Result:
+     """"Watch with me" by voice or typing: jarvis_screen's one engine, at
+     once, no card. Only from this PC - it is this PC's screen (stopping is
+@@ -9121,6 +9127,21 @@ def _run_screen(intent: Intent, peer, local) -> Result:
+     except Exception:
+         return Result(SCREEN_MISSING, n)
+     e = SC.ENGINE
++    # Asked FROM THE PHONE (2026-12-23): it is the phone's own screen. This PC
++    # starts nothing; the answer tells the app that asked, which checks its
++    # switches and then Android asks "share your screen?" every time.
++    # Only a request that SAYS it is the Android app (X-Jarvis-Surface).
++    try:
++        import jarvis_surface as SURF
++        phone = not SC.is_local(peer, local) and SURF.current() == SURF.PHONE
++    except Exception:
++        phone = False
++    if n == "screen_start" and phone:
++        return Result(SCREEN_PHONE_ASK, n, app_setting={"key": "phone_watch", "value": "on"})
++    if n == "screen_stop" and phone:
++        e.stop("owner")
++        return Result("Stopping any screen watching.", n,
++                      app_setting={"key": "phone_watch", "value": "off"})
+     if n == "screen_stop":
+         out = e.stop("owner")
+         return Result("I've stopped watching." if out.get("stopped")
+diff --git a/backend/test_screen_turn.py b/backend/test_screen_turn.py
+index 605d9fb9fd..6a6a35b060 100644
+--- a/backend/test_screen_turn.py
++++ b/backend/test_screen_turn.py
+@@ -593,6 +593,9 @@ def t_quick_phrases():
+         "Watch with me for 20 minutes": ("screen_start", 20.0),
+         "watch with me for an hour": ("screen_start", 60.0),
+         "start watching my screen": ("screen_start", None),
++        "watch my screen": ("screen_start", None),
++        "turn on watch my screen": ("screen_start", None),
++        "watch this phone with me for 20 minutes": ("screen_start", 20.0),
+         "hey jarvis, watch with me please": ("screen_start", None),
+         "stop watching": ("screen_stop", None),
+         "stop watching my screen": ("screen_stop", None),
+@@ -635,6 +638,18 @@ def t_quick_phrases():
+         got = Q.run(Q.match("stop watching"), None, w.clock(), peer="100.101.102.103")
+         check("stopping from a phone works (it only makes Jarvis look less)",
+               w.engine.status()["state"] == "ended" and "stopped" in got.reply, got.reply)
++        import jarvis_surface as SURF
++        real = SURF.current
++        SURF.current = lambda: SURF.PHONE
++        try:
++            got = Q.run(Q.match("watch my screen"), None, w.clock(), peer="100.101.102.103")
++            check("the phone asking: the phone is told to watch itself, this PC starts nothing",
++                  got.app_setting == {"key": "phone_watch", "value": "on"}
++                  and w.engine.status()["state"] != "watching", got.reply)
++            got = Q.run(Q.match("stop watching"), None, w.clock(), peer="100.101.102.103")
++            check("... and told to stop", got.app_setting == {"key": "phone_watch", "value": "off"})
++        finally:
++            SURF.current = real
+         got = Q.run(Q.match("stop watching"), None, w.clock(), peer="127.0.0.1")
+         check("stopping when not watching says so", "wasn't watching" in got.reply)
+     finally:
+diff --git a/changelog.d/2026-12-23-watch-phone-by-asking.md b/changelog.d/2026-12-23-watch-phone-by-asking.md
+new file mode 100644
+index 0000000000..7eac228dcf
+--- /dev/null
++++ b/changelog.d/2026-12-23-watch-phone-by-asking.md
+@@ -0,0 +1 @@
++- **Ask Atlas to watch your phone's screen.** On the phone, type or say "watch my screen". Android still asks you to share the screen every time, and the same switches must be on as for the button. "Stop watching" stops it.
+diff --git a/decisions.d/2026-12-23-watch-phone-by-asking.md b/decisions.d/2026-12-23-watch-phone-by-asking.md
+new file mode 100644
+index 0000000000..1b9cdb2b15
+--- /dev/null
++++ b/decisions.d/2026-12-23-watch-phone-by-asking.md
+@@ -0,0 +1 @@
++- **2026-12-23 — Start phone screen watching by asking:** the owner chose "Screen watch by asking". The owner's own words on the phone start "Watch with me" there; Android's share question is still asked every time, the Security switch and Usage access are still needed, and the model still has no tool that starts watching. The PC starts nothing for a phone's request.
+diff --git a/docs/JARVIS-API.md b/docs/JARVIS-API.md
+index 04a5422d44..2db6b2e3d1 100644
+--- a/docs/JARVIS-API.md
++++ b/docs/JARVIS-API.md
+@@ -15932,9 +15932,14 @@ Whole sentences only, answered with no AI model like a timer:
+ "stop watching", "stop watching my screen", "watch 20 more minutes", "keep
+ watching a bit longer", "are you watching?". **Start, extend and the status
+ answer only from this PC** (they are `local` verbs, 62.9); "stop watching"
+-works from anywhere. Asked on a phone, "start" answers "Watch with me looks
+-at this PC's screen, so it can only be started, extended ... from the PC" -
+-the phone has its own button for its own screen. "Look at this" itself has
++works from anywhere. **Asked from the Android app** (`X-Jarvis-Surface`,
++2026-12-23), "watch my screen" (also "watch this phone", "turn on watch my
++screen") and "stop watching" mean the phone: the PC starts nothing and the
++reply's route carries `app_setting: {"key": "phone_watch", "value":
++"on"|"off"}`. The phone checks its own switches and Android asks to share the
++screen, every time. Asked from any other remote device, "start" answers "Watch
++with me looks at this PC's screen, so it can only be started, extended ...
++from the PC". "Look at this" itself has
+ no phrase: it is a key (below) and the assistant gesture, because the words
+ "look at this" would be about whatever is being said, not the screen.
+ 
+diff --git a/jarvis-backend/jarvis_quick.py b/jarvis-backend/jarvis_quick.py
+index 15d0481cfe..9c6049417e 100644
+--- a/jarvis-backend/jarvis_quick.py
++++ b/jarvis-backend/jarvis_quick.py
+@@ -8751,6 +8751,8 @@ _WATCH_START = (
+     r"(?:start|begin|turn\s+on|switch\s+on)\s+watch(?:ing)?\s+with\s+me(?:\s+(?:for|of)\s+(?P<d2>.+))?",
+     r"(?:start|begin)\s+watching\s+(?:my\s+)?screen(?:\s+(?:for|of)\s+(?P<d3>.+))?",
+     r"watch\s+(?:my\s+)?screen\s+with\s+me(?:\s+(?:for|of)\s+(?P<d4>.+))?",
++    r"(?:(?:turn|switch)\s+on\s+)?watch(?:ing)?\s+(?:(?:my|this)\s+phone|my\s+screen)"
++    r"(?:\s+with\s+me)?(?:\s+(?:for|of)\s+(?P<d6>.+))?",
+     r"watch\s+along(?:\s+with\s+me)?(?:\s+(?:for|of)\s+(?P<d5>.+))?",
+ )
+ _WATCH_STOP = re.compile(
+@@ -9111,6 +9113,10 @@ SCREEN_PC_ONLY = ("Watch with me looks at this PC's screen, so it can only be st
+                   "or asked about from this PC.")
+ 
+ 
++SCREEN_PHONE_ASK = ("To watch this phone, Android asks you to share the screen - nothing starts "
++                    "unless you say yes. Atlas needs to be open on the phone for that.")
++
++
+ def _run_screen(intent: Intent, peer, local) -> Result:
+     """"Watch with me" by voice or typing: jarvis_screen's one engine, at
+     once, no card. Only from this PC - it is this PC's screen (stopping is
+@@ -9121,6 +9127,21 @@ def _run_screen(intent: Intent, peer, local) -> Result:
+     except Exception:
+         return Result(SCREEN_MISSING, n)
+     e = SC.ENGINE
++    # Asked FROM THE PHONE (2026-12-23): it is the phone's own screen. This PC
++    # starts nothing; the answer tells the app that asked, which checks its
++    # switches and then Android asks "share your screen?" every time.
++    # Only a request that SAYS it is the Android app (X-Jarvis-Surface).
++    try:
++        import jarvis_surface as SURF
++        phone = not SC.is_local(peer, local) and SURF.current() == SURF.PHONE
++    except Exception:
++        phone = False
++    if n == "screen_start" and phone:
++        return Result(SCREEN_PHONE_ASK, n, app_setting={"key": "phone_watch", "value": "on"})
++    if n == "screen_stop" and phone:
++        e.stop("owner")
++        return Result("Stopping any screen watching.", n,
++                      app_setting={"key": "phone_watch", "value": "off"})
+     if n == "screen_stop":
+         out = e.stop("owner")
+         return Result("I've stopped watching." if out.get("stopped")
+diff --git a/jarvis-client/app/src/main/java/com/jarvis/client/MainActivity.kt b/jarvis-client/app/src/main/java/com/jarvis/client/MainActivity.kt
+index 26df9561d2..104451fbb6 100644
+--- a/jarvis-client/app/src/main/java/com/jarvis/client/MainActivity.kt
++++ b/jarvis-client/app/src/main/java/com/jarvis/client/MainActivity.kt
+@@ -2497,6 +2497,10 @@ class MainActivity : FragmentActivity() {
+             val settings = JarvisRuntime.settings
+             val already = com.jarvis.client.net.AppSettingRoute.alreadyLine(change)
+             when (change.key) {
++                // The same road as the button: its switches are checked, then
++                // Android's own "share your screen?" question is the yes.
++                "phone_watch" ->
++                    if (on) startPhoneWatch() else com.jarvis.client.net.ScreenWatch.requestStop()
+                 "heard_sound" ->
+                     if (settings.heardSound.value == on) JarvisRuntime.setNotice(already)
+                     else settings.setHeardSound(on)
+diff --git a/jarvis-client/app/src/main/java/com/jarvis/client/net/AppSettingRoute.kt b/jarvis-client/app/src/main/java/com/jarvis/client/net/AppSettingRoute.kt
+index c9e6d011f9..9c04ca3e2f 100644
+--- a/jarvis-client/app/src/main/java/com/jarvis/client/net/AppSettingRoute.kt
++++ b/jarvis-client/app/src/main/java/com/jarvis/client/net/AppSettingRoute.kt
+@@ -78,6 +78,8 @@ object AppSettingRoute {
+         "quick_stop" to ON_OFF,
+         "update_checks" to ON_OFF,
+         "live_look" to listOf("full", "classic"),
++        // "Watch my screen", said or typed on this phone (2026-12-23).
++        "phone_watch" to ON_OFF,
+     )
+ 
+     /** The Text size buttons on the Appearance screen, smallest first. */
+-- 
+2.43.0
+
+
+From ca6d42e5eb0cc66165668a3ccf58972ceaba50d4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 23:42:09 +0000
+Subject: [PATCH 2/2] WIP: PC side of plain Hey Atlas on an unlocked phone
+ (phone side and tests not done)
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01HpPQDrr7p5pGWaupXBA39E
+---
+ backend/jarvis_live.py          | 17 ++++-----
+ backend/jarvis_speech.py        | 63 +++++++++++++++++++++++++++++----
+ jarvis-backend/jarvis_live.py   | 17 ++++-----
+ jarvis-backend/jarvis_speech.py | 63 +++++++++++++++++++++++++++++----
+ 4 files changed, 126 insertions(+), 34 deletions(-)
+
+diff --git a/backend/jarvis_live.py b/backend/jarvis_live.py
+index d54b6dd1dc..5af3f004ad 100644
+--- a/backend/jarvis_live.py
++++ b/backend/jarvis_live.py
+@@ -1472,20 +1472,15 @@ TRIGGER_LIVE_START = "live_start"
+ VOICE_CHECK_TRIGGERS = (TRIGGER_MIC_PRESS, TRIGGER_WAKE, TRIGGER_LIVE_START)
+ #: The card that turning it ON raises (the looser direction asks, the stricter
+ #: one is at once), and the two lines the phone's switch shows. Fixed words:
+-#: they say exactly what changes and nothing more. THE WAKE WORD'S HALF IS NOT
+-#: APPLIED YET (DEF-033): the wake route cannot carry the phone's lock state
+-#: until the patch wave, so a wake clip is still checked on an unlocked phone -
+-#: more checking than the rule asks, never less - and these words say so
+-#: instead of claiming it.
++#: they say exactly what changes and nothing more.
+ VOICE_CHECK_CARD = ("Only check your voice when you say \"Hey Atlas\" on a locked phone? "
+-                    "Starting Atlas Live on an unlocked phone does not ask, and the mic "
+-                    "button never does. Saying \"Hey Atlas\" on an unlocked phone is still "
+-                    "checked for now - a later PC update stops that.")
++                    "On an unlocked phone, with App lock off, neither \"Hey Atlas\" nor "
++                    "starting Atlas Live checks, so anyone near it can use them. The mic "
++                    "button never checks.")
+ VOICE_CHECK_CARD_WHY = ("only check your voice when you say \"Hey Atlas\" on your locked phone")
+ VOICE_CHECK_ON_WORDS = ("Your voice is checked when you say \"Hey Atlas\" on a locked phone and "
+-                        "when Atlas Live starts on a locked phone. Starting Live on an unlocked "
+-                        "phone does not check it. \"Hey Atlas\" on an unlocked phone is still "
+-                        "checked for now.")
++                        "when Atlas Live starts on a locked phone. On an unlocked phone with "
++                        "App lock off it is not checked.")
+ VOICE_CHECK_OFF_WORDS = ("Your voice is checked every time you say \"Hey Atlas\" and every time "
+                          "Atlas Live starts, locked or not. The mic button never checks.")
+ 
+diff --git a/backend/jarvis_speech.py b/backend/jarvis_speech.py
+index faff92c120..bec144e0dd 100644
+--- a/backend/jarvis_speech.py
++++ b/backend/jarvis_speech.py
+@@ -1942,6 +1942,7 @@ def status() -> dict:
+         "tts_engine": tts_engine_name,
+         "tts_available": tts_ok,
+         "wake_word_enabled": wake_on,
++        "wake_lock_state": True,        # reads wake_word_unlocked / _locked
+         "wake_phrase": _cfg("wake_phrase", "hey_atlas"),
+         # The route's own comment explains why: a client that transcribed
+         # locally would send text, and the owner-voice gate would have
+@@ -2060,6 +2061,12 @@ def status() -> dict:
+ # --------------------------------------------------------------------------
+ 
+ SOURCE_WAKE_WORD = "wake_word"
++#: The same "Hey Atlas" clip from a phone that also says whether its screen
++#: was locked (2026-12-23; `status()["wake_lock_state"]` tells the app this PC
++#: reads them, so an older PC is never sent one). "Unlocked" is only sent with
++#: App lock off.
++SOURCE_WAKE_UNLOCKED = "wake_word_unlocked"
++SOURCE_WAKE_LOCKED = "wake_word_locked"
+ #: A Jarvis Live clip (jarvis_live.py): no "hey Jarvis" needed while that
+ #: device's session is on; refused, unchecked, otherwise.
+ SOURCE_LIVE = "live"
+@@ -3079,7 +3086,7 @@ def _live_errand(text: str) -> Optional[str]:
+         return None
+ 
+ 
+-def _live_start(mic: str) -> Optional[dict]:
++def _live_start(mic: str, locked: Optional[bool] = None) -> Optional[dict]:
+     """Starts Live on `mic` (the owner's own words, checked; `started_by`
+     voice). None when there is nothing to start it on - no device named (an
+     older app), or no jarvis_live.py; else jarvis_live's answer, which says
+@@ -3087,7 +3094,9 @@ def _live_start(mic: str) -> Optional[dict]:
+     if jarvis_live is None or not _norm_mic(mic):
+         return None
+     try:
+-        return jarvis_live.ENGINE.start(mic, by="voice")
++        if locked is None:
++            return jarvis_live.ENGINE.start(mic, by="voice")
++        return jarvis_live.ENGINE.start(mic, by="voice", locked=locked)
+     except Exception:
+         return None
+ 
+@@ -3127,6 +3136,30 @@ class _SessionTrusted:
+         self.strictness = str(strictness or "")
+ 
+ 
++def _wake_unchecked(mic: str) -> bool:
++    """May this unlocked phone's "Hey Atlas" skip the voice check? Any doubt
++    is no."""
++    try:
++        return not jarvis_live.voice_check_needed(
++            jarvis_live.TRIGGER_WAKE, device=mic, locked=False)
++    except Exception:
++        return False
++
++
++class _UnlockedPhone:
++    """"Hey Atlas" on an unlocked phone, deliberately NOT voice-checked (the
++    owner, 2026-11-03 and 2026-12-23). Not a passed check: no strictness and no
++    voice print, so nothing private is read aloud on it and nothing is learned
++    on its say-so (the same as `_QuickMessage`)."""
++    is_owner = True
++    score = 0.0
++    threshold = 0.0
++    mode = "unlocked_phone"
++    voice_print = ""
++    strictness = ""
++    reason = "unlocked phone"
++
++
+ class _QuickMessage:
+     """The phone's mic press: a clip that is deliberately NOT voice-checked.
+ 
+@@ -3819,6 +3852,14 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
+     mic = str(mic or "").strip().lower()
+     if mic not in ("phone", "desktop"):
+         mic = ""
++    phone_locked = None
++    if source in (SOURCE_WAKE_UNLOCKED, SOURCE_WAKE_LOCKED):
++        if mic == "phone":
++            phone_locked = source == SOURCE_WAKE_LOCKED
++        source = SOURCE_WAKE_WORD
++    # Unlocked phone, and the owner's own setting says not to check there
++    # (jarvis_live.voice_check_needed, the one rule).
++    unchecked = phone_locked is False and _wake_unchecked(mic)
+     # The phone's own mic press, and only that, skips the owner check below
+     # (the owner's request of 2026-11-02; the whole rule and its cost are in
+     # the module docstring and in `_QuickMessage`).
+@@ -3894,6 +3935,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
+     # taken (the owner's request of 2026-11-02 - a "short verbal message"
+     # was being refused as too short to check).
+     short = need > 0 and spoken < need and _has_print(mic) and not quick
++    short = short and not unchecked
+ 
+     # 3. The wake word. Switched on? Then: is "hey Jarvis" in it?
+     via_window = False
+@@ -4157,6 +4199,11 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
+         embedder = None
+         steps["owner_check"] = 0.0
+         steps["owner_check_early"] = 0.0
++    elif unchecked:
++        # "Hey Atlas" on an unlocked phone: no speaker model, and, like the
++        # mic press, nothing that needs a real check is granted.
++        verdict = _UnlockedPhone()
++        embedder = None
+     elif quick:
+         # The phone's mic press: no speaker model is run, at all - the one
+         # surface the owner asked for on 2026-11-02. `_QuickMessage` is
+@@ -4430,7 +4477,8 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
+         # owner's 2026-09-28 rule "NO LIVE WITHOUT A REAL VOICE CHECK" is not
+         # loosened by a route that skips the check.
+         said = None if quick else _live_phrase(text)
+-        started = _live_start(mic) if said is not None and said[0] == "start" else None
++        started = (_live_start(mic, locked=phone_locked)
++               if said is not None and said[0] == "start" else None)
+         if started is not None:
+             # "Let's talk" - with the talk button, or in the window after a
+             # bare "Hey Jarvis." - starts Live on this device. No card: the
+@@ -4471,8 +4519,10 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
+         # still just opens the window. Refused (Live already on elsewhere, the
+         # hands-free Live setting, standby) or no device named: the window,
+         # as before, so a quick question still works.
+-        if not short and _wake_alone_starts():
+-            started = _live_start(mic)
++        # On a locked phone a plain "Hey Atlas" only listens: Live takes
++        # "Hey Atlas, let's talk" there (the owner, 2026-12-23).
++        if not short and phone_locked is not True and _wake_alone_starts():
++            started = _live_start(mic, locked=phone_locked)
+             if started is not None and started.get("ok"):
+                 return _live_started(started, engine, True, common, mic=mic,
+                                      verdict=verdict)
+@@ -4488,7 +4538,8 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
+     if not _claim_wake(mic, t_in, spot.score if spot else 0.0):
+         return other_device()
+     said = _live_phrase(rest)
+-    started = _live_start(mic) if said is not None and said[0] == "start" else None
++    started = (_live_start(mic, locked=phone_locked)
++               if said is not None and said[0] == "start" else None)
+     if started is not None:
+         # "Hey Jarvis, let's talk": Jarvis Live starts on the device that
+         # heard it (docs/LIVE-DESIGN.md section 2). No card - and this
+diff --git a/jarvis-backend/jarvis_live.py b/jarvis-backend/jarvis_live.py
+index d54b6dd1dc..5af3f004ad 100644
+--- a/jarvis-backend/jarvis_live.py
++++ b/jarvis-backend/jarvis_live.py
+@@ -1472,20 +1472,15 @@ TRIGGER_LIVE_START = "live_start"
+ VOICE_CHECK_TRIGGERS = (TRIGGER_MIC_PRESS, TRIGGER_WAKE, TRIGGER_LIVE_START)
+ #: The card that turning it ON raises (the looser direction asks, the stricter
+ #: one is at once), and the two lines the phone's switch shows. Fixed words:
+-#: they say exactly what changes and nothing more. THE WAKE WORD'S HALF IS NOT
+-#: APPLIED YET (DEF-033): the wake route cannot carry the phone's lock state
+-#: until the patch wave, so a wake clip is still checked on an unlocked phone -
+-#: more checking than the rule asks, never less - and these words say so
+-#: instead of claiming it.
++#: they say exactly what changes and nothing more.
+ VOICE_CHECK_CARD = ("Only check your voice when you say \"Hey Atlas\" on a locked phone? "
+-                    "Starting Atlas Live on an unlocked phone does not ask, and the mic "
+-                    "button never does. Saying \"Hey Atlas\" on an unlocked phone is still "
+-                    "checked for now - a later PC update stops that.")
++                    "On an unlocked phone, with App lock off, neither \"Hey Atlas\" nor "
++                    "starting Atlas Live checks, so anyone near it can use them. The mic "
++                    "button never checks.")
+ VOICE_CHECK_CARD_WHY = ("only check your voice when you say \"Hey Atlas\" on your locked phone")
+ VOICE_CHECK_ON_WORDS = ("Your voice is checked when you say \"Hey Atlas\" on a locked phone and "
+-                        "when Atlas Live starts on a locked phone. Starting Live on an unlocked "
+-                        "phone does not check it. \"Hey Atlas\" on an unlocked phone is still "
+-                        "checked for now.")
++                        "when Atlas Live starts on a locked phone. On an unlocked phone with "
++                        "App lock off it is not checked.")
+ VOICE_CHECK_OFF_WORDS = ("Your voice is checked every time you say \"Hey Atlas\" and every time "
+                          "Atlas Live starts, locked or not. The mic button never checks.")
+ 
+diff --git a/jarvis-backend/jarvis_speech.py b/jarvis-backend/jarvis_speech.py
+index faff92c120..bec144e0dd 100644
+--- a/jarvis-backend/jarvis_speech.py
++++ b/jarvis-backend/jarvis_speech.py
+@@ -1942,6 +1942,7 @@ def status() -> dict:
+         "tts_engine": tts_engine_name,
+         "tts_available": tts_ok,
+         "wake_word_enabled": wake_on,
++        "wake_lock_state": True,        # reads wake_word_unlocked / _locked
+         "wake_phrase": _cfg("wake_phrase", "hey_atlas"),
+         # The route's own comment explains why: a client that transcribed
+         # locally would send text, and the owner-voice gate would have
+@@ -2060,6 +2061,12 @@ def status() -> dict:
+ # --------------------------------------------------------------------------
+ 
+ SOURCE_WAKE_WORD = "wake_word"
++#: The same "Hey Atlas" clip from a phone that also says whether its screen
++#: was locked (2026-12-23; `status()["wake_lock_state"]` tells the app this PC
++#: reads them, so an older PC is never sent one). "Unlocked" is only sent with
++#: App lock off.
++SOURCE_WAKE_UNLOCKED = "wake_word_unlocked"
++SOURCE_WAKE_LOCKED = "wake_word_locked"
+ #: A Jarvis Live clip (jarvis_live.py): no "hey Jarvis" needed while that
+ #: device's session is on; refused, unchecked, otherwise.
+ SOURCE_LIVE = "live"
+@@ -3079,7 +3086,7 @@ def _live_errand(text: str) -> Optional[str]:
+         return None
+ 
+ 
+-def _live_start(mic: str) -> Optional[dict]:
++def _live_start(mic: str, locked: Optional[bool] = None) -> Optional[dict]:
+     """Starts Live on `mic` (the owner's own words, checked; `started_by`
+     voice). None when there is nothing to start it on - no device named (an
+     older app), or no jarvis_live.py; else jarvis_live's answer, which says
+@@ -3087,7 +3094,9 @@ def _live_start(mic: str) -> Optional[dict]:
+     if jarvis_live is None or not _norm_mic(mic):
+         return None
+     try:
+-        return jarvis_live.ENGINE.start(mic, by="voice")
++        if locked is None:
++            return jarvis_live.ENGINE.start(mic, by="voice")
++        return jarvis_live.ENGINE.start(mic, by="voice", locked=locked)
+     except Exception:
+         return None
+ 
+@@ -3127,6 +3136,30 @@ class _SessionTrusted:
+         self.strictness = str(strictness or "")
+ 
+ 
++def _wake_unchecked(mic: str) -> bool:
++    """May this unlocked phone's "Hey Atlas" skip the voice check? Any doubt
++    is no."""
++    try:
++        return not jarvis_live.voice_check_needed(
++            jarvis_live.TRIGGER_WAKE, device=mic, locked=False)
++    except Exception:
++        return False
++
++
++class _UnlockedPhone:
++    """"Hey Atlas" on an unlocked phone, deliberately NOT voice-checked (the
++    owner, 2026-11-03 and 2026-12-23). Not a passed check: no strictness and no
++    voice print, so nothing private is read aloud on it and nothing is learned
++    on its say-so (the same as `_QuickMessage`)."""
++    is_owner = True
++    score = 0.0
++    threshold = 0.0
++    mode = "unlocked_phone"
++    voice_print = ""
++    strictness = ""
++    reason = "unlocked phone"
++
++
+ class _QuickMessage:
+     """The phone's mic press: a clip that is deliberately NOT voice-checked.
+ 
+@@ -3819,6 +3852,14 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
+     mic = str(mic or "").strip().lower()
+     if mic not in ("phone", "desktop"):
+         mic = ""
++    phone_locked = None
++    if source in (SOURCE_WAKE_UNLOCKED, SOURCE_WAKE_LOCKED):
++        if mic == "phone":
++            phone_locked = source == SOURCE_WAKE_LOCKED
++        source = SOURCE_WAKE_WORD
++    # Unlocked phone, and the owner's own setting says not to check there
++    # (jarvis_live.voice_check_needed, the one rule).
++    unchecked = phone_locked is False and _wake_unchecked(mic)
+     # The phone's own mic press, and only that, skips the owner check below
+     # (the owner's request of 2026-11-02; the whole rule and its cost are in
+     # the module docstring and in `_QuickMessage`).
+@@ -3894,6 +3935,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
+     # taken (the owner's request of 2026-11-02 - a "short verbal message"
+     # was being refused as too short to check).
+     short = need > 0 and spoken < need and _has_print(mic) and not quick
++    short = short and not unchecked
+ 
+     # 3. The wake word. Switched on? Then: is "hey Jarvis" in it?
+     via_window = False
+@@ -4157,6 +4199,11 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
+         embedder = None
+         steps["owner_check"] = 0.0
+         steps["owner_check_early"] = 0.0
++    elif unchecked:
++        # "Hey Atlas" on an unlocked phone: no speaker model, and, like the
++        # mic press, nothing that needs a real check is granted.
++        verdict = _UnlockedPhone()
++        embedder = None
+     elif quick:
+         # The phone's mic press: no speaker model is run, at all - the one
+         # surface the owner asked for on 2026-11-02. `_QuickMessage` is
+@@ -4430,7 +4477,8 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
+         # owner's 2026-09-28 rule "NO LIVE WITHOUT A REAL VOICE CHECK" is not
+         # loosened by a route that skips the check.
+         said = None if quick else _live_phrase(text)
+-        started = _live_start(mic) if said is not None and said[0] == "start" else None
++        started = (_live_start(mic, locked=phone_locked)
++               if said is not None and said[0] == "start" else None)
+         if started is not None:
+             # "Let's talk" - with the talk button, or in the window after a
+             # bare "Hey Jarvis." - starts Live on this device. No card: the
+@@ -4471,8 +4519,10 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
+         # still just opens the window. Refused (Live already on elsewhere, the
+         # hands-free Live setting, standby) or no device named: the window,
+         # as before, so a quick question still works.
+-        if not short and _wake_alone_starts():
+-            started = _live_start(mic)
++        # On a locked phone a plain "Hey Atlas" only listens: Live takes
++        # "Hey Atlas, let's talk" there (the owner, 2026-12-23).
++        if not short and phone_locked is not True and _wake_alone_starts():
++            started = _live_start(mic, locked=phone_locked)
+             if started is not None and started.get("ok"):
+                 return _live_started(started, engine, True, common, mic=mic,
+                                      verdict=verdict)
+@@ -4488,7 +4538,8 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
+     if not _claim_wake(mic, t_in, spot.score if spot else 0.0):
+         return other_device()
+     said = _live_phrase(rest)
+-    started = _live_start(mic) if said is not None and said[0] == "start" else None
++    started = (_live_start(mic, locked=phone_locked)
++               if said is not None and said[0] == "start" else None)
+     if started is not None:
+         # "Hey Jarvis, let's talk": Jarvis Live starts on the device that
+         # heard it (docs/LIVE-DESIGN.md section 2). No card - and this
+-- 
+2.43.0
+

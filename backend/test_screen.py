@@ -10,7 +10,7 @@ the window's own text are whatever the test says):
 
   - every pause rule: a password box; a program or site on the Never look
     at list (built-in password managers and Windows sign-in, and the
-    owner's own); a window protected from capture; Jarvis's own windows,
+    owner's own); a window protected from capture; Atlas's own windows,
     the lock screen and an admin prompt; a browser whose site cannot be
     read while the list holds sites; and "cannot tell" is a pause, never a
     look;
@@ -172,10 +172,10 @@ def t_every_pause_rule():
           r(browser("https://my.1password.com/signin"), never) == "never_look")
     check("c. a window that asks not to be captured: paused",
           r(snap(capture_protected=True), never) == "protected")
-    check("d. Jarvis's own window (by program): paused",
+    check("d. Atlas's own window (by program): paused",
           r(snap(exe=r"C:\Program Files\Jarvis Desktop\jarvis-desktop.exe", title="x"),
             never) == "jarvis")
-    check("d. Jarvis's own window (by title): paused",
+    check("d. Atlas's own window (by title): paused",
           r(snap(title="Jarvis"), never) == "jarvis")
     check("d. the lock screen: paused",
           r(snap(exe=r"C:\Windows\SystemApps\LockApp.exe"), never) == "lock_screen")
@@ -374,7 +374,10 @@ def t_caps_and_the_outside_text_label():
     out = w.engine.look_at_this()
     part = out["part"]
     check("the words from the picture are capped at 4,500",
-          part.count("A") == SC.OCR_MAX_CHARS == 4500, part.count("A"))
+          # The longest run of A's, not every capital A: the wrapper's own
+          # words name Atlas.
+          max(map(len, re.findall("A+", part))) == SC.OCR_MAX_CHARS == 4500,
+          max(map(len, re.findall("A+", part))))
     check("... and the model is told how much was left out",
           "[1,500 more characters were on the screen and were left out" in part)
     body = part.split(SC.UI_LINE, 1)[1]
@@ -945,12 +948,12 @@ def t_heartbeat_ends_a_watch_whose_window_is_gone():
     w.clock.t += 1
     e.tick()
     st = e.status()
-    check("45 s of silence ends it: 'the Jarvis window stopped answering'",
+    check("45 s of silence ends it: 'the Atlas window stopped answering'",
           st["state"] == "ended" and st["ended"] == "no_heartbeat"
-          and st["ended_words"] == "the Jarvis window stopped answering", st)
+          and st["ended_words"] == "the Atlas window stopped answering", st)
     check("... and the ping now says it is over", e.heartbeat() == {"ok": True, "watching": False})
     check("the reason is a fixed word both apps can show",
-          SC.END_WORDS["no_heartbeat"] == "the Jarvis window stopped answering")
+          SC.END_WORDS["no_heartbeat"] == "the Atlas window stopped answering")
     e.start(30, source="desktop")
     w.clock.t += 60                          # the PC's clock jumps; pings keep coming
     mono.t += 10

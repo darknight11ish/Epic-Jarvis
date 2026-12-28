@@ -10,15 +10,15 @@ Cross-cutting audit finding #7 (2026-09-27): the phone's own
 `net/OpenChatPhrase.kt` and the backend's `jarvis_quick.py` `_OPEN_CHAT`
 grammar were two separately hand-maintained phrase lists with nothing tying
 them together, and had already drifted - the phone recognized several
-phrases ("open jarvis", "let's chat", "...chat screen") the backend's own
+phrases ("open atlas", "let's chat", "...chat screen") the backend's own
 `/api/chat` intent matching does not, so saying one of those to the
 floating avatar brought the app to the front, but typing or saying the
 SAME words as an ordinary chat message would not have opened anything -
 the exact inconsistency "unify them" was meant to close.
 
 `MATCHES` is every "chat"-wording phrase the phone's own vocabulary uses
-(it has no "Jarvis bar" concept - that is the desktop's window name, so the
-backend's "jarvis bar" alternatives are left out here on purpose, not by
+(it has no "Atlas bar" concept - that is the desktop's window name, so the
+backend's "atlas bar" alternatives are left out here on purpose, not by
 omission) - each one asserted against the REAL `jarvis_quick._OPEN_CHAT`
 regex below, so this script fails loudly the day that regex ever stops
 matching one of them. `NON_MATCHES` are the phrases the phone used to
@@ -60,8 +60,8 @@ NON_MATCHES = [
     "open the chat screen",
     "show me the chat screen",
     "show the chat screen",
-    "open jarvis",
-    "open the jarvis app",
+    "open atlas",
+    "open the atlas app",
     "open the app",
     "let's chat",
     "lets chat",

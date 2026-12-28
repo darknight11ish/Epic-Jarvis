@@ -11,7 +11,7 @@ WHY THIS EXISTS, IN THE OWNER'S WORDS (2026-10-28)
 
 The answer he got instead was *"jarvis cannot connect directly to external
 calendars ... Would you like instructions on exporting your calendar to ICS?"* -
-false about Jarvis (it reads CalDAV and a private iCal link today) and useless
+false about Atlas (it reads CalDAV and a private iCal link today) and useless
 to him. The storage half was already right; what was missing was the join:
 "connect X" -> one card -> Credential Manager -> one real test.
 
@@ -24,7 +24,7 @@ only through `jarvis_token_store.store_secret` - Credential Manager, and
 nowhere else.
 
 ONE NON-SECRET FILE, ADDED 2026-11-08. The one real test's verdict is also
-written to `connect-receipts.json` in the Jarvis settings folder (service, when
+written to `connect-receipts.json` in the Atlas settings folder (service, when
 it ran, whether it passed, the verifier's own words, and which environment
 variables still win). It is NOT a place a value can live: no value, no token and
 no part of one is ever in it. It exists because the owner's 2026-11-08 report
@@ -91,7 +91,7 @@ or a card in this PR: this is the function a later slice's Remove button (tier
 A MAILBOX, READ-ONLY, WITH AN APP PASSWORD (2026-11-25, DEF-096)
 
     The owner's words (2026-11-24): "i would like to connect you to my gmail",
-    then "i saved my gmail password. can you access my account now". Jarvis
+    then "i saved my gmail password. can you access my account now". Atlas
     answered "there is no connect card for email here yet" - true on this
     branch, and the reason "connect my gmail" could not raise the card this
     module exists to raise: the table below held a calendar and GitHub, and no
@@ -110,7 +110,7 @@ A MAILBOX, READ-ONLY, WITH AN APP PASSWORD (2026-11-25, DEF-096)
     WHERE THE SECRET GOES. `jarvis_email.IMAP_USER_TARGET` and
     `IMAP_PASSWORD_TARGET` - the two entries the mail tools already read
     (`jarvis_email.imap_user()` / `imap_password()`, `jarvis_accounts.py`'s
-    Email family). So the card configures the mailbox the rest of Jarvis
+    Email family). So the card configures the mailbox the rest of Atlas
     already reads, and there is no second store, no plaintext file and no
     settings line holding it. The address is not a secret, but it is typed on
     this PC only, exactly like the password.
@@ -432,7 +432,7 @@ def targets(service_id: str) -> Dict[str, str]:
         # THE SAME TWO ENTRIES THE MAIL TOOLS ALREADY READ (2026-11-25). Not a
         # second store and not a second name: `jarvis_email.imap_user()` and
         # `jarvis_email.imap_password()` resolve exactly these, so connecting
-        # here configures the mailbox the rest of Jarvis already reads.
+        # here configures the mailbox the rest of Atlas already reads.
         import jarvis_email
         return {"address": jarvis_email.IMAP_USER_TARGET,
                 "app_password": jarvis_email.IMAP_PASSWORD_TARGET}
@@ -723,7 +723,7 @@ def cancel_card(card_id: str) -> bool:
 # --------------------------------------------------------------------------
 
 def _check_url(field_name: str, value: str) -> str:
-    """One sentence for an address that is not one Jarvis may send a value to,
+    """One sentence for an address that is not one Atlas may send a value to,
     or "" when it is fine. A private link is https (or plain http only inside
     the owner's own networks - jarvis_local_http's rule, security audit L7)."""
     parsed = urllib.parse.urlsplit(value)
@@ -1084,6 +1084,22 @@ def _verify_gmail(values: Dict[str, str]) -> Tuple[bool, str]:
     return _imap_count(host, port, mailbox, address, password)
 
 
+def _keep_gmail_host(values: Dict[str, str]) -> None:
+    """Save Gmail's server address when the card worked without one.
+
+    `_verify_gmail` falls back to imap.gmail.com for its own test only, so a
+    card could say it worked while reading mail then answered "no mail server
+    is configured" (field test, 2026-12-27). Only fills an EMPTY address, and
+    only for a Gmail one. An address is not a secret."""
+    if mail_domain(values.get("address")) not in _GMAIL_DOMAINS or mail_settings()[0]:
+        return
+    try:
+        import jarvis_accounts
+        jarvis_accounts._save(imap_host=GMAIL_IMAP_HOST)
+    except Exception:                       # noqa: BLE001 - the sign-in is saved
+        pass                                # already; reading says what is missing
+
+
 # --------------------------------------------------------------------------
 #   Saving
 # --------------------------------------------------------------------------
@@ -1141,7 +1157,7 @@ MAX_RECEIPTS = 24
 
 
 def _config_dir() -> Path:
-    """The Jarvis settings folder.
+    """The Atlas settings folder.
 
     The environment comes FIRST, unlike the older modules: every backend suite
     that saves a card points `OPENJARVIS_CONFIG_DIR` at its own temp folder
@@ -1161,7 +1177,7 @@ def _config_dir() -> Path:
 
 
 def receipts_path() -> Path:
-    """`connect-receipts.json` in the Jarvis settings folder."""
+    """`connect-receipts.json` in the Atlas settings folder."""
     return _config_dir() / RECEIPTS_NAME
 
 
@@ -1369,6 +1385,8 @@ def save_card(card_id: str, values: object, *,
     except Exception:                       # noqa: BLE001 - module absent
         in_use = dict(clean)
     ok, said = verify(svc.id, in_use)
+    if ok and svc.id == "gmail":
+        _keep_gmail_host(in_use)
     overridden = sorted(n for n, src in source.items() if src == "environment")
     receipt = {
         "ok": True,

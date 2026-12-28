@@ -155,7 +155,7 @@ internal fun SecondCardPlate(
             Rule()
         }
 
-        // "When to suggest the bigger model" (2026-09-27): whether Jarvis may
+        // "When to suggest the bigger model" (2026-09-27): whether Atlas may
         // OFFER "One bigger model on both cards" on its own - never what it
         // may do without a person's yes, so NEITHER switch raises a card,
         // unlike every switch above. Null on an older PC.
@@ -368,7 +368,7 @@ internal fun ThirdCardRow(
 
 /**
  * "Everyday chat runs on" (the owner's decision, 2026-10-05): which graphics
- * card runs everyday chat. "Let Ollama decide" is the default - Jarvis pins
+ * card runs everyday chat. "Let Ollama decide" is the default - Atlas pins
  * no card and says so - and each card the PC reports gets its own choice.
  * Picking a card sends [onSetChat] with [SecondCard.CHAT_PIN] and that card's
  * id: ONE approval card, because it changes where every answer runs. Going
@@ -376,9 +376,9 @@ internal fun ThirdCardRow(
  *
  * The line under the choices is where the model really IS, the PC's own
  * reading of Ollama and nvidia-smi - never a guess, and never a claim about a
- * card Jarvis did not pin. "Show the analysis" opens every fact the PC
+ * card Atlas did not pin. "Show the analysis" opens every fact the PC
  * reports about each card, plus the lines quoted from the owner's own
- * measurement of 2026-10-05; Jarvis's own suggestion is shown labelled as a
+ * measurement of 2026-10-05; Atlas's own suggestion is shown labelled as a
  * suggestion, and nothing here says one card is faster than another.
  */
 @Composable

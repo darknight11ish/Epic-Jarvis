@@ -8,7 +8,7 @@
 export const DOCKER_WORDS = {
   title: "Docker",
   detail:
-    "Jarvis can start and stop the containers it uses on this PC. They answer on this PC only, never the home network and never the internet.",
+    "Atlas can start and stop the containers it uses on this PC. They answer on this PC only, never the home network and never the internet.",
   unread: "Could not read this from your PC.",
   asking: "Asking your PC…",
   waitingLink: "Waiting for the connection to your PC.",
@@ -16,7 +16,7 @@ export const DOCKER_WORDS = {
   running: "Running",
   stopped: "Stopped",
   notHere: "Not on this PC yet",
-  notOurs: "Not one of Jarvis's",
+  notOurs: "Not one of Atlas's",
 };
 
 const text = (v) => (typeof v === "string" ? v.trim() : "");
@@ -71,7 +71,7 @@ export function stateWord(s) {
 }
 
 /**
- * Which buttons a row gets. A container that is not Jarvis's own gets none.
+ * Which buttons a row gets. A container that is not Atlas's own gets none.
  * Start and Stop both wait for a live link (rule 4, the design note's section
  * 3.5: no exception because it is only a container).
  */

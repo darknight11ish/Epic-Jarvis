@@ -23,15 +23,15 @@ Encrypted, and verified file by file:
 * **`C:\Users\alex\jarvis-data-snapshots`** - the folder the weekly task
   writes to. 230 paths, every one of them encrypted.
 * **`C:\Users\alex\Documents\Jarvis Backups`** - the folder you chose in
-  Jarvis. 177 paths, every one encrypted. That includes the **four
+  Atlas. 177 paths, every one encrypted. That includes the **four
   `.jbak` archives** from the older backup tool, and every snapshot folder
   inside it.
 
 Deliberately **not** encrypted, and this is the important half of the list:
 
-* **`C:\Users\alex\.openjarvis`** - the live databases Jarvis is using right
+* **`C:\Users\alex\.openjarvis`** - the live databases Atlas is using right
   now. Encrypting these would put EFS in the path of the running app: every read
-  and write, by every part of Jarvis and by any other tool that opens them. It
+  and write, by every part of Atlas and by any other tool that opens them. It
   is not needed for this job (the snapshots are the copy that leaves the
   machine's protection), and a problem there is a problem with the live data.
   The snapshots exist precisely so the live files can be left alone.
@@ -108,7 +108,7 @@ Two things there matter more than the rest:
   directly and reported `integrity=ok`, then the tool's own restore counted the
   rows - **604**, the same number `verify` counted on the way in.
 
-The scheduled task itself was then read back and is **unchanged**: `Jarvis
+The scheduled task itself was then read back and is **unchanged**: `Atlas
 Personal Data Backup`, next run `10/18/2026 3:00:00 AM`, state `Ready`, running
 as `alex` through `pythonw.exe` with no administrator and no stored password.
 Nothing about it needed to change for EFS, because EFS is tied to that same
@@ -190,7 +190,7 @@ recommendation. **Not set up, on purpose.**
 
 ## A folder you pick next month will NOT be encrypted by itself
 
-EFS is a property of a folder. Nothing in Jarvis sets it.
+EFS is a property of a folder. Nothing in Atlas sets it.
 
 * `C:\Users\alex\jarvis-data-snapshots` stays encrypted for every future
   snapshot, forever, with no further action - the folder is flagged.
@@ -204,7 +204,7 @@ The honest answer is that this cannot be fixed from here: the code that would
 have to set the attribute at run time (`tools/jarvis_data_backup.py`) is being
 changed by three other pieces of work at once, and a change to it made blind
 from here would collide with all three. So it is written down instead, with a
-one-liner. **When you point Jarvis at a new folder, run this once, with that
+one-liner. **When you point Atlas at a new folder, run this once, with that
 folder's path in place of the example:**
 
 ```powershell

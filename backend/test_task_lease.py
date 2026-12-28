@@ -14,7 +14,7 @@ phone and no real gate:
   * and EACH way out of a lease comes back `step_up_ask` rather than acting: a
     step-up verb on the target, a host outside the allowed sites, a password
     field, a card or file control, the step budget, the TTL, revocation, and
-    Jarvis's own window, page or Android package.
+    Atlas's own window, page or Android package.
 
 Nothing here opens a socket, starts a process, writes a file or raises a real
 card: every `create()` call is handed a stand-in gate, and the one test that
@@ -333,7 +333,7 @@ def t_revocation_is_immediate_and_one_way():
 
 
 # --------------------------------------------------------------------------
-#   4. Jarvis's own surfaces are never a target
+#   4. Atlas's own surfaces are never a target
 # --------------------------------------------------------------------------
 
 def t_jarvis_own_window_is_never_a_target():
@@ -344,7 +344,7 @@ def t_jarvis_own_window_is_never_a_target():
                            {"action": "snapshot", "pid": 4242, "hwnd": 1337,
                             "window_title": title})
         check(f"a lease over the window titled {title!r} is refused, whoever asked",
-              out.get("verdict") == L.STEP_UP and "Jarvis's own" in out.get("reason", ""),
+              out.get("verdict") == L.STEP_UP and "Atlas's own" in out.get("reason", ""),
               out)
     out = L.check_step(lease.lease_id,
                        {"action": "snapshot", "pid": 99, "hwnd": 88,
@@ -356,13 +356,13 @@ def t_jarvis_own_window_is_never_a_target():
                    allowed_domains=["127.0.0.1", "localhost"], gate=yes)
     out = L.check_step(hud.lease_id,
                        {"action": "snapshot", "url": "http://127.0.0.1:8765/jarvis_hud.html"})
-    check("one of Jarvis's own pages is refused even on an allowed host",
-          out.get("verdict") == L.STEP_UP and "Jarvis's own" in out.get("reason", ""), out)
+    check("one of Atlas's own pages is refused even on an allowed host",
+          out.get("verdict") == L.STEP_UP and "Atlas's own" in out.get("reason", ""), out)
 
     phone = L.create("look at the phone", "android", gate=yes)
     out = L.check_step(phone.lease_id, {"action": "snapshot", "package": "com.jarvis.client"})
-    check("the phone's own Jarvis app is refused as a target",
-          out.get("verdict") == L.STEP_UP and "Jarvis's own" in out.get("reason", ""), out)
+    check("the phone's own Atlas app is refused as a target",
+          out.get("verdict") == L.STEP_UP and "Atlas's own" in out.get("reason", ""), out)
 
 
 def t_a_window_outside_the_lease_is_refused():

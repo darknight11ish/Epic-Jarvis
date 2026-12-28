@@ -29,7 +29,7 @@ TEACHING (the owner, on the PC, in Atlas's folder)
   new chat. Only a site that passes can be used.
 
 WHAT IS KEPT
-  <Jarvis settings folder>/chatbot/taught-sites.json: the name, the address
+  <Atlas settings folder>/chatbot/taught-sites.json: the name, the address
   and the three selectors. No account, password, cookie or page text. The
   sign-in cookie lives in that site's own browser profile folder, as for the
   built-in sites.

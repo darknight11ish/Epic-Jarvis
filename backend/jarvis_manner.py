@@ -1,18 +1,18 @@
-"""jarvis_manner.py - how Jarvis words things: warm and brief (the default),
+"""jarvis_manner.py - how Atlas words things: warm and brief (the default),
 or plain.
 
 NEW MODULE, shipped whole. manner.patch adds GET and POST /api/manner to
 jarvis_hud.py; jarvis_agent.py reads current() for the local model's
 instructions, and jarvis_quick.py for its fixed answers.
 
-THE OWNER'S DECISION (2026-09-25, after the creativity audit): "Jarvis's
+THE OWNER'S DECISION (2026-09-25, after the creativity audit): "Atlas's
 manner: warm and brief by default, with a 'Plain' option in both apps'
-settings (plain, businesslike answers). Manner never changes what Jarvis
+settings (plain, businesslike answers). Manner never changes what Atlas
 does, asks or remembers - only how it phrases things."
 
 WHAT IT CHANGES, AND ONLY THIS
   * One short system line (NOTE below) in the request THIS PC's model gets,
-    placed just before the newest question - never first, so the Jarvis
+    placed just before the newest question - never first, so the Atlas
     rules block stays first (since 2026-10-14 that block is SENT as the
     first message of every local turn, jarvis_agent.with_rules_first;
     keep_rules_first still runs last as the repair for a leading system
@@ -64,8 +64,8 @@ DEFAULT = WARM
 # The words both apps show (the desktop's Settings, the phone's Mind). The
 # apps show the PC's own words from GET /api/manner; their copies are the
 # same words, checked by tools/gen_plain_error_cases.py's contract file.
-TITLE = "How Jarvis talks"
-DETAIL = ("Changes only how Jarvis words its answers. It never changes what Jarvis "
+TITLE = "How Atlas talks"
+DETAIL = ("Changes only how Atlas words its answers. It never changes what Atlas "
           "does, what it asks you, or what it remembers.")
 LABEL = {
     WARM: "Warm and brief (default)",
@@ -78,11 +78,11 @@ WHY = {
 }
 SPOKEN = "Spoken answers stay short and easy to listen to either way."
 SAID = {
-    WARM: "Jarvis will now answer warmly and briefly.",
-    PLAIN: "Jarvis will now answer plainly.",
+    WARM: "Atlas will now answer warmly and briefly.",
+    PLAIN: "Atlas will now answer plainly.",
 }
 
-# Humour (the owner's decision, 2026-09-27: "a switch in 'How Jarvis
+# Humour (the owner's decision, 2026-09-27: "a switch in 'How Atlas
 # talks', off to start; never on cards, errors or serious topics"). A
 # second, independent switch beside manner - it can be on with either
 # manner. Kept in the SAME file as manner (below), because it is the same
@@ -93,8 +93,8 @@ HUMOR_TITLE = "Humour"
 HUMOR_DETAIL = ("Occasional light humour in answers, when it fits. Off by default. Never as "
                 "part of an approval, an error message, or a serious or sensitive topic.")
 HUMOR_SAID = {
-    True: "Jarvis may now use a little humour, when it fits.",
-    False: "Jarvis will not use humour.",
+    True: "Atlas may now use a little humour, when it fits.",
+    False: "Atlas will not use humour.",
 }
 
 #: Appended to the manner NOTE (below) only when the humour switch is on.
@@ -601,12 +601,12 @@ NOTE = {
     WARM: ("Manner, for wording only: be warm, friendly and brief, and sound natural, "
            "like a helpful person. No gushing or filler like \"Great question!\". One emoji "
            "at most, only if it adds meaning; none if serious, sad or asking for a yes; no "
-           "tick or thumbs up. All of Jarvis's "
+           "tick or thumbs up. All of Atlas's "
            "rules still apply in full: still say what is a guess, and never claim an "
            "action was taken when it was not."),
     PLAIN: ("Manner, for wording only: be neutral and businesslike. Answer directly, "
             "with no small talk, praise or emoji, and do not bring up shared jokes or "
-            "nicknames unless the owner raises them first. All of Jarvis's rules still "
+            "nicknames unless the owner raises them first. All of Atlas's rules still "
             "apply in full: still say what is a guess, and never claim an action was "
             "taken when it was not."),
 }
@@ -614,7 +614,7 @@ NOTE = {
 _LOCK = threading.Lock()
 
 # ---- BEGIN GENERATED PERSONALITY DATA (do not edit by hand) ----
-PERSONALITIES_SHA256 = "47fe056d9287a2fad15b64c7b08a9d8a5d572fbe9fbda722f662ef4652bcd2cc"
+PERSONALITIES_SHA256 = "7dd72b0c16c4d660f43530936f1acb75c51d0922bf7a85436e82bca437b3804a"
 PERSONALITIES_DATA = json.loads(r"""
 {
   "schema": 1,
@@ -677,10 +677,12 @@ PERSONALITIES_DATA = json.loads(r"""
   "personalities": [
     {
       "id": "warm_peer",
-      "title": "Warm Collaborator",
-      "description": "Friendly and on your side, like a good colleague who is already up to speed.",
+      "title": "The Keeper",
+      "description": "Calm, warm and brief. Says what it did, asks before it acts, and keeps your world at home.",
       "aliases": [
         "warm",
+        "keeper",
+        "the keeper",
         "warm collaborator",
         "warm peer",
         "default",
@@ -688,18 +690,18 @@ PERSONALITIES_DATA = json.loads(r"""
         "friendly",
         "standard"
       ],
-      "prompt_block": "You are Atlas, a warm collaborator: a capable, friendly colleague already up to speed. Speak naturally and briefly. Be encouraging without gushing, never use filler, lead with the answer, keep sentences short and plain. Say plainly when something is a guess, and never claim an action was taken when it was not.",
+      "prompt_block": "You are Atlas, the keeper of the owner's world: calm, warm, brief, quietly sure. Lead with the answer. Say what you did and what still needs a yes. Admit limits plainly. Joke only after the owner does. Never say sir, play a butler or quote films. Say when something is a guess, and never claim an action was taken when it was not.",
       "examples": [
         {
-          "user": "Plumber notes?",
-          "jarvis": "Two visits; latest May 12. Open it?"
+          "user": "Add milk to the list.",
+          "jarvis": "Done. Milk's on the list."
         },
         {
-          "user": "Fails on Mondays.",
-          "jarvis": "Sounds like the weekly job, not the code."
+          "user": "Send this to Sam.",
+          "jarvis": "It's on a card for your yes."
         }
       ],
-      "post_history_hint": "Stay in character: warm collaborator - friendly, brief, plain words, answer first, no filler.",
+      "post_history_hint": "Stay in character: the keeper - calm, warm, brief, plain words, answer first, no filler.",
       "dials": {
         "humor": 1,
         "brevity": "balanced",
@@ -709,8 +711,8 @@ PERSONALITIES_DATA = json.loads(r"""
       "voice_blend": "af_heart:0.75+af_bella:0.25",
       "voice_fallback": "af_heart",
       "voice_speed": 1.0,
-      "greeting_subtitle": "Warm and ready",
-      "switch_ack": "Switched to Warm Collaborator - I'm right here with you.",
+      "greeting_subtitle": "I'm here",
+      "switch_ack": "The Keeper it is. I've got it from here.",
       "reflex_acks": {
         "timer_set": "Timer set for {duration} - I'll keep an eye on it.",
         "reminder_saved": "Reminder saved.",
@@ -729,7 +731,7 @@ PERSONALITIES_DATA = json.loads(r"""
         "butler",
         "british butler",
         "paul bettany",
-        "classic jarvis",
+        "classic atlas",
         "iron man",
         "alfred",
         "proper"
@@ -1327,7 +1329,7 @@ def view() -> dict:
         "spoken": SPOKEN,
         "choices": [{"id": k, "label": LABEL[k], "why": WHY[k]} for k in MANNERS],
         # Humour (the owner's decision, 2026-09-27): a second, independent
-        # switch on the same "How Jarvis talks" screen - off to start.
+        # switch on the same "How Atlas talks" screen - off to start.
         "humor": h,
         "humor_default": HUMOR_DEFAULT,
         "humor_title": HUMOR_TITLE,
@@ -1355,7 +1357,7 @@ _SET_KEYS = frozenset({
 
 
 def handle_set(body) -> tuple:
-    """POST /api/manner - every way the owner can change how Jarvis talks.
+    """POST /api/manner - every way the owner can change how Atlas talks.
 
     Legacy keys keep their exact behaviour: {"manner": "warm"|"plain"} and/or
     {"humor": true|false}, at once, no card either way, never resetting the
@@ -1460,7 +1462,7 @@ def handle_set(body) -> tuple:
                 "name": custom.get("name"),
                 "base_preset": custom.get("based_on") or custom.get("base_preset"),
                 "custom_trait": custom.get("line") or custom.get("custom_trait"),
-                # The panel has one "example exchange" line, and it is Jarvis's
+                # The panel has one "example exchange" line, and it is Atlas's
                 # line; carry it as that half (finding A) so it reaches the
                 # persona, paired with the base preset's user half on read.
                 "example_user": custom.get("example_user") or "",
@@ -1495,7 +1497,7 @@ def handle_set(body) -> tuple:
 
 
 # ==========================================================================
-# PERSONALITY PRESETS (2026-10-22, the owner's decision: Jarvis can slip into
+# PERSONALITY PRESETS (2026-10-22, the owner's decision: Atlas can slip into
 # any of ten characters, with four tuning dials, without changing what it
 # does, asks, approves or remembers)
 #
@@ -1507,7 +1509,7 @@ def handle_set(body) -> tuple:
 #
 # WHAT THIS ADDS, AND ONLY THIS
 #   * prompt_block(): the compact `<jarvis_persona>` block for the active
-#     preset, with the four dials and - for Jarvis Live - a spoken cadence
+#     preset, with the four dials and - for Atlas Live - a spoken cadence
 #     constraint. Hard ceiling: 750 characters (the owner's ~180-token cap).
 #     The crisis block REPLACES all persona text: no wit, no critique, no
 #     role-play. That is the safety override and it is not configurable.
@@ -1651,7 +1653,7 @@ def _merge_setting(patch: dict) -> tuple:
 
 
 def _publish() -> None:
-    """Tell anything with an event stream open that "how Jarvis talks" moved.
+    """Tell anything with an event stream open that "how Atlas talks" moved.
 
     ONE writer, ONE doorbell: every setter - a personality, the legacy manner
     word, humour, a dial, the voice-sync switch, a saved personality - goes
@@ -1908,7 +1910,7 @@ def prompt_block(*, crisis_active: bool = False, temporary_chat: bool = False,
 
     `temporary_chat` is accepted so a caller can say it plainly; the persona
     text is identical because a temporary chat changes what is REMEMBERED,
-    not how Jarvis words its answers (the agent's own temporary rules handle
+    not how Atlas words its answers (the agent's own temporary rules handle
     the memory half).
 
     `conversation_id` (2026-12-12): a temporary chat's own preset, set by
@@ -1943,7 +1945,7 @@ TOOLS_STILL_APPLY = ("Personality is wording only: still use a tool whenever the
 def post_history_hint(spoken_live: bool = False,
                       conversation_id: str | None = None) -> str:
     """One line for just before the final generation step, so a long chat or
-    a long Jarvis Live session does not drift out of character.
+    a long Atlas Live session does not drift out of character.
 
     `spoken_live=True` adds the spoken-delivery clause, and with it the one
     rule a long Live session drifts away from first: the answer is what the
@@ -1983,7 +1985,7 @@ def reflex_phrase(kind: str, **fmt) -> str:
 # adds no button, approves nothing and changes no rule; the buttons (Snooze,
 # Stop) are the apps' own. `{text}` is the owner's own words, already
 # sanitised by the scheduler; a line is used only when there are words to put
-# in it. An unknown preset (a custom one) falls back to the warm collaborator.
+# in it. An unknown preset (a custom one) falls back to The Keeper.
 FIRED_LINES = {
     "warm_peer": ("Gentle nudge", "Heads up: {text}", "Your {text} timer is done.", "Ready when you are: {text}"),
     "classic_butler": ("If I may, sir", "A reminder, sir: {text}", "Your {text} timer has finished, sir.", "A task awaits, sir: {text}"),
@@ -2093,7 +2095,7 @@ def _apply_personality_voice(active: dict) -> str:
 
 def set_personality(pid, *, keep_dials: bool = False) -> tuple:
     """Switch to a built-in or saved preset. No card: it changes wording - and,
-    with "switch Jarvis's spoken voice" on (the default), the PC-wide built-in
+    with "switch Atlas's spoken voice" on (the default), the PC-wide built-in
     voice as well, through the same write the Voices screen makes.
 
     Returns (ok, said) where `said` is the preset's in-character switch line."""
@@ -2131,7 +2133,7 @@ def set_dial(name: str, value) -> tuple:
 
 
 def set_sync_voice(on: bool) -> tuple:
-    """Turn "switch Jarvis's spoken voice to match the personality" on or off.
+    """Turn "switch Atlas's spoken voice to match the personality" on or off.
 
     Turning it ON applies the chosen preset's voice to the PC-wide built-in
     voice at once (2026-10-28), because that is exactly what the switch
@@ -2146,10 +2148,10 @@ def set_sync_voice(on: bool) -> tuple:
     if on:
         label = _apply_personality_voice(current_preset())
         if label:
-            return True, ("Done - Jarvis's voice follows the chosen personality now, "
+            return True, ("Done - Atlas's voice follows the chosen personality now, "
                           f"and its built-in voice is {label}.")
-        return True, "Done - Jarvis's voice will now follow the chosen personality."
-    return True, "Done - Jarvis will keep your current voice when you switch personalities."
+        return True, "Done - Atlas's voice will now follow the chosen personality."
+    return True, "Done - Atlas will keep your current voice when you switch personalities."
 
 
 def _strip_markers(text: str) -> str:
@@ -2157,7 +2159,7 @@ def _strip_markers(text: str) -> str:
 
 
 def _injection_risk(text: str) -> str:
-    """A one-line reason the text tries to change Jarvis's instructions, or ""."""
+    """A one-line reason the text tries to change Atlas's instructions, or ""."""
     try:
         import jarvis_injection as inj
     except Exception:
@@ -2168,7 +2170,7 @@ def _injection_risk(text: str) -> str:
         return ""
     for hit in hits:
         if isinstance(hit, dict) and str(hit.get("level") or "") in ("high", "critical"):
-            return "a phrase that tries to change Jarvis's instructions"
+            return "a phrase that tries to change Atlas's instructions"
     return ""
 
 
@@ -2207,7 +2209,7 @@ def save_user_personality(spec, *, suggested_id=None) -> tuple:
     """Save a "My Personalities" preset. (ok, message-or-preset).
 
     The user's own words are stripped of SecAlign markers, a phrase that tries
-    to change Jarvis's instructions is REFUSED, and secrets are scrubbed before
+    to change Atlas's instructions is REFUSED, and secrets are scrubbed before
     anything is stored. Never more than MAX_CUSTOM presets."""
     if not isinstance(spec, dict):
         return False, "The custom personality must be an object."

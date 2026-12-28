@@ -4,7 +4,7 @@
 
 WHY THIS EXISTS
 
-The Universal Jarvis PWA is served from this PC over NordVPN Meshnet / Tailscale,
+The Universal Atlas PWA is served from this PC over NordVPN Meshnet / Tailscale,
 which browsers treat as an insecure origin over plain HTTP. The blueprint's
 Slice 4 gives the owner ONE command that makes the web app a secure context:
 `tools/gen_mesh_tls_cert.py` writes a local Root CA, a <=397-day server

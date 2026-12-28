@@ -276,7 +276,7 @@ jobs:
           notes=$(printf '%s\n' \
             "$changes" \
             "" \
-            "Already installed and signed? Settings -> Updates -> Check now, then Install. Jarvis never installs an update on its own." \
+            "Already installed and signed? Settings -> Updates -> Check now, then Install. Atlas never installs an update on its own." \
             "" \
             "First time, or your copy says updates are not set up: download \`jarvis-desktop_${VERSION}_x64-setup.exe\` below and run it once." \
             "" \

@@ -774,15 +774,15 @@ PUT_PATH = "/api/vault/put"
 ACTION_PUT = "vault_put"
 
 #: What the card says. Written here, never assembled from the body.
-CARD_TITLE = "Jarvis wants to keep an API key or password for you"
-CARD_WHY = ("A secret is kept in Windows Credential Manager, under a NAME. Jarvis then "
+CARD_TITLE = "Atlas wants to keep an API key or password for you"
+CARD_WHY = ("A secret is kept in Windows Credential Manager, under a NAME. Atlas then "
             "uses the NAME everywhere and the real value only in the one request that "
             "authenticates with it. Say no and nothing is stored.")
 
 #: The plain words per outcome. `denied`, `timed_out` and `refused` all mean the
 #: same thing to the owner: nothing was stored.
 LAST_WORDS = {
-    "stored": "Saved. Jarvis will use the name, never the value.",
+    "stored": "Saved. Atlas will use the name, never the value.",
     "denied": "Nothing was stored - you said no.",
     "timed_out": "Nothing was stored - the card timed out.",
     "refused": "Nothing was stored.",

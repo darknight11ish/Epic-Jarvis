@@ -35,7 +35,7 @@ export const WORDS = Object.freeze({
   search_by_meaning_off: "off - facts are found by keyword",
   waiting_to_be_indexed: "Waiting to be indexed",
   overnight: "Overnight tidying",
-  overnight_on: "on - once a day Jarvis may ask about facts that look out of date (review cards only)",
+  overnight_on: "on - once a day Atlas may ask about facts that look out of date (review cards only)",
   overnight_off: "off",
   reranker: "Answer ordering (re-ranker)",
   reranker_loading: "still loading - answers keep the old order until it is ready",
@@ -45,7 +45,7 @@ export const WORDS = Object.freeze({
   said_again_none: "nothing yet",
   repeats: "Repeated cards dropped",
   reason_prefix: "Not saved automatically: ",
-  older_news_start: "It sounds older than what Jarvis knows",
+  older_news_start: "It sounds older than what Atlas knows",
   no_longer_used: "no longer used",
   true_then: "true then",
   no_longer_true: "no longer true",
@@ -150,7 +150,7 @@ export function rerankerValue(r) {
   }
 }
 
-/** "Said again": how many times the owner told Jarvis something it knew. */
+/** "Said again": how many times the owner told Atlas something it knew. */
 export function saidAgainValue(v) {
   const n = count(v);
   if (n === null) return null;

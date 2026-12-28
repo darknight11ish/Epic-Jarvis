@@ -1,4 +1,4 @@
-"""jarvis_file_guardian.py - a local "time machine" for the files Jarvis changes.
+"""jarvis_file_guardian.py - a local "time machine" for the files Atlas changes.
 
 WHY THIS EXISTS
 
@@ -9,7 +9,7 @@ tool overwrites a note, a project file or a script, the bytes that were there
 a second earlier are gone - and the receipt can only put back the change if
 the change itself kept enough of the old state, which an overwrite does not.
 
-This module keeps them. Before anything writes over a file in a folder Jarvis
+This module keeps them. Before anything writes over a file in a folder Atlas
 is allowed to change, it stores a compressed copy of the file's previous bytes
 under a content address (the sha256 of those bytes). The same bytes are only
 ever stored once, so two identical versions cost one copy; the owner can see a
@@ -17,7 +17,7 @@ point-in-time difference and put one version back in one click.
 
 WHAT IT IS
 
-Two things in the Jarvis settings folder:
+Two things in the Atlas settings folder:
 
     $OPENJARVIS_HOME/guardian/blobs/<sha256>.gz
         one compressed copy per DISTINCT content, named by its sha256. The
@@ -93,7 +93,7 @@ THE API
 ALLOWED FOLDERS - the one rule everything above goes through
 
 A path may be guarded only when it is inside a folder the owner has already
-allowed Jarvis to touch: the folders on the existing "Folders Jarvis may look
+allowed Atlas to touch: the folders on the existing "Folders Atlas may look
 in" list (`jarvis_documents.folders()`), or the configured Obsidian vault
 (`jarvis_notes.obsidian_vault()`). `roots=` overrides that list for a caller
 that already knows its folder, and `JARVIS_GUARDIAN_FOLDERS` (a
@@ -118,7 +118,7 @@ list, because that list is the owner's decision.
 
 WHAT THIS MODULE DOES NOT DO, SAID PLAINLY
 
-  * It does not decide whether Jarvis may change a file. A snapshot changes
+  * It does not decide whether Atlas may change a file. A snapshot changes
     nothing (it reads and copies), so it needs no card; the WRITE that follows
     is the caller's action and goes through the caller's own gate, as always.
     The one place a card is raised here is the restore, because a restore
@@ -251,16 +251,16 @@ _LOCK = threading.Lock()
 #: costs - the one thing a permission request must never leave out. Only the
 #: file's own NAME appears on the card; never its full path, never its words.
 CARD_HEAD = "Put back an earlier version of a file?"
-CARD_NOTE = ("Putting a version back overwrites the file as it is now. Jarvis saves the "
+CARD_NOTE = ("Putting a version back overwrites the file as it is now. Atlas saves the "
              "version that is here now first, so Undo puts it back in one click.")
 CARD_TAIL = "If you say no, nothing changes: the file stays exactly as it is now."
 
 WORDS = {
-    "link": ("That is a link, not the file itself, so Jarvis will not change it: a link "
+    "link": ("That is a link, not the file itself, so Atlas will not change it: a link "
              "can point somewhere else after this check."),
-    "no_roots": ("No folder is on Jarvis's list of folders it may change, so nothing was "
-                 "touched. Add the folder to \"Folders Jarvis may look in\" first."),
-    "outside": ("That file is not inside a folder Jarvis is allowed to change, so nothing "
+    "no_roots": ("No folder is on Atlas's list of folders it may change, so nothing was "
+                 "touched. Add the folder to \"Folders Atlas may look in\" first."),
+    "outside": ("That file is not inside a folder Atlas is allowed to change, so nothing "
                 "was touched."),
     "folder": "That is a folder, not a file, so there is nothing to copy.",
     "missing": "There is no file at that path on this PC.",
@@ -286,7 +286,7 @@ WORDS = {
     "gate_failed": "The approval card could not be raised ({why}), so nothing was written.",
     "read_failed": "The file could not be read ({why}), so nothing was copied.",
     "write_failed": "The file could not be written ({why}), so nothing was changed.",
-    "saved": "Saved a copy of {name} ({size}) before Jarvis changes it.",
+    "saved": "Saved a copy of {name} ({size}) before Atlas changes it.",
     "saved_no_receipt": (" The receipt store is not available, so Undo cannot take this "
                          "copy back - the copy itself is safe."),
     "already_saved": "This exact version of {name} was already saved, so nothing was copied again.",
@@ -331,7 +331,7 @@ def _protection():
 
 
 def _refuse_protected(real: str, *, write: bool) -> None:
-    """Protected from Jarvis: no saved copy and no shown difference of a file
+    """Protected from Atlas: no saved copy and no shown difference of a file
     the owner protected (2026-12-04; only a restore used to ask)."""
     P = _protection()
     if P is not None:
@@ -419,7 +419,7 @@ def allowed_roots() -> list:
 
     1. `JARVIS_GUARDIAN_FOLDERS` when it is set (tests, and a caller with its
        own list) - it replaces the two lists below rather than adding to them.
-    2. The owner's own "Folders Jarvis may look in" (`jarvis_documents`), and
+    2. The owner's own "Folders Atlas may look in" (`jarvis_documents`), and
     3. the configured Obsidian vault (`jarvis_notes`), links resolved.
 
     A module that cannot be imported simply contributes nothing; it never
@@ -940,7 +940,7 @@ def purge_words(text) -> int:
     """Delete UNPINNED saved versions whose bytes contain `text`. Returns how many.
 
     Audit DATA D2/D5 (2026-10-18): the file time machine keeps the bytes a file
-    had before Jarvis changed it, so a forgotten fact's words could survive in a
+    had before Atlas changed it, so a forgotten fact's words could survive in a
     blob after the fact itself is erased. Forget/Erase call this with the erased
     words; only blobs that still contain them go, and a PINNED version is never
     removed (the pin is the owner's own decision to keep that version).
@@ -1215,7 +1215,7 @@ def _path_for_copy(copy_id) -> Optional[str]:
 
 
 def _restore_path(real: str, sha: str) -> None:
-    # Protected from Jarvis (2026-10-31): a restore is a WRITE, so a
+    # Protected from Atlas (2026-10-31): a restore is a WRITE, so a
     # blocked or read-only file is refused before anything is written.
     _P = _protection()
     if _P is not None:
@@ -1286,7 +1286,7 @@ def _record_snapshot(real: str, sha: str, size: int, reason: str, copy_id: str) 
     _register_restorers(R)
     before = {"sha256": sha, "copy_id": copy_id, "size": int(size)}
     name = os.path.basename(real)
-    summary = f"Jarvis saved a copy of {name} before changing it"
+    summary = f"Atlas saved a copy of {name} before changing it"
     if reason:
         summary += f" ({reason})"
     try:
@@ -1311,7 +1311,7 @@ def _record_restore(real: str, now_sha: str, put_back_sha: str, reason: str,
     before = {"sha256": now_sha, "copy_id": copy_id}
     after = {"sha256": put_back_sha}
     name = os.path.basename(real)
-    summary = f"Jarvis put back an earlier version of {name}"
+    summary = f"Atlas put back an earlier version of {name}"
     if reason:
         summary += f" ({reason})"
     try:
@@ -1371,7 +1371,7 @@ def _ask(gate, detail: dict, prompt: str) -> tuple:
         return checker(UNDO_ACTION, detail, prompt), ""
     except Exception as exc:
         # The exception's NAME only: a message can carry a path, and this is
-        # the path of a file the owner asked Jarvis to keep private.
+        # the path of a file the owner asked Atlas to keep private.
         return None, type(exc).__name__
 
 

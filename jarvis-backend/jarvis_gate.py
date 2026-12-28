@@ -1073,8 +1073,8 @@ def notice_for(item: dict) -> dict:
     except Exception:
         _words = " ".join("".join(c if c.isascii() and c.isalnum() else " "
                                   for c in str(item.get("action") or "")).split())[:60].strip()
-        title = (f'Jarvis wants your OK for "{_words}"' if _words
-                 else "Jarvis is asking for your approval")
+        title = (f'Atlas wants your OK for "{_words}"' if _words
+                 else "Atlas is asking for your approval")
     if tool_name:
         title = f'Jarvis wants to offer "{tool_name}" to the AI model'
 
@@ -2058,7 +2058,7 @@ def _unstamped_approval(rid, tier, action, row):
         by = None
     _audit("gate.unstamped_approval", {"id": rid, "action": action, "by": by})
     return Verdict(False, tier, action,
-                   "it was marked approved, but not through Jarvis's own approval "
+                   "it was marked approved, but not through Atlas's own approval "
                    "check (POST /api/approve on this PC), so it was refused", rid,
                    outcome="refused")
 
@@ -4986,4 +4986,17 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "story_look": ("yes", "local", "reads who is on your Story desk and how one story is coming along; nothing is changed or sent anywhere"),
     "story_add": ("yes", "local", "saves the person, idea or note shown on the card to the Story desk on this PC; no page of a story is changed, and you can remove it there"),
+})
+
+# --------------------------------------------------------------------------
+#   Bedtime work (jarvis_bedtime.py, 2026-12-27)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py. ONE card per
+# night, raised when the owner says they are going to bed.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "bedtime_work",  # jarvis_bedtime.py acts only on tier "ask": a denial answers that one night (2026-12-27)
+}
+_RISK.update({
+    "bedtime_work": ("no", "outbound", "lets Atlas work through the tasks printed on the card while you are away, for up to 6 hours: it sends only the search words printed there to your chosen web search provider, and writes drafts and summaries with the AI model on this PC; where the card says so it downloads your pull request, edits a copy on this PC and runs its checks only inside the locked box; nothing is sent, pushed, bought or changed"),
 })

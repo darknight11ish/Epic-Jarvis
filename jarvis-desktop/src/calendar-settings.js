@@ -158,7 +158,7 @@ async function flip() {
 
 if (el.sw) el.sw.addEventListener("click", flip);
 
-// A change made anywhere else - the phone's row, or "turn on the Jarvis
+// A change made anywhere else - the phone's row, or "turn on the Atlas
 // calendar" typed into chat - arrives on the bus as one "calendar" frame. The
 // frame is a doorbell, so this re-reads rather than trusting its payload.
 onEvent((frame) => {

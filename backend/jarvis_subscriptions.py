@@ -37,7 +37,7 @@ here however the sentence is said. `record_signin` is the one door for any
 other part of Atlas that signs in (the automatic sign-in being built
 separately): a site or a name, whether it worked, and one reason.
 
-WHAT IS KEPT: `subscriptions.db` in the Jarvis settings folder, beside
+WHAT IS KEPT: `subscriptions.db` in the Atlas settings folder, beside
 habits.db (JARVIS_SUBSCRIPTIONS_DB overrides it for the tests). Nothing is
 sent anywhere, nothing is learned as memory, and the chat answers are marked
 private. Atlas cannot cancel a subscription at the company; "I cancelled it"
@@ -662,7 +662,7 @@ def read_details(text: str, today: _dt.date) -> dict:
     return out
 
 
-_LEADIN = re.compile(r"^(?:(?:hey\s+)?(?:atlas|jarvis)[,:]?\s+|(?:please|can you|could you|"
+_LEADIN = re.compile(r"^(?:(?:hey\s+)?(?:atlas)[,:]?\s+|(?:please|can you|could you|"
                      r"would you|ok|okay)[,]?\s+)+", re.I)
 _NAME = r"(?P<name>[^,:;?!]{1,60}?)"
 _SUB = r"(?:\s+(?:subscription|membership))"

@@ -1,7 +1,7 @@
 # Which card draws the pictures - design
 
 The owner's decision of 2026-10-10, in his own words: three ways of running an
-image generator alongside Jarvis, to be tried and measured one at a time.
+image generator alongside Atlas, to be tried and measured one at a time.
 
 ## The problem in one paragraph
 
@@ -50,7 +50,7 @@ produced wrong measurements in this project. So:
   to the UUID, and ComfyUI's own `--cuda-device 0` (its argument is the index
   among the *visible* devices, so with one exposed it is 0).
 - Where a measurement server is started (port 11440), it also gets
-  `OLLAMA_VULKAN=0`, and it is stopped when the measurement ends. Jarvis's own
+  `OLLAMA_VULKAN=0`, and it is stopped when the measurement ends. Atlas's own
   servers are never stopped, reconfigured or pinned by this work.
 
 ## What is measured, and what each number means

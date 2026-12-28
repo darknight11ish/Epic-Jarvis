@@ -14,7 +14,7 @@
  * The button DECIDES NOTHING. It calls `open_approval_in_quickbar`, which
  * opens the card in the HUD window - the one that shows Approve and Deny on it
  * (#488) - behind App lock, so Windows Hello is asked first when the lock is
- * on. (It opened the Jarvis bar until 2026-10-17; the command keeps its old
+ * on. (It opened the Atlas bar until 2026-10-17; the command keeps its old
  * name because the name is what `permissions/surfaces.toml` grants.) The
  * line shows the card's title only (card-words.js), never `detail` or
  * `prompt`: the title is built by the PC from its own tables.

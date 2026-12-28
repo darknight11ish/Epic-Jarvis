@@ -78,22 +78,19 @@ class RemindersTest {
     // ------------------------------------------------------- the two choices ---
 
     @Test
-    fun `the screen draws two choices, and the second is the owner's daily to-do list`() {
+    fun `the screen draws today, the reminders and the owner's daily to-do list`() {
         assertEquals(
-            "the two choices, in the order they are drawn",
-            listOf("Reminders", "Daily to-do list"),
+            "the three choices, in the order they are drawn",
+            listOf("Today", "Reminders", "Daily to-do list"),
             Reminders.TABS,
         )
         assertEquals("the owner's own words for the second choice", "Daily to-do list", Reminders.TAB_TODO)
-        assertEquals(
-            "the first choice is the screen's own name, so the row and the screen agree",
-            Reminders.TITLE,
-            Reminders.TAB_JOBS,
-        )
-        assertEquals("it opens on the reminders", Reminders.TAB_JOBS, Reminders.DEFAULT_TAB)
+        assertEquals("the screen is named as the Home button is", "My day", Reminders.TITLE)
+        assertEquals("it opens on today", Reminders.TAB_TODAY, Reminders.DEFAULT_TAB)
         assertEquals("a saved tab comes back", Reminders.TAB_TODO, Reminders.tabOf(Reminders.TAB_TODO))
-        assertEquals("no saved tab is the reminders", Reminders.TAB_JOBS, Reminders.tabOf(null))
-        assertEquals("an unknown value is never a blank screen", Reminders.TAB_JOBS, Reminders.tabOf("nonsense"))
+        assertEquals("the reminders can be asked for", Reminders.TAB_JOBS, Reminders.tabOf(Reminders.TAB_JOBS))
+        assertEquals("no saved tab is today", Reminders.TAB_TODAY, Reminders.tabOf(null))
+        assertEquals("an unknown value is never a blank screen", Reminders.TAB_TODAY, Reminders.tabOf("nonsense"))
     }
 
     // ---------------------------------------------------------- the reminders ---

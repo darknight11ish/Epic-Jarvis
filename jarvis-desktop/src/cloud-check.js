@@ -1,5 +1,5 @@
 /**
- * The local answer check and the "what leaves" words, for the Jarvis bar
+ * The local answer check and the "what leaves" words, for the Atlas bar
  * (2026-12-11). A word-for-word port of backend/jarvis_cloud_check.py's
  * `answer_verdict` and `NOT_SENT`: the two must agree, and
  * tests/cloud-check.mjs runs the SHARED cases in backend/cloud_check_cases.json

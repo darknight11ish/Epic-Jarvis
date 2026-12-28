@@ -567,6 +567,16 @@ def run_update(rel: dict, had: str, *, pc=None, opener: Optional[Callable] = Non
     return words
 
 
+def risk_line(had: str, new: str) -> str:
+    """How big the change is, for the card. Ollama's versions start with 0, so
+    a change in the second number can change how things work."""
+    old = [int(n) for n in re.findall(r"\d+", str(had))[:2]]
+    now = [int(n) for n in re.findall(r"\d+", str(new))[:2]]
+    big = len(old) < 2 or len(now) < 2 or old != now
+    return ("Risk: " + ("this is a big version jump. " if big else "this is a small fix. ")
+            + "A new Ollama can change how your models run or use your graphics cards.")
+
+
 def card_text(rel: dict, had: str) -> str:
     size = f"about {rel['size'] / 2**30:.1f} GB" if rel["size"] else "size not given"
     return "\n".join([
@@ -575,6 +585,8 @@ def card_text(rel: dict, had: str) -> str:
         f"Atlas downloads Ollama's official installer from GitHub ({size}), checks it is "
         "signed by Ollama Inc., then stops your local models, installs it and starts them "
         "again. Chat pauses for a few minutes.",
+        "",
+        risk_line(had, rel["version"]),
         "",
         f"The version you have now ({had}) is written down, so you can go back by "
         "installing it again.",

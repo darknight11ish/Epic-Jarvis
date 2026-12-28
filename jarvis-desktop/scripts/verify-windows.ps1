@@ -56,7 +56,7 @@ foreach ($n in $contenders) { if ($names -contains $n) { $hits += $n } }
 if ($hits.Count -gt 0) {
     Add-Row 'Hotkeys' 'Alt+Space contender running' 'YES' ($hits -join ', ')
 } else {
-    Add-Row 'Hotkeys' 'Alt+Space contender running' 'none seen' 'Alt+Space is also the system window menu in every app while Jarvis holds it.'
+    Add-Row 'Hotkeys' 'Alt+Space contender running' 'none seen' 'Alt+Space is also the system window menu in every app while Atlas holds it.'
 }
 
 $layouts = (Get-WinUserLanguageList).Count

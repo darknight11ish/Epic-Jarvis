@@ -1,4 +1,4 @@
-**Newest handoff (2026-12-15): [HANDOFF-2026-12-15.md](HANDOFF-2026-12-15.md).** The September notes below are older.
+**Newest handoff (2026-12-27): [HANDOFF-2026-12-27.md](HANDOFF-2026-12-27.md).** Before that: [HANDOFF-2026-12-15.md](HANDOFF-2026-12-15.md). The September notes below are older.
 
 # Handoff — Android client, 15 September 2026
 
@@ -196,7 +196,7 @@ and release APK assembly.
 
 ## 9. Added since this handoff was written: reactor-kit v10, partially ported
 
-The Jarvis Reactor Kit artifact (the shared 20-face spec/preview page) shipped
+The Atlas Reactor Kit artifact (the shared 20-face spec/preview page) shipped
 a v10 with three changes: Iris's drifting catchlight removed, `Membrane`'s
 outer rim stroke removed, and a "cycle states" toggle added to its solo view.
 

@@ -244,7 +244,7 @@ await check("the menu is sentence case and grouped", async () => {
   for (const gone of ['"Show HUD Window"', '"Toggle Spotlight"', '"Toggle Widget"', '"Status Check"']) {
     assert.ok(!tray.includes(gone), `${gone} is still Title Case`);
   }
-  // Five groups: status / what is waiting on you / Jarvis Live / windows and
+  // Five groups: status / what is waiting on you / Atlas Live / windows and
   // the way on from them (Settings, More…) / Quit. Live got its own group in
   // the Live review of 2026-09-28: it sat right under "Stop everything", and a
   // click one row off started or ended it. Quit keeps the rule above it.

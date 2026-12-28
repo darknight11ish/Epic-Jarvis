@@ -1,6 +1,6 @@
 # Atlas Calendar - the calendar Jarvis owns
 
-**What it is.** Your own events, kept by Jarvis on this PC. They are shown
+**What it is.** Your own events, kept by Atlas on this PC. They are shown
 beside Google Calendar and iCal - never merged into either, never sent to
 either, and never synced out. The feature is **on by default**; one switch
 turns every surface off and **keeps every event**.
@@ -13,12 +13,12 @@ no approval-gate entry, no network door.
 **One step turns it on, and nothing else does.** The module is copied by
 `apply-patches.ps1` (it is in `$SHIPPED`), but a drop-in folder only runs once
 it is in the backend's `jarvis_plugins\` folder - so copy this folder there, or
-run `scripts\add-plugin.ps1 -Name jarvis-calendar`, then restart Jarvis. Until
+run `scripts\add-plugin.ps1 -Name jarvis-calendar`, then restart Atlas. Until
 that step the four routes answer 404 - the module is on disk but nothing calls
 its `install()`, so no screen can show an event. That is the one deploy step
 this feature has.
 
-**Where the data lives.** `calendar.db` in the Jarvis settings folder, beside
+**Where the data lives.** `calendar.db` in the Atlas settings folder, beside
 `schedule.db` and `memory.db` - plain SQLite, the same boundary this project
 already accepts for reminders (the Windows account plus BitLocker). The switch
 is `calendar-settings.json` beside it: **no file means on**; a damaged file

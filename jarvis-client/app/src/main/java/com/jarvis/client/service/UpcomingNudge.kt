@@ -139,6 +139,13 @@ class UpcomingNudgeWorker(
                 .setContentTitle(title)
                 .setContentText(body)
                 .setOnlyAlertOnce(true)
+                // Gone once the last item it names is due, so it does not sit
+                // beside that item's own notification.
+                .setTimeoutAfter(
+                    (rows.mapNotNull(Upcoming::dueMillis).maxOrNull() ?: 0L)
+                        .minus(System.currentTimeMillis())
+                        .coerceAtLeast(60_000L),
+                )
                 .setAutoCancel(true)
                 .setContentIntent(open)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

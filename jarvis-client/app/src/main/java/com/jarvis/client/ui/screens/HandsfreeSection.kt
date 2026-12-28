@@ -54,7 +54,7 @@ import kotlinx.coroutines.launch
  * 404 is the failure this project keeps writing down.
  *
  * @param canAct the link is up and fresh. Turning it ON waits for that (ON
- *   changes what Jarvis does); turning it OFF never does, because OFF only ever
+ *   changes what Atlas does); turning it OFF never does, because OFF only ever
  *   narrows.
  */
 @Composable

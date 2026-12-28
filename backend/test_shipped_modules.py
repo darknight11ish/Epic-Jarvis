@@ -101,6 +101,7 @@ REPO_ONLY_IMPORTS = {
 # requirements.txt, either as a requirement or in its "NOT installed" notes.
 THIRD_PARTY = {
     "numpy": "numpy",
+    "packaging": "packaging",   # jarvis_tool_updates.py: what a new version would break
     "sherpa_onnx": "sherpa-onnx",
     "onnxruntime": "onnxruntime",
     # The memory search runs ONNX Runtime directly since 2026-10-21 (the
@@ -126,8 +127,6 @@ THIRD_PARTY = {
     "winrt": "winrt-Windows.Media.Control",
     "espeakng_loader": "espeakng-loader",
     "onnx": "onnx",
-    # "Better voice" (2026-09-28): the optional second "hey Jarvis" detector
-    "pymicro_wakeword": "pymicro-wakeword",
     # The SECOND picture reader (2026-10-13), OFF until the owner turns it on
     # (jarvis_ocr.set_reader). Imported inside a `try`, lazily, so a backend
     # without it still reads pictures with Windows' own reader.

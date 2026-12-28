@@ -317,12 +317,12 @@ def t_which_style_is_live():
 def t_chat():
     st = fresh_store()
     ask = fake_ask(json.dumps(GOOD))
-    said = N.from_chat("make my Jarvis notifications look like a warm orange pulse",
+    said = N.from_chat("make my Atlas notifications look like a warm orange pulse",
                        messages=[{"role": "user", "content": "hi"}], ask=ask, st=st)
     check("chat makes a preview", "Made a style preview" in said, said)
     check("... and applies nothing", st.styles() == [])
     check("chat asks the model the owner's own words",
-          "make my Jarvis notifications look like" in (ask.seen[-1] if ask.seen else ""))
+          "make my Atlas notifications look like" in (ask.seen[-1] if ask.seen else ""))
     tainted = N.from_chat("make my notifications orange",
                           messages=[{"role": "tool", "content": "email body"}], ask=ask, st=st)
     check("a tainted chat is refused", tainted == N.TAINTED, tainted)
@@ -403,7 +403,7 @@ def t_routes():
 
 def t_the_grammar():
     st = fresh_store()
-    for phrase in ("make my Jarvis notifications look like warm orange",
+    for phrase in ("make my Atlas notifications look like warm orange",
                    "make my notifications look like a warm orange pulse",
                    "change how notifications look to warm orange",
                    "style my notifications like a warm orange pulse"):

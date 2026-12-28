@@ -67,7 +67,7 @@ object Today {
     const val TOO_LONG = "A Today card is at most $MAX_TEXT characters - say it more briefly."
     const val NO_DAYS = "Pick at least one day."
     const val BAD_TIME = "Write the time as HH:MM, like 07:00."
-    const val MISSING = "Your PC's Jarvis cannot do Today cards yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas cannot do Today cards yet - run apply-patches.ps1 on the PC."
 
     /** The tag on a card - Coming up's tag for the kind ([Schedule.tag]). */
     const val TAG = "today card"

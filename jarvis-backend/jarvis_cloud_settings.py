@@ -102,7 +102,7 @@ _PROVIDER_ALIASES = (
 # ---------------------------------------------------------------------------
 
 def _config_dir() -> Path:
-    """Jarvis's settings folder - through its one owner, jarvis_presets."""
+    """Atlas's settings folder - through its one owner, jarvis_presets."""
     try:
         import jarvis_presets as P
         return Path(P._config_dir())
@@ -814,17 +814,22 @@ _Q_ESCALATION = re.compile(
     r"(?:is|are)\s+(?:the\s+)?(?:cloud\s+)?escalation\s+"
     r"(?:on|off|enabled|disabled|turned\s+(?:on|off)|switched\s+(?:on|off))\b.*"
     r"|(?:is|are)\s+(?:the\s+)?(?:cloud\s+)?escalation\s+switch\s+(?:on|off)\b.*"
+    # "cloud help" is what people call this switch. Without it the question
+    # reached the chat model, which answered "off" while the switch was on
+    # (field test, 2026-12-26).
+    r"|(?:is|are)\s+(?:the\s+|my\s+)?cloud\s+help(?!\s+for\b)\s+"
+    r"(?:on|off|enabled|disabled|turned\s+(?:on|off)|switched\s+(?:on|off))\b.*"
     # The WHAT that goes up is REQUIRED here (2026-11-18), and that is the fix
     # for the merge with #1379's exact-name sweep: the bare row alias in the
-    # "Does Jarvis ...?" shape - "does jarvis escalate to the cloud?" - is the
-    # `cloud-escalation` CATALOGUE row's own ordinary question ("Does Jarvis
+    # "Does Atlas ...?" shape - "does jarvis escalate to the cloud?" - is the
+    # `cloud-escalation` CATALOGUE row's own ordinary question ("Does Atlas
     # <alias>?"), so the catalogue lane must answer it instead. The switch
     # question the owner asks is "will you send things to the cloud by
     # yourself?", which says what goes up.
-    r"|(?:will|would|do|does)\s+(?:you|jarvis)\s+(?:automatically\s+|ever\s+)?"
+    r"|(?:will|would|do|does)\s+(?:you|atlas)\s+(?:automatically\s+|ever\s+)?"
     r"(?:send|share|use|escalate)\s+(?:things|stuff|questions|anything|messages?|"
     r"words?)\s+(?:to\s+)?(?:the\s+)?cloud\b.*"
-    r"|(?:will|would|do|does)\s+(?:you|jarvis)\s+(?:send|escalate|share)\b.*"
+    r"|(?:will|would|do|does)\s+(?:you|atlas)\s+(?:send|escalate|share)\b.*"
     r"(?:by\s+yourself|on\s+your\s+own|without\s+asking|automatically)\b.*"
     r"|send\s+things\s+to\s+the\s+cloud\s+by\s+yourself\b.*")
 
@@ -847,13 +852,13 @@ _Q_CAP = re.compile(
     r"(?:cap|limit|budget)\b.*"
     r"|what(?:'s|\s+is)\s+(?:the|my)\s+(?:monthly\s+)?(?:cloud|api|chatbot)\s+"
     r"(?:cap|limit|budget)\b.*"
-    r"|how\s+much\s+(?:can|may|are)\s+(?:you|jarvis)\s+(?:spend|allowed\s+to\s+spend)\b.*"
+    r"|how\s+much\s+(?:can|may|are)\s+(?:you|atlas)\s+(?:spend|allowed\s+to\s+spend)\b.*"
     r"|what\s+is\s+my\s+spending\s+limit\b.*")
 
 _Q_SPEND = re.compile(
     r"how\s+much\s+(?:have|did|do)\s+i\s+spend\s+(?:this\s+month|so\s+far)\b.*"
     r"|how\s+much\s+(?:have|did)\s+i\s+(?:spend|spent)\s*\??$"
-    r"|how\s+much\s+(?:has|have)\s+(?:you|jarvis)\s+spent\s*"
+    r"|how\s+much\s+(?:has|have)\s+(?:you|atlas)\s+spent\s*"
     r"(?:this\s+month|so\s+far)?\s*\??$"
     r"|how\s+much\s+(?:have|did)\s+i\s+(?:spent|spend)\s+"
     r"(?:this\s+month|so\s+far)\b.*"
@@ -884,16 +889,16 @@ _ESC_ON = re.compile(
     r"(?:turn|switch)\s+on\s+(?:the\s+|my\s+)?(?:standing\s+)?escalation\b.*"
     r"|(?:turn|switch)\s+(?:the\s+|my\s+)?(?:standing\s+)?escalation\s+on\b.*"
     r"|(?:enable|activate|start)\s+(?:the\s+|my\s+)?(?:standing\s+)?escalation\b.*"
-    r"|(?:turn|switch)\s+on\s+(?:the\s+|my\s+)?cloud\s+switch\b.*"
-    r"|(?:enable|activate)\s+(?:the\s+|my\s+)?cloud\s+switch\b.*"
+    r"|(?:turn|switch)\s+on\s+(?:the\s+|my\s+)?cloud\s+(?:switch|help(?!\s+for\b))\b.*"
+    r"|(?:enable|activate)\s+(?:the\s+|my\s+)?cloud\s+(?:switch|help(?!\s+for\b))\b.*"
     r"|start\s+escalating\b.*")
 
 _ESC_OFF = re.compile(
     r"(?:turn|switch)\s+off\s+(?:the\s+|my\s+)?(?:standing\s+)?escalation\b.*"
     r"|(?:turn|switch)\s+(?:the\s+|my\s+)?(?:standing\s+)?escalation\s+off\b.*"
     r"|(?:disable|deactivate|stop)\s+(?:the\s+|my\s+)?(?:standing\s+)?escalation\b.*"
-    r"|(?:turn|switch)\s+off\s+(?:the\s+|my\s+)?cloud\s+switch\b.*"
-    r"|(?:disable|deactivate)\s+(?:the\s+|my\s+)?cloud\s+switch\b.*"
+    r"|(?:turn|switch)\s+off\s+(?:the\s+|my\s+)?cloud\s+(?:switch|help(?!\s+for\b))\b.*"
+    r"|(?:disable|deactivate)\s+(?:the\s+|my\s+)?cloud\s+(?:switch|help(?!\s+for\b))\b.*"
     r"|stop\s+escalating\b(?![^.;!?]*\bto\s+the\s+cloud\b).*"
     r"|(?:stop|don'?t)\s+send(?:ing)?\s+(?:things|stuff|questions|them)?\s*"
     r"to\s+the\s+cloud\s+(?:by\s+yourself|on\s+your\s+own|without\s+asking|"

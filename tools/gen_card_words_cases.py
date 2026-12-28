@@ -6,7 +6,7 @@
 
 One card on every screen (the creativity audit, 2026-09-25): the same title,
 the same label, the same button order and the same spoken lines in the
-Jarvis bar, the widget, the HUD page and the phone. The words live in
+Atlas bar, the widget, the HUD page and the phone. The words live in
 backend/jarvis_card_words.py; the title a card shows is the notice's, made
 by the real `notice_for` (approval-notice.patch, run the way
 backend/test_approval_contract.py runs it). This writes them into

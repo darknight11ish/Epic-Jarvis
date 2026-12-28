@@ -34,6 +34,9 @@ export const ERRAND_SAY = Object.freeze({
   failed: "Sorry, your errand didn't finish. Try asking again.",
   stopped: "Okay, I stopped that errand.",
   gone: "That errand isn't here any more.",
+  slow_ask: "This is taking a while. Should I keep working on it in the background while we talk?",
+  slow_moved: "This is taking a while, so I'll keep working on it in the background and tell you when it's done.",
+  slow_wait: "Okay, I'll keep working on it here.",
 });
 
 /** What the apps SHOW as the status line (jarvis_live_errands.SEEN). */
@@ -124,4 +127,62 @@ export function errandsToFetch(status, me) {
     .filter((i) => i && i.device === me && i.state === "done" && i.heard !== true
       && typeof i.id === "string" && /^[0-9a-f]{1,32}$/.test(i.id))
     .map((i) => i.id);
+}
+
+/* Slow Live answers (the owner's pick of 2026-12-26: "All of them should be
+   built with ask me as the default"; jarvis_live_errands.slow_step and
+   slow_reply, jarvis_live_cloud's `slow` setting). After SLOW_SECONDS with no
+   words of the answer yet, "ask" asks ERRAND_SAY.slow_ask and "hand_off" says
+   ERRAND_SAY.slow_moved and moves it: the bar stops waiting for that answer
+   and starts an errand with the same question. "said" leaves it as it was. */
+
+export const SLOW_SECONDS = 10;
+export const SLOW_CHOICES = Object.freeze(["said", "ask", "hand_off"]);
+export const SLOW_DEFAULT = "ask";
+const MAX_WORKING = 2;
+
+/** The PC's choice and seconds, from Live's status (`errands.slow`). */
+export function liveSlow(status) {
+  const e = status && typeof status === "object" ? status.errands : null;
+  const got = e && typeof e === "object" && !Array.isArray(e) ? e.slow : null;
+  const secs = e && typeof e === "object" && Number.isInteger(e.slow_s) && e.slow_s > 0 ? e.slow_s : SLOW_SECONDS;
+  return { choice: SLOW_CHOICES.includes(got) ? got : SLOW_DEFAULT, seconds: secs };
+}
+
+/** "none", "ask" or "hand_off" for an answer still not started. */
+export function liveSlowStep(choice, waitedS, { wordsCame = false, offered = false, cardShown = false, working = 0 } = {}) {
+  const c = SLOW_CHOICES.includes(choice) ? choice : SLOW_DEFAULT;
+  const waited = Number(waitedS);
+  if (!Number.isFinite(waited)) return "none";
+  if (c === "said" || wordsCame || offered || cardShown || waited < SLOW_SECONDS ||
+      (Number(working) || 0) >= MAX_WORKING) return "none";
+  return c === "ask" ? "ask" : "hand_off";
+}
+
+const FILLER = "(?:hey|hi|ok|okay|so|alright|all right|um|uh|please|atlas|and)";
+const SLOW_FILLER = new RegExp(`^(?:${FILLER}\\b[\\s,.:;!-]*)+`, "i");
+const SLOW_YES = new RegExp("^(?:yes|yeah|yep|yup|sure|ok|okay|please|go ahead|do it|do that|" +
+  "please do|yes please|sure thing|sounds good|that's fine|that is fine|" +
+  "background|in the background|the background|keep going|carry on|" +
+  "keep working|keep working on it|move it|hand it off|do it in the background|" +
+  "yes in the background|yes do it in the background|yes keep going|" +
+  "yes please do|yeah go ahead|yes go ahead|okay go ahead|ok go ahead)$");
+const SLOW_NO = new RegExp("^(?:no|nope|nah|no thanks|no thank you|wait|i'll wait|i will wait|" +
+  "wait here|stay|stay here|keep it here|not now|no i'll wait|no wait|" +
+  "no keep it here|i can wait|no i can wait)$");
+const SLOW_TAIL = /\s*\b(?:atlas|please|thanks|thank you)$/;
+
+const squash = (t) => t.split(/\s+/).filter(Boolean).join(" ");
+
+/** The owner's answer to ERRAND_SAY.slow_ask: "move", "wait" or null. */
+export function liveSlowReply(text) {
+  let t = squash(String(text ?? "").toLowerCase().replace(/\u2019/g, "'"));
+  t = squash(t.replace(/[.!?,;:]+/g, " "));
+  if (!t || t.split(" ").length > 7) return null;
+  for (let cand of [t, t.replace(SLOW_FILLER, "").trim()]) {
+    cand = cand.replace(SLOW_TAIL, "").trim();
+    if (SLOW_YES.test(cand)) return "move";
+    if (SLOW_NO.test(cand)) return "wait";
+  }
+  return null;
 }

@@ -1,4 +1,4 @@
-//! Settings -> "Protected from Jarvis" (the owner's request of 2026-10-31:
+//! Settings -> "Protected from Atlas" (the owner's request of 2026-10-31:
 //! *"add a list of file folders, and programs that i can manually add to (or
 //! ask jarvis to exclude in chat and get a card) that blocks jarvis from
 //! having any access (read or write) or the ability to make certain files or
@@ -27,7 +27,7 @@
 //!   by someone looking at a live queue. A 202 means the card is up.
 //!
 //! The window never gets a file system of its own: both pickers run here, and
-//! only the path the owner chose is sent - to this PC's Jarvis, nowhere else.
+//! only the path the owner chose is sent - to this PC's Atlas, nowhere else.
 
 use std::time::Duration;
 
@@ -44,10 +44,9 @@ const REMOVE_PATH: &str = "/api/protection/remove";
 /// What a backend without the protected-items module is told. The page and
 /// the phone (`Protection.MISSING`) say the same sentence.
 pub(crate) const PROTECTION_MISSING: &str =
-    "Your PC's Jarvis cannot protect things yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot protect things yet - run apply-patches.ps1 on the PC.";
 
-const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";

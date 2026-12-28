@@ -11,7 +11,7 @@ import java.io.File
  * All three were measured on the owner's own phone on 2026-10-09
  * (`docs/ANDROID-TOUR-2026-10-09.md`):
  *
- *  1. **"Set Jarvis as the assistant app" did nothing.** The screen returned
+ *  1. **"Set Atlas as the assistant app" did nothing.** The screen returned
  *     silently on both failure paths, and the phone answers the request with
  *     "Role is not requestable: android.app.role.ASSISTANT" without drawing
  *     anything at all (logcat, same session).

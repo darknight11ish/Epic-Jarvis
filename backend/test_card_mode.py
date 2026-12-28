@@ -16,7 +16,7 @@ tools/gen_second_card_cases.World, and starting a process is recorded, never
 really done - the same stand-in backend/test_second_card.py uses):
 
   - the choice is DERIVED from the switches and never stored: a "mode" written
-    into second-card.json by hand is not read, and Jarvis never writes one, so
+    into second-card.json by hand is not read, and Atlas never writes one, so
     the choice and the switches cannot disagree;
   - the invalid combination is impossible through the API - the second way is
     refused (409) while the first is set up, in both directions, and the
@@ -32,7 +32,7 @@ really done - the same stand-in backend/test_second_card.py uses):
     (second_card_combined_enable, tier ask) - no new action, no new Ollama,
     no new port and nothing added to the gate tables;
   - picking the split really reaches the Ollama the backend launches, and only
-    that one: OLLAMA_SCHED_SPREAD=1 is set for the process Jarvis starts, an
+    that one: OLLAMA_SCHED_SPREAD=1 is set for the process Atlas starts, an
     inherited value is dropped first, and the everyday Ollama's own pinning is
     not touched;
   - the words on screen are plain, and each way says what it costs;
@@ -114,12 +114,12 @@ def t_the_choice_is_derived_and_never_stored():
         check("the choice is read from the switches, never from that field",
               SC.current_mode(sw, SC.detect(fresh=True)) == SC.MODE_CONCURRENT,
               SC.current_mode(sw, SC.detect(fresh=True)))
-        # ... and Jarvis never writes one, whichever switch moves.
+        # ... and Atlas never writes one, whichever switch moves.
         SC.request_change("combined", False)
         SC.request_change("learning", False)
         SC._write_switch("master", True)
         written = json.loads(p.read_text(encoding="utf-8"))
-        check("nothing Jarvis writes ever saves a \"mode\"", "mode" not in written, sorted(written))
+        check("nothing Atlas writes ever saves a \"mode\"", "mode" not in written, sorted(written))
         check("the file still holds the switches themselves",
               set(written) >= {"master", "combined", "features"}, sorted(written))
 
@@ -302,7 +302,7 @@ def t_picking_concurrent_stops_splitting_at_once():
 def t_split_reaches_the_ollama_it_launches():
     # The claim the whole feature rests on, and the one the owner was told was
     # "one environment variable": OLLAMA_SCHED_SPREAD really is set, really on
-    # the process Jarvis starts, and really does not depend on his own
+    # the process Atlas starts, and really does not depend on his own
     # environment or on his everyday Ollama.
     spread = SC.lane_env((G.U_2080S, G.U_2060), port=11435, num_ctx=32768, base={}, spread=True)
     check("the split's Ollama is given every card it may use, and the spread setting",

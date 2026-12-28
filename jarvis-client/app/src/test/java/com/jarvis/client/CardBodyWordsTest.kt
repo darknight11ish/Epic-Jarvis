@@ -79,7 +79,7 @@ class CardBodyWordsTest {
             ),
             "notice" to JsonObject(
                 mapOf(
-                    "title" to JsonPrimitive("Jarvis wants to switch to a different AI model"),
+                    "title" to JsonPrimitive("Atlas wants to switch to a different AI model"),
                     "summary" to JsonPrimitive(""),
                     "full" to JsonPrimitive(""),
                     "weight" to JsonPrimitive("heavy"),
@@ -109,7 +109,7 @@ class CardBodyWordsTest {
         val read = decodePendingRows(listOf(switchModelRow()), nowMs = 0L)
         assertEquals("the row itself is readable", 0, read.skipped)
         val item = read.items.single()
-        assertEquals("the PC's own title", "Jarvis wants to switch to a different AI model", item.title)
+        assertEquals("the PC's own title", "Atlas wants to switch to a different AI model", item.title)
         val notice = checkNotNull(item.notice) { "the PC sent a notice with the title" }
         assertEquals("the PC sent no short summary for this card", "", notice.summary)
         assertEquals("and no whole card text of its own", "", notice.full)
@@ -203,7 +203,7 @@ class CardBodyWordsTest {
         )
         assertTrue("a JSON object is machine text", CardBodyWords.isMachine("""{"from":"a"}"""))
         assertTrue("and so is a JSON list", CardBodyWords.isMachine("""["a"]"""))
-        assertFalse("a sentence is not", CardBodyWords.isMachine("Jarvis wants to send an email."))
+        assertFalse("a sentence is not", CardBodyWords.isMachine("Atlas wants to send an email."))
     }
 
     @Test
@@ -256,7 +256,7 @@ class CardBodyWordsTest {
     @Test
     fun ordinaryProseIsNeverRewritten() {
         val command = "rm -rf ~/Documents"
-        val plan = "Jarvis would like to do this in the window \"Outlook - Compose\": send the draft"
+        val plan = "Atlas would like to do this in the window \"Outlook - Compose\": send the draft"
         val diff = "--- a/notes.md\n+++ b/notes.md"
         for (text in listOf(command, plan, diff)) {
             assertEquals("word for word", text, CardBodyWords.words(text))
@@ -296,7 +296,7 @@ class CardBodyWordsTest {
         val item = fieldTestCard()
         val shown = CardSummary.shown(
             mode = CardSummary.START_SHORT,
-            summary = "Jarvis wants to switch to a different AI model.",
+            summary = "Atlas wants to switch to a different AI model.",
             full = "not classified, so treated as the worst case. nothing has happened yet.",
             detail = item.detail,
             expanded = true,
@@ -353,5 +353,55 @@ class CardBodyWordsTest {
         assertFalse("no opening brace in: $text", text.contains("{"))
         assertFalse("no closing brace in: $text", text.contains("}"))
         assertFalse("no JSON quote in: $text", text.contains("\""))
+    }
+
+    // --------------------------------- a card that carries its own words ----
+
+    @Test
+    fun aCardWithItsOwnWordsDrawsThoseWordsAndNoRecordFields() {
+        // The owner's screenshot of 2026-12-27: "Text: …", "Count: 7",
+        // "Leaves this pc: false", "Raised by: update".
+        val body = CardBodyWords.words(
+            """{"text":"Add 7 missing ratings on this PC?\n\n* Look at your Story desk: easy to undo","count":7,"leaves_this_pc":false,"raised_by":"update"}""",
+        )
+        assertEquals("Add 7 missing ratings on this PC?\n\n\u2022 Look at your Story desk: easy to undo", body)
+    }
+
+    @Test
+    fun aFieldTheWordsDoNotSayIsStillShown() {
+        val body = CardBodyWords.words(
+            """{"text":"Back up into one more folder?","what":"add a folder","setting":"backup folder","to":"D:\\Backups","leaves_this_pc":false}""",
+        )
+        assertEquals("Back up into one more folder?\n\nTo: D:\\Backups", body)
+        // Already in the words, or only on/off: not said twice.
+        assertEquals(
+            "Copy to D:\\Backups?",
+            CardBodyWords.words("""{"text":"Copy to D:\\Backups?","to":"D:\\Backups","on":true}"""),
+        )
+        // Something leaving the PC is never dropped silently.
+        assertTrue(
+            CardBodyWords.words("""{"text":"Trust this news source?","leaves_this_pc":true}""")
+                .endsWith("This sends something off your PC."),
+        )
+    }
+
+    @Test
+    fun moneyIsSaidAndARecordNumberIsNot() {
+        assertEquals(
+            "Let Atlas ask OpenAI?\n\nThis costs money.",
+            CardBodyWords.words("""{"text":"Let Atlas ask OpenAI?","costs_money":"cloud","pid":"openai"}"""),
+        )
+        assertEquals(
+            "It is billed to your account.",
+            CardBodyWords.words("""{"text":"It is billed to your account.","costs_money":"cloud"}"""),
+        )
+    }
+
+    @Test
+    fun onlyWordsWrittenForAPersonLeaveTheCodeFace() {
+        assertTrue(CardBodyWords.isWritten("""{"text":"Turn it on?","leaves_this_pc":false}"""))
+        assertFalse(CardBodyWords.isWritten("""{"text":"1. run the script"}"""))
+        assertFalse(CardBodyWords.isWritten("rm -rf build"))
+        assertFalse(CardBodyWords.isWritten(null))
     }
 }

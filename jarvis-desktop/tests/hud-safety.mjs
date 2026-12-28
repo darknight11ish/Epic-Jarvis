@@ -65,10 +65,10 @@ check("the rail's words are the approved ones, and linked is silent", () => {
   assert.equal(stale.tone, "warn");
   assert.ok(stale.words.includes("Deny still works"), stale.words);
   assert.ok(stale.words === STALE_WORDS);
-  const offline = linkWords({ up: false, short: "no link", tone: "bad", words: "offline · Jarvis is not answering." });
+  const offline = linkWords({ up: false, short: "no link", tone: "bad", words: "offline · Atlas is not answering." });
   assert.equal(offline.tone, "bad");
   assert.ok(offline.words.startsWith(OFFLINE_LEAD), offline.words);
-  assert.ok(offline.words.includes("Jarvis is not answering."), offline.words);
+  assert.ok(offline.words.includes("Atlas is not answering."), offline.words);
 });
 
 check("the rush banner is queue-scoped and never overclaims the persistent latch", () => {

@@ -1,9 +1,9 @@
 {
  "words": {
   "TITLE": "Spending",
-  "DETAIL": "Drop a bank export (CSV or Excel) into a folder Jarvis may look in, then ask in chat, for example \"how much did I spend on food last month?\". Jarvis adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
+  "DETAIL": "Drop a bank export (CSV or Excel) into a folder Atlas may look in, then ask in chat, for example \"how much did I spend on food last month?\". Atlas adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
   "PC_ONLY": "Set up on the PC: Settings, Spending. The columns of a new bank file are checked there, once.",
-  "NEEDS_SETUP_ON_PC": "Open Jarvis on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
+  "NEEDS_SETUP_ON_PC": "Open Atlas on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
   "EMPTY_PROFILES": "No bank layouts saved yet.",
   "STARTER_NOTE": "These are starter categories. Change the words to suit the shops you use.",
   "HIDDEN_COLUMNS_NOTE": "A column that looks like an account or card number is not shown, and cannot be used.",
@@ -11,7 +11,7 @@
   "TABLE_GONE": "This table is no longer kept. Ask again to see it.",
   "SPOKEN_LINE": "I have put it on your screen.",
   "NO_SENTENCE_LINE": "Here is the table.",
-  "DROPPED_LINE": "Here is the table. (Jarvis's own summary sentence used a figure that is not in the table, so it was left out.)",
+  "DROPPED_LINE": "Here is the table. (Atlas's own summary sentence used a figure that is not in the table, so it was left out.)",
   "ROW_TOTAL": "Total spent",
   "ROW_UNCATEGORISED": "Uncategorised",
   "ROW_REFUNDS": "Refunds (already taken off above)",
@@ -20,8 +20,8 @@
   "ROW_TRANSFERS_IN": "Transfers in (not counted)",
   "CAV_ONCE": "{n} rows were in more than one file and were counted once.",
   "CAV_ONCE_ONE": "1 row was in more than one file and was counted once.",
-  "CAV_SKIPPED": "{n} rows were left out: totals, closing balances and rows without a date or an amount Jarvis could read.",
-  "CAV_SKIPPED_ONE": "1 row was left out: a total, a closing balance or a row without a date or an amount Jarvis could read.",
+  "CAV_SKIPPED": "{n} rows were left out: totals, closing balances and rows without a date or an amount Atlas could read.",
+  "CAV_SKIPPED_ONE": "1 row was left out: a total, a closing balance or a row without a date or an amount Atlas could read.",
   "CAV_UNCAT": "Uncategorised: {n} rows, {amount}. Add words for them in Settings, Spending.",
   "CAV_UNCAT_ONE": "Uncategorised: 1 row, {amount}. Add a word for it in Settings, Spending.",
   "CAV_CURRENCIES": "This file has more than one currency. Each is added up on its own and nothing is converted.",
@@ -36,11 +36,11 @@
   "CAV_ACCOUNTS": "These files use different saved layouts, so they are treated as different accounts and their rows are never matched with each other.",
   "COUNTS_LINE": "With these choices, {out} rows count as money out and {inn} as money in.",
   "COUNTS_UNREAD": "{n} rows could not be read.",
-  "EMPTY_SKIPPED": " {n} rows in the file were left out because they had no date or amount Jarvis could read. If that looks wrong, check the columns again on the PC (Settings, Spending).",
-  "EMPTY_SKIPPED_ONE": " 1 row in the file was left out because it had no date or amount Jarvis could read. If that looks wrong, check the columns again on the PC (Settings, Spending).",
+  "EMPTY_SKIPPED": " {n} rows in the file were left out because they had no date or amount Atlas could read. If that looks wrong, check the columns again on the PC (Settings, Spending).",
+  "EMPTY_SKIPPED_ONE": " 1 row in the file was left out because it had no date or amount Atlas could read. If that looks wrong, check the columns again on the PC (Settings, Spending).",
   "EMPTY_RANGE": " The rows in this file run from {first} to {last}.",
   "SAVED_LAYOUT": "Saved layout",
-  "NO_TABLE_LINE": "Jarvis could not add up your spending this time, so it has no figures to give. Ask again once the bank file is set up.",
+  "NO_TABLE_LINE": "Atlas could not add up your spending this time, so it has no figures to give. Ask again once the bank file is set up.",
   "SLOW_FIRST_TIME": "A big bank file can take up to a minute the first time, while account and card numbers are hidden."
  },
  "sign_sentences": {
@@ -50,13 +50,13 @@
   "drcr": "Rows marked Dr will be counted as money spent, and rows marked Cr as money in."
  },
  "errors": {
-  "needs_setup": "Open Jarvis on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
-  "no_header": "Jarvis could not find the row with the column names. Open Jarvis on the PC and choose it there (Settings, Spending).",
-  "unchecked": "Jarvis could not check this file for account and card numbers, so it showed nothing.",
+  "needs_setup": "Open Atlas on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
+  "no_header": "Atlas could not find the row with the column names. Open Atlas on the PC and choose it there (Settings, Spending).",
+  "unchecked": "Atlas could not check this file for account and card numbers, so it showed nothing.",
   "too_big": "This file is too big. Export a shorter period (at most 5 MB or 50,000 rows).",
   "empty_period": "No spending was found in that period.",
   "pc_only": "Set up on the PC: Settings, Spending. The columns of a new bank file are checked there, once.",
-  "misfit": "Jarvis tried the saved layout \"{layout}\" on this file, but it does not fit it: {why}. Nothing was added up. Open Jarvis on the PC and check the columns again (Settings, Spending).",
+  "misfit": "Atlas tried the saved layout \"{layout}\" on this file, but it does not fit it: {why}. Nothing was added up. Open Atlas on the PC and check the columns again (Settings, Spending).",
   "misfit_save": "These choices do not fit this file: {why}. If that is right, save them anyway; if not, change the choices.",
   "unanswered": "Choose an answer for every question the box asks before saving."
  },
@@ -874,7 +874,7 @@
  "view_pc_nothing_saved": {
   "available": true,
   "title": "Spending",
-  "detail": "Drop a bank export (CSV or Excel) into a folder Jarvis may look in, then ask in chat, for example \"how much did I spend on food last month?\". Jarvis adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
+  "detail": "Drop a bank export (CSV or Excel) into a folder Atlas may look in, then ask in chat, for example \"how much did I spend on food last month?\". Atlas adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
   "can_edit": true,
   "pc_only": "Set up on the PC: Settings, Spending. The columns of a new bank file are checked there, once.",
   "profiles": [],
@@ -1005,7 +1005,7 @@
    "debit_credit": "Amounts in the Debit column will be counted as money spent, and the Credit column as money in.",
    "drcr": "Rows marked Dr will be counted as money spent, and rows marked Cr as money in."
   },
-  "needs_setup": "Open Jarvis on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
+  "needs_setup": "Open Atlas on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
   "table_hidden": "Spending table hidden",
   "bank_files": [
    {
@@ -1037,7 +1037,7 @@
  "view_phone_nothing_saved": {
   "available": true,
   "title": "Spending",
-  "detail": "Drop a bank export (CSV or Excel) into a folder Jarvis may look in, then ask in chat, for example \"how much did I spend on food last month?\". Jarvis adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
+  "detail": "Drop a bank export (CSV or Excel) into a folder Atlas may look in, then ask in chat, for example \"how much did I spend on food last month?\". Atlas adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
   "can_edit": false,
   "pc_only": "Set up on the PC: Settings, Spending. The columns of a new bank file are checked there, once.",
   "profiles": [],
@@ -1168,7 +1168,7 @@
    "debit_credit": "Amounts in the Debit column will be counted as money spent, and the Credit column as money in.",
    "drcr": "Rows marked Dr will be counted as money spent, and rows marked Cr as money in."
   },
-  "needs_setup": "Open Jarvis on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
+  "needs_setup": "Open Atlas on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
   "table_hidden": "Spending table hidden"
  },
  "proposal_date_order_unsettled": {
@@ -1242,7 +1242,7 @@
  "view_pc_file_waiting": {
   "available": true,
   "title": "Spending",
-  "detail": "Drop a bank export (CSV or Excel) into a folder Jarvis may look in, then ask in chat, for example \"how much did I spend on food last month?\". Jarvis adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
+  "detail": "Drop a bank export (CSV or Excel) into a folder Atlas may look in, then ask in chat, for example \"how much did I spend on food last month?\". Atlas adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
   "can_edit": true,
   "pc_only": "Set up on the PC: Settings, Spending. The columns of a new bank file are checked there, once.",
   "profiles": [],
@@ -1378,7 +1378,7 @@
    "debit_credit": "Amounts in the Debit column will be counted as money spent, and the Credit column as money in.",
    "drcr": "Rows marked Dr will be counted as money spent, and rows marked Cr as money in."
   },
-  "needs_setup": "Open Jarvis on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
+  "needs_setup": "Open Atlas on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
   "table_hidden": "Spending table hidden",
   "bank_files": [
    {
@@ -1410,7 +1410,7 @@
  "view_phone_file_waiting": {
   "available": true,
   "title": "Spending",
-  "detail": "Drop a bank export (CSV or Excel) into a folder Jarvis may look in, then ask in chat, for example \"how much did I spend on food last month?\". Jarvis adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
+  "detail": "Drop a bank export (CSV or Excel) into a folder Atlas may look in, then ask in chat, for example \"how much did I spend on food last month?\". Atlas adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
   "can_edit": false,
   "pc_only": "Set up on the PC: Settings, Spending. The columns of a new bank file are checked there, once.",
   "profiles": [],
@@ -1545,7 +1545,7 @@
    "debit_credit": "Amounts in the Debit column will be counted as money spent, and the Credit column as money in.",
    "drcr": "Rows marked Dr will be counted as money spent, and rows marked Cr as money in."
   },
-  "needs_setup": "Open Jarvis on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
+  "needs_setup": "Open Atlas on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
   "table_hidden": "Spending table hidden"
  },
  "proposal_signed_amount": {
@@ -1641,7 +1641,7 @@
  "view_pc_one_layout": {
   "available": true,
   "title": "Spending",
-  "detail": "Drop a bank export (CSV or Excel) into a folder Jarvis may look in, then ask in chat, for example \"how much did I spend on food last month?\". Jarvis adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
+  "detail": "Drop a bank export (CSV or Excel) into a folder Atlas may look in, then ask in chat, for example \"how much did I spend on food last month?\". Atlas adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
   "can_edit": true,
   "pc_only": "Set up on the PC: Settings, Spending. The columns of a new bank file are checked there, once.",
   "profiles": [
@@ -1791,7 +1791,7 @@
    "debit_credit": "Amounts in the Debit column will be counted as money spent, and the Credit column as money in.",
    "drcr": "Rows marked Dr will be counted as money spent, and rows marked Cr as money in."
   },
-  "needs_setup": "Open Jarvis on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
+  "needs_setup": "Open Atlas on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
   "table_hidden": "Spending table hidden",
   "bank_files": [
    {
@@ -1823,7 +1823,7 @@
  "view_phone_one_layout": {
   "available": true,
   "title": "Spending",
-  "detail": "Drop a bank export (CSV or Excel) into a folder Jarvis may look in, then ask in chat, for example \"how much did I spend on food last month?\". Jarvis adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
+  "detail": "Drop a bank export (CSV or Excel) into a folder Atlas may look in, then ask in chat, for example \"how much did I spend on food last month?\". Atlas adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
   "can_edit": false,
   "pc_only": "Set up on the PC: Settings, Spending. The columns of a new bank file are checked there, once.",
   "profiles": [
@@ -1972,7 +1972,7 @@
    "debit_credit": "Amounts in the Debit column will be counted as money spent, and the Credit column as money in.",
    "drcr": "Rows marked Dr will be counted as money spent, and rows marked Cr as money in."
   },
-  "needs_setup": "Open Jarvis on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
+  "needs_setup": "Open Atlas on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
   "table_hidden": "Spending table hidden"
  },
  "proposal_again": {

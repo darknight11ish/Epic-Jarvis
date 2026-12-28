@@ -1,4 +1,4 @@
-"""test_tool_profiles_chat.py - Jarvis can hold a conversation about its own tools.
+"""test_tool_profiles_chat.py - Atlas can hold a conversation about its own tools.
 
     py -3 -B backend/test_tool_profiles_chat.py
 
@@ -29,7 +29,7 @@ suites rather than by reading the design:
 
   1. THE FEATURE LAYER MUST KEEP ITS ANSWERS. 42 of the catalogue's 175 feature
      titles open with words that also name a tool ("Web search", "Goals", "Read
-     your own calendar", "Spending summaries", "Jarvis reads your email"), and
+     your own calendar", "Spending summaries", "Atlas reads your email"), and
      `test_feature_answers` requires every one of them to resolve through the
      feature guide. So the fast path asks for the word "tool" or for the tool's
      code name typed with its underscore, and `t_no_feature_row_is_hijacked`

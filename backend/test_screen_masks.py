@@ -1,4 +1,4 @@
-"""test_screen_masks.py - painting the windows Jarvis must not show black
+"""test_screen_masks.py - painting the windows Atlas must not show black
 (jarvis_screen_win.py: must_hide, mask_rects, take_picture) and the safer
 window-text walk.
 
@@ -13,11 +13,11 @@ run here (see jarvis_screen_win.py's header):
     painted over - even when it is not the one in front - grown a little so
     no edge shows, and clipped to the picture;
   - one hidden entirely behind an opaque window is NOT painted (the picture
-    would lose part of what is in front for nothing), and Jarvis does not
+    would lose part of what is in front for nothing), and Atlas does not
     waste time reading its address box;
   - a see-through or click-through window is never counted as hiding what is
     behind it (it could be an invisible overlay);
-  - a private browser window, one of Jarvis's own windows, the lock screen
+  - a private browser window, one of Atlas's own windows, the lock screen
     and admin prompts are painted over too;
   - a browser window that is not in front: a listed site is painted over, an
     allowed one is not, one whose site cannot be read (or after too many have
@@ -154,7 +154,7 @@ def t_masks():
           W.mask_rects([off], capture_rect=CAP, never=never, front_hwnd=1, address_of=address) == [])
     # 6. things that are hidden whoever asks
     for exe, title, why in (("jarvis-desktop.exe", "Jarvis", "one of Jarvis's own windows"),
-                            ("something.exe", "Jarvis Bar", "a window titled as Jarvis's"),
+                            ("something.exe", "Atlas Bar", "a window titled as Atlas's"),
                             ("LockApp.exe", "", "the lock screen"),
                             ("consent.exe", "User Account Control", "an admin prompt"),
                             ("CredentialUIBroker.exe", "", "the Windows sign-in prompt")):

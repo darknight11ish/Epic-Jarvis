@@ -48,7 +48,7 @@ object TemporaryChat {
 
     /** A PC whose backend has no temporary chat. Nothing is sent. */
     const val UNAVAILABLE =
-        "Incognito isn't available on this PC's version of Jarvis, so nothing was sent. " +
+        "Incognito isn't available on this PC's version of Atlas, so nothing was sent. " +
             "Run apply-patches.ps1 on the PC to update it."
 
     /** An answer to a temporary question whose route header does not confirm it. */
@@ -130,14 +130,14 @@ object TemporaryChat {
 }
 
 /**
- * "Used in this answer", and the facts behind "Jarvis remembered N things" -
+ * "Used in this answer", and the facts behind "Atlas remembered N things" -
  * the owner's decisions of 2026-09-25 (docs/JARVIS-API.md sections 4, 6 and
  * 19.5).
  *
  * `X-Jarvis-Route` lists the facts an answer used by id only
  * (`injected_ids`, "mem:<id>"), and the `memory_saved` event lists what
  * automatic learning saved by id only. When the owner opens "Used 2
- * memories" under an answer, or "Jarvis remembered 2 things" in Mind, their
+ * memories" under an answer, or "Atlas remembered 2 things" in Mind, their
  * words are read from the PC by id - `GET /api/memory/used?ids=12,15` - and
  * each fact still in use gets a Forget, with the same confirm as Mind's
  * Forget. A pinned fact says so. Hidden, like Mind's other memory lists,
@@ -167,7 +167,7 @@ object MemoryUsed {
 
     /** A PC without the read route (a 404 or a 501). The desktop says the same. */
     const val MISSING =
-        "Your PC's Jarvis cannot show which facts these were yet - run apply-patches.ps1 on the PC " +
+        "Your PC's Atlas cannot show which facts these were yet - run apply-patches.ps1 on the PC " +
             "to update it."
 
     /** While "Hide memory lists and chat history" hides them. */

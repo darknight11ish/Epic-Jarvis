@@ -105,7 +105,7 @@
 # WorkManager needs that merger to run ANY job, and Glance runs a home-screen
 # widget's entire composition inside one of those jobs
 # (androidx.glance.session.SessionWorker, a CoroutineWorker). So no Glance
-# worker ever started, no widget was ever drawn, and every Jarvis widget sat
+# worker ever started, no widget was ever drawn, and every Atlas widget sat
 # on the launcher's `initialLayout` - Glance's own bare ProgressBar, the
 # "buffering for ever" the owner reported - while the app itself worked
 # perfectly, because the app never uses WorkManager directly.
@@ -125,13 +125,18 @@
     <init>(...);
 }
 
-# ONNX Runtime (the "hey Jarvis" spotter). Its native library looks Java
+# ONNX Runtime (the "hey Atlas" spotter). Its native library looks Java
 # classes, constructors and fields up BY NAME from C++ (OnnxTensor, OrtSession
 # and its Result, OrtException, the OnnxValue types) - calls R8 cannot see, so
 # without this it renames or strips them and the first wake-word model load
 # fails at runtime in the minified release build only. The 1.22.0 AAR ships no
 # consumer rules of its own (checked by unzipping it: no proguard.txt).
 -keep class ai.onnxruntime.** { *; }
+
+# Tesseract (screenshot reading, 2026-12-27). Its native code looks these
+# classes and fields up by name from C++, which R8 cannot see.
+-keep class com.googlecode.tesseract.android.** { *; }
+-keep class com.googlecode.leptonica.android.** { *; }
 
 # A HOME-SCREEN WIDGET'S CLASS NAME IS ITS IDENTITY TO GLANCE - R8 MUST NOT
 # MERGE THESE SEVEN CLASSES INTO ONE. (Measured 2026-10-30, from the shipped
@@ -173,6 +178,7 @@
 -keep class com.jarvis.client.widget.ApprovalWidget
 -keep class com.jarvis.client.widget.QuickLinkWidget
 -keep class com.jarvis.client.widget.CalendarWidget
+-keep class com.jarvis.client.widget.CountsWidget
 -keep class com.jarvis.client.widget.HabitsWidget
 -keep class com.jarvis.client.widget.JarvisBoardWidget
 -keep class com.jarvis.client.widget.JarvisBoardWidgetOne
@@ -183,6 +189,14 @@
 -keep class com.jarvis.client.widget.JarvisBoardWidgetFour
 -keep class com.jarvis.client.widget.JarvisBoardWidgetFive
 -keep class com.jarvis.client.widget.JarvisBoardWidgetSix
+
+# WIDGET BUTTONS (2026-12-27): Glance makes the button's handler BY NAME, with
+# its empty constructor. R8 removed that constructor, so in the release APK every
+# widget button (a described widget's buttons, Deny on the approval widget,
+# ticking a habit) crashed with NoSuchMethodException and did nothing.
+-keep class * implements androidx.glance.appwidget.action.ActionCallback {
+    <init>();
+}
 
 # THE ON-DEVICE MODEL ENGINE - R8 MUST KEEP THESE NAMES (2026-11-13).
 #

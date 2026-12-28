@@ -8,10 +8,15 @@ import android.os.Looper
 import android.service.voice.VoiceInteractionSession
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.MainActivity
+import com.jarvis.client.data.PhoneExtras
 import com.jarvis.client.net.ScreenLook
 
 /**
  * The session a long-press of home, or an OEM's assist gesture, creates.
+ *
+ * Since 2026-12-27, with "Small panel over other apps" on (off by default), it
+ * opens [AssistPanelActivity] instead of [MainActivity]; everything else below
+ * is unchanged.
  *
  * WHAT IT DOES: opens [MainActivity], as it always has - and, only when the
  * owner turned on "Let the assistant gesture read the screen" (Settings,
@@ -30,7 +35,7 @@ import com.jarvis.client.net.ScreenLook
  * the setting off it finishes at once, exactly as before.
  *
  * WHAT IS READ ([LookGate]): the app in front is checked against the Never
- * look at list (Jarvis, password managers, bank-looking apps and the owner's
+ * look at list (Atlas, password managers, bank-looking apps and the owner's
  * own) BEFORE any word is kept; password fields and the words in them are left
  * out ([com.jarvis.client.net.ScreenText]); an app that blocks assistance
  * (`FLAG_SECURE`) gives nothing. What is kept is held in memory
@@ -61,6 +66,9 @@ class JarvisVoiceInteractionSession(
 
     private val giveUp = Runnable { finishWith(null) }
 
+    /** True when the assistant was asked for by an app, not by the owner's own gesture. */
+    private var askedByApp = false
+
     /**
      * Turns the session's own window off before it can ever be created.
      *
@@ -85,9 +93,10 @@ class JarvisVoiceInteractionSession(
         handler.removeCallbacks(giveUp)
         waiting = false
         firstSeen = null
+        askedByApp = (showFlags and (SHOW_SOURCE_APPLICATION or SHOW_SOURCE_ACTIVITY)) != 0
         val withScreen = (showFlags and SHOW_WITH_ASSIST) != 0
         if (!LookGate.readingOn()) {
-            // As before this feature: open Jarvis and end at once.
+            // As before this feature: open Atlas and end at once.
             openJarvis(withLook = false)
             finish()
             return
@@ -145,15 +154,16 @@ class JarvisVoiceInteractionSession(
                 app = outcome.app,
                 words = outcome.words.text,
                 outline = outcome.words.outline,
-                shown = false, // Jarvis shows the chip once it is open and unlocked
+                shown = false, // Atlas shows the chip once it is open and unlocked
             )
         }
         openJarvis(withLook = outcome !is LookGate.Outcome.Off)
         finish()
     }
 
-    /** Opens Jarvis; [withLook] tells it a look (or the reason for none) is waiting on Home. */
+    /** Opens Atlas; [withLook] tells it a look (or the reason for none) is waiting on Home. */
     private fun openJarvis(withLook: Boolean) {
+        if (openPanel()) return
         val intent = Intent(appContext, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         if (withLook) intent.action = MainActivity.ACTION_OPEN_LOOK
@@ -166,8 +176,27 @@ class JarvisVoiceInteractionSession(
             .onFailure { runCatching { appContext.startActivity(intent) } }
     }
 
+    /**
+     * The small panel over the app in front, when the owner turned it on and
+     * nothing has to be passed first ([AssistPanelRules]). False: open the app.
+     */
+    private fun openPanel(): Boolean = runCatching {
+        JarvisRuntime.initialize(appContext)
+        if (!AssistPanelActivity.mayShow(appContext)) return@runCatching false
+        val listen = AssistPanelRules.listenAtOnce(
+            on = JarvisRuntime.settings.extraOn(PhoneExtras.Switch.PANEL_LISTEN),
+            askedByApp = askedByApp,
+        )
+        startAssistantActivity(
+            Intent(appContext, AssistPanelActivity::class.java)
+                .putExtra(AssistPanelActivity.EXTRA_LISTEN, listen)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        )
+        true
+    }.getOrDefault(false)
+
     private companion object {
-        /** How long the screen may take to arrive before Jarvis opens without it. */
+        /** How long the screen may take to arrive before Atlas opens without it. */
         const val WAIT_MS = 2_000L
     }
 }

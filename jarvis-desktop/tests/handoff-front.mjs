@@ -1,7 +1,7 @@
 /**
- * Settings -> "When a captcha stops Jarvis" on the desktop (the owner's own
+ * Settings -> "When a captcha stops Atlas" on the desktop (the owner's own
  * decision of 2026-10-09: "1 by default with the option for 2 in the settings
- * of Jarvis"; src/handoff-front-rules.js, src/handoff-front.js,
+ * of Atlas"; src/handoff-front-rules.js, src/handoff-front.js,
  * src-tauri/src/handoff.rs `handoff_front`; backend/jarvis_handoff_front.py).
  *
  * What must hold:

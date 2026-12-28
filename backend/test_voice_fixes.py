@@ -175,11 +175,13 @@ def t_speech_and_wiring():
         return [c for c in ast.walk(node) if isinstance(c, ast.Call)
                 and getattr(c.func, "id", "") == "_tap_to_fix"]
 
+    # Plain and tidied dictation, and nothing else (talk-to-type never).
+    dictate = ("source in _DICTATE_SOURCES", "source == SOURCE_DICTATE_POLISHED")
     under = [c for n in ast.walk(tree)
-             if isinstance(n, ast.If) and ast.unparse(n.test) == "source == SOURCE_DICTATE"
+             if isinstance(n, ast.If) and ast.unparse(n.test) in dictate
              for stmt in n.body for c in fixes(stmt)]
     check("learned fixes are applied to dictation only",
-          len(fixes(tree)) == 1 and len(under) == 1, f"{len(fixes(tree))} calls, {len(under)} under dictate")
+          len(fixes(tree)) == 2 and len(under) == 2, f"{len(fixes(tree))} calls, {len(under)} under dictate")
     d = S.Heard(True, text="x").as_dict()
     check("the reply always has lead and words", d["lead"] == "" and d["words"] == [])
     check("the drop-in installs the route",

@@ -1,7 +1,7 @@
 //! When Atlas speaks up by itself (2026-12-24; backend `jarvis_offers.py`, the
 //! ready plug-in `offers`; JARVIS-API.md "When Atlas speaks up").
 //!
-//! A few seconds after an answer the Jarvis bar asks the PC once whether it has
+//! A few seconds after an answer the Atlas bar asks the PC once whether it has
 //! one thing to bring up. The PC decides; nearly always the answer is nothing.
 //! A button on the card only types words into the chat, so there is no command
 //! here that accepts an offer.

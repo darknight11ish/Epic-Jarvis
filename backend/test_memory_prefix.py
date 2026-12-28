@@ -24,7 +24,7 @@ sys.path.insert(0, str(HERE))
 # BACKEND is where the modules under test actually live - this folder in
 # the dev container, $JARVIS_BACKEND on a real install. REPO is this
 # repository. They used to be the same path and are not on the machine
-# that runs Jarvis.
+# that runs Atlas.
 from _where import BACKEND, REPO, explain, require_shipped
 import _base  # noqa: E402
 
@@ -231,7 +231,7 @@ def t_the_first_question_keeps_the_rules():
 
     q = {"role": "user", "content": "where does Mario live"}
     out = AG.keep_rules_first(place([q], dict(r)))
-    check("a first question that recalled facts starts with the Jarvis rules",
+    check("a first question that recalled facts starts with the Atlas rules",
           out == [rules, r, q], [m.get("content", "")[:30] for m in out])
 
     history = [{"role": "user", "content": "where does Mario live"},

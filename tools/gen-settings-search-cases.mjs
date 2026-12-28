@@ -6,10 +6,10 @@ import { writeFileSync } from 'node:fs';
 
 /** label, text - both as the page would hand them over. */
 const PARTS = {
-  voice: ['Voice', 'Whether Jarvis knows your voice, how strict that check is, and the voice Jarvis answers in.'],
+  voice: ['Voice', 'Whether Atlas knows your voice, how strict that check is, and the voice Atlas answers in.'],
   idleNew: ['A new conversation starts after', 'How long a chat can sit idle before the next message starts a new one.'],
-  notifications: ['Notifications from Jarvis', 'Android decides whether this phone shows what Jarvis sends from your PC.'],
-  folders: ['Folders Jarvis may look in', 'Which folders Jarvis may read. Obsidian, Logseq and Joplin notes.'],
+  notifications: ['Notifications from Atlas', 'Android decides whether this phone shows what Atlas sends from your PC.'],
+  folders: ['Folders Atlas may look in', 'Which folders Atlas may read. Obsidian, Logseq and Joplin notes.'],
   mail: ['Sending email', 'Send an email, drafts, recipients and replies.'],
   appearance: ['Appearance', 'Theme, colours, the face and how it all looks.'],
   search: ['Search settings', 'Type a word to show only the settings that match.'],

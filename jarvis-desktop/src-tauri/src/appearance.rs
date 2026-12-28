@@ -1,4 +1,4 @@
-//! Which face Jarvis wears, and how each state looks — stored where both
+//! Which face Atlas wears, and how each state looks — stored where both
 //! clients can reach it.
 //!
 //! ## Why this is not just a local setting
@@ -271,7 +271,7 @@ async fn from_server(app: &AppHandle) -> Result<Appearance, String> {
         .await
         .map_err(|e| {
             if e.is_connect() {
-                format!("Jarvis is not answering at {base}")
+                format!("Atlas is not answering at {base}")
             } else {
                 format!("{ROUTE}: {e}")
             }
@@ -429,7 +429,7 @@ pub fn appearance_colours(app: AppHandle) -> BTreeMap<String, ChromeColour> {
 ///
 /// The local write happens FIRST and unconditionally. A save that only
 /// succeeded when the backend was up would lose the owner's work every time
-/// they edited with Jarvis stopped, which is exactly when someone sits down to
+/// they edited with Atlas stopped, which is exactly when someone sits down to
 /// fiddle with how it looks.
 #[tauri::command]
 pub async fn set_appearance(app: AppHandle, appearance: Appearance) -> Result<Loaded, String> {
@@ -479,7 +479,7 @@ pub async fn set_appearance(app: AppHandle, appearance: Appearance) -> Result<Lo
             code => format!("Saved on this machine. {ROUTE} answered HTTP {code}."),
         }),
         Err(err) if err.is_connect() => Some(format!(
-            "Saved on this machine. Jarvis is not answering at {base}, so the phone \
+            "Saved on this machine. Atlas is not answering at {base}, so the phone \
              will not see it yet."
         )),
         Err(err) => Some(format!("Saved on this machine. {ROUTE}: {err}")),
@@ -500,7 +500,7 @@ pub async fn set_appearance(app: AppHandle, appearance: Appearance) -> Result<Lo
 /// The stored document with `face` replaced, and nothing else touched.
 ///
 /// The HUD's face models icon is the caller (`hud_set_face`): it may change
-/// WHICH face Jarvis wears and nothing else - not one binding, colour, pattern
+/// WHICH face Atlas wears and nothing else - not one binding, colour, pattern
 /// or animal switch - so this is the owner's document with one field set. An
 /// id the spec does not define is REFUSED rather than stored: `faces.html`
 /// draws its first face for an unknown id, so a typo would look like "the
@@ -511,7 +511,7 @@ pub fn with_face(doc: &Appearance, face: &str) -> Result<Appearance, String> {
         return Err("A face needs a name.".into());
     }
     if !crate::spec::has_face(face) {
-        return Err(format!("{face} is not one of Jarvis's faces."));
+        return Err(format!("{face} is not one of Atlas's faces."));
     }
     let mut next = doc.clone();
     next.face = Some(face.to_string());

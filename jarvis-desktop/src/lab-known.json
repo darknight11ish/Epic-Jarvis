@@ -1,0 +1,33 @@
+{
+  "about": "What was already seen or is already missing, before the owner writes anything. Read-only, and never counted as a test result. From the field tests of 21 and 26 December 2026; a fault listed here may have been fixed since.",
+  "notes": {
+    "typing": "26 Dec: a simple sum and \"What are your rules?\" were answered. The answer area in the main window was small, so long answers were cut off.",
+    "history": "26 Dec: history kept that night's chat, quick answers included.",
+    "goals": "26 Dec: \"What are my goals?\" listed them.",
+    "appearance": "21 Dec: Text size passed on the PC (90 to 130%) and with the phone's font size.",
+    "animal-options": "21 Dec: a change made on the phone reached the PC. A change made with the PC checkbox was not saved.",
+    "coming-up": "21 Dec: a one-minute timer was accepted, but nobody saw it ring.",
+    "web-search": "21 Dec: not seen working. The first try said no search engine could be reached; the second asked for a yes and was denied on purpose.",
+    "calendar": "21 Dec: with Google Calendar not connected, Atlas said so and how to set it up. A real calendar was not read.",
+    "backup": "21 Dec: the last backup was 37 days old. Making or restoring a backup was not tried.",
+    "connection": "21 Dec: the phone said the model was not running while it was loaded.",
+    "start-jarvis": "21 Dec: the PC app crashed once after about 33 minutes and took the server with it. The cause was not found.",
+    "start-the-model-lane": "26 Dec: the model server had stopped, and the Start button did nothing. It was started by hand.",
+    "cloud-escalation": "26 Dec: Atlas wrongly said cloud help was off when asked one way. A send worked start to finish on the phone; on the PC the Send button was out of reach.",
+    "story-desk": "26 Dec: a trial with made-up people ran without crashing. Three test files failed on that PC.",
+    "watch-with-me": "21 Dec: the card filled most of the phone's Home screen. Watching itself was not tried.",
+    "wake-word": "Not proven. No working microphone on 26 Dec, and how often it wakes by mistake has never been measured.",
+    "talk-button": "Not tried by voice.",
+    "live": "Not tried by voice.",
+    "interrupt": "Not tried by voice.",
+    "read-aloud": "Not tried.",
+    "call-recording": "Not tried.",
+    "galaxy": "Not tried.",
+    "focus-presets": "Not tried, including switching models.",
+    "file-from-pc": "Not tried.",
+    "document-from-phone": "Not tried.",
+    "look-at-this": "Not tried.",
+    "devices": "Signing in an iPad or another browser has not been tried. A step-by-step test is written and waiting.",
+    "updates": "Update progress shown on the phone has not been tried."
+  }
+}

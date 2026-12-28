@@ -299,7 +299,7 @@ await check("the Rust command refuses an option it cannot actually send", async 
   const post = body.indexOf(".post(");
   assert.ok(refusal > 0 && refusal < post,
     "the option check must come before the request, not after it");
-  assert.match(body, /return Err\(format!\(\s*\n?\s*"this Jarvis cannot approve one option/,
+  assert.match(body, /return Err\(format!\(\s*\n?\s*"this Atlas cannot approve one option/,
     "an option_id must produce an error, not be forwarded or ignored");
 });
 

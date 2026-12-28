@@ -1,9 +1,9 @@
 /**
- * Settings -> "What Jarvis can reach" (the Muse audit, 2026-09-25;
+ * Settings -> "What Atlas can reach" (the Muse audit, 2026-09-25;
  * JARVIS-API.md section 24; backend jarvis_reach.py, reach.patch).
  *
  * One Rust command (src-tauri/src/reach.rs), Settings only:
- *  - get_reach: GET /api/reach - every way Jarvis can reach something
+ *  - get_reach: GET /api/reach - every way Atlas can reach something
  *    outside itself, whether each is on, where it goes (a host only),
  *    whether it asks first, and the tools the AI model is offered. Written
  *    by the PC from its settings, never by the model.

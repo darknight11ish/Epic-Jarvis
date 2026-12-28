@@ -55,7 +55,7 @@ import kotlinx.serialization.json.JsonObject
  * Records a phone call - on the MICROPHONE, because Android will not give this
  * app the call's own audio.
  *
- * THE OWNER'S REQUEST (2026-11-04): say *"record call"* to Jarvis; Jarvis
+ * THE OWNER'S REQUEST (2026-11-04): say *"record call"* to Atlas; Atlas
  * records the call, the PC turns it into words, dates it, works out who was
  * speaking and writes ONE note in the Obsidian vault named with the date and
  * time. This service is the phone's whole half of that. It never transcribes
@@ -225,6 +225,7 @@ class CallRecordService : Service() {
                 // started service is enough - the app is in front on the plate.
                 scope.launch {
                     val gone = store?.discardUnsent() ?: 0
+                    if (store?.unsent().isNullOrEmpty()) clearWaiting(this@CallRecordService)
                     stopWords = CallRecordRules.deleted(gone)
                     publish()
                     if (state.phase == CallRecordRules.Phase.OFF) stopSelf()
@@ -328,7 +329,7 @@ class CallRecordService : Service() {
     }
 
     /**
-     * Is a real call on? The SAME rule Live uses ([LiveRules.onCall]): Jarvis's
+     * Is a real call on? The SAME rule Live uses ([LiveRules.onCall]): Atlas's
      * own two modes are `MODE_IN_COMMUNICATION`, so a reply being spoken is
      * never mistaken for a call, and `MODE_IN_CALL` always is one.
      */
@@ -612,6 +613,7 @@ class CallRecordService : Service() {
         for (each in s.unsent()) {
             if (!send(each, attempts.coerceAtLeast(1), complete = each !== live)) return@withLock false
         }
+        if (finish) clearWaiting(this@CallRecordService)
         true
     }
 
@@ -699,7 +701,7 @@ class CallRecordService : Service() {
     /**
      * The ongoing notification: the state, the clock while recording, the
      * consent line, and Stop. Fixed words only; redacted on a locked phone by
-     * the one shared rule every Jarvis notifier uses.
+     * the one shared rule every Atlas notifier uses.
      */
     private fun build(): Notification {
         val phase = state.phase
@@ -940,12 +942,20 @@ class CallRecordService : Service() {
                         .setContentTitle(words[0])
                         .setContentText(words[1])
                         .setAutoCancel(true)
+                        // A failed retry says the same thing without a sound.
+                        .setOnlyAlertOnce(true)
                         .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                         .setCategory(NotificationCompat.CATEGORY_STATUS)
                         .setContentIntent(open)
                         .build(),
                 )
             }
+        }
+
+        /** Take "recording kept on this phone" down: it was sent, or deleted. */
+        fun clearWaiting(context: Context) {
+            val manager = ContextCompat.getSystemService(context, NotificationManager::class.java) ?: return
+            runCatching { manager.cancel(NotificationIds.CALL_RECORD_WAITING) }
         }
 
         /** "The conversation may be done": three quiet minutes into a call. */

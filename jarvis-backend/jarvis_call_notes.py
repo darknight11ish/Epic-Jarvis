@@ -4,7 +4,7 @@ THE OWNER'S REQUEST (2026-11-04, in their own words): "add the ability of jarvis
 to record a call if I tell it a keyword 'record call' where it will record all
 the audio, transcribe it, put a date and identify the speakers in the
 transcription, and store all of it in a new obsidian note labeled with the date
-and time" - the call being taken through the Android Jarvis app on their phone.
+and time" - the call being taken through the Android Atlas app on their phone.
 
 WHAT THIS MODULE IS: the PC half. The phone records; this assembles the audio,
 transcribes it locally, labels who spoke, and creates ONE new Obsidian note

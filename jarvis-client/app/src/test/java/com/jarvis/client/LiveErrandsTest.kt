@@ -107,4 +107,48 @@ class LiveErrandsTest {
         assertEquals(listOf("0a1b2c3d4e5f"), LiveErrands.toFetch(status, "phone"))
         assertEquals(emptyList<String>(), LiveErrands.toFetch(null, "phone"))
     }
+
+    // ---------------------------------------------- slow Live answers ----
+
+    private fun JsonObject.str(key: String): String? =
+        (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+    @Test
+    fun `slow answers - the seconds, choices and default are the PC's`() {
+        val slow = table["slow"]!!.jsonObject
+        assertEquals(slow["seconds"]!!.jsonPrimitive.content.toInt(), LiveErrands.SLOW_SECONDS)
+        assertEquals(slow["choices"]!!.jsonArray.map { it.jsonPrimitive.content }, LiveErrands.SLOW_CHOICES)
+        assertEquals(slow.s("default"), LiveErrands.SLOW_DEFAULT)
+    }
+
+    @Test
+    fun `slow answers - when the phone asks or moves, every case`() {
+        for (c in table["slow"]!!.jsonObject["step"]!!.jsonArray.map { it.jsonObject }) {
+            val got = LiveErrands.slowStep(
+                c.str("choice"),
+                c["waited_s"]!!.jsonPrimitive.content.toDouble(),
+                wordsCame = c.b("words_came"),
+                offered = c.b("offered"),
+                cardShown = c.b("card_shown"),
+                working = c["working"]!!.jsonPrimitive.content.toInt(),
+            )
+            assertEquals("$c", c.s("want"), got)
+        }
+    }
+
+    @Test
+    fun `slow answers - the owner's answer to the question, every case`() {
+        for (c in table["slow"]!!.jsonObject["reply"]!!.jsonArray.map { it.jsonObject }) {
+            assertEquals("${c["text"]}", c.str("want"), LiveErrands.slowReply(c.s("text")))
+        }
+    }
+
+    @Test
+    fun `slow answers - the choice is read from Live's status`() {
+        val st = JarvisJson.parseToJsonElement("{\"errands\":{\"slow\":\"hand_off\",\"slow_s\":12}}") as JsonObject
+        assertEquals(LiveErrands.Slow("hand_off", 12), LiveErrands.slowOf(st))
+        val junk = JarvisJson.parseToJsonElement("{\"errands\":{\"slow\":\"junk\"}}") as JsonObject
+        assertEquals(LiveErrands.Slow("ask", 10), LiveErrands.slowOf(junk))
+        assertEquals(LiveErrands.Slow("ask", 10), LiveErrands.slowOf(null))
+    }
 }

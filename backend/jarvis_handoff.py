@@ -8,8 +8,8 @@ phone"): when a chatbot website or a customer-support chat pauses at a
 captcha, a sign-in page or an "unusual activity" page, the phone gets an
 alert and offers "Solve it here" - a live picture of THAT ONE browser window
 only, sent PC to phone over Tailscale/Meshnet, never saved, and the owner's
-taps and typing passed to that window only while Jarvis is paused there.
-Solving it on the PC still works. Jarvis itself never solves a captcha.
+taps and typing passed to that window only while Atlas is paused there.
+Solving it on the PC still works. Atlas itself never solves a captcha.
 
 IN PLAIN WORDS, WHAT HAPPENS
   * A conversation (jarvis_chatbot.py) or a support chat (jarvis_support.py)
@@ -29,7 +29,7 @@ IN PLAIN WORDS, WHAT HAPPENS
     on disk, not in memory after the answer. At most FRAMES_PER_S a second.
   * input() passes ONE tap, a few typed characters, one key from a short
     list or one scroll to that page - the owner's own input, nothing else.
-    Jarvis adds nothing, clicks nothing by itself and reads nothing it types.
+    Atlas adds nothing, clicks nothing by itself and reads nothing it types.
   * EVERY picture and every input first checks, again, that the session is
     STILL paused at that same page's code with the same window, and that the
     window still shows one of the fixed hosts. When any of that stops being
@@ -43,7 +43,7 @@ HOW LONG "NOBODY LOOKING" IS, AND THE CEILING, ARE THE OWNER'S SETTING
   for both options with 1 as the default"). Until then both numbers were
   constants chosen by hand - 45 s and 15 minutes - and neither was measured.
     * "Stop early" (the DEFAULT, and the stricter one): about a minute of no
-      interaction ends the hand-off AND the PC says plainly that Jarvis is
+      interaction ends the hand-off AND the PC says plainly that Atlas is
       stuck on a puzzle in that window, naming it, leaving the window for the
       owner to solve there. The window on the PC is the fallback this feature
       already promises, so the owner is never left without a way through.
@@ -65,10 +65,13 @@ WHAT IT NEVER DOES
   * Keep a picture, or log a typed character: the audit line carries counts
     and the key's name for special keys, never text.
   * Run while nothing is paused at an owner page. No route answers a picture
-    or passes an input otherwise (test_handoff.py checks that, in code and in
+    (preview(), for the phone's alert, included: captcha only, one at most
+    every few seconds) or passes an input otherwise (test_handoff.py checks that, in code and in
     behaviour).
   * Solve a captcha, or add any spoofing of its own: it is the same visible
-    window (a real browser), no script injected into the page, no captcha
+    window (a real browser), no script injected into the page except one
+    read-only look for a password box or typed text before the phone alert's
+    picture (_PRIVATE_JS; the owner's choice, 2026-12-27), no captcha
     solving, no proxy. (The owner reversed "driven openly, nothing that
     hides it" on 2026-09-29 - the headless browser runs with stealth on and the visible browser is a plain real browser - but the
     owner still solves every captcha, and this file adds nothing to hide
@@ -106,13 +109,24 @@ JPEG_QUALITY = 60
 #: read from it at every check, so changing the setting takes effect on the
 #: next hand-off - and on one already running - with no restart:
 #:   * "Stop early" (the DEFAULT): about a minute of no interaction, then it
-#:     ends and the PC says which window Jarvis is stuck on (`STUCK`).
+#:     ends and the PC says which window Atlas is stuck on (`STUCK`).
 #:   * "Keep offering it": the full 15-minute ceiling, so the owner can pick
 #:     their phone up late (one approval card plus Windows Hello to choose).
 #: These two are the fallbacks for a PC whose backend is older than this
 #: setting: the safe direction, "Stop early", and the ceiling both share.
 STOP_AFTER_FALLBACK_S = 60.0
 CEILING_FALLBACK_S = 15 * 60.0
+#: At most one picture for the phone's alert in this many seconds.
+PREVIEW_EVERY_S = 5.0
+#: An address with one of these may be a sign-in page: no picture for the alert.
+_SIGNIN_ADDRESS = ("login", "signin", "sign-in", "sign_in", "log-in", "logon", "/auth",
+                   "/sso", "oauth", "accounts.", "password")
+#: Does a frame hold a password box, or anything typed into it?
+_PRIVATE_JS = """() => !!document.querySelector('input[type=password]') ||
+  Array.from(document.querySelectorAll('input,textarea')).some(e =>
+    !['hidden','submit','button','reset','image','checkbox','radio','range','color']
+      .includes((e.type || '').toLowerCase())
+    && !/captcha|turnstile/i.test(e.name || '') && !!e.value)"""
 #: Typed characters in one input.
 TEXT_MOST = 200
 #: One scroll, in page pixels, either way.
@@ -146,21 +160,21 @@ ENDED = {
     "replaced": "A new hand-off started.",
 }
 
-#: The PC's own line once the hand-off has ended the "Stop early" way: Jarvis
+#: The PC's own line once the hand-off has ended the "Stop early" way: Atlas
 #: is stuck on a puzzle in THAT window, named, and the owner solves it there.
 #: Shown by both apps in place of the offer - this is what keeps "Stop early"
 #: safe rather than merely shorter: the owner is told exactly where to go.
 #: `{site}` is the site's name and `{reason}` one of the reason phrases.
 STUCK = {
     "title": "{site} is waiting on this PC",
-    "text": ("Jarvis is stuck on {reason} in that window, so the hand-off to your phone has "
+    "text": ("Atlas is stuck on {reason} in that window, so the hand-off to your phone has "
              "ended. Solve it in the browser window on this PC, then press Resume. Your phone "
              "can start it again (Solve it here) if you need it."),
 }
 
-#: The same, for a tab of Jarvis's own browser, which has no Resume button.
-STUCK_BROWSER = ("Jarvis is stuck on {reason} in that window, so the hand-off to your phone "
-                 "has ended. Solve it in the browser window on this PC, then ask Jarvis to "
+#: The same, for a tab of Atlas's own browser, which has no Resume button.
+STUCK_BROWSER = ("Atlas is stuck on {reason} in that window, so the hand-off to your phone "
+                 "has ended. Solve it in the browser window on this PC, then ask Atlas to "
                  "carry on.")
 
 #: The sentences both apps show for this feature, word for word
@@ -168,8 +182,8 @@ STUCK_BROWSER = ("Jarvis is stuck on {reason} in that window, so the hand-off to
 WORDS = {
     "title": "Solve it here",
     "alert_title": "{site} needs you",
-    "alert_locked": "A website Jarvis is using needs you",
-    "alert_text": "Jarvis paused: {reason}. Solve it here, or in the window on the PC.",
+    "alert_locked": "A website Atlas is using needs you",
+    "alert_text": "Atlas paused: {reason}. Solve it here, or in the window on the PC.",
     "reason_captcha": "a captcha (a \"prove you are a person\" check)",
     "reason_login": "a sign-in page",
     "reason_unusual": "an \"unusual activity\" page",
@@ -177,7 +191,7 @@ WORDS = {
     "pc_button": "Solve it on the PC instead",
     "detail": ("A live picture of that one browser window on your PC, sent only to this "
                "phone and never saved. Your taps and typing go to that window only, and "
-               "only while Jarvis is paused there. Jarvis never solves it for you."),
+               "only while Atlas is paused there. Atlas never solves it for you."),
     "may_refuse": ("Some captchas refuse taps passed on from a phone this way. If it keeps "
                    "saying no, solve it on the PC instead."),
     "then_resume": "When it is done, press Resume. Resume asks with a card, as always.",
@@ -189,10 +203,10 @@ WORDS = {
     "end": "End",
     "held_stale": ("The link to your PC is catching up, so your taps and typing are held "
                    "until it is back."),
-    "locked": "Unlock Jarvis to see the page.",
+    "locked": "Unlock Atlas to see the page.",
     "waiting": "Getting the picture...",
     "pc_title": "{site} needs you on this PC",
-    "pc_text": ("Jarvis paused: {reason}. Deal with it in the browser window, then press "
+    "pc_text": ("Atlas paused: {reason}. Deal with it in the browser window, then press "
                 "Resume. Your phone can do it too (Solve it here)."),
     "new_window": ("If the site opens a new window or tab, finish there on the PC - only the "
                    "first window is passed on."),
@@ -233,6 +247,7 @@ _ENDED: dict = {}
 _ENDED_AT: dict = {}
 _ENDED_KIND: dict = {}
 _clock: Callable[[], float] = time.monotonic
+_PREVIEWED = -1e18
 
 
 def _audit(event: str, detail: dict) -> None:
@@ -356,7 +371,7 @@ def patient() -> bool:
 
 
 def stuck_line(site: str, reason: str, kind: str = "") -> dict:
-    """The PC's own line for an offer that ended the "Stop early" way: Jarvis
+    """The PC's own line for an offer that ended the "Stop early" way: Atlas
     is stuck on a puzzle in THAT window, named, and the owner solves it there.
     Both apps show it word for word (tools/gen_handoff_cases.py carries it)."""
     return {"title": STUCK["title"].format(site=site),
@@ -408,7 +423,7 @@ def _last_id() -> str:
 
 
 def _stuck_now(row=None) -> Optional[dict]:
-    """The PC's own line for the window Jarvis is stuck on, or None.
+    """The PC's own line for the window Atlas is stuck on, or None.
 
     Shown only when the last hand-off ended because nobody was looking
     (`idle`) - that is the "Stop early" moment the design promises: the offer
@@ -665,6 +680,62 @@ def frame(hid) -> tuple:
                  "width": w, "height": ht, "seq": seq, "site": h.site, "reason": h.reason}
 
 
+def _private_page(page, adapter) -> bool:
+    """Could a picture of this page show a sign-in or typed details? A captcha
+    often sits ON a sign-in page, so "captcha" alone does not rule it out. Any
+    doubt, or a frame that cannot be looked at, counts as yes."""
+    url = str(page.url or "").lower()
+    if any(w in url for w in _SIGNIN_ADDRESS):
+        return True
+    host = _host_of(url) if tuple(getattr(adapter, "sign_in_hosts", ()) or ()) else ""
+    if host and host in adapter.sign_in_hosts:
+        return True
+    try:
+        return any(frame.evaluate(_PRIVATE_JS) is not False for frame in list(page.frames))
+    except Exception:
+        return True
+
+
+def preview(kind, target) -> tuple:
+    """ONE picture of a window waiting at a captcha, for the phone's alert
+    (the owner's ask of 2026-12-27). Only a captcha: a sign-in or code page may
+    show his own account details. It starts no hand-off, passes no input and
+    keeps nothing; the phone does not ask while its app lock or "Hide memory
+    lists and chat history" is on."""
+    global _PREVIEWED
+    row = _target(str(kind or ""), str(target or ""))
+    if row is None or row[3] != "captcha":
+        return 409, {"ok": False, "error": "No captcha is waiting in that window."}
+    now = _clock()
+    with _LOCK:
+        wait = _PREVIEWED + PREVIEW_EVERY_S - now
+        if wait > 0:
+            return 429, {"ok": False, "retry_ms": int(wait * 1000) + 1,
+                         "error": "Too soon for another picture."}
+        _PREVIEWED = now
+    adapter = row[4]
+
+    def shot():
+        if not adapter._page_alive():
+            raise _Left("closed")
+        if _private_page(adapter._page, adapter):
+            return None
+        return adapter._page.screenshot(type="jpeg", quality=JPEG_QUALITY, scale="css",
+                                        timeout=8000)
+    try:
+        data = adapter._call(shot, 20.0)
+    except Exception as exc:
+        return 503, {"ok": False, "error": f"The picture could not be taken "
+                                           f"({type(exc).__name__})."}
+    if data is None:
+        return 409, {"ok": False, "error": "No picture: that page may show sign-in details."}
+    data = bytes(data)
+    w, ht = jpeg_size(data)
+    _audit("preview", {"kind": str(kind)})
+    return 200, {"ok": True, "jpeg": base64.b64encode(data).decode("ascii"),
+                 "width": w, "height": ht}
+
+
 def _event(body: dict, h: Handoff):
     """The one input, checked: (kind, args) or raises ValueError."""
     kind = str(body.get("type") or "")
@@ -745,7 +816,7 @@ def send_input(hid, body) -> tuple:
 
 
 def end(hid, why: str = "owner") -> tuple:
-    """End the hand-off. Never held, never a card: it only makes Jarvis do
+    """End the hand-off. Never held, never a card: it only makes Atlas do
     less. Ending one that already ended is fine."""
     hid = str(hid or "")
     with _LOCK:
@@ -765,9 +836,10 @@ def _stop_everything() -> Optional[str]:
 
 
 def _reset_for_tests(clock: Optional[Callable[[], float]] = None) -> None:
-    global _CURRENT, _clock
+    global _CURRENT, _clock, _PREVIEWED
     with _LOCK:
         _CURRENT = None
+        _PREVIEWED = -1e18
         _ENDED.clear()
         _ENDED_AT.clear()
         _NOTIFIED_TARGETS.clear()

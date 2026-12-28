@@ -4,7 +4,7 @@ say about the facts that went into it.
 Items 1 and 8 of docs/LEARNING-RESEARCH-2026-09-23.md.
 
 WHAT WAS MISSING
-Jarvis learns what the owner says, but never finds out whether its own
+Atlas learns what the owner says, but never finds out whether its own
 answers were any good. There was no way to say "that was wrong". This module
 is the backend half of that button, and of the counters that grow out of it.
 
@@ -42,7 +42,7 @@ marked right ("helpful") and marked wrong ("harmful"). The format - an id with
 helpful/harmful counts - is the idea from the ACE project's playbook
 (ace-agent/ace, playbook_utils.py, Apache-2.0). Only the idea: no ACE code is
 here, and nothing of the engine OpenJarvis wraps around it (which asks a cloud
-model, and treats Jarvis's own old answer as the right one).
+model, and treats Atlas's own old answer as the right one).
 
 The counters are DERIVED - counted from the marks every time - rather than
 stored numbers that get incremented. That is what makes "only the owner's own
@@ -1028,7 +1028,7 @@ def local_notes() -> list:
     This is a READER for this PC's own record (tests, and a future app screen);
     there is no route to it today and no model tool can reach this module, so
     the words stay on this machine. What a note is: the owner's own words about
-    how Jarvis should answer (manner) or about something too private to keep
+    how Atlas should answer (manner) or about something too private to keep
     (privacy) - never a change to remembered facts."""
     with _LOCK, closing(_connect()) as c:
         rows = c.execute("SELECT turn_id, kind, reason, text, created"

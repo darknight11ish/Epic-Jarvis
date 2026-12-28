@@ -1,6 +1,6 @@
-# About Jarvis — the history, from the record
+# About Atlas — the history, from the record
 
-**What this page is.** The story of how Jarvis was built and why, written for
+**What this page is.** The story of how Atlas was built and why, written for
 someone who is smart and learning — no git, Rust or Android knowledge assumed.
 Every claim in it is traceable to a file, a commit or a quoted line, and each
 one names which. Where the record does not say why something was done, this
@@ -32,7 +32,7 @@ asking anyone to remember. The files it leans on hardest are named at the end.
 
 ---
 
-## 1. Why Jarvis exists
+## 1. Why Atlas exists
 
 ### What the repository itself says
 
@@ -73,7 +73,7 @@ piece was replaced by this project's own: *"it talks to Ollama directly
 (`ollama-direct.patch`), has its own tool loop (`backend/jarvis_agent.py`), and
 its own memory"* (`docs/LEARNING-RESEARCH-2026-09-23.md:17`).
 
-**In plain words:** Jarvis started out as a client in front of somebody else's
+**In plain words:** Atlas started out as a client in front of somebody else's
 assistant framework, discovered that framework was never there, and grew its
 own everything instead. The folder it keeps its settings in is still called
 `.openjarvis` (`README.md:798-799`), which is the fingerprint of that beginning.
@@ -88,7 +88,7 @@ wants rather than a mission statement:
 - *"add the ability for jarvis to request a multi-step process that it does on
   its own, and it sends me a detailed approval card that I only give to approve
   once. Really refine this"* (2026-09-28, `DECISIONS.md:1016-1018`).
-- *"is there a button where I can find the entire feature set of Jarvis on my
+- *"is there a button where I can find the entire feature set of Atlas on my
   desktop or android phone? It's important I can know all the features"*
   (2026-10-08, quoted in `tools/check_feature_list.py:6-9`).
 - *"make sure that there are effective, interactive tutorials that are
@@ -99,9 +99,9 @@ wants rather than a mission statement:
 
 ### The name, and what it deliberately is not
 
-The name is Jarvis. The record's most interesting fact about it is what it
+The name is Atlas. The record's most interesting fact about it is what it
 forbids. A report into the assistant's character
-(`docs/CUTTING-EDGE-2026-09-26-round4-character.md`) lists what Jarvis must
+(`docs/CUTTING-EDGE-2026-09-26-round4-character.md`) lists what Atlas must
 never do, and the third item is:
 
 > *"Says 'sir', quotes Iron Man, or calls itself J.A.R.V.I.S."* (line 86)
@@ -120,7 +120,7 @@ The same report borrows **ideas** from four other fictional assistants — TARS
 from *Interstellar* (humour as a setting the user controls), Alfred (loyalty and
 candour), Samantha from *Her* (warmth) and Star Trek's ship computer (exact
 neutral answers) — and names what is refused from each (lines 122-128), for
-instance *"The honesty setting ('90 percent'). In Jarvis, honesty is fixed"*.
+instance *"The honesty setting ('90 percent'). In Atlas, honesty is fixed"*.
 
 > **Where the record is silent.** There is **no statement anywhere in this
 > repository of what first prompted the owner to want a local assistant**, and
@@ -132,18 +132,18 @@ instance *"The honesty setting ('90 percent'). In Jarvis, honesty is fixed"*.
 
 ## 2. The research that shaped it
 
-Jarvis is unusual in that it repeatedly stopped building in order to go and
+Atlas is unusual in that it repeatedly stopped building in order to go and
 read. The pattern is visible in the filenames: audits, competitor checks and
 research notes, each ending in a decision in the owner's own words. Here are
 the ones the record shows changing the product.
 
 | Research | What it was | What it changed |
 |---|---|---|
-| `docs/LEARNING-RESEARCH-2026-09-23.md` (2026-09-23, 22 KB) | "Has Jarvis taken everything useful from OpenJarvis for 'learning over time'?" | Established that no OpenJarvis learning code is in Epic-Jarvis, that **"Most of OpenJarvis's learning features are not connected up inside OpenJarvis itself"** (line 9), and surfaced one real gap: **"you have no way to tell Jarvis an answer was wrong"** (line 13). The owner's answer was the five patches added at the end of the stack: `feedback.patch`, `memory-intake.patch`, `skill-suggest.patch`, `documents-owned.patch`, `speed-record.patch` (`backend/README.md:24-26`). |
+| `docs/LEARNING-RESEARCH-2026-09-23.md` (2026-09-23, 22 KB) | "Has Atlas taken everything useful from OpenJarvis for 'learning over time'?" | Established that no OpenJarvis learning code is in Epic-Jarvis, that **"Most of OpenJarvis's learning features are not connected up inside OpenJarvis itself"** (line 9), and surfaced one real gap: **"you have no way to tell Atlas an answer was wrong"** (line 13). The owner's answer was the five patches added at the end of the stack: `feedback.patch`, `memory-intake.patch`, `skill-suggest.patch`, `documents-owned.patch`, `speed-record.patch` (`backend/README.md:24-26`). |
 | `docs/RESEARCH-2026-09-24.md` (safety research) | Named directly in the decision it produced | *"Note-writing waits for a yes after outside text"*; passwords/PINs/account/ID numbers always wait; "Erase the words" invented; hands-free voice trusted like the talk button by default (`DECISIONS.md:17-39`). |
 | `docs/RESEARCH-2026-09-24.md` + audit reports (competitiveness) | What a competitor already had | Put **"Timers, reminders and one shared scheduler"** first in the queue, and explicitly *"Build ONE scheduler"* rather than one per feature (`DECISIONS.md:50-55`). |
-| `docs/COMPETITORS-MUSE-2026-09-25.md` | An audit against Meta's Muse | *"Jarvis may SEND email, one approval card per email, the card showing the exact recipients, subject and full text; never an 'always allow'"* (`DECISIONS.md:96-101`). |
-| `docs/CREATIVITY-AUDIT-2026-09-25.md` | A creativity audit | Narrowed when a web search asks first, allowed one smart-home card to cover several named devices, and gave Jarvis a manner setting — *"warm and brief by default, with a 'Plain' option"* (`DECISIONS.md:121-133`). |
+| `docs/COMPETITORS-MUSE-2026-09-25.md` | An audit against Meta's Muse | *"Atlas may SEND email, one approval card per email, the card showing the exact recipients, subject and full text; never an 'always allow'"* (`DECISIONS.md:96-101`). |
+| `docs/CREATIVITY-AUDIT-2026-09-25.md` | A creativity audit | Narrowed when a web search asks first, allowed one smart-home card to cover several named devices, and gave Atlas a manner setting — *"warm and brief by default, with a 'Plain' option"* (`DECISIONS.md:121-133`). |
 | `docs/APPROVALS-AUDIT-2026-09-26.md` | An approvals audit | The general principle that **small, low-risk things stop asking**: plain repeating reminders need no card; lights and plugs get a setting, off by default; everyday facts about people save automatically (`DECISIONS.md:162-181`). |
 | `docs/MEMORY-RESEARCH-2026-09-26.md` | Memory research | Build memory ideas 1–4 first, *"each measured by the memory self-test"* (`DECISIONS.md:199-206`). This is where the "measured before kept" habit enters the record. |
 | `docs/FEASIBILITY-AUDIT-2026-09-26.md`, `docs/UI-AUDIT-2026-*`, `docs/ease-audit-2026-09-27/` | Feasibility, UI and ease-of-use | 31 small items queued, the "do first" UI list built, and the gaps written down that later became the tutorials (*"First run does not mention it", "Setup: about 24 steps, 13 PowerShell lines"*, quoted at `docs/TUTORIALS-DESIGN.md:59-60`). |
@@ -199,7 +199,7 @@ owner's folder, taken so that a stranger can clone this repository and have a
 backend to run rather than a folder of patches against a folder they do not
 have"* (`docs/ARCHITECTURE.md:2297-2300`). `README.md:585-589` says why it
 mattered: *"Until 2026-10-06 it existed only on the author's PC, so nobody else
-could run Jarvis at all, however carefully they followed the install page."*
+could run Atlas at all, however carefully they followed the install page."*
 
 Two rules grew out of that: editing **any** file under `backend/` is a
 **two-file change**, because `backend/<file>` and `jarvis-backend/<file>` are
@@ -256,7 +256,7 @@ The checkers that gate changes include:
 - `tools/check_parity.py` — did a feature land in both apps, or is one side
   deliberately left out?
 - `tools/check_feature_list.py` — is `features/features.json` (the "Everything
-  Jarvis can do" list) complete, and is every line on it still true?
+  Atlas can do" list) complete, and is every line on it still true?
 - `tools/check_vacuous_checks.py` — is any test *"a fake skip"*, or does any
   check have a string or defaulted condition that can only pass?
 
@@ -308,7 +308,7 @@ record says why."* Here is why, in full (`DECISIONS.md:432-442`):
 > sea otter must not use Kokoro's 'Sky' voice** (its name matches the voice
 > OpenAI withdrew in 2024 over a likeness complaint); give it another Kokoro
 > voice with the same playful pitch. Animal voices are Kokoro voices, blends
-> and pitch from Jarvis's own sources only — never a real person's voice — and
+> and pitch from Atlas's own sources only — never a real person's voice — and
 > must pass the 'not the owner's voice' check."*
 
 The same entry records that the mascot branch's switch *"Voice follows the
@@ -329,13 +329,13 @@ On 2026-09-29 the owner reversed it, and the reversal names itself
 > the rule blocking it')"* — **"Stealth on for everything"**, with the ban risk
 > *"explained and accepted"*.
 
-What did **not** change is written beside it: *"Jarvis itself never solves a
+What did **not** change is written beside it: *"Atlas itself never solves a
 captcha"*, no proxy service, nothing private goes into a web chat, and *"if the
-other side asks directly whether it is talking to a bot, Jarvis never claims to
+other side asks directly whether it is talking to a bot, Atlas never claims to
 be human"* (`DECISIONS.md:1530-1540`).
 
 **4. Plain-text screen reading with one card. Reversed, as a switch.**
-On 2026-09-28 the record says with one card Jarvis *"reads the screen's text
+On 2026-09-28 the record says with one card Atlas *"reads the screen's text
 only"*. On 2026-09-29 the owner reversed that too, in the entry that says so in
 those words (`DECISIONS.md:1486-1494`):
 
@@ -611,8 +611,8 @@ This is the section the project writes about itself, and the fuller live list is
   carries the first two with their code and their API sections.
 - **Rule 2 has no exception anywhere.** *"**No public tunnel, ever.**"*
   (`docs/ARCHITECTURE.md:65`). No ngrok, no Cloudflare Tunnel, no Tailscale
-  Funnel, no "share my Jarvis" (`CLAUDE.md`, rule 2). And the other end too:
-  both apps talk only to a Jarvis on the owner's own networks, *"by the
+  Funnel, no "share my Atlas" (`CLAUDE.md`, rule 2). And the other end too:
+  both apps talk only to an Atlas on the owner's own networks, *"by the
   backend's own rule"*, refused otherwise — *"https:// included (this is about
   where the token goes, not whether the line is scrambled)"*
   (`docs/ARCHITECTURE.md` §2, item 2).
@@ -628,7 +628,7 @@ This is the section the project writes about itself, and the fuller live list is
   driver's "Try the cloud model" button is *"Left off the desktop's separate
   widget on purpose, not by oversight"* (`DECISIONS.md:956-959`).
 - **The approval gap is narrowed, not closed.** A program written specifically
-  to attack Jarvis *"can still get around it"* (`README.md:784-787`).
+  to attack Atlas *"can still get around it"* (`README.md:784-787`).
 - **Several things are built but never tried for real.** The chatbot website
   conversations, the API conversations, the comparison, the support chat, the
   hidden browser, the inbox tidy (tried against a stand-in mail server, *"never
@@ -649,20 +649,20 @@ This is the section the project writes about itself, and the fuller live list is
 
 ---
 
-## 8. "About Jarvis" — how this becomes part of the education material
+## 8. "About Atlas" — how this becomes part of the education material
 
 ### What already exists, so this does not duplicate it
 
-The app already has an "About Jarvis", and it is already a checked feature:
+The app already has an "About Atlas", and it is already a checked feature:
 
 - **A card, on the PC.** `jarvis-desktop/src/settings.html:2755-2802`, headed
-  `About Jarvis`, with one paragraph and five facts: Version, Made by, Licence,
+  `About Atlas`, with one paragraph and five facts: Version, Made by, Licence,
   Source, Notices. Its paragraph is already a four-line honest summary —
   *"A local-first personal assistant. A Python backend on this computer ... there
   is no public tunnel into this program, there are no API keys built into it, and
   there is no 'approve everything' control anywhere in it."*
 - **The phone** reaches the same thing at the end of Help
-  (`features/features.json`, the `about` entry: *"Where: Settings, About Jarvis.
+  (`features/features.json`, the `about` entry: *"Where: Settings, About Atlas.
   On the phone it is the end of Help."*).
 - **It is in the feature list**, in the group "The PC itself", with
   `"asks": "No card."` (same entry, `features/features.json:1397`).
@@ -691,7 +691,7 @@ The app already has an "About Jarvis", and it is already a checked feature:
   second half (line 324 onwards) is *"Interactive tutorials — design"*,
   **DESIGN + FIRST SLICE**, 2026-10-10, and it states its own reversal of the
   first half's decision. Its four-part test for "interactive" and its two
-  prohibitions — *"It never acts on Jarvis's behalf"* and *"It never invents a
+  prohibitions — *"It never acts on Atlas's behalf"* and *"It never invents a
   control"* (lines 379-388) — are the frame this proposal has to fit inside.
 
 ### The proposal, in one line
@@ -705,8 +705,8 @@ not one word of new UI code.**
 | Question | Answer | Why |
 |---|---|---|
 | A lesson, a chapter, a screen, or reading? | **Reading, in chapters** — a new tutorial-shaped entry in `jarvis_tutorials.py`, `section: "both"` | The tutorials are *data* (a catalogue the two apps render), so adding a chapter is content, not code — the same reason the design says the remaining tutorials *"are then content, not code"* (`docs/TUTORIALS-DESIGN.md:307`). |
-| Where does a beginner meet it? | **Last in the intro's own row, and offered — never forced** | The intro tutorial ("What Jarvis is") already covers *"what it runs on, where your words go, the five rules"* (`docs/TUTORIALS-DESIGN.md:181`). "How it got here" is the natural second question, and the design's rule is that the intro is *"offered once from the Brain's own list ... never a modal that blocks anything"* (line 161). |
-| How does someone who is already past the intro find it? | **One link from the About card**, "How Jarvis was built", opening the same chapter | The About card is already the place a person looks to ask *"what is this and where did it come from"* — the code comment above it says exactly that (settings.html:2749-2751). No second source of truth, and no new route: the tutorials already have three routes (`GET /api/tutorials`, `GET`/`POST /api/tutorials/progress`). |
+| Where does a beginner meet it? | **Last in the intro's own row, and offered — never forced** | The intro tutorial ("What Atlas is") already covers *"what it runs on, where your words go, the five rules"* (`docs/TUTORIALS-DESIGN.md:181`). "How it got here" is the natural second question, and the design's rule is that the intro is *"offered once from the Brain's own list ... never a modal that blocks anything"* (line 161). |
+| How does someone who is already past the intro find it? | **One link from the About card**, "How Atlas was built", opening the same chapter | The About card is already the place a person looks to ask *"what is this and where did it come from"* — the code comment above it says exactly that (settings.html:2749-2751). No second source of truth, and no new route: the tutorials already have three routes (`GET /api/tutorials`, `GET`/`POST /api/tutorials/progress`). |
 | Reading inside the tab, or a file? | **The document is the source; the chapter renders from it** | See "how it stays true" below. |
 
 ### Phone versus PC: how long, on each
@@ -804,7 +804,7 @@ which the sibling agent may be extending rather than replacing.
   as "progress" the way a tutorial does.
 - **What this page does claim, either way:** the history belongs *inside* the
   education material rather than beside it as a separate document, because a
-  reader who finishes "What Jarvis is" and "What asks first" is exactly the
+  reader who finishes "What Atlas is" and "What asks first" is exactly the
   reader who asks "why is rule 2 absolute?" — and the answer is a dated
   decision with a quotation in it, which is what the education material is for.
 

@@ -856,7 +856,7 @@ def t_a_start_that_cannot_pause_starts_nothing():
 
 def t_a_model_that_needs_a_moment_to_leave_memory_is_waited_out():
     """2026-11-28, from the owner's own phone, on his Brain screen: "the pooled
-    lane did not start: Jarvis did not pause every model it must ... still
+    lane did not start: Atlas did not pause every model it must ... still
     loaded - qwen3.5:9b on port 11436". The unload HAD been asked for and the
     model was on its way out - three reads of /api/ps still listed it and the
     fourth did not. That is a pause, and refusing it rolled the whole switch

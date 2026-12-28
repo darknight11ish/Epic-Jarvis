@@ -16,7 +16,7 @@ section is `[memory.sleep_time]`.
 
 IT RAISES CARDS, AND DOES NOTHING ELSE (2026-09-28). Until then this module
 only reported and offered: the owner's recorded decision was to "park all
-memory-system work until Jarvis is actually running", and a pass that
+memory-system work until Atlas is actually running", and a pass that
 reorganises memory unattended is exactly what that decision was about. The
 owner's later decisions (2026-09-26: "then the overnight tidy - cards only,
 never changing memory by itself"; 2026-09-28: smarter memory dates) built
@@ -234,7 +234,7 @@ def reminder_card() -> Optional[dict]:
     """The daily offer to switch it on, or None.
 
     None in four cases: it is already on, reminders are off, one has
-    already been offered today, or the back-off says wait (Jarvis is in
+    already been offered today, or the back-off says wait (Atlas is in
     Quiet or Standby, the owner chatted in the last two minutes, other
     offers are waiting, or a recent "not now" still holds -
     jarvis_backoff.py). That is why this returns None rather
@@ -277,12 +277,12 @@ def reminder_card() -> Optional[dict]:
     return {
         "kind": "sleep_time_offer",
         "title": "Overnight memory tidying",
-        "body": ("Once a day, Jarvis can look over what it knows and ask you about "
+        "body": ("Once a day, Atlas can look over what it knows and ask you about "
                  "facts that may be out of date: one it was told would end on a date "
                  "that has passed (\"Still true?\"), or two that may not both be true "
                  "(\"Which is true now?\"). It asks with ordinary review cards - at "
                  "most five a night - using the AI model on this PC only. Nothing in "
-                 "memory changes by itself: Jarvis never changes or retires a stored "
+                 "memory changes by itself: Atlas never changes or retires a stored "
                  "fact without your yes on that one fact."),
         "actions": ["enable", "not now", "stop asking"],
         "implemented": True,

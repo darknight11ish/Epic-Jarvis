@@ -303,7 +303,7 @@ mod tests {
         let prepared = body
             .find(concat!(
                 "match prepare_desktop_",
-                "half(&app, Some(backend_half), backend_commit).await"
+                "half(&app, Some(backend_half), backend_commit, package).await"
             ))
             .expect("update_both no longer prepares the desktop half");
         let installing = body

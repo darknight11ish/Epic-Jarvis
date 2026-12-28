@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** "Open a chat" while Floating Jarvis is up (net/OpenChatPhrase.kt). */
+/** "Open a chat" while Floating Atlas is up (net/OpenChatPhrase.kt). */
 class OpenChatPhraseTest {
 
     @Test
@@ -37,9 +37,9 @@ class OpenChatPhraseTest {
 
     @Test
     fun `ignores a leading hey jarvis`() {
-        assertTrue(OpenChatPhrase.matches("hey jarvis, open a chat"))
+        assertTrue(OpenChatPhrase.matches("hey atlas, open a chat"))
         assertTrue(OpenChatPhrase.matches("Atlas, show me the chat"))
-        assertTrue(OpenChatPhrase.matches("okay jarvis open the chat"))
+        assertTrue(OpenChatPhrase.matches("okay atlas open the chat"))
         assertTrue(OpenChatPhrase.matches("Hey Atlas, open a chat"))
         assertTrue(OpenChatPhrase.matches("okay atlas open the chat"))
     }

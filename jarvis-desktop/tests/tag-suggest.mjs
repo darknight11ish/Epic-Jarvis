@@ -282,7 +282,7 @@ if (browser) {
     const page = await tab();
     await openChat(page, "conv-0001-aaaa");
     const btns = page.locator(".history-newsection");
-    assert.equal(await btns.count(), 6, "six owner messages, none of Jarvis's answers");
+    assert.equal(await btns.count(), 6, "six owner messages, none of Atlas's answers");
     assert.deepEqual(await btns.evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute("aria-label")))]), [W.mark_label]);
     for (const t of await btns.allInnerTexts()) assert.equal(t.trim(), W.mark);
     assert.equal(await btns.first().evaluate((e) => e.tagName), "BUTTON");

@@ -375,6 +375,14 @@ def t_never_says_vulnerable_or_can_execute_anything():
     _tail_head, _, _tail_rest = _tail.partition("def _default_undo_runner(")
     _ufn, _, _tail_rest = _tail_rest.partition("\ndef _set_undo(")
     outside = _head + _tail_head + _tail_rest
+    # 2026-12-27: the preview before an update card asks pip what else would move.
+    # It is a dry run that runs no package code, and nothing else may be carved out.
+    _a, _, _b = outside.partition("def _default_pip_plan(")
+    _plan, _, _c = _b.partition("\ndef _default_preview(")
+    check("the preview before an update only ever does a dry run that runs no package code",
+          '"--dry-run"' in _plan and '"--only-binary=:all:"' in _plan
+          and "shell=False" in _plan and '"--report", "-"' in _plan)
+    outside = _a + _c
     check("no subprocess, os.system or os.popen outside the update and undo runners a card's "
           "yes reaches - the check itself only ever SHOWS a command, never runs one",
           "subprocess" not in outside and "os.system" not in src and "os.popen" not in src)
@@ -434,9 +442,16 @@ def t_card_evidence_three_day_old_release():
     check("advisory ids are parsed, deduplicated and a withdrawn one is left out",
           item["advisories"] == ["CVE-2026-0001", "GHSA-abcd-efgh-ijkl"],
           item["advisories"])
-    check("an outdated row keeps the keys it always had",
-          item["latest"] == "4.2.1"
-          and item["command"] == "py -3 -m pip install --upgrade filelock", item)
+    # `installed_version` answers None here: this PC does not have the package,
+    # so there is nothing to upgrade and no command (2026-12-27).
+    check("an outdated row keeps the keys it always had; a package not installed here "
+          "gets no upgrade command",
+          item["latest"] == "4.2.1" and item["installed"] is False
+          and item["command"] is None, item)
+    here = TU._python_group(d, pypi, lambda n: "4.0.0", clock=lambda: CLOCK,
+                            advisory_fetch=advisories)["items"][0]
+    check("an installed one gets the exact command",
+          here["command"] == "py -3 -m pip install --upgrade filelock", here)
 
 
 def t_card_evidence_ten_day_old_release_and_unknown_date():

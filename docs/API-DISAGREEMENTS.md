@@ -195,7 +195,7 @@ which tools ran — so HTTP 200 means "a chat completed", not "a note exists".
 
 The widget said "Appended to Logseq." on any 200. It now says "Sent to
 Logseq — <the model's own first line>", which is the strongest claim the API
-supports: the desktop reports what Jarvis said it did, and does not vouch for
+supports: the desktop reports what Atlas said it did, and does not vouch for
 it. `commands.rs::assistant_reply` parses that line out of the four response
 shapes the proxy might use.
 
@@ -213,7 +213,7 @@ own note that it "is a read here and a 501 on the server".
 `jarvis-visual-spec.json` opens by saying the two renderers cannot share
 drawing code, so what they share is data. That is the right design and it works
 for the spec itself, which both clients bundle. It does not work for a *choice*
-made against that spec: which face Jarvis wears, and how each of the eight
+made against that spec: which face Atlas wears, and how each of the eight
 states looks. A choice has to live somewhere both clients can read **and
 write**, and there is no such place.
 

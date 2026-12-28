@@ -1,11 +1,11 @@
-# Desktop field-test harness: read and drive the Jarvis desktop app through Windows UI Automation.
+# Desktop field-test harness: read and drive the Atlas desktop app through Windows UI Automation.
 #
 # The Tauri app is a WebView2 window, and WebView2 exposes its whole page to UI Automation,
 # so this reads the app's real text and clicks its real controls - no screenshots, no vision.
 #
 # Usage:
 #   pwsh -File desktop.ps1 -List                 # print every readable element
-#   pwsh -File desktop.ps1 -Click 'Jarvis settings'
+#   pwsh -File desktop.ps1 -Click 'Atlas settings'
 #   pwsh -File desktop.ps1 -Click -Id 'hud-settings'
 #   pwsh -File desktop.ps1 -Text                 # just the text, in order, as one line per string
 

@@ -360,6 +360,11 @@ async function openHud(browser, options = {}) {
     }
     return file(route, url);
   });
+  // In a plain browser the page also loads hud-web-bridge.js, which keeps
+  // retrying its own stream and announcing "offline" over the link state a
+  // check has pushed. The desktop shell never runs it (it has __TAURI__), so a
+  // check that plays the shell switches it off.
+  if (options.asShell) await page.addInitScript(() => { window.__JARVIS_WEB_MODE = true; });
   await page.goto(`${ORIGIN}/jarvis_hud.html`);
   await page.waitForTimeout(900);
   return { page, state, problems };
@@ -570,7 +575,7 @@ await check("Coding is drawn AND can be applied: the PC's pooled both-card lane 
 });
 
 await check("the PC's card really flows: it paints in #approvals, Approve decides, and the rail follows", async () => {
-  const { page, state, problems } = await openHud(browser, { applyMode: "hold" });
+  const { page, state, problems } = await openHud(browser, { applyMode: "hold", asShell: true });
   // H4 (2026-10-22): the safety rail holds Approve until the shell has said the
   // link is live (an unknown link is not offered an Approve). This harness serves
   // the page without the bootstrap, so push the same verdict the bootstrap sends
@@ -597,6 +602,8 @@ await check("the PC's card really flows: it paints in #approvals, Approve decide
     return { shown: getComputedStyle(document.getElementById("approvals")).display !== "none",
       text: el ? el.textContent : "" };
   });
+  // Longer than the bridge's retry, so a link state that does not hold fails here every time.
+  await page.waitForTimeout(2500);
   await page.click("#approvals .appr .yes");
   await page.waitForTimeout(900);
   const rows = await presetRows(page);
