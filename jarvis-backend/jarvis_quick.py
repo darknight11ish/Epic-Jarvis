@@ -5016,6 +5016,10 @@ def match(text, now: Optional[float] = None,
 def _file_answer(got, text, conversation):
     """"Which file?" (the owner, 2026-12-28): the chat id rides on a file
     request, and a sentence nothing else claims may answer the question."""
+    # A file with no name, only when nothing else claimed the sentence: "can
+    # you send a file ...?" is a question about what Atlas can do.
+    if got is None and _SEND_A_FILE.fullmatch(" ".join(str(text).split()).strip(" .!?")):
+        got = Intent("send_file", {"query": ""})
     if not conversation:
         return got
     try:
@@ -48651,7 +48655,7 @@ def _send_file_intent(q: str, *, named_folder: bool = False,
 
 #: A file asked for with no name (the owner, 2026-12-28): ask which one.
 _SEND_A_FILE = re.compile(
-    r"^(?:please\s+|can\s+you\s+|could\s+you\s+|i\s+(?:want|need)\s+(?:you\s+)?to\s+)?"
+    r"^(?:(?:hey\s+)?atlas,?\s+)?(?:please\s+|i\s+(?:want|need)\s+(?:you\s+)?to\s+)?"
     r"(?:(?:send|get)\s+me\s+a\s+file(?:\s+from\s+(?:my|the)\s+(?:pc|computer|desktop))?"
     r"(?:\s+(?:on|to)\s+my\s+(?:phone|android))?"
     r"|send\s+a\s+file(?:\s+from\s+(?:my|the)\s+(?:pc|computer|desktop))?"
@@ -48660,8 +48664,6 @@ _SEND_A_FILE = re.compile(
 
 def _send_file(s: str) -> Optional[Intent]:
     """The chat door: a file-send sentence, or None (the model has it)."""
-    if _SEND_A_FILE.fullmatch(s):
-        return Intent("send_file", {"query": ""})
     m = _SEND_FILE_FIND.fullmatch(s)
     if m is not None:
         return _send_file_intent(m.group("q"),
