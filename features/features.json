@@ -2411,7 +2411,7 @@
     "limit": "Local only: no Google sync, no invitations, no sharing, and no reminder ringing yet (the reminder time is stored for later). The Calendar screen changes a repeating event as a whole series; to skip or move just one date, say it in chat or Live (\"skip gym on Friday\").",
     "surface": "both",
     "covers": [
-      "settings.calendar"
+      "settings.calendar", "calendar"
     ]
   },
   {

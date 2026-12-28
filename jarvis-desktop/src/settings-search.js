@@ -304,7 +304,9 @@ export function compareMatches(a, b) {
  */
 function rankWords(labelWords, textWords, queryWords) {
   if (!queryWords) return 0;
-  const tokens = queryWords.split(" ").filter(Boolean);
+  // "sign in hey browser": "hey" is how voice typing hears "a", and it names
+  // no setting, so it is never required (field test, 2026-12-28).
+  const tokens = queryWords.split(" ").filter((t) => t && t !== "hey");
   if (!tokens.length) return 0;
   let weakest = EXACT;
   for (const token of tokens) {

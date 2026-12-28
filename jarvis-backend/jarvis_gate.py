@@ -1076,7 +1076,7 @@ def notice_for(item: dict) -> dict:
         title = (f'Atlas wants your OK for "{_words}"' if _words
                  else "Atlas is asking for your approval")
     if tool_name:
-        title = f'Jarvis wants to offer "{tool_name}" to the AI model'
+        title = f'Atlas wants to offer "{tool_name}" to the AI model'
 
     # Heavy means "interrupt them". Any one of three things earns it: it cannot
     # be undone, it leaves the machine, or outside text pushed the tier up.

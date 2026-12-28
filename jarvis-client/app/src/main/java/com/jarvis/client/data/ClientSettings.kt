@@ -635,6 +635,16 @@ class ClientSettings(context: Context) : HostSource {
         get() = prefs.getFloat(KEY_WAKE_LAST_THRESHOLD, 0.5f)
         set(value) = prefs.edit { putFloat(KEY_WAKE_LAST_THRESHOLD, value) }
 
+    /**
+     * The words typed in the chat box and not yet sent, so an app update or a
+     * restart does not lose them (field test, 2026-12-28). Only typed words are
+     * kept - never pasted or shared text - in this app's private storage, which
+     * is left out of backups.
+     */
+    var savedDraft: String
+        get() = prefs.getString("saved_draft", "").orEmpty()
+        set(value) = prefs.edit { if (value.isBlank()) remove("saved_draft") else putString("saved_draft", value) }
+
     private val _quickTiles = MutableStateFlow(
         QuickTiles.slotsFrom { prefs.getString(KEY_TILE_PREFIX + it, null) },
     )

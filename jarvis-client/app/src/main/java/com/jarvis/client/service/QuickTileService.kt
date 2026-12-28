@@ -209,6 +209,12 @@ abstract class QuickTileService(private val slot: Int) : TileService() {
                 val words = QuickTiles.shown(action, ok, said, private)
                 JarvisRuntime.setNotice(words)
                 say(app, words)
+                // "Timer set" is news, not a state: left up it still claimed a
+                // timer after it was cancelled (field test, 2026-12-28).
+                if (action == TileAction.TIMER && ok) {
+                    kotlinx.coroutines.delay(10_000)
+                    JarvisRuntime.clearNoticeIf(words)
+                }
             }
         }
 

@@ -1709,7 +1709,7 @@ class MainActivity : FragmentActivity() {
         // Deliberately NOT saveable, unlike `paired` above - see
         // [pairingBusy] for why it lives outside the composition instead.
         var busy by pairingBusy
-        var draft by rememberSaveable { mutableStateOf("") }
+        var draft by rememberSaveable { mutableStateOf(JarvisRuntime.settings.savedDraft) }
         // Whether the draft counts as pasted into: one edit put more than 40
         // characters in, since the box was last empty (Provenance.pastedAfter).
         // Sent as the question's `provenance` - chat history, JARVIS-API.md
@@ -1717,6 +1717,9 @@ class MainActivity : FragmentActivity() {
         var draftPasted by rememberSaveable { mutableStateOf(false) }
         // Whether the prompt coach wrote or added to the words in the box.
         var draftCoached by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(draft, draftPasted) {
+            JarvisRuntime.settings.savedDraft = if (draftPasted) "" else draft
+        }
         // Text shared from another app, held apart from the draft as the
         // "Shared text" chip above the box, and sent as its OWN message,
         // tagged "shared", right before the owner's typed one (section 18).

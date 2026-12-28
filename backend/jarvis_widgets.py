@@ -1299,6 +1299,13 @@ def fill(block: dict, r: Readers) -> dict:
                         and j.get("state") == "active" and j.get("due") is not None]
                 jobs.sort(key=lambda j: float(j["due"]))
                 items = [_item(j.get("text") or j["kind"].capitalize(), j.get("when")) for j in jobs]
+                # A running timer is coming up too: the widget's timer button
+                # looked dead without it (field test, 2026-12-28).
+                items = [_item(j.get("text") or "Timer",
+                               f"{_mins(float(j.get('left') or 0.0))} left"
+                               + (" (paused)" if j.get("state") == "paused" else ""))
+                         for j in _jobs(r) if j.get("kind") == "timer"
+                         and j.get("state") in ("active", "paused")] + items
             elif key == "timers":
                 for j in _jobs(r):
                     if j.get("kind") != "timer":

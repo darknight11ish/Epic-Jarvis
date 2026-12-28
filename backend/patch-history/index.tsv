@@ -9,6 +9,7 @@ appearance.patch	appearance/cc4d9e6.patch	cc4d9e6f38fd1f373b134cda8044549eb979a2
 appearance.patch	appearance/35a1001.patch	35a1001e2028fb245b79606eae6e1e45a8df1750	2026-09-15T02:16:30+00:00	I invented a NameError, then reported it twice as a finding
 appearance.patch	appearance/647c8ad.patch	647c8ade8ab9f1d3ecc2107ceb89880d912d0f3b	2026-09-14T22:30:27+00:00	The backend route, written against the real jarvis_hud.py
 approval-expiry.patch	approval-expiry/ba8799f.patch	ba8799f4c6df6486a22a93b38d079fa9a66ed520	2026-09-24T00:01:50+00:00	Approvals: a countdown on every card, rush and risk on the HUD, one row shape
+approval-notice.patch	approval-notice/4af3104.patch	4af31046d19f5f50a85896ffb4039cd882a98223	2026-12-28T05:04:01+00:00	Carry the hand-made edits of #2491 onto current main
 approval-notice.patch	approval-notice/dc89874.patch	dc89874fa616c7800ff6d0615d0414779a51707c	2026-12-14T09:24:51+00:00	Batch: main's phone test fix, phone yes starts the PC update, updater outlives Atlas, voice card words (#2143)
 approval-notice.patch	approval-notice/9f0d947.patch	9f0d947abce618f050f494583b45f283dd60a852	2026-11-12T19:27:33-08:00	fix(approvals): the phone may approve tool switches, and the card names the tool
 approval-notice.patch	approval-notice/2b3b275.patch	2b3b2758bec1413d04890ccb311be0d1a79582ec	2026-11-12T18:48:06-08:00	fix(union): make the 2026-11-11 rulings actually cohere - page rows, gate rows, patch stack, default list

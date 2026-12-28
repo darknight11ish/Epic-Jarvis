@@ -119,6 +119,9 @@ const READ_ROUTES: &[(&str, &str)] = &[
     // read. Hidden whole in brain.rs under App lock and the hidden lists; the
     // two commands that can act on it are brain/guardian.rs's own.
     ("guardian_history", SNAPSHOTS_PATH),
+    // Today's and tomorrow's appointments on My day (field test, 2026-12-28).
+    // Titles are taken out in brain.rs while the lists are hidden.
+    ("calendar", "/api/calendar?days=2"),
 ];
 
 pub(super) fn route_for(section: &str) -> Option<&'static str> {
