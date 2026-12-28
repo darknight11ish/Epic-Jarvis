@@ -718,7 +718,7 @@ fn say_available_in_hud(app: &AppHandle, available: Option<&str>) {
         &UpdateWord {
             state: "available".to_string(),
             detail: format!(
-                "Jarvis Desktop {version} is available. One Update press installs BOTH \
+                "Atlas Desktop {version} is available. One Update press installs BOTH \
                  halves - the backend first, then the desktop app. Settings, then Updates, \
                  has the button."
             ),
@@ -795,7 +795,7 @@ pub fn desktop_install_gate(blocked: Option<&str>) -> Result<(), String> {
     match blocked.map(str::trim).filter(|why| !why.is_empty()) {
         None => Ok(()),
         Some(why) => Err(format!(
-            "Jarvis Desktop was NOT installed. The update moves both halves, and the \
+            "Atlas Desktop was NOT installed. The update moves both halves, and the \
              backend half cannot run on this PC: {why}"
         )),
     }
@@ -897,7 +897,7 @@ async fn update_both_from_tray(app: AppHandle, version: &str) {
         &app,
         "Atlas update",
         &format!(
-            "Updating both halves: the backend is patched first, then Jarvis Desktop \
+            "Updating both halves: the backend is patched first, then Atlas Desktop \
              {version} installs. This can take several minutes. {INSTALL_CLOSES_AND_RESTARTS}"
         ),
     );
@@ -1162,7 +1162,7 @@ fn desktop_refused_step(err: &str) -> Step {
     if err == NO_NEWER_VERSION {
         return Step::ok(
             STEP_DESKTOP,
-            "Jarvis Desktop is already the newest version, so there was nothing to \
+            "Atlas Desktop is already the newest version, so there was nothing to \
              install. The backend half above is done."
                 .to_string(),
         );
@@ -1170,7 +1170,7 @@ fn desktop_refused_step(err: &str) -> Step {
     Step::failed(
         STEP_DESKTOP,
         format!(
-            "Jarvis Desktop was NOT installed: {err}. The backend half above is \
+            "Atlas Desktop was NOT installed: {err}. The backend half above is \
              done; press Update everything in Settings, under Updates, to try again."
         ),
     )
@@ -1342,7 +1342,7 @@ async fn install_now(app: &AppHandle, ready: StoppedDesktop) -> Result<String, S
         target,
     } = verified;
     crate::logfile::log(&format!(
-        "[jarvis] installing Jarvis Desktop {target} over {}: the record is written and \
+        "[jarvis] installing Atlas Desktop {target} over {}: the record is written and \
          the backend is stopped.",
         version(app)
     ));
@@ -1554,7 +1554,7 @@ pub fn ending_words(
             backend,
             ..
         } => format!(
-            "Jarvis Desktop is now {target}; it was {from} when the Windows installer \
+            "Atlas Desktop is now {target}; it was {from} when the Windows installer \
              started.{}{done} {halves}",
             backend_finished_sentence(backend)
         ),
@@ -1564,7 +1564,7 @@ pub fn ending_words(
             backend,
         } => format!(
             "A desktop update from {from} to {target} was started, but the Windows \
-             installer never ran, so Jarvis Desktop is still {from}. Press Install in \
+             installer never ran, so Atlas Desktop is still {from}. Press Install in \
              Settings, then Updates, to try again.{} {halves}",
             backend_missing_sentence(backend)
         ),
@@ -1672,7 +1672,7 @@ fn before_installer_runs(app: &AppHandle, path: &Path) {
             BeforeInstaller::MarkLaunched => mark_launched(path),
         }
     }
-    let words = "Installing Jarvis Desktop now. Atlas is closing, and the next start says \
+    let words = "Installing Atlas Desktop now. Atlas is closing, and the next start says \
                  whether the desktop half finished.";
     crate::logfile::log(&format!("[jarvis] {words}"));
     announce_step(app, &Step::running(STEP_DESKTOP, words));
@@ -2374,12 +2374,12 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     let desktop_step = match install_now(&app, ready).await {
         Ok(target) => Step::ok(
             STEP_DESKTOP,
-            format!("Jarvis Desktop {target} is installed. Restart Atlas to run it."),
+            format!("Atlas Desktop {target} is installed. Restart Atlas to run it."),
         ),
         Err(err) => Step::failed(
             STEP_DESKTOP,
             format!(
-                "Jarvis Desktop was NOT installed: {err}. The backend half above is done; \
+                "Atlas Desktop was NOT installed: {err}. The backend half above is done; \
                  press Update everything in Settings, under Updates, to try again."
             ),
         ),
@@ -2464,7 +2464,7 @@ pub fn auto_finish_plan(
     match blocked.map(str::trim).filter(|why| !why.is_empty()) {
         None => AutoFinish::Run,
         Some(why) => AutoFinish::Blocked(format!(
-            "Jarvis Desktop is ahead of the backend, but the backend half cannot be \
+            "Atlas Desktop is ahead of the backend, but the backend half cannot be \
              finished automatically on this PC: {why}"
         )),
     }
@@ -2480,7 +2480,7 @@ pub fn auto_finish_opening(desktop: &str, backend: Option<&str>) -> String {
         None => "a backend so old it does not report its version".to_string(),
     };
     format!(
-        "Finishing the backend half now. Jarvis Desktop {desktop} is installed and \
+        "Finishing the backend half now. Atlas Desktop {desktop} is installed and \
          {installed} - the same update \"Update everything\" runs, at the default \
          pace. This can take several minutes."
     )
@@ -2506,7 +2506,7 @@ pub fn auto_finish_behind_words(desktop: &str, repo: Option<&str>, build: Option
     };
     let newest = crate::backend_update::NEWEST_CODE_WORDS;
     format!(
-        "Jarvis Desktop {desktop} is ahead of the backend, but {named}, so patching the \
+        "Atlas Desktop {desktop} is ahead of the backend, but {named}, so patching the \
          backend from that folder would not make the two halves the same release. Nothing \
          was changed. To get the newest code, {newest}. Then open Settings, then Updates, \
          and press Update everything."
@@ -2530,7 +2530,7 @@ pub fn auto_finish_not_shown_words(
     };
     let newest = crate::backend_update::NEWEST_CODE_WORDS;
     format!(
-        "Jarvis Desktop {desktop} is installed and the backend was updated, but {named}, \
+        "Atlas Desktop {desktop} is installed and the backend was updated, but {named}, \
          so the two halves are not claimed to match. To get the newest code, {newest}. \
          Then open Settings, then Updates, and press Update everything."
     )
@@ -2553,7 +2553,7 @@ pub fn auto_finish_not_shown_words(
 /// names the run's own log. Pure, so both outcomes are tests rather than hopes.
 pub fn auto_finish_failed_words(desktop: &str, detail: &str, log_dir: Option<&str>) -> String {
     let mut words = format!(
-        "Jarvis Desktop {desktop} is installed; the backend half is the one that did \
+        "Atlas Desktop {desktop} is installed; the backend half is the one that did \
          not finish. Press \"Update everything\" to try the backend half again."
     );
     let detail = detail.trim();
@@ -2579,7 +2579,7 @@ pub fn auto_finish_failed_words(desktop: &str, detail: &str, log_dir: Option<&st
 /// start's own handshake is the read-back that may say IN SYNC. Pure.
 pub fn auto_finish_bound_words(desktop: &str, bound_words: &str, log_dir: Option<&str>) -> String {
     let mut words = format!(
-        "Jarvis Desktop {desktop} is installed. {}",
+        "Atlas Desktop {desktop} is installed. {}",
         bound_words.trim()
     );
     match log_dir.map(str::trim).filter(|dir| !dir.is_empty()) {
@@ -2602,7 +2602,7 @@ pub fn auto_finish_ok_words(desktop: &str, backend: Option<&str>, files: &str) -
         .unwrap_or("the same version");
     let files = files.trim();
     let mut words = format!(
-        "The backend half finished, and both halves now match: Jarvis Desktop {desktop} and \
+        "The backend half finished, and both halves now match: Atlas Desktop {desktop} and \
          the backend {backend}."
     );
     if !files.is_empty() {
@@ -2799,7 +2799,7 @@ async fn finish_backend_half(
     // beside another update already held on this PC. Both refuse in words that
     // say nothing was started.
     let Some(_in_app) = claim_update_both() else {
-        let words = "Jarvis Desktop is ahead of the backend, but a backend update is \
+        let words = "Atlas Desktop is ahead of the backend, but a backend update is \
                      already running in this window. Nothing was started; the next start \
                      finishes the backend half if it is still ahead."
             .to_string();
@@ -2809,7 +2809,7 @@ async fn finish_backend_half(
     };
     if let Some(lock) = crate::backend_update::held_update_lock(app) {
         let words = format!(
-            "Jarvis Desktop is ahead of the backend, but an Atlas backend update is \
+            "Atlas Desktop is ahead of the backend, but an Atlas backend update is \
              already running on this PC (pid {}, pace {}). Nothing was started.",
             lock.pid, lock.pace
         );
@@ -3060,7 +3060,7 @@ pub async fn run_approved_update(app: AppHandle) {
         &app,
         "running",
         format!(
-            "Starting the update: the backend half first, then Jarvis Desktop. \
+            "Starting the update: the backend half first, then Atlas Desktop. \
              {INSTALL_CLOSES_AND_RESTARTS} The next start says whether both halves finished."
         ),
     );
@@ -3129,7 +3129,7 @@ fn step_starting(step: &str, opening: Option<&str>) -> Step {
     Step::running(
         step,
         format!(
-            "Downloading and checking Jarvis Desktop before anything on this PC is changed. \
+            "Downloading and checking Atlas Desktop before anything on this PC is changed. \
              {INSTALL_CLOSES_AND_RESTARTS} The next start says whether the desktop half \
              finished."
         ),
@@ -3714,7 +3714,7 @@ mod tests {
             "the blocked tray arm still runs a desktop-only install"
         );
         assert!(
-            !blocked.contains("Installing Jarvis Desktop on"),
+            !blocked.contains("Installing Atlas Desktop on"),
             "the blocked tray arm still says it is installing the desktop"
         );
         assert!(
@@ -3928,7 +3928,7 @@ mod tests {
     #[test]
     fn the_automatic_opening_says_it_is_finishing_now_and_promises_no_ending() {
         let opening = auto_finish_opening("0.2.486", Some("0.2.484"));
-        assert!(opening.contains("Jarvis Desktop 0.2.486"), "{opening}");
+        assert!(opening.contains("Atlas Desktop 0.2.486"), "{opening}");
         assert!(opening.contains("0.2.484"), "{opening}");
         // The owner's 2026-11-21 report: the MISMATCH line stayed on screen
         // while the backend half was being finished. The line said BEFORE the
@@ -4021,7 +4021,7 @@ mod tests {
     #[test]
     fn a_program_folder_behind_this_build_is_never_claimed_as_this_release() {
         let words = auto_finish_behind_words("0.2.486", Some("c75ee418a"), Some("97edfab81"));
-        assert!(words.contains("Jarvis Desktop 0.2.486"), "{words}");
+        assert!(words.contains("Atlas Desktop 0.2.486"), "{words}");
         assert!(words.contains("c75ee418a"), "{words}");
         assert!(words.contains("97edfab81"), "{words}");
         assert!(words.contains("Nothing was changed"), "{words}");
@@ -4078,7 +4078,7 @@ mod tests {
         // What is what: the desktop IS installed; the BACKEND half is the one
         // that did not finish, and the marker still says the older version.
         assert!(
-            words.contains("Jarvis Desktop 0.2.487 is installed"),
+            words.contains("Atlas Desktop 0.2.487 is installed"),
             "{words}"
         );
         assert!(words.contains("backend half"), "{words}");
@@ -4091,7 +4091,7 @@ mod tests {
         // The false claim, in every spelling the old sentence used, is gone -
         // and so is "the backend is still <old>", which the re-read replaced.
         for forbidden in [
-            "Jarvis Desktop was NOT installed",
+            "Atlas Desktop was NOT installed",
             "was NOT installed on top",
             "nothing was put on top",
             "The backend step did not finish",
@@ -4137,7 +4137,7 @@ mod tests {
         let detail = crate::backend_update::bound_ending_words(&bound, &read_back);
         let words = auto_finish_bound_words("0.2.488", &detail, Some(r"C:\backend\_jarvis-logs"));
         for expected in [
-            "Jarvis Desktop 0.2.488 is installed",
+            "Atlas Desktop 0.2.488 is installed",
             "silence bound",
             "1h 23m",
             "files and version are updated",
@@ -4267,7 +4267,7 @@ mod tests {
             "BESIDE: jarvis-visual-spec.json wrote 73121 bytes (was 61301 bytes)",
         );
         assert!(words.contains("both halves now match"), "{words}");
-        assert!(words.contains("Jarvis Desktop 0.2.487"), "{words}");
+        assert!(words.contains("Atlas Desktop 0.2.487"), "{words}");
         assert!(words.contains("the backend 0.2.487"), "{words}");
         // The release's own lines ride on the ending, so an update nobody
         // pressed a button for still says what reached the PC.
