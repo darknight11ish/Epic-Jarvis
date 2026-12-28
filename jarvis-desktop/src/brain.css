@@ -4447,6 +4447,18 @@ mark.find-current {
 .view-copy-words { font-size: 1.25rem; font-weight: 700; user-select: all; }
 .my-list-entry { margin: 0.6rem 0 1rem; }
 
+/* The mode colours: a mode looks the same in every theme. */
+:root {
+  --mode-blue: #4c8dff;
+  --mode-teal: #1fb5a8;
+  --mode-green: #3fae5a;
+  --mode-amber: #d99a1c;
+  --mode-orange: #e8702a;
+  --mode-rose: #e0567a;
+  --mode-purple: #9a6cf0;
+  --mode-grey: #8a93a0;
+}
+
 /* Modes (2026-12-27; modes.js). The colours are the closed list in
    jarvis_modes.COLOURS; the phone keeps its own shades of the same names. */
 .mode-dot {
@@ -4455,16 +4467,16 @@ mark.find-current {
   height: 10px;
   margin-right: 6px;
   border-radius: 50%;
-  background: var(--mode-colour, #8a93a0);
+  background: var(--mode-colour, var(--mode-grey));
 }
-[data-colour="blue"] { --mode-colour: #4c8dff; }
-[data-colour="teal"] { --mode-colour: #1fb5a8; }
-[data-colour="green"] { --mode-colour: #3fae5a; }
-[data-colour="amber"] { --mode-colour: #d99a1c; }
-[data-colour="orange"] { --mode-colour: #e8702a; }
-[data-colour="rose"] { --mode-colour: #e0567a; }
-[data-colour="purple"] { --mode-colour: #9a6cf0; }
-[data-colour="grey"] { --mode-colour: #8a93a0; }
+[data-colour="blue"] { --mode-colour: var(--mode-blue); }
+[data-colour="teal"] { --mode-colour: var(--mode-teal); }
+[data-colour="green"] { --mode-colour: var(--mode-green); }
+[data-colour="amber"] { --mode-colour: var(--mode-amber); }
+[data-colour="orange"] { --mode-colour: var(--mode-orange); }
+[data-colour="rose"] { --mode-colour: var(--mode-rose); }
+[data-colour="purple"] { --mode-colour: var(--mode-purple); }
+[data-colour="grey"] { --mode-colour: var(--mode-grey); }
 
 .mode-now {
   display: flex;
@@ -4480,12 +4492,12 @@ mark.find-current {
 .mode-card {
   padding: 10px 12px;
   border: 1px solid var(--border-accent);
-  border-left: 4px solid var(--mode-colour, #8a93a0);
+  border-left: 4px solid var(--mode-colour, var(--mode-grey));
   border-radius: 6px;
   background: var(--surface-1);
 }
 .mode-card[data-on="true"] {
-  border-color: var(--mode-colour, #8a93a0);
+  border-color: var(--mode-colour, var(--mode-grey));
 }
 .mode-head {
   display: flex;
