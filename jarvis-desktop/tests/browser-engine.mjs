@@ -92,7 +92,7 @@ await check("one name everywhere: the windowless browser and the visible browser
   const all = JSON.stringify(R.BROWSER).toLowerCase();
   assert.ok(!all.includes("headless browser"), "no 'headless browser' in the words");
   assert.equal(R.BROWSER.title, "Browser without a window (Obscura)");
-  assert.equal(R.BROWSER.switch, "Let Jarvis use the windowless browser (Obscura)");
+  assert.equal(R.BROWSER.switch, "Let Atlas use the windowless browser (Obscura)");
   assert.equal(R.BROWSER.modes.headless, "The windowless browser when it can run");
   assert.equal(R.BROWSER.waitingLink, "Waiting for the connection to your PC.");
   assert.equal(R.BROWSER.modeNote, "This does nothing until the switch above is on.");
@@ -148,6 +148,21 @@ await check("a mode change is READ BACK before the page says \"Saved.\"", () => 
   assert.match(src, /await call\("browser_engine", \{ action: "mode", mode \}, "action"\)/);
 });
 
+await check("the ad blocker's switch and website list sit in the same card, and never paint a page's words as markup", () => {
+  const html = read("src/settings.html");
+  const start = html.indexOf('id="browser-engine"');
+  const card = html.slice(start, html.indexOf("</section>", start));
+  for (const id of ["adblock-body", "adblock-switch", "adblock-sites", "adblock-site", "adblock-add"]) {
+    assert.ok(card.includes(`id="${id}"`), id);
+  }
+  assert.ok(html.includes('src="adblock.js"'), "the script is loaded");
+  const src = read("src/adblock.js");
+  assert.match(src, /action: "adblock_on"|"adblock_on"/);
+  assert.match(src, /"adblock_off"/);
+  assert.match(src, /action: "site"/);
+  assert.doesNotMatch(src, /innerHTML|core\.invoke\(/);
+});
+
 /* ── 2. Wiring, and what must not be there ───────────────────────────── */
 
 await check("the command is wired: registered, permitted, and only Settings holds it", () => {
@@ -169,7 +184,8 @@ await check("the command is wired: registered, permitted, and only Settings hold
 await check("turning it on and picking a mode are held on a stale link; turning it off never is", () => {
   const rs = read("src-tauri/src/browser_engine.rs");
   const body = rs.slice(rs.indexOf("pub async fn browser_engine("));
-  assert.match(body.slice(0, 600), /\(action == "on" \|\| action == "mode"\) && look::stale\(&app\)/);
+  assert.match(body.slice(0, 900), /action == "on" \|\| action == "mode" \|\| action == "adblock_off"/);
+  assert.match(body.slice(0, 900), /if loosens && look::stale\(&app\)/);
   assert.ok(!/action == "off" && look::stale/.test(body.slice(0, 900)), "OFF must never be held");
   assert.match(rs, /"on" => serde_json::json!\(\{ "obscura": true \}\)/);
   const js = read("src/browser-engine.js");
@@ -185,7 +201,10 @@ await check("no proxy, no address, no picture, no page: the page and the command
   }
   const html = read("src/settings.html");
   const start = html.indexOf('id="browser-engine"');
-  const card = html.slice(start, html.indexOf("</section>", start));
+  // The ad blocker's own block (checked above) has the one box the owner may
+  // type in, a website name; everything about the windowless browser does not.
+  const card = html.slice(start, html.indexOf("</section>", start))
+    .split('<div id="adblock-body"')[0];
   assert.ok(card.includes('id="be-switch"') && card.includes('id="be-mode"') && card.includes('id="be-line-text"'), "markup");
   assert.ok(!/type="(text|url|password)"(?![^>]*readonly)/.test(card), "the card has an editable text box");
   assert.ok(!/proxy|address/i.test(card.replace(/<!--[\s\S]*?-->/g, "").replace(/never downloads|Every page/gi, "")), "the card has a proxy or address field");

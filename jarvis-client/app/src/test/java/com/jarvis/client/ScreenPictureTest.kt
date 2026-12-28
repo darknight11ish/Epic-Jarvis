@@ -124,7 +124,7 @@ class ScreenPictureTest {
             ScreenPicture.said(true, DesktopWrite.Outcome.Refused("no")),
         )
         assertEquals(
-            "Picture mode is off. Jarvis reads the words on your screen only.",
+            "Picture mode is off. Atlas reads the words on your screen only.",
             ScreenPicture.said(false, DesktopWrite.Outcome.Done(null)),
         )
         assertEquals("Turned off.", ScreenPicture.said(false, DesktopWrite.Outcome.Done("Turned off.")))

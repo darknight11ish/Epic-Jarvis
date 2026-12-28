@@ -227,7 +227,7 @@ internal fun CalendarScreen(
                     Gap(6)
                     // The seven weekday letters, in the grid's own order.
                     Row(Modifier.fillMaxWidth()) {
-                        Calendar.weekdayLetters().forEach { letter ->
+                        Calendar.weekdayLetters(view?.weekStart ?: java.time.DayOfWeek.MONDAY).forEach { letter ->
                             Text(
                                 letter,
                                 style = MaterialTheme.typography.labelSmall,
@@ -320,7 +320,7 @@ internal fun CalendarScreen(
 
             // ------------------------------------------------ month grid ----
             val lit = if (view != null && view?.on == true) Calendar.daysWithEvents(view!!) else emptySet()
-            items(items = Calendar.cells(shown)) { cell ->
+            items(items = Calendar.cells(shown, view?.weekStart ?: java.time.DayOfWeek.MONDAY)) { cell ->
                 when (cell) {
                     // A padding square: as wide as a column and as tall as a day,
                     // so the weekdays stay under their letters.

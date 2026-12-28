@@ -22,9 +22,9 @@ the phone and the desktop cannot drift apart on it - the same shape as
 PC.
 
 WHY A FILE OF ITS OWN, BESIDE appearance.json AND animal.json. This is a
-preference about how Jarvis talks to the owner, not about the animal's face, so
+preference about how Atlas talks to the owner, not about the animal's face, so
 it must not be saved inside `animal.json` where the next change to that feature
-could carry it away. It lives in the Jarvis settings folder beside them, is
+could carry it away. It lives in the Atlas settings folder beside them, is
 written by `_save` the same way (a temporary file, then `os.replace`, so a
 machine that dies mid-write leaves the old value rather than half a file), and
 is read by both apps over one route.
@@ -32,7 +32,7 @@ is read by both apps over one route.
 COSMETIC, SO NO CARD - EITHER WAY (CLAUDE.md's standing rule: "cosmetic options
 change at once"). Changing this changes which words are drawn on a card. It
 approves nothing, runs nothing, reads nothing and reaches nothing, so turning
-it on and turning it off are both instant, from either app or by asking Jarvis.
+it on and turning it off are both instant, from either app or by asking Atlas.
 It is never decided by the AI model and it never changes a decision the owner
 makes - the same card, the same buttons, the same words underneath.
 
@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -70,8 +71,8 @@ MODES = (START_SHORT, ALWAYS_FULL)
 DEFAULT = START_SHORT
 
 TITLE = "Approval cards"
-LEAD = ("Cards that ask for your OK. This only changes how much of a card is shown at first - "
-        "the same card, the same words underneath, the same buttons.")
+LEAD = ("Cards that ask for your OK. These change how a card looks, never what it asks, "
+        "its risk rating or its buttons.")
 
 #: What each choice is called, and what it does, in the owner's own terms.
 #: Both apps show these words (GET /api/card-prefs hands them over), so there
@@ -82,7 +83,8 @@ CHOICES = (
         "label": "Start short (default)",
         "detail": ("A card shows one line saying what Atlas wants to do, and an \"Explain more\" "
                    "button opens the whole card: exactly what changes, why it matters, and what "
-                   "happens if you say no. Nothing is hidden from you - it is one tap away."),
+                   "happens if you say no. Cards that cannot be undone, leave your PC or were "
+                   "rushed by outside text start open."),
         "default": True,
     },
     {
@@ -94,19 +96,41 @@ CHOICES = (
     },
 )
 
+#: CUSTOMIZING THE REST OF A CARD (the owner, 2026-12-27: "I want the user to
+#: be able to customize approval cards to their liking as long as it doesn't
+#: cover up any essential information that needs to be portrayed in an
+#: approval card"). Each row is one choice; the first one named is the default.
+#: Nothing here can hide what will happen, who it goes to, the amount,
+#: attachments, can't-undo, the risk rating or the two buttons: there is no
+#: choice for them.
+OPTIONS = (
+    {"id": "rating_place", "title": "Where the risk rating sits",
+     "choices": (("top", "At the top"), ("bottom", "Just above the buttons"))},
+    {"id": "reasons", "title": "Risk reasons",
+     "choices": (("card", "Show them on the card"),
+                 ("tap", "Behind a tap (the serious ones still show)"))},
+    {"id": "text_size", "title": "Card text",
+     "choices": (("normal", "Normal"), ("large", "Larger"))},
+    {"id": "ai_note", "title": "AI note on the content",
+     "choices": (("on", "On"), ("off", "Off"))},
+)
+ESSENTIALS = ("Always shown, whatever you pick: what will happen, who it goes to, the "
+              "amount, attachments, can't-undo, the risk rating, Approve and Deny.")
+RESET_LABEL = "Reset card settings"
+
 #: The control's own words, from the one place that names them.
 MORE_LABEL = "Explain more"
 LESS_LABEL = "Show less"
 
 #: What both apps say when an answer's shape is not one this module knows.
-MISSING = ("Your PC's Jarvis cannot keep this card setting yet - run apply-patches.ps1 on "
+MISSING = ("Your PC's Atlas cannot keep this card setting yet - run apply-patches.ps1 on "
            "the PC.")
 
 _LOCK = threading.RLock()
 
 
 def _config_dir() -> Path:
-    """The Jarvis settings folder - the same one appearance.json, animal.json,
+    """The Atlas settings folder - the same one appearance.json, animal.json,
     sky.json and every other shared switch is written to."""
     if fw is not None:
         try:
@@ -149,6 +173,67 @@ def _stored() -> bool:
     return isinstance(doc, dict) and doc.get("mode") in MODES
 
 
+def _doc() -> dict:
+    try:
+        doc = json.loads(settings_path().read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def option(key: str) -> str:
+    """The stored value of one of `OPTIONS`, or its default."""
+    for o in OPTIONS:
+        if o["id"] == key:
+            allowed = [c[0] for c in o["choices"]]
+            value = _doc().get(key)
+            return value if value in allowed else allowed[0]
+    raise KeyError(key)
+
+
+def ai_note_on() -> bool:
+    return option("ai_note") == "on"
+
+
+def _options_view() -> list:
+    return [{"id": o["id"], "title": o["title"], "value": option(o["id"]),
+             "choices": [{"id": c[0], "label": c[1]} for c in o["choices"]]}
+            for o in OPTIONS]
+
+
+def set_option(key: str, value: str) -> tuple:
+    """Save one of `OPTIONS`. Cosmetic, so no card. Returns (http code, body)."""
+    key, value = str(key or "").strip(), str(value or "").strip()
+    row = next((o for o in OPTIONS if o["id"] == key), None)
+    if row is None:
+        return 400, {"ok": False, "error": f"{key!r} is not a card setting."}
+    labels = dict(row["choices"])
+    if value not in labels:
+        return 400, {"ok": False, "error": f"{value!r} is not one of {', '.join(labels)}."}
+    said = f"Done - {row['title'].lower()}: {labels[value].lower()}."
+    if option(key) == value:
+        return 200, {"ok": True, "changed": False,
+                     "said": f"Already set - {row['title'].lower()}: {labels[value].lower()}.",
+                     "view": view()}
+    try:
+        _write({key: value})
+    except Exception as exc:
+        return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
+    return 200, {"ok": True, "changed": True, "said": said, "view": view()}
+
+
+def reset() -> tuple:
+    """Every card setting back to how it started."""
+    with _LOCK:
+        try:
+            settings_path().unlink(missing_ok=True)
+        except Exception as exc:
+            return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
+    return 200, {"ok": True, "changed": True,
+                 "said": "Done - approval cards are back to how they started.",
+                 "view": view()}
+
+
 def set_mode(mode: str) -> tuple:
     """Save one of the two choices. Returns (http code, body).
 
@@ -166,7 +251,7 @@ def set_mode(mode: str) -> tuple:
         return 200, {"ok": True, "changed": False, "said": f"Already set: {label_of(mode)}.",
                      "view": view()}
     try:
-        _write(mode)
+        _write({"mode": mode})
     except Exception as exc:
         return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
     return 200, {"ok": True, "changed": True,
@@ -176,13 +261,15 @@ def set_mode(mode: str) -> tuple:
                  "view": view()}
 
 
-def _write(mode: str) -> None:
+def _write(changes: dict) -> None:
+    """Keep what was saved before and change only `changes`."""
     with _LOCK:
         p = settings_path()
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_name(p.name + ".tmp")
-        tmp.write_text(json.dumps({"mode": mode, "changed": time.time()}, indent=1),
-                       encoding="utf-8")
+        doc = dict(_doc(), **changes)
+        doc["changed"] = time.time()
+        tmp.write_text(json.dumps(doc, indent=1), encoding="utf-8")
         os.replace(tmp, p)
 
 
@@ -211,6 +298,9 @@ def view() -> dict:
         "more_label": MORE_LABEL,
         "less_label": LESS_LABEL,
         "missing": MISSING,
+        "options": _options_view(),
+        "essentials": ESSENTIALS,
+        "reset_label": RESET_LABEL,
     }
 
 
@@ -219,13 +309,55 @@ def handle_get() -> tuple:
 
 
 def handle_post(body) -> tuple:
-    """POST /api/card-prefs with {"mode": "start_short"|"always_full"}."""
-    if not isinstance(body, dict):
-        return 400, {"ok": False, "error": "Send {\"mode\": ...}."}
-    mode = body.get("mode")
-    if mode is None:
-        return 400, {"ok": False, "error": "Send {\"mode\": ...}."}
-    return set_mode(mode)
+    """POST /api/card-prefs with exactly ONE of {"mode": ...}, one of the
+    OPTIONS ids ({"text_size": "large"}), or {"reset": true}."""
+    if isinstance(body, dict) and len(body) == 1:
+        (key, value), = body.items()
+        if key == "mode" and value is not None:
+            return set_mode(value)
+        if key == "reset" and value is True:
+            return reset()
+        if any(o["id"] == key for o in OPTIONS):
+            return set_option(key, value)
+    return 400, {"ok": False, "error": "Send one setting, or {\"reset\": true}."}
+
+
+#: Chat phrases for the OPTIONS. Closed, whole sentences: anything else is
+#: None, and every one names approval cards or risk so no other setting's
+#: words are taken.
+_CARDS = r"(?: (?:on|of) (?:the |my )?approval cards?)?"
+_SPOKEN_OPTIONS = (
+    (re.compile(r"(?:reset|restore) (?:the |my )?approval cards?(?: settings| layout)?"
+                r"(?: to (?:the )?defaults?)?"), lambda m: ("reset", True)),
+    (re.compile(r"(?:make|keep) (?:the |my )?approval card text (larger|bigger|large|normal|"
+                r"regular)"),
+     lambda m: ("text_size", "large" if m.group(1) in ("larger", "bigger", "large")
+                else "normal")),
+    (re.compile(r"(?:put|show|move|keep) (?:the )?risk rating (?:at|on) (?:the )?(top|bottom)"
+                + _CARDS), lambda m: ("rating_place", m.group(1))),
+    (re.compile(r"(?:hide|fold|tuck) (?:the )?risk reasons(?: behind a tap)?" + _CARDS),
+     lambda m: ("reasons", "tap")),
+    (re.compile(r"show (?:the )?risk reasons" + _CARDS), lambda m: ("reasons", "card")),
+    (re.compile(r"turn (on|off) (?:the )?ai notes?(?: on (?:the |my )?(?:approval )?cards)"),
+     lambda m: ("ai_note", m.group(1))),
+)
+
+
+def spoken_option(words: str) -> Optional[tuple]:
+    """(key, value) - or ("reset", True) - for a whole chat sentence, else None."""
+    s = " ".join(str(words or "").lower().split()).strip(" .!?")
+    s = re.sub(r"^(?:please |atlas,? |can you |could you )+", "", s)
+    s = re.sub(r"(?:,? please)$", "", s)
+    for pattern, answer in _SPOKEN_OPTIONS:
+        m = pattern.fullmatch(s)
+        if m is not None:
+            return answer(m)
+    return None
+
+
+def apply(key: str, value) -> tuple:
+    """What the chat route calls: the same functions the Settings screen calls."""
+    return reset() if key == "reset" else set_option(key, value)
 
 
 #: Words that carry no meaning here and are dropped before a spoken phrase is
@@ -280,6 +412,73 @@ _SPOKEN_FORMS = {
 }
 
 
+#: Ordinary ways of saying it that the noise-word rule above cannot read
+#: (2026-12-20). Whole sentences only, and every one names "approval card(s)"
+#: or "explain more", so none of them can steal a phrase from another feature.
+_CARDS = r"(?:the |my )?approval cards?"
+_ON_CARDS = r"(?: (?:on|for) " + _CARDS + r")?"
+_DETAILS = r"(?:the )?(?:full |whole |all (?:the )?)?(?:details?|text)"
+_SENTENCES = {
+    ALWAYS_FULL: (
+        r"(?:turn off|disable|stop using|remove|hide|get rid of) (?:the )?explain more(?: button)?"
+        + _ON_CARDS,
+        r"(?:always )?(?:expand|unfold|open) (?:" + _CARDS + r"|explain more)(?: by default)?",
+        r"(?:dont|do not|stop) (?:fold|folding|shorten|shortening) " + _CARDS,
+        r"(?:always )?show (?:me )?(?:the )?(?:full|whole|all (?:the )?)(?: ?(?:details?|text))? "
+        r"(?:on|of|for) " + _CARDS,
+        r"(?:make )?" + _CARDS + r" (?:longer|long|more detailed|detailed)",
+        r"(?:show )?more detail (?:on|for) " + _CARDS,
+    ),
+    START_SHORT: (
+        r"(?:turn on|enable|use|bring back) (?:the )?explain more(?: button)?" + _ON_CARDS,
+        r"(?:fold|shorten) " + _CARDS,
+        r"(?:make )?" + _CARDS + r" (?:shorter|short|simpler|simple|brief)",
+        r"(?:shorter|short|simpler) approval cards?",
+        r"(?:hide " + _DETAILS + r"|show less detail) (?:on|of|for) " + _CARDS,
+        r"(?:show )?less detail (?:on|for) " + _CARDS,
+    ),
+}
+
+#: Asking which one is set. Answered in words; nothing changes.
+_QUESTIONS = (
+    r"(?:what|which) (?:is|are) (?:my |the )?approval card (?:setting|settings|preference|preferences)",
+    r"(?:whats|what is) (?:my |the )?approval card (?:setting|preference)",
+    r"are " + _CARDS + r" (?:short|long|folded|shown short|shown in full)",
+    r"how much (?:of )?(?:an |the |my )?approval cards? (?:is|are) (?:shown|showing)",
+)
+
+
+def _tidy(words: str) -> str:
+    """Lower case, no punctuation or apostrophes, no polite lead-in or tail."""
+    s = str(words or "").lower().replace("\u2019", "").replace("'", "")
+    s = " ".join(re.sub(r"[^a-z0-9 ]+", " ", s).split())
+    s = re.sub(r"^(?:(?:hey )?atlas |please |can you |could you |will you )+", "", s)
+    return re.sub(r"(?: please| thanks| thank you)$", "", s)
+
+
+def asks(words: str) -> bool:
+    """Whether the sentence asks which choice is set."""
+    s = _tidy(words)
+    return any(re.fullmatch(p, s) for p in _QUESTIONS)
+
+
+def told() -> str:
+    """The answer to that question."""
+    mode = card_mode()
+    now = ("a card shows one line with an \"Explain more\" button" if mode == START_SHORT
+           else "every card is shown open, with its whole text")
+    other = "show the whole approval card" if mode == START_SHORT else "start short"
+    changed = []
+    for o in OPTIONS:
+        value = option(o["id"])
+        if value != o["choices"][0][0]:
+            changed.append(f"{o['title'].lower()}: {dict(o['choices'])[value].lower()}")
+    extra = (f" Also set - {'; '.join(changed)}. Say \"reset my approval cards\" to undo that."
+             if changed else "")
+    return (f"Approval cards: {label_of(mode)}, so {now}. To change it, say \"{other}\"."
+            f"{extra}")
+
+
 def spoken(words: str) -> Optional[str]:
     """The mode a spoken phrase names, or None - never a guess.
 
@@ -303,6 +502,10 @@ def spoken(words: str) -> Optional[str]:
     changing every card on the screen; step 3 is what stops a bare word from
     being read as an instruction. `spoken("")` is None.
     """
+    tidy = _tidy(words)
+    for mode, patterns in _SENTENCES.items():
+        if any(re.fullmatch(p, tidy) for p in patterns):
+            return mode
     tokens = [w.strip(".,!?;:'\"") for w in str(words or "").lower().split()]
     meaning = [w for w in tokens if w and w not in _SPOKEN_NOISE]
     if not meaning:
@@ -358,6 +561,14 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     here, after the server's own origin and token checks. Every other request
     goes straight to the original - the same shape jarvis_animal.install uses."""
     from urllib.parse import urlsplit
+
+    # The risk rating on every card (jarvis_card_risk.py, 2026-12-27) is put
+    # on here too, so it needs no patch of its own.
+    try:
+        import jarvis_card_risk
+        print(jarvis_card_risk.install())
+    except Exception as exc:
+        print(f"  risk       NOT ON ({type(exc).__name__}) - cards carry no risk rating")
 
     get0, post0 = handler_cls.do_GET, handler_cls.do_POST
     if getattr(post0, "_jarvis_card_summary", False):

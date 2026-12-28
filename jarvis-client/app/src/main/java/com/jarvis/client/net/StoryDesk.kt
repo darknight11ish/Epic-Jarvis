@@ -33,6 +33,25 @@ object StoryDesk {
     /** The largest raw piece of a recording sent to the PC. */
     const val CHUNK = 2 * 1024 * 1024
     const val UPLOAD_MAX = 1024L * 1024 * 1024
+    const val TOO_BIG = "That file is bigger than 1 GB, the most Atlas can take from the phone. Copy it " +
+        "into the person's folder on the PC instead. Nothing was sent."
+    const val NOT_COPIED = "That file could not be read. Check the phone has enough free space. Nothing was sent."
+
+    /**
+     * Copies [input] to [output] and stops as soon as it is past [max] bytes, so a file the PC
+     * would refuse never fills the phone first. True when the whole of it fitted.
+     */
+    fun copyUpTo(input: java.io.InputStream, output: java.io.OutputStream, max: Long = UPLOAD_MAX): Boolean {
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) return true
+            total += n
+            if (total > max) return false
+            output.write(buffer, 0, n)
+        }
+    }
     /** The longest dictation clip, and the most bytes its WAV may be (16 kHz mono 16-bit). */
     const val DICTATE_SECONDS = 75f
     const val DICTATE_MAX_BYTES = 80 * 16_000 * 2 + 4096
@@ -57,6 +76,12 @@ object StoryDesk {
     data class Tree(
         val stage: Int, val stages: Int, val name: String, val say: String, val next: String, val roots: Int,
         val branches: Int, val leaves: Int, val blossoms: Int, val fruit: Int, val seed: Long,
+        /** 0 to 1, from how long the story is. 1, the full-sized tree, when the PC does not say. */
+        val fullness: Double = 1.0,
+        /** The tree to draw: "orange", "oak" and so on, or "atlas" for one of its own from the seed. */
+        val kind: String = "atlas",
+        /** What they chose: a tree, "fruit" or "leafy" for any of that group, or "atlas". */
+        val picked: String = "atlas",
     )
 
     /** [every] is "off", "week", "two" or "month". [days] since the last one, or null. */
@@ -83,6 +108,9 @@ object StoryDesk {
         val eyes: List<Choice> = emptyList(), val printSizes: List<Choice> = emptyList(),
         val bindings: List<Choice> = emptyList(), val coverArtFrom: List<Choice> = emptyList(),
         val peopleAnswers: List<Choice> = emptyList(),
+        /** The story tree choices: the groups, then the trees in each. Empty from an older PC. */
+        val treeKinds: List<Choice> = emptyList(), val fruitTrees: List<Choice> = emptyList(),
+        val leafyTrees: List<Choice> = emptyList(),
     )
 
     /** "Through other eyes": what such a reader might wonder, and a question to ask. */
@@ -97,6 +125,39 @@ object StoryDesk {
         val size: String, val binding: String, val art: String, val copies: Int, val ownWords: Boolean,
         val pages: Int, val quote: String, val notices: List<String>, val tips: List<String>, val said: String,
     )
+
+    /**
+     * "See it as a book" (2026-12-27): the pages as the PC laid them out, which is what its PDF
+     * holds. Places are in points; [BookRun.style] is 0 plain, 1 bold, 2 italic, 3 both.
+     */
+    data class BookRun(val x: Float, val width: Float, val style: Int, val text: String)
+    data class BookLine(val y: Float, val size: Float, val runs: List<BookRun>)
+    data class Book(
+        val pages: List<List<BookLine>>, val width: Float, val height: Float, val font: String,
+        val size: String, val warnings: List<String>, val said: String,
+    )
+
+    fun book(o: JsonObject?): Book? {
+        val width = o.num("width").toFloat()
+        val height = o.num("height").toFloat()
+        val pages = o.rows("pages") { page ->
+            page.rows("lines") { line ->
+                val runs = (line["r"] as? JsonArray).orEmpty().mapNotNull { run ->
+                    val r = run as? JsonArray ?: return@mapNotNull null
+                    if (r.size != 4) return@mapNotNull null
+                    BookRun(
+                        r[0].text()?.toFloatOrNull() ?: return@mapNotNull null,
+                        r[1].text()?.toFloatOrNull() ?: return@mapNotNull null,
+                        (r[2].text()?.toIntOrNull() ?: 0).coerceIn(0, 3),
+                        r[3].text().orEmpty(),
+                    )
+                }
+                BookLine(line.num("y").toFloat(), line.num("s").toFloat(), runs)
+            }
+        }
+        if (pages.isEmpty() || width <= 0f || height <= 0f) return null
+        return Book(pages, width, height, o.str("font"), o.str("size"), o.strings("warnings"), o.str("said"))
+    }
 
     data class CoverQuestion(val id: String, val ask: String, val why: String)
 
@@ -155,7 +216,14 @@ object StoryDesk {
     data class Care(val id: String, val kind: String, val words: String, val on: String)
     data class Note(val id: String, val words: String, val on: String, val mine: Boolean)
     data class Sitting(val id: String, val on: String, val went: String, val words: String)
-    data class FileRow(val id: String, val name: String, val picture: Boolean, val bytes: Long, val about: String)
+    data class FileRow(
+        val id: String, val name: String, val picture: Boolean, val bytes: Long, val about: String,
+        /** A photo of a page that already has its words typed out. */
+        val typed: Boolean = false,
+    )
+
+    /** The words read from one photo: [state] is "none", "reading", "failed" or "done". */
+    data class Typed(val state: String, val said: String, val text: String, val sha: String, val marks: Int)
 
     data class Progress(
         val recordedMinutes: Int, val recordings: Int, val transcripts: Int, val words: Int, val pages: Int,
@@ -167,6 +235,12 @@ object StoryDesk {
     /** The approval card for a transcript or draft: poll the person while [waiting]. */
     data class CardState(val waiting: Boolean, val said: String)
 
+    /** Something Atlas asks instead of guessing (mostly after recordings come in). */
+    data class Unsure(
+        val id: String, val kind: String, val question: String, val choices: List<String>,
+        val rec: String, val speaker: String, val sample: String, val at: Double,
+    )
+
     data class Person(
         val id: String, val name: String, val form: String, val share: String, val consent: String,
         val consentOn: String, val profile: Profile, val goal: String, val notice: Boolean,
@@ -177,6 +251,7 @@ object StoryDesk {
         /** The saved cover answers, by key; see [Desk.coverQuestions] and [COVER_KEYS]. */
         val cover: Map<String, String>, val pictures: List<CoverPicture>,
         val tree: Tree, val checkin: CheckinRow,
+        val unsure: List<Unsure> = emptyList(),
     )
 
     /** Every answer the cover verb takes. The first six are choice ids, the rest typed words. */
@@ -301,6 +376,8 @@ object StoryDesk {
             treeStages = o.rows("tree_stages") { Titled(it.str("name"), listOf(it.str("say"))) },
             eyes = choices(o, "eyes"), printSizes = choices(o, "print_sizes"), bindings = choices(o, "bindings"),
             coverArtFrom = choices(o, "cover_art_from"), peopleAnswers = choices(o, "people_answers"),
+            treeKinds = choices(o, "tree_kinds"), fruitTrees = choices(o, "fruit_trees"),
+            leafyTrees = choices(o, "leafy_trees"),
         )
     }
 
@@ -356,7 +433,10 @@ object StoryDesk {
                 Sitting(it.str("id"), it.str("on"), it.str("went"), it.str("words"))
             },
             files = o.rows("files") {
-                FileRow(it.str("id"), it.str("name"), it.yes("picture"), it.long("bytes"), it.str("about"))
+                FileRow(
+                    it.str("id"), it.str("name"), it.yes("picture"), it.long("bytes"), it.str("about"),
+                    it.yes("typed"),
+                )
             },
             recordings = o.rows("recordings", ::recordingRow),
             pages = o.rows("pages") {
@@ -390,6 +470,12 @@ object StoryDesk {
             cover = o.obj("cover")?.mapValues { (_, v) -> v.text().orEmpty() }.orEmpty(),
             pictures = o.rows("pictures") { CoverPicture(it.str("words"), it.str("from")) },
             tree = tree(o.obj("tree")), checkin = checkinRow(o.obj("checkin")),
+            unsure = o.rows("unsure") {
+                Unsure(
+                    it.str("id"), it.str("kind"), it.str("question"), it.strings("choices"), it.str("rec"),
+                    it.str("speaker"), it.str("sample"), it.num("at"),
+                )
+            },
         )
     }
 
@@ -412,6 +498,11 @@ object StoryDesk {
     fun filePiece(o: JsonObject?): FilePiece? {
         if (o == null || o["data"] == null) return null
         return FilePiece(o.str("type"), o.long("size"), o.long("from"), o.long("next"), bytes(o.str("data")))
+    }
+
+    fun typed(o: JsonObject?): Typed? {
+        if (o == null || o.str("state").isEmpty()) return null
+        return Typed(o.str("state"), o.str("said"), o.str("text"), o.str("sha"), o.int("marks"))
     }
 
     fun sizes(o: JsonObject?) = Sizes(
@@ -497,6 +588,8 @@ object StoryDesk {
     fun tree(o: JsonObject?) = Tree(
         o.int("stage"), o.int("stages").takeIf { it > 0 } ?: 8, o.str("name"), o.str("say"), o.str("next"),
         o.int("roots"), o.int("branches"), o.int("leaves"), o.int("blossoms"), o.int("fruit"), o.long("seed"),
+        (o?.get("fullness") as? JsonPrimitive)?.doubleOrNull ?: 1.0, o.str("kind").ifEmpty { "atlas" },
+        o.str("picked").ifEmpty { "atlas" },
     )
 
     fun checkinRow(o: JsonObject?) = CheckinRow(
@@ -548,6 +641,23 @@ object StoryDesk {
     fun filePath(person: String, file: String, from: Long) =
         "$PATH?what=file&person=${q(person)}&file=${q(file)}&from=$from"
     fun pagePath(person: String, page: String) = "$PATH?what=page&person=${q(person)}&page=${q(page)}"
+    fun typedPath(person: String, file: String) = "$PATH?what=typed&person=${q(person)}&file=${q(file)}"
+    fun bookPath(person: String) = "$PATH?what=book&person=${q(person)}"
+    fun bookPdfPath(person: String, file: String, from: Long) =
+        "$PATH?what=book_pdf&person=${q(person)}&file=${q(file)}&from=$from"
+
+    /**
+     * "Show me Nana's story as a book" asked in chat: `story_book` in X-Jarvis-Route names the
+     * person by their opaque desk id. Returns the place to open, or null.
+     */
+    fun bookFromRoute(header: String?): String? {
+        if (header.isNullOrBlank()) return null
+        val o = runCatching { JarvisJson.parseToJsonElement(header.trim()) as? JsonObject }.getOrNull()
+        val id = o.str("story_book")
+        return if (id.matches(Regex("p_[0-9a-f]{1,40}"))) BOOK_PLACE + id else null
+    }
+
+    const val BOOK_PLACE = "story-book:"
 
     // ------------------------------------------------------------ bodies ----
 
@@ -565,20 +675,24 @@ object StoryDesk {
 
     fun setupBody(folder: Int) = body("setup") { put("folder", folder) }
 
-    fun personAddBody(name: String, form: String?, share: String?, consent: String?) = body("person_add") {
-        put("name", name)
-        opt("form", form)
-        opt("share", share)
-        opt("consent", consent)
-    }
-
-    fun personSetBody(person: String, form: String?, share: String?, consent: String?, asked: String?) =
-        body("person_set", person) {
+    fun personAddBody(name: String, form: String?, share: String?, consent: String?, treeKind: String? = null) =
+        body("person_add") {
+            put("name", name)
             opt("form", form)
             opt("share", share)
             opt("consent", consent)
-            opt("asked", asked)
+            opt("tree_kind", treeKind)
         }
+
+    fun personSetBody(
+        person: String, form: String?, share: String?, consent: String?, asked: String?, treeKind: String? = null,
+    ) = body("person_set", person) {
+        opt("tree_kind", treeKind)
+        opt("form", form)
+        opt("share", share)
+        opt("consent", consent)
+        opt("asked", asked)
+    }
 
     fun profileBody(
         person: String, called: String?, relation: String?, born: String?, place: String?, about: String?,

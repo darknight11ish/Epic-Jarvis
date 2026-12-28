@@ -1,0 +1,1 @@
+- **2026-12-28 — Three plans approved to build:** the owner approved building Atlas on the phone alone, step 1 (`docs/PHONE-ONLY-STEP-1-DESIGN.md`), the default Android widget (`docs/DEFAULT-ANDROID-WIDGET.md`) and the glass look on every PC window. Nothing is built yet; where an older line says a plan is waiting for approval, this replaces it. Rules: none.

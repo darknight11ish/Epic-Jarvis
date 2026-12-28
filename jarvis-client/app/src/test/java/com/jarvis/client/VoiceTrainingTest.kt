@@ -34,7 +34,7 @@ class VoiceTrainingTest {
     private val untrained = status(
         """{"available": true,
             "listening": {"push_to_talk": false,
-                          "push_to_talk_why": "Jarvis has not learned your voice yet. Use Train my voice on the Checks screen."},
+                          "push_to_talk_why": "Atlas has not learned your voice yet. Use Train my voice on the Checks screen."},
             "gate": {"mode": "owner", "enabled": true, "enrolled": false, "samples": 0,
                      "threshold": 0.35, "embedder": "spectral-v1", "speaker_model": false,
                      "needs_retraining": false, "note": "",
@@ -277,16 +277,16 @@ class VoiceTrainingTest {
         assertEquals(
             "Last training was approved: 12 samples saved. Its \"Hey Atlas\" check was built too.",
             VoiceTraining.lastLine(
-                VoiceTrainingLast(outcome = "enrolled", samples = 12, wakeCheck = "built from 4 \"hey Jarvis\" sentences"),
+                VoiceTrainingLast(outcome = "enrolled", samples = 12, wakeCheck = "built from 4 \"hey Atlas\" sentences"),
             ),
         )
         assertEquals(
             "Last training was approved: 12 samples saved. Its \"Hey Atlas\" check was not " +
-                "built (\"hey Jarvis\" was heard in 1 of the sentences; it needs at least 2).",
+                "built (\"hey Atlas\" was heard in 1 of the sentences; it needs at least 2).",
             VoiceTraining.lastLine(
                 VoiceTrainingLast(
                     outcome = "enrolled", samples = 12,
-                    wakeCheck = "not built: \"hey Jarvis\" was heard in 1 of the sentences; it needs at least 2",
+                    wakeCheck = "not built: \"hey Atlas\" was heard in 1 of the sentences; it needs at least 2",
                 ),
             ),
         )

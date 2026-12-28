@@ -1,0 +1,1 @@
+- **Stop everything now stops phone app control too:** a step in another app that was still waiting on its card no longer runs after you press Stop everything on the PC or the phone, even if the card is approved afterwards.

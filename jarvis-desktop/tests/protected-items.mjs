@@ -1,5 +1,5 @@
 /**
- * Settings -> "Protected from Jarvis" on the desktop (the owner's request of
+ * Settings -> "Protected from Atlas" on the desktop (the owner's request of
  * 2026-10-31; contract `.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md`;
  * src/protected.js, src/protected-settings.js, src-tauri/src/protected.rs).
  *

@@ -394,11 +394,11 @@ object PromptCoach {
 
     /**
      * The last few turns of the conversation, oldest first, as the coach sees
-     * them: the owner's own question then Jarvis's answer, for each finished
+     * them: the owner's own question then Atlas's answer, for each finished
      * exchange. Capped at [MAX_TURNS] - the NEWEST ones, because a pronoun in
      * the question on screen points at what was just said, not at the start of
      * the chat. Nothing else of an exchange rides along: not the provenance
-     * tag, not the picture, not the shared text, and nothing Jarvis read from
+     * tag, not the picture, not the shared text, and nothing Atlas read from
      * a tool. Blank turns are dropped rather than sent as empty lines.
      *
      * A chat that has read outside text is not special-cased here: the words

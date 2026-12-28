@@ -30,7 +30,21 @@ import kotlin.math.min
  * exactly right — the `id:` bookkeeping that survives a process restart, and
  * the keepalive gap that means a dead connection the socket has not noticed.
  */
-class EventStream(private val api: JarvisApi) {
+class EventStream(
+    private val api: JarvisApi,
+    /** The keepalive seconds to ask for on the next connection ([LinkPace]). */
+    private val pace: () -> Int = { LinkPace.USUAL },
+    /** The longest wait between tries right now ([BatteryRules.retryCapMs]). */
+    private val retryCap: () -> Long = { 30_000L },
+    /** Waits before the next try; the app cuts a long wait short when it is opened. */
+    private val waitFor: suspend (Long) -> Unit = { delay(it) },
+) {
+
+    /** What the current connection asked for, and what the PC agreed to. */
+    @Volatile var askedPace: Int = LinkPace.USUAL
+        private set
+    @Volatile var agreedPace: Int = LinkPace.USUAL
+        private set
 
     sealed interface Signal {
         /** The stream is open and the server has answered. */
@@ -143,6 +157,9 @@ class EventStream(private val api: JarvisApi) {
             }
 
             var response: Response? = null
+            val asking = pace()
+            askedPace = asking
+            agreedPace = LinkPace.USUAL
             try {
                 val req = with(api) {
                     Request.Builder()
@@ -153,9 +170,13 @@ class EventStream(private val api: JarvisApi) {
                         // Resume by header; ?since= is the documented
                         // alternative and this is the one the doc leads with.
                         .apply { resumeFrom?.let { header("Last-Event-ID", it) } }
+                        .apply { if (asking > LinkPace.USUAL) header(LinkPace.HEADER, asking.toString()) }
                         .build()
                 }
-                val call = api.streamClient.newCall(req)
+                val client = if (asking <= LinkPace.USUAL) api.streamClient else api.streamClient.newBuilder()
+                    .readTimeout(LinkPace.readSeconds(asking), java.util.concurrent.TimeUnit.SECONDS)
+                    .build()
+                val call = client.newCall(req)
                 // Before execute(), not after: see the note on `live` above.
                 live.set(call)
                 response = call.execute()
@@ -169,7 +190,7 @@ class EventStream(private val api: JarvisApi) {
                     attempt += 1
                     trySend(Signal.Down(reason, attempt))
                     response.close()
-                    delay(backoff(attempt, retryMs))
+                    waitFor(BatteryRules.offlineWaitMs(backoff(attempt, retryMs), attempt, retryCap()))
                     continue
                 }
 
@@ -177,11 +198,13 @@ class EventStream(private val api: JarvisApi) {
                     attempt += 1
                     trySend(Signal.Down("Empty response", attempt))
                     response.close()
-                    delay(backoff(attempt, retryMs))
+                    waitFor(BatteryRules.offlineWaitMs(backoff(attempt, retryMs), attempt, retryCap()))
                     continue
                 }
 
                 attempt = 0
+                agreedPace = response.header(LinkPace.HEADER)?.toIntOrNull()
+                    ?.coerceIn(LinkPace.USUAL, asking) ?: LinkPace.USUAL
                 val openedAt = SystemClock.elapsedRealtime()
 
                 // Open is announced on CONNECT, not on the first frame.
@@ -265,7 +288,7 @@ class EventStream(private val api: JarvisApi) {
                 if (lived < MIN_HEALTHY_STREAM_MS) {
                     attempt += 1
                     trySend(Signal.Down("Stream ended after ${lived}ms", attempt))
-                    delay(backoff(attempt, retryMs))
+                    waitFor(BatteryRules.offlineWaitMs(backoff(attempt, retryMs), attempt, retryCap()))
                 } else {
                     trySend(Signal.Down("Stream ended", 0))
                 }
@@ -282,7 +305,7 @@ class EventStream(private val api: JarvisApi) {
                 // 2026-10-10). The exception itself is in the log line above,
                 // where a bug report can still find it.
                 trySend(Signal.Down(PlainErrors.networkSays(t), attempt))
-                delay(backoff(attempt, retryMs))
+                waitFor(BatteryRules.offlineWaitMs(backoff(attempt, retryMs), attempt, retryCap()))
             } finally {
                 runCatching { response?.close() }
                 live.set(null)

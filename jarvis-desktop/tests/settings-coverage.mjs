@@ -131,9 +131,10 @@ await check("every generated switch row that is showing is found by its own labe
   // They are not new hiding places, so the count moves. 12 since 2026-12-21:
   // the web archive switch sits in the Web search card beside the two that were
   // already hidden until the PC answers. 13 since 2026-12-23: "Start web
-  // search by itself" in the Docker card, which also waits for the PC. A
-  // fourteenth still fails.
-  assert.ok(hiddenByLoad.length <= 13,
+  // search by itself" in the Docker card, which also waits for the PC. 14
+  // since 2026-12-27: "Block ads and trackers" waits for the PC the same way.
+  // A fifteenth still fails.
+  assert.ok(hiddenByLoad.length <= 14,
     `${hiddenByLoad.length} switches are hidden before any search: ${hiddenByLoad.join(",")}`);
 });
 

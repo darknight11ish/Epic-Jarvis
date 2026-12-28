@@ -26,15 +26,15 @@
   each risky approval with a key that only its fingerprint check can unlock.
 - **It narrows the gap. It does not close it completely, and nothing can.**
   A harmful program running as you on your PC can, with enough effort,
-  change Jarvis's own files or take over its running program. Windows does
+  change Atlas's own files or take over its running program. Windows does
   not protect one of your programs from another one of yours. What the fix
   does stop is the **cheap** attack, which is the one that matters most:
-  read the pairing token (the password the apps use to talk to Jarvis) and
+  read the pairing token (the password the apps use to talk to Atlas) and
   send one web request. That attack takes a few lines of code and knows
-  almost nothing about Jarvis. It is the kind of attack that hit Meta's Muse
-  this month. It also stops the attack that concerns Jarvis most directly: a
+  almost nothing about Atlas. It is the kind of attack that hit Meta's Muse
+  this month. It also stops the attack that concerns Atlas most directly: a
   command you approved (say, a `pip install`) running someone else's script,
-  which then quietly approves Jarvis's next cards.
+  which then quietly approves Atlas's next cards.
 - **Size:** step 1 (the PC) is **M**, about the size of the App lock work.
   Step 2 (the phone) is part of "more devices", which is **L** already.
 - It starts with **a half-day test on your PC**. Three things it depends on
@@ -78,7 +78,7 @@ approve at all (`hud_proxy.rs`, `hud_bootstrap.js`).
 
 ## 2. What no fix can stop
 
-Plainly: **if a program is written specifically to attack Jarvis and runs as
+Plainly: **if a program is written specifically to attack Atlas and runs as
 you, it wins in the end.** It can:
 
 - edit the backend's Python files, which live in your user folder, so that
@@ -88,10 +88,10 @@ you, it wins in the end.** It can:
 - type and click as you, although it cannot pass a Windows Hello check for
   you.
 
-Nothing Jarvis builds inside your Windows account changes this. The real
+Nothing Atlas builds inside your Windows account changes this. The real
 boundary would be running the backend as a **separate Windows account**,
 with its files where your account cannot write. That is a big change, and it
-fights with things Jarvis does as you: controlling your windows, your
+fights with things Atlas does as you: controlling your windows, your
 microphone, your files. It is out of scope here. It is mentioned so the limit
 is honest.
 
@@ -103,10 +103,10 @@ is honest.
 | The same, but pretending to be the phone (connecting through the PC's Tailscale address) | **Works** | Stopped (the backend sees the request came from this PC; see 5.2) | Stopped |
 | A program writes "approved" into `approvals.db` | **Works** | Stopped (the gate only accepts approvals stamped by the backend's own running process; see 5.3) | Stopped |
 | A program approves a card that is **not** risky (local, undoable, not rushed) through `/api/approve` | Works | **Still works**: the rule is "risky only", as on the phone | Still works |
-| A command you approved (`pip install x`) runs a script that approves Jarvis's next cards | **Works** | Stopped (same as the first row) | Stopped |
+| A command you approved (`pip install x`) runs a script that approves Atlas's next cards | **Works** | Stopped (same as the first row) | Stopped |
 | Someone at your unlocked PC who knows how to read the token | **Works** | Stopped (they cannot pass Windows Hello) | Stopped |
 | Someone who stole the token uses it from **another** device on your Tailscale network | **Works** | **Still works** (the backend takes it for the phone) | Stopped (no phone key, no approval) |
-| A program built to attack Jarvis edits its files or takes over its process | Works | Works | Works (section 2) |
+| A program built to attack Atlas edits its files or takes over its process | Works | Works | Works (section 2) |
 
 ## 4. The options
 
@@ -115,7 +115,7 @@ is honest.
 - **Stops:** every row marked "Stopped" under step 1 in the table above, with the stamp
   in 5.3.
 - **Does not stop:** another device on your network using a stolen token,
-  until step 2; a Jarvis-specific attack (section 2).
+  until step 2; an Atlas-specific attack (section 2).
 - **Where the prompt appears:** on the PC, sent by the backend. The backend
   chooses the words, so they are the card's own title and "why", the way the
   desktop's prompt does it today (`lock/rules.rs` `approval_message`). This
@@ -156,7 +156,7 @@ is honest.
     That is question 2.
 - **PC: not worth it.** The PC's version would be a Windows Hello key
   (`KeyCredentialManager`). Three problems, from what I could read:
-  - for a normal (not Store-packaged) desktop app like Jarvis, **any program
+  - for a normal (not Store-packaged) desktop app like Atlas, **any program
     of yours can open the same key by name**. It still cannot sign without
     your fingerprint or PIN;
   - the prompt has **no custom words**. It says roughly "Making sure it's
@@ -308,7 +308,7 @@ approval that is not from this PC must carry a valid phone signature.
 ## 8. Questions for the owner
 
 **1. This narrows the gap. It cannot close it.** A program written
-specifically to attack Jarvis can still get around it. Simple programs and
+specifically to attack Atlas can still get around it. Simple programs and
 approved scripts cannot. Still build it?
 
 - **Yes: step 1 now (after a half-day test on your PC), the phone half with

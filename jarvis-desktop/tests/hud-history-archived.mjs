@@ -59,6 +59,10 @@ check("send() reopens the archived chat BEFORE the turn goes out", () => {
     "the reopen does not use the existing archive route's {id, archived:false} body");
   assert.ok(PAGE.includes('"X-Jarvis-Client":"hud"'),
     "the reopen does not identify itself as the HUD");
+  // In the app the shell refuses this page's own POST with a 403, which fetch
+  // does not throw for - so there the reopen has to be the shell's command.
+  assert.match(PAGE.slice(sendAt, bodyAt),
+    /core\.invoke\("hud_history_act",\s*\{ action: "archive", id: archivedId, archived: false \}\)/);
 });
 
 check("the reopen is best-effort: the message still sends if it fails", () => {

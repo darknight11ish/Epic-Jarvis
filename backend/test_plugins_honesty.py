@@ -52,7 +52,10 @@ def test_catalogue_is_the_real_ready_list():
     # replaces no patch), so the count below moves 59 -> 60. 2026-12-06:
     # `plugins/ready/ui-layout/` is the 61st. 2026-12-09: `google-tasks` is the
     # 62nd; 2026-12-09 later: `tutor-settings` is the 63rd; 2026-12-11 `lock-settings` is the 64th; 2026-12-12 `workout` is the 65th; 2026-12-12 `quotes` is the 66th; 2026-12-13 `trash` is the 67th; 2026-12-16 `smart-memory` is the 68th; 2026-12-15 `trackers` is the 69th; 2026-12-13 `promise-offer` is the 70th; 2026-12-12 `coaching` is the 71st and `checkin-list` the 73nd (merged 2026-12-20). Measured from the folders, not chosen.
-    check("there are 80 ready plug-in folders", len(READY) == 80, str(len(READY)))
+    # 2026-12-26: `view-copy` is the 81st and `my-lists` the 82nd.
+    # 62nd; 2026-12-09 later: `tutor-settings` is the 63rd; 2026-12-11 `lock-settings` is the 64th; 2026-12-12 `workout` is the 65th; 2026-12-12 `quotes` is the 66th; 2026-12-13 `trash` is the 67th; 2026-12-16 `smart-memory` is the 68th; 2026-12-15 `trackers` is the 69th; 2026-12-13 `promise-offer` is the 70th; 2026-12-12 `coaching` is the 71st and `checkin-list` the 73nd (merged 2026-12-20). `send-copy` is the 81st. Measured from the folders, not chosen.
+    # 2026-12-27: `modes` is the 84th.
+    check("there are 84 ready plug-in folders", len(READY) == 84, str(len(READY)))
     check("the fast path's names are plugins/ready's folders",
           sorted(Q._plugin_names()) == READY, str(Q._plugin_names()[:5]) + " vs " + str(READY[:5]))
     check("every catalogue name is a real folder (no invented plug-in)",
@@ -72,7 +75,7 @@ def test_list_and_state_answers_from_a_fake_registry():
         check("the integrated question is answered by the fast path",
               r is not None and r.intent == "plugin_list", r.intent if r else "model")
         reply = r.reply if r else ""
-        check("... it says Jarvis has a real plug-in system", "real drop-in plug-in system" in reply,
+        check("... it says Atlas has a real plug-in system", "real drop-in plug-in system" in reply,
               reply[:250])
         check("... it lists the installed folders", "docker" in reply and "goals" in reply,
               reply[:250])
@@ -103,7 +106,7 @@ def test_list_and_state_answers_from_a_fake_registry():
               r is not None and "add-plugin.ps1" in r.reply, r.reply[:250] if r else "model")
         r = ask("what plugins are available?")
         check("available state lists catalogue names",
-              r is not None and "android-builder" in r.reply and "80" in r.reply,
+              r is not None and "android-builder" in r.reply and "84" in r.reply,
               r.reply if r else "model")
         r = ask("is docker plugin installed?")
         check("a named installed plug-in says yes", r is not None and "Yes" in r.reply,
@@ -118,7 +121,7 @@ def test_list_and_state_answers_from_a_fake_registry():
               and "docker" in r.reply and "containers" in r.reply.lower(), r.reply if r else "model")
         r = ask("what does plugin nonsense do?")
         check("an unknown plug-in is refused with nearest real ones",
-              r is not None and "isn't a Jarvis plug-in" in r.reply, r.reply if r else "model")
+              r is not None and "isn't an Atlas plug-in" in r.reply, r.reply if r else "model")
     finally:
         Q._plugin_entries = lambda: None
 
@@ -143,7 +146,7 @@ def test_over_capture():
     for text in ("install obsidian plugin", "what plugins does my browser have",
                  "what plugins does Chrome have", "add a WordPress plugin"):
         r = Q.match(text)
-        check(f"not a Jarvis plug-in question: {text!r}",
+        check(f"not an Atlas plug-in question: {text!r}",
               r is None or not str(r.name).startswith("plugin_"), r.name if r else "model")
     r = Q.match("how do I add a plugin?")
     check("the real plug-in question is still ours", r is not None and r.name == "plugin_install",
@@ -180,10 +183,10 @@ def test_system_prompt_line():
 
 def test_source_truth():
     readme = (ROOT / "plugins" / "README.md").read_text(encoding="utf-8")
-    check("plugins/README.md says 80 drop-in modules", "**80 drop-in modules**" in readme)
+    check("plugins/README.md says 84 drop-in modules", "**84 drop-in modules**" in readme)
     registry = json.loads((ROOT / "plugins" / "registry.json").read_text(encoding="utf-8"))
-    check("the generated registry agrees on 80 ready modules",
-          registry.get("ready_count") == 80, str(registry.get("ready_count")))
+    check("the generated registry agrees on 84 ready modules",
+          registry.get("ready_count") == 84, str(registry.get("ready_count")))
 
 
 def main():

@@ -1040,6 +1040,18 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(toggleStyle = it)) },
                                 )
                             }
+                            // Simple Home (2026-12-26, SimpleHome.kt).
+                            Setting(
+                                title = SimpleHome.TITLE,
+                                caption = SimpleHome.CAPTION,
+                            ) {
+                                Choices(
+                                    options = listOf(false, true),
+                                    isSelected = { it == look.simpleHome },
+                                    label = { if (it) "On" else "Off" },
+                                    onPick = { onLookChange(look.copy(simpleHome = it)) },
+                                )
+                            }
                             // Dots on the tabs row (2026-12-19, ui/TabDots.kt).
                             Setting(
                                 title = com.jarvis.client.ui.TabDots.TITLE,

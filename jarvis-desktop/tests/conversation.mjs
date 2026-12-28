@@ -76,7 +76,7 @@ await check("clipboard context stays with its own turn, after the history", asyn
 
 await check("an empty answer is not kept", async () => {
   // No reply queued: the stream ends with nothing, and the card shows its
-  // own placeholder - which Jarvis never said.
+  // own placeholder - which Atlas never said.
   const page = await open({ chatReplies: [] });
   await submit(page, "first question");
   await submit(page, "second question");

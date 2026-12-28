@@ -7,7 +7,7 @@
 THE MEASURED GAP (2026-11-07, feature-awareness audit H7 / live-parity LP-2).
 `jarvis_asks_first.TOOLS_SWITCHABLE` lists every tool an app may switch ON -
 60 of them on 2026-11-05 - and Settings draws a row for each even though the
-backend never read those rows before this run. Chat and Jarvis Live resolve a
+backend never read those rows before this run. Chat and Atlas Live resolve a
 tool switch through `jarvis_settings_registry._TOOL_TARGETS`, and that table
 named only the four reading tools (`calendar_read`, `email_read`,
 `notes_search`, `home_read`). Measured: *"Turn on the browser control tool."*
@@ -52,6 +52,7 @@ Standard library only.
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -82,6 +83,8 @@ LEGACY_NAMES = {
     "email_read": ("the email tool", "email", "my email"),
     "notes_search": ("the notes tool", "notes", "my notes"),
     "home_read": ("the home status tool", "home status"),
+    # The name on the screen is "picture cards" (2026-12-26).
+    "show_visual": ("the picture cards tool", "picture cards", "picture card"),
 }
 
 #: The MASTER GROUP SWITCH's spoken names (2026-11-15, the owner's "I should be
@@ -123,6 +126,13 @@ EXTRA_NAMES = {
     "read_web_pages": ("web pages", "three web pages"),
     "web_archive": ("an old web page", "web archive"),
     "send_file_to_phone": ("file to phone",),
+    "calendar_write": ("calendar changing",),
+    # "turn on the android builder" (2026-12-26): what the tool is called in the
+    # feature list. It was answered "no switch needed" though the tool is off.
+    "android_app": ("the android builder", "android builder", "android app builder",
+                    "android app building"),
+    "story_look": ("story reading",),
+    "story_add": ("story adding",),
     # "turn on the quiz tool" (2026-12-03, field test): the tool is quiz_me, but a person
     # says "the quiz tool", and that sentence went to the model, which guessed.
     "quiz_me": ("the quiz tool", "quiz tool"),
@@ -176,6 +186,10 @@ def names_for(tool: str) -> tuple:
     except Exception:                        # noqa: BLE001 - generator input only
         real = tool
     words = " ".join(str(real).replace("_", " ").split())
+    # A tool whose identifier still carries the old name (`protect_from_jarvis`)
+    # is said with the assistant's name, Atlas: the owner's ruling of
+    # 2026-12-20 is that the word "jarvis" does not work anywhere.
+    words = re.sub(r"\bjarvis\b", "atlas", words)  # atlas-rename: keep
     derived = () if not words else (
         f"the {words} tool",
         f"{words} tool",

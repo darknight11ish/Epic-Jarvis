@@ -1,0 +1,74 @@
+{
+  "_about": "The one answer to: what play queue does a sentence ask for? Read by backend/test_play_queue.py (the PC) and jarvis-client's PlayQueueTest (the phone), so the two readers cannot drift apart. `apps` are the app names the reader knows. `expect` null means: not a queue, leave the sentence to everything else. Each item is [kind, app, query-or-link] for a thing to play ('' app when none was named) or ['wait', seconds].",
+  "apps": ["youtube", "youtube music", "tidal", "spotify", "vlc"],
+  "starts": [
+    {
+      "say": "play this YouTube video in the background, then this song in tidal, then pause for 5 minutes, then play this other song in YouTube music",
+      "expect": {"problem": "need_name", "number": 1}
+    },
+    {
+      "say": "Play the YouTube video how to tie a tie in the background, then Yellow by Coldplay in Tidal, then pause for 5 minutes, then play Teardrop in YouTube Music",
+      "expect": {"items": [["play", "youtube", "how to tie a tie"], ["play", "tidal", "Yellow by Coldplay"], ["wait", 300], ["play", "youtube music", "Teardrop"]]}
+    },
+    {
+      "say": "Hey Atlas, can you play https://youtu.be/dQw4w9WgXcQ then pause for 30 seconds then play Teardrop on tidal?",
+      "expect": {"items": [["play", "youtube", "https://youtu.be/dQw4w9WgXcQ"], ["wait", 30], ["play", "tidal", "Teardrop"]]}
+    },
+    {
+      "say": "queue up Teardrop on Spotify and then take a 10 minute break and then Yellow by Coldplay",
+      "expect": {"items": [["play", "spotify", "Teardrop"], ["wait", 600], ["play", "spotify", "Yellow by Coldplay"]]}
+    },
+    {
+      "say": "play Now and Then by The Beatles on Tidal then play Teardrop",
+      "expect": {"items": [["play", "tidal", "Now and Then by The Beatles"], ["play", "tidal", "Teardrop"]]}
+    },
+    {
+      "say": "play \"Then Came You\" on tidal then pause for an hour",
+      "expect": {"items": [["play", "tidal", "Then Came You"], ["wait", 3600]]}
+    },
+    {
+      "say": "set up a play queue: watch a video called lofi beats, then wait half an hour",
+      "expect": {"items": [["play", "youtube", "lofi beats"], ["wait", 1800]]}
+    },
+    {
+      "say": "play lofi on youtube then this song on tidal",
+      "expect": {"problem": "need_name", "number": 2}
+    },
+    {
+      "say": "play lofi on youtube then pause for 9 hours",
+      "expect": {"problem": "wait_too_long", "number": 2}
+    },
+    {"say": "play lofi beats on youtube", "expect": null},
+    {"say": "play some music then tell me the weather", "expect": null},
+    {"say": "play chess then pause for 5 minutes", "expect": null},
+    {"say": "pause for 5 minutes then play the music", "expect": null},
+    {"say": "remind me to call mom then play Teardrop on tidal", "expect": null},
+    {"say": "what did the video say and then what happened", "expect": null},
+    {"say": "play Now and Then by The Beatles", "expect": null},
+    {"say": "set a timer for 5 minutes then another for 10", "expect": null},
+    {"say": "play lofi on youtube then stop", "expect": null}
+  ],
+  "targets": [
+    {"say": "on my pc play lofi on youtube then Teardrop on tidal", "target": "pc"},
+    {"say": "play lofi on youtube then Teardrop on tidal on my computer", "target": "pc"},
+    {"say": "play lofi on youtube then Teardrop on tidal on my phone", "target": "phone"},
+    {"say": "play lofi on youtube then Teardrop on tidal", "target": ""}
+  ],
+  "controls": [
+    {"say": "skip", "running": true, "expect": ["skip"]},
+    {"say": "next song", "running": true, "expect": ["skip"]},
+    {"say": "skip this video", "running": true, "expect": ["skip"]},
+    {"say": "stop the queue", "running": true, "expect": ["stop"]},
+    {"say": "what's in the queue?", "running": true, "expect": ["list"]},
+    {"say": "show me the play queue", "running": false, "expect": ["list"]},
+    {"say": "remove number 3 from the queue", "running": true, "expect": ["remove", 3]},
+    {"say": "add Teardrop on tidal to the queue", "running": true, "expect": ["add", 1]},
+    {"say": "add pause for 2 minutes to the play queue", "running": true, "expect": ["add", 1]},
+    {"say": "skip", "running": false, "expect": null},
+    {"say": "stop", "running": true, "expect": null},
+    {"say": "stop the queue", "running": false, "expect": null},
+    {"say": "stop the play queue", "running": false, "expect": ["stop"]},
+    {"say": "add milk to the list", "running": true, "expect": null},
+    {"say": "add milk to the queue", "running": true, "expect": null}
+  ]
+}

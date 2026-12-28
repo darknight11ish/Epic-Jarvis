@@ -9,6 +9,8 @@
  * recording go in only when the person presses them.
  */
 
+import { openShareCopy, SHARE_BUTTON } from "./share-copy.js";
+
 const S = window.Stories;
 const A = window.StoriesAudio;
 
@@ -860,6 +862,7 @@ async function savePage() {
     if (reply.ok) {
       page.sha = reply.sha;
       page.saved = text;
+      W.countsStale = true;
       W.dirty = W.text.value !== text;
       saveNote(W.dirty ? "Saving soon..." : "Saved");
       if (W.dirty) scheduleSave();
@@ -1007,6 +1010,10 @@ function renderCenter(text) {
   const tools = make("div", { class: "sw-row sw-bar" }, $write.talk, split, focus,
     button("A-", () => setSize(-1), "st-btn", { "aria-label": "Smaller writing" }),
     button("A+", () => setSize(1), "st-btn", { "aria-label": "Bigger writing" }),
+    button(SHARE_BUTTON, () => openShareCopy({
+      kind: "page", id: `${W.page.person}/${W.page.id}`,
+      invoke: (command, args) => window.__TAURI__.core.invoke(command, args),
+    }), "st-btn", { title: "Shows exactly what would leave. Atlas sends nothing." }),
     make("span", { class: "sw-grow" }), $write.saved);
   $write.scroller = make("div", { class: "sw-sheet" }, W.text, reading);
   $write.read = make("div", { class: "sw-readbar" });
@@ -1464,7 +1471,15 @@ S.on("openpage", () => { wanted(); });
 
 S.on("tab", (name) => {
   if (name !== "listen" && name !== "write") stopReading();
-  if (name !== "write") savePage();
+  // Word counts and the tree are read from the PC, so read them again after a
+  // page was saved. Not while still writing: that would redraw around the words.
+  if (name !== "write") {
+    savePage().then(() => {
+      if (!W.countsStale) return;
+      W.countsStale = false;
+      S.reload();
+    });
+  }
   requestAnimationFrame(grow);
 });
 window.addEventListener("resize", grow);

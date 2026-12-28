@@ -9,7 +9,7 @@
  *  - read:   the switch, how many recordings/words are stored, how many are
  *            still waiting, and the PC's own disclosure sentence.
  *  - off:    at once, and never held.
- *  - on:     ONE normal approval card on the PC, decided in the Jarvis bar;
+ *  - on:     ONE normal approval card on the PC, decided in the Atlas bar;
  *            nothing changes before a person says yes. Held on a stale link.
  *  - delete: THE ONE DELETE - removes every stored word and the index file.
  *            It never touches a recording, and it is never held.

@@ -195,6 +195,15 @@ def atlas() -> list:
         return []
 
 
+def fix_titles() -> frozenset:
+    """The changes the record marks as bug fixes. Empty on an older record."""
+    try:
+        import jarvis_recent_changes as RC
+        return frozenset(getattr(RC, "FIXES", ()))
+    except Exception:                                   # noqa: BLE001
+        return frozenset()
+
+
 def days(now: float | None = None) -> list:
     """[{"date", "items": [{"kind", "title", "detail"}]}], newest day first.
     Entries with no date on record come last, under ""."""
@@ -202,9 +211,10 @@ def days(now: float | None = None) -> list:
     for e in yours(now):
         by_day.setdefault(e["date"], []).append(
             {"kind": "yours", "title": title_of(e), "detail": _detail_of(e)})
+    fixed = fix_titles()
     for date, title, detail in atlas():
         by_day.setdefault(date, []).append(
-            {"kind": "atlas", "title": title, "detail": detail})
+            {"kind": "atlas", "title": title, "detail": detail, "fix": title in fixed})
     return [{"date": d, "items": by_day[d]} for d in sorted(by_day, reverse=True)]
 
 

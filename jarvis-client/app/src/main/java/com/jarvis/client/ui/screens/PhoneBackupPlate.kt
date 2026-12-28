@@ -30,8 +30,8 @@ import com.jarvis.client.ui.theme.LocalChrome
  * owner-approved spec in `COPY-OVER-SPEC-2026-11-13.md`, section A1).
  *
  * WHAT IT IS. A locked file holding THIS phone's settings - the face and
- * colours, the menus shown, the voice and display switches, which apps Jarvis
- * may open, and which apps may tell Jarvis about a notification - so a phone
+ * colours, the menus shown, the voice and display switches, which apps Atlas
+ * may open, and which apps may tell Atlas about a notification - so a phone
  * that is wiped or replaced can be set up again without tapping through every
  * switch. The list is [SettingsBackup.FILES], and it is deliberately short.
  *

@@ -15,20 +15,20 @@ tests/menu-visibility.mjs read it, so neither app can carry a different list
 of menu ids, groups, never-hideable ids, words, defaults or rules.
 
 The file holds:
-  words / replies   every sentence both apps show, and Jarvis's answers
+  words / replies   every sentence both apps show, and Atlas's answers
   menus             every menu id: title, one-line description, which apps have
                     it, where it lives, its feature group, its parent, whether
                     it can be hidden, whether it can be folded, why not
   groups            the feature groups, their members per app, whether each app
                     lists them (a group with no member in an app is not listed)
   never_hide        the fixed never-hideable list, with reasons
-  aliases           every spoken name Jarvis understands -> a menu or group id
+  aliases           every spoken name Atlas understands -> a menu or group id
   defaults, migration   where each app stores its choices, and the rules
   state_cases       worked cases of the state machine (hide, show, fold,
                     groups, parents, stale ids, visit overrides, counts)
   sanitize_cases    stored data that must be cleaned on load
   route_cases       X-Jarvis-Route headers and what an app must read from them
-  voice_cases       sentences and what Jarvis answers (backend only reads these)
+  voice_cases       sentences and what Atlas answers (backend only reads these)
 """
 import json
 import sys
@@ -340,7 +340,7 @@ def kotlin_source() -> str:
         "        val hide: Boolean,",
         "        val collapse: Boolean,",
         "        val why: String,",
-        "        /** The names Jarvis already answers to, so typing one finds it. */",
+        "        /** The names Atlas already answers to, so typing one finds it. */",
         "        val names: List<String>,",
         "    )",
         "",

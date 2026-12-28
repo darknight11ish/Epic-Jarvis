@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Jarvis's app-control accessibility service (the phone's HANDS; the PC is the
+  Atlas's app-control accessibility service (the phone's HANDS; the PC is the
   brain and the gate - see backend/app-control.patch and data/AppControl.kt).
 
   WHAT IT MAY DO, and nothing else:

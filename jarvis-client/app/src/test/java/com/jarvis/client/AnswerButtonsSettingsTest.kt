@@ -44,9 +44,10 @@ class AnswerButtonsSettingsTest {
     }
 
     @Test
-    fun theEightKeysAreThePcsOwn() {
+    fun theKeysAreThePcsOwn() {
         assertEquals(
-            listOf("show", "count", "detail", "pick", "often", "other", "kinds", "layout"),
+            listOf("show", "count", "detail", "pick", "often", "other", "kinds", "layout",
+                "again", "follow", "reply", "side"),
             AnswerButtonsSettings.KEYS,
         )
         assertEquals("/api/answer-buttons", AnswerButtonsSettings.PATH)

@@ -80,6 +80,8 @@ helping you: the detailed checks, the test script and the answer key.
 - [ ] Read a page to "Rosa", change something she asks for, and mark it agreed.
 - [ ] Make the finished copy and open it.
 - [ ] Make the cover request. If you choose to, paste it into Gemini or similar.
+- [ ] Open "See it as a book" (Finish), turn the pages, try each page size, and press "Save as PDF". Open the PDF from the person's folder and check names with accents. On the phone, keep a copy and open it there.
+- [ ] Ask in chat "show me Nana's story as a book" (with their name): the desk should open on the book, on the PC and on the phone.
 - [ ] Open "Print family copies" and copy the printer message.
 
 **Good if:** you'd proudly hand this to someone. **Result:** ______
@@ -96,6 +98,20 @@ to being recorded and to you testing a new tool.
 - [ ] Finish it: they have heard it all, said yes, and hold a copy.
 
 **Good if:** they felt in charge, and you'd do it again. **Result:** ______
+
+### 11. A handwritten page (20 min)
+*Story: you have pages in cursive and want them typed out, without them leaving home.*
+
+Pick 5 pages: the neatest, the messiest, a faded one, one full of names and dates, and one from your oldest writer.
+Photograph one page at a time, flat, in daylight, with no shadows. These are real pages, so **do this one yourself and
+only tell Claude the counts.**
+
+- [ ] Choose the **Tasks & Documents** preset. If "Pictures" on the second graphics card is on, turn it off for now.
+- [ ] On the Story desk, add each photo to a person's "Photos and papers" and press **Type out this page**.
+- [ ] Count wrong words per page, and how many of them had no mark.
+- [ ] Do the same pages again with the **General** preset ("Read it again").
+
+**Good if:** about 5 wrong words in 100 or fewer, and most wrong words were marked. **Result:** ______
 
 ## Is it ready for your family?
 
@@ -230,7 +246,7 @@ Brain, Story desk. If it says "Your PC's Atlas has no Story desk yet - run apply
 #### 1.2 A test folder
 
 Ask the owner to make an empty folder, for example `C:\AtlasStoryTest`, and add it in Settings under
-"Folders Jarvis may look in" (it asks with a card; the owner approves). Open the Story desk and choose it.
+"Folders Atlas may look in" (it asks with a card; the owner approves). Open the Story desk and choose it.
 Expect: `Made "Family stories" in AtlasStoryTest. Now add the first person.`
 
 #### 1.3 Make the test audio (about 4 minutes)

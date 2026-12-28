@@ -2915,7 +2915,7 @@ def fact_topic(text: str) -> str:
     if key in CATEGORIES:
         r = reason_for([key])
         return r[len("about "):-len(", a sensitive topic")]
-    return "a topic Jarvis could not check"
+    return "a topic Atlas could not check"
 
 
 # ==========================================================================
@@ -3047,7 +3047,8 @@ def learner_model() -> tuple:
 _SOCKET_SLACK = 2.0
 
 
-def ollama_caller(url: str, model: str, timeout: float = MODEL_TIMEOUT) -> Callable:
+def ollama_caller(url: str, model: str, timeout: float = MODEL_TIMEOUT,
+                  num_predict: int = 60) -> Callable:
     """ask(prompt) -> text or None: one non-streamed answer from this PC's
     Ollama. Never through a proxy (jarvis_local_http). Raises nothing.
 
@@ -3062,7 +3063,7 @@ def ollama_caller(url: str, model: str, timeout: float = MODEL_TIMEOUT) -> Calla
         import urllib.error
         import urllib.request
         body = {"model": model, "prompt": prompt, "stream": False, "format": "json",
-                "think": False, "options": {"temperature": 0, "num_predict": 60}}
+                "think": False, "options": {"temperature": 0, "num_predict": num_predict}}
         for attempt in (1, 2):
             req = urllib.request.Request(
                 url.rstrip("/") + "/api/generate", data=json.dumps(body).encode("utf-8"),
@@ -3418,7 +3419,7 @@ def _main(argv) -> int:
     ap.add_argument("--measure", required=True, help="a .jsonl file of labelled lines")
     ap.add_argument("--with-model", action="store_true",
                     help="also ask the local model (Ollama on this PC)")
-    ap.add_argument("--model", help="the model to ask (default: the one Jarvis learns with)")
+    ap.add_argument("--model", help="the model to ask (default: the one Atlas learns with)")
     ap.add_argument("--ollama", help="Ollama's address (default OLLAMA_URL or 127.0.0.1:11434)")
     ap.add_argument("--timeout", type=float, default=MODEL_TIMEOUT)
     ap.add_argument("--show", action="store_true", help="list every miss and false positive")

@@ -30,7 +30,7 @@ HUD's fallback table and compares both to the contract.
   kind's `states` map lists its actions **in button order** for `active`,
   `paused`, `waiting` and (for a kind that can be snoozed) `fired`.
 - `states.ready_for_review` - Wave D-1 (merged to main as #722 / `478c934f0`):
-  a to-do Jarvis has finished its part of. It adds a **marker and the
+  a to-do Atlas has finished its part of. It adds a **marker and the
   sentence**, never a new button: `done` and `delete` are still the only actions,
   and only the owner's `done` completes it. No surface draws the marker yet, so
   `surface_status` is `pending-d1-surfacing` and the checker reports that as a
@@ -101,3 +101,11 @@ sentence (`null` for the plain default, which keeps its old meaning). Read by
 (`src/bench-choices.js`), the Rust `bench_chat_tests` in `src-tauri/src/brain.rs`
 (which accepts every sentence) and the phone's `BenchChoicesTest`
 (`net/BenchChoices.kt`). The box only fills the chat box; nothing is sent.
+
+## `play-queue-cases.json` - what play queue a sentence asks for (2026-12-27)
+
+Written by hand. Read by `backend/test_play_queue.py` (the PC's
+`jarvis_play_queue.py`) and by the phone's `PlayQueueTest` (`data/PlayQueue.kt`),
+which keeps a copy under `jarvis-client/app/src/test/resources/contract/`; the
+Python test fails when the two copies differ.
+

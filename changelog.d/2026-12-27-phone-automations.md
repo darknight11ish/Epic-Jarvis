@@ -1,0 +1,1 @@
+- **Automations you say in words, run by the phone (2026-12-27).** Say "when I get to the gym, start a 45 minute timer" (or a note, or a reminder). Atlas shows the rule, and it does nothing until you approve it on the phone under More, then Local AI. It works with your PC off, and where you are never leaves the phone. Not tried on a real phone yet.

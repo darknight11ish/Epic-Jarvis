@@ -245,6 +245,10 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 17
 .st-thumb { display: flex; align-items: center; justify-content: center; height: 140px; overflow: hidden;
   border-radius: var(--radius-control); background: var(--surface-2); color: var(--text-muted); }
 .st-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.st-file > .st-btn { align-self: flex-start; }
+.st-typed { display: flex; flex-direction: column; gap: 10px; }
+.st-typed-photo img { width: 100%; height: auto; border-radius: var(--radius-control); }
+.st-typed textarea { width: 100%; }
 .st-years { display: flex; flex-direction: column; gap: 4px; border-left: 2px solid var(--border-accent);
   padding-left: 14px; }
 .st-years li { display: flex; gap: 12px; }
@@ -339,6 +343,30 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 17
 .st-print-body { display: flex; flex-direction: column; gap: 14px; }
 .st-how-tips { list-style: disc; padding-left: 20px; }
 .st-print .st-before li { margin-left: 18px; }
+
+/* ---- see it as a book ---- */
+.st-book {
+  position: fixed;
+  z-index: 25;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 20px;
+  background: var(--surface-sunken);
+}
+.st-book-head, .st-book-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.st-book-head .st-spacer { flex: 1; }
+.st-book-foot { justify-content: center; }
+.st-book-where { min-width: 14ch; text-align: center; }
+.st-book-warn { margin: 0; padding-left: 20px; list-style: disc; color: var(--warn); }
+.st-book-leaves { flex: 1; min-height: 0; display: flex; justify-content: center; gap: 2px; }
+/* Pages look like paper in every theme: the preview shows what will be printed. */
+.st-page { height: 100%; width: auto; max-width: 50%; }
+.st-book-leaves .st-page:only-child { max-width: 100%; }
+.st-page:not(.st-page-none) { box-shadow: var(--shadow-card); }
+.st-page-paper { fill: white; }
+.st-page-ink { fill: black; white-space: pre; }
 
 /* ---- drawer and toast ---- */
 .st-drawer {

@@ -219,6 +219,30 @@ def _report(text: str) -> Optional[Ask]:
 
 
 # --------------------------------------------------------------------------
+#   "Send it" with nothing before it (the owner's pick of 2026-12-27: ask only
+#   when a wrong guess would cost)
+# --------------------------------------------------------------------------
+# Only at the very start of a conversation, where "it" can point at nothing.
+# Once Atlas has said anything, the model has the history to read "it" from.
+
+_IT = re.compile(
+    r"^(?:(?:hey\s+)?atlas[,:]?\s+)?(?:please\s+|can you\s+|could you\s+)?"
+    r"(?P<verb>send|save|forward|share|delete|add)\s+(?:it|this|that)"
+    r"(?:\s+(?:to|with|for|on|in|into)\s+(?:(?!(?:and|then|but)\b)[^\s,.?!]+\s*){1,4}?)?(?:\s+please)?[.!]*$")
+
+
+def _nothing_to_point_at(text: str) -> Optional[Ask]:
+    m = _IT.match(text)
+    if m is None:
+        return None
+    verb = m.group("verb")
+    return Ask("which_it", f"{LEAD}what should I {verb}? Nothing came before this.", (
+        ("I'll paste or type it", "Send it as your next message"),
+        ("It's a file or note", "Tell me its name next"),
+    ))
+
+
+# --------------------------------------------------------------------------
 #   The one entry point
 # --------------------------------------------------------------------------
 
@@ -248,7 +272,8 @@ def question(text, newest_atlas: Optional[str] = None) -> Optional[Ask]:
         return None
     if _GO_AHEAD.search(said) or _QUESTION_ABOUT.search(said):
         return None
-    for shape in _SHAPES:
+    shapes = _SHAPES if newest_atlas else (_nothing_to_point_at,) + _SHAPES
+    for shape in shapes:
         ask = shape(said)
         if ask is not None:
             return ask

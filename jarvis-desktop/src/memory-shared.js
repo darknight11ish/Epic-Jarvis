@@ -5,7 +5,7 @@
  * A shared joke or nickname is an ordinary fact - "Remember: we call the
  * printer 'the beast'" is saved exactly as any other "Remember: ..." is
  * (§19) - with a label the owner's own tap adds: `meta.kind = "shared"`.
- * Jarvis may use it in an answer when relevant, in Warm manner only (§27,
+ * Atlas may use it in an answer when relevant, in Warm manner only (§27,
  * §44.4) - never set automatically, and never by the model.
  *
  * This module holds the words and reads what the PC sends; brain.js holds
@@ -40,7 +40,7 @@ export const SHARED_EMPTY =
   "Nothing tagged yet. Use \"Between us\" on a fact to add a shared joke or nickname here.";
 
 /** A PC without the list (Rust answers `{available: false}` for 404 / 501). */
-export const SHARED_MISSING = "Your PC's Jarvis does not have the \"Between us\" list yet.";
+export const SHARED_MISSING = "Your PC's Atlas does not have the \"Between us\" list yet.";
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const text = (v) => (typeof v === "string" ? v : "");

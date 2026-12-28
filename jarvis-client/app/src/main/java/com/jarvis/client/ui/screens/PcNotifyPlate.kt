@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Limits
@@ -35,7 +36,7 @@ import kotlinx.serialization.json.JsonElement
  * word and the reason for each one).
  *
  * WHERE IT SITS, AND WHY THERE. It is drawn inside Settings' one
- * "Notifications from Jarvis" row, directly under that row's own paragraph -
+ * "Notifications from Atlas" row, directly under that row's own paragraph -
  * which ends "Which kinds your PC sends at all is the PC's own Notifications
  * card." This is that card, so the two sentences and the card itself sit
  * together: the row above says what Android decides on this phone, and this
@@ -164,6 +165,10 @@ internal fun PcNotifySection(canAct: Boolean) {
                         )
                     }
                     SubHead(NotifyRows.SUBHEAD_QUIET)
+                    // The moon and its stars, drifting while it is quiet now.
+                    if (com.jarvis.client.JarvisRuntime.phoneQuietNow()) {
+                        com.jarvis.client.ui.parts.StatusArt(com.jarvis.client.ui.theme.MotionArea.MOON, size = 32.dp)
+                    }
                     NotifyRows.quietRows(v).forEach { r ->
                         LimitRow(
                             row = r,

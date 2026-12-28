@@ -38,7 +38,7 @@
             android:targetClass="com.jarvis.client.MainActivity" />
     </shortcut>
 
-    <!-- Jarvis Live (docs/LIVE-DESIGN.md section 2: "Phone: a Live button on
+    <!-- Atlas Live (docs/LIVE-DESIGN.md section 2: "Phone: a Live button on
          Home; an app-icon shortcut" - missing until the review of
          2026-09-28). Opens the Live screen, the same action as the Live
          notification's own tap (MainActivity.kt readLiveIntent). It does
@@ -104,5 +104,15 @@
             android:targetPackage="com.jarvis.client"
             android:targetClass="com.jarvis.client.MainActivity" />
     </shortcut>
+
+    <!-- Atlas in the share sheet's top row (platform/ShareShortcut.kt
+         publishes the matching shortcut at start). Words only; files and
+         pictures still share through Atlas's ordinary entry below the row.
+         It is the same ACTION_SEND into MainActivity, held in the chat box
+         and sent only on the owner's tap. -->
+    <share-target android:targetClass="com.jarvis.client.MainActivity">
+        <data android:mimeType="text/plain" />
+        <category android:name="com.jarvis.client.category.SHARE_TO_ATLAS" />
+    </share-target>
 
 </shortcuts>

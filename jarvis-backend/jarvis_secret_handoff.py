@@ -2,14 +2,14 @@
 taint that follows a secret into a page or a window.
 
 WHAT THIS IS FOR, IN ONE PARAGRAPH
-Jarvis currently refuses a password-masked control outright
+Atlas currently refuses a password-masked control outright
 (`jarvis_ui_control.py`, `code` `password_control`). That is the right default
-but it means Jarvis cannot log in anywhere for the owner. The owner-secret
+but it means Atlas cannot log in anywhere for the owner. The owner-secret
 hand-off keeps the refusal's safety while allowing the one flow that is safe:
-the OWNER types the secret into the host (Jarvis's own card), the host types it
+the OWNER types the secret into the host (Atlas's own card), the host types it
 into the control the owner approved, and the value never enters model context,
 a tool result, a database, a log line, the clipboard, or any file. Then, for 15
-minutes, Jarvis refuses to READ that exact page or window back - so a
+minutes, Atlas refuses to READ that exact page or window back - so a
 prompt-injected turn cannot immediately harvest what was just typed.
 
 WHAT THIS MODULE IS, AND IS NOT

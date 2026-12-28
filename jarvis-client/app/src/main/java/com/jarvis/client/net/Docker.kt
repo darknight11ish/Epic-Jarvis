@@ -6,12 +6,12 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 
 /**
- * Docker: the containers Jarvis itself uses on this PC, and a start or stop for
+ * Docker: the containers Atlas itself uses on this PC, and a start or stop for
  * one (backend/jarvis_docker.py; the owner's request of 2026-10-09, "add more
  * docker integration into jarvis that can be toggled with settings inside both
  * the android app and desktop program"; docs/DOCKER-INTEGRATION-DESIGN.md).
  *
- * Docker is used for exactly ONE thing in Jarvis today: SearXNG, the default
+ * Docker is used for exactly ONE thing in Atlas today: SearXNG, the default
  * web-search provider (`jarvis_search.py:121-122`, `needs_docker` at `:1303`).
  * Until now it was started by hand from `docker/searxng/docker-compose.yml`.
  *
@@ -25,7 +25,7 @@ import kotlinx.serialization.json.booleanOrNull
  *    comes back refused ([Service.canStart] false, and the PC's own sentence in
  *    [Service.why]) rather than pulling one;
  *  * a start raises ONE approval card and changes nothing until it is approved;
- *    a stop only ever makes Jarvis do less, so it is instant;
+ *    a stop only ever makes Atlas do less, so it is instant;
  *  * a container published beyond this PC's own loopback, or running
  *    privileged, is never touched.
  *
@@ -53,7 +53,7 @@ object Docker {
     // --- fallbacks only: the PC sends these in `words` ---------------------
     const val TITLE = "Docker"
     const val DETAIL =
-        "Jarvis can start and stop the containers it uses on this PC. They answer on this PC " +
+        "Atlas can start and stop the containers it uses on this PC. They answer on this PC " +
             "only, never the home network and never the internet."
     const val UNREAD = "Could not read this from your PC."
     const val ASKING = "Asking your PC…"
@@ -61,7 +61,7 @@ object Docker {
     const val RUNNING = "Running"
     const val STOPPED = "Stopped"
     const val NOT_HERE = "Not on this PC yet"
-    const val NOT_OURS = "Not one of Jarvis's"
+    const val NOT_OURS = "Not one of Atlas's"
     const val WAITING_LINK = "Waiting for the connection to your PC."
 
     /** The sentence shown while a start waits for its approval card. */
@@ -75,7 +75,7 @@ object Docker {
     private fun JsonObject?.flag(key: String): Boolean? =
         (this?.get(key) as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
 
-    /** One container on Jarvis's own list. */
+    /** One container on Atlas's own list. */
     data class Service(
         val key: String,
         /** The container's name on this PC. */
@@ -85,7 +85,7 @@ object Docker {
         /** Where it answers - always this PC's own loopback. */
         val url: String,
         val published: String,
-        /** The image and tag Jarvis's list expects. */
+        /** The image and tag Atlas's list expects. */
         val pinnedImage: String,
         /** True only when the live container matches that list exactly. */
         val ours: Boolean,

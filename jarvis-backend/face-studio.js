@@ -46,6 +46,7 @@ const TABS = [
   { id: "music", label: "Music", sections: ["music"], say: "\"Stop dancing to my music\", \"just tap your foot\", \"play along with the song\", \"you're dancing too early\".", group: "more" },
   { id: "moving", label: "Moving about", sections: ["moves", "hang"], say: "\"Move more gently\", \"move more\", \"hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\".", group: "more" },
   { id: "extras", label: "Little extras", sections: ["helpers", "touches"], say: "\"Show two helpers\", \"do a trick\", \"turn off all the extras\".", group: "more" },
+  { id: "emoji", label: "Emojis", sections: ["emoji"], say: "\"Turn off emojis\", \"use more emojis\", \"stop marking my messages\", \"ignore my reactions\".", group: "more" },
 ];
 const STATES = [["idle", "Resting"], ["listening", "Listening"], ["thinking", "Thinking"], ["speaking", "Talking"], ["approval", "Waiting for yes"], ["standby", "Asleep"]];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

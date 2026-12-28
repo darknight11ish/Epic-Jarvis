@@ -64,7 +64,7 @@ object SkySettings {
     const val FORGET_LABEL = "Forget my town"
     const val WEATHER_LABEL = "Weather behind the face"
     const val WEATHER_DETAIL = "Rain, snow or wind behind the face. Off by default."
-    const val MISSING = "Your PC's Jarvis cannot show the sun, moon or weather yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas cannot show the sun, moon or weather yet - run apply-patches.ps1 on the PC."
 
     val SOURCES = listOf("off", "home_assistant", "open_meteo")
 
@@ -75,7 +75,7 @@ object SkySettings {
         Choice(
             "home_assistant", "My Home Assistant",
             "Reads the weather device your Home Assistant already has. Stays on your home network. " +
-                "Needs Home Assistant set up for Jarvis on the PC.",
+                "Needs Home Assistant set up for Atlas on the PC.",
         ),
         Choice(
             "open_meteo", "Open-Meteo (online)",

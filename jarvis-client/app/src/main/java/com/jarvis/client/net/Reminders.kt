@@ -31,7 +31,7 @@ package com.jarvis.client.net
  * item, or the one cardless "how the list is drawn" value. There is no
  * delete-all, no bulk anything, no approval card added or removed, and no new
  * route (tools/check_parity.py has nothing new to classify). A repeating job's
- * card is still raised on the PC when it is set up by talking to Jarvis, exactly
+ * card is still raised on the PC when it is set up by talking to Atlas, exactly
  * as before.
  *
  * THE NAMED LISTS STAY IN BRAIN. "shopping" and the like are their own lists with
@@ -45,25 +45,31 @@ package com.jarvis.client.net
  */
 object Reminders {
 
-    /** The screen's title, and the word Home's row already uses. */
-    const val TITLE = "Reminders"
+    /**
+     * The screen's title, and the word Home's row uses. "Reminders" until
+     * 2026-12-27, when the owner picked a "My day" page: the reminders and the
+     * to-do list stayed, and today's cards, the briefing and the calendar
+     * joined them.
+     */
+    const val TITLE = "My day"
 
-    /** The two choices inside the screen, in the order they are drawn. */
+    /** The three choices inside the screen, in the order they are drawn. */
+    const val TAB_TODAY = "Today"
     const val TAB_JOBS = "Reminders"
     const val TAB_TODO = "Daily to-do list"
 
-    /** Both choices, in order - the one place the screen's shape is written down. */
-    val TABS = listOf(TAB_JOBS, TAB_TODO)
+    /** All choices, in order - the one place the screen's shape is written down. */
+    val TABS = listOf(TAB_TODAY, TAB_JOBS, TAB_TODO)
 
-    /** What the screen opens on: the reminders themselves. */
-    const val DEFAULT_TAB = TAB_JOBS
+    /** What the screen opens on: today. */
+    const val DEFAULT_TAB = TAB_TODAY
 
     /**
      * A tab's name as a saved value (the screen keeps it across a rotation with
      * `rememberSaveable`, which restores by value). Anything unknown is the
-     * reminders tab, never a blank screen.
+     * first tab, never a blank screen.
      */
-    fun tabOf(name: String?): String = if (name == TAB_TODO) TAB_TODO else TAB_JOBS
+    fun tabOf(name: String?): String = if (name in TABS) name!! else DEFAULT_TAB
 
     /**
      * The line under the Reminders tab's heading: the same sentence the Brain
@@ -82,7 +88,7 @@ object Reminders {
      * "Clear list", so this screen does not grow a second copy of that surface.
      */
     const val NAMED_LISTS_WHERE =
-        "Your other lists - \"shopping\" and the like - are in Brain, Work, Coming up."
+        "Your other lists - \"shopping\" and the like - are in Brain, Money and time, Coming up."
 
     /**
      * How the list is shown: the PC's own name for the setting

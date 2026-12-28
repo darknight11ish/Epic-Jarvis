@@ -320,7 +320,12 @@ async function setFamily(on_) {
   button.setAttribute("aria-pressed", String(state.family));
   button.textContent = state.family ? "Family is here: on" : "Family is here";
   $("st-family-note").hidden = !state.family;
+  // The tabs redraw themselves, which would throw the page back to the top.
+  const places = TABS.map((t) => [$(`st-${t}`), $(`st-${t}`).scrollTop]);
   emit("family", state.family);
+  const back = () => { for (const [panel, top] of places) panel.scrollTop = top; };
+  back();
+  requestAnimationFrame(back);
   const invoke = window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke;
   try {
     if (invoke) await invoke("stories_family", { on: state.family });

@@ -239,10 +239,10 @@ PHONE_WORDS = {
     "denied": "You said no on your PC. Nothing changed on this phone.",
     "collect_gone": ("The card on your PC ran out of time or was cancelled. Start again on "
                      "the PC."),
-    "qr_invalid": "That is not a Jarvis pairing code.",
-    "qr_newer": "This code is from a newer Jarvis - update the app.",
+    "qr_invalid": "That is not an Atlas pairing code.",
+    "qr_newer": "This code is from a newer Atlas - update the app.",
     "code_invalid": "The code is 8 letters and numbers, like K7QM-4TXD.",
-    "camera": ("Jarvis uses the camera only to read the code on your PC. Nothing is "
+    "camera": ("Atlas uses the camera only to read the code on your PC. Nothing is "
                "recorded or sent."),
 }
 
@@ -278,11 +278,32 @@ SESSION_WORDS = {
                "Start again.",
 }
 
+#: "Sign in a browser" (2026-12-26, docs/DESIGN-BROWSER-SIGN-IN.md): the same
+#: pairing session, for a web browser instead of the phone app. These are the
+#: PC's own words only, so they are not in the phone's shared cases file.
+BROWSER_PATH = "/sign-in"
+BROWSER_SESSION_WORDS = {
+    "waiting_for_phone": "Waiting for the browser to open the link...",
+    "waiting_for_card": ("A browser asked. Check the card - the words must match the ones "
+                         "on its screen: {words}"),
+    "approved": "Approved. Waiting for {name} to finish signing in...",
+    "done": "{name} is signed in.",
+    "denied": "You said no on the card, so {name} was not signed in.",
+    "timed_out": "Nobody answered the card in time, so nothing was signed in. Start again.",
+    "expired": "This code ran out of time - it works for 10 minutes. Start again.",
+    "burnt": "Three wrong tries - this code no longer works. Start again.",
+    "cancelled": "Signing in was cancelled, so nothing was signed in.",
+    "refused": "The card could not be approved on this PC ({why}), so nothing was signed in. "
+               "Start again.",
+}
+BROWSER_OFF = ("Signing a browser in by scanning is switched off. Turn it on under "
+               "Settings, Devices, Ways a new key may be made.")
+
 #: The Devices page's own sentences (design 7.1 and 7.2).
 DEVICES_WORDS = {
-    "remove_confirm": ("Remove {name}? It stops reaching Jarvis at once. To use it again, "
+    "remove_confirm": ("Remove {name}? It stops reaching Atlas at once. To use it again, "
                        "pair it again with the QR code."),
-    "remove_self": ("This phone will stop reaching Jarvis at once and go back to the pairing "
+    "remove_self": ("This phone will stop reaching Atlas at once and go back to the pairing "
                     "screen."),
     "uses_it_yourself": ("This phone is still using the old shared key. Pair it with the QR "
                          "code first, or it would cut itself off."),
@@ -295,13 +316,29 @@ DEVICES_WORDS = {
         "The first device has its own key, so the old shared key now works on this PC only."),
     "unretire_first_pair": (
         "Every device has its own key now, so the old shared key cannot be let back out: "
-        "that is what keeps a copied key from reaching Jarvis. To use it again, remove every "
+        "that is what keeps a copied key from reaching Atlas. To use it again, remove every "
         "device below first (each one pairs again with the QR code afterwards)."),
+    # Cut off a lost phone (2026-12-26). The same sentences in the chat, the
+    # desktop's button and these answers.
+    "cut_off_question": ("Cut off {who}? It stops reaching Atlas at once, and the old shared "
+                         "key stops working on every device but this PC. To use a phone again, "
+                         "pair it again with the QR code. Nothing on the phone is erased."),
+    "cut_off_done": ("Done. {who} can no longer reach Atlas, and the old shared key now works "
+                     "on this PC only."),
+    "cut_off_no_phone": ("No phone had its own key. The old shared key now works on this PC "
+                         "only, so a phone that still had it is cut off too."),
+    "cut_off_next": ("Nothing on the phone was erased. If it is lost, lock it from your Google "
+                     "account (Find My Device) and remove it in Tailscale or NordVPN Meshnet. "
+                     "To pair a phone again: Settings, Devices, Pair a phone."),
+    "cut_off_unreadable": ("The device list cannot be read, so no other device can reach Atlas "
+                           "right now. Restart Atlas and try again."),
+    "cut_off_not_running": ("A key for each device is not running on this PC, so I could not "
+                            "cut the phone off. Run apply-patches.ps1 again, then try once more."),
     "unretire_waiting": ("Waiting for your approval. Other devices can use the old shared "
                          "key again only if you approve the card, on this PC."),
     "registry_unreadable": (
-        "The device list on this PC cannot be read (devices/registry.json in the Jarvis "
-        "settings folder), so no device key works and only this PC can reach Jarvis. To "
+        "The device list on this PC cannot be read (devices/registry.json in the Atlas "
+        "settings folder), so no device key works and only this PC can reach Atlas. To "
         "start fresh, run  py -3 jarvis_devices.py --start-fresh  on the PC - every phone "
         "then pairs again."),
     "no_owner_check": (
@@ -332,7 +369,7 @@ DEVICES_WORDS = {
     # curly quote or an ellipsis here would compare differently in one of
     # those readers and fail on one machine only. "..." is three full stops.
     "label_button": "Name this device...",
-    "label_prompt": ("What should Jarvis call this device? Leave it empty to go back to the "
+    "label_prompt": ("What should Atlas call this device? Leave it empty to go back to the "
                      "name it gave itself."),
     "label_done": "{name} is what this device is called now.",
 }
@@ -341,11 +378,11 @@ DEVICES_WORDS = {
 #: tools/gen_own_network_cases.py PHONE_MESSAGE (off the owner's networks)
 #: and jarvis-client data/PhoneAddress.kt MESSAGE (on them, but not a name
 #: the phone can reach). test_devices.py checks they match.
-ADDRESS_OFF_NETWORK = ("Jarvis's address {address} is not on your own networks, so this app "
+ADDRESS_OFF_NETWORK = ("Atlas's address {address} is not on your own networks, so this app "
                        "will not send your pairing key there: on this phone, use your PC's "
                        "Tailscale name (ending in .ts.net) or its NordVPN Meshnet name "
                        "(ending in .nord).")
-ADDRESS_NOT_A_NAME = ("Jarvis's address {address} is on your own network, but this phone can "
+ADDRESS_NOT_A_NAME = ("Atlas's address {address} is on your own network, but this phone can "
                       "only reach your PC by its Tailscale name (ending in .ts.net) or its "
                       "NordVPN Meshnet name (ending in .nord), not by a number or a "
                       "home-network name: type the name the Tailscale or NordVPN app shows "
@@ -400,10 +437,10 @@ KEY_REPLACE_CARD_TEXT = "\n".join([
 ])
 
 UNRETIRE_CARD_TEXT = "\n".join([
-    "Let devices that still have the old shared key reach Jarvis again.",
+    "Let devices that still have the old shared key reach Atlas again.",
     "",
     "Right now the old shared key works on this PC only. Approving lets any device on your "
-    "Tailscale or NordVPN Meshnet that has it talk to Jarvis again - including a copy of it "
+    "Tailscale or NordVPN Meshnet that has it talk to Atlas again - including a copy of it "
     "someone else may have made.",
     "",
     "Pairing each phone with the QR code (Settings, Devices) is safer: each gets its own "
@@ -840,6 +877,13 @@ def address_problem(address) -> str:
 
 def qr_text(host: str, port: int, pair_id: str, secret: bytes, expires: int) -> str:
     return f"{QR_SCHEME}{QR_VERSION}/{host}/{port}/{pair_id}/{_b64u(secret)}/{expires}"
+
+
+def browser_link(host: str, port: int, pair_id: str, secret: bytes) -> str:
+    """The web address "Sign in a browser" shows as a QR code. The one-time
+    secret sits after `#`, which a browser never sends to a server, so it is in
+    no request and no server log."""
+    return f"http://{host}:{port}{BROWSER_PATH}#1.{pair_id}.{_b64u(secret)}"
 
 
 class QrError(ValueError):
@@ -1693,12 +1737,30 @@ def _log_shared_once(what: str) -> None:
 # ---------------------------------------------------------------------------
 
 
+def connection_allowed(handler) -> bool:
+    """False once the key this open connection came in with stops working: its
+    device was removed, or it used the old shared key from another device and
+    that key was retired. For long-lived connections that do not write through
+    `wfile` (the Live audio stream). Never raises; a check that cannot run
+    says no only when a key is being watched."""
+    watched = getattr(handler, "_jarvis_guard_device", None)
+    if not watched:
+        return True
+    try:
+        if watched == "shared":
+            doc, why = load()
+            return not why and not doc["shared"]["retired"]
+        return is_live(watched)
+    except Exception:
+        return False
+
+
 class _StreamGuard:
-    """Round `handler.wfile` for a request made with a device key: every
-    write first asks whether that device is still paired, and raises
-    BrokenPipeError when it was removed - so an open event stream or a
-    streaming answer ends within one keepalive (about 10 s) of Remove.
-    Everything else passes straight through."""
+    """Round `handler.wfile` for a request made with a device key, or with the
+    shared key from another device: every write first asks whether that key
+    still works, and raises BrokenPipeError when it does not - so an open
+    event stream or a streaming answer ends within one keepalive (about 10 s)
+    of Remove, Retire or Cut off. Everything else passes straight through."""
 
     __slots__ = ("_raw", "_h")
 
@@ -1707,9 +1769,8 @@ class _StreamGuard:
         object.__setattr__(self, "_h", handler)
 
     def _check(self):
-        dev = getattr(self._h, "_jarvis_guard_device", None)
-        if dev and not is_live(dev):
-            raise BrokenPipeError("this device was removed on the PC")
+        if not connection_allowed(self._h):
+            raise BrokenPipeError("this device was cut off on the PC")
 
     def write(self, data):
         self._check()
@@ -1936,7 +1997,7 @@ def wrap_token_ok(original: Callable) -> Callable:
                     _log_shared_once("first-pairing")
             handler._jarvis_device = "pc" if here else "shared"
             _say_why(handler, None)
-            _guard(handler, None)
+            _guard(handler, None if here else "shared")
         except Exception:
             # Something above failed. The PC itself keeps today's rule (never
             # a lockout); another device's shared key is refused, since a
@@ -2070,7 +2131,7 @@ def _verdict(v, action: str, tier_of) -> tuple:
     return "refused", str(getattr(v, "reason", "") or "refused")
 
 
-def _card_of(name, words) -> tuple:
+def _card_of(name, words, browser: bool = False) -> tuple:
     """(text, detail) for a pair_device card - built in ONE place.
 
     The gate identifies a card by its action plus exactly these two values (its
@@ -2079,13 +2140,13 @@ def _card_of(name, words) -> tuple:
     them while `check()` is still blocked on it. Two definitions would drift
     and the lookup would silently stop naming anything.
     """
-    text = card_text(name or "", list(words or []))
-    detail = {"text": text, "what": "connect a new device",
+    text = card_text(name or "", list(words or []), browser=browser)
+    detail = {"text": text, "what": "sign a web browser in" if browser else "connect a new device",
               "device_name": name, "leaves_this_pc": False}
     return text, detail
 
 
-def card_text(name: str, words: list) -> str:
+def card_text(name: str, words: list, *, browser: bool = False) -> str:
     """The pair_device card's words (design 6.3).
 
     `name` is the name the PHONE sent at `claim` - on purpose, not
@@ -2094,8 +2155,17 @@ def card_text(name: str, words: list) -> str:
     by `_mint`, in `collect`, after this card was approved). A device being
     paired for the first time therefore has no label yet, and inventing one
     here would put words on a card that came from nowhere."""
+    if browser:
+        return "\n".join([
+            f"\"{name}\" is asking to sign in to Atlas in a web browser.",
+            "Check that browser shows these four words: " + " · ".join(words),
+            "",
+            "Approve only if you are signing that browser in right now, on this PC. If you did "
+            "not press \"Sign in a browser\", deny this. It stays signed in for 30 days. You "
+            "can remove it any time in Settings, Devices.",
+        ])
     return "\n".join([
-        f"\"{name}\" is asking for its own key to talk to Jarvis.",
+        f"\"{name}\" is asking for its own key to talk to Atlas.",
         "Check that phone shows these four words: " + " · ".join(words),
         "",
         "Approve only if you are pairing that phone right now, on this PC. If you did not "
@@ -2127,7 +2197,11 @@ def why_not(tier_of: Optional[Callable] = None, armed: Optional[Callable] = None
 
 
 class Session:
-    def __init__(self, *, host: str, port: int):
+    def __init__(self, *, host: str, port: int, browser: bool = False):
+        #: True for "Sign in a browser": the QR code is a web address, and the
+        #: key is handed over as that browser's sign-in cookie, never in an
+        #: answer a page's script can read.
+        self.browser = browser
         self.pair_id = secrets.token_hex(8)
         self.secret = secrets.token_bytes(16)
         self.code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
@@ -2162,6 +2236,8 @@ class Session:
         _hide(_b64u(self.secret), self.code, show_code(self.code), self.qr())
 
     def qr(self) -> str:
+        if self.browser:
+            return browser_link(self.host, self.port, self.pair_id, self.secret)
         return qr_text(self.host, self.port, self.pair_id, self.secret, self.expires_wall)
 
     def key(self, method: Optional[str] = None) -> bytes:
@@ -2334,6 +2410,13 @@ def start(body, *, here: bool, default_port: Optional[int] = None,
         return 403, {"ok": False, "pc_only": True, "error": PC_ONLY}
     if not isinstance(body, dict):
         return 400, {"ok": False, "reason": "bad_request", "error": "need a JSON object"}
+    wanted = body.get("for", "phone")
+    if wanted not in ("phone", "browser"):
+        return 400, {"ok": False, "reason": "bad_request",
+                     "error": 'say "for": "phone" or "browser", or leave it out'}
+    browser = wanted == "browser"
+    if browser and not mint_methods()["scan"]:
+        return 403, {"ok": False, "reason": "scan_off", "error": BROWSER_OFF}
     address = body.get("address")
     host = phone_host(address)
     if host is None:
@@ -2349,7 +2432,7 @@ def start(body, *, here: bool, default_port: Optional[int] = None,
         old = _tick()
         if old is not None and old.state in LIVE_STATES:
             _end(old, "cancelled", "a new pairing was started")
-        s = Session(host=host, port=port)
+        s = Session(host=host, port=port, browser=browser)
         _S["session"] = s
         out = {"ok": True, "pair_id": s.pair_id, "qr": s.qr(), "code": show_code(s.code),
                "expires_in": SESSION_SECONDS, "tries_left": s.tries_left}
@@ -2358,9 +2441,9 @@ def start(body, *, here: bool, default_port: Optional[int] = None,
 
 
 def _message(s: Session) -> str:
-    text = SESSION_WORDS.get(s.state, "")
+    text = (BROWSER_SESSION_WORDS if s.browser else SESSION_WORDS).get(s.state, "")
     return (text.replace("{words}", " · ".join(s.words or []))
-            .replace("{name}", s.name or "The phone")
+            .replace("{name}", s.name or ("The browser" if s.browser else "The phone"))
             .replace("{why}", s.why or "refused"))
 
 
@@ -2373,7 +2456,8 @@ def session_view(*, here: bool) -> tuple:
         if s is None:
             return 200, {"state": "none"}
         live = s.state in LIVE_STATES
-        return 200, {"state": s.state, "expires_in": s.expires_in() if live else 0,
+        return 200, {"state": s.state, "browser": s.browser,
+                     "expires_in": s.expires_in() if live else 0,
                      "tries_left": s.tries_left, "device_name": s.name,
                      "words": list(s.words) if s.words else None,
                      "wrong_tries_from": list(s.wrong_from), "message": _message(s)}
@@ -2481,7 +2565,12 @@ def claim(body, *, peer, local=None, own=None, gate: Optional[Callable] = None,
         # `kind` cannot be part of the signed proof - the transcript is built and
         # signed before this is read - so it is display only, and "pc" is refused
         # so a paired device cannot put a second "PC" on the list.
-        kind = body.get("kind", "phone")
+        # A browser's session is claimed only by the sign-in page, and a phone's
+        # only by the app: they hand the key over in different ways. Not a try.
+        if (body.get("client") == "browser") != s.browser:
+            return 410, {"ok": False, "reason": "gone", "state": "none",
+                         "error": PHONE_WORDS["gone"]}
+        kind = body.get("kind", "tablet" if s.browser else "phone")
         if not kind_ok(kind):
             return 400, {"ok": False, "reason": "bad_kind", "error": KIND_BAD}
         if s.state != "waiting_for_phone":
@@ -2497,7 +2586,7 @@ def claim(body, *, peer, local=None, own=None, gate: Optional[Callable] = None,
         # Built here, under the lock, before the state says a card waits: the
         # watcher below and `_decide` both need these, and `_waiting_card`
         # must never look for a card it cannot describe.
-        s.card_text, s.card_detail = _card_of(s.name, s.words)
+        s.card_text, s.card_detail = _card_of(s.name, s.words, s.browser)
         s.state = "waiting_for_card"
         answer = {"state": "waiting_for_card", "pair_id": s.pair_id, "pc_nonce": s.pc_nonce,
                   "pc_proof": pc_proof(k, t, s.pc_nonce), "words": list(s.words),
@@ -2524,7 +2613,7 @@ def claim(body, *, peer, local=None, own=None, gate: Optional[Callable] = None,
 
 def _decide(s: Session, gate: Callable, tier_of: Callable) -> None:
     """Raise the pair_device card and wait for it (its own thread)."""
-    text, detail = _card_of(s.name, s.words)
+    text, detail = _card_of(s.name, s.words, s.browser)
     if s.card_text:
         text = s.card_text
         detail = s.card_detail or detail
@@ -2602,9 +2691,14 @@ def collect(body, *, peer, local=None, own=None) -> tuple:
                          "error": f"The device list could not be written ({type(exc).__name__}). "
                                   "Try again."}
         s.device_id = device_id
+        browser = s.browser
         _end(s, "done")
     _audit("devices.paired", {"id": device_id})
     _publish("devices", {})
+    if browser:
+        # The key goes into the browser's sign-in cookie, which the page's
+        # script cannot read. The route takes COOKIE_KEY out before answering.
+        return 200, {"state": "approved", "device_id": device_id, COOKIE_KEY: token}
     return 200, {"state": "approved", "device_id": device_id, "token": token}
 
 
@@ -2710,7 +2804,7 @@ def paired_status() -> dict:
     `row_shown()`'s one name, the same one both apps show. `reach` is True
     for every row that has its own key: this design has no separate
     "also on my phone" switch (the string does not exist in this tree), so a
-    paired device with its own key IS the device that can reach Jarvis, and
+    paired device with its own key IS the device that can reach Atlas, and
     its last check-in is the evidence it still does. `approval_key` is
     `approval_key_state()`'s own answer - True (on), "waiting" (its
     register_approval_key card is up) or False (off) - added 2026-11-14 so the
@@ -2735,6 +2829,99 @@ def paired_status() -> dict:
     return {"devices": rows, "readable": not why, "why": why}
 
 
+def _take_away(row: dict) -> None:
+    """Everything a row loses when its device stops being trusted."""
+    row["removed"] = int(_wall())
+    row["token_sha256"] = ""
+    row["approval_key"] = None           # a removed device's signing key goes too
+    # The owner's label goes with the key: removing is how a lost or
+    # given-away device stops being trusted, and a name left behind
+    # would be a name the next owner of that phone could pair under
+    # (docs/MULTI-DEVICE-DESIGN.md). The row keeps `name` for the
+    # history, exactly as it keeps `created`.
+    row["label"] = None
+
+
+def _forget_device(device_id: str) -> None:
+    """Drop what is held in memory about a removed device."""
+    with _SEEN_LOCK:
+        _SEEN.pop(device_id, None)
+    with _BATTERY_LOCK:
+        _BATTERY.pop(device_id, None)
+    _forget_signing(device_id)
+
+
+def phones_paired() -> list:
+    """The names of the paired phones, for "Cut off ...?" (read-only)."""
+    doc, _why = load()
+    return [row_shown(r) for r in _live_rows(doc) if r.get("kind", "phone") == "phone"]
+
+
+def who_words(names: Sequence[str]) -> str:
+    """"Pixel 9", "Pixel 9 (3 pairings) and OnePlus 10T", or "your phone"."""
+    if not names:
+        return "your phone"
+    said = [name if names.count(name) == 1 else f"{name} ({names.count(name)} pairings)"
+            for name in dict.fromkeys(names)]
+    return said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
+
+
+def cut_off(body, *, here: bool) -> tuple:
+    """POST /api/devices/cut-off {} - a lost or stolen phone (2026-12-26).
+
+    In ONE write: every paired PHONE is removed (as Remove does it) and the
+    old shared key is retired for other devices. Removing alone is not
+    enough: with no device key left, the shared key's first-pairing window
+    opens again, and a phone that still held that key would get back in.
+    Laptops and tablets keep their own keys.
+
+    Immediate and without a card, like Remove and Retire: it only takes access
+    away. From THIS PC only, so whoever holds the lost phone cannot use it to
+    cut off the others. Pairing again is the ordinary QR code."""
+    if not here:
+        return 403, {"ok": False, "pc_only": True, "error": PC_ONLY}
+    if body != {}:
+        return _bad()
+    if not armed():
+        return 503, {"ok": False, "reason": "not_running",
+                     "error": DEVICES_WORDS["cut_off_not_running"]}
+    with _U_LOCK:
+        if _U:                       # a waiting "Bring it back" card is withdrawn
+            _U_WITHDRAWN.add(_U["id"])
+            _U.clear()
+    gone: dict = {}
+
+    def change(doc):
+        for row in _live_rows(doc):
+            if row.get("kind", "phone") == "phone":
+                gone[row["id"]] = row_shown(row)
+                _take_away(row)
+        if not doc["shared"]["retired"]:
+            doc["shared"]["retired"] = True
+            doc["shared"]["retired_at"] = int(_wall())
+
+    try:
+        _mutate(change)
+    except Broken:
+        return 503, {"ok": False, "error": DEVICES_WORDS["cut_off_unreadable"]}
+    except OSError as exc:
+        return 503, {"ok": False, "error": f"The device list could not be written "
+                                           f"({type(exc).__name__})."}
+    for device_id in gone:
+        _forget_device(device_id)
+        _audit("devices.removed", {"id": device_id})
+    _audit("devices.cut_off", {"devices": sorted(gone)})
+    _publish("devices", {})
+    names = list(gone.values())
+    said = (DEVICES_WORDS["cut_off_done"].format(who=who_words(names)) if names
+            else DEVICES_WORDS["cut_off_no_phone"])
+    next_words = DEVICES_WORDS["cut_off_next"]
+    problem = why_not()
+    if problem:
+        next_words += f" Before you pair: {problem}"
+    return 200, {"ok": True, "removed": names, "retired": True, "said": f"{said} {next_words}"}
+
+
 def remove(body, *, you: str) -> tuple:
     """POST /api/devices/remove {"id"} - immediate, no card, one device."""
     if not isinstance(body, dict) or set(body) != {"id"} or not isinstance(body["id"], str):
@@ -2756,15 +2943,7 @@ def remove(body, *, you: str) -> tuple:
         # pressed Remove on a row that showed him the label, so "Garden phone
         # was removed" is the answer he is expecting.
         holder["name"] = row_shown(row)
-        row["removed"] = int(_wall())
-        row["token_sha256"] = ""
-        row["approval_key"] = None           # a removed device's signing key goes too
-        # The owner's label goes with the key: removing is how a lost or
-        # given-away device stops being trusted, and a name left behind
-        # would be a name the next owner of that phone could pair under
-        # (docs/MULTI-DEVICE-DESIGN.md). The row keeps `name` for the
-        # history, exactly as it keeps `created`.
-        row["label"] = None
+        _take_away(row)
 
     try:
         _mutate(change)
@@ -2775,11 +2954,7 @@ def remove(body, *, you: str) -> tuple:
                                            f"({type(exc).__name__})."}
     if "name" not in holder:
         return 404, {"ok": False, "reason": "no_such_device", "error": "No such device."}
-    with _SEEN_LOCK:
-        _SEEN.pop(device_id, None)
-    with _BATTERY_LOCK:
-        _BATTERY.pop(device_id, None)
-    _forget_signing(device_id)
+    _forget_device(device_id)
     _audit("devices.removed", {"id": device_id})
     _publish("devices", {})
     return 200, {"ok": True, "id": device_id, "name": holder["name"],
@@ -3050,7 +3225,7 @@ CLEANUP_WORDS = {
 CLEANUP_CARD_TEXT = "\n".join([
     "Clean up duplicate or inactive devices?",
     "",
-    "Jarvis would remove these {n} device rows that have not been used in "
+    "Atlas would remove these {n} device rows that have not been used in "
     f"{ACTIVE_DAYS} days:",
     "{rows}",
     "",
@@ -3781,6 +3956,9 @@ def check_signed_approval(body, row: dict, device_id: str) -> Optional[tuple]:
 
 WEB_SESSION_ROUTE = "/api/devices/web-session"
 WEB_LOGOUT_ROUTE = "/api/devices/web-logout"
+#: Inside `collect`'s answer for a browser: the key to put in its cookie.
+#: Taken out of the body before anything is sent.
+COOKIE_KEY = "_cookie_key"
 #: Make a browser/laptop key from the PC's own Settings (2026-12-12), and the
 #: switch for which ways of making one are allowed. Both answer only a request
 #: from this PC itself; the desktop asks Windows Hello before it sends either.
@@ -3791,12 +3969,12 @@ GET_ROUTES = ("/api/pair/session", "/api/devices", "/api/pc/battery",
               "/api/clip/inbox", "/api/clip/held")
 POST_ROUTES = ("/api/pair/start", "/api/pair/cancel", "/api/pair/claim", "/api/pair/collect",
                "/api/devices/remove", "/api/devices/label", "/api/devices/shared",
-               "/api/devices/abilities", "/api/devices/battery",
+               "/api/devices/abilities", "/api/devices/battery", "/api/devices/cut-off",
                "/api/clip/push", "/api/clip/send", "/api/clip/clear",
                CLEANUP_ROUTE, "/api/devices/approval-key",
                "/api/approve/challenge", WEB_SESSION_ROUTE, WEB_LOGOUT_ROUTE,
                MINT_ROUTE, MINT_METHODS_ROUTE)
-#: The only routes in Jarvis that take no key: the phone has none yet, and
+#: The only routes in Atlas that take no key: the phone has none yet, and
 #: clearing your own browser cookie must work even after the key was revoked.
 KEYLESS = ("/api/pair/claim", "/api/pair/collect", WEB_LOGOUT_ROUTE)
 
@@ -3922,6 +4100,70 @@ def web_logout(*, secure: bool = False) -> tuple:
         ("Set-Cookie", session_cookie("", max_age=0, secure=secure))]
 
 
+# --------------------------------------------------------------------------
+#   A slower keepalive for an idle phone (the owner's ask, 2026-12-26)
+# --------------------------------------------------------------------------
+# The event stream writes `: keepalive` about every 20 seconds. A phone that is
+# idle and on battery may ask for fewer, with the header below, so its radio
+# wakes less. Events still go out at once; only the empty keepalive lines are
+# held back. The answer carries the same header, so a phone knows this PC
+# listened before it waits any longer for a line.
+
+PACE_HEADER = "X-Jarvis-Keepalive"
+PACE_MIN, PACE_MAX = 20, 120
+_KEEPALIVE_LINE = b": keepalive\n\n"
+
+
+def keepalive_pace(value) -> int:
+    """The seconds asked for, held to 20-120. 20 (the usual) when unsure."""
+    try:
+        return min(max(int(str(value).strip()), PACE_MIN), PACE_MAX)
+    except (TypeError, ValueError):
+        return PACE_MIN
+
+
+class _PacedStream:
+    """Round `wfile` for one event stream: drops a keepalive line until
+    `pace` seconds have passed since anything was last written."""
+
+    __slots__ = ("_raw", "_pace", "_clock", "_last")
+
+    def __init__(self, raw, pace: int, clock=time.monotonic):
+        self._raw, self._pace, self._clock = raw, pace, clock
+        self._last = clock()
+
+    def write(self, data):
+        now = self._clock()
+        # The server offers a line every 20 s; `- 1` keeps 60 from becoming 80.
+        if data == _KEEPALIVE_LINE and now - self._last < self._pace - 1:
+            # A removed device must still be cut off at the usual beat.
+            check = getattr(self._raw, "_check", None)
+            if check is not None:
+                check()
+            return len(data)
+        self._last = now
+        return self._raw.write(data)
+
+    def __getattr__(self, name):
+        return getattr(self._raw, name)
+
+
+def _paced(handler, pace: int, serve):
+    """Run `serve(handler)` with its stream paced, then put things back."""
+    raw, end = handler.wfile, handler.end_headers
+
+    def end_headers():
+        handler.send_header(PACE_HEADER, str(pace))
+        handler.end_headers = end
+        end()
+
+    handler.wfile, handler.end_headers = _PacedStream(raw, pace), end_headers
+    try:
+        return serve(handler)
+    finally:
+        handler.wfile, handler.end_headers = raw, end
+
+
 def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     """Wrap `handler_cls.do_GET` and `do_POST` for the pairing and device
     routes. Every other request goes straight to the original. `token_ok`
@@ -3934,9 +4176,23 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         _ARMED = True
         return "  devices    a key per device, pairing by QR code (already on)"
 
+    def _sign_in_page(self) -> bool:
+        """True for a keyless call from Atlas's own sign-in page on the mesh,
+        opened by the PC's mesh name: `Origin` is exactly the address the
+        request was sent to. The server's own list cannot know that name
+        before anything has signed in."""
+        try:
+            import jarvis_browser
+            return (mesh_peer(*_peer_local(self)) == "mesh"
+                    and bool(jarvis_browser.mesh_name_origin(
+                        self.headers.get("Origin"), self.headers.get("Host"),
+                        https=_is_https(self))))
+        except Exception:
+            return False
+
     def _allowed(self, *, keyless: bool) -> bool:
         try:
-            if not origin_ok(self):
+            if not (origin_ok(self) or (keyless and _sign_in_page(self))):
                 self._send(403, {"error": "cross-origin request refused"})
                 return False
             if not keyless and not token_ok(self):
@@ -3957,6 +4213,11 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_GET(self):
         route = urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
         if route not in GET_ROUTES:
+            if route == "/api/events":
+                headers = getattr(self, "headers", None)
+                pace = keepalive_pace(headers.get(PACE_HEADER) if headers else None)
+                if pace > PACE_MIN:
+                    return _paced(self, pace, get0)
             return get0(self)
         if not _allowed(self, keyless=False):
             return None
@@ -4027,6 +4288,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                     if out.get("was_this_device"):
                         # Its own answer still goes out; the next write does not.
                         self._jarvis_guard_device = None
+                elif route == "/api/devices/cut-off":
+                    code, out = cut_off(body, here=here)
                 elif route == "/api/devices/label":
                     code, out = label(body, you=you)
                 elif route == "/api/devices/battery":
@@ -4055,6 +4318,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                     code, out = shared(body, you=you, here=here)
         except Exception as exc:
             code, out = 503, {"ok": False, "error": type(exc).__name__}
+        if isinstance(out, dict) and COOKIE_KEY in out:
+            extra = [("Set-Cookie", session_cookie(out.pop(COOKIE_KEY), secure=_is_https(self)))]
         if extra:
             return self._send(code, out, extra_headers=extra)
         return self._send(code, out)
@@ -4079,7 +4344,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         print(f"  browser    NOT ON ({type(exc).__name__})")
     doc, why = load()
     if why:
-        return "  devices    the device list cannot be read - only this PC can reach Jarvis"
+        return "  devices    the device list cannot be read - only this PC can reach Atlas"
     n = sum(1 for r in doc["devices"] if not r.get("removed") and r.get("token_sha256"))
     if doc["shared"]["retired"]:
         retired = " ; old shared key retired (this PC only)"
@@ -4105,7 +4370,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 # This command opens NO network surface: a route for it would be a second,
 # remote way to create credentials, which is exactly what the pair_device
 # card exists to gate. A terminal on this PC is already full control of
-# Jarvis (the owner can run --start-fresh, which rewrites the registry
+# Atlas (the owner can run --start-fresh, which rewrites the registry
 # wholesale), so no card is raised; the key is printed ONCE to the terminal
 # that asked for it, never written to a file, and only its SHA-256 reaches
 # the registry. Say it back to the owner in those terms in the CLI.
@@ -4160,7 +4425,8 @@ def mint_browser_key(name: str, kind: str = "tablet") -> tuple:
 # for the choice, and the words say so.
 
 #: The ways a browser/laptop key can be made, each on unless switched off.
-MINT_METHODS = ("button", "terminal")
+#: "scan" is "Sign in a browser" (the QR code a browser opens, then a card).
+MINT_METHODS = ("button", "terminal", "scan")
 
 MINT_ROUTE_WORDS = {
     "not_here": "Making a key works only in Atlas Desktop on the PC itself.",
@@ -4170,7 +4436,8 @@ MINT_ROUTE_WORDS = {
                      "Desktop's Settings, Devices. Turn it back on there, or "
                      "use the button."),
     "one_must_stay": "At least one way of making a key has to stay on.",
-    "bad_methods": "Say which ways stay on: the Settings button, PowerShell, or both.",
+    "bad_methods": ("Say which ways stay on: the Settings button, PowerShell, scanning a QR "
+                    "code, or more than one."),
     "broken": "The device list could not be read, so nothing was changed.",
 }
 
@@ -4208,7 +4475,8 @@ def mint_from_settings(body, *, here: bool) -> tuple:
 
 
 def set_mint_methods(body, *, here: bool) -> tuple:
-    """POST /api/devices/mint-methods {"button": bool, "terminal": bool}.
+    """POST /api/devices/mint-methods {"button": bool, "terminal": bool, "scan": bool}.
+
 
     Only from this PC; the desktop asks Windows Hello first. At least one way
     stays on, so the owner can always make a key."""
@@ -4223,9 +4491,13 @@ def set_mint_methods(body, *, here: bool) -> tuple:
     def change(doc):
         now = mint_methods(doc)
         now.update(wanted)
-        if not any(now.values()):
+        # A key still has to be makeable for a laptop, which cannot scan.
+        if not (now["button"] or now["terminal"]):
             raise ValueError(MINT_ROUTE_WORDS["one_must_stay"])
-        doc["mint"] = now
+        # `scan` is written only when off, so a PC rolled back to a version
+        # before it can still read the list (an unknown word there counts as
+        # a broken list, and every device would be refused).
+        doc["mint"] = {m: v for m, v in now.items() if m != "scan" or v is False}
         return now
 
     try:
@@ -4234,6 +4506,12 @@ def set_mint_methods(body, *, here: bool) -> tuple:
         return 400, {"ok": False, "error": str(exc)}
     except Broken:
         return 503, {"ok": False, "error": MINT_ROUTE_WORDS["broken"]}
+    if not now["scan"]:
+        # Switching it off also ends a browser's sign-in that is half way.
+        with _LOCK:
+            s = _tick()
+            if s is not None and s.browser and s.state in LIVE_STATES:
+                _end(s, "cancelled", "scanning was switched off")
     _audit("devices.mint_methods", dict(now))
     _publish("devices", {})
     return 200, {"ok": True, "mint": now}

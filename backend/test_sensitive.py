@@ -800,14 +800,14 @@ def t_everyday_people_facts_are_normal_when_used():
               A.is_sensitive_fact(t) and want in S.topic(t), S.topic(t))
         lines = AG.web_search_memory_lines([t], "best pizza near the station", names={})
         check(f"... and a web search still asks: {t!r}",
-              len(lines) == 1 and lines[0].startswith("Jarvis used a saved fact about"), lines)
+              len(lines) == 1 and lines[0].startswith("Atlas used a saved fact about"), lines)
     # A normal fact is still "normal": if the search words repeat it, the
     # search asks, exactly as for any other saved fact (the creativity
     # audit's rule, unchanged).
     lines = AG.web_search_memory_lines(["Owner's sister Priya likes jazz"],
                                        "Priya jazz gigs", names={})
     check("an everyday people-fact repeated in the search words asks like any fact",
-          len(lines) == 1 and "repeat something you told Jarvis" in lines[0]
+          len(lines) == 1 and "repeat something you told Atlas" in lines[0]
           and "\u201cOwner's sister Priya likes jazz\u201d" in lines[0], lines)
 
 

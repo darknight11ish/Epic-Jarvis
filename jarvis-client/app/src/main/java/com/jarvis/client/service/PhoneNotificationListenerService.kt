@@ -17,7 +17,7 @@ import com.jarvis.client.data.NotificationGate
  * Settings (`Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS`) - a special,
  * OS-level access, NOT a runtime permission dialog, because it is unusually
  * broad: once granted, this class is offered EVERY notification posted on
- * the phone, by every app, whether or not Jarvis's own switch is on.
+ * the phone, by every app, whether or not Atlas's own switch is on.
  *
  * SIX GATES, ALL CHECKED BEFORE A SINGLE BYTE IS STORED, in
  * `onNotificationPosted`'s own order (cheapest first, so an app that fails
@@ -49,7 +49,7 @@ import com.jarvis.client.data.NotificationGate
  * override `onNotificationRemoved` for any write purpose, holds no
  * `RankingMap` state, and calls nothing on the system's own
  * `NotificationManager` - it only reads what was posted, and only stores a
- * redacted copy locally. Nothing here calls a Jarvis tool, saves a fact, or
+ * redacted copy locally. Nothing here calls an Atlas tool, saves a fact, or
  * reaches the PC on its own; the only door back to a chat is the owner's
  * own "Attach recent notifications" ([CapturedNotifications.sharedText]).
  */
@@ -62,7 +62,7 @@ class PhoneNotificationListenerService : NotificationListenerService() {
         val notification = sbn ?: return
         if (!JarvisRuntime.phoneNotificationsAllowed()) return
         val pkg = notification.packageName ?: return
-        if (pkg == packageName) return // never Jarvis's own notifications
+        if (pkg == packageName) return // never Atlas's own notifications
         val posted = notification.notification ?: return
         // Android itself marks a notification secret: never read, never kept.
         if (NotificationGate.isSecret(posted.visibility)) return

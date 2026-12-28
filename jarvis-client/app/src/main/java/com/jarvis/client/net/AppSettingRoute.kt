@@ -31,6 +31,7 @@ object AppSettingRoute {
         "follow_system" to ON_OFF,
         "heard_sound" to ON_OFF,
         "keep_reading" to ON_OFF,
+        "tidy_speech" to ON_OFF,
         "theme" to listOf("reactor", "daylight", "contrast"),
         // The glass look (2026-12-19): Look.glass, by its GlassPref id.
         // low/medium/high/more/less set Look.glassLevel and turn it on.
@@ -41,6 +42,12 @@ object AppSettingRoute {
         "motion_switches" to ON_OFF,
         "motion_pages" to ON_OFF,
         "motion_cards" to ON_OFF,
+        "motion_hourglass" to ON_OFF,
+        "motion_checkmark" to ON_OFF,
+        "motion_plane" to ON_OFF,
+        "motion_fill" to ON_OFF,
+        "motion_padlock" to ON_OFF,
+        "motion_moon" to ON_OFF,
         // How switches move (2026-12-20): Look.toggleStyle, by its id.
         "toggle_style" to listOf("importance", "charge", "drop", "plain"),
         // The floating "Atlas needs you" card (2026-12-19): Look.needsYouCard.
@@ -54,6 +61,8 @@ object AppSettingRoute {
         ),
         // Dots on the tabs row, and thumbs under every answer (2026-12-19).
         "tab_dots" to ON_OFF,
+        // Simple Home (2026-12-26): Look.simpleHome.
+        "simple_home" to ON_OFF,
         "answer_thumbs" to ON_OFF,
         "answer_steps" to ON_OFF,
         "answer_usage" to ON_OFF,
@@ -69,10 +78,21 @@ object AppSettingRoute {
         "app_lock" to ON_OFF,
         "private_lists" to ON_OFF,
         "swipe_to_decide" to ON_OFF,
+        // Atlas's lock (2026-12-26). The phone asks for the current one first.
+        "unlock_method" to listOf("phone", "fingerprint", "atlas_pin", "atlas_pattern"),
         // The phone's own voice, look and update settings, by asking
         // (2026-12-20, the settings review; the owner's "7b").
         "interrupt" to listOf("voice", "tap", "off"),
         "live_talk_over" to listOf("pause", "lower"),
+        "idle_ping" to listOf("off", "45s", "60s", "2m"),
+        // Battery saving (2026-12-26): none of these touches security.
+        "battery_notice" to ON_OFF,
+        "battery_update_check" to ON_OFF,
+        "battery_mode" to listOf("off", "saver", "low"),
+        "battery_pause_wake" to ON_OFF,
+        "offline_retry" to listOf("30s", "2m", "5m"),
+        "free_ai_memory" to ON_OFF,
+        "download_resume" to ON_OFF,
         "haptics" to listOf("off", "light", "normal", "strong"),
         "activity_panel" to listOf("off", "devices", "always"),
         "idle_new" to listOf("30m", "10m", "1h", "4h", "never"),
@@ -105,6 +125,15 @@ object AppSettingRoute {
     /** Shown when Android refuses a volume change. */
     const val VOLUME_REFUSED = "This phone would not let Atlas change the volume. Nothing changed."
 
+    /** The lock "set the Atlas lock to …" names, or null. */
+    fun unlockMethod(value: String): com.jarvis.client.data.CheckMethod? = when (value) {
+        "phone" -> com.jarvis.client.data.CheckMethod.FINGERPRINT_OR_PIN
+        "fingerprint" -> com.jarvis.client.data.CheckMethod.FINGERPRINT_ONLY
+        "atlas_pin" -> com.jarvis.client.data.CheckMethod.ATLAS_PIN
+        "atlas_pattern" -> com.jarvis.client.data.CheckMethod.ATLAS_PATTERN
+        else -> null
+    }
+
     /** The change the header names, or null. */
     fun fromRoute(header: String?): Change? {
         if (header.isNullOrBlank()) return null
@@ -125,16 +154,16 @@ object AppSettingRoute {
      */
     const val FLOATING_ICON_NEEDS_OVERLAY =
         "The small floating icon is on, but Android has to let Atlas draw over other apps " +
-            "first. Open Settings, go to Floating Jarvis, and tap Allow \"draw over other apps\"."
+            "first. Open Settings, go to Floating Atlas, and tap Allow \"draw over other apps\"."
 
-    /** Shown when the icon's size changed while Floating Jarvis is not the small icon. */
+    /** Shown when the icon's size changed while Floating Atlas is not the small icon. */
     const val FLOATING_SIZE_SAVED_ONLY =
-        "Saved. You'll see the new size when Floating Jarvis is set to the small icon " +
+        "Saved. You'll see the new size when Floating Atlas is set to the small icon " +
             "(Overlay)."
 
     /** Every [alreadyLine]: news that nothing changed, not a fault. */
     private val ALREADY_LINES: Set<String> by lazy {
-        listOf("theme", "text_size", "text_font", "glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "quick_tile_1", "other")
+        listOf("theme", "text_size", "text_font", "glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "quick_tile_1", "unlock_method", "other")
             .flatMap { key -> listOf("on", "off", "bigger", "smaller").map { alreadyLine(Change(key, it)) } }
             .toSet()
     }
@@ -157,7 +186,9 @@ object AppSettingRoute {
             else -> "The small floating icon is already that size."
         }
         "quick_tile_1", "quick_tile_2", "quick_tile_3" -> "That tile already does that. Nothing changed."
-        "interrupt", "live_talk_over", "haptics", "activity_panel", "idle_new", "live_look" ->
+        "unlock_method" -> "Atlas's lock is already set that way. Nothing changed."
+        "interrupt", "live_talk_over", "haptics", "activity_panel", "idle_new", "live_look",
+        "idle_ping", "battery_mode", "offline_retry" ->
             "That setting is already set that way."
         else -> if (change.value == "on") "That setting is already on." else "That setting is already off."
     }

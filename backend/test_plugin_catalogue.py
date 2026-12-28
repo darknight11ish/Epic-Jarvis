@@ -72,7 +72,7 @@ NO_PATCH = {
     # come from jarvis_send_file.install(), called by the drop-in loader, so
     # the folder is the whole of its wiring and no patch is added.
     "send-file",
-    # "Protected from Jarvis" (2026-10-31): its five routes come from its
+    # "Protected from Atlas" (2026-10-31): its five routes come from its
     # own install(), called by the drop-in loader; the folder is the whole
     # of its wiring and no patch is added to jarvis_hud.py.
     "protected-items",
@@ -99,7 +99,7 @@ NO_PATCH = {
     "receipts",
     "sandbox",
     "self-improve",
-    # What Jarvis is made of on this PC (jarvis_self_portrait.py, 2026-11-03;
+    # What Atlas is made of on this PC (jarvis_self_portrait.py, 2026-11-03;
     # the owner's ask that it be aware of every setting, function and ability
     # it has): its own install() answers /api/self, /api/self/version and the
     # conversation routes, called by the drop-in loader, so the folder is the
@@ -220,6 +220,17 @@ NO_PATCH = {
     # The Story desk (2026-12-25, jarvis_story_desk.py): GET/POST /api/stories from
     # its own install(), no patch, the same shape.
     "story-desk",
+    # View copy (2026-12-26, jarvis_view_copy.py): GET/POST /api/view_copy from its
+    # own install(), no patch, the same shape.
+    "view-copy",
+    # Modes (2026-12-27, jarvis_modes.py): GET/POST /api/modes from its own
+    # install(), no patch, the same shape.
+    "modes",
+    # The PC card for subscriptions and Facebook drafts (2026-12-26, jarvis_my_lists.py).
+    "my-lists",
+    # "Share a copy" (2026-12-26, jarvis_send_copy.py): /api/share/* from its own
+    # install(), no patch, the same shape.
+    "send-copy",
 }
 
 

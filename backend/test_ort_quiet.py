@@ -1,4 +1,4 @@
-"""ONNX Runtime's own trace events are switched off wherever Jarvis loads it.
+"""ONNX Runtime's own trace events are switched off wherever Atlas loads it.
 
     python3 test_ort_quiet.py
 

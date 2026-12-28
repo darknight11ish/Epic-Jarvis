@@ -16,9 +16,9 @@
  * - the "are these the same?" card in the review queue, labelled for what
  *   its answers really do (yes joins the two, no keeps them apart for good).
  *
- * The phone shows none of this on purpose: the memory graph stays off the
- * phone (CLAUDE.md; ARCHITECTURE.md section 8, "One-sided on purpose").
- * Its recall improves all the same, because recall happens on the PC.
+ * The phone shows the same names under each saved fact and the same
+ * "About <name>" (net/Entities.kt, since 2026-12-27), now that the owner has
+ * let the phone edit the memory map (CLAUDE.md, 2026-12-23).
  *
  * This module holds the words and reads what the PC sends; brain.js draws.
  *

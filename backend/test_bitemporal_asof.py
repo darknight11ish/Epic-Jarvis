@@ -1,4 +1,4 @@
-"""The memory pane's "as of" view: "current" from what Jarvis knew THEN.
+"""The memory pane's "as of" view: "current" from what Atlas knew THEN.
 
     python3 test_bitemporal_asof.py
 
@@ -12,9 +12,9 @@ jarvis_hud.py; this part does not.
 THE BUG IT PINS (audit K4). GET /api/memory/facts?known_at=T marked each row
 "current" from TODAY's valid_to. The owner says on March 1 "I stopped living
 on Elm Street on Feb 1": the fact gets retired_at = March 1, valid_to = Feb 1.
-Asked "what did Jarvis believe on Feb 15", the row is rightly in the answer
+Asked "what did Atlas believe on Feb 15", the row is rightly in the answer
 (it was believed until March 1) but was marked not current - an end date
-Jarvis only learned two weeks later. The rule now: a row in the belief set at
+Atlas only learned two weeks later. The rule now: a row in the belief set at
 T with retired_at after T was current at T; valid_to is read only when
 retired_at is empty (an end date nobody retracted, like a lease).
 """

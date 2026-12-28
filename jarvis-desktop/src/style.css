@@ -279,7 +279,7 @@ html[data-state="streaming"] .shell::before {
 }
 
 /* --------------------------------------------------------------------------
-   Jarvis's face, in miniature
+   Atlas's face, in miniature
    --------------------------------------------------------------------------
    The owner's request of 2026-10-10: the abstract mark on the left of the bar
    is now a miniature of the face they chose (docs/CRITTERS.md). It is the same
@@ -409,7 +409,7 @@ html[data-state="streaming"] .shell::before {
      rest/idle/done/standby (the face itself shows asleep) - theme accent;
      listening (the microphone is live)                - --state-listening;
      speaking (a reply is sounding)                    - --state-speaking;
-     streaming (Jarvis is working on the answer)       - --state-thinking;
+     streaming (Atlas is working on the answer)       - --state-thinking;
      waiting for the owner's approval                  - --state-approval;
      an error                                          - --bad.
    The face inside the frame takes its orb colour from the owner's own
@@ -1106,7 +1106,7 @@ html[data-state="error"] .pulse {
   outline-offset: 2px;
 }
 
-/* Where what Jarvis reads back begins (chat-history.js THREAD_READS_FROM). */
+/* Where what Atlas reads back begins (chat-history.js THREAD_READS_FROM). */
 .thread-reads-from {
   margin: 12px 0 10px;
   padding-top: 8px;
@@ -1589,6 +1589,66 @@ html[data-state="error"] .pulse {
   display: none;
 }
 
+/* The risk rating (card-risk.js). A word and a shape; colour only repeats it. */
+.card-risk {
+  margin: 4px 14px 6px 16px;
+  font-size: var(--text-sm);
+}
+.card-risk-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  cursor: pointer;
+}
+.card-risk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border: 1px solid rgb(var(--ok-rgb) / 0.55);
+  border-radius: 999px;
+  color: var(--ok);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.card-risk[data-level="medium"] .card-risk-chip { border-color: rgb(var(--warn-rgb) / 0.6); color: var(--warn); }
+.card-risk[data-level="high"] .card-risk-chip { border-color: var(--bad); color: var(--bad); }
+.card-risk-short { color: var(--text-muted); }
+.card-risk-note { flex-basis: 100%; color: var(--text-muted); }
+.card-risk-list { margin: 6px 0 0; padding-left: 18px; color: var(--text-muted); }
+.card-risk-list li { margin: 2px 0; }
+
+/* "Card text: larger" (Settings, Approval cards). */
+.approval[data-text="large"] :is(.approval-summary, .approval-full, .approval-preview, .card-risk, .approval-cost) {
+  font-size: 15px;
+}
+
+/* "Approval cards read short" (card-fold.js). */
+.approval-summary,
+.approval-full {
+  margin: 4px 14px 4px 16px;
+}
+.approval-full {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+.approval-more {
+  align-self: flex-start;
+  margin: 0 14px 6px 16px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ice, inherit);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.approval[data-folded] .approval-preview,
+.approval[data-folded] .form-review {
+  display: none;
+}
+
 /* An email's card: every character as it will be sent (main.js, isEmailCard).
    Wrapped, so a long line never hides off to the side; the preview above
    scrolls, so a long email is all there to read. */
@@ -1718,6 +1778,15 @@ html[data-state="error"] .pulse {
 
 .answer-mark-note { color: var(--text-faint); }
 
+/* Emoji reactions under an answer (emoji-chat.js). */
+.emoji-react { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.emoji-react[hidden] { display: none; }
+.emoji-button { opacity: 0.7; }
+.emoji-button:hover,
+.emoji-button:focus-visible { opacity: 1; }
+.emoji-button[aria-pressed="true"] { opacity: 1; text-decoration: underline; }
+.thread-reaction { margin: 2px 0 0; font-size: var(--text-sm); color: var(--text-faint); }
+
 /* "A cloud model could give this one a second look." (jarvis_router gate
    "offer"): quiet, like the mark above it - one tap, one question, never
    a standing choice. */
@@ -1744,7 +1813,7 @@ html[data-state="error"] .pulse {
 
 /* The PC is answering and its own model is not (2026-10-13). The same quiet
    strip the widget draws, in this window's own tokens: amber, never the red of
-   "Jarvis isn't connected" - the PC is fine here, only answers are - and no
+   "Atlas isn't connected" - the PC is fine here, only answers are - and no
    button, because nothing about it is a decision. Under the answer, above the
    composer, so it is read before anything is typed and clears itself when the
    lane comes back. */
@@ -1762,7 +1831,7 @@ html[data-state="error"] .pulse {
 .model-notice b { color: var(--warn); font-weight: 600; }
 .model-notice #model-warn-host { color: var(--text-faint); }
 
-/* What Jarvis did by itself (lane-auto.js): the model was down and Jarvis
+/* What Atlas did by itself (lane-auto.js): the model was down and Atlas
    started it again - or it is not doing that, because the owner turned it off.
    The SAME calm box as the warning above it, because it is news about the lane
    rather than a second fault, with the accent edge instead of the warn one so a
@@ -3124,7 +3193,7 @@ html[data-state="approval"] .pulse {
   padding: 1px 7px;
 }
 
-/* -- Jarvis Live (live-rules.js): the sign in the bar ------------------- */
+/* -- Atlas Live (live-rules.js): the sign in the bar ------------------- */
 .jarvis-live {
   display: flex;
   flex-direction: column;
@@ -3311,6 +3380,22 @@ html[data-state="approval"] .pulse {
 
 .spending-host[hidden] {
   display: none;
+}
+
+/* A picture card under an answer (visual-chat.js). The card itself is styled
+   in visual-card.css. */
+.visual-host {
+  display: grid;
+  gap: 8px;
+  margin: 0 16px 12px 18px;
+}
+
+.visual-host[hidden] {
+  display: none;
+}
+
+.vc-save {
+  align-items: center;
 }
 
 .spending-table,
@@ -3681,7 +3766,7 @@ thead .st-cell {
 }
 
 /* ── File history (LM-2C; guardian-panel.js) ───────────────────────────────
-   The copies Jarvis took of a file before changing it. A row is the file's
+   The copies Atlas took of a file before changing it. A row is the file's
    name, when and why - never its words; the difference is one bounded <pre>
    the owner asked for. The whole section is replaced by one sentence in Rust
    while App lock or the hidden lists are on. */
@@ -4047,7 +4132,7 @@ thead .st-cell {
   gap: 5px;
   width: auto;
   height: 28px;
-  padding: 0 9px;
+  padding: 0 7px;
   border-radius: 3px;
   background: var(--surface-2);
   border-color: var(--border);
@@ -4068,14 +4153,16 @@ thead .st-cell {
   border-color: var(--border-accent);
 }
 
-/* The HUD's label type (`.hud-label`, jarvis_hud.html:153-156): mono, 10 px,
-   uppercase, tracked. `textContent` is unchanged, so the words a test reads
-   are still Voice / Hey Jarvis / Live / Watch / Incognito. */
+/* The HUD's label type (`.hud-label`, jarvis_hud.html:153-156): mono,
+   uppercase, tracked - but 12 px, not the HUD's 10 (the owner's pick of
+   "Bigger quick-bar labels", 2026-12-27). Less tracking and 2 px less padding
+   per plate keep the row the same width. `textContent` is unchanged, so the words a test reads
+   are still Voice / Hey Atlas / Live / Watch / Incognito. */
 .chip-label {
   font-family: var(--font-mono);
-  font-size: var(--text-2xs);
+  font-size: var(--text-sm);
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -4437,3 +4524,33 @@ thead .st-cell {
     border: 1px solid CanvasText;
   }
 }
+
+/* The mode colours: a mode looks the same in every theme. */
+:root {
+  --mode-blue: #4c8dff;
+  --mode-teal: #1fb5a8;
+  --mode-green: #3fae5a;
+  --mode-amber: #d99a1c;
+  --mode-orange: #e8702a;
+  --mode-rose: #e0567a;
+  --mode-purple: #9a6cf0;
+  --mode-grey: #8a93a0;
+}
+
+/* The mode label (mode-chip.js): the preset chip's plate, in the mode's colour. */
+.active-mode[hidden] { display: none; }
+.active-mode-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--mode-colour, var(--mode-grey));
+}
+.active-mode[data-colour="blue"] { --mode-colour: var(--mode-blue); }
+.active-mode[data-colour="teal"] { --mode-colour: var(--mode-teal); }
+.active-mode[data-colour="green"] { --mode-colour: var(--mode-green); }
+.active-mode[data-colour="amber"] { --mode-colour: var(--mode-amber); }
+.active-mode[data-colour="orange"] { --mode-colour: var(--mode-orange); }
+.active-mode[data-colour="rose"] { --mode-colour: var(--mode-rose); }
+.active-mode[data-colour="purple"] { --mode-colour: var(--mode-purple); }
+.active-mode[data-colour="grey"] { --mode-colour: var(--mode-grey); }

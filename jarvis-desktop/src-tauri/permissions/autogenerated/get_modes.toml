@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-modes"
+description = "Enables the get_modes command without any pre-configured scope."
+commands.allow = ["get_modes"]
+
+[[permission]]
+identifier = "deny-get-modes"
+description = "Denies the get_modes command without any pre-configured scope."
+commands.deny = ["get_modes"]

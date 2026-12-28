@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
  *
  *  - "Shared with your desktop": "Keep the animal still" and the behaviour
  *    switches, kept on the PC - a change here, on the desktop or by asking
- *    Jarvis changes both. No card either way; turning one ON waits for a live
+ *    Atlas changes both. No card either way; turning one ON waits for a live
  *    link (rule 4), turning one OFF never does. The rows are whatever the PC
  *    lists, so a new behaviour needs no change here. On a PC too old to share
  *    them, only "Keep the animal still" is offered, on this phone only.
@@ -68,7 +68,7 @@ internal fun AnimalOptionsSection(
     val stale by JarvisRuntime.stale.collectAsState()
     val canAct = link == LinkState.CONNECTED && !stale
     // The PC's values as this phone keeps them: a change made on the desktop
-    // or by asking Jarvis arrives with the appearance event and shows here
+    // or by asking Atlas arrives with the appearance event and shows here
     // at once, without a new read.
     val sharedFlow = remember<StateFlow<AnimalOptions.Shared?>> {
         if (JarvisRuntime.isInitialized) JarvisRuntime.appearance.animal else MutableStateFlow<AnimalOptions.Shared?>(null)

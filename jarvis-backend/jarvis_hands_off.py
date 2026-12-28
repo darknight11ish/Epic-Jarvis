@@ -514,11 +514,13 @@ class Session:
                 pass
 
 
-def session_for_run(base_checkpoint=None, *, announce=None, **kw) -> Optional[Session]:
-    """A Session when the owner has switched Hands off on, else None - and then
-    the job runs exactly as it did before this module existed."""
+def session_for_run(base_checkpoint=None, *, announce=None, force: bool = False,
+                    **kw) -> Optional[Session]:
+    """A Session when the owner has switched Hands off on (or `force`, for a
+    job run with Show targets before clicking), else None - and then the job
+    runs exactly as it did before this module existed."""
     try:
-        if not enabled():
+        if not (force or enabled()):
             return None
     except Exception:
         return None
@@ -587,7 +589,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
     def do_POST(self):
         if _route(self) != PATH:
             if post0 is None:
-                return self._send(404, {"error": "that address is not a Jarvis route"})
+                return self._send(404, {"error": "that address is not an Atlas route"})
             return post0(self)
         if not _allowed(self):
             return None

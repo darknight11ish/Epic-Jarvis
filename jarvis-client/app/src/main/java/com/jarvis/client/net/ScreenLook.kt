@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
  *
  * - "Look at this" (the assistant gesture): the words of the screen, held for
  *   [FOLLOW_UP_MS] of follow-up questions, then dropped - or at once when the
- *   owner taps "Forget it". A look that was taken while Jarvis was locked
+ *   owner taps "Forget it". A look that was taken while Atlas was locked
  *   (App lock) waits for the unlock and is dropped after [LOCKED_WAIT_MS]
  *   if it was never shown.
  * - "Watch with me" (the phone's screen sharing): one picture, held for the
@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
  *
  * `ChatSession.send` asks [forQuestion] for every question, so the look
  * rides with whatever the owner asks next - typed, said, or after "Hey
- * Jarvis" - and nothing else can put screen words in a message.
+ * Atlas" - and nothing else can put screen words in a message.
  *
  * No Android in this file: the JVM tests hold every rule with a clock they
  * move by hand ([com.jarvis.client.ScreenTextTest]).
@@ -52,6 +52,8 @@ object ScreenLook {
         val shown: Boolean,
         /** A Watch-with-me picture belongs to the ONE question it was taken for. */
         val consume: Boolean,
+        /** The same screen sorted, for "Show what Atlas sees". Never sent on its own. */
+        val outline: ScreenText.Outline? = null,
     )
 
     /**
@@ -75,6 +77,15 @@ object ScreenLook {
     /** The chip's line while a look is held, else null. Words about the look, never its words. */
     val line: StateFlow<String?> = _line.asStateFlow()
 
+    private val _seen = MutableStateFlow<ScreenText.Outline?>(null)
+
+    /**
+     * The held look, sorted, for the card on Home; else null. Unlike [line]
+     * this IS the screen's words: show it only where they asked, behind the
+     * app lock.
+     */
+    val seen: StateFlow<ScreenText.Outline?> = _seen.asStateFlow()
+
     /** Is [h] still worth holding at [now]? */
     fun alive(h: Held, now: Long): Boolean {
         val age = now - h.at
@@ -93,11 +104,13 @@ object ScreenLook {
         picture: String? = null,
         shown: Boolean = true,
         consume: Boolean = picture != null,
+        outline: ScreenText.Outline? = null,
     ) {
         val name = app.trim().ifEmpty { "your screen" }
-        val h = Held(name, words, picture, clock(), shown, consume)
+        val h = Held(name, words, picture, clock(), shown, consume, outline)
         held = h
         _line.value = note(name, picture != null)
+        _seen.value = outline?.takeUnless { it.isEmpty }
         arm(h)
     }
 
@@ -155,6 +168,7 @@ object ScreenLook {
         expiry?.cancel()
         expiry = null
         _line.value = null
+        _seen.value = null
     }
 
     /** For the tests: everything gone, the real clock back. */

@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
  * wrong. Muting (`/api/attention/mute`, until tomorrow) is the one-tap job.
  *
  * The state is read from the event stream rather than inferred locally, so
- * the tile never assumes that sending a message made Jarvis active: a Quiet
+ * the tile never assumes that sending a message made Atlas active: a Quiet
  * set by hand survives being spoken to (JARVIS-API §4; the desktop's tray
  * says "set by hand" for it). This comment used to say such a Quiet "comes
  * back `"held": true`". Nothing in this repository shows what sets
@@ -177,8 +177,8 @@ class LinkTileService : TileService() {
         }
         // The label SAYS WHAT THE TAP DOES: this tile mutes and unmutes
         // Jarvis's spoken interruptions. It used to draw "Jarvis" - the app's
-        // own name - so tapping the tile with Jarvis's name on it silently
-        // muted Jarvis (QuickTiles.LINK_TILE_LABEL has the whole reasoning).
+        // own name - so tapping the tile with Atlas's name on it silently
+        // muted Atlas (QuickTiles.LINK_TILE_LABEL has the whole reasoning).
         // The manifest gives the same words to this service
         // (`@string/link_tile_label`), so Android's tile editor and the shade
         // never disagree.

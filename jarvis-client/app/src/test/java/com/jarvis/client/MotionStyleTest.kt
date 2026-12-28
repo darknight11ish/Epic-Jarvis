@@ -2,6 +2,7 @@ package com.jarvis.client
 
 import com.jarvis.client.data.motionChoiceFrom
 import com.jarvis.client.net.AppSettingRoute
+import com.jarvis.client.net.Steps
 import com.jarvis.client.ui.theme.MotionArea
 import com.jarvis.client.ui.theme.MotionChoice
 import com.jarvis.client.ui.theme.MotionStyle
@@ -80,5 +81,22 @@ class MotionStyleTest {
         for ((key, value) in listOf("motion" to "scifi", "motion_faces" to "off")) {
             assertNotNull(AppSettingRoute.fromRoute("""{"app_setting":{"key":"$key","value":"$value"}}"""))
         }
+    }
+
+    @Test
+    fun eachStatusPictureIsItsOwnCustomPart_withTheDesktopsIds() {
+        val pictures = listOf("hourglass", "checkmark", "plane", "fill", "padlock", "moon")
+        assertEquals(pictures, MotionArea.entries.drop(4).map { it.id })
+        assertTrue(MotionChoice().motion(false).held.isEmpty())
+        val off = MotionChoice().withArea(MotionArea.MOON, false)
+        assertEquals(setOf(MotionArea.MOON), off.motion(false).held)
+        assertEquals(MotionArea.entries.toSet(), MotionChoice().motion(true).held)
+    }
+
+    @Test
+    fun aWaitingLineGetsTheHourglass_workDoesNot() {
+        assertTrue(Steps.isWaiting("Waiting for your approval…"))
+        assertTrue(Steps.isWaiting("Waking up the model…"))
+        assertFalse(Steps.isWaiting(Steps.HEADLINE_THINKING))
     }
 }

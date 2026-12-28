@@ -1,0 +1,1 @@
+- **2026-12-26 — A chat-made Android app saves only the owner's own files:** the page, name and colours, or `app.json`. Atlas's fixed project and the binary Gradle wrapper stay out, so the merge card shows only the app and can show all of it; a later task writes them again. The merge still needs its card. Rules: none.

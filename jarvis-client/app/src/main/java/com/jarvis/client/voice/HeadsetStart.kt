@@ -1,7 +1,7 @@
 package com.jarvis.client.voice
 
 /**
- * May a headset's voice-command press start Jarvis Live with no tap? (The
+ * May a headset's voice-command press start Atlas Live with no tap? (The
  * owner's choice of 2026-12-22.) Pure, so HeadsetStartTest can hold each rule.
  *
  * Android does not say who sent `VOICE_COMMAND`: the headphones and any other
@@ -46,12 +46,14 @@ object HeadsetStart {
 
     /** Shown over the lock screen while a locked start is under way. Nothing private. */
     const val STARTING = "Starting Atlas Live. Say a full sentence, so it can check your voice."
+    const val STARTING_UNLOCKED = "Starting Atlas Live."
     const val NOT_STARTED = "Atlas Live did not start. Unlock the phone and start it in Atlas."
 
     const val TITLE = "Start Atlas Live from my headphone button"
     const val DETAIL =
-        "Holding your headphones' voice button starts Atlas Live with no tap while a " +
-            "Bluetooth headset is connected, also when this phone is locked. On a locked " +
+        "Holding your headphones' voice button starts Atlas Live in the background, with " +
+            "no tap and without opening Atlas, while a Bluetooth headset is connected, " +
+            "also when this phone is locked. On a locked " +
             "phone Atlas answers nothing until it recognises your voice, and approval cards " +
             "still need you to unlock. The risk left: other apps on this phone can send the " +
             "same signal, and a recording of your voice might pass the voice check. Off, " +

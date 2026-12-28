@@ -122,6 +122,9 @@ TITLES = {
     # the owner-check attaches Windows Hello to the action, not the direction.
     "raise_api_limit": "raise a chatbot's monthly spending limit",
     "lower_api_limit": "lower a chatbot's monthly spending limit",
+    # jarvis_chatbot_terms.py (2026-12-26): only switching the warning OFF
+    # asks; switching it back on never does.
+    "chatbot_terms_warning_off": "stop showing the terms warning on chatbot cards",
     # jarvis_arbiter.py (2026-10-08): the interruption budget. ONE name, for the
     # raise only - turning the budget DOWN asks nothing and needs no card, so it
     # has no action for a card to be worded for. The card says how many times a
@@ -158,6 +161,7 @@ TITLES = {
     "skill_market_fetch": "download one skill from an outside market to check it",
     # jarvis_model_disk.py (2026-12-21): ONE card naming every model it deletes.
     "remove_model": "remove a model from this PC",
+    "move_model": "move a model to another drive",
     # jarvis_ollama_update.py (2026-12-21): ONE card per update.
     "update_ollama": "update Ollama, the program that runs your local models",
     # jarvis_live_gemini.py (2026-12-19): ONE card before Gemini's free Live
@@ -198,9 +202,11 @@ TITLES = {
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
     "overnight_research": "search the web tonight for one question",
+    "bedtime_work": "work on your tasks while you are away",
     "helpers_start": "start mini agents on one long job",
     "helpers_start_web": "start mini agents and search the web",
     "helpers_read": "read web pages for your mini agents",
+    "helpers_cloud_help": "ask the cloud to help one mini agent",
     "payments_enable": "allow a way to pay, or raise the cap",
     "purchase_page_read": "read a shop page to get a purchase ready",
     "purchase_approve": "approve one purchase",
@@ -316,6 +322,10 @@ TITLES = {
     "referee_tick": "tick a goal step whose number reached its target",
     # jarvis_tag_suggest.py (2026-09-30): overnight suggested tags
     "chat_tags_suggest_on": "let it read a few of your old chats at night to suggest tags",
+    # jarvis_chat_notes.py (2026-12-26): topic notes from saved chats
+    "chat_notes_on": "keep topic notes from your saved chats",
+    # jarvis_mail_notes.py (2026-12-26): notes about new email
+    "email_notes_on": "keep short notes on your new email",
     "chat_tag_suggest": "file one chat under a tag it suggests",
     # jarvis_forget_range.py (2026-09-28): ONE card for a whole time frame
     "memory_forget_range": "forget what it learned and delete chats from the days you chose",
@@ -401,6 +411,11 @@ TITLES = {
     "organize_obsidian_vault": "organize your Obsidian vault with tags and Maps of Content",
     # "Send a file to the phone" (2026-10-31, the owner's ask; Gemini Q7).
     "send_file_to_phone": "send a file from your PC to your phone",
+    # The chat calendar tool (2026-12-26): one event, one card.
+    "calendar_write": "add, change or remove an event on your Atlas calendar",
+    # The Story desk from chat (2026-12-26): one addition, one card.
+    "story_add": "add a person, an idea or a note to your Story desk",
+    "story_look": "look at your Story desk",
     # "Protected from Atlas" (jarvis_protection.py, 2026-10-31): adding an
     # entry, and removing one (which is loosening, so it asks too).
     "protect_item": "protect a folder, file or program from Atlas",
@@ -443,6 +458,7 @@ TITLES = {
     # a placeholder entry for this same action, which was a second key in this
     # dict; the merge keeps this one (the feature owner's words) and drops it.
     "storage_cleanup": "clear Atlas's temporary files",
+    "file_cleanup_recycle": "move old pictures to the Recycle Bin",
     # --- recording a phone call (jarvis_call_notes.py, 2026-11-04)
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
@@ -496,6 +512,8 @@ TITLES = {
     "transcript_clean_write": "make a clean copy of a transcript",
     # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
     "family_book_write": "make a Word draft of a book from transcripts",
+    # A locked view copy (jarvis_view_copy.py, 2026-12-26): a file of what was ticked.
+    "make_view_copy": "make a locked view copy for someone",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -564,6 +582,7 @@ SUMMARY = {
     "chatbot_session": "talk to an AI chatbot for you",
     "raise_api_limit": "raise a chatbot's monthly limit",
     "lower_api_limit": "lower a chatbot's monthly limit",
+    "chatbot_terms_warning_off": "hide the chatbot terms warning",
     "raise_attention_budget": "interrupt you more often",
     "raise_a_limit": "do more, for longer, or more often",
     "lower_the_voice_check_bar": "lower the bar for your voice check",
@@ -574,6 +593,7 @@ SUMMARY = {
     "cloud_review": "review a change with DeepSeek",
     "skill_market_fetch": "download a skill to check it",
     "remove_model": "remove a model",
+    "move_model": "move a model",
     "update_ollama": "update the Ollama program",
     "live_cloud_voice": "use Gemini's voice for this Live session",
     "live_cloud_tool_result": "send a tool's result to the cloud",
@@ -604,9 +624,11 @@ SUMMARY = {
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
     "overnight_research": "search the web tonight for one question",
+    "bedtime_work": "work on your tasks while you are away",
     "helpers_start": "start mini agents on one long job",
     "helpers_start_web": "start mini agents and search the web",
     "helpers_read": "read web pages for your mini agents",
+    "helpers_cloud_help": "ask the cloud to help one mini agent",
     "payments_enable": "allow a way to pay, or raise the cap",
     "purchase_page_read": "read a shop page to get a purchase ready",
     "purchase_approve": "approve one purchase",
@@ -692,6 +714,8 @@ SUMMARY = {
     "topic_loosen": "turn a private topic back on",
     "referee_tick": "tick a finished goal step",
     "chat_tags_suggest_on": "read old chats at night to suggest tags",
+    "chat_notes_on": "read your saved chats to keep topic notes",
+    "email_notes_on": "read your new email to keep short notes",
     "chat_tag_suggest": "file one chat under a suggested tag",
     "memory_forget_range": "forget the days you chose",
     "user_profile_manage": "change your profile",
@@ -739,6 +763,11 @@ SUMMARY = {
     "organize_obsidian_vault": "organize your Obsidian vault",
     # "Send a file to the phone" (2026-10-31): ONE file, one card
     "send_file_to_phone": "send one file from your folders to your phone",
+    # The chat calendar tool (2026-12-26): one event, one card.
+    "calendar_write": "change your Atlas calendar",
+    # The Story desk from chat (2026-12-26): one addition, one card.
+    "story_add": "add to your Story desk",
+    "story_look": "look at your Story desk",
     # "Protected from Atlas" (2026-10-31): one card each way
     "protect_item": "protect a folder, file or program from Atlas",
     "unprotect_item": "stop protecting a folder, file or program",
@@ -770,6 +799,7 @@ SUMMARY = {
     # ONE card per cleanup of Atlas's own temporary files; the card lists every
     # path, so the words say only the kind of thing being cleared.
     "storage_cleanup": "clear Atlas's temporary files",
+    "file_cleanup_recycle": "move old pictures to the Recycle Bin",
     # --- recording a phone call (jarvis_call_notes.py, 2026-11-04)
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
@@ -814,6 +844,8 @@ SUMMARY = {
     "transcript_clean_write": "make a clean copy of a transcript",
     # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
     "family_book_write": "make a Word draft of a book from transcripts",
+    # A locked view copy (jarvis_view_copy.py, 2026-12-26): a file of what was ticked.
+    "make_view_copy": "make a locked view copy for someone",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above
@@ -905,13 +937,13 @@ def replace_generic_note(kind: str) -> str:
 LEAD = "Atlas wants to "
 
 #: The title when the row names no action at all.
-NO_ACTION = "Jarvis is asking for your approval"
+NO_ACTION = "Atlas is asking for your approval"
 
 #: The title for an action with no phrase above: its name, in words, quoted
 #: as a name - so it reads as English ("Atlas wants your OK for "big model
 #: enable"") rather than as a broken sentence ("Atlas wants to big model
 #: enable"). `{name}` is the action with its underscores as spaces.
-FALLBACK = 'Jarvis wants your OK for "{name}"'
+FALLBACK = 'Atlas wants your OK for "{name}"'
 
 #: The plug-in programs' actions (jarvis_mcp.py): "mcp_start__<program>" and
 #: "mcp__<program>__<tool>".

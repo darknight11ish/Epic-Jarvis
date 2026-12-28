@@ -23,8 +23,8 @@ Shell/tools:     PowerShell 7.6.9, Node v22.23.2, npm 12.0.2
 Working tree:    C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\
                  OBSIDIAN-PLUGIN-LANE-2026-10-31\wt\obsidian-plugin
 
-What the plugin is: an Obsidian plugin that asks the local Jarvis about the note
-or selection you are reading, and drives note edits through Jarvis's own
+What the plugin is: an Obsidian plugin that asks the local Atlas about the note
+or selection you are reading, and drives note edits through Atlas's own
 one-card routes. It never writes the vault itself and never approves a card.
 
 SNAPSHOT NOTE (important - the tree was moving): another agent was editing the
@@ -132,7 +132,7 @@ rule. Values as found:
   author: present, not empty                       Epic-Jarvis field test     PASS
   description: present, not empty                  185 characters             PASS
   isDesktopOnly: JSON boolean true                 true                       PASS
-  name: present                                    Jarvis notes bridge        PASS
+  name: present                                    Atlas notes bridge        PASS
 
 All six rules the brief asked for passed (the name check is a seventh, extra
 check). The manifest is byte-identical in the source tree and in the zip
@@ -332,7 +332,7 @@ It ends by printing where the files landed:
   Files landed in: <your vault>\.obsidian\plugins\jarvis-notes-bridge
 
 Then, in Obsidian (not done here, not tested): Settings > Community plugins >
-enable "Jarvis notes bridge". Never point that command at the live vault without
+enable "Atlas notes bridge". Never point that command at the live vault without
 the Lead's word.
 
 
@@ -346,7 +346,7 @@ None of the following was run. This list is NOT a pass, a partial pass or
      be kept).
   3. Panel rendering in Obsidian's right sidebar.
   4. requestUrl from Obsidian's Electron process against the live backend - no
-     HTTP request was sent from Obsidian to Jarvis by this lane.
+     HTTP request was sent from Obsidian to Atlas by this lane.
   5. Every real card flow: capture, insert, format, replace, customize, tag,
      create. Seven flows, none exercised.
   6. Polling /api/notes/change.
@@ -373,7 +373,7 @@ untested.
 WHAT THIS RECORD PROVES, IN ONE SENTENCE
 ----------------------------------------
 The TypeScript compiles, esbuild produces a parseable 69,721-byte main.js that
-contains all 11 Jarvis note routes and none of the 10 forbidden strings or any
+contains all 11 Atlas note routes and none of the 10 forbidden strings or any
 baked-in token, the manifest meets Obsidian's schema rules, the three runtime
 files copy into the expected plugin folder, and the zip contains exactly the
 staged files with main.js byte-identical to the source build - and nothing at all
@@ -440,11 +440,11 @@ WHAT CHANGED (all inside obsidian-plugin/; the one changelog.d fragment is separ
     clipboard (a #Heading may follow the file). The pure helpers `obsidianOpenUri`
     and `obsidianUriAction` live in src/protocol.ts. It builds ONLY the `open`
     action: no `new`, `daily`, `unique`, `prepend` or `append` link is ever built,
-    because those write a note instantly and would bypass Jarvis's one card, the
+    because those write a note instantly and would bypass Atlas's one card, the
     File Guardian copy and Undo. A unit test and the source-text safety test pin it.
   - AUDIT FIX (MEDIUM): the waiting-card poll is now inside the try/catch of
     performWrite/performWriteUnhashed. A backend restart while a card waits now
-    shows "Lost contact with Jarvis while checking the card ... The write may
+    shows "Lost contact with Atlas while checking the card ... The write may
     still have happened" instead of freezing the panel on "Waiting" forever (and
     logging an unhandled rejection).
   - AUDIT FIX (LOW-MEDIUM): ONE write at a time. A `writeBusy` guard refuses a
@@ -457,7 +457,7 @@ WHAT CHANGED (all inside obsidian-plugin/; the one changelog.d fragment is separ
   - AUDIT FIX (LOW): a very fast `denied` or `failed` answer on a write route now
     maps to kind denied/failed, not to "error".
   - AUDIT FIX (LOW): the template "Create note" button is disabled when no listed
-    template can be read (all "Jarvis only") and when the selected option is
+    template can be read (all "Atlas only") and when the selected option is
     disabled; the offered new-note path follows the chosen template until the
     owner types one.
   - AUDIT CLEANUP: removed the never-assigned `refreshTimer` field, the unused
@@ -525,7 +525,7 @@ WHAT ROUND 2 CHANGED (all inside obsidian-plugin/):
   - F2 (template picker reset): the chosen template, the new-note path and whether
     the owner typed that path are instance fields now, so a re-render no longer
     reverts the picker to the first template or loses a typed path. The Create
-    button is disabled when there is no readable template (all "Jarvis only").
+    button is disabled when there is no readable template (all "Atlas only").
   - F4 (ask answer lost): the last read-only answer is kept (askAnswer) and
     restored on re-render, like the write result already was.
   - N5 (capture state lie): POST /api/notes/capture answers with state failed /
@@ -536,7 +536,7 @@ WHAT ROUND 2 CHANGED (all inside obsidian-plugin/):
     lists display the first 30 (the ask context still carries 80/80/60), says
     the note's in-memory text is read read-only whenever the panel refreshes as
     well as when asking, and no longer claims "asking raises no card" - an ask is
-    an ordinary Jarvis turn whose answer can lead Jarvis to raise its own card on
+    an ordinary Atlas turn whose answer can lead Atlas to raise its own card on
     the PC (never in the plugin). INSTALL's step 7 matches.
 
 MEASURED ON THE ROUND-2 TREE (Lead, 2026-10-31, from obsidian-plugin\)
@@ -709,18 +709,18 @@ fragment outside it)
   Honesty of the reply interpreters (src/protocol.ts)
     - A waiting card with NO change id (write route, and capture) still reads
       "waiting", but the sentence now says the panel cannot follow it and to
-      answer it in Jarvis. Before, it read like a card the panel could report on.
+      answer it in Atlas. Before, it read like a card the panel could report on.
     - A 2xx with an unknown write state word is an ERROR ("cannot say the change
       was saved"), never "saved"; an unknown capture state word is "not_filed"
       and names the word, never "filed".
     - Non-2xx answers are mapped BEFORE `ok:false` in capture: a 404 for an
       unknown capture job id used to claim "not_filed" although the PC merely
-      has no record of that job (Jarvis may have restarted after filing). It is
+      has no record of that job (Atlas may have restarted after filing). It is
       now an error carrying the route's sentence. Found by the independent test
       agent, not by reading the code.
     - `httpErrorMessage`: only 401 blames the token. 403 is the protected-note
       refusal on this backend (backend/jarvis_notes_edit.py), so it now reads
-      "Jarvis refused the request (HTTP 403)" with the backend's own reason;
+      "Atlas refused the request (HTTP 403)" with the backend's own reason;
       blaming the token sent the owner to fix the one thing that was working.
     - A 2xx chat answer with `ok:false` keeps the backend's reason instead of
       being reported as an "empty answer".
@@ -753,7 +753,7 @@ fragment outside it)
       panel refuses to rebuild while a field in it has focus; command-palette
       failures are explained in the panel's live result line when the panel is
       open; the replace dialog's selected words are read-only (focusable) rather
-      than disabled; "Jarvis only" template options are reachable by keyboard
+      than disabled; "Atlas only" template options are reachable by keyboard
       (Create stays disabled and the preview says why); a cut list says "… and N
       more, not shown"; a clipped replace preview says "first 400 characters".
     - Independent READ-ONLY accessibility audit (separate agent, static review

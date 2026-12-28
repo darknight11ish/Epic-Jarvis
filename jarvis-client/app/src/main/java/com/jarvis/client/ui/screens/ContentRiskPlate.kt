@@ -159,7 +159,7 @@ internal fun ContentRiskSection(
 
 /**
  * The latch, in the desktop's own words: its sentence, the attacker's words
- * quoted (never rendered as if Jarvis said them), who it came from, and the
+ * quoted (never rendered as if Atlas said them), who it came from, and the
  * line that says there is deliberately no control here.
  */
 @Composable

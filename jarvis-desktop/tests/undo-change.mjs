@@ -14,10 +14,10 @@
  *   gone; a change never asked about (another card was in the way) gets its
  *   button back; "already undone" and "gone" end it too; locked or stale
  *   keep it;
- * - held on a stale link; while locked only "Unlock Jarvis to undo this.";
+ * - held on a stale link; while locked only "Unlock Atlas to undo this.";
  * - a new question clears it, and a late answer for the old one changes
  *   nothing;
- * - CONTROL: the two commands are the Jarvis bar's alone, and main.js reads
+ * - CONTROL: the two commands are the Atlas bar's alone, and main.js reads
  *   all three channels.
  *
  * Needs no browser: a tiny stand-in for the few DOM calls it makes.
@@ -317,7 +317,7 @@ await check("a note follow hands its finished job to onFinal", async () => {
 
 /* ── CONTROL ──────────────────────────────────────────────────────────── */
 
-await check("CONTROL: the two commands are the Jarvis bar's alone", () => {
+await check("CONTROL: the two commands are the Atlas bar's alone", () => {
   const surfaces = read("src-tauri/permissions/surfaces.toml");
   const set = surfaces.slice(surfaces.indexOf('identifier = "undo-change"'));
   assert.ok(set.includes('"allow-undo-change-read"') && set.includes('"allow-undo-change-undo"'));

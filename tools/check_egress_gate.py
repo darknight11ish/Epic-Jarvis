@@ -4,7 +4,7 @@
     py -3 tools/check_egress_gate.py [-v]
 
 WHAT THIS IS, IN PLAIN WORDS
-Jarvis is local-first, but it is not local-only: many features reach a company's
+Atlas is local-first, but it is not local-only: many features reach a company's
 service on the internet. Until 2026-11-16 there was no single place that decided
 whether a request may leave. That place is `backend/jarvis_egress_gate.py`; a
 sender asks it by calling `check_egress(...)` before it opens a socket.
@@ -177,6 +177,33 @@ GATE = "check_egress"
 #: fixtures and its transport is replaced; a production sender the audit found
 #: is listed only with the honest reason that it is not wired yet.
 ALLOWED = {
+    # The play queue (2026-12-27): search-page addresses it opens in the
+    # owner's own browser, only from the owner's own words. It sends nothing
+    # itself.
+    "backend/jarvis_play_queue.py":
+        "web addresses opened in the owner's browser for a play queue they asked for; it sends nothing itself",
+    "jarvis-backend/jarvis_play_queue.py":
+        "the published base's copy of backend/jarvis_play_queue.py (same reason)",
+    # THE GATE ITSELF (2026-12-26): the two hosts a "Sign in with ChatGPT" call
+    # may reach are written in the gate, which is where the rule lives. It
+    # sends nothing.
+    "backend/jarvis_egress_gate.py":
+        "the egress gate's own list of the two hosts its plan-usage claim allows; it sends nothing",
+    "jarvis-backend/jarvis_egress_gate.py":
+        "the published base's copy of backend/jarvis_egress_gate.py (same list, same reason)",
+    # A SUITE (2026-12-26): Claude's own API preset. Its address is the
+    # expected string a built request is compared with; the network is a
+    # stand-in (`jarvis_chatbot_api._HTTP`) and nothing is opened.
+    "backend/test_chatbot_claude_api.py":
+        "a suite; its address is an expected string compared with a built request, and the network is a stand-in",
+    # A SUITE (2026-12-26): mini agents' cloud help. The host is part of a
+    # made-up offer whose card words are checked; nothing is opened.
+    "backend/test_helpers.py":
+        "a suite; the address is a made-up offer printed on a card, and nothing is opened",
+    # A SUITE (2026-12-27): the addresses check pages are served from, as
+    # strings given to the check-spotting code; nothing is opened.
+    "backend/test_handoff_browser.py":
+        "a suite; its addresses are strings the check-spotting code reads, and nothing is opened",
     # THE PHONE'S SEARCH ADDRESSES (2026-12-09). SEARCH_LINKS holds https templates
     # that `am start -d <url> -p <package>` hands to ONE app on the owner's own
     # phone over adb. This PC never opens them: the phone's own app does, and
@@ -389,7 +416,7 @@ ALLOWED = {
         " replaced seam, so no socket is opened",
 
     # ------------------------------------------------------------------
-    # Suites. A suite is not a sender Jarvis runs; the host is fixture
+    # Suites. A suite is not a sender Atlas runs; the host is fixture
     # data, an expected value, or a URL whose transport is replaced.
     # ------------------------------------------------------------------
     "backend/test_live_gemini.py":
@@ -507,7 +534,7 @@ ALLOWED = {
 
     # ------------------------------------------------------------------
     # Desk-side tools. They run at a desk, not on the owner's PC as part of
-    # Jarvis; the ones that do send read public release data.
+    # Atlas; the ones that do send read public release data.
     # ------------------------------------------------------------------
     "tools/check_egress_gate.py":
         "this checker itself: it names the outbound hosts only in order to search"

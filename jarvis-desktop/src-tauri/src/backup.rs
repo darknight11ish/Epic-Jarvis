@@ -1,6 +1,6 @@
 //! Settings -> "Backups" (the owner's decision of 2026-09-27, CLAUDE.md:
 //! "one locked backup file into a folder the owner picks ... locked with a
-//! recovery code only the owner has (shown once) ... Jarvis keeps only the
+//! recovery code only the owner has (shown once) ... Atlas keeps only the
 //! last few"; backend/jarvis_backup.py, backup.patch; JARVIS-API.md section
 //! 44).
 //!
@@ -16,12 +16,12 @@
 //!   ([`crate::folders::picker`], not a second copy of it), the PC's own checks
 //!   on the folder ([`destination_problem`]), and then `POST
 //!   /api/backup/folder {"path"}`: the PC raises ONE approval card. Held on
-//!   a stale link (before the picker even opens): it lets Jarvis write
+//!   a stale link (before the picker even opens): it lets Atlas write
 //!   somewhere new.
 //!
 //!   **The folder is checked here, before the card**, in the words the owner
-//!   reads on the panel: it must be a folder that is there, Jarvis must be able
-//!   to write into it, and it must be outside Jarvis's own data folder and
+//!   reads on the panel: it must be a folder that is there, Atlas must be able
+//!   to write into it, and it must be outside Atlas's own data folder and
 //!   outside the program folders. A folder on a drive that is not the one
 //!   Windows is on is allowed and comes back as a question rather than a
 //!   refusal. The backend's own `check_folder` still runs and is still the
@@ -47,7 +47,7 @@
 //!   settings and notes.
 //!
 //! The window never gets a file system of its own: the folder picker runs in
-//! Rust, and only the path the owner chose is sent - to this PC's Jarvis,
+//! Rust, and only the path the owner chose is sent - to this PC's Atlas,
 //! nowhere else.
 
 use std::path::{Component, Path, PathBuf};
@@ -67,6 +67,10 @@ const LIST_PATH: &str = "/api/backup/list";
 const PREVIEW_PATH: &str = "/api/backup/restore/preview";
 const RESTORE_PATH: &str = "/api/backup/restore";
 const DELETE_OLDER_PATH: &str = "/api/backup/delete-older";
+/// "Also back up my story folders" (2026-12-27): the switch, and getting one
+/// backup's story copy back into a new folder. Both PC only.
+const STORIES_PATH: &str = "/api/backup/stories";
+const STORIES_RESTORE_PATH: &str = "/api/backup/restore/stories";
 /// The route a PHONE-started run is written with, from either side (2026-10-24,
 /// the owner's decision). The route already existed and is unchanged: since the
 /// one-tap upgrade any caller holding the run's one-time code may commit, so
@@ -78,10 +82,9 @@ const COMMIT_PATH: &str = "/api/backup/commit";
 /// What a backend without `jarvis_backup.py` / `backup.patch` is told. The
 /// phone says the same about its read-only status line.
 pub(crate) const BACKUP_MISSING: &str =
-    "Your PC's Jarvis cannot make backups yet - run apply-patches.ps1 on this PC.";
+    "Your PC's Atlas cannot make backups yet - run apply-patches.ps1 on this PC.";
 
-const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
@@ -94,6 +97,9 @@ const BACKUP_TIMEOUT: Duration = Duration::from_secs(60);
 /// this request decrypts again rather than trust a ticket held in memory)
 /// plus the safety backup and writing every file back.
 const RESTORE_TIMEOUT: Duration = Duration::from_secs(90);
+/// A backup or an unpack that carries the story folder too: recordings can be
+/// gigabytes. Under the page's own 900 s budget for the same commands.
+const STORY_TIMEOUT: Duration = Duration::from_secs(840);
 
 fn missing(code: u16, body: &str) -> bool {
     code == 404
@@ -251,7 +257,7 @@ pub(crate) fn destination_problem(
     }
     if !writable {
         return Some(format!(
-            "Jarvis cannot write into {}. Pick another folder, or check that the disk is \
+            "Atlas cannot write into {}. Pick another folder, or check that the disk is \
              not full.",
             folder.display()
         ));
@@ -259,7 +265,7 @@ pub(crate) fn destination_problem(
     if let Some(settings) = settings_dir {
         if inside(folder, settings) {
             return Some(format!(
-                "{} is inside Jarvis's own data folder - the very thing being backed up. A \
+                "{} is inside Atlas's own data folder - the very thing being backed up. A \
                  backup kept inside what it is backing up is not a backup, so pick a folder \
                  outside it.",
                 folder.display()
@@ -269,7 +275,7 @@ pub(crate) fn destination_problem(
     for program in program_dirs {
         if inside(folder, program) {
             return Some(format!(
-                "{} is inside {}, where Jarvis's own program lives. A backup kept there is \
+                "{} is inside {}, where Atlas's own program lives. A backup kept there is \
                  lost with the program - pick a folder outside it.",
                 folder.display(),
                 program.display()
@@ -315,7 +321,7 @@ fn writable_dir(dir: &Path) -> bool {
     }
 }
 
-/// The folder Jarvis keeps its own data in - `OPENJARVIS_CONFIG_DIR`, then
+/// The folder Atlas keeps its own data in - `OPENJARVIS_CONFIG_DIR`, then
 /// `JARVIS_CONFIG_DIR`, then `~/.openjarvis`: the same order, and the same two
 /// variables, that the backend (`jarvis_framework._config_dir`) and the
 /// snapshot tool use, so this check is about the folder the data is really in.
@@ -377,7 +383,7 @@ pub async fn list_backups(app: AppHandle) -> Result<serde_json::Value, String> {
 }
 
 /// Runs the Windows folder picker on its own thread (the same reason as
-/// "Folders Jarvis may look in": the dialog needs a single-threaded COM
+/// "Folders Atlas may look in": the dialog needs a single-threaded COM
 /// apartment). Held on a stale link before the picker even opens.
 ///
 /// The folder is then checked (`check_chosen_folder`) before the backend is
@@ -453,7 +459,7 @@ pub async fn set_backup_folder(
 /// already approved and nothing here needs a live event stream.
 #[tauri::command]
 pub async fn backup_now(app: AppHandle) -> Result<serde_json::Value, String> {
-    post(&app, NOW_PATH, serde_json::json!({}), BACKUP_TIMEOUT).await
+    post(&app, NOW_PATH, serde_json::json!({}), STORY_TIMEOUT).await
 }
 
 /// "Write it" under "A backup was started from your phone": finishes the run
@@ -480,7 +486,7 @@ pub async fn finish_phone_backup(
         &app,
         COMMIT_PATH,
         serde_json::json!({ "code": code }),
-        BACKUP_TIMEOUT,
+        STORY_TIMEOUT,
     )
     .await
 }
@@ -529,6 +535,39 @@ pub async fn delete_older_backups(app: AppHandle) -> Result<serde_json::Value, S
         DELETE_OLDER_PATH,
         serde_json::json!({}),
         RESTORE_TIMEOUT,
+    )
+    .await
+}
+
+/// "Also back up my story folders": on raises ONE approval card and is held on
+/// a stale link; off only takes something away, so it is at once and never held.
+#[tauri::command]
+pub async fn set_backup_stories(app: AppHandle, on: bool) -> Result<serde_json::Value, String> {
+    if on && stale(&app) {
+        return Err(STALE.to_string());
+    }
+    post(
+        &app,
+        STORIES_PATH,
+        serde_json::json!({ "on": on }),
+        BACKUP_TIMEOUT,
+    )
+    .await
+}
+
+/// Unpacks one backup's story copy into a NEW folder. No card: it changes
+/// nothing that is already there, and needs that backup's recovery code.
+#[tauri::command]
+pub async fn restore_stories(
+    app: AppHandle,
+    name: String,
+    code: String,
+) -> Result<serde_json::Value, String> {
+    post(
+        &app,
+        STORIES_RESTORE_PATH,
+        serde_json::json!({ "name": name, "code": code }),
+        STORY_TIMEOUT,
     )
     .await
 }

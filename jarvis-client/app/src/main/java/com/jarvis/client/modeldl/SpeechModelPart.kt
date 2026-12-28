@@ -8,6 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Primary
 import com.jarvis.client.ui.parts.Secondary
@@ -22,6 +23,8 @@ import com.jarvis.client.ui.theme.LocalChrome
 @Composable
 fun SpeechModelPart() {
     val context = LocalContext.current
+    // The phone's Offline switch: while on, a tap asks "Allow this once" first (offline/PhoneOffline.kt).
+    val offlineGate = com.jarvis.client.offline.rememberOfflineGate()
     val chrome = LocalChrome.current
     val state by SpeechModelDownload.state.collectAsState()
     val settingsChanges by ModelDownloadSettings.changes.collectAsState()
@@ -35,6 +38,12 @@ fun SpeechModelPart() {
         Gap(4)
         when {
             current is SpeechModelDownload.State.Downloading -> {
+                com.jarvis.client.ui.parts.StatusArt(
+                    com.jarvis.client.ui.theme.MotionArea.FILL,
+                    size = 32.dp,
+                    progress = current.total.takeIf { it > 0 }?.let { current.copied.toFloat() / it },
+                )
+                Gap(4)
                 Text(
                     SpeechModelWords.progress(current.copied, current.total),
                     style = MaterialTheme.typography.bodySmall,
@@ -55,7 +64,9 @@ fun SpeechModelPart() {
                     Text(SpeechModelWords.WIFI_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
                 }
                 Gap(6)
-                Primary(SpeechModelWords.button(), onClick = { SpeechModelDownload.download(context) })
+                Primary(SpeechModelWords.button(), onClick = {
+                    offlineGate.run(com.jarvis.client.offline.PhoneOffline.Use.MODEL_DOWNLOAD) { SpeechModelDownload.download(context) }
+                })
             }
         }
         val words = when (current) {

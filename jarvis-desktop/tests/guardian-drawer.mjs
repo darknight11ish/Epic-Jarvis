@@ -207,7 +207,7 @@ check("the hiding decision is RUST's, and it uses BOTH flags", () => {
   assert.match(guardianRs, /"hidden": true/);
   // And while hidden the Brain does not even ask for the list section.
   assert.match(brainRs, /let hide_guardian = guardian::words_hidden\(&app\);/);
-  assert.match(brainRs, /if hide_guardian && section == "guardian_history"/);
+  assert.match(brainRs, /if hide_guardian && \(section == "guardian_history" \|\| section == "tool_history"\)/);
 });
 
 check("the list rides on the existing read allowlist; the two commands are granted", () => {

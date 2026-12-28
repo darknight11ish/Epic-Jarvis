@@ -2,7 +2,7 @@
 
 `jarvis_hardware.detect()` measured ~10 s on the owner PC, and the contract
 build used it twice, so `GET /api/work` took ~20.6 s and both apps' 20 s read
-timed out ("Jarvis took too long..."). Cards do not change between requests,
+timed out ("Atlas took too long..."). Cards do not change between requests,
 so the module caches the detection for a short window. These checks pin the
 cache, its copy isolation, the expiry path, and that a broken detector still
 reads as "0 cards" rather than raising on every read.

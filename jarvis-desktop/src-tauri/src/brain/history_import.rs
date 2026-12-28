@@ -14,10 +14,10 @@
 //!   nothing is saved by itself. Held while the event stream is stale
 //!   (rule 4), before the dialog even opens.
 //! * [`history_import_cancel`] - `POST /api/memory/import_chats/cancel`: stop
-//!   after the chat being read. Never held - it only makes Jarvis do less.
+//!   after the chat being read. Never held - it only makes Atlas do less.
 //!
 //! The window never gets a file system of its own: the picker runs here, and
-//! only the path the owner chose is sent - to this PC's Jarvis, nowhere else.
+//! only the path the owner chose is sent - to this PC's Atlas, nowhere else.
 //! The phone has none of this (ARCHITECTURE.md section 8): the export is a
 //! file on the PC. Its review queue shows the resulting cards as usual.
 
@@ -181,7 +181,7 @@ mod tests {
     fn the_pcs_own_refusal_is_passed_on() {
         let why = change_answer(
             409,
-            r#"{"ok":false,"error":"Jarvis is already bringing in chats. Stop it first, or let it finish."}"#,
+            r#"{"ok":false,"error":"Atlas is already bringing in chats. Stop it first, or let it finish."}"#,
         )
         .unwrap_err();
         assert!(why.contains("already bringing in chats"), "{why}");

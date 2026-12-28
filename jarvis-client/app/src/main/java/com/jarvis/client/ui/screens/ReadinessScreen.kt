@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.BuildConfig
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.LinkState
+import com.jarvis.client.net.BatteryRules
 import com.jarvis.client.net.ReleaseNotes
 import com.jarvis.client.net.UpdateCheck
 import com.jarvis.client.net.VoiceStatus
@@ -102,7 +103,7 @@ fun ReadinessScreen(
     onStartService: () -> Unit,
     onBack: () -> Unit,
     /** Null hides the button entirely - this phone has no assistant role to
-     *  request at all, or Jarvis already holds it. */
+     *  request at all, or Atlas already holds it. */
     onRequestAssistantRole: (() -> Unit)? = null,
     /**
      * Asks Android for local network access. Only ever offered when the
@@ -153,7 +154,7 @@ fun ReadinessScreen(
     voiceStrict: VoiceStrict.View = VoiceStrict.View(),
     /** Opens "Voice check" (how strict, private answers, the repeat test). Null hides the button. */
     onVoiceCheck: (() -> Unit)? = null,
-    /** Opens "Jarvis's voice" (custom voices). Null hides the button. */
+    /** Opens "Atlas's voice" (custom voices). Null hides the button. */
     onVoices: (() -> Unit)? = null,
     /** One line on what Security has on (`SecurityRules.summary`). Null hides the card. */
     securitySummary: String? = null,
@@ -182,7 +183,7 @@ fun ReadinessScreen(
     onCheckUpdate: () -> Unit = {},
     /**
      * Opens the phone's own Settings screen (ease-of-use audit 2026-09-27,
-     * row 16), where "How Jarvis talks", web search and the other settings
+     * row 16), where "How Atlas talks", web search and the other settings
      * that used to sit under Brain's "Settings" group now live, alongside
      * voice, security and appearance. Null draws no way in. Nothing already
      * on this screen moved - the voice and Security cards below still work
@@ -290,6 +291,8 @@ fun ReadinessScreen(
             }
             items(others, key = { it.title }) { ReadinessCard(it, fixFor(it)) }
             item(key = "frame-rate") { FrameRateCard() }
+            item(key = "idle-ping") { IdlePingCard() }
+            item(key = "battery-saving") { BatteryCard() }
             if (update != null) {
                 item(key = "this-app") {
                     ThisAppCard(
@@ -305,6 +308,52 @@ fun ReadinessScreen(
             item(key = "pc-update") {
                 UpdateSection(canAct = JarvisRuntime.actionBlocker() == null)
             }
+            item(key = "update-atlas-means") { UpdateAtlasMeansCard() }
+        }
+    }
+}
+
+/**
+ * What "update Atlas" said on this phone does when it names no device
+ * (2026-12-26, the owner's "All, ask by default"). Saying "when I say update
+ * Atlas, update both" changes the same setting.
+ */
+@Composable
+private fun UpdateAtlasMeansCard() {
+    val chrome = LocalChrome.current
+    val mode by JarvisRuntime.settings.updateAtlasMeans.collectAsState()
+    Plate {
+        Text(
+            "When you say \"update Atlas\" on this phone",
+            style = MaterialTheme.typography.titleSmall,
+            color = chrome.textHi,
+        )
+        Gap(6)
+        Text(
+            "For words that name no device. \"Update my phone\", \"update my PC\" and " +
+                "\"update both\" always do what they say.",
+            style = MaterialTheme.typography.bodySmall,
+            color = chrome.textMid,
+        )
+        for (choice in com.jarvis.client.net.UpdateAtlasMeaning.Mode.entries) {
+            Gap(10)
+            val picked = choice == mode
+            if (picked) {
+                Primary(
+                    text = choice.label,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {},
+                )
+            } else {
+                Secondary(
+                    text = choice.label,
+                    color = chrome.textMid,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { JarvisRuntime.settings.setUpdateAtlasMeans(choice) },
+                )
+            }
+            Gap(4)
+            Text(choice.detail, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
         }
     }
 }
@@ -473,7 +522,7 @@ private fun plainReason(detail: String): String = when {
 }
 
 /**
- * Whether Jarvis knows the owner's voice, and the way to teach it.
+ * Whether Atlas knows the owner's voice, and the way to teach it.
  *
  * Here rather than on Home because this is where the phone's other voice
  * setting (the wake word) already lives, and because the talk button on Home
@@ -563,7 +612,7 @@ private fun YourVoiceCard(
         if (onVoices != null) {
             Gap(8)
             Secondary(
-                text = "Jarvis's voice",
+                text = "Atlas's voice",
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onVoices,
             )
@@ -572,7 +621,7 @@ private fun YourVoiceCard(
 }
 
 /**
- * "Wake phrase: Hey Jarvis." on Platform checks: only the STATUS (a check), and a
+ * "Wake phrase: Hey Atlas." on Platform checks: only the STATUS (a check), and a
  * button to Settings, Voice, where the switches now are ([WakeWordSwitchesCard]).
  * Nothing here changes anything. The sentence is the owner's ruling of
  * 2026-11-21: simple and factual, with no promise about an unshipped model
@@ -711,6 +760,132 @@ private fun ReadinessCard(item: ReadinessItem, fix: CardFix?) {
  * current. It now says how old it is, which is the same promise [Freshness]
  * makes everywhere else: last-known data, said to be last-known.
  */
+/** "Ping less often when the phone is idle" (net/LinkPace). Off by default. */
+@Composable
+private fun IdlePingCard() {
+    val choice by JarvisRuntime.settings.idlePing.collectAsState()
+    val wait = when (choice) {
+        "45s" -> "45 seconds"
+        "2m" -> "2 minutes"
+        else -> "60 seconds"
+    }
+    Plate {
+        SwitchRow(
+            title = "Ping less often when idle",
+            detail = "Saves some battery. On battery with Atlas out of sight, your PC checks in " +
+                "every $wait instead of every 20 seconds, so a dropped connection is noticed " +
+                "later. Ask Atlas for 45 seconds, 60 seconds or 2 minutes.",
+            checked = choice != "off",
+            onChange = { on -> JarvisRuntime.settings.setIdlePing(if (on) "60s" else "off") },
+        )
+    }
+}
+
+/**
+ * Battery saving (net/BatteryRules): the steps only the owner can take, then
+ * one switch for each thing Atlas does about it.
+ */
+@Composable
+private fun BatteryCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val chrome = LocalChrome.current
+    val st = JarvisRuntime.settings
+    val notice by st.batteryNotice.collectAsState()
+    val updateCheck by st.batteryUpdateCheck.collectAsState()
+    val mode by st.batteryMode.collectAsState()
+    val pauseWake by st.batteryPauseWake.collectAsState()
+    val retry by st.offlineRetry.collectAsState()
+    val freeMemory by st.freeAiMemory.collectAsState()
+    val resume by st.downloadResume.collectAsState()
+    var done by remember { mutableStateOf(st.batterySetupDone) }
+    Plate {
+        Text("Keeping Atlas running", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+        Gap(4)
+        Text(
+            "Only you can change these phone settings. Their names differ a little between versions.",
+            style = MaterialTheme.typography.bodySmall,
+            color = chrome.textMid,
+        )
+        BatteryRules.steps(android.os.Build.MANUFACTURER.orEmpty()).forEachIndexed { i, step ->
+            Gap(4)
+            Text("${i + 1}. $step", style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        }
+        Gap(6)
+        Secondary(
+            "Open Atlas's app settings",
+            onClick = {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", context.packageName, null),
+                        ),
+                    )
+                }
+            },
+        )
+        Gap(4)
+        if (done) {
+            Text("You marked these as done.", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+        } else {
+            Quiet("I did these", onClick = { st.batterySetupDone = true; done = true })
+        }
+        Gap(8)
+        SwitchRow(
+            title = "Tell me when Battery Saver affects Atlas",
+            detail = "One quiet note when it comes on and something you use is affected.",
+            checked = notice,
+            onChange = { st.setBatteryNotice(it) },
+        )
+        SwitchRow(
+            title = "Remind me after an update",
+            detail = "A phone update can reset the settings above. One quiet note if it may have.",
+            checked = updateCheck,
+            onChange = { st.setBatteryUpdateCheck(it) },
+        )
+        SwitchRow(
+            title = "Battery saving mode",
+            detail = "While Battery Saver is on, an idle phone checks in with your PC less often.",
+            checked = mode != "off",
+            onChange = { st.setBatteryMode(if (it) "saver" else "off") },
+        )
+        if (mode != "off") {
+            SwitchRow(
+                title = "Also under ${BatteryRules.LOW_PERCENT}% battery",
+                detail = "The same saving when the battery is low and not charging.",
+                checked = mode == "low",
+                onChange = { st.setBatteryMode(if (it) "low" else "saver") },
+            )
+            SwitchRow(
+                title = "Pause \"Hey Atlas\" while saving",
+                detail = "Saves the most. You lose hands-free until saving ends; it starts again by itself.",
+                checked = pauseWake,
+                onChange = { st.setBatteryPauseWake(it) },
+            )
+        }
+        SwitchRow(
+            title = "Try less often when your PC is off",
+            detail = "With Atlas out of sight and on battery, waits up to " +
+                (if (retry == "2m") "2 minutes" else "5 minutes") +
+                " between tries instead of 30 seconds. It may reconnect later; opening Atlas tries at once.",
+            checked = retry != "30s",
+            onChange = { st.setOfflineRetry(if (it) "5m" else "30s") },
+        )
+        SwitchRow(
+            title = "Free the phone's model when memory is low",
+            detail = "So Android is less likely to close Atlas. The model loads again when needed.",
+            checked = freeMemory,
+            onChange = { st.setFreeAiMemory(it) },
+        )
+        SwitchRow(
+            title = "Resume model downloads",
+            detail = "After a dropped connection, carry on instead of starting over. Closing Atlas still starts over.",
+            checked = resume,
+            onChange = { st.setDownloadResume(it) },
+        )
+    }
+}
+
 @Composable
 private fun FrameRateCard() {
     val chrome = LocalChrome.current
@@ -917,6 +1092,11 @@ private fun ThisAppCard(
     val chrome = LocalChrome.current
     val now = rememberTickingNow(update.lastTryMs, periodMs = 60_000L)
     val context = androidx.compose.ui.platform.LocalContext.current
+    // The phone's Offline switch (offline/PhoneOffline.kt): while it is on, a
+    // press asks "Allow this once" first, and that yes covers this one job.
+    val offlineGate = com.jarvis.client.offline.rememberOfflineGate()
+    val gatedDownload = { offlineGate.run(com.jarvis.client.offline.PhoneOffline.Use.UPDATE) { onDownload() } }
+    val gatedCheckNow = { offlineGate.run(com.jarvis.client.offline.PhoneOffline.Use.UPDATE) { onCheckNow() } }
     Plate {
         Text("This app", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
         Gap(6)
@@ -984,14 +1164,22 @@ private fun ThisAppCard(
             if (newer != null) {
                 Gap(8)
                 when (download) {
-                    is UpdateCheck.Download.Fetching -> Text(
-                        "Downloading… " + UpdateCheck.progress(download.bytes, download.total),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = chrome.textMid,
-                    )
+                    is UpdateCheck.Download.Fetching -> {
+                        com.jarvis.client.ui.parts.StatusArt(
+                            com.jarvis.client.ui.theme.MotionArea.FILL,
+                            size = 32.dp,
+                            progress = if (download.total > 0) download.bytes.toFloat() / download.total else null,
+                        )
+                        Gap(4)
+                        Text(
+                            "Downloading… " + UpdateCheck.progress(download.bytes, download.total),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textMid,
+                        )
+                    }
                     is UpdateCheck.Download.Ready -> {
                         // Only a file that matched the published SHA-256/size
-                        // AND carried Jarvis's signing certificate gets here.
+                        // AND carried Atlas's signing certificate gets here.
                         Primary(
                             text = "Install update",
                             modifier = Modifier.fillMaxWidth(),
@@ -1018,13 +1206,13 @@ private fun ThisAppCard(
                             text = "Try the download again",
                             color = chrome.textHi,
                             modifier = Modifier.fillMaxWidth(),
-                            onClick = onDownload,
+                            onClick = gatedDownload,
                         )
                     }
                     else -> Primary(
                         text = "Download update",
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = onDownload,
+                        onClick = gatedDownload,
                     )
                 }
                 Gap(8)
@@ -1041,7 +1229,7 @@ private fun ThisAppCard(
                 color = chrome.textMid,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !checking,
-                onClick = onCheckNow,
+                onClick = gatedCheckNow,
             )
         }
     }

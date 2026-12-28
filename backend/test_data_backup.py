@@ -1,5 +1,5 @@
 """tools/jarvis_data_backup.py takes one consistent, verified snapshot of the
-owner's Jarvis data, keeps only the newest few, and can put one back.
+owner's Atlas data, keeps only the newest few, and can put one back.
 
     python3 test_data_backup.py
 
@@ -7,7 +7,7 @@ WHY
 
 The owner's personal data - 19 SQLite databases, his settings file, his
 voice-print - lives in `~/.openjarvis`, and on 2026-10-13 the only copy of
-several of those databases was the one Jarvis itself keeps open. The attempt at
+several of those databases was the one Atlas itself keeps open. The attempt at
 a copy that existed was a plain file copy, and it was measurably not a
 snapshot: **16 tables and 10 rows were lost**, three databases were missing
 outright, and its `agents.db` was an empty shell (0 tables where the live
@@ -1038,7 +1038,7 @@ def t_an_unwritable_folder_fails_loudly():
                 OPENJARVIS_CONFIG_DIR=str(config), JARVIS_CONFIG_DIR=None,
                 JARVIS_DATA_BACKUP_STATE_DIR=str(state)):
             why = _raised(lambda: jdb.destination(None, src))
-            check("a folder Jarvis cannot write into is refused, naming the folder",
+            check("a folder Atlas cannot write into is refused, naming the folder",
                   isinstance(why, jdb.Refused) and str(chosen) in str(why)
                   and "cannot write" in str(why), str(why))
             code = jdb.main(["backup", "--source", str(src)])

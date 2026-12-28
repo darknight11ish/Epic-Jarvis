@@ -98,9 +98,9 @@ change; a renamed module is a refactor.
   `jarvis-desktop/tests/wake-copy.mjs` and `WakePhraseCopyTest`.
 - The model ships in both places (`backend/wakeword/hey_atlas.onnx` and the
   APK's copy), and `[voice] wake_phrase` is `"hey_atlas"` in the shipped
-  `jarvis-framework.toml`. `hey_jarvis` is still a known phrase, and **an
-  existing PC is never re-pointed** (the installer does not overwrite that
-  file).
+  `jarvis-framework.toml`. It is the only wake phrase (the owner, 2026-12-20:
+  the old name must not still work): a PC whose file still says `hey_jarvis`
+  is read as `hey_atlas`.
 - **Desktop copy follows the PC**: Settings -> Voice reads the phrase from
   `/api/voice/status` (`wake.title`, else `wake.phrase`), with ONE
   `DEFAULT_WAKE_PHRASE` only before the first answer. Product labels and the
@@ -144,7 +144,10 @@ exception, the owner's choice of 2026-12-14: while the PC cannot be reached, the
 phone's talk button on an unlocked phone may turn speech into words ON THE PHONE
 for the phone's own tools and model, sending nothing - `offline/speech`,
 `decisions.d/2026-12-14-phone-speech-while-pc-off.md`. With the PC up the PC
-still writes every word.) Never build a
+still writes every word. The owner's choice of 2026-12-26 widens it to a phone
+set up as "Just this phone", with no PC at all, on the same terms: talk button
+only, unlocked phone only, nothing sent - `offline/PhoneOnly.kt`,
+`decisions.d/2026-12-26-just-this-phone.md`.) Never build a
 control that clears a rush latch or approves in bulk. Send
 `X-Jarvis-Client: hud` on every request. Never log the token.
 
@@ -181,6 +184,16 @@ approval.** One card lists every step; the steps it marks then run unattended.
 Internet steps still ask each time. This is the only such case; ask before
 loosening it (`docs/SCHEDULED-MODES.md`).
 
+Amended by the owner on 2026-12-27: **a scheduled task that needs a yes,
+fingerprint or Windows Hello gets it when it is set up, and pauses if anything
+differs.** One card says exactly what will happen and what is pinned; at its
+time it runs with no new card only if nothing has changed (or only in ways the
+owner allowed), otherwise it waits and asks. The owner can set what may differ
+per task; loosening takes a card. A repeating approval lasts 30 days. This
+replaces "Internet steps still ask each time" above. Money, sending, deleting and
+security changes are not on the list of things that can be approved ahead
+(`backend/jarvis_preapproval.py`); ask before widening it.
+
 Amended by the owner on 2026-10-26: **the phone may show a READ-ONLY Galaxy
 picture** of stored memory - the names it holds and the links a shared saved
 fact already makes between them, drawn with the desktop's deterministic
@@ -198,6 +211,16 @@ still off the phone", and the read-only Galaxy picture. Still off: approving in
 bulk, clearing a rush latch, public tunnels and speech-to-text in a client
 (with the one offline exception above).
 
+Amended by the owner on 2026-12-26: **GitHub has three shortcuts, each off
+until he turns it on with one card.** (1) One card may cover one whole GitHub
+job: a named job like any other, for one repository and pull request or new
+branch, at most an hour, never a merge. (2) Re-running a test and opening a
+draft pull request may run with no card. (3) A project he names may merge his
+own pull requests by itself once every check passes. The last two stay on
+until he turns them off, and merging by itself also works with no app open,
+like the pull request worker. This is for GitHub only; ask before loosening it
+further.
+
 Atlas answers "what are your rules?" from `backend/jarvis_rules.py`, never from
 the model's memory. A change to a rule changes that file too
 (`decisions.d/README.md`; `backend/test_rules.py` enforces it).
@@ -214,6 +237,14 @@ otter's voice is not a matter of taste, and the record says why. **Not finding a
 rule here does not mean there is no decision.** A NEW decision is written as one
 file under `decisions.d/`, never as an edit to `docs/DECISIONS.md` (last section
 below, and `decisions.d/README.md`).
+
+## One session combines and merges
+
+**The owner's rule, 2026-12-27.** Other sessions may open pull requests; only
+one session at a time combines them into batches and merges. Before starting
+work, look at the open pull requests and unmerged branches, so nothing is built
+twice. Keep batches small (about five), and say what was checked and what was
+not.
 
 ## Every new feature gets its own audit, without being asked
 
@@ -258,6 +289,14 @@ The owner's ask, 2026-12-20. A new GitHub project (credited in
 `backend/jarvis_tool_updates.py` in the same pull request; where a real version
 check is possible, add it there too (`GITHUB_TOOLS` for a pinned release).
 `backend/test_tool_updates_tracked.py` fails without the line.
+
+## Help the owner grow, not lean
+
+The owner's pick, 2026-12-27: **Atlas takes chores off you, not your choices.**
+It offers and the owner decides, teaches when asked, stays honest, never guilts
+or acts like a person who needs them, and its offers can be switched off. He
+does not want a user getting dumbed down or overly reliant on Atlas, so weigh
+that in every feature (`docs/ARCHITECTURE.md` §12).
 
 ## Tell the owner when something is wrong
 

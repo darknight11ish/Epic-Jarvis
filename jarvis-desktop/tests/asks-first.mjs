@@ -33,6 +33,7 @@ import {
   githubGroupSwitchView,
   githubModeRow,
   githubModeSwitchView,
+  githubPrefSwitchView,
   LIGHTS_DETAIL,
   LIGHTS_LABEL,
   LIGHTS_WAITING,
@@ -365,7 +366,7 @@ await check("Full GitHub mode: the PC's words, ON only when can_enable, OFF alwa
   const sm = githubModeRow(shipped.tools);
   assert.ok(sm, "the real payload's github_mode object is read");
   assert.equal(sm.effect, GITHUB_MODE_EFFECT, "and it carries the contract's sentence");
-  assert.equal(shipped.tools.items.length, 93,
+  assert.equal(shipped.tools.items.length, 97,
     "the mode is not a tool item (87 since 2026-11-30: the three vault tools joined the switchable list)");
   assert.equal(shipped.tools.githubGroup.on, false, "the group row is untouched");
   // The page draws the row, through the SAME command and route the group switch
@@ -386,8 +387,8 @@ await check("Full GitHub mode: the PC's words, ON only when can_enable, OFF alwa
 });
 
 await check("the tool surface: groups, the vault row and the not-a-switch note", async () => {  const pc = readAsksFirst(C.pc_shipped);
-  assert.equal(pc.tools.items.length, 93,
-    "every tool the model can be offered is a switch (87 at 2026-11-30, the three vault tools; 84 at 2026-11-24, cancel_scheduled from the scheduling batch; 83 at 2026-11-20, the eight plan-store tools; 75 at 2026-11-14, 74 at 2026-11-11, 65 at 2026-11-10: 62 at 2026-11-09, 60 at 2026-11-05, which was 48 at 2026-11-04 and 21 before it; the seven GitHub tools, send_text_message, the four pack tools and the approval-policy row joined the list; wave 13's github_create_repo made 61 and project_read, the read half of Jarvis taking over dev work, made 62; wave 16's read-only PR cockpit, carded merge and carded fix-and-push make 63, 64 and 65; wave 16E's two local review gates, the parity pass's pull-request read and six carded writes, and wave 20's android_app builder took it to 75; the plan store's eight typed tools (2026-11-20, PM2) took it to 83; cancel_scheduled took it to 84, and vault_read/vault_write/vault_delete are the 85th to the 87th; quiz_me (2026-12-02) is the 91st)");
+  assert.equal(pc.tools.items.length, 97,
+    "every tool the model can be offered is a switch (87 at 2026-11-30, the three vault tools; 84 at 2026-11-24, cancel_scheduled from the scheduling batch; 83 at 2026-11-20, the eight plan-store tools; 75 at 2026-11-14, 74 at 2026-11-11, 65 at 2026-11-10: 62 at 2026-11-09, 60 at 2026-11-05, which was 48 at 2026-11-04 and 21 before it; the seven GitHub tools, send_text_message, the four pack tools and the approval-policy row joined the list; wave 13's github_create_repo made 61 and project_read, the read half of Atlas taking over dev work, made 62; wave 16's read-only PR cockpit, carded merge and carded fix-and-push make 63, 64 and 65; wave 16E's two local review gates, the parity pass's pull-request read and six carded writes, and wave 20's android_app builder took it to 75; the plan store's eight typed tools (2026-11-20, PM2) took it to 83; cancel_scheduled took it to 84, and vault_read/vault_write/vault_delete are the 85th to the 87th; quiz_me (2026-12-02) is the 91st)");
   assert.ok(pc.tools.items.every((i) => i.group), "every item carries its group");
   const groups = toolGroupsView(pc.tools);
   assert.deepEqual(groups.map((g) => g.title), C.pc_shipped.tools.groups.map((g) => g.title));
@@ -528,7 +529,9 @@ await check("Settings: every group and row in the PC's words and order", async (
     .map((i) => `af-pick-${i.id}`).sort());
   assert.deepEqual(boxes.filter((b) => !b.startsWith("af-pick-")).sort(), [...CASES.switchable.map((a) => `af-${a}`),
     ...CASES.tools_switchable.map((a) => `af-tool-${a}`), "af-lights",
-    "af-vault-organizer", "af-github-group", "af-github-mode"].sort());
+    "af-vault-organizer", "af-github-group", "af-github-mode",
+    // 2026-12-26: the GitHub shortcuts, one switch per row the PC sends.
+    ...C.pc_shipped.tools.github_prefs.rows.map((_, i) => `af-github-pref-${i}`)].sort());
   assert.ok(text.includes(LIGHTS_LABEL));
   assert.deepEqual(errors, []);
 });
@@ -670,7 +673,7 @@ await check("Settings: Lockdown - ON sent at once even on a stale link; OFF held
   assert.equal(none, 0, "not from the PC: no button to turn it off");
 });
 
-await check("The Jarvis bar says Lockdown is on, from the link, and nothing when it is off", async () => {
+await check("The Atlas bar says Lockdown is on, from the link, and nothing when it is off", async () => {
   let page = await K.open(browser, base, "index.html", { link: { lockdown: true } });
   await page.waitForTimeout(400);
   const shown = await page.locator("#lockdown-strip").isVisible();
@@ -706,7 +709,13 @@ await check("CONTROL: Settings only; Rust refuses an action off the list; no app
   for (const p of ["allow-get-asks-first", "allow-set-asks-first", "allow-set-lights-without-card",
     "allow-set-tool-enabled", "allow-set-browser-trust", "allow-set-app-notes"]) {
     assert.ok(settingsSet.includes(`"${p}"`), p);
-    assert.equal(sets.filter((s) => s.includes(`"${p}"`)).length, 1, `${p} in one set only`);
+    // Settings only, with one exception the owner chose ("show and switch",
+    // 2026-12-27): Atlas Lab holds the tool switches too. Exactly those two.
+    const holders = sets.filter((s) => s.includes(`"${p}"`))
+      .map((s) => s.match(/identifier = "([^"]+)"/)[1]).sort();
+    assert.deepEqual(holders,
+      p === "allow-get-asks-first" || p === "allow-set-tool-enabled"
+        ? ["atlas-lab", "settings-surface"] : ["settings-surface"], `${p} is held by ${holders}`);
   }
   const build = read("src-tauri/build.rs");
   for (const c of ["get_asks_first", "set_asks_first", "set_lights_without_card",
@@ -752,6 +761,20 @@ await check("several tools, one card: only ticked OFF rows are sent, PC and live
   assert.match(rs, /tool_body\(tool, true\)\?;/, "every name checked like one switch");
   const js = read("src/asks-first-settings.js");
   assert.match(js, /invoke\("set_tools_enabled_many", \{ tools: ids \}\)/);
+});
+
+await check("GitHub shortcut rows come from the PC, and only turn on from it", async () => {
+  const pc = readAsksFirst(C.pc_shipped).tools.githubPrefs;
+  assert.deepEqual(pc.rows.map((r) => r.id),
+    ["github_pref:explain", "github_pref:job_card", "github_pref:skip_low_risk"]);
+  const job = pc.rows[1];
+  assert.equal(job.on, false);
+  assert.equal(githubPrefSwitchView(job, true).disabled, false);
+  assert.equal(githubPrefSwitchView(job, false).disabled, true, "held on a stale link");
+  assert.equal(githubPrefSwitchView({ ...job, canTurnOn: false }, true).disabled, true);
+  assert.equal(githubPrefSwitchView({ ...job, on: true, canTurnOn: false }, false).disabled,
+    false, "off is always possible");
+  assert.equal(githubPrefSwitchView({ ...job, waiting: true }, true).disabled, true);
 });
 
 if (fails.length) {

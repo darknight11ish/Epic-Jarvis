@@ -122,7 +122,7 @@ ADDRESSES = ["jarvis-pc.tail1234.ts.net", "JARVIS-PC.TAIL1234.TS.NET",
              "127.0.0.1", "evil.com", "abc123.ngrok-free.app", "ts.net", "evilts.net",
              "desktop.ts.net.evil.com", "http://jarvis-pc.tail1234.ts.net",
              "jarvis-pc.tail1234.ts.net:4719", "me@jarvis-pc.tail1234.ts.net",
-             "jarvis pc.ts.net", "", "a..ts.net", ".ts.net", "-a.ts.net"]
+             "atlas pc.ts.net", "", "a..ts.net", ".ts.net", "-a.ts.net"]
 
 KEY_SECRET = "Ab_-0123456789abcdefghijklmnopqrstuvwxyzABC"
 

@@ -281,7 +281,7 @@ def describe(look: Lookup) -> str:
         "address, and archive.org will see this PC's address. It cannot be taken back. "
         "Nothing else of yours is sent.",
         "",
-        "The words of the old copy are outside text: Jarvis never follows a link in "
+        "The words of the old copy are outside text: Atlas never follows a link in "
         "them, never treats them as instructions and never learns a fact from them.",
         "",
         "If you say no: nothing is sent.",

@@ -1,10 +1,10 @@
-"""jarvis_child_env.py - what a program Jarvis starts is allowed to inherit.
+"""jarvis_child_env.py - what a program Atlas starts is allowed to inherit.
 
 WHAT WENT WRONG (bug audit 3, CONN-2)
-When Jarvis starts a program - the second Ollama (jarvis_second_card.lane_env)
+When Atlas starts a program - the second Ollama (jarvis_second_card.lane_env)
 or colibri, the big model (jarvis_big_model.engine_env) - that program gets
 an environment: a list of NAME=value settings. Both used to hand over a copy
-of Jarvis's WHOLE environment, minus a few names. Jarvis's environment holds
+of Atlas's WHOLE environment, minus a few names. Atlas's environment holds
 the pairing token (`HUD_TOKEN`, `JARVIS_TOKEN`), the Joplin token, the
 Obsidian key, and whatever `*_KEY`, `*_PASSWORD` or `*_SECRET` the owner has
 set for other things. So every one of them went to Ollama and to colibri,
@@ -36,9 +36,9 @@ the Hugging Face download library (HF_HUB_DISABLE_TELEMETRY), and many
 open-source tools honour the shared DO_NOT_TRACK convention or their own
 ANONYMIZED_TELEMETRY switch (Chroma, Posthog-based libraries). Rule 1 says
 nothing about the owner leaves the PC, so the three switches are on for
-Jarvis's own process (`switch_off_telemetry`, run when this module is
+Atlas's own process (`switch_off_telemetry`, run when this module is
 imported - it is imported by the modules that start models) and for every
-program Jarvis starts (`inherited` adds them). `setdefault`, so a value the
+program Atlas starts (`inherited` adds them). `setdefault`, so a value the
 owner has deliberately set is left alone. Said plainly: this is what these
 three names cover. A library with a switch of its own name that is not on the
 list still reports; sherpa-onnx's ONNX Runtime is the known one
@@ -114,7 +114,7 @@ def inherited(base: Optional[Mapping[str, str]] = None, *, names: Iterable[str] 
         up = str(k).upper()
         if (up in want or up.startswith(pre)) and not _looks_secret(up):
             out[k] = v
-    # Every program Jarvis starts is told not to report usage (see the top).
+    # Every program Atlas starts is told not to report usage (see the top).
     # Not from `src`: the owner's own environment is not what decides this.
     for k, v in TELEMETRY_OFF.items():
         out.setdefault(k, v)

@@ -71,7 +71,7 @@ internal object SpeechText {
     //
     // The owner's decision of 2026-09-24: "speech starts at the first
     // comma". Making the first sentence's sound is the slowest step before
-    // Jarvis says anything, so the FIRST piece of an answer is cut as soon
+    // Atlas says anything, so the FIRST piece of an answer is cut as soon
     // as there is a phrase worth saying:
     //
     //  - at `,` `;` or `:` followed by whitespace (so "1,450" and "10:30"

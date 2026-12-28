@@ -1,5 +1,8 @@
 package com.jarvis.client.data
 
+import com.jarvis.client.net.BatteryRules
+import com.jarvis.client.net.LinkPace
+
 import android.content.Context
 import android.media.audiofx.AcousticEchoCanceler
 import androidx.core.content.edit
@@ -48,6 +51,11 @@ class ClientSettings(context: Context) : HostSource {
         get() = prefs.getString(KEY_PC_BOOT, null)
         set(value) = prefs.edit { putString(KEY_PC_BOOT, value) }
 
+    /** The phone/PC version notice the owner dismissed (net/VersionMatch.kt). */
+    var dismissedVersionNotice: String?
+        get() = prefs.getString(KEY_VERSION_NOTICE, null)
+        set(value) = prefs.edit { putString(KEY_VERSION_NOTICE, value) }
+
     /** Forgotten deliberately on a stale resume, so a replay cannot be attempted. */
     fun clearResumePoint() = prefs.edit { remove(KEY_LAST_EVENT) }
 
@@ -66,11 +74,11 @@ class ClientSettings(context: Context) : HostSource {
     )
 
     /**
-     * "Interrupting Jarvis" on this phone (voice.LiveRules.INTERRUPT):
-     * "voice" (talking over Jarvis stops it for the owner's voice), "tap" (by
-     * button only; the microphone is closed while Jarvis talks) or "off"
+     * "Interrupting Atlas" on this phone (voice.LiveRules.INTERRUPT):
+     * "voice" (talking over Atlas stops it for the owner's voice), "tap" (by
+     * button only; the microphone is closed while Atlas talks) or "off"
      * (don't interrupt). ONE setting since 2026-09-28 (the owner's answer):
-     * it replaced "Interrupt Jarvis while it talks" and "Interrupting Jarvis
+     * it replaced "Interrupt Atlas while it talks" and "Interrupting Atlas
      * in Live", and an older choice carries over (the old switch turned off
      * becomes "off", Live's "tap only" becomes "tap"). Never chosen: by voice
      * only where the phone has an echo canceller, as before. This phone's
@@ -82,6 +90,111 @@ class ClientSettings(context: Context) : HostSource {
         val v = LiveRules.interruptChoice(value, null, null, echoCanceller)
         prefs.edit { putString(KEY_INTERRUPT, v) }
         _interrupt.value = v
+    }
+
+    // --- battery saving (net/BatteryRules, 2026-12-26). Each is the owner's to
+    // change on the checks screen or by asking Atlas.
+
+    private val _batteryNotice = MutableStateFlow(prefs.getBoolean(KEY_BATTERY_NOTICE, true))
+
+    /** Say so when Battery Saver comes on and it affects something. */
+    val batteryNotice: StateFlow<Boolean> = _batteryNotice.asStateFlow()
+
+    fun setBatteryNotice(value: Boolean) {
+        prefs.edit { putBoolean(KEY_BATTERY_NOTICE, value) }
+        _batteryNotice.value = value
+    }
+
+    private val _batteryUpdateCheck = MutableStateFlow(prefs.getBoolean(KEY_BATTERY_UPDATE_CHECK, true))
+
+    /** Remind about the battery settings after something may have reset them. */
+    val batteryUpdateCheck: StateFlow<Boolean> = _batteryUpdateCheck.asStateFlow()
+
+    fun setBatteryUpdateCheck(value: Boolean) {
+        prefs.edit { putBoolean(KEY_BATTERY_UPDATE_CHECK, value) }
+        _batteryUpdateCheck.value = value
+    }
+
+    private val _batteryMode = MutableStateFlow(BatteryRules.mode(prefs.getString(KEY_BATTERY_MODE, null)))
+
+    /** When to save battery: "off" (the default), "saver" or "low". */
+    val batteryMode: StateFlow<String> = _batteryMode.asStateFlow()
+
+    fun setBatteryMode(value: String) {
+        val v = BatteryRules.mode(value)
+        prefs.edit { putString(KEY_BATTERY_MODE, v) }
+        _batteryMode.value = v
+    }
+
+    private val _batteryPauseWake = MutableStateFlow(prefs.getBoolean(KEY_BATTERY_PAUSE_WAKE, false))
+
+    /** While saving battery, "Hey Atlas" rests. Off by default: it loses hands-free. */
+    val batteryPauseWake: StateFlow<Boolean> = _batteryPauseWake.asStateFlow()
+
+    fun setBatteryPauseWake(value: Boolean) {
+        prefs.edit { putBoolean(KEY_BATTERY_PAUSE_WAKE, value) }
+        _batteryPauseWake.value = value
+    }
+
+    private val _offlineRetry = MutableStateFlow(BatteryRules.retry(prefs.getString(KEY_OFFLINE_RETRY, null)))
+
+    /** The longest wait between tries while the PC is off: "30s" (default), "2m", "5m". */
+    val offlineRetry: StateFlow<String> = _offlineRetry.asStateFlow()
+
+    fun setOfflineRetry(value: String) {
+        val v = BatteryRules.retry(value)
+        prefs.edit { putString(KEY_OFFLINE_RETRY, v) }
+        _offlineRetry.value = v
+    }
+
+    private val _freeAiMemory = MutableStateFlow(prefs.getBoolean(KEY_FREE_AI_MEMORY, true))
+
+    /** Unload the phone's model when Android says memory is running out. */
+    val freeAiMemory: StateFlow<Boolean> = _freeAiMemory.asStateFlow()
+
+    fun setFreeAiMemory(value: Boolean) {
+        prefs.edit { putBoolean(KEY_FREE_AI_MEMORY, value) }
+        _freeAiMemory.value = value
+    }
+
+    private val _downloadResume = MutableStateFlow(prefs.getBoolean(KEY_DOWNLOAD_RESUME, true))
+
+    /** A model download picks up where it stopped after a dropped connection. */
+    val downloadResume: StateFlow<Boolean> = _downloadResume.asStateFlow()
+
+    fun setDownloadResume(value: Boolean) {
+        prefs.edit { putBoolean(KEY_DOWNLOAD_RESUME, value) }
+        _downloadResume.value = value
+    }
+
+    /** The owner said they did the battery steps. */
+    var batterySetupDone: Boolean
+        get() = prefs.getBoolean(KEY_BATTERY_SETUP_DONE, false)
+        set(value) = prefs.edit { putBoolean(KEY_BATTERY_SETUP_DONE, value) }
+
+    /** Android's build the last time it was looked at, to notice an update. */
+    var batteryBuild: String?
+        get() = prefs.getString(KEY_BATTERY_BUILD, null)
+        set(value) = prefs.edit { putString(KEY_BATTERY_BUILD, value) }
+
+    /** Whether Atlas was allowed to run in the background at that time. */
+    var batteryWasAllowed: Boolean
+        get() = prefs.getBoolean(KEY_BATTERY_WAS_ALLOWED, false)
+        set(value) = prefs.edit { putBoolean(KEY_BATTERY_WAS_ALLOWED, value) }
+
+    private val _idlePing = MutableStateFlow(LinkPace.choice(prefs.getString(KEY_IDLE_PING, null)))
+
+    /**
+     * "Ping less often when the phone is idle" (net/LinkPace): "off" (the
+     * default), "45s", "60s" or "2m". Idle means on battery, the app out of
+     * sight and Live not running.
+     */
+    val idlePing: StateFlow<String> = _idlePing.asStateFlow()
+
+    fun setIdlePing(value: String) {
+        val v = LinkPace.choice(value)
+        prefs.edit { putString(KEY_IDLE_PING, v) }
+        _idlePing.value = v
     }
 
     private val _liveBargeStyle = MutableStateFlow(LiveRules.bargeStyle(prefs.getString(KEY_LIVE_BARGE_STYLE, null)))
@@ -143,6 +256,19 @@ class ClientSettings(context: Context) : HostSource {
         _heardSound.value = value
     }
 
+    private val _tidySpeech = MutableStateFlow(prefs.getBoolean(KEY_TIDY_SPEECH, false))
+
+    /**
+     * "Tidy what I say" on this phone, OFF by default: Dictate and voice
+     * drafts arrive tidied by the PC's model. The desktop keeps its own.
+     */
+    val tidySpeech: StateFlow<Boolean> = _tidySpeech.asStateFlow()
+
+    fun setTidySpeech(value: Boolean) {
+        prefs.edit { putBoolean(KEY_TIDY_SPEECH, value) }
+        _tidySpeech.value = value
+    }
+
     private val _keepReading = MutableStateFlow(prefs.getBoolean(KEY_KEEP_READING, false))
 
     /**
@@ -175,14 +301,14 @@ class ClientSettings(context: Context) : HostSource {
         MutableStateFlow(prefs.getBoolean(KEY_READ_MEMORIES_ALOUD, PrivateAloud.MEMORY_ALOUD_DEFAULT))
 
     /**
-     * "Read out answers that use what Jarvis remembers" on this phone
+     * "Read out answers that use what Atlas remembers" on this phone
      * (voice.MemoryAloud) - the owner's setting of 2026-11-05, **ON by
      * default** since the owner's decision of 2026-11-07
      * ([PrivateAloud.MEMORY_ALOUD_DEFAULT]) and this phone's own: the PC now
      * has its own read-aloud switch and rule (Wave 9), and nothing here
      * changes what the PC reads. It
-     * covers every VOICE answer on this phone - the mic press, "hey Jarvis"
-     * and Jarvis Live - while it was unlocked at the press, and a TYPED answer
+     * covers every VOICE answer on this phone - the mic press, "hey Atlas"
+     * and Atlas Live - while it was unlocked at the press, and a TYPED answer
      * read aloud ("Read aloud") while it is unlocked. A typed answer is silent
      * by default. An extremely sensitive saved fact, a private tool, a stale
      * link or a locked phone still keeps the answer on screen
@@ -271,8 +397,8 @@ class ClientSettings(context: Context) : HostSource {
     )
 
     /**
-     * "Floating Jarvis" (Settings -> This app, [FloatingAvatarMode]): off,
-     * Bubble or Overlay. Off by default, like every new setting. Saved on
+     * "Floating Atlas" (Settings -> This app, [FloatingAvatarMode]): off or
+     * Overlay. Off by default, like every new setting. Saved on
      * this phone only - nothing about it reaches the PC.
      */
     val floatingAvatar: StateFlow<FloatingAvatarMode> = _floatingAvatar.asStateFlow()
@@ -281,6 +407,47 @@ class ClientSettings(context: Context) : HostSource {
         prefs.edit { putString(KEY_FLOATING_AVATAR, mode.wire) }
         _floatingAvatar.value = mode
     }
+
+    private val _extras = MutableStateFlow(
+        PhoneExtras.Switch.entries.filter { prefs.getBoolean(it.key, false) }.toSet(),
+    )
+
+    /**
+     * The [PhoneExtras] switches that are on (the owner's pick of 2026-12-27).
+     * All off by default. Saved on this phone only.
+     */
+    val extras: StateFlow<Set<PhoneExtras.Switch>> = _extras.asStateFlow()
+
+    private val _triggerCar = MutableStateFlow(prefs.getString("trigger_car_device", null))
+
+    /** The name of the Bluetooth device the owner said is their car ([PhoneTriggers]). */
+    val triggerCar: StateFlow<String?> = _triggerCar.asStateFlow()
+
+    fun setTriggerCar(name: String?) {
+        prefs.edit { putString("trigger_car_device", name) }
+        _triggerCar.value = name
+    }
+
+    private val _triggerHeadphones = MutableStateFlow(prefs.getString("trigger_headphones_device", null))
+
+    /** The name of the Bluetooth device the owner said is their headphones. */
+    val triggerHeadphones: StateFlow<String?> = _triggerHeadphones.asStateFlow()
+
+    fun setTriggerHeadphones(name: String?) {
+        prefs.edit { putString("trigger_headphones_device", name) }
+        _triggerHeadphones.value = name
+    }
+
+    fun extraOn(switch: PhoneExtras.Switch): Boolean = switch in _extras.value
+
+    fun setExtra(switch: PhoneExtras.Switch, on: Boolean) {
+        prefs.edit { putBoolean(switch.key, on) }
+        _extras.value = if (on) _extras.value + switch else _extras.value - switch
+        onExtraChanged?.invoke(switch, on)
+    }
+
+    /** Told after a switch changes, so Android's side can follow (Atlas in the car). */
+    var onExtraChanged: ((PhoneExtras.Switch, Boolean) -> Unit)? = null
 
     private val _floatingIconSize = MutableStateFlow(
         FloatingIconSize.fromWire(prefs.getString(KEY_FLOATING_ICON_SIZE, null)),
@@ -334,8 +501,8 @@ class ClientSettings(context: Context) : HostSource {
 
     /**
      * "Picture-in-picture" (Settings -> This app, [PipMode], `docs/PIP-DESIGN.md`):
-     * the small Jarvis window that stays on screen while the owner uses other
-     * apps - Off, the face and the answer, the conversation, or Jarvis Live.
+     * the small Atlas window that stays on screen while the owner uses other
+     * apps - Off, the face and the answer, the conversation, or Atlas Live.
      *
      * Saved on this phone only, like [floatingAvatar] and every other display
      * setting - nothing about it reaches the PC. The design's default is the
@@ -468,6 +635,16 @@ class ClientSettings(context: Context) : HostSource {
         get() = prefs.getFloat(KEY_WAKE_LAST_THRESHOLD, 0.5f)
         set(value) = prefs.edit { putFloat(KEY_WAKE_LAST_THRESHOLD, value) }
 
+    /**
+     * The words typed in the chat box and not yet sent, so an app update or a
+     * restart does not lose them (field test, 2026-12-28). Only typed words are
+     * kept - never pasted or shared text - in this app's private storage, which
+     * is left out of backups.
+     */
+    var savedDraft: String
+        get() = prefs.getString("saved_draft", "").orEmpty()
+        set(value) = prefs.edit { if (value.isBlank()) remove("saved_draft") else putString("saved_draft", value) }
+
     private val _quickTiles = MutableStateFlow(
         QuickTiles.slotsFrom { prefs.getString(KEY_TILE_PREFIX + it, null) },
     )
@@ -494,7 +671,7 @@ class ClientSettings(context: Context) : HostSource {
     )
 
     /**
-     * Which saved widget each home-screen "Jarvis widget" slot shows
+     * Which saved widget each home-screen "Atlas widget" slot shows
      * ([com.jarvis.client.net.JarvisWidgets], docs/JARVIS-API.md section
      * 87), always [com.jarvis.client.net.JarvisWidgets.SLOTS] long; null is
      * "nothing chosen". Only the widget's id is kept here, on this phone -
@@ -531,10 +708,35 @@ class ClientSettings(context: Context) : HostSource {
 
     fun markHintSeen(key: String) = prefs.edit { putBoolean("hint_seen_$key", true) }
 
+    /**
+     * The changes the "What's new" pop-up has already shown on this phone, or
+     * null before the first one (`ui/screens/WhatsNewPopup.kt`).
+     */
+    var whatsNewSeen: Set<String>?
+        get() = prefs.getStringSet("whats_new_seen", null)?.toSet()
+        set(value) = prefs.edit { putStringSet("whats_new_seen", value) }
+
     /** The PC's offline mode as last heard (2026-12-22). */
     var pcOfflineSeen: Boolean
         get() = prefs.getBoolean("pc_offline_seen", false)
         set(value) = prefs.edit { putBoolean("pc_offline_seen", value) }
+
+    private val _updateAtlasMeans = MutableStateFlow(
+        com.jarvis.client.net.UpdateAtlasMeaning.Mode.of(prefs.getString(KEY_UPDATE_ATLAS_MEANS, null)),
+    )
+
+    /**
+     * What "update Atlas" said on this phone does when it names no device
+     * (2026-12-26, the owner's "All, ask by default"): ask, both, or the PC
+     * only. Ask is the default.
+     */
+    val updateAtlasMeans: StateFlow<com.jarvis.client.net.UpdateAtlasMeaning.Mode> =
+        _updateAtlasMeans.asStateFlow()
+
+    fun setUpdateAtlasMeans(mode: com.jarvis.client.net.UpdateAtlasMeaning.Mode) {
+        prefs.edit { putString(KEY_UPDATE_ATLAS_MEANS, mode.key) }
+        _updateAtlasMeans.value = mode
+    }
 
     private val _updateChecks = MutableStateFlow(prefs.getBoolean(KEY_UPDATE_CHECKS, true))
 
@@ -607,7 +809,7 @@ class ClientSettings(context: Context) : HostSource {
     /**
      * The base URL. `http` rather than `https`: the desktop serves plain HTTP
      * over the tailnet, which is why the network security config exists at all.
-     * A name typed without a port gets Jarvis's, 4719 - see [BaseUrl].
+     * A name typed without a port gets Atlas's, 4719 - see [BaseUrl].
      *
      * Null, too, for an address off the owner's own networks ([OwnNetwork],
      * CLAUDE.md 2026-09-26) - one an older version saved included - so
@@ -635,10 +837,12 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_HOST = "host"
         const val KEY_LAST_EVENT = "last_event_id"
         const val KEY_PC_BOOT = "pc_boot"
+        const val KEY_VERSION_NOTICE = "version_notice_dismissed"
         const val KEY_BARGE_IN = "barge_in"
         const val KEY_ONE_MOMENT = "one_moment"
         const val KEY_HEARD_SOUND = "heard_sound"
         const val KEY_KEEP_READING = "keep_reading"
+        const val KEY_TIDY_SPEECH = "tidy_speech"
         const val KEY_HAPTIC_LEVEL = "haptic_level"
 
         /** The last "Mic button while Atlas is busy" choice the PC told us. */
@@ -648,6 +852,17 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_READ_MEMORIES_ALOUD = "read_memories_aloud"
         const val KEY_LIVE_INTERRUPT = "live_interrupt"
         const val KEY_INTERRUPT = "interrupt"
+        const val KEY_IDLE_PING = "idle_ping"
+        const val KEY_BATTERY_NOTICE = "battery_notice"
+        const val KEY_BATTERY_UPDATE_CHECK = "battery_update_check"
+        const val KEY_BATTERY_MODE = "battery_mode"
+        const val KEY_BATTERY_PAUSE_WAKE = "battery_pause_wake"
+        const val KEY_OFFLINE_RETRY = "offline_retry"
+        const val KEY_FREE_AI_MEMORY = "free_ai_memory"
+        const val KEY_DOWNLOAD_RESUME = "download_resume"
+        const val KEY_BATTERY_SETUP_DONE = "battery_setup_done"
+        const val KEY_BATTERY_BUILD = "battery_build"
+        const val KEY_BATTERY_WAS_ALLOWED = "battery_was_allowed"
         const val KEY_LIVE_BARGE_STYLE = "live_barge_style"
         const val KEY_WATCH_NOTIFICATIONS = "watch_notifications"
         const val KEY_PHONE_NOTIFICATIONS = "phone_notifications"
@@ -661,6 +876,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_ACTIVITY_PANEL = "activity_panel"
         const val KEY_ACTIVITY_PANEL_CONTROLS = "activity_panel_controls"
         const val KEY_UPDATE_CHECKS = "update_checks"
+        const val KEY_UPDATE_ATLAS_MEANS = "update_atlas_means"
         const val KEY_UPDATE_LAST_TRY = "update_last_try_ms"
         const val KEY_UPDATE_NEWER = "update_newer_line"
         /** Additive key: absent on installs that cached a line before it existed. */

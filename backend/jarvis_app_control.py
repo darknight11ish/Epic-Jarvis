@@ -36,8 +36,8 @@ THE OWNER'S TWO DECISIONS, 2026-10-19, both load-bearing:
 
 F17 - THE TRUST-MODEL HARDENING (2026-10-20, mandatory before the feature can
 ever be enabled). Three rules now sit in front of every card:
-  * a HARD DENYLIST of packages Jarvis will never act in, refused in plain
-    words whatever ANY allow-list says: Jarvis's own app, Android's own system
+  * a HARD DENYLIST of packages Atlas will never act in, refused in plain
+    words whatever ANY allow-list says: Atlas's own app, Android's own system
     settings / permission controller / package installer, well-known password
     managers, and well-known banking, wallet and payment apps;
   * the PC can hold its OWN `[app_control] allowed_packages` list. Empty (the
@@ -116,6 +116,13 @@ fast lane by accident, never a cloud model, and never the heavy Coding 30B
 (both cards, ~32 s cold load: one JSON step does not justify evicting every
 other lane).
 
+SAVED COMMANDS (2026-12-26, the owner's "all of the above" to voice commands).
+The phone keeps commands the owner saved ("record bird sounds for me"). Running
+one sends /run either a tap on the button named in the command (found on the
+screen the phone just read) or a "shortcut" step: one of the app's own
+shortcuts, which the phone can only start while Atlas is its assistant. Both
+raise the same ONE card, and nothing about the commands is kept on the PC.
+
 The three routes are added by backend/app-control.patch (there is no new patch
 route shape here); docs/JARVIS-API.md section 146 has the full contract. The
 feature is OFF by default and this slice adds no way to switch it on.
@@ -130,14 +137,19 @@ import uuid
 from typing import Callable, Optional
 
 #: The gate action. The same one enrolling a voice print uses, because this
-#: changes what Jarvis may DO on the owner's own device - a change to who
-#: Jarvis obeys, which is what "change_own_config" means in the tier table.
+#: changes what Atlas may DO on the owner's own device - a change to who
+#: Atlas obeys, which is what "change_own_config" means in the tier table.
 ACTION = "change_own_config"
 
 #: The only actions the phone may be told to perform. `screenshot` is
 #: deliberately absent: S1 acts on the UI tree, and a screenshot is a reading
 #: this backend half does not need.
 ACTIONS = ("tap", "swipe", "type", "back", "home")
+
+#: An app's own shortcut (the one Android shows when its icon is held), for a
+#: command the owner saved on the phone (2026-12-26). Only /run takes it: the
+#: planning model is never offered it (ACTIONS above is its whole menu).
+SHORTCUT = "shortcut"
 
 #: A typed value is one field's worth of text, never a document.
 MAX_TEXT = 200
@@ -161,7 +173,7 @@ PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 #: Package-based on purpose: the PC has no Play-Store category to read, and the
 #: phone's own heuristic lists live in the Android app. This PC-side list is
 #: the one that cannot be edited away from the phone, so only the narrowest,
-#: well-known targets are here - Jarvis's own app, Android's own system
+#: well-known targets are here - Atlas's own app, Android's own system
 #: settings/permission/installer packages, the major password managers, and the
 #: well-known banking, wallet and payment packages.
 DENY_EXACT = {
@@ -185,8 +197,8 @@ DENY_EXACT = {
     "com.android.mms": "your messages app",
 }
 
-#: Prefix: Jarvis's own packages (the app, the launcher, any future split).
-DENY_PREFIX = (("com.jarvis.", "Jarvis itself"),)
+#: Prefix: Atlas's own packages (the app, the launcher, any future split).
+DENY_PREFIX = (("com.jarvis.", "Atlas itself"),)
 
 #: Well-known password managers, as package substrings, with the human name.
 DENY_PASSWORD_MANAGERS = (
@@ -211,8 +223,8 @@ DENY_AUTHENTICATORS = (
 #: The apps that carry the owner's private link (F16 addendum, 2026-10-20): a
 #: tap in one of these could disconnect the phone from its own PC.
 DENY_MESH = (
-    ("tailscale", "Tailscale (the private link Jarvis uses)"),
-    ("nordvpn", "NordVPN (the private link Jarvis uses)"),
+    ("tailscale", "Tailscale (the private link Atlas uses)"),
+    ("nordvpn", "NordVPN (the private link Atlas uses)"),
     ("wireguard", "WireGuard (a VPN)"), ("openvpn", "OpenVPN (a VPN)"),
 )
 
@@ -235,13 +247,13 @@ DENY_MONEY = (
 )
 
 #: What a hard-denied package is refused with: plain words, naming the app.
-DENIED_APP = ("{app} is {human}, and Jarvis will never act there - that is a hard "
+DENIED_APP = ("{app} is {human}, and Atlas will never act there - that is a hard "
               "rule, not a setting. Nothing was changed and no card was raised.")
 
 #: A PC allow-list is configured and the app is not on it. The phone's list
 #: alone must never be the only permission then.
 NOT_ON_PC_LIST = ("{app} ({app_name}) is not on the allowed_packages list in this "
-                  "PC's jarvis-framework.toml, so Jarvis will not act in it even "
+                  "PC's jarvis-framework.toml, so Atlas will not act in it even "
                   "though the phone allows it. Nothing was changed and no card "
                   "was raised.")
 
@@ -249,40 +261,41 @@ NOT_ON_PC_LIST = ("{app} ({app_name}) is not on the allowed_packages list in thi
 #: the tests can hold each one; never a traceback, never a JSON dump.
 OFF = ("App control is switched off on this PC. It is off by default, and this "
        "build has no switch yet - nothing was changed.")
-EMPTY = ("No apps are allowed yet. Add the apps Jarvis may use in the Jarvis "
+EMPTY = ("No apps are allowed yet. Add the apps Atlas may use in the Atlas "
          "app's Settings first; an empty list means nothing is allowed.")
-NOT_ALLOWED = ("{app} is not on the list of apps Jarvis may use on this phone. "
-               "Add it in the Jarvis app's Settings first.")
+NOT_ALLOWED = ("{app} is not on the list of apps Atlas may use on this phone. "
+               "Add it in the Atlas app's Settings first.")
 BAD_ACTION = ('Only tap, swipe, type, back and home are allowed - "{action}" is not.')
-PASSWORD_FIELD = ("That is a password or credential field, so Jarvis will not "
+BAD_SHORTCUT = "A shortcut step needs the shortcut's id and its name."
+PASSWORD_FIELD = ("That is a password or credential field, so Atlas will not "
                   "read it or type in it.")
-TWO_FACTOR = ("That looks like a two-step verification field or code, so Jarvis "
+TWO_FACTOR = ("That looks like a two-step verification field or code, so Atlas "
               "will not touch it.")
-MONEY_APP = ("That looks like a bank, payment or money app, so Jarvis will not "
+MONEY_APP = ("That looks like a bank, payment or money app, so Atlas will not "
              "use it.")
-SEND_STEP = ("That step would send, post or share something, so Jarvis will not "
+SEND_STEP = ("That step would send, post or share something, so Atlas will not "
              "do it from here.")
-DELETE_STEP = ("That step would delete or move something, so Jarvis will not do "
+DELETE_STEP = ("That step would delete or move something, so Atlas will not do "
                "it from here.")
-PROTECTED_FILE = ("That names a file only you may change by hand, so Jarvis will "
+PROTECTED_FILE = ("That names a file only you may change by hand, so Atlas will "
                   "not do it.")
-NOT_FOUND = ("That control is not on the screen now, so Jarvis stopped rather "
+NOT_FOUND = ("That control is not on the screen now, so Atlas stopped rather "
              "than guess.")
-SCREEN_CHANGED = ("The screen changed after the card was approved, so Jarvis "
+SCREEN_CHANGED = ("The screen changed after the card was approved, so Atlas "
                   "stopped rather than guess.")
 PENDING_MSG = ("The approval card has not been answered yet. Nothing has run.")
-SECOND_RUN = ("A Jarvis action is already waiting for approval. Approve or deny "
+SECOND_RUN = ("An Atlas action is already waiting for approval. Approve or deny "
               "that card first.")
 FINISHED = "That run is finished; there is nothing left to do."
 UNKNOWN_RUN = "That app-control run is not here on this PC any more."
-TAINTED = ("Jarvis read something from outside that may be trying to take over, "
+TAINTED = ("Atlas read something from outside that may be trying to take over, "
            "so it will not act now. Say it again in a fresh conversation.")
 BAD_BODY = "Send a JSON object with an app, one step and the screen snapshot."
 BAD_ALLOWED = "The allowed list must be a list of app package names."
 
 #: The planning round (2026-10-20): the owner's own words are the request.
 WANT_MAX = 200
-BAD_WANT = ("Say what you want Jarvis to do in one short sentence (up to 200 "
+BAD_WANT = ("Say what you want Atlas to do in one short sentence (up to 200 "
             "characters), then ask again.")
 SNAPSHOT_BAD = ("The phone sent no readable screen, so there is nothing to plan "
                 "from. Nothing was sent to the model and no card was raised.")
@@ -713,10 +726,12 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
     if not isinstance(step, dict):
         return None, 400, "Send exactly one step: {action, target, text, why}."
     action = _clean(step.get("action"), 20).lower()
-    if action not in ACTIONS:
+    if action not in ACTIONS and action != SHORTCUT:
         return None, 400, BAD_ACTION.format(action=action or "(empty)")
     why = _clean(step.get("why"), MAX_TEXT)
     target = _target_of(step)
+    if action == SHORTCUT and not (target.get("id") and target.get("text")):
+        return None, 400, BAD_SHORTCUT
     if target.get("password"):
         return None, 409, PASSWORD_FIELD
     if action == "type":
@@ -737,7 +752,7 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
     # What the step DOES: the control (and the app and window it is in). The
     # owner's own words (`why`) are read as a request, not as a control.
     title = ""
-    if isinstance(doc.get("snapshot"), dict):
+    if action != SHORTCUT and isinstance(doc.get("snapshot"), dict):
         title = _clean(doc["snapshot"].get("title"), 80)
     refusal, _hit = _scan_words(label, title, target.get("text", ""), target.get("id", ""))
     refusal = (refusal
@@ -749,6 +764,13 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
                                  why, app)
     if protected:
         return None, 409, PROTECTED_FILE
+    if action == SHORTCUT:
+        # A shortcut is started from outside the app, so there is no screen to
+        # check it against: the card names the app and the shortcut, and the
+        # phone starts exactly that id.
+        return ({"app": app, "app_name": label,
+                 "step": {"action": action, "target": target, "text": None, "why": why}},
+                202, "")
     snapshot = doc.get("snapshot")
     if not isinstance(snapshot, dict):
         return None, 400, "Send the screen snapshot you just read."
@@ -766,7 +788,8 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
 
 
 _VERB_WORDS = {"tap": "tap", "swipe": "swipe", "type": "type into",
-               "back": "press Back", "home": "go to the Home screen"}
+               "back": "press Back", "home": "go to the Home screen",
+               SHORTCUT: "run the app's own shortcut"}
 
 
 def _target_words(plan: dict) -> str:
@@ -789,7 +812,7 @@ def plan_card(plan: dict) -> str:
     step = plan["step"]
     action = step["action"]
     origin = plan.get("allow_origin") or "allowed on phone"
-    first = (f"Jarvis wants to perform 1 step in {plan['app_name']} "
+    first = (f"Atlas wants to perform 1 step in {plan['app_name']} "
              f"({plan['app']}) on your phone ({origin}): "
              f"{_VERB_WORDS.get(action, action)}{_target_words(plan)}.")
     if action == "type":
@@ -798,16 +821,20 @@ def plan_card(plan: dict) -> str:
     if plan.get("opens"):
         first += (f"\nYour phone opens {plan['app_name']} first if it is not "
                   "already in front.")
+    checks = ("Nothing is started until you say yes. Stop on the phone "
+              "cancels it.\n\n"
+              if action == SHORTCUT else
+              "Nothing is touched until you say yes. The phone checks the screen "
+              "again just before it acts; a screen that changed stops the run. "
+              "Stop on the phone cancels it.\n\n")
     return (
         first + "\n\n"
         "Nothing else will be tapped or sent without another card.\n\n"
         + (f"You asked: {why}.\n\n" if why else "")
         + (f"Planned locally by {plan['plan_model']}.\n\n"
            if plan.get("plan_model") else "")
-        + "Nothing is touched until you say yes. The phone checks the screen "
-          "again just before it acts; a screen that changed stops the run. Stop "
-          "on the phone cancels it.\n\n"
-          "If you say no: nothing is touched, and nothing runs."
+        + checks
+        + "If you say no: nothing is touched, and nothing runs."
     )
 
 
@@ -889,6 +916,48 @@ def _finish(run: dict, state: str, reason: str = "", now: Optional[float] = None
 _TERMINAL = ("done", "stopped", "denied", "timed_out", "refused", "failed")
 
 
+#: What a run stopped by "Stop everything" says, to the phone and on the PC.
+STOPPED_ALL = "stopped by Stop everything"
+STOPPED_ALL_SAID = "The step waiting for your phone will not run."
+
+
+def _stop_all_stopper() -> Optional[str]:
+    """"Stop everything" and a bare spoken "stop" (jarvis_stop_all.py): end
+    the one run whose step has not been handed out yet. Its card may still be
+    on screen; approving it then sends nothing. A step already sent to the
+    phone is left to finish, because saying it stopped would not be true."""
+    with _LOCK:
+        run = _RUN
+        if run is None or run["state"] not in ("pending", "approved"):
+            return None
+        _finish(run, "stopped", STOPPED_ALL)
+    return STOPPED_ALL_SAID
+
+
+def _register_stopper() -> None:
+    try:
+        import jarvis_stop_all
+        jarvis_stop_all.register("phone_app_control", _stop_all_stopper)
+    except Exception:
+        pass
+
+
+def _stop_mark() -> Optional[int]:
+    try:
+        import jarvis_stop_all
+        return jarvis_stop_all.generation()
+    except Exception:
+        return None
+
+
+def _stopped_since(mark: Optional[int]) -> bool:
+    try:
+        import jarvis_stop_all
+        return jarvis_stop_all.stopped_since(mark)
+    except Exception:
+        return False
+
+
 def _read_tier(tier_of: Callable[[str], str]) -> str:
     """The gate's tier for this action, or a plain "unreadable (...)"."""
     try:
@@ -899,7 +968,7 @@ def _read_tier(tier_of: Callable[[str], str]) -> str:
 
 def _tier_refusal(tier: str) -> str:
     """The one sentence for a gate that cannot end in a person saying yes."""
-    return (f"{ACTION} is tier {tier!r} in jarvis-framework.toml; letting Jarvis "
+    return (f"{ACTION} is tier {tier!r} in jarvis-framework.toml; letting Atlas "
             f"act in another app needs a person to say yes, so it must be 'ask'. "
             f"Nothing was changed.")
 
@@ -987,6 +1056,7 @@ def stage_run(doc, *, gate: Optional[Callable] = None, spawn: Optional[Callable]
                "card_requested": _now() if now is None else now}
         _RUN = run
         _RUNS[rid] = run
+    _register_stopper()
     _audit("app_control.requested", audit_detail(plan, "requested"))
 
     def work():
@@ -1466,6 +1536,9 @@ def plan_round(body, *, gate: Optional[Callable] = None,
         return 422, {"ok": False, "error": MODEL_FAILED}
     prompt = planner_prompt(want, snapshot, app_name)
     ask_fn = ask or (lambda text: _ask_local(text, url, model))
+    # The model can take a while, and there is no run yet for a stopper to
+    # end: a "Stop everything" pressed meanwhile means no card at all.
+    mark = _stop_mark()
     try:
         answer = ask_fn(prompt)
     except Exception:
@@ -1491,6 +1564,9 @@ def plan_round(body, *, gate: Optional[Callable] = None,
                                                    "refused", "proposal"))
         return 422, {"ok": False,
                      "error": BAD_PROPOSAL.format(why=_closed_world(error))}
+    if _stopped_since(mark):
+        _audit("app_control.planned", audit_detail(plan, "planned", "stopped"))
+        return 409, {"ok": False, "status": "stopped", "error": STOPPED_ALL}
     _audit("app_control.planned", audit_detail(plan, "planned", "card"))
     code, out = stage_run(doc, gate=gate, spawn=spawn,
                           tier_of=lambda _a: "ask", taint=lambda: False,
@@ -1610,7 +1686,7 @@ def step(body, *, now: Optional[float] = None,
         if _expired(run, now):
             _finish(run, "stopped", "the plan expired; make a new one", now)
             return 200, {"ok": False, "status": "stopped",
-                         "error": "That plan expired before it ran; ask Jarvis again."}
+                         "error": "That plan expired before it ran; ask Atlas again."}
         current = run["state"]
     if current == "pending":
         return 202, {"ok": True, "status": "pending", "message": PENDING_MSG}
@@ -1638,14 +1714,15 @@ def step(body, *, now: Optional[float] = None,
             return 200, {"ok": True, "status": "approved"}
         if taint():
             return _stop(run, TAINTED, now)
-        snapshot = body.get("snapshot")
-        if not isinstance(snapshot, dict):
-            return _stop(run, SCREEN_CHANGED, now)
         plan = run["plan"]
-        if _clean(snapshot.get("app"), 200) != plan["app"]:
-            return _stop(run, SCREEN_CHANGED, now)
         action = plan["step"]["action"]
-        if action not in ("back", "home"):
+        snapshot = body.get("snapshot")
+        if action != SHORTCUT:
+            if not isinstance(snapshot, dict):
+                return _stop(run, SCREEN_CHANGED, now)
+            if _clean(snapshot.get("app"), 200) != plan["app"]:
+                return _stop(run, SCREEN_CHANGED, now)
+        if action not in ("back", "home", SHORTCUT):
             live = None
             for candidate in _snapshot_controls(snapshot):
                 if _same_identity(plan["step"]["target"], _target_of({"target": candidate})):
@@ -1664,7 +1741,7 @@ def step(body, *, now: Optional[float] = None,
             run["delivered"] = True
         _audit("app_control.step", audit_detail(plan, "step", "delivered"))
         step_out = {"action": action}
-        if action in ("tap", "type", "swipe"):
+        if action in ("tap", "type", "swipe", SHORTCUT):
             step_out["target"] = dict(plan["step"]["target"])
         if action == "type":
             step_out["text"] = plan["step"]["text"]

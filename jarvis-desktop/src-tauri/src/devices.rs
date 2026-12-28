@@ -31,12 +31,14 @@
 //! * [`devices_remove`] - `POST /api/devices/remove {"id"}`: ONE device,
 //!   immediate, no card (it only takes access away, like Forget). Never held
 //!   on a stale link (design 12, rule 4: only a loosening waits).
+//! * [`devices_cut_off`] - `POST /api/devices/cut-off {}`: a lost phone -
+//!   every phone removed and the old shared key retired. Immediate.
 //! * [`devices_shared`] - `POST /api/devices/shared {"retired"}`: Retire is
 //!   stricter, immediate and never held; Bring it back is looser - one card
 //!   with Windows Hello on the PC - and held on a stale link.
 //!
 //! The approval itself - "Atlas wants to connect a new device" - is an
-//! ordinary card, answered in the Jarvis bar or the widget through
+//! ordinary card, answered in the Atlas bar or the widget through
 //! [`crate::commands::decide_approval`] like every other one, with Windows
 //! Hello asked by the backend. Nothing here approves anything.
 //!
@@ -57,6 +59,7 @@ use crate::commands::{
 pub(crate) const LIST_PATH: &str = "/api/devices";
 const VERSION_PATH: &str = "/api/version";
 const REMOVE_PATH: &str = "/api/devices/remove";
+const CUT_OFF_PATH: &str = "/api/devices/cut-off";
 const LABEL_PATH: &str = "/api/devices/label";
 const ABILITIES_PATH: &str = "/api/devices/abilities";
 const CLIP_SEND_PATH: &str = "/api/clip/send";
@@ -76,20 +79,19 @@ pub(crate) const ADDRESS_KEY: &str = "pair_phone_address";
 
 /// What a PC whose backend has no `jarvis_devices.py` answers (a 404 - the
 /// route is not there, design 6).
-pub(crate) const PAIRING_MISSING: &str = "Your PC's Jarvis cannot pair phones by QR code yet - \
+pub(crate) const PAIRING_MISSING: &str = "Your PC's Atlas cannot pair phones by QR code yet - \
      run apply-patches.ps1 on this PC. Until then, your phone keeps using the old shared key \
      (Settings, Connection).";
 
-const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 /// The QR text did not have the design's shape (8.4). The session is
 /// cancelled rather than a picture drawn of something unexpected.
-pub(crate) const NOT_A_CODE: &str = "That is not a Jarvis pairing code.";
-pub(crate) const NEWER_CODE: &str = "This code is from a newer Jarvis - update the app.";
+pub(crate) const NOT_A_CODE: &str = "That is not an Atlas pairing code.";
+pub(crate) const NEWER_CODE: &str = "This code is from a newer Atlas - update the app.";
 
 /// A device key refused because the owner removed it (design 5.3). The
 /// design's sentence speaks to a phone; this app is a computer, so it says
@@ -97,14 +99,14 @@ pub(crate) const NEWER_CODE: &str = "This code is from a newer Jarvis - update t
 /// by pairing (only phones pair), so this is a key typed into Settings by
 /// hand.
 pub(crate) const KEY_REMOVED: &str = "The key this app uses was removed on the PC running \
-     Jarvis, so Jarvis no longer answers it. In Settings, Connection, clear the token to go \
-     back to Jarvis's own.";
+     Atlas, so Atlas no longer answers it. In Settings, Connection, clear the token to go \
+     back to Atlas's own.";
 
 /// The old shared key, used from another computer after the owner retired
 /// it (design 5.3). Only a Jarvis Desktop on a DIFFERENT computer can hit
 /// this: from the PC itself the shared key always works (design 2.3).
 pub(crate) const SHARED_RETIRED: &str = "This computer was using the old shared key, which \
-     has been retired on the PC running Jarvis, so Jarvis no longer answers it from here. On \
+     has been retired on the PC running Atlas, so Atlas no longer answers it from here. On \
      that PC, open Settings, Devices, and press Bring it back.";
 
 /// The design's 409 `uses_it_yourself` sentence (6.4), for an answer that
@@ -131,8 +133,10 @@ const ACTIVE: [&str; 3] = ["waiting_for_phone", "waiting_for_card", "approved"];
 /// The fields of `GET /api/pair/session` the page gets - all of them in the
 /// design (6.1). A whitelist, so if a backend ever put the code or the
 /// secret into this answer by mistake, it would still not reach the page.
-const SESSION_FIELDS: [&str; 7] = [
+const SESSION_FIELDS: [&str; 8] = [
     "state",
+    // True while the session is "Sign in a browser", not "Pair a phone".
+    "browser",
     "expires_in",
     "tries_left",
     "device_name",
@@ -207,6 +211,40 @@ pub(crate) fn parse_pair_qr(text: &str) -> Result<PairQr<'_>, &'static str> {
         expires,
     })
 }
+
+/// What "Sign in a browser"'s QR code carries: this PC's own web address, with
+/// the one-time secret after `#`, which a browser never sends to a server.
+/// `http://<host>:<port>/sign-in#1.<pair_id>.<secret>`, the host held to the
+/// same rule as a phone's. Gives back the address without the secret, which is
+/// what the panel may show for typing the code instead.
+pub(crate) fn browser_link_page(text: &str) -> Option<String> {
+    let rest = text.strip_prefix("http://")?;
+    let (address, fragment) = rest.split_once("/sign-in#")?;
+    let (host, port) = address.split_once(':')?;
+    if !phone_host_ok(host) {
+        return None;
+    }
+    plain_number(port, 5).filter(|p| (1..=65535).contains(p))?;
+    let parts: Vec<&str> = fragment.split('.').collect();
+    let [version, pair_id, secret] = parts[..] else {
+        return None;
+    };
+    let hex_id = pair_id.len() == 16
+        && pair_id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+    let secret_ok = secret.len() == 22
+        && secret
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    (version == "1" && hex_id && secret_ok).then(|| format!("http://{address}/sign-in"))
+}
+
+/// What the owner reads when the PC answers a browser sign-in with a phone's
+/// code: its Atlas is from before this existed.
+const BROWSER_SIGN_IN_MISSING: &str =
+    "This PC's Atlas does not know how to sign a browser in yet. Run apply-patches.ps1 again, \
+     then restart Atlas.";
 
 /// Digits only, at most `max` of them, no leading zero (a `0` alone is
 /// read as 0, which no field accepts).
@@ -646,7 +684,7 @@ fn reason(body: &str) -> Option<String> {
 }
 
 /// The words for a key the backend refused with a reason (design 5.3), or
-/// `None` for any other answer. Read wherever this app shows why Jarvis
+/// `None` for any other answer. Read wherever this app shows why Atlas
 /// refused it: the event stream's 401 and [`backend_refusal`].
 pub(crate) fn refused_key_words(body: &str) -> Option<&'static str> {
     match json_object(body)?.get("key")?.as_str()? {
@@ -731,8 +769,15 @@ pub(crate) struct Started {
 
 /// `POST /api/pair/start`'s answer. A 200 whose QR text or code does not
 /// have the design's shape is refused (the caller then cancels the
-/// session), rather than drawn or shown.
+/// session), rather than drawn or shown. A phone's answer, as the tests read it.
+#[cfg(test)]
 pub(crate) fn start_answer(status: u16, body: &str) -> Result<Started, String> {
+    start_answer_for(status, body, false)
+}
+
+/// [`start_answer`] for a phone (`browser` false) or for "Sign in a browser",
+/// whose QR code must be the web address [`browser_link_page`] reads.
+pub(crate) fn start_answer_for(status: u16, body: &str, browser: bool) -> Result<Started, String> {
     if status == 404 {
         return Err(PAIRING_MISSING.to_string());
     }
@@ -745,7 +790,14 @@ pub(crate) fn start_answer(status: u16, body: &str) -> Result<Started, String> {
     if v.get("ok").and_then(|o| o.as_bool()) != Some(true) {
         return Err(UNREADABLE.to_string());
     }
-    parse_pair_qr(qr).map_err(str::to_string)?;
+    if browser {
+        if qr.starts_with("jarvis-pair:") {
+            return Err(BROWSER_SIGN_IN_MISSING.to_string());
+        }
+        browser_link_page(qr).ok_or_else(|| UNREADABLE.to_string())?;
+    } else {
+        parse_pair_qr(qr).map_err(str::to_string)?;
+    }
     if !code_ok(code) {
         return Err(UNREADABLE.to_string());
     }
@@ -859,7 +911,7 @@ pub(crate) fn cleanup_answer(status: u16, body: &str) -> Result<serde_json::Valu
 // ARCHITECTURE section 3).
 
 // It is not a Win32 call made here any more, either. Since 2026-10-11 the same
-// attribute is also what keeps every Jarvis window out of a capture while App
+// attribute is also what keeps every Atlas window out of a capture while App
 // lock is on (the owner's decision; see `lock.rs`'s own section), and the two
 // features wrote it without knowing about each other. They fought: the unlock
 // sweep put every window back as capturable, so a pairing code that was still
@@ -960,7 +1012,13 @@ pub async fn pair_phone_address(app: AppHandle) -> serde_json::Value {
 /// Starts a pairing session: `{"ok", "qr_svg", "code", "expires_in",
 /// "tries_left"}`. The QR text itself never leaves this function.
 #[tauri::command]
-pub async fn pair_start(app: AppHandle, address: String) -> Result<serde_json::Value, String> {
+pub async fn pair_start(
+    app: AppHandle,
+    address: String,
+    browser: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    // "Sign in a browser" is the same session, with a web address in the code.
+    let browser = browser.unwrap_or(false);
     // The very first line, 2026-12-03: a freeze on "Pair a phone" left none of
     // the later lines, so this one says whether the button's command reached
     // Rust at all. It names no address and no code.
@@ -973,13 +1031,16 @@ pub async fn pair_start(app: AppHandle, address: String) -> Result<serde_json::V
     if let Some(port) = port {
         body["port"] = serde_json::json!(port);
     }
+    if browser {
+        body["for"] = serde_json::json!("browser");
+    }
     // Log lines, 2026-12-03: "Pair a phone" froze Atlas and both logs were
     // silent, so nothing said which step stuck. Each line names a step and
     // never the address, the code or the picture.
     eprintln!("[jarvis] pairing: asking the PC to start a pairing code");
     let (status, text) = post_raw(&app, PAIR_START_PATH, body).await?;
     eprintln!("[jarvis] pairing: the PC answered HTTP {status}");
-    let started = match start_answer(status, &text) {
+    let started = match start_answer_for(status, &text, browser) {
         Ok(started) => started,
         Err(problem) => {
             eprintln!("[jarvis] pairing: the answer could not be used: {problem}");
@@ -1016,6 +1077,8 @@ pub async fn pair_start(app: AppHandle, address: String) -> Result<serde_json::V
     eprintln!("[jarvis] pairing: code handed to the page");
     Ok(serde_json::json!({
         "ok": true,
+        // Never the secret: only the page it is typed into instead.
+        "page": browser_link_page(&started.qr),
         "qr_svg": picture,
         "code": started.code,
         "expires_in": started.expires_in,
@@ -1101,6 +1164,16 @@ pub async fn devices_remove(app: AppHandle, id: String) -> Result<serde_json::Va
         return Err("That is not a device this app can remove.".to_string());
     }
     let (status, text) = post_raw(&app, REMOVE_PATH, serde_json::json!({ "id": id })).await?;
+    change_answer(status, &text)
+}
+
+/// A lost or stolen phone: removes every paired phone and retires the old
+/// shared key, in one step on the PC (`jarvis_devices.cut_off`). Immediate,
+/// no card and not held on a stale link, like Remove: it only takes access
+/// away. The PC refuses it from any other computer.
+#[tauri::command]
+pub async fn devices_cut_off(app: AppHandle) -> Result<serde_json::Value, String> {
+    let (status, text) = post_raw(&app, CUT_OFF_PATH, serde_json::json!({})).await?;
     change_answer(status, &text)
 }
 
@@ -1340,22 +1413,46 @@ pub async fn devices_mint_methods(
     window: tauri::WebviewWindow,
     button: bool,
     terminal: bool,
+    scan: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     if !base_is_loopback(&jarvis_base(&app)) {
         return Err(MINT_NOT_HERE.to_string());
     }
     crate::lock::require_hello(&app, &window, MINT_METHODS_HELLO).await?;
-    let (status, text) = post_raw(
-        &app,
-        MINT_METHODS_PATH,
-        serde_json::json!({ "button": button, "terminal": terminal }),
-    )
-    .await?;
+    let mut wanted = serde_json::json!({ "button": button, "terminal": terminal });
+    // Left out for a PC that has no scan switch, which would refuse the word.
+    if let Some(scan) = scan {
+        wanted["scan"] = serde_json::json!(scan);
+    }
+    let (status, text) = post_raw(&app, MINT_METHODS_PATH, wanted).await?;
     change_answer(status, &text)
 }
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_browser_sign_in_code_is_this_pcs_own_web_address_and_nothing_else() {
+        let good = "http://my-pc.nord:4719/sign-in#1.0123456789abcdef.AAAAAAAAAAAAAAAAAAAAAA";
+        assert_eq!(
+            super::browser_link_page(good).as_deref(),
+            Some("http://my-pc.nord:4719/sign-in")
+        );
+        for bad in [
+            "https://my-pc.nord:4719/sign-in#1.0123456789abcdef.AAAAAAAAAAAAAAAAAAAAAA",
+            "http://evil.example:4719/sign-in#1.0123456789abcdef.AAAAAAAAAAAAAAAAAAAAAA",
+            "http://my-pc.nord:4719/other#1.0123456789abcdef.AAAAAAAAAAAAAAAAAAAAAA",
+            "http://my-pc.nord:0/sign-in#1.0123456789abcdef.AAAAAAAAAAAAAAAAAAAAAA",
+            "http://my-pc.nord:4719/sign-in#2.0123456789abcdef.AAAAAAAAAAAAAAAAAAAAAA",
+            "http://my-pc.nord:4719/sign-in#1.0123456789abcdef.short",
+            "jarvis-pair:1/my-pc.nord/4719/0123456789abcdef/AAAAAAAAAAAAAAAAAAAAAA/1790000000",
+        ] {
+            assert_eq!(super::browser_link_page(bad), None, "{bad}");
+        }
+        let answer = |qr: &str| format!(r#"{{"ok": true, "qr": "{qr}", "code": "K7QM-4TXD"}}"#);
+        assert!(super::start_answer_for(200, &answer(good), true).is_ok());
+        assert!(super::start_answer_for(200, &answer(good), false).is_err());
+    }
 
     #[test]
     fn the_key_button_hands_over_only_a_real_device_key() {
@@ -1578,8 +1675,8 @@ mod tests {
     #[test]
     fn the_typed_address_is_made_into_a_name_and_a_port() {
         assert_eq!(
-            split_address(" Jarvis-PC.tail1234.ts.net ").unwrap(),
-            ("jarvis-pc.tail1234.ts.net".to_string(), None)
+            split_address(" Atlas-PC.tail1234.ts.net ").unwrap(),
+            ("atlas-pc.tail1234.ts.net".to_string(), None)
         );
         assert_eq!(
             split_address("http://jarvis-pc.tail1234.ts.net:4719/").unwrap(),
@@ -1617,10 +1714,10 @@ mod tests {
 
     #[test]
     fn the_tailscale_name_is_read_from_self() {
-        let out = r#"{"Version":"1.80.0","Self":{"DNSName":"Jarvis-PC.tail1234.ts.net.","TailscaleIPs":["100.101.2.3"]}}"#;
+        let out = r#"{"Version":"1.80.0","Self":{"DNSName":"Atlas-PC.tail1234.ts.net.","TailscaleIPs":["100.101.2.3"]}}"#;
         assert_eq!(
             tailscale_name(out).as_deref(),
-            Some("jarvis-pc.tail1234.ts.net")
+            Some("atlas-pc.tail1234.ts.net")
         );
         assert_eq!(tailscale_name(r#"{"Self":{"DNSName":""}}"#), None);
         assert_eq!(
@@ -1653,7 +1750,7 @@ mod tests {
 
         // A resolver that names this address, but whose name does NOT resolve
         // back to it, is not proof: somebody else's name (or a stale record)
-        // must never reach a QR code. This is "garbage Jarvis cannot verify".
+        // must never reach a QR code. This is "garbage Atlas cannot verify".
         let elsewhere = |_: &str| vec![IpAddr::V4(Ipv4Addr::new(203, 0, 113, 7))];
         assert_eq!(mesh_name_from(&[address], &real_reverse, &elsewhere), None);
         let nothing_at_all = |_: &str| Vec::new();

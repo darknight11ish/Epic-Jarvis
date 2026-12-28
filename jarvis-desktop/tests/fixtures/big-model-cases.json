@@ -322,11 +322,11 @@
           "model": "dsv4-flash",
           "model_name": "DeepSeek V4 Flash",
           "name": "Deep questions",
-          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Jarvis stops or restarts.",
+          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Atlas stops or restarts.",
           "why": "Working: DeepSeek V4 Flash is loaded."
         }
       ],
-      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Jarvis records here, from your own jobs, are the first real ones.",
+      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Atlas records here, from your own jobs, are the first real ones.",
       "verified": false
     },
     "status_cuda_refused": {
@@ -421,11 +421,11 @@
           "model": "dsv4-flash",
           "model_name": "DeepSeek V4 Flash",
           "name": "Deep questions",
-          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Jarvis stops or restarts.",
+          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Atlas stops or restarts.",
           "why": "On. [big_model] cuda is \"on\", but there is no capable second card (only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)). colibri is never put on the main card: that one is everyday chat."
         }
       ],
-      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Jarvis records here, from your own jobs, are the first real ones.",
+      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Atlas records here, from your own jobs, are the first real ones.",
       "verified": false
     },
     "status_giant_on_sata": {
@@ -505,11 +505,11 @@
           "model": "dsv4-flash",
           "model_name": "DeepSeek V4 Flash",
           "name": "Deep questions",
-          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Jarvis stops or restarts.",
+          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Atlas stops or restarts.",
           "why": "Off. Turn on the big model itself first."
         }
       ],
-      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Jarvis records here, from your own jobs, are the first real ones.",
+      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Atlas records here, from your own jobs, are the first real ones.",
       "verified": false
     },
     "status_loading": {
@@ -604,11 +604,11 @@
           "model": "dsv4-flash",
           "model_name": "DeepSeek V4 Flash",
           "name": "Deep questions",
-          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Jarvis stops or restarts.",
+          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Atlas stops or restarts.",
           "why": "On. DeepSeek V4 Flash is loading."
         }
       ],
-      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Jarvis records here, from your own jobs, are the first real ones.",
+      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Atlas records here, from your own jobs, are the first real ones.",
       "verified": false
     },
     "status_model_folder_missing": {
@@ -688,11 +688,11 @@
           "model": "qwen36",
           "model_name": "Qwen3.6-35B-A3B",
           "name": "Deep questions",
-          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Jarvis stops or restarts.",
+          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Atlas stops or restarts.",
           "why": "Needs the big model set up: Qwen3.6-35B-A3B: the folder D:\\models\\qwen36_i4_gs64 does not exist."
         }
       ],
-      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Jarvis records here, from your own jobs, are the first real ones.",
+      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Atlas records here, from your own jobs, are the first real ones.",
       "verified": false
     },
     "status_no_python": {
@@ -787,11 +787,11 @@
           "model": "dsv4-flash",
           "model_name": "DeepSeek V4 Flash",
           "name": "Deep questions",
-          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Jarvis stops or restarts.",
+          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Atlas stops or restarts.",
           "why": "Needs the big model set up: Python 3 was not found. colibri's launcher is a Python script: install Python 3 from python.org and tick \"Add python.exe to PATH\"."
         }
       ],
-      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Jarvis records here, from your own jobs, are the first real ones.",
+      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Atlas records here, from your own jobs, are the first real ones.",
       "verified": false
     },
     "status_not_enough_free_memory": {
@@ -886,11 +886,11 @@
           "model": "dsv4-flash",
           "model_name": "DeepSeek V4 Flash",
           "name": "Deep questions",
-          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Jarvis stops or restarts.",
+          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Atlas stops or restarts.",
           "why": "On. Usable, but not right now: it needs 16 GB of free memory to start and 12.4 GB is free. Close something big, or wait."
         }
       ],
-      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Jarvis records here, from your own jobs, are the first real ones.",
+      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Atlas records here, from your own jobs, are the first real ones.",
       "verified": false
     },
     "status_not_installed": {
@@ -985,11 +985,11 @@
           "model": "dsv4-flash",
           "model_name": "DeepSeek V4 Flash",
           "name": "Deep questions",
-          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Jarvis stops or restarts.",
+          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Atlas stops or restarts.",
           "why": "Needs the big model set up: [big_model] coli_path is C:\\colibri, but there is no coli.cmd in that folder. It must be the folder you unpacked colibri's release into."
         }
       ],
-      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Jarvis records here, from your own jobs, are the first real ones.",
+      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Atlas records here, from your own jobs, are the first real ones.",
       "verified": false
     },
     "status_on_idle": {
@@ -1084,11 +1084,11 @@
           "model": "dsv4-flash",
           "model_name": "DeepSeek V4 Flash",
           "name": "Deep questions",
-          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Jarvis stops or restarts.",
+          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Atlas stops or restarts.",
           "why": "On. DeepSeek V4 Flash starts when this job next has work, and stops 10 minutes after."
         }
       ],
-      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Jarvis records here, from your own jobs, are the first real ones.",
+      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Atlas records here, from your own jobs, are the first real ones.",
       "verified": false
     },
     "status_pending": {
@@ -1185,11 +1185,11 @@
           "model": "dsv4-flash",
           "model_name": "DeepSeek V4 Flash",
           "name": "Deep questions",
-          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Jarvis stops or restarts.",
+          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Atlas stops or restarts.",
           "why": "Off. Turn on the big model itself first."
         }
       ],
-      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Jarvis records here, from your own jobs, are the first real ones.",
+      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Atlas records here, from your own jobs, are the first real ones.",
       "verified": false
     },
     "status_ready_off": {
@@ -1284,11 +1284,11 @@
           "model": "dsv4-flash",
           "model_name": "DeepSeek V4 Flash",
           "name": "Deep questions",
-          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Jarvis stops or restarts.",
+          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Atlas stops or restarts.",
           "why": "Off. Turn on the big model itself first."
         }
       ],
-      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Jarvis records here, from your own jobs, are the first real ones.",
+      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Atlas records here, from your own jobs, are the first real ones.",
       "verified": false
     },
     "status_running": {
@@ -1383,11 +1383,11 @@
           "model": "dsv4-flash",
           "model_name": "DeepSeek V4 Flash",
           "name": "Deep questions",
-          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Jarvis stops or restarts.",
+          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Atlas stops or restarts.",
           "why": "Working: DeepSeek V4 Flash is loaded."
         }
       ],
-      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Jarvis records here, from your own jobs, are the first real ones.",
+      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Atlas records here, from your own jobs, are the first real ones.",
       "verified": false
     },
     "status_too_little_memory": {
@@ -1482,11 +1482,11 @@
           "model": "dsv4-flash",
           "model_name": "DeepSeek V4 Flash",
           "name": "Deep questions",
-          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Jarvis stops or restarts.",
+          "what": "Ask a question that deserves a careful answer. It is answered in the background by the big model, and the answer stays for you to read until Atlas stops or restarts.",
           "why": "Off. Turn on the big model itself first."
         }
       ],
-      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Jarvis records here, from your own jobs, are the first real ones.",
+      "unverified": "None of colibri's speed figures have been checked on this PC. The numbers Atlas records here, from your own jobs, are the first real ones.",
       "verified": false
     }
   }

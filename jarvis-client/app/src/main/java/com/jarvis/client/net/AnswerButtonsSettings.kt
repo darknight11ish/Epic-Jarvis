@@ -7,10 +7,10 @@ import kotlinx.serialization.json.booleanOrNull
 
 /**
  * "Answer buttons" (backend/jarvis_answer_buttons.py, GET/POST /api/answer-buttons;
- * the desktop's Settings -> How Jarvis talks -> Answer buttons,
+ * the desktop's Settings -> How Atlas talks -> Answer buttons,
  * src/answer-buttons-settings.js).
  *
- * Eight choices for the tap-to-answer buttons under an answer that asks you to
+ * Twelve choices (the last four are the quiet chat tools, [ChatTools]) for the tap-to-answer buttons under an answer that asks you to
  * choose: on or off, how many options, how much each option says, whether Atlas
  * stars its own pick, how often it offers choices, the "Something else" button,
  * which questions get buttons, and the layout. The PC owns the words and the
@@ -27,17 +27,19 @@ object AnswerButtonsSettings {
     const val DETAIL =
         "Buttons under an answer when Atlas asks you to choose, so you can tap instead of " +
             "typing. A tap only sends your answer, it never approves anything. You can also " +
-            "tell Atlas, for example \"always give me 3 options\"."
+            "tell Atlas, for example \"always give me 3 options\". The last four are the small " +
+            "chat tools: try \"turn on the follow up buttons\"."
     const val UNREAD = "Could not read this setting."
     const val ASKING = "Saving…"
     const val DONE = "Saved. Atlas's next answer will use these."
     const val MISSING =
-        "This PC's Jarvis does not have the answer button choices yet. Update it from the desktop " +
-            "app's Settings, then restart Jarvis."
+        "This PC's Atlas does not have the answer button choices yet. Update it from the desktop " +
+            "app's Settings, then restart Atlas."
 
-    /** The eight keys, in the PC's order. Anything else is not drawn. */
+    /** The twelve keys, in the PC's order. Anything else is not drawn. */
     val KEYS: List<String> =
-        listOf("show", "count", "detail", "pick", "often", "other", "kinds", "layout")
+        listOf("show", "count", "detail", "pick", "often", "other", "kinds", "layout",
+            "again", "follow", "reply", "side")
 
     data class Choice(val id: String, val label: String)
 

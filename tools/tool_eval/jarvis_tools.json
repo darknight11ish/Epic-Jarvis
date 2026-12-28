@@ -321,7 +321,7 @@
   "type": "function",
   "function": {
    "name": "plugin_list",
-   "description": "List Jarvis's drop-in plugins: every plugin folder, whether it is on, and why it is off (switched off, failed to load, a broken plugin.json, or added after Jarvis started). Use when the owner asks what plugins Jarvis has, whether one is on, or why one is not working. Read-only: it lists the folder and changes nothing, so no card.",
+   "description": "List Atlas's drop-in plugins: every plugin folder, whether it is on, and why it is off (switched off, failed to load, a broken plugin.json, or added after Atlas started). Use when the owner asks what plugins Atlas has, whether one is on, or why one is not working. Read-only: it lists the folder and changes nothing, so no card.",
    "parameters": {
     "type": "object",
     "properties": {}
@@ -332,7 +332,7 @@
   "type": "function",
   "function": {
    "name": "plugin_switch",
-   "description": "Turn ONE drop-in plugin on or off by name, exactly as plugin_list shows it. \"off\" is instant and needs no card; \"on\" raises ONE approval card, because a plugin is program code. Either way it takes effect the NEXT time Jarvis starts - say that plainly; never offer to restart Jarvis. ONE plugin per call; never delete, move or invent one.",
+   "description": "Turn ONE drop-in plugin on or off by name, exactly as plugin_list shows it. \"off\" is instant and needs no card; \"on\" raises ONE approval card, because a plugin is program code. Either way it takes effect the NEXT time Atlas starts - say that plainly; never offer to restart Atlas. ONE plugin per call; never delete, move or invent one.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -913,7 +913,7 @@
   "type": "function",
   "function": {
    "name": "github_open_pr",
-   "description": "Open ONE pull request for a new branch, with github_fix_and_push's local stages. \"prepare\" copies the repository at a base branch and makes a NEW branch (never main/master/release/*/hotfix*). \"search\" and \"read\" raise no card; \"write\", \"edit\" and \"check\" each do. \"open\" shows commits, files, check result, push command, title and body, then pushes that ONE branch and opens it - only after the checks passed for that commit. Never a force-push or delete. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Atlas fills in the owner, so call the tool - do not ask who owns it.  To merge a pull request that already exists, use github_merge_pr.",
+   "description": "Open ONE pull request for a new branch. \"prepare\" copies the repository at a base branch and makes a NEW branch (never main/master/release/*/hotfix*). \"search\" and \"read\" raise no card; \"write\", \"edit\" and \"check\" each do. \"open\" shows commits, files, check result, push command, title and body, then pushes that ONE branch and opens it - only after the checks passed for that commit. \"batch\" combines `numbers` into one, on one card, never merging. Never a force-push or delete. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Atlas fills in the owner, so call the tool - do not ask who owns it.  To merge a pull request that already exists, use github_merge_pr.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -926,9 +926,17 @@
        "write",
        "edit",
        "check",
-       "open"
+       "open",
+       "batch"
       ],
       "description": "which step"
+     },
+     "numbers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "batch: PR numbers"
      },
      "repo": {
       "type": "string",
@@ -1345,6 +1353,176 @@
       "description": "default 7, max 90"
      }
     }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "calendar_write",
+   "description": "Add, change or remove ONE event (Atlas or Google calendar). The owner approves a card first. For a reminder or alarm, use set_reminder.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "do": {
+      "type": "string",
+      "enum": [
+       "add",
+       "change",
+       "remove"
+      ]
+     },
+     "calendar": {
+      "type": "string",
+      "enum": [
+       "atlas",
+       "google"
+      ],
+      "description": "only if they say which"
+     },
+     "title": {
+      "type": "string",
+      "description": "add: the name. Else words from the event's name"
+     },
+     "date": {
+      "type": "string",
+      "description": "YYYY-MM-DD (the new day)"
+     },
+     "time": {
+      "type": "string",
+      "description": "new start, HH:MM; none = all day"
+     },
+     "when": {
+      "type": "string",
+      "description": "their words instead of date/time: \"Friday 3pm\""
+     },
+     "end_time": {
+      "type": "string",
+      "description": "HH:MM"
+     },
+     "minutes": {
+      "type": "integer",
+      "description": "length, instead of end_time"
+     },
+     "end_date": {
+      "type": "string",
+      "description": "YYYY-MM-DD, several days"
+     },
+     "all_day": {
+      "type": "boolean"
+     },
+     "new_title": {
+      "type": "string",
+      "description": "change: a new name"
+     },
+     "place": {
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "remind_minutes": {
+      "type": "integer",
+      "description": "remind this long before"
+     },
+     "repeat": {
+      "type": "string",
+      "enum": [
+       "none",
+       "daily",
+       "weekly",
+       "monthly"
+      ]
+     },
+     "on": {
+      "type": "string",
+      "description": "day it is on now, if names clash"
+     },
+     "at": {
+      "type": "string",
+      "description": "its start now, HH:MM, likewise"
+     },
+     "just_date": {
+      "type": "string",
+      "description": "one date of a repeat, YYYY-MM-DD"
+     }
+    },
+    "required": [
+     "do",
+     "title"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "story_look",
+   "description": "Look at the Story desk, where the owner records and writes family or made-up stories: its people, or one person's story (what is missing, next step, board). Read-only.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "whose story; leave out to list them"
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "story_add",
+   "description": "Add a person, idea or note to the Story desk, in the owner's words only. A card asks first. Never write the story, invent facts, or say someone agreed to be recorded.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "add": {
+      "type": "string",
+      "enum": [
+       "person",
+       "idea",
+       "note"
+      ]
+     },
+     "name": {
+      "type": "string",
+      "description": "whose story (idea, note)"
+     },
+     "words": {
+      "type": "string",
+      "description": "new person's name, or the idea or note"
+     },
+     "relation": {
+      "type": "string",
+      "description": "person: who they are to the owner"
+     },
+     "theirs": {
+      "type": "boolean",
+      "description": "idea: theirs, not the owner's"
+     },
+     "tree": {
+      "type": "string",
+      "enum": [
+       "atlas",
+       "fruit",
+       "orange",
+       "avocado",
+       "coffee",
+       "blossom",
+       "leafy",
+       "oak",
+       "willow",
+       "maple"
+      ],
+      "description": "person: only a tree the owner named"
+     }
+    },
+    "required": [
+     "add",
+     "words"
+    ]
    }
   }
  },
@@ -2973,6 +3151,60 @@
  {
   "type": "function",
   "function": {
+   "name": "show_visual",
+   "description": "Draws a card. flashcards: cards{front,back}. chart: kind bar/line, unit, points{label,value}. flowchart: nodes{id,text,shape start/step/decision/end}, edges{from,to,label}. quiz: questions{question,choices,answer(0=first),explain}. steps: steps{text,detail}. checklist, plan: items{text,detail; plan: when}. Real numbers only. Study cards they keep, or a spoken quiz: quiz_me.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "flashcards",
+       "chart",
+       "flowchart",
+       "quiz",
+       "steps",
+       "checklist",
+       "plan"
+      ]
+     },
+     "title": {
+      "type": "string"
+     },
+     "kind": {},
+     "unit": {},
+     "cards": {
+      "type": "array"
+     },
+     "points": {
+      "type": "array"
+     },
+     "nodes": {
+      "type": "array"
+     },
+     "edges": {
+      "type": "array"
+     },
+     "questions": {
+      "type": "array"
+     },
+     "steps": {
+      "type": "array"
+     },
+     "items": {
+      "type": "array"
+     }
+    },
+    "required": [
+     "type",
+     "title"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
    "name": "setup_quiz",
    "description": "Explain the owner's Personalize Atlas quiz and stage a choice in it. Use when: the owner asks what the quiz asks, what a question means, which option does what, where they left off, or says to pick an option. Leave \"question\" out to list them; otherwise it is a question id or the owner's words. \"staged_answer\" is one option id: it stages the choice in the open desktop card only. It never applies anything - the owner presses Apply on the PC.",
    "parameters": {
@@ -3470,7 +3702,7 @@
   "type": "function",
   "function": {
    "name": "android_app",
-   "description": "Build a real Android app in one of the owner's app projects, or put a built one on their phone (action \"install\"). Atlas writes its own fixed project, so the model supplies only the page and an optional name - the app gets no permission at all. One card before Gradle, one before adb; nothing runs until the owner says yes. Name the project; if there are several, ask instead of guessing.",
+   "description": "Build a real Android app in one of the owner's app projects, or put a built one on their phone (action \"install\"). Atlas writes its own fixed project, so the model supplies only the page and an optional name, or app_json for an app with several screens of its own - the app gets no permission at all. One card before Gradle, one before adb; nothing runs until the owner says yes. To change an app, build again with only what changes. Name the project; if there are several, ask instead of guessing.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -3513,6 +3745,10 @@
      "app_css": {
       "type": "string",
       "description": "the page's CSS, at most 96 KB"
+     },
+     "app_json": {
+      "type": "string",
+      "description": "screens instead of a page, as JSON: {name, package_tail, bg, accent, start, screens: up to 8 of {id, title, kind text|list|form, body [text] | items [{title, detail}] | fields [{key, label}] + save_label, buttons [{label, action {do: open, screen} or {do: show, text}}]}}"
      }
     },
     "required": []

@@ -132,7 +132,9 @@ BROWSER_CONTROL_IMPORTERS = (
     # read/act/observe, so it never reaches the module's own launch.
     "test_web_tasks.py",
     # 2026-12-23: "Solve it here" for a stopped tab. Fake pages only.
-    "test_handoff_browser.py")
+    "test_handoff_browser.py",
+    # 2026-12-27: the ad blocker's checks use fake pages only - no launch.
+    "test_adblock.py")
 
 #: The workflow whose backend jobs run the suites on a machine with no
 #: Playwright browser, and must therefore carry the opt-in. The sweep job is
@@ -169,7 +171,11 @@ GUARDED = ("test_chatbot_gemini.py", "test_chatbot_sites.py",
 #: own pure `_egress_refusal`; its `.open()` calls are the chatbot ADAPTER's,
 #: not a window. The completeness check proves this map's claim rather than
 #: trusting it: a name outside the set fails there.
-IMPORT_ONLY = {"test_chatbot_api.py": frozenset({"_egress_refusal"})}
+IMPORT_ONLY = {"test_chatbot_api.py": frozenset({"_egress_refusal"}),
+               # test_chatbot_more.py (2026-12-26): taught websites with a
+               # stand-in self-check; its `.open()` is the ChatGPT plan's API
+               # adapter. `WebAdapter` is only ever an isinstance check.
+               "test_chatbot_more.py": frozenset({"self_check", "WebAdapter"})}
 
 #: A Call attribute that starts a browser. The adapters' `open()` is what
 #: reaches jarvis_chatbot_web's own launch; the other two are the raw calls.
@@ -602,11 +608,10 @@ def t_the_guarded_set_is_complete():
           "headless override are pinned separately, and whether any other "
           "importer launches visibly is not statically decidable)",
           importers == set(GUARDED) | set(IMPORT_ONLY), sorted(importers))
-    uses = _names_used_on(HERE / "test_chatbot_api.py", "W")
-    check("the one suite that imports it without launching a browser uses "
-          "NOTHING on it but the driver's pure `_egress_refusal`",
-          "test_chatbot_api.py" in IMPORT_ONLY
-          and uses <= set(IMPORT_ONLY["test_chatbot_api.py"]), sorted(uses))
+    for suite, allowed in sorted(IMPORT_ONLY.items()):
+        uses = _names_used_on(HERE / suite, "W")
+        check(f"{suite} imports it without launching a browser and uses nothing "
+              f"on it but {sorted(allowed)}", uses <= set(allowed), sorted(uses))
 
 
 # ---------------------------------------------------------------------------

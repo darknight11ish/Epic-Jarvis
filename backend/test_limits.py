@@ -40,7 +40,7 @@ table (`jarvis_limits.LIMITS`) and ONE route. What this file proves:
    logged.
 8. **This PC's own notifications** (the owner's decision of 2026-10-08: they
    must be changeable from the phone too). Eight more rows - five toggles
-   (Wave B's "Personalize Jarvis" reminder joined them on 2026-11-03), the
+   (Wave B's "Personalize Atlas" reminder joined them on 2026-11-03), the
    quiet-hours switch and the window's two times - owned by
    `jarvis_notify_prefs.py` in the owner's `[notifications]` table. They are
    offered to BOTH apps on the wire, every title says plainly that the setting
@@ -299,7 +299,7 @@ def t_down_is_instant_and_up_asks_only_where_it_loosens():
 def t_every_refusal_leaves_the_file_as_it_was():
     cases = [("a denied card", Verdict(False, "denied"), "ask", "You said no"),
              ("a card that timed out", Verdict(False, "timed_out"), "ask", "not answered"),
-             ("a PC whose Jarvis cannot ask", Verdict(True, "approved"), "auto",
+             ("a PC whose Atlas cannot ask", Verdict(True, "approved"), "auto",
               "nothing was changed"),
              ("a gate that cannot be reached", RuntimeError("no gate"), "ask",
               "nothing was changed")]
@@ -390,7 +390,16 @@ def t_every_entry_says_which_direction_loosens():
     `web_live_view` and `web_pay_saved_card` joined them on 2026-12-20
     (jarvis_web_tasks.py): each lets Atlas do more on a website - fill in a
     form after a web search, type a saved login - so ON asks one card and OFF
-    is immediate."""
+    is immediate.
+
+    `helpers_cloud_help` joined them on 2026-12-26 (jarvis_helpers.py): ON lets
+    a mini agent that did not finish offer to send its piece to a cloud service,
+    so ON asks one card and OFF is immediate. Every send still asks its own
+    `helpers_cloud_help` card.
+
+    `bedtime_mode` joined them on 2026-12-27 (jarvis_bedtime.py): only choosing
+    Prep plus code asks (`loosens_at`), because it lets a night's work try code
+    fixes with nobody there; Safe prep and Just a list are immediate."""
     directions = {limit.key: limit.loosening for limit in L.LIMITS}
     check("every entry names a direction this module understands",
           bool(directions) and set(directions.values()) <= {"up", "down", "none"},
@@ -401,7 +410,8 @@ def t_every_entry_says_which_direction_loosens():
           directions)
     check("... and nothing else does",
           sorted(k for k, d in directions.items() if d == "up")
-          == ["approval_wait", "memory_people", "model_pick_mode", "trusted_actions",
+          == ["approval_wait", "bedtime_mode", "file_cleaner", "helpers_cloud_help", "memory_people", "model_pick_mode",
+              "screenshot_search", "trusted_actions",
               "undo_window", "voice_graphics_card_auto", "voice_on_graphics_card",
               "web_auto_tools", "web_book_after_search", "web_live_view",
               "web_pay_saved_card", "web_site_logins"], directions)
@@ -547,9 +557,9 @@ def t_the_voice_bar_lowering_asks_and_raising_does_not():
     check("the card names the bar and both percentages",
           bool(cards) and "from 65 to 35" in cards[0][2] and "35 %" in cards[0][2],
           cards[0][2] if cards else "")
-    check("... and says what a LOWER bar lets through, not that Jarvis does more",
+    check("... and says what a LOWER bar lets through, not that Atlas does more",
           bool(cards) and "more clips count as your voice" in cards[0][2]
-          and "lets Jarvis do more" not in cards[0][2],
+          and "lets Atlas do more" not in cards[0][2],
           cards[0][2] if cards else "")
     check("it is applied once approved, and reported as a loosening",
           code == 200 and out.get("loosening") is True and out.get("approved") is True
@@ -566,7 +576,7 @@ def t_the_voice_bar_lowering_refused_changes_nothing():
     for why, verdict, tier, words in (
             ("a denied card", Verdict(False, "denied"), "ask", "You said no"),
             ("a card that timed out", Verdict(False, "timed_out"), "ask", "not answered"),
-            ("a PC whose Jarvis cannot ask", Verdict(True, "approved"), "auto",
+            ("a PC whose Atlas cannot ask", Verdict(True, "approved"), "auto",
              "nothing was changed")):
         _make_print(0.65)
         reset(lambda action, detail, prompt, v=verdict: v, tier)

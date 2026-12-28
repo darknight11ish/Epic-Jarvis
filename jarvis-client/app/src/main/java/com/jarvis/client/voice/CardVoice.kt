@@ -10,7 +10,7 @@ import com.jarvis.client.net.CardWords
  * Before this, a spoken question that needed an approval card went silent:
  * the owner, perhaps across the room, heard nothing while the card waited
  * and ran out of time (the creativity audit, 2026-09-25, finding 2). Now
- * Jarvis says a card is waiting, and afterwards what happened - in fixed
+ * Atlas says a card is waiting, and afterwards what happened - in fixed
  * words ([CardWords.VOICE]), never the card's, so it is safe in any room.
  *
  * It only SAYS where the card is. Nothing here, or anywhere, approves by

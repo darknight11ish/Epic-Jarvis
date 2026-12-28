@@ -137,7 +137,7 @@ class Framework(unittest.TestCase):
         self.assertEqual(FW.action_tier("../../etc/passwd"), "ask")
 
     def test_an_unclassified_action_cannot_be_configured_permissive(self):
-        """"There is no approve-all anywhere in Jarvis; do not build one" is
+        """"There is no approve-all anywhere in Atlas; do not build one" is
         a hard product constraint, and [autonomy].unknown_action_tier used to
         be one config edit away from being exactly that: "auto" or "notify"
         were honoured after a single stderr line, on the reasoning that a
@@ -1164,6 +1164,23 @@ class Router(unittest.TestCase):
                       "ya29 is a prefix"):
             self.assertIsNone(RT.looks_like_a_secret(plain), plain)
 
+    def test_groq_xai_and_tailscale_keys_are_recognised(self):
+        """All three went unnoticed (audit, 2026-12-20): two are services Atlas
+        connects to, the third is how the phone reaches the PC."""
+        # Fake keys, split in two so GitHub's secret scanner does not block the push.
+        for key, kind in (
+                ("gsk_" + "FAKEgroqKey0123456789abcdefghij0123456789ABCD", "Groq"),
+                ("xai-" + "FAKEgrokKey0123456789abcdefghij0123456789ABCD", "xAI"),
+                ("tskey-" + "auth-kFAKE12CNTRL-abcdefghij0123456789", "Tailscale"),
+                ("tskey-" + "api-kFAKE12CNTRL-abcdefghij0123456789", "Tailscale")):
+            found = RT.looks_like_a_secret(f"here is my config: {key} thanks")
+            self.assertIsNotNone(found, key[:8])
+            self.assertIn(kind, found)
+            self.assertNotIn(key, found, "the finding must not repeat the key")
+        for plain in ("see xai-org/xai-sdk-python", "gsk_ is how a Groq key starts",
+                      "a tskey-auth key lets a machine join"):
+            self.assertIsNone(RT.looks_like_a_secret(plain), plain)
+
     def test_taint_pins_the_turn_local(self):
         long_q = ("explain in detail and compare the trade-offs, step by step, "
                   "why this design was chosen " * 4)
@@ -1518,7 +1535,7 @@ class Small(unittest.TestCase):
 
     def test_the_two_shells_say_they_are_shells(self):
         """Neither was reconstructible. Reporting them as working would be
-        the worst outcome: a Jarvis that looks proactive and is not."""
+        the worst outcome: an Atlas that looks proactive and is not."""
         # The overnight tidy is built since 2026-09-28 - cards only
         # (jarvis_tidy.py) - and says so.
         self.assertTrue(SL.status()["implemented"])

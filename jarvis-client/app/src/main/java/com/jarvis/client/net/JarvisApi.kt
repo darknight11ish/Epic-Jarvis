@@ -1,5 +1,6 @@
 package com.jarvis.client.net
 
+import com.jarvis.client.BuildConfig
 import android.util.Log
 import com.jarvis.client.call.CallRecordRules
 import com.jarvis.client.data.AppControl
@@ -360,7 +361,7 @@ class JarvisApi(
      * gate waits up to `APPROVAL_TIMEOUT` (900 s by default), so these calls
      * must outlast it by a comfortable margin - the same 1,200 s [applyCall]
      * gives the preset apply. Reads and writes that never wait keep [shortCall]
-     * (the 2026-10-24 round-2 audit, M1: the phone used to report "Jarvis took
+     * (the 2026-10-24 round-2 audit, M1: the phone used to report "Atlas took
      * too long to answer." after 15 s while the card was still up, and then the
      * change landed anyway).
      */
@@ -468,6 +469,14 @@ class JarvisApi(
     suspend fun version(): ApiResult<VersionInfo> =
         get("/api/version", VersionInfo.serializer())
 
+    /**
+     * `POST /api/match` ([VersionMatch]): which of this phone's addresses the PC
+     * does not serve. A PC too old to know the route answers
+     * [ApiError.NotFound], which also means older.
+     */
+    suspend fun versionMatch(phoneOlder: Boolean): ApiResult<JsonObject> =
+        postForJob(VersionMatch.PATH, VersionMatch.body(BuildConfig.PHONE_ROUTES.toList(), phoneOlder))
+
     suspend fun status(): ApiResult<StatusInfo> =
         get("/api/status", StatusInfo.serializer())
 
@@ -506,7 +515,7 @@ class JarvisApi(
      * The body is `{"on": true|false}` and NOTHING else ([ModelLane.autoBody]):
      * it is one fact about the lane the chat is on, so no tap can aim it at
      * another lane or at both. Both directions are immediate and neither raises
-     * a card - OFF only narrows what Jarvis does, and ON is the same action the
+     * a card - OFF only narrows what Atlas does, and ON is the same action the
      * Start button beside it takes in the same second.
      *
      * A 500 (the PC could not write the file) carries the PC's own plain
@@ -666,7 +675,7 @@ class JarvisApi(
     }
 
     /**
-     * Pause, resume, stop, or add a note to whatever Jarvis is currently
+     * Pause, resume, stop, or add a note to whatever Atlas is currently
      * running - `docs/AUTONOMY-PROPOSALS.md` §3d. None of the four names a
      * task id: the project's own rule (one human decision, one bounded
      * plan) means there is never more than one thing running that could
@@ -847,10 +856,10 @@ class JarvisApi(
     suspend fun wikiJob(id: String): ApiResult<JsonObject> = probe(Wiki.statusPath(id))
 
     // --------------------------------------------------------- protection ----
-    // "Protected from Jarvis" (2026-10-31; the contract is
+    // "Protected from Atlas" (2026-10-31; the contract is
     // .dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md, the shapes are
     // [Protected]): the PC's owner-editable list of folders, files and programs
-    // Jarvis may not touch. The phone may LIST it and ASK for one entry to be
+    // Atlas may not touch. The phone may LIST it and ASK for one entry to be
     // removed. Adding happens on the PC (its own pickers) or through a chat
     // request, which raises a card - there is no phone add route and no phone
     // file browser, by the contract.
@@ -888,6 +897,23 @@ class JarvisApi(
 
     /** One note's text and the sha256 the edit must start from. */
     suspend fun notesRead(path: String): ApiResult<JsonObject> = getExplained(Notes.readPath(path))
+
+    // ------------------------------------------------------ share a copy ----
+    // See [ShareCopy] for the shapes and rules; these only carry them. Atlas
+    // sends nothing: the PC only writes the words and keeps pasted replies.
+
+    suspend fun sharePreview(kind: ShareCopy.Kind, id: String): ApiResult<JsonObject> =
+        postExplained(ShareCopy.PREVIEW_PATH, ShareCopy.body(kind, id))
+
+    suspend fun shareReplies(kind: ShareCopy.Kind, id: String): ApiResult<JsonObject> =
+        getExplained(ShareCopy.repliesPath(kind, id))
+
+    suspend fun shareReplyAdd(kind: ShareCopy.Kind, id: String, from: String, text: String):
+        ApiResult<JsonObject> =
+        postExplained(ShareCopy.REPLIES_PATH, ShareCopy.addBody(kind, id, from, text))
+
+    suspend fun shareReplyDelete(replyId: String): ApiResult<JsonObject> =
+        postExplained(ShareCopy.DELETE_PATH, ShareCopy.deleteBody(replyId))
 
     /**
      * Save one note's text. The desktop raises ONE `edit_vault_note` approval
@@ -1079,7 +1105,7 @@ class JarvisApi(
         postWrite(BrowserEngine.PATH, BrowserEngine.enabledBody(on))
 
     /**
-     * Which browser Jarvis uses by default. At once, no card. Nothing but a
+     * Which browser Atlas uses by default. At once, no card. Nothing but a
      * body [BrowserEngine.modeBody] made is sent.
      */
     suspend fun setBrowserEngineMode(body: String): ApiResult<DesktopWrite.Outcome> =
@@ -1316,7 +1342,7 @@ class JarvisApi(
     }
 
     /**
-     * `GET /api/calendar?days=N`: Jarvis's OWN calendar - the events kept on
+     * `GET /api/calendar?days=N`: Atlas's OWN calendar - the events kept on
      * the PC beside `schedule.db`, not the phone's calendar provider and not a
      * Google account ([Calendar.parse]). A 404 or 501 is a PC without it
      * ([Calendar.missing]). A read, so it is never held on a stale link.
@@ -1723,6 +1749,10 @@ class JarvisApi(
      * status alone) says what went wrong. The pasted text and the answers are
      * in the request body only - never in a URL, never logged.
      */
+    /** `POST /api/phone-sync`: what the phone did while the PC was away (offline/PhoneSync.kt). */
+    suspend fun phoneSync(json: String): ApiResult<Quiz.Reply> =
+        quizCall(com.jarvis.client.offline.PhoneSyncRules.PATH, json)
+
     suspend fun quizCall(path: String, json: String?): ApiResult<Quiz.Reply> =
         withContext(Dispatchers.IO) {
             val target = url(path) ?: return@withContext ApiResult.Failed(noAddress())
@@ -1829,6 +1859,33 @@ class JarvisApi(
      * ([Spending.tablePath]). A read. A 404 is "gone"
      * ([Spending.gone]): the PC keeps a table two hours, in memory only.
      */
+    /** `GET /api/chat/visual?id=` - the card an answer announced ([VisualChat]). A read. */
+    suspend fun chatVisual(id: String?): ApiResult<JsonObject> {
+        val path = VisualChat.cardPath(id)
+            ?: return ApiResult.Failed(ApiError.Malformed("no card id to read"))
+        return probe(path)
+    }
+
+    /**
+     * `POST /api/chat/visual/export` - the PC writes the words of a file from
+     * the card sent back. It changes nothing on the PC, so it is not held on a
+     * stale link.
+     */
+    suspend fun exportVisual(json: String): ApiResult<JsonObject> = withContext(Dispatchers.IO) {
+        val target = url(VisualChat.EXPORT_PATH) ?: return@withContext ApiResult.Failed(noAddress())
+        val body = json.toRequestBody("application/json".toMediaType())
+        val req = Request.Builder().url(target).post(body).authed().build()
+        runCatching {
+            shortCall.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use ApiResult.Failed(errorFor(resp))
+                val obj = runCatching {
+                    JarvisJson.parseToJsonElement(resp.body?.string().orEmpty()) as? JsonObject
+                }.getOrNull()
+                if (obj == null) ApiResult.Failed(ApiError.Malformed("bad json")) else ApiResult.Ok(obj)
+            }
+        }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+    }
+
     suspend fun chatTable(id: String?): ApiResult<JsonObject> {
         val path = Spending.tablePath(id)
             ?: return ApiResult.Failed(ApiError.Malformed("no table id to read"))
@@ -2188,7 +2245,7 @@ class JarvisApi(
 
     /**
      * `GET /api/docker/containers`: `{"docker", "services", "words", "why"}` -
-     * the containers on Jarvis's OWN list (`backend/jarvis_docker.py`'s
+     * the containers on Atlas's OWN list (`backend/jarvis_docker.py`'s
      * `SERVICES`), their state, and the PC's own sentences for the screen. A
      * read: it starts nothing and changes nothing (docs/DOCKER-INTEGRATION-DESIGN.md).
      */
@@ -2196,7 +2253,7 @@ class JarvisApi(
 
     /**
      * One start or stop. A start answers 202 waiting while its approval card is
-     * up; a stop only ever makes Jarvis do less, so it is immediate. Nothing but
+     * up; a stop only ever makes Atlas do less, so it is immediate. Nothing but
      * a body [Docker.body] made is sent.
      */
     suspend fun setDockerService(body: String): ApiResult<DesktopWrite.Outcome> =
@@ -3067,6 +3124,13 @@ class JarvisApi(
     suspend fun changeReading(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(ReadingNew.PATH, body)
 
+    /** `GET /api/chat-notes` or `/api/email-notes` - a source's notes ([ReadingNew.parseNotes]). A read. */
+    suspend fun sourceNotes(path: String): ApiResult<JsonObject> = probe(path)
+
+    /** `POST` to the same path - ONE change to one note. Held on a stale link by the runtime. */
+    suspend fun changeSourceNote(path: String, body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(path, body)
+
     /**
      * `GET /api/routines` - the saved routines and the "Run routines by name"
      * switch ([Routines.parse]). A read. A 404 is an older backend
@@ -3157,7 +3221,7 @@ class JarvisApi(
         }
 
     /**
-     * `GET /api/reach` - "What Jarvis can reach": every way Jarvis can reach
+     * `GET /api/reach` - "What Atlas can reach": every way Atlas can reach
      * something outside itself, written by the PC from its settings
      * ([Reach.parse]). A read. A 404 is an older backend ([Reach.missing]).
      */
@@ -3290,6 +3354,13 @@ class JarvisApi(
         postWrite(AsksFirst.TOOLS_PATH, AsksFirst.githubModeOffBody())
 
     /**
+     * One GitHub shortcut row (2026-12-26), on the same tool route. Only a body
+     * [AsksFirst.githubPrefBody] made is sent: off, or the plain-words switch.
+     */
+    suspend fun githubPrefWrite(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TOOLS_PATH, body)
+
+    /**
      * File history (2026-12-12, [FileHistory]; docs/JARVIS-API.md section
      * 140): one READ of the guardian's snapshots or one diff, the status and
      * body kept raw so an older PC's `not_this_pc` refusal reads as "update the
@@ -3378,7 +3449,7 @@ class JarvisApi(
     suspend fun emailSending(): ApiResult<JsonObject> = probe(EmailSending.PATH)
 
     /**
-     * `GET /api/folders` - "Folders Jarvis may look in": the list, in the PC's
+     * `GET /api/folders` - "Folders Atlas may look in": the list, in the PC's
      * own words ([Folders.parse]). A read. A 404 is a PC without it
      * ([Folders.missing]).
      */
@@ -3393,7 +3464,7 @@ class JarvisApi(
 
     // ---------------------------------------------- phone upload (2026-11-05) ---
     // The owner's ask: send a document, or a Notion export .zip, from the phone
-    // into a folder Jarvis already looks in, exactly as a desktop upload is
+    // into a folder Atlas already looks in, exactly as a desktop upload is
     // processed. The three routes are the PC's ([Upload]'s own doc says what
     // each does); the phone only carries the bytes.
 
@@ -3510,7 +3581,7 @@ class JarvisApi(
         }
 
     /**
-     * `GET /api/voice/live`: the Jarvis Live session - fixed words and
+     * `GET /api/voice/live`: the Atlas Live session - fixed words and
      * numbers only, never anything said ([com.jarvis.client.voice.LiveRules]).
      * A read: never held.
      */
@@ -3520,7 +3591,7 @@ class JarvisApi(
      * `POST /api/voice/live` with a body made by
      * [com.jarvis.client.voice.LiveRules] (`startBody`, `stopBody`...). The
      * code and body come back whole: a 409 carries the PC's own sentence
-     * ("Jarvis Live needs your voice trained first...").
+     * ("Atlas Live needs your voice trained first...").
      */
     suspend fun liveWrite(json: String): ApiResult<Pair<Int, JsonObject?>> =
         withContext(Dispatchers.IO) {
@@ -3650,6 +3721,31 @@ class JarvisApi(
     }
 
     /**
+     * `GET /api/chatbot/handoff/preview` - ONE picture of a waiting captcha,
+     * for the "a website needs you" alert. Never written anywhere.
+     */
+    suspend fun handoffPreview(o: Handoff.Offer): ApiResult<Chatbot.Reply> =
+        withContext(Dispatchers.IO) {
+            val query = Handoff.previewQuery(o)
+                ?: return@withContext ApiResult.Failed(ApiError.Malformed("not a hand-off"))
+            val target = url("${Handoff.PREVIEW_PATH}?$query")
+                ?: return@withContext ApiResult.Failed(noAddress())
+            val req = Request.Builder().url(target).get().authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    when (resp.code) {
+                        401, 403 -> ApiResult.Failed(ApiError.BadToken)
+                        404 -> ApiResult.Failed(ApiError.NotFound)
+                        else -> ApiResult.Ok(Chatbot.Reply(resp.code, obj))
+                    }
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
+    /**
      * `GET /api/chatbot/handoff/frame?h=` - ONE picture of the paused browser
      * window, as the PC's JSON (a base64 JPEG). Held in memory by the screen
      * that asked, never written anywhere. The status and body come back whole
@@ -3727,7 +3823,7 @@ class JarvisApi(
     /**
      * What a captcha does about the browser window it is blocking
      * ([HandoffFront]; the owner's decision of 2026-10-09: "1 by default with
-     * the option for 2 in the settings of Jarvis"). Decided on the PC like every
+     * the option for 2 in the settings of Atlas"). Decided on the PC like every
      * other approval-card switch here: "Leave it where it is" is the default,
      * "Bring it to the front" is ONE card on the PC with Windows Hello.
      */
@@ -3747,7 +3843,7 @@ class JarvisApi(
         postWrite(HandoffFront.PATH, body)
 
     /**
-     * `GET /api/form-review/picture?id=` - the screenshot of a web form Jarvis
+     * `GET /api/form-review/picture?id=` - the screenshot of a web form Atlas
      * filled in, for the card that asks to submit it (FormReview). A read: not
      * held on a stale link. The token and the base64 are never logged. A 404
      * (the card is decided or gone) comes back as [ApiError.NotFound].
@@ -3829,14 +3925,14 @@ class JarvisApi(
         }
 
     /**
-     * `GET /api/manner` - "How Jarvis talks": warm and brief, or plain, with
+     * `GET /api/manner` - "How Atlas talks": warm and brief, or plain, with
      * the PC's own words for both ([Manner.parse]). A read.
      */
     suspend fun manner(): ApiResult<JsonObject> = probe(Manner.PATH)
 
     // ------------------------------------------------- anti-slop filter ----
     // "Anti-Slop filter" (2026-10-28, jarvis_antislop.py; JARVIS-API section
-    // 159). The master switch and the During/After mode, under "How Jarvis
+    // 159). The master switch and the During/After mode, under "How Atlas
     // talks". No approval card either way: it changes only the wording of an
     // answer. `probe` reads; the POST carries ONE change and the PC sends its
     // whole state back, so the screen paints the PC's answer rather than its
@@ -4051,7 +4147,7 @@ class JarvisApi(
      * answers with the PHONE's own view (`jarvis_limits.view(app="phone")`), so
      * its own desktop-only rows never arrive; whatever does arrive is filtered
      * by `pc_only` again in [Limits.offered]. A read, so it is not held on a
-     * stale link. A 404 means this PC's Jarvis predates the limit table.
+     * stale link. A 404 means this PC's Atlas predates the limit table.
      */
     suspend fun limits(): ApiResult<JsonObject> = probe(Limits.PATH)
 
@@ -4089,7 +4185,7 @@ class JarvisApi(
 
     /**
      * `POST /api/attention/settings` with ONE number ([AttentionSettings.body]):
-     * how many times a day Jarvis may speak up unasked, or the hour the morning
+     * how many times a day Atlas may speak up unasked, or the hour the morning
      * brief arrives. The route the PC's own Brain writes through
      * (`set_attention_limits`), reached here so the phone is not the one surface
      * that can only read them.
@@ -4607,7 +4703,7 @@ class JarvisApi(
      * decision - the extractor fills this queue on its own and there is no
      * list form, matching the desktop's own `brain_memory_decide`: forgetting
      * is irreversible and a "keep all" would be an approve-all with another
-     * name. This is the QUEUE, never the corpus - deciding a fact Jarvis
+     * name. This is the QUEUE, never the corpus - deciding a fact Atlas
      * proposed is not the memory graph the phone is not meant to hold.
      */
     suspend fun decideMemory(id: Long, accept: Boolean): ApiResult<Unit> =
@@ -4641,6 +4737,10 @@ class JarvisApi(
             ?: return ApiResult.Failed(ApiError.Malformed("not an answer id"))
         return postJson(Feedback.MARK_PATH, body)
     }
+
+    /** Your emoji reaction to one chat's latest answer ([ChatEmoji.body]). It
+     *  decides nothing; the PC holds it for that chat's next turn only. */
+    suspend fun emojiReaction(json: String): ApiResult<Unit> = postJson(ChatEmoji.PATH, json)
 
     /**
      * The Right/Wrong v2 mark - `POST /api/feedback/mark` with the owner's
@@ -4849,6 +4949,17 @@ class JarvisApi(
     suspend fun setupPlan(json: String): ApiResult<JsonObject> =
         postObject(SetupQuestionnaire.PLAN_PATH, json)
 
+    /** `GET /api/welcome` - the welcome setup's reading (JARVIS-API section 275). */
+    suspend fun welcome(): ApiResult<JsonObject> = probe(WelcomeSetup.PATH)
+
+    /**
+     * One welcome-setup POST. [path] is one of [WelcomeSetup]'s own route
+     * constants and [json] one of its bodies; a confirm is only in a body
+     * `WelcomeSetup.confirmedBody` built.
+     */
+    suspend fun welcomePost(path: String, json: String): ApiResult<JsonObject> =
+        postObject(path, json)
+
     /**
      * One POST whose answer is a JSON object, passed on as it is.
      *
@@ -4932,6 +5043,10 @@ class JarvisApi(
      * answer leaves the button hidden rather than showing one that posts audio
      * into a 404.
      */
+    /** "Tidy up" one box's words ([TidyText]). Changes nothing on the PC. */
+    suspend fun tidy(text: String, how: String?): ApiResult<Pair<Int, JsonObject?>> =
+        postTold("/api/tidy", TidyText.body(text, how))
+
     /** Tap-to-fix's list, kept on the PC (docs/JARVIS-API.md). */
     suspend fun voiceFixes(): ApiResult<JsonObject> = probe("/api/voice/fixes")
 
@@ -5161,9 +5276,9 @@ class JarvisApi(
     }
 
     /**
-     * Interrupting Jarvis by talking (docs/JARVIS-API.md section 17, 1): about
+     * Interrupting Atlas by talking (docs/JARVIS-API.md section 17, 1): about
      * two seconds of what the microphone heard over a reply, and ONE question
-     * back - should Jarvis stop? The PC never transcribes it. Send it only
+     * back - should Atlas stop? The PC never transcribes it. Send it only
      * while Atlas is speaking and [VoiceStatus.bargeInUsable] is true: an
      * older PC treats an unknown `source` as push-to-talk and would
      * transcribe the clip. Anything but a readable answer is "carry on"
@@ -5189,7 +5304,7 @@ class JarvisApi(
 
     /**
      * The "One moment." clip (docs/JARVIS-API.md section 17, 3): a WAV in the
-     * voice Jarvis speaks in now. Fetched when `flow.moment.key` changes, and
+     * voice Atlas speaks in now. Fetched when `flow.moment.key` changes, and
      * kept. A 503 is the PC's "none right now" - a failure here, not an error
      * to show: the clip is a courtesy.
      */
@@ -5357,6 +5472,12 @@ class JarvisApi(
      * ones it could not carry out at all: a PC that asked for a text and heard
      * nothing back would have no way to tell "not sent" from "still working".
      */
+    /** What the PC keeps about reading texts (`GET /api/texts`): never a message. */
+    suspend fun textsState(): ApiResult<JsonObject> = probe(PhoneTexts.PATH)
+
+    /** This phone's answer to a `texts_request` (`POST /api/phone/texts`). */
+    suspend fun textsAnswer(json: String): ApiResult<Unit> = postJson(PhoneTexts.ANSWER_PATH, json)
+
     suspend fun phoneResult(id: String, ok: Boolean, receipt: String, why: String): ApiResult<Unit> =
         postJson(Handsfree.RESULT_PATH, Handsfree.resultBody(id, ok, receipt, why))
 
@@ -5513,7 +5634,7 @@ class JarvisApi(
         /** The look at the phone's own screen this question carries ([ScreenLook]). */
         screen: ScreenLook.Attach? = null,
         /**
-         * The owner asked Jarvis to think about THIS one question
+         * The owner asked Atlas to think about THIS one question
          * ([Thinking.ONE_SHOT]). Sent as `"think": true` on this request and
          * no other; see [ChatHistory.requestBody]'s own doc on the field.
          */
@@ -5664,9 +5785,11 @@ class JarvisApi(
 
         /** Dictation into a text box (2026-12-10): words only, never a chat turn. */
         const val SOURCE_DICTATE = "dictate"
+        /** Dictation with "Tidy what I say" on. Sent only when the PC says `dictate.tidy`. */
+        const val SOURCE_DICTATE_POLISHED = "dictate_polished"
         const val SOURCE_WAKE_WORD = "wake_word"
 
-        /** A Jarvis Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */
+        /** An Atlas Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */
         const val SOURCE_LIVE = "live"
 
         /**
@@ -5677,10 +5800,10 @@ class JarvisApi(
          */
         const val SOURCE_LIVE_DRAFT = "live_draft"
 
-        /** Jarvis Live's one route: GET the session, POST start/stop/extend/resume/mute/unmute. */
+        /** Atlas Live's one route: GET the session, POST start/stop/extend/resume/mute/unmute. */
         const val LIVE_PATH = "/api/voice/live"
 
-        /** Interrupting by talking: "should Jarvis stop?", never transcribed (section 17). */
+        /** Interrupting by talking: "should Atlas stop?", never transcribed (section 17). */
         const val SOURCE_BARGE_IN = "barge_in"
 
         /** Which microphone this app's clips come from - there is one voice training for all of them. */
@@ -5744,7 +5867,7 @@ class JarvisApi(
 
         /**
          * `X-Jarvis-Surface: phone` (2026-10-31, the owner's requirement that
-         * Jarvis knows which app he is talking from). Additive to
+         * Atlas knows which app he is talking from). Additive to
          * [CLIENT_HEADER], which the server's origin check still reads; this
          * one is not authentication and is never logged. The desktop sends
          * `desktop` from its Rust `jarvis_headers` and its HUD page; a request

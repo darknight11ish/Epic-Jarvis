@@ -1,0 +1,1 @@
+- **Phone: the headphone button can start Atlas Live in the background.** With "Start Atlas Live from my headphone button" on, holding it no longer opens the Atlas screen, locked or unlocked.

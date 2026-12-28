@@ -723,7 +723,7 @@ def t_the_switch_has_one_post_route():
     check("the switch's POST rides the same already-wrapped path",
           B.COCKPIT_PATH in B.POST_PATHS
           and B.POST_PATHS == (B.COCKPIT_PATH, B.GUARDIAN_RESTORE_PATH,
-                             B.MESSAGE_PIN_PATH))
+                             B.MESSAGE_PIN_PATH, B.PHONE_TEXTS_PATH))
     T.set_unspoken(False)
 
     class Hd(_PostHandler):

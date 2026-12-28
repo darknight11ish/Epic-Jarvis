@@ -1,7 +1,7 @@
-# What Jarvis knows about itself, and how to ask
+# What Atlas knows about itself, and how to ask
 
 This page is for the owner, not for a programmer. It answers one question: now
-that Jarvis can describe its own settings, tools, screens and stored things,
+that Atlas can describe its own settings, tools, screens and stored things,
 what can you actually type or say - and what will it refuse to do?
 
 Lead with the honest part: **three pieces arrived on 2026-11-03 and one is
@@ -25,11 +25,11 @@ What you can use today:
 - **The Updates card can now read both halves back.** After an update it checks
   the PC's own version and says whether the desktop and the backend really moved
   together, or reports the mismatch honestly.
-- **Jarvis can re-read what it can do.** Ask it to "refresh your abilities" (or
+- **Atlas can re-read what it can do.** Ask it to "refresh your abilities" (or
   the PC can ask `POST /api/self/refresh`) and it re-reads its own inventory and
   says in one sentence what changed - nothing restarted, nothing changed, no
   approval needed.
-- **Jarvis can size up the PC's storage, and only clears anything after one
+- **Atlas can size up the PC's storage, and only clears anything after one
   card that lists every file.** The scan, the dry run and the card are built and
   tested (see "Storage and space" below); asking **how much space is left** is
   answered from the real disk read, and the chat tools that would start a
@@ -76,8 +76,8 @@ The rest of this page explains the pieces in plain words.
 
 ## One picture of itself
 
-On the PC, Jarvis serves one read-only address, `GET /api/self`. Think of it as
-a portrait of the running Jarvis, taken the moment you ask:
+On the PC, Atlas serves one read-only address, `GET /api/self`. Think of it as
+a portrait of the running Atlas, taken the moment you ask:
 
 | Part of the portrait | What it tells you |
 |---|---|
@@ -111,9 +111,9 @@ loop - each from the list or module that already owns the fact, so none of them
 can invent an ability:
 
 - "What can you do?" - the feature list, counted and grouped.
-- "Where do I change how Jarvis talks?" - the feature guide, with the real
+- "Where do I change how Atlas talks?" - the feature guide, with the real
   Settings place.
-- "What is connected?" - the "What Jarvis can reach" list's ON rows (accounts
+- "What is connected?" - the "What Atlas can reach" list's ON rows (accounts
   and services) plus the plug-in folders on this PC. **Not** the model or the
   graphics cards; ask "are you using both cards" for the cards.
 - "What tools do you have?" - the registered tool count and the tools switched
@@ -260,7 +260,7 @@ Two honest rules:
 
 - **An app that has no such screen says so.** The phone and the desktop do not
   have the same screens. A place the app in front of you does not have gets one
-  plain sentence - "Jarvis asked to open X, but the desktop has no X. Nothing
+  plain sentence - "Atlas asked to open X, but the desktop has no X. Nothing
   was opened." (the phone has its own wording, including "There is no habits
   screen in this app yet") - rather than opening the wrong place or doing
   nothing.
@@ -275,13 +275,13 @@ it brings it back for that visit - it does not change your menu settings.
 
 The HUD has two new buttons beside the settings gear:
 
-- **New chat window** (a plus) opens another copy of Jarvis's chat, on a fresh
+- **New chat window** (a plus) opens another copy of Atlas's chat, on a fresh
   conversation.
 - **Open this chat in a new window** (two overlapping rectangles) moves the
   conversation you are reading into its own window, so you can keep typing
   there while the first window carries on.
 
-There is also a tray row, **New chat window**, if you keep Jarvis in the tray.
+There is also a tray row, **New chat window**, if you keep Atlas in the tray.
 The rules that make it safe:
 
 - **Eight extra windows at most.** That is the guard, not a policy: every window
@@ -291,7 +291,7 @@ The rules that make it safe:
   brings that window to the front instead of opening a second copy of the same
   transcript - two windows can never write into one chat.
 - **Windows are not reopened at start-up.** They are something you asked for in
-  that session; Jarvis does not silently reopen five of them when you log in.
+  that session; Atlas does not silently reopen five of them when you log in.
   Their size and place are remembered for the next time you open one.
 - **App lock and screen capture cover them.** A locked PC hides them exactly as
   it hides the HUD, and they are kept out of screen captures like the HUD.
@@ -307,7 +307,7 @@ PC says exactly what will go:
 
 - the conversation's title and how many messages it has;
 - that it is removed from this PC and cannot be undone;
-- that **the facts Jarvis learned from it are KEPT** - deleting a chat never
+- that **the facts Atlas learned from it are KEPT** - deleting a chat never
   forgets them;
 - that copies in older backups stay until they age out.
 
@@ -345,30 +345,30 @@ Python backend together ("Update both halves"). What changed is the **read-back*
      gets them in step;
    - **cannot be compared / unreachable** - says that instead of pretending.
 
-At start-up Jarvis says it once, only when the backend is behind. It never
+At start-up Atlas says it once, only when the backend is behind. It never
 checks GitHub from there and it never updates anything by itself.
 
 ## Storage and space
 
-Jarvis can take a bounded inventory of this PC's storage and offer to clear only
+Atlas can take a bounded inventory of this PC's storage and offer to clear only
 the temporary things it can prove are safe. The shape is always the same: **look
 first, show exactly what would go, then one approval card - and only then is
 anything deleted or moved.**
 
 **The look.** The scan reports the drives' free and used space, the folders
-Jarvis itself uses (the live Jarvis folder, this repository, its saved-data
+Atlas itself uses (the live Atlas folder, this repository, its saved-data
 folder, the Ollama folder and `%TEMP%`) with how many files and bytes each holds,
 and a candidate list of temporary things: Python cache (`__pycache__` folders and
-`.pyc` files), Jarvis's own log folder, old deploy backups and the
+`.pyc` files), Atlas's own log folder, old deploy backups and the
 `.before-`/`.backup-`/`.old-` copies an update left behind, and scratch files
-Jarvis made in `%TEMP%`. Every candidate carries exact bytes and times. The scan
+Atlas made in `%TEMP%`. Every candidate carries exact bytes and times. The scan
 is bounded - it says when it stopped early and its counts are then not exact - and
 it never follows a link or junction. The big build folders (`node_modules`,
 `target`, `build`) are reported as "regenerable, slow to rebuild" and are never
 offered for clearing: rebuilding them can take a long time, so that is your call,
 not a temporary file.
 
-**The dry run.** Before anything happens, Jarvis builds the exact list of
+**The dry run.** Before anything happens, Atlas builds the exact list of
 absolute paths it would clear, with the size of each and one line per path -
 delete this, or move that into a quarantine folder. Python cache and its own
 `%TEMP%` scratch files are deleted (they rebuild or are worthless); its logs and
@@ -385,7 +385,7 @@ deleting something you did not see.
 **What it will never touch.** The saved-data folder (`~\.openjarvis` - memory,
 chat history, approvals, receipts, the voiceprint and projects), your Downloads
 folder, any file the repository tracks in git, anything behind a link or
-junction, anything outside the folders Jarvis is allowed to clean, and the live
+junction, anything outside the folders Atlas is allowed to clean, and the live
 program's own files. There is no "clean everything" button and no route that
 clears without the card.
 
@@ -393,18 +393,18 @@ clears without the card.
 chat tools and any app screen are not wired yet, so there is nothing to type or
 tap just yet. When they land, this is the flow they will use.
 
-## Refreshing what Jarvis knows it can do
+## Refreshing what Atlas knows it can do
 
 Ask "refresh your abilities" (the tool is in the shipped settings file since
 2026-11-04, so a new install is offered it; an existing PC's own file keeps its
-list until the name is added there) and Jarvis re-reads
+list until the name is added there) and Atlas re-reads
 its own inventory - settings, tools, places, plugins, abilities - and answers in
 one plain sentence: how many of each it can see now, and what changed since it
 last looked. The same thing is one address on the PC, `POST /api/self/refresh`.
 
 Three things it never does: it does not restart anything, it does not change a
 setting, and it does not need an approval card. It is a fresh look at the same
-running Jarvis, not a reset. If nothing changed, it says exactly that.
+running Atlas, not a reset. If nothing changed, it says exactly that.
 
 ## What it will never do
 
@@ -496,7 +496,7 @@ discuss it properly in detail, including where multiple parts affect the same
 area*. Wave 8.2 is the measured answer, and `backend/test_self_awareness.py`
 is its acceptance proof.
 
-**The new deterministic answers (chat and Jarvis Live are the same door):**
+**The new deterministic answers (chat and Atlas Live are the same door):**
 
 - `preset_current`: which preset is ACTIVE, its model, the context window it
   starts with, the measured speed, and how to switch (one card). Before this,
@@ -509,14 +509,14 @@ is its acceptance proof.
   finishes; and stopping it. **"Run a benchmark" used to match the generic
   open-app doorway and answer "I have asked this PC to open benchmark" with no
   benchmark and no card - that false claim is gone.**
-- `self_changes`: what changed about this PC's Jarvis and when, from a local
+- `self_changes`: what changed about this PC's Atlas and when, from a local
   change journal. The journal is a snapshot of every awareness-relevant value
   (version, chosen preset/model, every setting value, every tool switch, the
   counts, the benchmark count) diffed against the last snapshot and appended
-  to `self-awareness/changes.jsonl` under the owner's Jarvis home (bounded to
+  to `self-awareness/changes.jsonl` under the owner's Atlas home (bounded to
   500 rows). It is written when a changing quick answer runs, and refreshed
   when asked - so a change made through the desktop or the phone is caught the
-  next time Jarvis looks.
+  next time Atlas looks.
 - `changeable_overview` ("what can you change?") and `self_inventory` ("what
   do you have?") answer with the counts read from the program's own tables
   (the counts read from the program's own tables: settings, tools and features, presets, installed models and version)
@@ -544,7 +544,7 @@ claims C104/C105.
 
 ## Wave 8.2 addendum (2026-11-07): the folder list through chat
 
-The one place the owner's words had no door was "Folders Jarvis may look in":
+The one place the owner's words had no door was "Folders Atlas may look in":
 he could not add a folder by asking, and could not ask which folders were
 allowed. Both now exist, through the module that already owns the list:
 

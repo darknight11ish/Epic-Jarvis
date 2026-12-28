@@ -1,5 +1,5 @@
 """test_goals_progress.py - the goals a reminder area can hold, and talking
-to Jarvis about them (the owner's ask of 2026-11-02: *"add a goals section in
+to Atlas about them (the owner's ask of 2026-11-02: *"add a goals section in
 the reminder area and a way for me to record progress there along with talking
 to jarvis"*).
 
@@ -366,7 +366,7 @@ def t_the_routes_answer_the_reminder_area():
 
 
 # --------------------------------------------------------------------------
-#   Talking to Jarvis: the four tools
+#   Talking to Atlas: the four tools
 # --------------------------------------------------------------------------
 
 class Watch:

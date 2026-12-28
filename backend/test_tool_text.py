@@ -82,13 +82,21 @@ WHOLE_SURFACE_TOOLS = {"github_pr_scan", "github_merge_pr", "github_fix_and_push
 #: PER_TOOL's room, so there was no way to add the actions inside 300.
 #: rea_investigate joins them on 2026-11-04, and this is the decision the note
 #: above asks for. The owner chose "install the full REA toolbox ... expose all
-#: of its actions through one Jarvis tool", and REA serves 207; the schema's
+#: of its actions through one Atlas tool", and REA serves 207; the schema's
 #: `action` enum names 200 of them, which MEASURED here is 1,799 of the 1,953
 #: tokens (the description is 154). There is no smaller shape that still lets
 #: the model choose an action by name, and the tool costs nothing on any turn
 #: until the owner turns REA on ([rea] enabled AND [tools].enabled both say
 #: yes). 2000 leaves 47 tokens of room.
 PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
+                   # `calendar_write` (2026-12-26, #2500): ONE tool for add,
+                   # change and remove on the Atlas calendar, so its schema
+                   # carries every field an event has (title, date, time, end,
+                   # length, place, notes, reminder, repeat, and which event
+                   # when several share a name). Measured 508 with this
+                   # module's own rule; the cap sits just above it, so any
+                   # growth still fails here.
+                   "calendar_write": 520,
                    "rea_investigate": 2000,
                    # The three GitHub tools of the owner's 2026-11-10 "Everything
                    # at once" decision (github_pr_scan, the carded merge and the
@@ -157,7 +165,7 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # every GitHub tool that takes a `repo` now carries
                    # `jarvis_github.REPO_ARG_HINT` - the sentence saying a bare
                    # "Epic-Jarvis", "my repo" or "this repository" is a valid
-                   # argument and Jarvis fills in the owner, so the model must
+                   # argument and Atlas fills in the owner, so the model must
                    # call the tool instead of asking who owns it. Measured on
                    # this tree with this module's own rule: github_pr_scan
                    # 1439, github_merge_pr 1631, github_fix_and_push 523,
@@ -341,7 +349,7 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # test_short_tool_list.py's own pin moved with it (1,615 ->
                    # 1,656, its whole growth).
                    "set_reminder": 320,
-                   # project_read (2026-11-09, P1a - the read half of "Jarvis
+                   # project_read (2026-11-09, P1a - the read half of "Atlas
                    # takes over dev work"): measured 368 with this module's own
                    # rule. The description carries the four boundary sentences
                    # that keep the answer honest - the listed folder (or a
@@ -364,7 +372,10 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # request does not carry (which project, which task). 470
                    # leaves 30 tokens of headroom, the same shape as the
                    # exceptions above.
-                   "android_app": 470,
+                   # 600 since 2026-12-26: `app_json` spells out the screen
+                   # format, without which a model cannot write one that passes
+                   # the check (measured 580).
+                   "android_app": 600,
                    # The combined tools of 2026-12-12 (the Atlas tool review's
                    # change 3). Each one is shown IN PLACE OF its members, so the
                    # number to compare is the members' own total, measured on
@@ -485,14 +496,16 @@ def t_the_tool_test_still_reads_the_live_list():
         check("tools/tool_eval imports", False, repr(exc))
         return
     live = {t["function"]["name"]: t["function"]["description"] for t in E.TOOLS}
-    check("it reads every tool but browser_control",
-          set(live) == set(AG.TOOLS) - {"browser_control"}, repr(sorted(live)))
+    # point_on_screen is left out too: it is offered only on words that ask to be shown.
+    check("it reads every tool but browser_control and point_on_screen",
+          set(live) == set(AG.TOOLS) - {"browser_control", "point_on_screen"}, repr(sorted(live)))
     check("with today's text, not the saved copy's",
           live.get("memory_search") == AG.TOOLS["memory_search"].schema()["function"]["description"])
     saved = json.loads((HERE.parent / "tools" / "tool_eval" / "jarvis_tools.json")
                        .read_text(encoding="utf-8"))
     check("its saved fallback copy matches the live list",
-          saved == [AG.TOOLS[n].schema() for n in AG.TOOLS if n != "browser_control"])
+          saved == [AG.TOOLS[n].schema() for n in AG.TOOLS
+                    if n not in ("browser_control", "point_on_screen")])
 
 
 if __name__ == "__main__":

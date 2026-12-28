@@ -1,24 +1,24 @@
-# Jarvis notes bridge
+# Atlas notes bridge
 
-An Obsidian plugin that puts Jarvis in Obsidian's right-hand sidebar.
+An Obsidian plugin that puts Atlas in Obsidian's right-hand sidebar.
 
 You can ask about the note you are reading, and make small, exact edits to it.
-Every edit goes through Jarvis's own approval card, and that card is raised on
+Every edit goes through Atlas's own approval card, and that card is raised on
 your PC and answered on your PC. The plugin never approves anything and never
 writes a note itself.
 
 This is a first-party Epic-Jarvis component - part of this project, not a
-third-party plugin. It is a **client** for the Jarvis backend on the same
+third-party plugin. It is a **client** for the Atlas backend on the same
 Windows PC.
 
 | | |
 |---|---|
 | Plugin id | `jarvis-notes-bridge` |
-| Display name | Jarvis notes bridge |
+| Display name | Atlas notes bridge |
 | Version | `0.1.3` |
 | Needs Obsidian | `1.13.0` or newer |
 | Runs on | Desktop only |
-| Talks to | the Jarvis backend on this PC, default `http://127.0.0.1:4719` |
+| Talks to | the Atlas backend on this PC, default `http://127.0.0.1:4719` |
 | Installed by | copying three files into a vault - it is **not** in Obsidian's community plugin directory |
 | State | field test: built in this repository, **never installed in the owner's live vault** |
 
@@ -38,13 +38,13 @@ before the deploy they will honestly say the notes routes are not deployed yet
 
 | What | Details |
 |---|---|
-| Ribbon icon and panel | Click the ribbon icon (a speech bubble on Obsidian's left ribbon) and a **Jarvis** panel opens on the right. |
-| The note's shape | The panel shows the active note's title and path, its headings, outgoing links, inbound links, unresolved links and frontmatter keys. It reads all of that from Obsidian's own metadata cache - the index Obsidian already keeps. Obsidian's in-memory copy of the note's text is read read-only whenever the panel refreshes and when you ask; it only leaves this PC (to the local Jarvis) when you ask. |
+| Ribbon icon and panel | Click the ribbon icon (a speech bubble on Obsidian's left ribbon) and a **Atlas** panel opens on the right. |
+| The note's shape | The panel shows the active note's title and path, its headings, outgoing links, inbound links, unresolved links and frontmatter keys. It reads all of that from Obsidian's own metadata cache - the index Obsidian already keeps. Obsidian's in-memory copy of the note's text is read read-only whenever the panel refreshes and when you ask; it only leaves this PC (to the local Atlas) when you ask. |
 | Bounds | The panel displays the first 30 headings and links per list, and the ask context carries up to 80 headings, 80 links and 60 frontmatter keys. A note with more is cut at those fixed bounds - not a setting. |
-| Ask | Type a question in the panel's box and the answer appears in the panel, under "Read-only: Jarvis answers here." The ask writes nothing by itself, but it is an ordinary Jarvis turn: if Jarvis decides to do something, its own card appears on the PC, never here. Up to 12,000 characters of the note, and up to 12,000 characters of any selected text, go with the question; it does not send the whole vault. |
-| Selection ask | With text selected, the panel's question carries the selection too. The command **Ask Jarvis about the selection** does the same from the editor. |
+| Ask | Type a question in the panel's box and the answer appears in the panel, under "Read-only: Atlas answers here." The ask writes nothing by itself, but it is an ordinary Atlas turn: if Atlas decides to do something, its own card appears on the PC, never here. Up to 12,000 characters of the note, and up to 12,000 characters of any selected text, go with the question; it does not send the whole vault. |
+| Selection ask | With text selected, the panel's question carries the selection too. The command **Ask Atlas about the selection** does the same from the editor. |
 | Capture | The command **Capture to today's note** opens a small box, prefilled with your selection. What you type is filed into today's daily note by the same route the desktop `#obs` capture uses. The panel has a **Capture selection** button for the same thing. |
-| Capture's answer | The box shows Jarvis's own sentence back, and says plainly: "This plugin cannot approve cards. If a card appears, answer it in the Jarvis window on the PC - nothing is written before you do." |
+| Capture's answer | The box shows Atlas's own sentence back, and says plainly: "This plugin cannot approve cards. If a card appears, answer it in the Atlas window on the PC - nothing is written before you do." |
 | Status bar | On desktop, a small item at the bottom right of the window says what the connection is doing (table below). |
 | First-run checklist | Until the backend answers **Connected**, the panel opens with a short numbered **First run** list - open Settings, set the token, press Test connection - plus the ONE next action for the current state (unreachable, token refused, routes not deployed, or checking). It disappears once the connection is connected. |
 
@@ -57,22 +57,22 @@ one of these is one card on the PC.
 |---|---|
 | Selection actions | **Bold**, **Italic**, **Checklist** and **Replace...** act on the text you have selected. **Set tag...** works on the whole note. |
 | Insert under heading | Pick one of the note's own headings from a dropdown, type the text, and insert one line under that heading. The heading list comes from Obsidian's metadata cache, so it is the note's real headings. |
-| Templates | A dropdown of template names: Jarvis's list (names only) and the `.md` files in the vault's Templates folder, merged, with the source shown in brackets. Choosing one previews its first 600 characters - read-only - and creates a note through Jarvis. A name that only Jarvis knows is shown but cannot be used: no route sends template text back, so the plugin will not invent a body. The new note goes to the vault root unless you type another vault-relative path, and a name that already exists is refused by the backend. |
-| What a write looks like | The plugin shows the PC's own card sentence, then "A card is waiting on the PC. This plugin cannot approve cards: answer it in the Jarvis window on the PC." It asks the backend every few seconds for up to 10 minutes. If the card is still unanswered then, it says it stopped checking and how to see the outcome later; once the card is answered it shows the backend's own final sentence: **saved**, **denied**, **failed** or **conflict**. It never says "saved" before the backend says saved. |
+| Templates | A dropdown of template names: Atlas's list (names only) and the `.md` files in the vault's Templates folder, merged, with the source shown in brackets. Choosing one previews its first 600 characters - read-only - and creates a note through Atlas. A name that only Atlas knows is shown but cannot be used: no route sends template text back, so the plugin will not invent a body. The new note goes to the vault root unless you type another vault-relative path, and a name that already exists is refused by the backend. |
+| What a write looks like | The plugin shows the PC's own card sentence, then "A card is waiting on the PC. This plugin cannot approve cards: answer it in the Atlas window on the PC." It asks the backend every few seconds for up to 10 minutes. If the card is still unanswered then, it says it stopped checking and how to see the outcome later; once the card is answered it shows the backend's own final sentence: **saved**, **denied**, **failed** or **conflict**. It never says "saved" before the backend says saved. |
 
 ## The safety model
 
 Three rules. They are properties of the code, not promises - [SECURITY.md](SECURITY.md)
 has the commands that check them against the file Obsidian actually loads.
 
-1. **One card, and the PC owns it.** A write is a request to Jarvis. Jarvis
+1. **One card, and the PC owns it.** A write is a request to Atlas. Atlas
    raises its ordinary approval card on the PC, the owner answers it on the
    PC, and only then does anything touch a note. The plugin never calls
    `/api/approve` or `/api/deny`; it has no code to do so.
 2. **The plugin never writes the vault.** It calls `vault.modify` nowhere,
    never replaces text in your editor itself, creates no file and uses no
    `obsidian://` write action. The bytes are changed by the backend, after the
-   card, through the same File Guardian copy and Undo every other Jarvis note
+   card, through the same File Guardian copy and Undo every other Atlas note
    write uses.
 3. **The token stays here.** It is sent in one header, to the one backend URL
    you configured, and nowhere else. It is never logged, never put in a URL,
@@ -116,11 +116,11 @@ These and no others. Every request carries the same headers:
 
 | Route | What it is for |
 |---|---|
-| `GET /api/notes/templates` | The template names Jarvis knows. Names only - never template text. It is also the cheap health check behind the status bar and the **Test connection** button. |
+| `GET /api/notes/templates` | The template names Atlas knows. Names only - never template text. It is also the cheap health check behind the status bar and the **Test connection** button. |
 | `GET /api/notes/read?path=<vault-relative path>` | Reads one note's bytes hash (`sha256`), so an edit can carry the hash of the version it started from. The text that comes back is never used to write anything. |
-| `POST /api/chat` with `"stream": false` | Asks Jarvis a read-only question about the note or the selection. |
+| `POST /api/chat` with `"stream": false` | Asks Atlas a read-only question about the note or the selection. |
 
-**Writes - each one goes through Jarvis's own one-card route**
+**Writes - each one goes through Atlas's own one-card route**
 
 | Route | Body | What it does |
 |---|---|---|
@@ -144,16 +144,16 @@ somebody else's edit, and that is the **conflict** the panel reports.
 
 ## Settings
 
-**Obsidian Settings -> Jarvis notes bridge**
+**Obsidian Settings -> Atlas notes bridge**
 
 | Setting | Default | What it means |
 |---|---|---|
-| **Jarvis backend URL** | `http://127.0.0.1:4719` | Where Jarvis is listening on this PC. Loopback means `127.0.0.1`, `localhost` or `::1`. Anything else shows a warning on the same screen: "This address is not on this PC. The Jarvis token would be sent to that host - only do this if you mean it." |
+| **Atlas backend URL** | `http://127.0.0.1:4719` | Where Atlas is listening on this PC. Loopback means `127.0.0.1`, `localhost` or `::1`. Anything else shows a warning on the same screen: "This address is not on this PC. The Atlas token would be sent to that host - only do this if you mean it." |
 | **Token in SecretStorage (preferred)** | none chosen | The picker for a secret in Obsidian's own secret storage. The plugin stores the **name**; the value is read when a request is made. |
 | **Token in SecretStorage - the secret's name** | empty | Only shown when this Obsidian version cannot show the picker: the same setting as a plain field. The field holds the name only, never the token. |
 | **Fallback token (stored on this PC, not encrypted by Obsidian)** | empty | For a test vault, or when secret storage is not available. Masked on screen, and saved in this plugin's `data.json` inside the vault folder, in plain text. |
 | **Templates folder** | `Templates` | The vault folder the template list and preview read `.md` file names from. Read-only. |
-| **Test connection** | button | Makes one cheap read (`GET /api/notes/templates`) and says what came back: "Connected. This Jarvis knows N template name(s)." or "Not connected: ..." It never calls the model. |
+| **Test connection** | button | Makes one cheap read (`GET /api/notes/templates`) and says what came back: "Connected. This Atlas knows N template name(s)." or "Not connected: ..." It never calls the model. |
 
 ## Commands
 
@@ -162,15 +162,15 @@ default hotkey; you can assign one in Obsidian's **Settings -> Hotkeys**.
 
 | Command | What it does |
 |---|---|
-| **Open the Jarvis panel** | Same as clicking the ribbon icon. |
-| **Ask Jarvis about this note** | Opens a read-only ask dialog about the active note. |
-| **Ask Jarvis about the selection** | Asks about the selected text. It only appears in the list while an editor is open. |
+| **Open the Atlas panel** | Same as clicking the ribbon icon. |
+| **Ask Atlas about this note** | Opens a read-only ask dialog about the active note. |
+| **Ask Atlas about the selection** | Asks about the selected text. It only appears in the list while an editor is open. |
 | **Capture to today's note** | Opens the capture box, prefilled with the selection. |
-| **Through Jarvis: make the selection bold** | Wave 2. One card. |
-| **Through Jarvis: make the selection italic** | Wave 2. One card. |
-| **Through Jarvis: turn the selection's line into a checklist item** | Wave 2. One card. |
-| **Through Jarvis: replace the selection...** | Wave 2. One card. |
-| **Through Jarvis: tag this note...** | Wave 2. One card. |
+| **Through Atlas: make the selection bold** | Wave 2. One card. |
+| **Through Atlas: make the selection italic** | Wave 2. One card. |
+| **Through Atlas: turn the selection's line into a checklist item** | Wave 2. One card. |
+| **Through Atlas: replace the selection...** | Wave 2. One card. |
+| **Through Atlas: tag this note...** | Wave 2. One card. |
 | **Copy an Obsidian link to this note (read-only)** | Copies an `obsidian://open?vault=...&file=...` link to the clipboard, so it can be pasted where a note can be opened. It builds an open link only - never a URI write action. |
 
 ## Links back to Obsidian (the read-only direction)
@@ -193,28 +193,28 @@ copies the whole note.
 change a note at once (`new` with `prepend`/`append`, `daily`, `unique`). This
 plugin builds none of them, and a test pins that: a link is a way to *look* at
 a note, never a way to change it. Every change in this project goes through
-Jarvis's one card, the File Guardian copy and Undo, and an instant URI write
-would bypass all three. The Jarvis desktop and chat lanes can use the same
+Atlas's one card, the File Guardian copy and Undo, and an instant URI write
+would bypass all three. The Atlas desktop and chat lanes can use the same
 `obsidian://open` shape to send the owner back to a note; that direction
 belongs to those lanes, not this plugin.
 
 ## The status bar
 
 On desktop, the item at the bottom right of the Obsidian window says
-`Jarvis:` and then one of these. It checks when Obsidian starts, when you switch
+`Atlas:` and then one of these. It checks when Obsidian starts, when you switch
 notes, and once a minute after that; **Test connection** repaints it too.
 
 | Reads | Means | What to do |
 |---|---|---|
-| `Jarvis: checking…` | The first check has not finished. | Wait a second. |
-| `Jarvis: connected` | The token was accepted and the backend answered. | Nothing. |
-| `Jarvis: no token (Settings)` | No token is set. | Do step 5 of [INSTALL.md](INSTALL.md). |
-| `Jarvis: unreachable` | Nothing answered at that address. | Is Jarvis running? Is the port right? See [INSTALL.md](INSTALL.md#when-it-fails). |
-| `Jarvis: token refused` | The backend answered and said no. | The token is wrong or belongs to an older install. Copy it again. |
-| `Jarvis: notes routes not deployed` | The backend answered `404` to the cheap template-list health check. | Expected before the notes-routes deploy - see **Known limits**. Your token may be perfectly fine. |
-| `Jarvis: HTTP 404` (or another number) | The backend answered with a status this plugin has no friendlier sentence for. | Read the Test connection row in Settings for the backend's own words. |
+| `Atlas: checking…` | The first check has not finished. | Wait a second. |
+| `Atlas: connected` | The token was accepted and the backend answered. | Nothing. |
+| `Atlas: no token (Settings)` | No token is set. | Do step 5 of [INSTALL.md](INSTALL.md). |
+| `Atlas: unreachable` | Nothing answered at that address. | Is Atlas running? Is the port right? See [INSTALL.md](INSTALL.md#when-it-fails). |
+| `Atlas: token refused` | The backend answered and said no. | The token is wrong or belongs to an older install. Copy it again. |
+| `Atlas: notes routes not deployed` | The backend answered `404` to the cheap template-list health check. | Expected before the notes-routes deploy - see **Known limits**. Your token may be perfectly fine. |
+| `Atlas: HTTP 404` (or another number) | The backend answered with a status this plugin has no friendlier sentence for. | Read the Test connection row in Settings for the backend's own words. |
 
-If the check fails in some other way, the item shows `Jarvis:` and the first 60
+If the check fails in some other way, the item shows `Atlas:` and the first 60
 characters of the reason.
 
 ## Keyboard and screen reader
@@ -389,11 +389,11 @@ the pieces back into the single `main.js` Obsidian loads.
 | File | What it is |
 |---|---|
 | `src/main.ts` | The plugin: ribbon icon, commands, status bar, start-up. |
-| `src/client.ts` | The requests to Jarvis: URLs, headers, and waiting for an answer. |
+| `src/client.ts` | The requests to Atlas: URLs, headers, and waiting for an answer. |
 | `src/panel.ts` | The right-side panel. |
 | `src/settings.ts` | The settings tab. |
 | `src/modals.ts` | The ask, capture, replace and tag dialogs. |
-| `src/protocol.ts` | The shapes of what goes to Jarvis and what comes back, plus the first-run checklist data. |
+| `src/protocol.ts` | The shapes of what goes to Atlas and what comes back, plus the first-run checklist data. |
 | `src/a11y.ts` | The small accessibility helpers (names, live regions, groups, busy state). |
 | `src/templates.ts` | Template names and the read-only preview. |
 | `src/types.ts` | Shared TypeScript types. |

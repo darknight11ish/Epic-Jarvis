@@ -7,8 +7,8 @@
  *  - read: the choice, its two names, the PC's own lines and whether a card is
  *    waiting. A read: never held on a stale link.
  *  - set:  "stop_early" is applied at once, from either app, and never held (it
- *    only makes Jarvis do less); "keep_offering" raises ONE approval card on the
- *    PC, decided in the Jarvis bar with Windows Hello, and is held on a stale
+ *    only makes Atlas do less); "keep_offering" raises ONE approval card on the
+ *    PC, decided in the Atlas bar with Windows Hello, and is held on a stale
  *    link (rule 4 only holds what loosens).
  *
  * The page shows what the PC says and nothing more. It never pictures a browser
@@ -126,7 +126,7 @@ function paint() {
     const label = $(`ho-${id}-label`);
     if (!input || !label) return;
     input.checked = id === mode;
-    // "Stop early" is never held: it only makes Jarvis do less (rule 4).
+    // "Stop early" is never held: it only makes Atlas do less (rule 4).
     input.disabled = busy || (isLoosening(id) && looseningBlocked);
     label.textContent =
       id === mode ? `${MODE_LABELS[id]} (in use)` : MODE_LABELS[id];

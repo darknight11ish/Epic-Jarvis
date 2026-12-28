@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  What can be added to Jarvis as a plug-and-play module, and what is in there now.
+  What can be added to Atlas as a plug-and-play module, and what is in there now.
 
 .DESCRIPTION
   Reads plugins\registry.json (written by tools\gen_plugin_catalogue.py from

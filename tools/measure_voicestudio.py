@@ -107,7 +107,7 @@ def report_the_record() -> dict:
     label("MEASURED", "free VRAM at the measured peak",
           f"{facts['peak_free_vram_mib']} MiB", "the CONTENTION verdict")
     label("MEASURED", "coexistence verdict", facts["coexistence"],
-          "demand-only, serialised, never resident beside Jarvis")
+          "demand-only, serialised, never resident beside Atlas")
     label("MEASURED", "source", facts["source"])
     label("MEASURED", "bind", f"{VS.HOST}:{VS.PORT}", "loopback only, no LAN socket")
     return facts
@@ -159,7 +159,7 @@ def report_gpus() -> list:
 # ---------------------------------------------------------------------------
 
 def report_lanes() -> dict:
-    head("LIVE - what is resident on Jarvis's own lanes (read-only GET /api/ps)")
+    head("LIVE - what is resident on Atlas's own lanes (read-only GET /api/ps)")
     out = {}
     for port, what in LANES:
         url = f"http://127.0.0.1:{port}/api/ps"

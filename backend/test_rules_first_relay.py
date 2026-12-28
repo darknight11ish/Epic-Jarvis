@@ -1,8 +1,8 @@
-"""The Jarvis rules stay first on a turn with no tools enabled, too.
+"""The Atlas rules stay first on a turn with no tools enabled, too.
 
     python3 test_rules_first_relay.py
 
-Ollama puts the Modelfile's SYSTEM block (the Jarvis rules) in front only
+Ollama puts the Modelfile's SYSTEM block (the Atlas rules) in front only
 when the first message is NOT a system message (ollama/server/routes.go).
 Two things put a system message first on a conversation's first question:
 memory-prefix.patch's recalled facts, and the desktop's attached clipboard

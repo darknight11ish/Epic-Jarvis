@@ -55,6 +55,14 @@ SHOULD_ASK = (
     ("look into heat pumps and put together a summary", "report"),
     ("write me a report on solar panels", "report"),
 )
+# "it" with nothing before it: asked at the start of a chat only.
+for said in ("send it to Sam", "save this", "add that to the list", "delete it"):
+    ask = BA.question(said)
+    check(f"{said!r} in a new chat asks what", ask is not None and ask.kind == "which_it")
+    check(f"{said!r} after an answer goes to the model", BA.question(said, "Here is the draft.") is None)
+for said in ("send it to me and tell me why", "save this: milk is 2 pounds", "is that right"):
+    check(f"{said!r} is left alone", BA.question(said) is None)
+
 for said, kind in SHOULD_ASK:
     ask = BA.question(said)
     check(f"{said!r} asks first ({kind})", ask is not None and ask.kind == kind)

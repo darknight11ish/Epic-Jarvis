@@ -3,7 +3,7 @@
 
     python -B tools/smoke_airgap_boot.py
 
-WHY THIS EXISTS (Review V, 2026-10-23). Jarvis's brain, embeddings, voice and
+WHY THIS EXISTS (Review V, 2026-10-23). Atlas's brain, embeddings, voice and
 databases are local. When the router's internet drops, nothing should hang or
 show a traceback: the code paths that might reach out must fail fast, in calm
 words, and the rest must boot and run. This harness proves that with the
@@ -65,7 +65,7 @@ ENV_KEYS = ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE")
 MAX_PROBE_SECONDS = 2.0
 
 #: The one sentence a blocked probe shows a person - calm, no traceback.
-CALM_OFFLINE = ("Offline: this PC has no internet connection, so Jarvis did "
+CALM_OFFLINE = ("Offline: this PC has no internet connection, so Atlas did "
                 "not send anything.")
 
 #: The marker a child reads; the guard is always installed when this module
@@ -96,7 +96,7 @@ import os
 import socket
 import time
 
-CALM = ("Offline: this PC has no internet connection, so Jarvis did not send anything.")
+CALM = ("Offline: this PC has no internet connection, so Atlas did not send anything.")
 WEAKENED = os.environ.get("JARVIS_AIRGAP_WEAKENED") == "1"
 SLOW_SECONDS = 2.5
 _ORIG = {}

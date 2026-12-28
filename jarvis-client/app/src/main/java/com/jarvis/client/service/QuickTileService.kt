@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
  * each named "Tap to choose" there ([QuickTiles.UNASSIGNED_LABEL]): Android's
  * editor reads the manifest, which cannot know the action the owner picks
  * later, so an unchosen slot is named for the one thing its tap does. Before
- * 2026-10-11 the three were "Jarvis tile 1" to "Jarvis tile 3".
+ * 2026-10-11 the three were "Atlas tile 1" to "Atlas tile 3".
  *
  * NOT a second link tile. [LinkTileService] stays what it is (the link's
  * state and Mute); none of the actions here is Mute, so the two never do the
@@ -143,7 +143,7 @@ abstract class QuickTileService(private val slot: Int) : TileService() {
         // Set here as well, exactly as the Live tile does
         // ([com.jarvis.client.service.LiveTileService]): a tile's label is what
         // a screen reader has to go on, and until 2026-10-11 an unchosen slot
-        // offered it "Jarvis tile 3" - a shape and a number, no action.
+        // offered it "Atlas tile 3" - a shape and a number, no action.
         tile.contentDescription = "$label, $subtitle"
         tile.updateTile()
     }
@@ -168,7 +168,7 @@ abstract class QuickTileService(private val slot: Int) : TileService() {
         }
     }
 
-    // Internal, not private, since 2026-09-28: the home-screen "Jarvis
+    // Internal, not private, since 2026-09-28: the home-screen "Atlas
     // widget" buttons (widget/JarvisBoardWidget.kt) run the SAME actions
     // through the same [perform], so the two can never drift apart.
     internal companion object {
@@ -209,6 +209,12 @@ abstract class QuickTileService(private val slot: Int) : TileService() {
                 val words = QuickTiles.shown(action, ok, said, private)
                 JarvisRuntime.setNotice(words)
                 say(app, words)
+                // "Timer set" is news, not a state: left up it still claimed a
+                // timer after it was cancelled (field test, 2026-12-28).
+                if (action == TileAction.TIMER && ok) {
+                    kotlinx.coroutines.delay(10_000)
+                    JarvisRuntime.clearNoticeIf(words)
+                }
             }
         }
 
@@ -221,7 +227,7 @@ abstract class QuickTileService(private val slot: Int) : TileService() {
          * A short toast: a tile has no room for a sentence. Android still
          * shows a plain-text toast from a service (only custom-view toasts
          * are refused from the background); the same words are also the
-         * app's notice, so they are there when Jarvis is next opened.
+         * app's notice, so they are there when Atlas is next opened.
          */
         fun say(app: Context, words: String) {
             main.post { runCatching { Toast.makeText(app, words, Toast.LENGTH_LONG).show() } }

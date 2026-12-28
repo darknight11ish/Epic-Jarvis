@@ -3,7 +3,7 @@
  * 2026-09-28; backend/jarvis_forget_range.py; JARVIS-API.md section 64).
  * forget-range-panel.js draws it on the Brain's History tab.
  *
- * The owner picks some days; the PC lists what Jarvis learned and the chats
+ * The owner picks some days; the PC lists what Atlas learned and the chats
  * from then, each ticked; the owner unticks any to keep and presses "Forget
  * these"; the PC raises ONE approval card carrying the COUNT and the days
  * ("3 facts and 125 chats from 2 to 8 November 2026") - this list, with every
@@ -22,7 +22,7 @@
 
 /** The screens' words, both apps, word for word (the contract's `words`). */
 export const WORDS = Object.freeze({
-  asked: "You asked Jarvis to forget {said}. Check the list below.",
+  asked: "You asked Atlas to forget {said}. Check the list below.",
   bad_date: "Type the dates like 2026-09-01.",
   between_us: "Between us",
   chats_head: "Chats from then",
@@ -30,27 +30,27 @@ export const WORDS = Object.freeze({
   date_hint: "A date like 2026-09-01",
   erase_note: "Facts are forgotten, as Forget does: they stop being used and stay in the history. " +
     "To wipe a fact's words for good, use Erase the words on that fact.",
-  facts_head: "What Jarvis learned then",
+  facts_head: "What Atlas learned then",
   forget: "Forget these",
   from: "From",
   kind_chats: "Chats",
   kind_chatbot: "Chat with an AI",
   kind_compare: "Comparison",
-  kind_facts: "What Jarvis learned",
+  kind_facts: "What Atlas learned",
   kind_live: "Live",
   kind_support: "Support chat",
   kinds: "What to look for",
-  locked: "Unlock Jarvis to see this list.",
+  locked: "Unlock Atlas to see this list.",
   missing: "Your PC's Atlas cannot forget a time frame yet - run apply-patches.ps1 on the PC.",
   none_ticked: "Tick at least one thing to forget.",
   pinned: "Always kept in mind",
   show: "Show the list",
   spills: "Also has messages from outside these days. Tick it only if the whole chat should go.",
-  stale: "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+  stale: "The connection to Atlas is catching up, so nothing can be sent until it does.",
   support: "A customer-support chat record - kept unless you tick it.",
   title: "Forget a time frame",
   to: "To",
-  under: "Choose some days. Jarvis lists what it learned and your chats from then - untick " +
+  under: "Choose some days. Atlas lists what it learned and your chats from then - untick " +
     "anything you want to keep, then tap Forget these. Nothing is removed until you approve the " +
     "card, and for 10 minutes one tap on Undo puts it all back.",
   undo: "Undo",
@@ -89,7 +89,7 @@ export const EXTRA = Object.freeze({
 export const BRAIN_PLACE_KEY = "jarvis.brain.place";
 /** The one place it can name. */
 export const PLACE = "forget-range";
-/** "Earlier chats" in the Jarvis bar (the chat audit, 2026-09-28): the
+/** "Earlier chats" in the Atlas bar (the chat audit, 2026-09-28): the
  *  History tab itself, left under the same key. */
 export const HISTORY_PLACE = "history";
 /** Said on the page (a window event) when chats were removed or put back -

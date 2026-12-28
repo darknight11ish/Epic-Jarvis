@@ -209,7 +209,8 @@ def t_the_view_names_every_service_and_says_where_each_price_came_from():
     wipe()
     arm()
     body = read_view()
-    check("all six API services are listed", len(body["services"]) == 6, len(body["services"]))
+    check("all nine API services are listed (Claude, Gemini and Poe joined on 2026-12-26)",
+          len(body["services"]) == 9, len(body["services"]))
     check("the ids are the ones a key is saved under",
           [r["service"] for r in body["services"]] == list(API.BY_SHORT)
           or sorted(r["service"] for r in body["services"]) == sorted(API.BY_SHORT),
@@ -219,11 +220,17 @@ def t_the_view_names_every_service_and_says_where_each_price_came_from():
               row["limit"] is None
               and row["line"] == API.no_limit_words(API.PRESETS[API.BY_SHORT[row["service"]]]),
               row["line"])
-        check(f"{row['service']}: the price is named a DEFAULT and marked UNVERIFIED",
-              row["price"]["source"] == "default" and row["price"]["verified"] is False
-              and "UNVERIFIED" in row["price"]["line"]
-              and API.PRICES_WRITTEN in row["price"]["line"],
-              row["price"])
+        if row["service"] == "poe":
+            # Poe charges in points: no dollar price is guessed (2026-12-26).
+            check("poe: no default price, and it says one must be set",
+                  row["price"]["source"] != "yours" and row["price"]["verified"] is False,
+                  row["price"])
+        elif row["service"] != "gemini":
+            check(f"{row['service']}: the price is named a DEFAULT and marked UNVERIFIED",
+                  row["price"]["source"] == "default" and row["price"]["verified"] is False
+                  and "UNVERIFIED" in row["price"]["line"]
+                  and API.PRICES_WRITTEN in row["price"]["line"],
+                  row["price"])
         check(f"{row['service']}: the price page is given so it can be checked",
               bool(row["price"]["price_page"]))
         check(f"{row['service']}: whether a limit can be changed here is the request's to say",
@@ -373,7 +380,7 @@ def t_a_raise_that_names_no_more_than_now_is_a_tightening_not_a_card():
 
 def t_the_first_limit_on_a_service_is_a_raise_and_gets_a_card():
     """No limit is not "zero": it means the service cannot be used at all, so
-    setting the first one lets Jarvis spend money it could not before."""
+    setting the first one lets Atlas spend money it could not before."""
     wipe()
     arm(YES)
     code, body = post({"action": "raise_limit", "service": "mistral", "dollars": 5})

@@ -96,7 +96,7 @@ await check("a refusal shows the PC's own sentence, else a plain one", () => {
   assert.equal(P.pinWho("assistant"), "Atlas");
 });
 
-await check("no user-facing word says Jarvis", () => {
+await check("no user-facing word says Atlas", () => {
   for (const [k, v] of Object.entries(P)) {
     if (typeof v === "string") assert.doesNotMatch(v, /Jarvis/, `${k} says Jarvis`);
   }

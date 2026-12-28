@@ -1,5 +1,5 @@
 /**
- * The Jarvis bar's own chrome (the owner's requests of 2026-10-10):
+ * The Atlas bar's own chrome (the owner's requests of 2026-10-10):
  *
  *   "any jarvis shortcut bar should be able to be hidden with a button on the
  *    bar itself"
@@ -153,7 +153,7 @@ check("the HUD has a settings gear, added by the shell's bootstrap", () => {
   // The gear is NOT in jarvis_hud.html: that file is vendored byte-identical
   // from the backend folder (see the bootstrap's own header), so the shell
   // adapts the page instead of forking it. This is the same place the "Open
-  // the Jarvis bar" button is added.
+  // the Atlas bar" button is added.
   assert.match(hudBootstrap, /gear\.id = "hud-settings"/,
     "the bootstrap does not add a #hud-settings gear");
   assert.match(hudBootstrap, /var GEAR_SAID = "Atlas settings";/,

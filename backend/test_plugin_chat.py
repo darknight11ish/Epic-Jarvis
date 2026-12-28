@@ -284,6 +284,12 @@ def t_each_phrasing_reaches_its_own_intent():
         ("enable the news plugin", "plugin_on", "news"),
         ("turn off plugin news", "plugin_off", "news"),
         ("turn off the news plugin", "plugin_off", "news"),
+        # "add-on" is the word the app and the chat replies use.
+        ("turn off the news add-on", "plugin_off", "news"),
+        ("turn the news add-on on", "plugin_on", "news"),
+        ("disable the news addon", "plugin_off", "news"),
+        ("switch off the news add on", "plugin_off", "news"),
+        ("which add-ons are switched off", "plugin_off_list", None),
         ("disable the news plugin", "plugin_off", "news"),
         ("disable plugin notes-edit", "plugin_off", "notes-edit"),
         ("which plugins are switched off", "plugin_off_list", None),
@@ -446,8 +452,8 @@ def t_enabling_raises_the_existing_modify_own_code_card():
               str(d / MARKER) in card, card[:400])
         check("the card says it is code that runs at start-up",
               "small program folder" in card and "starts" in card, card[:400])
-        check("the card says when it lands and that Jarvis cannot restart",
-              "NEXT time Jarvis starts" in card and "cannot restart" in card, card)
+        check("the card says when it lands and that Atlas cannot restart",
+              "NEXT time Atlas starts" in card and "cannot restart" in card, card)
         check("the card says what a no means",
               "If you say no: nothing changes" in card, card[-200:])
         check("approving removed the marker", not (d / MARKER).exists())
@@ -487,7 +493,7 @@ def t_disabling_is_immediate_cardless_and_says_so():
               sorted(snapshot(box.folder)))
         check("the answer names the plugin", "'news'" in said, said)
         check("the answer says it will not load until it is switched back on",
-              "will not load the next time Jarvis starts" in said, said)
+              "will not load the next time Atlas starts" in said, said)
         check("... and names the sentence that undoes it",
               '"turn the news plugin on"' in said, said)
         check("the registry reads it as switched off",

@@ -2,7 +2,7 @@
 
 WHY THIS EXISTS
 
-Until now every turn Jarvis takes is a single-turn, tool-using chat turn with
+Until now every turn Atlas takes is a single-turn, tool-using chat turn with
 a hard 7-request ceiling (6 rounds, `jarvis_agent.py`), and nothing about it
 survives the turn ending. The project's own capability audit of 2026-10-06
 says the cost of that plainly: *"No persistent queue, no retries, no
@@ -58,7 +58,7 @@ THE FOUR HABITS BORROWED FROM OPENMUSE (docs/COMPETITORS-OPENMUSE-2026-10-08.md)
    failure one-card-per-email exists to prevent.
 4. **A decision is bound to what was shown.** An approval carries the hash
    of the words on the card; deciding with any other hash is refused. That
-   is the half Jarvis did not have - `owner-check.patch` proves WHO
+   is the half Atlas did not have - `owner-check.patch` proves WHO
    approved, this proves WHAT they approved, and together they are stronger
    than either project has alone.
 
@@ -70,7 +70,7 @@ and the voice path. A job must never hold the turn that started it, so
 returns. A card that needs the owner is not waited on inside a tick either:
 `ask(step)` returns a verdict, or `None` for "not decided yet", the task
 sits in `waiting_approval`, and a later tick asks again. That is why a job
-can take an hour without the Jarvis bar freezing for an hour.
+can take an hour without the Atlas bar freezing for an hour.
 
 WHO TICKS IT, AND WHY NOTHING IN THE PROGRAM DOES YET (audited 2026-10-18)
 
@@ -126,7 +126,7 @@ from typing import Callable, Optional
 
 #: How many tasks may be mid-run at once. Three, the same number OpenMuse's
 #: worker uses, and small on purpose: this is a PC that is also answering the
-#: owner, running the model on its card, and listening for "Hey Jarvis".
+#: owner, running the model on its card, and listening for "Hey Atlas".
 MAX_IN_FLIGHT = 3
 
 #: Steps in one task. Matches `jarvis_plan.MAX_STEPS` so a plan that was
@@ -164,7 +164,7 @@ ACTION_STATES = ("awaiting_review", "executing", "succeeded", "failed",
 #: this wording matters: it is the only thing standing between a crash and a
 #: silent second send.
 UNKNOWN_WORDS = ("The PC restarted while this was going out. Check the other "
-                 "side before doing it again - Jarvis will not repeat it.")
+                 "side before doing it again - Atlas will not repeat it.")
 
 
 class Refused(ValueError):
@@ -704,7 +704,7 @@ def propose_action(store: Store, *, kind: str, title: str, shown: str,
 
     An `idem` key makes this idempotent - the id is derived from it, so the
     same request twice returns the first action and never makes a second.
-    This is the half Jarvis was missing: `decide-once.patch` stops a double
+    This is the half Atlas was missing: `decide-once.patch` stops a double
     DECISION, this stops a double REQUEST.
     """
     now = now if now is not None else _now()
@@ -1186,7 +1186,7 @@ class JobList:
              now: Optional[float] = None, max_in_flight: int = MAX_IN_FLIGHT) -> dict:
         """Work the list a little, then return. At most ONE step per job, at
         most `max_in_flight` jobs, never a wait for the owner inside the
-        tick - so the Jarvis bar, the voice path and the apps keep working
+        tick - so the Atlas bar, the voice path and the apps keep working
         while a job runs.
 
         `run_step(step)` does the step and returns its result; it may raise

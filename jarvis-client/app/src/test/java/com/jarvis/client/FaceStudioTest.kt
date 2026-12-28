@@ -57,7 +57,7 @@ class FaceStudioTest {
         for (t in FaceStudio.TABS) assertTrue("${t.id} is under no tab", FaceStudio.GROUPS.any { it.first == t.group })
         fun under(group: String) = view.tabs("steward").filter { it.group == group }.map { it.id }
         assertEquals(listOf("wear", "place", "holidays"), under("look"))
-        assertEquals(listOf("choose", "music", "moving", "extras"), under("more"))
+        assertEquals(listOf("choose", "music", "moving", "extras", "emoji"), under("more"))
     }
 
     @Test
@@ -121,7 +121,8 @@ class FaceStudioTest {
 
     @Test
     fun it_is_the_newest_screen_and_can_be_asked_for_by_name() {
-        assertEquals(Screen.FACE_STUDIO, Screen.entries.last())
+        // Screens are only ever added at the end (the back stack is saved as names).
+        assertEquals(Screen.MODES, Screen.entries.last())
         assertEquals(OpenPlace.Where.Go(Screen.FACE_STUDIO, null), OpenPlace.whereFor("face-studio"))
     }
 }

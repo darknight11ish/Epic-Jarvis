@@ -1073,10 +1073,10 @@ def notice_for(item: dict) -> dict:
     except Exception:
         _words = " ".join("".join(c if c.isascii() and c.isalnum() else " "
                                   for c in str(item.get("action") or "")).split())[:60].strip()
-        title = (f'Jarvis wants your OK for "{_words}"' if _words
-                 else "Jarvis is asking for your approval")
+        title = (f'Atlas wants your OK for "{_words}"' if _words
+                 else "Atlas is asking for your approval")
     if tool_name:
-        title = f'Jarvis wants to offer "{tool_name}" to the AI model'
+        title = f'Atlas wants to offer "{tool_name}" to the AI model'
 
     # Heavy means "interrupt them". Any one of three things earns it: it cannot
     # be undone, it leaves the machine, or outside text pushed the tier up.
@@ -2058,7 +2058,7 @@ def _unstamped_approval(rid, tier, action, row):
         by = None
     _audit("gate.unstamped_approval", {"id": rid, "action": action, "by": by})
     return Verdict(False, tier, action,
-                   "it was marked approved, but not through Jarvis's own approval "
+                   "it was marked approved, but not through Atlas's own approval "
                    "check (POST /api/approve on this PC), so it was refused", rid,
                    outcome="refused")
 
@@ -4907,4 +4907,96 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 }
 _RISK.update({
     "docker_autostart_on": ("yes", "outbound", "lets Jarvis start SearXNG, the search program on this PC that asks outside search engines, when a web search needs it, without a card each time; only the container already on this PC is started, nothing is downloaded or created, and turning it off is instant"),
+})
+
+# --------------------------------------------------------------------------
+#   The chat calendar tool's rows (jarvis_agent's `calendar_write`, 2026-12-26)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py. ONE card per
+# event, showing everything that will be saved, on the Atlas calendar on this
+# PC only. "hard": a removed event cannot be put back from a button.
+_TOOL_ACTIONS.update({"calendar_write": "calendar_write"})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "calendar_write",  # the chat calendar tool acts only on tier "ask": a denial answers that one card (2026-12-26)
+}
+_RISK.update({
+    "calendar_write": ("hard", "local", "adds, changes or removes the one event named on the card, on the Atlas calendar on this PC; nothing is sent to Google or anywhere else, and a removed event cannot be brought back"),
+})
+
+# --------------------------------------------------------------------------
+#   A locked view copy (jarvis_view_copy.py, 2026-12-26)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "make_view_copy",  # jarvis_view_copy.py acts only on tier "ask": ONE card per copy; a "no" answers that one copy (2026-12-26)
+}
+_RISK.update({
+    "make_view_copy": ("no", "local", "writes one locked file of the chat messages or story pages listed on the card to a folder on this PC, for you to send yourself; Atlas sends nothing, but once you have sent it, it cannot be taken back"),
+})
+
+# --------------------------------------------------------------------------
+#   Moving a model to a faster drive (jarvis_model_disk.py, 2026-12-26)
+# --------------------------------------------------------------------------
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "move_model",  # jarvis_model_disk.py acts only on tier "ask": a "no" answers that one move (2026-12-26)
+}
+_RISK.update({
+    "move_model": ("yes", "local", "moves one local model's files to another drive on this PC, or back; each file is copied and checked before the original is replaced with a link to it, and saying \"move it back\" undoes it"),
+})
+
+# --------------------------------------------------------------------------
+#   Cloud help for one mini agent (jarvis_helpers.py, 2026-12-26)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling). ONE card each time a
+# mini agent asks the cloud: it prints every word sent, the service, its
+# address and its model. "no"/"outbound": what is sent cannot be taken back.
+# A denial answers that one request, never a standing rule. Not a model tool,
+# so `_TOOL_ACTIONS` has no row.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "helpers_cloud_help",  # jarvis_helpers.py: a denial answers that one cloud request (2026-12-26)
+}
+_RISK.update({
+    "helpers_cloud_help": ("no", "outbound", "sends the exact words printed on the card - a fixed instruction, one mini agent's piece and what it found, after the secret check - to the cloud service named on the card, once; nothing else of yours goes (no chats, memory, email, files or the rest of the job), it counts against that service's money limit, and what is sent cannot be taken back"),
+})
+
+# --------------------------------------------------------------------------
+#   The file cleaner (jarvis_file_cleaner.py, 2026-12-26)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "file_cleanup_recycle",  # jarvis_file_cleaner.py acts only on tier "ask": ONE card per lot of pictures; a denial answers that lot, never a standing rule (2026-12-26)
+}
+_RISK.update({
+    "file_cleanup_recycle": ("yes", "local", "moves the old pictures named on the card into the Windows Recycle Bin, after first writing the words read from each into a new note in the same folder; nothing is deleted for good, nothing is sent anywhere, and each picture can be put back from the Recycle Bin"),
+})
+
+# --------------------------------------------------------------------------
+#   The Story desk's chat tools (story_look, story_add; 2026-12-26)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py. Looking needs
+# no card and never reaches the gate; every addition is ONE card.
+_TOOL_ACTIONS.update({"story_add": "story_add", "story_look": "story_look"})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "story_add",  # story_add acts only on tier "ask": a denial answers that one card (2026-12-26)
+}
+_RISK.update({
+    "story_look": ("yes", "local", "reads who is on your Story desk and how one story is coming along; nothing is changed or sent anywhere"),
+    "story_add": ("yes", "local", "saves the person, idea or note shown on the card to the Story desk on this PC; no page of a story is changed, and you can remove it there"),
+})
+
+# --------------------------------------------------------------------------
+#   Bedtime work (jarvis_bedtime.py, 2026-12-27)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py. ONE card per
+# night, raised when the owner says they are going to bed.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "bedtime_work",  # jarvis_bedtime.py acts only on tier "ask": a denial answers that one night (2026-12-27)
+}
+_RISK.update({
+    "bedtime_work": ("no", "outbound", "lets Atlas work through the tasks printed on the card while you are away, for up to 6 hours: it sends only the search words printed there to your chosen web search provider, and writes drafts and summaries with the AI model on this PC; where the card says so it downloads your pull request, edits a copy on this PC and runs its checks only inside the locked box; nothing is sent, pushed, bought or changed"),
 })

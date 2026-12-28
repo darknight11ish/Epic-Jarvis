@@ -75,7 +75,7 @@ class SettingsCatalogTest {
     }
 
     @Test
-    fun `there are 45 desktop toggles and 3 phone rows`() {
+    fun `there are 46 desktop toggles and 3 phone rows`() {
         // The number this work was briefed with was 19, which is the count of
         // rows spelled exactly `<label class="toggle">` - it misses the seven
         // that also carry a label id. Pinned here so it cannot quietly move.
@@ -83,7 +83,7 @@ class SettingsCatalogTest {
         // bare one: 20 to 21 bare, 27 to 28 desktop.
         // "Data and maths sandbox" (LM-1C, 2026-10-18) is one more again:
         // 21 to 22 bare, 28 to 29 desktop, and 2 to 3 phone rows.
-        // Wave B's "Personalize Jarvis" reminder (2026-11-03) carries a label
+        // Wave B's "Personalize Atlas" reminder (2026-11-03) carries a label
         // id, so the bare count stays 25 while the desktop total is 33.
         // Hands-free mode (2026-11-04, JARVIS-API section 191) is one more
         // desktop toggle - a BARE one, so the bare count goes 25 to 26 while
@@ -98,18 +98,19 @@ class SettingsCatalogTest {
         // running" and "Show the model servers' windows", two more (41 to 43).
         // "Look up old pages in the web archive" (2026-12-21): 43 to 44.
         // "Start web search by itself" (Docker, 2026-12-23): 44 to 45.
-        assertEquals(45, rows.count { it.s("owner") == "desktop" })
+        // "Block ads and trackers" (2026-12-27): 45 to 46.
+        assertEquals(46, rows.count { it.s("owner") == "desktop" })
         assertEquals(3, rows.count { it.s("owner") == "phone" })
-        assertEquals(48, rows.size)
-        assertEquals(48, doc["counts"]!!.jsonObject.i("all"))
-        assertEquals(45, doc["counts"]!!.jsonObject.i("desktop"))
+        assertEquals(49, rows.size)
+        assertEquals(49, doc["counts"]!!.jsonObject.i("all"))
+        assertEquals(46, doc["counts"]!!.jsonObject.i("desktop"))
         assertEquals(3, doc["counts"]!!.jsonObject.i("phone"))
     }
 
     @Test
-    fun `every order is unique and the desktop rows run 1 to 45`() {
+    fun `every order is unique and the desktop rows run 1 to 46`() {
         val desktop = rows.filter { it.s("owner") == "desktop" }.map { it.i("order") }
-        assertEquals((1..45).toList(), desktop)
+        assertEquals((1..46).toList(), desktop)
         assertEquals(rows.size, SettingsCatalog.ROWS.map { it.id }.toSet().size)
     }
 
@@ -189,11 +190,11 @@ class SettingsCatalogTest {
         val fallback = SettingsCatalog.FALLBACK_ROWS.map { it.id }
         assertEquals(
             listOf(
-                "sky-show", "voice-one-moment", "voice-heard-sound", "mn-humor",
-                "mn-match-style", "mn-read-moment", "mn-pick-up",
-                "mn-learn-corrections", "mn-follow-through",
-                "coach-enabled", "sec-app-lock", "sec-private", "cv-face-switch",
-                "ws-enabled", "ws-archive", "ws-ask", "dk-auto-box", "hf-enabled",
+                "voice-one-moment", "voice-heard-sound", "cv-face-switch", "hf-enabled",
+                "mn-humor", "mn-match-style", "mn-read-moment", "mn-pick-up",
+                "mn-learn-corrections", "mn-follow-through", "coach-enabled", "ws-enabled",
+                "ws-archive", "ws-ask", "dk-auto-box", "sky-show", "sec-app-lock",
+                "sec-private",
             ),
             fallback,
         )
@@ -214,7 +215,8 @@ class SettingsCatalogTest {
         // 43 since the five personality touches joined (2026-12-13); 45 with
         // the two 2026-12-14 desktop rows.
         // 46 with the web archive switch (2026-12-21).
-        assertEquals(47, SettingsCatalog.SETTING_ROWS.size)
+        // 48 with "Block ads and trackers" (2026-12-27).
+        assertEquals(48, SettingsCatalog.SETTING_ROWS.size)
         // ...and it is hidden, because it is the spending screen's accept-all
         // control rather than a preference.
         assertTrue(rows.first { it.s("id") == "spd-accept" }.b("hidden"))

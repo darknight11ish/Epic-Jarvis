@@ -96,7 +96,7 @@ await check("the Watch button starts a session (no card), then stops it", async 
 });
 
 await check("a refused start says why in plain words, in the strip", async () => {
-  const why = "The connection to Jarvis is catching up, so looking at the screen is held until it does - try again in a moment.";
+  const why = "The connection to Atlas is catching up, so looking at the screen is held until it does - try again in a moment.";
   const page = await bar({ status: STATUS.off, never: NEVER, startFails: why });
   await page.click("#watch-toggle");
   await page.waitForTimeout(150);
@@ -202,7 +202,7 @@ await check("the badge on a stale link: short words, and the Stop button is alwa
   await page.setViewportSize({ width: 400, height: 88 });
   await emit(page, "screen-status", { status: WATCHING, stale: true });
   await page.waitForTimeout(80);
-  assert.match(await page.textContent("#detail"), /Reconnecting to Jarvis\. Stop still works\./);
+  assert.match(await page.textContent("#detail"), /Reconnecting to Atlas\. Stop still works\./);
   const box = await page.locator("#stop").boundingBox();
   assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= 400 && box.y + box.height <= 88, `Stop is outside the window: ${JSON.stringify(box)}`);
   // Bigger text pushes the buttons onto their own line, never out of the window.

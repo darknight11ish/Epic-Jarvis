@@ -1,12 +1,12 @@
 /**
- * "Anti-Slop filter" - Settings -> "How Jarvis talks" (2026-10-28;
+ * "Anti-Slop filter" - Settings -> "How Atlas talks" (2026-10-28;
  * JARVIS-API.md section 159; backend jarvis_antislop.py).
  *
  * The rules this filters against are the MIT-licensed `miqdadbadjuber/anti-slop`
  * ruleset (v3.2.23), distilled to the few that fit a local 9B model's prompt
  * budget: no em-dashes in prose, no AI buzzwords, no decorative comment banners,
  * WCAG AA contrast, a visible focus ring, no dead buttons. ON is a preference
- * that changes the WORDING of an answer and never what Jarvis does, asks or
+ * that changes the WORDING of an answer and never what Atlas does, asks or
  * remembers, so neither direction raises an approval card, and OFF costs
  * nothing at all: no prompt block, no rewriting (the PC returns the reply
  * unchanged).
@@ -26,14 +26,14 @@
  * This module is PURE - antislop-settings.js draws it. The PC sends its own
  * state with every GET /api/antislop and the page shows that; the words below
  * are the same words, used only when an answer lacks them, exactly as
- * manner.js does it for "How Jarvis talks".
+ * manner.js does it for "How Atlas talks".
  *
  * @module antislop
  */
 
 export const TITLE = "Anti-Slop filter";
 export const DETAIL =
-  "Watches what Jarvis writes for the tells that read as machine-made: em-dashes in prose, AI buzzwords, decorative comment banners, dead buttons and unreadable contrast.";
+  "Watches what Atlas writes for the tells that read as machine-made: em-dashes in prose, AI buzzwords, decorative comment banners, dead buttons and unreadable contrast.";
 export const OFF_NOTE =
   "Off: costs 0 prompt tokens. Nothing is added to a prompt and no answer is rewritten.";
 export const MISSING =

@@ -135,15 +135,38 @@ CHOICES = {
     "other": ("on", "off"),
     "kinds": ("all", "choices"),
     "layout": ("auto", "row", "list"),
+    # The quiet chat tools (2026-12-26, the owner asked for them "without it
+    # being too flashy", each one switchable). Nothing here reaches the model:
+    # the apps read these and draw, or do not draw, the tool.
+    "again": ("on", "off"),
+    "follow": ("off", "on"),
+    "reply": ("on", "off"),
+    "side": ("on", "off"),
 }
 DEFAULTS = {"show": "on", "count": "auto", "detail": "auto", "pick": "auto",
-            "often": "auto", "other": "on", "kinds": "all", "layout": "auto"}
+            "often": "auto", "other": "on", "kinds": "all", "layout": "auto",
+            "again": "on", "follow": "off", "reply": "on", "side": "on"}
 KEYS = tuple(CHOICES)
 
 TITLE = "Answer buttons"
 DETAIL = ("When Atlas asks you to choose, its answer shows a question card: pick, "
           "then press Send, or Skip. It only sends those words, so anything it "
-          "starts still asks first.")
+          "starts still asks first. The other choices here are the small chat "
+          "tools on messages and answers.")
+
+#: What "Try again", "Shorter", "Simpler" and "More detail" send, in both apps.
+#: A button is typing, never approving. Each one says not to act again, so
+#: asking for a shorter answer never repeats what the first answer did.
+FOLLOW_UPS = (
+    {"id": "again", "label": "Try again",
+     "send": "Answer my last question again, a different way. Do not repeat anything you already did."},
+    {"id": "shorter", "label": "Shorter",
+     "send": "Give me your last answer again, shorter. Only rewrite it, do not do anything again."},
+    {"id": "simpler", "label": "Simpler",
+     "send": "Give me your last answer again in simpler words. Only rewrite it, do not do anything again."},
+    {"id": "longer", "label": "More detail",
+     "send": "Give me your last answer again with more detail. Do not repeat anything you already did."},
+)
 LABELS = {
     "show": {"title": "Question cards",
              "on": "On - pick an answer when Atlas asks you to choose (default)",
@@ -174,6 +197,18 @@ LABELS = {
                "auto": "Side by side when short, stacked when long (default)",
                "row": "Always side by side",
                "list": "Always one under another"},
+    "again": {"title": "Try again, Shorter and Simpler",
+              "on": "In the answer's menu (default)",
+              "off": "Off"},
+    "follow": {"title": "Follow-up buttons under the newest answer",
+               "off": "Off - only in the answer's menu (default)",
+               "on": "On - show them under the answer"},
+    "reply": {"title": "Edit and reply buttons",
+              "on": "Show them (default)",
+              "off": "Off"},
+    "side": {"title": "\"Side chat from here\" on an answer",
+             "on": "In the answer's menu (default)",
+             "off": "Off"},
 }
 
 #: What the model is told for each non-default choice. Only these four reach
@@ -239,6 +274,10 @@ _ALIASES = {
     "kinds": {"everything": "all", "lists": "choices", "only choices": "choices"},
     "layout": {"side by side": "row", "stacked": "list", "column": "list",
                "default": "auto"},
+    "again": {"true": "on", "yes": "on", "show": "on", "false": "off", "no": "off", "hide": "off"},
+    "follow": {"true": "on", "yes": "on", "show": "on", "false": "off", "no": "off", "hide": "off"},
+    "reply": {"true": "on", "yes": "on", "show": "on", "false": "off", "no": "off", "hide": "off"},
+    "side": {"true": "on", "yes": "on", "show": "on", "false": "off", "no": "off", "hide": "off"},
 }
 
 
@@ -338,6 +377,7 @@ def state() -> dict:
             "settings": [{"key": k, "title": LABELS[k]["title"], "value": cur[k],
                           "choices": [{"id": v, "label": LABELS[k][v]} for v in CHOICES[k]]}
                          for k in KEYS],
+            "follow_ups": [dict(f) for f in FOLLOW_UPS],
             **cur}
 
 
@@ -427,6 +467,10 @@ _MULTI = re.compile(
     re.IGNORECASE)
 
 
+_FIELD = re.compile(r"(?:from|to|cc|subject|content|body|message|sender|date|received|"
+                    r"sent|when|where)\s*:", re.IGNORECASE)
+
+
 def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", _MARKUP.sub("", text)).strip()
 
@@ -501,6 +545,11 @@ def _choices(lines: list) -> Optional[dict]:
     if not 2 <= len(items) <= MAX_OPTIONS:
         return None
     if not question_after and (start == 0 or not lines[start - 1].rstrip().endswith("?")):
+        return None
+    # A list of an email's or event's fields is something Atlas is SHOWING, not
+    # something to choose from (field test, 2026-12-28: "check my email" drew
+    # From / Subject / Content as a question card with a Send button).
+    if any(_FIELD.match(_clean(it)) for it in items):
         return None
     labels = [_option_label(it) for it in items]
     if any(lab is None for lab in labels):

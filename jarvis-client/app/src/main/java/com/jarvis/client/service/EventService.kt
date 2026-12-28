@@ -115,13 +115,17 @@ class EventService : Service() {
             // process was reclaimed, that is what keeps approvals arriving.
             val tag = intent.getStringExtra(ScheduleNotifier.EXTRA_TAG)
             ScheduleNotifier.stopRinging(this, tag)
-            if (stoppedByOwner) {
+            // One of the phone's own reminders (offline/MyDay.kt): the PC has
+            // never heard of it, and with no PC there is no link to run.
+            val ownStop = tag?.let { com.jarvis.client.net.Schedule.jobIdFromTag(it) }
+                ?.startsWith(com.jarvis.client.offline.MyDay.ID_PREFIX) == true
+            if (stoppedByOwner || (ownStop && JarvisRuntime.phoneOnlyNow())) {
                 stopSelf()
                 return START_NOT_STICKY
             }
             JarvisRuntime.startStream()
             // And on the PC, so it is not still waiting there (2026-12-23).
-            tag?.let { tellPc(com.jarvis.client.net.Schedule.jobIdFromTag(it), "stop") }
+            if (!ownStop) tag?.let { tellPc(com.jarvis.client.net.Schedule.jobIdFromTag(it), "stop") }
             return START_STICKY
         }
         if (intent?.action == ACTION_TURN_OFF_JOB) {
@@ -153,7 +157,7 @@ class EventService : Service() {
             // Stop on the "Talking to Gemini, 3 of 5" line (ChatbotNotifier):
             // the stream first, like Snooze, then ONE stop for that
             // conversation. Never held on a stale link and never a card - it
-            // only makes Jarvis do less.
+            // only makes Atlas do less.
             JarvisRuntime.startStream()
             stopChatbotFromNotification(intent.getStringExtra(ChatbotNotifier.EXTRA_SESSION_ID))
             return START_STICKY
@@ -184,9 +188,20 @@ class EventService : Service() {
             // With the PC out of reach, the phone snoozes its own copy
             // (PhoneAlarms, 2026-12-24) and says the PC was not told.
             val jobId = intent.getStringExtra(ScheduleNotifier.EXTRA_JOB_ID)
-            if (jobId != null && !JarvisRuntime.linkLive() && PhoneAlarms.snoozeHere(this, jobId)) {
+            // The phone's own reminders (offline/MyDay.kt) are snoozed here
+            // whatever the link says: the PC has never heard of them.
+            val own = jobId?.startsWith(com.jarvis.client.offline.MyDay.ID_PREFIX) == true
+            if (jobId != null && (own || !JarvisRuntime.linkLive()) && PhoneAlarms.snoozeHere(this, jobId)) {
                 ScheduleNotifier.cancel(this, jobId)
-                Toast.makeText(this, "Snoozed on this phone only - your PC was not told.", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    this,
+                    if (own) "Snoozed for 10 minutes." else "Snoozed on this phone only - your PC was not told.",
+                    Toast.LENGTH_LONG,
+                ).show()
+                if (own && JarvisRuntime.phoneOnlyNow()) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
                 JarvisRuntime.startStream()
                 return START_STICKY
             }
@@ -511,7 +526,7 @@ class EventService : Service() {
         //
         // Only while nothing is being spoken. release() calls stop(), which
         // would cut a reply off mid-sentence if the user stopped the link from
-        // the tile while Jarvis was talking.
+        // the tile while Atlas was talking.
         runCatching {
             if (JarvisRuntime.voice.phase.value == VoiceSession.Phase.OFF) {
                 JarvisRuntime.voice.speaker.release()

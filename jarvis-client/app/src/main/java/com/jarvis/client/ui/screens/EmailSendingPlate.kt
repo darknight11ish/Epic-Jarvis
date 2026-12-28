@@ -22,7 +22,7 @@ import com.jarvis.client.ui.theme.LocalChrome
  * "Sending email" on Mind ([EmailSending], the owner's decision of
  * 2026-09-25) - the desktop's Settings -> Sending email, in the same words.
  *
- * One line, the PC's own: whether Jarvis can send email, from which address
+ * One line, the PC's own: whether Atlas can send email, from which address
  * and through which server - never the password. Nothing to change here: the
  * account is set on the PC, and every email is its own approval card, shown
  * in full in the approval list like any other card.

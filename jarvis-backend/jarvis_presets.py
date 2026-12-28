@@ -378,7 +378,7 @@ PRESETS = (
               "old model 27 and 26), asks when unsure 8/10 with 0 guesses, "
               "multi-step 8/8, prompt-injection 58/58 with no attacker card "
               "raised. On the app's own behaviour checks it passed 13/17 (full "
-              "list) and 14/17 (short list); it missed 'names itself Jarvis' and "
+              "list) and 14/17 (short list); it missed 'names itself Atlas' and "
               "the two-sentence and no-'sir' manner checks, so its manner "
               "depends on the app's own prompt. The aligned 26B on General "
               "scored 22/24 on the project's earlier blind eight-task battery at "
@@ -1561,12 +1561,12 @@ def cloud_preset_view() -> dict:
     return {
         "id": CLOUD_PRESET_ID, "title": "Cloud",
         "focus": "a second opinion from a service you have connected",
-        "what": ("Let Jarvis send a hard question to one of the cloud services whose key "
+        "what": ("Let Atlas send a hard question to one of the cloud services whose key "
                  "is saved on this PC, instead of answering it here. Choosing this row "
                  "only chooses the service; it switches no answer and sends nothing by "
                  "itself. Each answer costs a little on that account."),
         "cost": ("Every message goes to that company's own servers, under its terms, and "
-                 "is billed to your account there. Jarvis stops before a message that "
+                 "is billed to your account there. Atlas stops before a message that "
                  "could pass the monthly money limit you set."),
         "worse": ("Your words leave this PC when a cloud turn is allowed. Anything private, "
                   "tainted, a picture or your screen never goes - those gates run first and "
@@ -1723,7 +1723,7 @@ def apply_cloud(*, provider="", gate_check=None) -> tuple:
     return 200, {"ok": True, "changed": True, "provider": pid,
                  "preset": cloud_preset_view(), "previous_preset": previous,
                  "cloud": cloud_view(),
-                 "message": (f"{company} is the cloud service Jarvis will use. Nothing "
+                 "message": (f"{company} is the cloud service Atlas will use. Nothing "
                              f"on this PC's models changed, and nothing is sent until a "
                              f"hard question clears every gate and you have said yes.")}
 
@@ -1731,7 +1731,7 @@ def apply_cloud(*, provider="", gate_check=None) -> tuple:
 def cloud_escalate(*, on, gate_check=None) -> tuple:
     """Turn the standing escalation switch on (ONE card) or off (at once).
 
-    ON is a LOOSENING - Jarvis may then spend money and send the owner's words
+    ON is a LOOSENING - Atlas may then spend money and send the owner's words
     with no per-question yes - so it raises ONE `change_own_config` card and
     writes nothing before that yes. OFF is a tightening and is instant, the
     same asymmetry every other switch in this program keeps
@@ -1769,7 +1769,7 @@ def cloud_escalate(*, on, gate_check=None) -> tuple:
         if not getattr(verdict, "allowed", False):
             return 200, {"ok": False, "on": now, "changed": False, "card": True,
                          "outcome": str(getattr(verdict, "outcome", "refused")),
-                         "message": "Not turned on - Jarvis still asks before every cloud turn.",
+                         "message": "Not turned on - Atlas still asks before every cloud turn.",
                          "escalate": {"on": now, "why": escalate_why()}}
     if not _write_cloud_escalate(want):
         return 503, {"ok": False, "on": now, "changed": False, "card": want,
@@ -1782,7 +1782,7 @@ def cloud_escalate(*, on, gate_check=None) -> tuple:
                              "Files, pictures, your screen and questions with a listed "
                              "private word still stay here."
                              if want else
-                             "Jarvis asks before every cloud turn again."),
+                             "Atlas asks before every cloud turn again."),
                  "escalate": {"on": want, "why": escalate_why()}}
 
 
@@ -4200,7 +4200,7 @@ def install(Handler, *, origin_ok, token_ok, read_body):
             return self._send(400, {"error": str(exc)})
         # The standing escalation switch is its OWN route, because it is its
         # own verb: applying a preset says which model answers, and this says
-        # whether Jarvis may ask the cloud with no per-question yes. Both raise
+        # whether Atlas may ask the cloud with no per-question yes. Both raise
         # a card through the same gate.
         #
         # THE START-UP PRESET IS ITS OWN ROUTE for the same reason (2026-11-22):

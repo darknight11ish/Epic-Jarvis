@@ -44,8 +44,8 @@ import com.jarvis.client.voice.OrtWakeModels
  *
  * Two switches, on purpose, because they are two different things.
  *
- * THE DESKTOP'S SWITCH says whether Jarvis takes wake-word clips at all.
- * Turning it on is a change to where Jarvis listens, so it is an approval
+ * THE DESKTOP'S SWITCH says whether Atlas takes wake-word clips at all.
+ * Turning it on is a change to where Atlas listens, so it is an approval
  * card (`change_own_config`), never a toggle that flips here: "Turn on"
  * asks, and the card is where the owner decides. Off is immediate.
  *
@@ -83,6 +83,8 @@ internal fun WakeWordSwitchesCard(
     onOneMoment: ((Boolean) -> Unit)? = null,
     heardSound: Boolean? = null,
     onHeardSound: ((Boolean) -> Unit)? = null,
+    tidySpeech: Boolean? = null,
+    onTidySpeech: ((Boolean) -> Unit)? = null,
     keepReading: Boolean? = null,
     onKeepReading: ((Boolean) -> Unit)? = null,
     hapticLevel: com.jarvis.client.ui.HapticLevel? = null,
@@ -91,7 +93,7 @@ internal fun WakeWordSwitchesCard(
     micPress: MicPress.Mode? = null,
     onMicPress: ((MicPress.Mode) -> Unit)? = null,
     /**
-     * "Read out answers that use what Jarvis remembers" - the owner's setting
+     * "Read out answers that use what Atlas remembers" - the owner's setting
      * of 2026-11-05, on THIS phone only and ON by default since his decision
      * of 2026-11-07 (the PC now has its own read-aloud switch; this row is
      * this phone's rule). Null only in a preview/test that does not own the
@@ -266,8 +268,8 @@ internal fun WakeWordSwitchesCard(
         }
 
         // "Interrupting Jarvis": ONE setting, for "Hey Atlas" replies and
-        // Jarvis Live alike (the owner's answer of 2026-09-28 merged "Interrupt
-        // Jarvis while it talks" and "Interrupting Jarvis in Live"). Shown
+        // Atlas Live alike (the owner's answer of 2026-09-28 merged "Interrupt
+        // Atlas while it talks" and "Interrupting Atlas in Live"). Shown
         // whether or not "Hey Atlas" is on - it matters in Live too. This
         // phone's own; no card either way.
         if (interrupt != null && onInterrupt != null) {
@@ -503,7 +505,7 @@ internal fun WakeWordSwitchesCard(
         // became ON by default on 2026-11-07 ("i wanted to read everything out
         // loud ... unless it's extremely sensitive information it's okay"), so
         // it covers EVERY voice answer on this phone - the mic press, "hey
-        // Jarvis" and Jarvis Live - plus a typed answer read aloud. The PC's
+        // Atlas" and Atlas Live - plus a typed answer read aloud. The PC's
         // own read-aloud switch (Wave 9) is separate and unchanged by this
         // row; every sensitive/private rule still holds. Q7 (2026-11-08): one
         // subtle line says the default without a banner.
@@ -566,6 +568,34 @@ internal fun WakeWordSwitchesCard(
                 enabled = true,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { onHeardSound(!heardSound) },
+            )
+        }
+
+        // "Tidy what I say" (2026-12-27): this phone's own; the desktop has its own.
+        if (tidySpeech != null && onTidySpeech != null) {
+            Gap(12)
+            Text(
+                "Tidy what I say",
+                style = MaterialTheme.typography.labelLarge,
+                color = chrome.textHi,
+            )
+            Gap(4)
+            Text(
+                if (tidySpeech) {
+                    "On. Dictate takes out false starts and fixes punctuation, a few seconds slower. " +
+                        "Say \"make it shorter\" or \"undo that\" to change the words in the box."
+                } else {
+                    "Off. Dictate writes what you said, without the \"um\"s."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = chrome.textMid,
+            )
+            Gap(6)
+            Secondary(
+                text = if (tidySpeech) "Write it as I say it" else "Tidy my words",
+                enabled = true,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onTidySpeech(!tidySpeech) },
             )
         }
 

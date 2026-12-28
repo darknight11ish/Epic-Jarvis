@@ -14,8 +14,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   BUILTIN_TEMPLATES, EDITOR_HELP, SHORTCUTS, TOOLBAR,
-  applyMarkdownEdit, builtinTemplate, fillTemplate, formatDateTime,
-  insertDictated, insertTextAtSelection, noteCounts, shortcutAction, vaultTemplateFiles,
+  applyMarkdownEdit, builtinTemplate, dropDictation, fillTemplate, formatDateTime,
+  insertDictated, insertTextAtSelection, isDictating, noteCounts, renderNotes, shortcutAction, vaultTemplateFiles,
 } from "../src/notes.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -237,10 +237,49 @@ check("the Brain dictates through three commands with the source fixed in Rust, 
   const brain = src("brain.js");
   assert.match(brain, /brain_dictate_start/);
   assert.match(brain, /brain_dictate_stop/);
+  assert.match(brain, /brain_dictate_cancel/);
   assert.doesNotMatch(brain, /invoke\("(?:start|stop)_voice_capture"/);
   const rs = fs.readFileSync(path.join(HERE, "..", "src-tauri", "src", "voice.rs"), "utf8");
   assert.match(rs, /stop_voice_capture\(app, state, Some\("dictate"\.to_string\(\)\)\)/);
 });
+
+{
+  // The microphone never outlives the button that closes it (2026-12-27).
+  const nodes = [];
+  const el = (tag, cls = "", words = "") => {
+    const n = { tag, className: cls, textContent: words, dataset: {}, style: {}, children: [], on: {},
+      isConnected: true, value: "", selectionStart: 0, selectionEnd: 0,
+      append(...x) { this.children.push(...x); }, replaceChildren(...x) { this.children = x; },
+      setAttribute() {}, removeAttribute() {}, focus() {}, setSelectionRange() {},
+      querySelectorAll: () => [], querySelector: () => null,
+      addEventListener(k, f) { this.on[k] = f; } };
+    nodes.push(n);
+    return n;
+  };
+  const button = (words, press) => Object.assign(el("button", "", words), { press });
+  const calls = [];
+  const plate = { view: { available: true, notes: [], folders: [] }, open: { path: "a.md", text: "" },
+    onOpen() {}, onSave() {}, onReload() {}, onClose() {}, onDraft() {},
+    dictate: { start: async () => calls.push("start"), stop: async () => (calls.push("stop"), "hi"),
+      cancel: async () => calls.push("cancel"), say() {} } };
+  const press = () => nodes.filter((n) => n.textContent === "Dictate" || n.textContent === "Done").pop().press();
+  let problem = null;
+  try {
+    const ui = { el, button, row: () => el("div") };
+    const box = el("div");
+    renderNotes(box, plate, ui);
+    await press();
+    assert.equal(isDictating(), true);
+    renderNotes(box, plate, ui);
+    assert.deepEqual(calls, ["start", "cancel"], "a repaint left the microphone open");
+    assert.equal(isDictating(), false);
+    await press();
+    await press();
+    dropDictation();
+    assert.deepEqual(calls.slice(2), ["start", "stop"], "a finished dictation was cancelled as well");
+  } catch (e) { problem = e; }
+  check("closing or repainting a note while dictating closes the microphone", () => { if (problem) throw problem; });
+}
 
 if (fails.length) {
   console.log(`\n${fails.length} failed: ${fails.join(", ")}`);

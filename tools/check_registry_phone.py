@@ -142,19 +142,19 @@ PHONE_LACKS = {
     # `settings.notifications` was a PHONE_LACKS entry until 2026-10-29. The
     # settings wrong-app audit (finding 7) found the claim false: the phone
     # draws the PC's own seven notification kinds in its "Notifications from
-    # Jarvis" row (SettingsScreen.kt's PcNotifySection, every line saying
+    # Atlas" row (SettingsScreen.kt's PcNotifySection, every line saying
     # "(on your PC)"), through the same limits route the desktop card uses.
     # `jarvis_menus.py` now records it as BOTH, so the entry is gone rather
     # than repeated - a stale absence is how a real phone feature hides.
     "settings.hud-window": {
         "name": "The big HUD window",
-        "why": "The big \"Jarvis\" window is the PC's; a phone has no such window.",
+        "why": "The big \"Atlas\" window is the PC's; a phone has no such window.",
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
         "must_contain": '"hud-window",',
     },
     "settings.voicestudio": {
         "name": "VoiceStudio",
-        "why": ("The second voice program runs on this PC, beside Jarvis's own models, and is "
+        "why": ("The second voice program runs on this PC, beside Atlas's own models, and is "
                 "started by a PowerShell script here. The phone has no switch for it, and a phone "
                 "that could start a program on the PC would be a new power (ARCHITECTURE "
                 "section 8)."),
@@ -170,7 +170,7 @@ PHONE_LACKS = {
         "must_contain": '"hands-off",',
     },
     "settings.first-run": {
-        "name": "Set up Jarvis",
+        "name": "Set up Atlas",
         "why": ("The first-run card is the page a new owner meets on the PC; the phone's first "
                 "screen IS pairing instead (ARCHITECTURE section 8)."),
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
@@ -189,7 +189,7 @@ PHONE_LACKS = {
         "must_contain": '"skills-menu",',
     },
     "settings.start-jarvis": {
-        "name": "Starting Jarvis for you",
+        "name": "Starting Atlas for you",
         "why": ("The backend runs on the PC, next to the desktop app; a phone cannot start or "
                 "stop it (ARCHITECTURE section 8)."),
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
@@ -214,7 +214,7 @@ PHONE_LACKS = {
     "settings.todo-carryover": {
         "name": "To-do list carry-over",
         "why": ("The card is the desktop's own place for the choice. The phone HAS the same "
-                "two choices - it draws them INSIDE its \"Limits and how often Jarvis does "
+                "two choices - it draws them INSIDE its \"Limits and how often Atlas does "
                 "things\" row (SettingsScreen.kt's TodoCarryoverSection under LimitsSection, "
                 "TodoCarryoverPlate.kt), read and written through the same PC route - but it "
                 "has no Settings card of its own, so there is no phone place to hide or to "
@@ -242,11 +242,32 @@ PHONE_LACKS = {
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/MenuPlaces.kt",
         "must_contain": '"models" to "brain.model.models",',
     },
+    "brain.tab.myday": {
+        "name": "My day (rail tab)",
+        "why": ("A layout difference: the phone has My day as its own screen "
+                "(RemindersScreen.kt), not as a Brain tab."),
+        "where": "jarvis-client/app/src/main/java/com/jarvis/client/net/Reminders.kt",
+        "must_contain": 'const val TITLE = "My day"',
+    },
     "brain.tab.work": {
         "name": "Work (rail tab)",
         "why": "A layout difference: the phone draws the Work plates directly on the Brain.",
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/MenuPlaces.kt",
         "must_contain": '"today" to "brain.work.today",',
+    },
+    "brain.tab.modes": {
+        "name": "Modes (rail tab)",
+        "why": ("A layout difference: the phone has its own Modes screen (Screen.MODES), "
+                "opened from Home's mode label."),
+        "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
+        "must_contain": '"modes" to Where.Go(Screen.MODES, null)',
+    },
+    "brain.tab.tasks": {
+        "name": "Tasks (rail tab)",
+        "why": ("A layout difference: the phone has its own Tasks screen (Screen.TASKS), "
+                "reached from Jobs and approvals, and its plates keep their own menu ids."),
+        "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
+        "must_contain": '"tasks" to Where.Go(Screen.TASKS, null),',
     },
     "brain.tab.tutorials": {
         "name": "Tutorials and the FAQ (rail tab)",
@@ -288,7 +309,7 @@ PHONE_LACKS = {
         "must_contain": "val PC_ONLY: Set<String> = setOf(",
     },
     "brain.memory.known": {
-        "name": "What Jarvis knows about you",
+        "name": "What Atlas knows about you",
         "why": ("The list of every fact, forgotten ones included, is deep memory editing, "
                 "which stays on the desktop (ARCHITECTURE section 8). The phone's own "
                 "\"Saved automatically\" list is `brain.memory.auto`."),

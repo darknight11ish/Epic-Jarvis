@@ -166,11 +166,14 @@ def t_the_column_is_declared_once():
     # BEFORE it (the re-ordering this check is about) still fails.
     # 2026-11-03: `steps` and `step_state` (multi-part reminders / routines) are
     # appended after `answers`, in that order, for the same reason.
+    # 2026-12-27: `approval` (a yes given when the task was scheduled) is
+    # appended after `step_state`.
     order = [name for name, _typ in S._ADDED_COLUMNS]
     check("...and it is not a re-ordering of the columns before it",
-          order.index("source_taint") == len(order) - 6
-          and order[-5:] == ["action", "created_date", "answers", "steps", "step_state"],
-          order[-6:])
+          order.index("source_taint") == len(order) - 7
+          and order[-6:] == ["action", "created_date", "answers", "steps", "step_state",
+                             "approval"],
+          order[-7:])
 
 
 def t_a_legacy_database_reads_trusted():
@@ -315,7 +318,7 @@ def _probe_on_fire(job_id: str) -> None:
     PROBE_ORDER.append(list(GATE.latches))
 
 
-S.register_kind("taintprobe", "probe", "Jarvis: probe.", has_text=True,
+S.register_kind("taintprobe", "probe", "Atlas: probe.", has_text=True,
                 on_fire=_probe_on_fire)
 
 

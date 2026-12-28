@@ -1,5 +1,5 @@
 /**
- * selection-chip.js - the Jarvis bar's "Attach selection" chip (Pillar 24-B).
+ * selection-chip.js - the Atlas bar's "Attach selection" chip (Pillar 24-B).
  *
  * The PC reads the owner's highlighted text before the bar takes focus
  * (src-tauri/src/selection.rs, GET /api/selection, backend

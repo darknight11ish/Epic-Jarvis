@@ -38,7 +38,7 @@ the same class as ticking a to-do (the owner, 2026-11-02), and it never
 touches a gate. `jarvis_gate` is not imported anywhere in this file.
 
 WHERE IT IS KEPT
-`mood.db` beside habits.db, goals.db, schedule.db and memory.db, in the Jarvis
+`mood.db` beside habits.db, goals.db, schedule.db and memory.db, in the Atlas
 settings folder (JARVIS_MOOD_DB overrides it, for the tests). One table, one
 row per day. Nothing is written to a log beyond the day and the fact that a row
 changed - never the value and never the words.

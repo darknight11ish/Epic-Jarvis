@@ -31,8 +31,8 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.launch
 
 /**
- * "Folders Jarvis may look in" on Settings ([Folders], the owner's decisions
- * of 2026-09-26) - the desktop's Settings -> Folders Jarvis may look in, in
+ * "Folders Atlas may look in" on Settings ([Folders], the owner's decisions
+ * of 2026-09-26) - the desktop's Settings -> Folders Atlas may look in, in
  * the same words.
  *
  * The list, the PC's line about reading PDF and Word files, and Remove on
@@ -142,7 +142,7 @@ internal fun FoldersSection(
                                 Text(it, style = MaterialTheme.typography.labelSmall,
                                     color = if (it == Folders.NOT_HERE) chrome.warnInk else chrome.textMid)
                             }
-                            // Removing only lets Jarvis see less: never held.
+                            // Removing only lets Atlas see less: never held.
                             Quiet(v.removeLabel, enabled = !busy, onClick = {
                                 if (!busy) {
                                     busy = true
@@ -207,11 +207,12 @@ internal fun FoldersSection(
                         // file, exactly as before (2026-11-23).
                         val label = Upload.batchName(now.index, now.count, now.name)
                         Text(
-                            if (now.waiting) Upload.waitingLine(label)
+                            if (now.reconnecting) Upload.reconnectingLine(label)
+                            else if (now.waiting) Upload.waitingLine(label)
                             else if (now.total <= 0) Upload.preparing(label, now.read)
                             else Upload.progress(label, now.sent, now.total),
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (now.waiting) chrome.warnInk else chrome.textMid,
+                            color = if (now.waiting || now.reconnecting) chrome.warnInk else chrome.textMid,
                         )
                     }
                     if (choosingFolder) {

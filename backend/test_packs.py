@@ -946,7 +946,7 @@ def t_a_changed_file_is_tampered_and_refused_on_load():
         SK._gate = fresh_gate(allowed=True)[0]
     check("tamper-test installed", first.get("ok") is True, repr(first)[:200])
     notes = OFF / "tamper-test" / "references" / "notes.md"
-    notes.write_text("changed behind jarvis's back\n", "utf-8")
+    notes.write_text("changed behind atlas's back\n", "utf-8")
     verified = P.verify_pack("tamper-test")
     check("a changed reference file is caught by the manifest",
           verified.get("ok") is False and verified.get("tampered") is True
@@ -1038,7 +1038,7 @@ def t_an_approved_edit_or_import_repins_the_pack_manifest():
 
     # The immutability rule still bites: a change no card approved is refused.
     notes = SKILLS / "repin-test" / "references" / "notes.md"
-    notes.write_text("changed behind jarvis's back\n", "utf-8")
+    notes.write_text("changed behind atlas's back\n", "utf-8")
     check("a hand-changed file is still tampered",
           P.verify_pack("repin-test").get("tampered") is True)
     check("... and the model must not load it",

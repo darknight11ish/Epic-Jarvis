@@ -199,7 +199,7 @@ function limitsBridge(data = {}) {
       // An older PC answers "no such route" - which reach.rs/limits.rs turn
       // into the plain sentence below, with available:false.
       if (window.__limitView === "old") {
-        return { available: false, why: "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC." };
+        return { available: false, why: "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC." };
       }
       return JSON.parse(JSON.stringify(window.__limitView));
     }
@@ -262,7 +262,7 @@ await check("Settings: the line above the rows promises no direction", async () 
   // checks both halves: the row keeps its own sentence, and nothing on the card
   // says a smaller number always applies at once.
   const voiceBar = {
-    key: "voice_bar", title: "How sure Jarvis must be that it is your voice",
+    key: "voice_bar", title: "How sure Atlas must be that it is your voice",
     kind: "int", value: 35, words: "35 %", choices: [25, 35, 50, 65], low: 5, high: 100,
     unit: "%",
     note: "Lower means more clips count as your voice. Going lower asks you on the PC first.",
@@ -392,8 +392,13 @@ await check("CONTROL: both commands sit with Settings only, read GET / write POS
   const settingsSet = sets.find((s) => s.includes('identifier = "settings-surface"'));
   for (const perm of ['"allow-get-limits"', '"allow-set-limit"']) {
     assert.ok(settingsSet.includes(perm), perm);
-    assert.equal(sets.filter((s) => s.includes(perm)).length, 1, `${perm} is granted once`);
   }
+  assert.equal(sets.filter((s) => s.includes('"allow-set-limit"')).length, 1,
+    "the write is granted once");
+  // The widget may also READ (its quiet-hours moon, 2026-12-27), and nothing else may.
+  const readers = sets.filter((s) => s.includes('"allow-get-limits"'));
+  assert.equal(readers.length, 2);
+  assert.ok(readers.some((s) => s.includes('identifier = "widget-quiet"')));
   const build = read("src-tauri/build.rs");
   assert.ok(build.includes('"get_limits"') && build.includes('"set_limit"'));
   const rs = read("src-tauri/src/limits.rs");

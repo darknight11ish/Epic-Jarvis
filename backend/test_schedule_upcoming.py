@@ -183,10 +183,61 @@ def main():
     # ---- the HUD route: one patch, same checks as /api/schedule ---------
     _route_patch()
 
+    _deploy_rule()
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
     if FAILED:
         print("failed: " + ", ".join(FAILED))
     return 1 if FAILED else 0
+
+
+#: Patches from before this check (2026-12-27): their addresses were all found on
+#: the owner's PC that day, so they have no rule. Do not add to this list.
+ADDS_ROUTE_WITHOUT_RULE = {
+    "accounts.patch",
+    "appearance.patch",
+    "asks-first.patch",
+    "attention-settings.patch",
+    "big-coder.patch",
+    "big-model.patch",
+    "chat-history.patch",
+    "data-health.patch",
+    "draft-email.patch",
+    "email-send.patch",
+    "feedback.patch",
+    "focus.patch",
+    "hardware.patch",
+    "limits-read.patch",
+    "limits-settings.patch",
+    "manner.patch",
+    "memory-entities.patch",
+    "memory-erase.patch",
+    "memory-intake.patch",
+    "memory-pane.patch",
+    "memory-profile.patch",
+    "memory-shared.patch",
+    "note-capture.patch",
+    "phone-apps.patch",
+    "power-mode.patch",
+    "prompt-coach.patch",
+    "reach.patch",
+    "sayable.patch",
+    "schedule.patch",
+    "second-card-suggest.patch",
+    "second-card.patch",
+    "skill-suggest.patch",
+    "task-control.patch",
+    "tasks.patch",
+    "temporary-chat.patch",
+    "thinking.patch",
+    "tools-enable.patch",
+    "voice-enroll.patch",
+    "voice-flow.patch",
+    "voice-turn.patch",
+    "voices.patch",
+    "web-search.patch",
+    "wiki.patch",
+    "work.patch",
+}
 
 
 def _route_patch():
@@ -238,6 +289,47 @@ def _route_patch():
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
+
+def _deploy_rule():
+    """The update tool must add the route to a PC that lacks it (2026-12-27: one
+    common line, `if not _token_ok(self):`, was enough to call it present)."""
+    import importlib.util
+    path = HERE.parent / "tools" / "reconcile_live_backend.py"
+    if not path.is_file():
+        skip("the update tool carries the route", "no tools folder here")
+        return
+    spec = importlib.util.spec_from_file_location("reconcile_up", path)
+    R = importlib.util.module_from_spec(spec)
+    sys.modules["reconcile_up"] = R
+    spec.loader.exec_module(R)
+    name = "schedule-upcoming.patch"
+    patch = (HERE / name).read_text(encoding="utf-8")
+    added = R.parse_patch_files(patch)["jarvis_hud.py"]["added"]
+    pre = R.patch_pre_image(patch, "jarvis_hud.py")
+    without = "            if not _token_ok(self):\n"
+    state, _ = R.patch_presence(name, "jarvis_hud.py", added, without,
+                                pre_image=pre)
+    check("a PC without the route is not 'already present'", state == R.ABSENT, state)
+    state, _ = R.patch_presence(name, "jarvis_hud.py", added, "\n".join(added),
+                                pre_image=pre)
+    check("a PC with the route is left alone", state == R.PRESENT, state)
+
+    # The same trap for the next one: a patch that adds an address needs its own
+    # rule in DELTA_TABLE, or the tool may call it present without adding it.
+    import re
+    import _stack
+    missing = []
+    for other in _stack.order():
+        text = (HERE / other).read_text(encoding="utf-8")
+        new = R.parse_patch_files(text).get("jarvis_hud.py", {}).get("added") or []
+        old = R.patch_pre_image(text, "jarvis_hud.py")
+        routes = {r for line in new if not line.strip().startswith("#")
+                  for r in re.findall(r'"(/api/[a-z0-9_/-]+)"', line) if r not in old}
+        if routes and "jarvis_hud.py" not in R.DELTA_TABLE.get(other, {}):
+            missing.append(other)
+    fresh = sorted(set(missing) - ADDS_ROUTE_WITHOUT_RULE)
+    check("every new patch that adds an address has its own DELTA_TABLE rule",
+          not fresh, fresh)
 
 if __name__ == "__main__":
     sys.exit(main())

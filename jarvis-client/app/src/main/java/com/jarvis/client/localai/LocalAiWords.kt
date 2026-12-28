@@ -188,6 +188,9 @@ object LocalAiWords {
      * model before a person could start typing; five minutes is the session
      * window now.
      */
+    const val LOW_MEMORY_NOTE =
+        "The phone was running out of memory, so the model was unloaded. It loads again when needed."
+
     const val IDLE_UNLOAD_NOTE =
         "Atlas unloaded the model after 5 minutes with nothing asked, to give the phone its " +
             "memory back."

@@ -602,7 +602,7 @@ OURS = {
     "10 minute timer": ("timer_set", {"seconds": 600}),
     "timer for 1h30": ("timer_set", {"seconds": 5400}),
     "Timer for 1h 30m.": ("timer_set", {"seconds": 5400}),
-    "Jarvis, set a pasta timer for 12 minutes please": ("timer_set", {"seconds": 720,
+    "Atlas, set a pasta timer for 12 minutes please": ("timer_set", {"seconds": 720,
                                                                        "label": "pasta"}),
     "set a 10 minute timer for the eggs": ("timer_set", {"seconds": 600, "label": "eggs"}),
     "set a timer for an hour and a half": ("timer_set", {"seconds": 5400}),
@@ -682,7 +682,7 @@ OURS = {
     "put Call the dentist on my todo list": ("todo_add", {"text": "Call the dentist"}),
     # 2026-11-13, the owner's report: "add these things to my to-do list. buy
     # Elizabeth a mint mobile plan." matched NOTHING, so the turn reached the
-    # model, which answered that Jarvis had no to-do list at all. The sentences
+    # model, which answered that Atlas had no to-do list at all. The sentences
     # AFTER the list name are the items; a colon carries them too.
     "add these things to my to-do list. buy Elizabeth a mint mobile plan.": (
         "todo_add", {"text": "buy Elizabeth a mint mobile plan"}),
@@ -745,7 +745,7 @@ def t_the_grammar_knows_these():
 def t_the_owner_sentence_is_never_the_models():
     """2026-11-13: "add these things to my to-do list. buy Elizabeth a mint
     mobile plan." matched no grammar at all, so the turn fell to the model,
-    which answered that Jarvis had no to-do list on this PC - false. A non-None
+    which answered that Atlas had no to-do list on this PC - false. A non-None
     match is what keeps the sentence off the model path.
     """
     use_tz("Europe/London")
@@ -938,13 +938,13 @@ def t_acting_and_the_replies():
     r = Q.answer("add 5 minutes to the timer", sched=w.s, now=w.clock.t)
     check("add time", r.reply == "Added 5 minutes. 12 minutes 30 seconds left.", r.reply)
     r = Q.answer("remind me to call Mum at 6pm", sched=w.s, now=now)
-    check("a reminder: the reply says when, not the words",
-          r.reply == "Reminder set for 18:00 today." and "Mum" not in r.reply, r.reply)
+    check("a reminder: the reply says when and the words (2026-12-27)",
+          r.reply == "Reminder set for 18:00 today: call Mum.", r.reply)
     job = w.s.job(r.ids[0])
     check("... and keeps the owner's own words, capitals and all", job["text"] == "call Mum")
     r = Q.answer("remind me every weekday at 7 to take my pills", sched=w.s, now=now)
     check("a repeat is set up at once, no card, and says its next three times (2026-09-26)",
-          r.reply.startswith("Reminder set up, every weekday (Monday to Friday) at 07:00. Next: ")
+          r.reply.startswith("Reminder set up, every weekday (Monday to Friday) at 07:00: take my pills. Next: ")
           and r.reply.endswith("Delete it under Coming up to stop it.")
           and r.reply.count(" and ") == 1 and "approval card" not in r.reply
           and w.cards == [] and w.s.job(r.ids[0])["state"] == "active", r.reply)
@@ -983,13 +983,13 @@ def t_the_phone_phrasing_sets_the_claimed_reminder():
     w = World(now, name="phone-remind")
     for text, minutes, reply in (
             ("remind in 2 minutes to drink water", 2,
-             "Reminder set for 12:02, in 2 minutes."),
+             "Reminder set for 12:02, in 2 minutes: drink water."),
             ("remind me in 2 minutes to drink water", 2,
-             "Reminder set for 12:02, in 2 minutes."),
+             "Reminder set for 12:02, in 2 minutes: drink water."),
             ("in 10 minutes remind me to drink water", 10,
-             "Reminder set for 12:10, in 10 minutes."),
+             "Reminder set for 12:10, in 10 minutes: drink water."),
             ("in 10 minutes remind to drink water", 10,
-             "Reminder set for 12:10, in 10 minutes.")):
+             "Reminder set for 12:10, in 10 minutes: drink water.")):
         r = Q.answer(text, sched=w.s, now=now)
         check(f"{text!r}: the quick path answers, without the model", r is not None)
         if r is None:
@@ -2136,7 +2136,7 @@ def t_gtd_pc_active_needs_unlocked_idle_and_no_focus():
     check("a locked Windows session is not active, and says so",
           S.pc_active(readers(session_unlocked=lambda: False))["reason"]
           == "session_locked")
-    check("the Jarvis App lock is not active, and says so",
+    check("the Atlas App lock is not active, and says so",
           S.pc_active(readers(app_locked=lambda: True))["reason"] == "app_locked")
     check("121 idle seconds is not active", S.pc_active(
         readers(idle_seconds=lambda: 121.0))["active"] is False)
@@ -2633,6 +2633,70 @@ def t_a_clock_typed_with_dots_is_still_a_clock():
     got = Q.parse_clock("15:30")
     check("... and a plain 24-hour clock is untouched",
           got is not None and got.mer == "24", got)
+
+
+def t_one_notice_can_be_muted():
+    """The owner, 2026-12-28: stop one notification, keep the others."""
+    real = S._config_dir
+    try:
+        S._config_dir = lambda: Path(tempfile.mkdtemp(prefix="muted-", dir=_TMP))
+        kept = S._config_dir()
+        S._config_dir = lambda: kept
+        S._muted_write({"muted": [], "recent": ['The "General" preset is ready.']})
+        got = Q.match("stop telling me in notification that the general preset is loaded")
+        check("the sentence is understood", got is not None and got.name == "notice_mute", got)
+        S.mute(got.f["what"])
+        check("that notice is muted", S.is_muted('The "General" preset is ready.'))
+        check("another preset's is not", not S.is_muted('The "Coding" preset is ready.'))
+        check("trouble is never hidden by it",
+              not S.is_muted('The "General" preset is not ready: it could not load.'))
+        check("one word is too little to mute by", S.mute("ready") is None)
+        check("unmuting by name", S.unmute("general preset") == 1 and not S.muted())
+        check("'stop telling me jokes' is not this",
+              (Q.match("stop telling me jokes") or Q.Intent("x")).name != "notice_mute")
+        for words in ("what notifications have I muted", "unmute all muted notifications"):
+            got = Q.match(words)
+            check(f"'{words}' is understood",
+                  got is not None and got.name.startswith("notice_"), got)
+    finally:
+        S._config_dir = real
+
+
+def t_the_owners_own_notification_rules():
+    """The owner, 2026-12-28: "ring me if it failed, and call it X"."""
+    import jarvis_tellme as TM
+    real = S._config_dir
+    try:
+        kept = Path(tempfile.mkdtemp(prefix="rules-", dir=_TMP))
+        S._config_dir = lambda: kept
+        for words, ring, failed, title in (
+                ("when the model download finishes, ring me and call it Models",
+                 True, False, "Models"),
+                ("ring me if the deep research fails", True, True, ""),
+                ("when the deep research ends, call it Research", False, False, "Research")):
+            got = Q.match(words)
+            check(f"'{words}' is a rule", got is not None and got.name == "notice_rule", got)
+            check("... read correctly",
+                  (got.f["ring"], got.f["failed"], got.f["title"]) == (ring, failed, title), got.f)
+        got = Q.match("when the washing machine finishes, call it Laundry")
+        check("a device is not an Atlas job", got is None or got.name != "notice_rule", got)
+        S.add_rule("deep research", ring=True, failed_only=True)
+        check("a failure rings",
+              S.shaped("Deep research did not finish.")[0] == "alarm")
+        check("success does not", S.shaped("Deep research has ended.")[0] == S.NOTICE_KIND)
+        S.add_rule("model download", title="Models")
+        check("the owner's own name goes first, and a near word matches",
+              S.shaped("Downloading a model has ended.")[1].startswith("Models: "))
+        S._muted_write(dict(S._muted_read(), muted=["x y"]))
+        check("muting keeps the rules", len(S.rules()) == 2)
+        check("removing by name", S.remove_rules("deep research") == 1 and len(S.rules()) == 1)
+        check("removing all", S.remove_rules("") == 1 and not S.rules())
+        got = Q.match("tell me when an email from Alex arrives and call it Rent")
+        check("a watch can be named", got is not None and got.f.get("title") == "Rent", got)
+        check("... and says the name first", TM.alert_words(TM.check_watch(
+            {"source": "email", "sender": "Alex", "title": "Rent"})).startswith("Rent: An email"))
+    finally:
+        S._config_dir = real
 
 
 def main():

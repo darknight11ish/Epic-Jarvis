@@ -6,7 +6,7 @@
  * model on 11436, the coding model on 11435) were both dead from about 16:30
  * until about 21:5x. Nothing restarted them, and nothing said so: the
  * scheduled tasks still reported "last run 09:11, result 0", and both apps
- * still looked connected. Jarvis only admitted it when he asked something,
+ * still looked connected. Atlas only admitted it when he asked something,
  * with the chat error `model_not_running`. The fact was on the wire the whole
  * time - the backend's `GET /api/status` carried `"ollama": false`
  * (`jarvis_hud.py`, `_reachable(OLLAMA_URL + "/api/tags")`, the SAME address

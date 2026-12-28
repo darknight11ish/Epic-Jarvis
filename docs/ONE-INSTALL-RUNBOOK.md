@@ -433,7 +433,7 @@ folder, and the gate was **byte-identical before and after**. The copy then impo
 
    `cd "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"; py -3 tools\reconcile_live_backend.py --backend-path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" --apply`
 
-   Good: `RESULT: PASS - backend reconciled; restart Jarvis and read the start-up banner.` and a
+   Good: `RESULT: PASS - backend reconciled; restart Atlas and read the start-up banner.` and a
    `_jarvis-deploy-backup-tool-<stamp>` folder inside the backend folder. **Do not read the file
    count as a target** - the rehearsal's 31 is a dated measurement; the `PASS` line is the result.
 
@@ -598,7 +598,7 @@ in ONE place").
       recovery for **this PC**, not the normal path. If the installer works on your machine, use it.
 
 4. Point it at the backend (INSTALL section 2.5): tray icon -> **Settings and help...** ->
-   **More options** -> **Starting Jarvis for you** -> **Find it for me** for the program, the full
+   **More options** -> **Starting Atlas for you** -> **Find it for me** for the program, the full
    path of `jarvis_hud.py` for the arguments, then the switch, **Save**, **Start**. Leave its address
    at `http://127.0.0.1:4719`.
 

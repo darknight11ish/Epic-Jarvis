@@ -6,7 +6,7 @@ package com.jarvis.client.service
  * Why: Android tells notifications apart by their number (plus an optional
  * tag). Two notifications with the same number replace each other, and
  * cancelling one removes the other. That already happened twice: the chatbot
- * line and the "Hey Jarvis is off since the phone restarted" notice both used
+ * line and the "Hey Atlas is off since the phone restarted" notice both used
  * 0x3200, and the wake-word service and the screen-watch service both used
  * 0x4A57 as their foreground-service notification. Keeping the numbers side by
  * side makes a clash visible, and `NotificationIdsTest` fails if two are equal.
@@ -31,6 +31,9 @@ object NotificationIds {
     // Read aloud kept going while the app is not in front (2026-11-15, the
     // owner: "it should continue the read outloud" when he leaves the app).
     const val READ_ALOUD = 0x4A60
+
+    // Atlas in Android Auto while it reads (CarMediaService, 2026-12-27).
+    const val CAR_MEDIA = 0x4A62
 
     // Call recording (2026-11-04): the one ongoing notice while a call is
     // recorded - armed, then recording with the clock, then Stop.
@@ -101,6 +104,15 @@ object NotificationIds {
     // "Watch a video together" (2026-12-25, WatchSteps): the video to tap, or "it has ended".
     const val WATCH_VIDEO = 0x320C
 
+    // Battery notes (service/BatteryWatch, 2026-12-26): Battery Saver came on,
+    // and "check the battery settings".
+    const val BATTERY_SAVER = 0x320D
+    const val BATTERY_SETUP = 0x320E
+
+    // The play queue (PlayQueuePhone): its running notice, and "tap to play".
+    const val PLAY_QUEUE = 0x320F
+    const val PLAY_QUEUE_TAP = 0x3210
+
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
     const val APPROVAL_FIRST = 0x4B00
@@ -117,6 +129,7 @@ object NotificationIds {
         "APPLE_WATCH" to APPLE_WATCH, // APPLE-WATCH-BRIDGE
         "PHONE_UPDATE" to PHONE_UPDATE,
         "READ_ALOUD" to READ_ALOUD,
+        "CAR_MEDIA" to CAR_MEDIA,
         "CALL_RECORD" to CALL_RECORD,
         "STORY_RECORD" to STORY_RECORD,
         "HANDSFREE" to HANDSFREE,
@@ -133,6 +146,10 @@ object NotificationIds {
         "QUOTE" to QUOTE,
         "CHOICE" to CHOICE,
         "WATCH_VIDEO" to WATCH_VIDEO,
+        "BATTERY_SAVER" to BATTERY_SAVER,
+        "BATTERY_SETUP" to BATTERY_SETUP,
+        "PLAY_QUEUE" to PLAY_QUEUE,
+        "PLAY_QUEUE_TAP" to PLAY_QUEUE_TAP,
         "COUNTER" to COUNTER,
         "PLACE_REMINDER" to PLACE_REMINDER,
         "UNKNOWN_CALLER" to UNKNOWN_CALLER,

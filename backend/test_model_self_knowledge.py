@@ -1,8 +1,8 @@
-"""test_model_self_knowledge.py - does Jarvis know what model it is running?
+"""test_model_self_knowledge.py - does Atlas know what model it is running?
 
     python3 backend/test_model_self_knowledge.py
 
-THE OWNER'S BUG (2026-10-31). Asked "what ai model do you have?", Jarvis said it
+THE OWNER'S BUG (2026-10-31). Asked "what ai model do you have?", Atlas said it
 did not know which model it was running on, while the HUD telemetry beside it
 said "ANSWERED BY qwen3.5:9b". This suite proves the fix on a FAKE PC state:
 

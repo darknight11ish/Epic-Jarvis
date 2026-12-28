@@ -53,7 +53,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Jarvis Live's microphone on this phone (the owner's decision and answers
+ * Atlas Live's microphone on this phone (the owner's decision and answers
  * of 2026-09-28; docs/LIVE-DESIGN.md). Runs only while a Live session is on
  * on THIS phone ([LiveRules.onHere]); the session itself is the PC's.
  *
@@ -76,11 +76,11 @@ import kotlinx.coroutines.sync.withLock
  *    shows fixed words only - never anything said - and has End and Mute.
  *  - restart itself (START_NOT_STICKY), or start at boot.
  *
- * While Jarvis speaks, under "Interrupt by voice" (the default) it listens
- * through Android's echo canceller: another voice LOWERS Jarvis's voice while
+ * While Atlas speaks, under "Interrupt by voice" (the default) it listens
+ * through Android's echo canceller: another voice LOWERS Atlas's voice while
  * the PC checks whose it was ([VoiceSession.bargeOnset]); only the owner's
  * stops it, and then the owner's sentence is sent as the next clip. Under
- * "Interrupt by tap only" the microphone is closed while Jarvis talks.
+ * "Interrupt by tap only" the microphone is closed while Atlas talks.
  *
  * A phone or video call pauses Live and it carries on after: read from
  * Android's audio mode (IN_CALL / IN_COMMUNICATION, [LiveRules.onCall]) - no
@@ -89,7 +89,7 @@ import kotlinx.coroutines.sync.withLock
  *
  * THE LIVE EXTRAS (the owner's decisions of 2026-09-28; [LiveExtras]):
  *  - THE HEADSET BUTTON, through a media session that is active only while
- *    Live runs here: a press stops Jarvis talking, a long press turns the
+ *    Live runs here: a press stops Atlas talking, a long press turns the
  *    microphone off or on ([onHeadset]). It calls nothing else - it never
  *    approves, denies or starts anything. Android gives the button to the
  *    app that played sound last, so with music playing elsewhere the other
@@ -258,7 +258,7 @@ class LiveService : Service() {
     }
 
     /**
-     * The headset button: a press stops Jarvis talking (unless "Don't
+     * The headset button: a press stops Atlas talking (unless "Don't
      * interrupt" is chosen), a long press turns the microphone off or on.
      * Nothing else - never an approval, a denial or a start.
      */
@@ -414,7 +414,7 @@ class LiveService : Service() {
         var canceller: AcousticEchoCanceler? = null
         var inVoiceCall = false
         val ring = WakeClip.Ring((PREROLL_SECONDS * RATE).toInt())
-        // [keepRing]: only the audio source changes (Jarvis stopped talking),
+        // [keepRing]: only the audio source changes (Atlas stopped talking),
         // so the half-second before is the owner's sentence going on - kept
         // (the review's bug 1). A pause that closes the microphone drops it.
         fun close(keepRing: Boolean = false) {
@@ -433,7 +433,7 @@ class LiveService : Service() {
             while (running) {
                 val status = JarvisRuntime.liveStatus.value
                 if (!LiveRules.onHere(status)) break
-                // A call pauses Live (the audio mode; neither Jarvis's own
+                // A call pauses Live (the audio mode; neither Atlas's own
                 // echo-cancelling mode nor the call mode Live itself holds for
                 // a car's microphone is a call - `ownMicCall`), and ends the
                 // pause after.
@@ -473,7 +473,7 @@ class LiveService : Service() {
                 }
                 if (speaking && !inVoiceCall) {
                     // The reply is playing: as a voice call, so the echo
-                    // canceller can take Jarvis's own voice back out.
+                    // canceller can take Atlas's own voice back out.
                     voice.speaker.beginVoiceCall()
                     inVoiceCall = true
                 } else if (!speaking && inVoiceCall) {
@@ -495,7 +495,7 @@ class LiveService : Service() {
                         continue
                     }
                     // The echo canceller goes on the voice-call path - used
-                    // while Jarvis talks, and on a car's microphone all the
+                    // while Atlas talks, and on a car's microphone all the
                     // time (that route records on the call path anyway).
                     if (applied.source == LiveAudioRoute.SRC_VOICE_COMMUNICATION) {
                         canceller = runCatching {
@@ -707,7 +707,7 @@ class LiveService : Service() {
      * listens.) A window that began over a reply the owner's voice has just
      * stopped carries on: that is the owner's next sentence, and it goes to
      * the PC (the review's bug 1 - it used to be thrown away as soon as
-     * Jarvis went quiet).
+     * Atlas went quiet).
      */
     private fun stillOpen(overReply: Boolean): Boolean {
         val voice = JarvisRuntime.voice
@@ -830,7 +830,7 @@ class LiveService : Service() {
      * The ongoing notification: fixed words only (the sign), never anything
      * said. It stays on this phone - never bridged to a watch - and has End
      * Live (never held), Mic off / Mic on / Listen anyway, and Stop talking
-     * while Jarvis talks (unless "Don't interrupt" is chosen).
+     * while Atlas talks (unless "Don't interrupt" is chosen).
      */
     private fun goForeground(sign: LiveRules.Sign): Boolean {
         shownSign = sign
@@ -1025,7 +1025,7 @@ class LiveService : Service() {
         }
 
         /**
-         * "Hey Jarvis" to this phone while Live runs on the PC: a heads-up,
+         * "Hey Atlas" to this phone while Live runs on the PC: a heads-up,
          * kept on this phone, that opens the Live screen with "Move it here"
          * on it. Fixed words only; gone after 30 seconds.
          */
@@ -1065,12 +1065,12 @@ class LiveService : Service() {
             }
         }
 
-        /** "Live ended - Resume" (the Jarvis Live extras): its channel and id. */
+        /** "Live ended - Resume" (the Atlas Live extras): its channel and id. */
         const val RESUME_CHANNEL_ID = "jarvis_live_resume"
         private const val RESUME_ID = NotificationIds.LIVE_RESUME
 
         /**
-         * "Jarvis Live ended" with Resume Live, for [forMs] (the rest of the
+         * "Atlas Live ended" with Resume Live, for [forMs] (the rest of the
          * PC's 10 minutes), after an end here that can be resumed. Kept on
          * this phone; fixed words only (why it ended, from the PC's fixed
          * list). Resume opens the app, which starts Live again in the same
@@ -1105,7 +1105,7 @@ class LiveService : Service() {
                 // foreground notice. "Live ended - Resume" says a session ran
                 // on this phone and names the words it ended on; with the lock
                 // on it says the fixed line only, which is what every other
-                // Jarvis notifier does.
+                // Atlas notifier does.
                 val words = LiveRules.noticeWords(
                     locked = liveNoticeLocked(context),
                     appName = context.getString(R.string.app_name),

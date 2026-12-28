@@ -22,14 +22,11 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.graphics.drawable.IconCompat
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.MainActivity
 import com.jarvis.client.R
 import com.jarvis.client.audio.Wav
-import com.jarvis.client.data.FloatingAvatarMode
 import com.jarvis.client.net.Heard
 import com.jarvis.client.ui.HapticCue
 import com.jarvis.client.ui.Haptics
@@ -106,11 +103,11 @@ import kotlinx.coroutines.launch
  *    indicator for as long as it runs. That is correct and is not worked
  *    around (WAKE-WORD.md §2).
  *
- * While a voice turn is under way (Jarvis thinking or speaking) it stops
- * recording and does not listen, so Jarvis's own voice from the speaker is
- * never taken for a wake word - UNLESS "interrupt Jarvis while it talks" is
+ * While a voice turn is under way (Atlas thinking or speaking) it stops
+ * recording and does not listen, so Atlas's own voice from the speaker is
+ * never taken for a wake word - UNLESS "interrupt Atlas while it talks" is
  * on ([BargeIn]; on by default only where the phone has an echo canceller).
- * Then, while Jarvis speaks, it listens through Android's echo canceller
+ * Then, while Atlas speaks, it listens through Android's echo canceller
  * (the voice-call microphone, with the reply played as a voice call so the
  * canceller can take it back out) for three things only: "stop", which
  * silences the reply and does nothing else; "Hey Atlas", which silences
@@ -233,7 +230,7 @@ class WakeWordService : Service() {
         WakeRules.mayStart(answeredAtStart, voice.status.value, st.wakeAway.value, st.wakeLastOn)
             ?.let { return fail(it) }
         if (!hasMicPermission()) {
-            return fail("Jarvis needs the microphone for this. Allow it, then switch listening on again.")
+            return fail("Atlas needs the microphone for this. Allow it, then switch listening on again.")
         }
         val models = runCatching {
             OrtWakeModels.load(
@@ -252,8 +249,8 @@ class WakeWordService : Service() {
         }.onFailure {
             Log.w(TAG, "Smart Turn did not load; using the fixed pause", it)
         }.getOrNull()
-        // "Stop" while Jarvis talks: optional too. Without it, only "hey
-        // Jarvis" can interrupt.
+        // "Stop" while Atlas talks: optional too. Without it, only "hey
+        // Atlas" can interrupt.
         val stopHead: StopHead? = runCatching {
             StopHead.parse(asset(ASSET_DIR, StopHead.FILE))
         }.onFailure {
@@ -279,24 +276,38 @@ class WakeWordService : Service() {
             // from the first moment, so nothing is sent until it answers.
             var threshold = if (answeredAtStart) WakeRules.threshold(voice.status.value) else st.wakeLastThreshold
             var outage = !answeredAtStart
+            var saidResting = false
+            // The notification says a "Hey Atlas" was not sent; put back once it could be.
+            var saidNotSent = false
             while (running) {
                 // The talk button owns the microphone while it records,
-                // Jarvis Live while it is on on this phone (LiveService), call
+                // Atlas Live while it is on on this phone (LiveService), call
                 // recording while it is armed or recording, and the hands-free
                 // answer window while it holds it (2026-11-04). Asked of the ONE
                 // arbitration point (voice/MicOwner.kt), so a fifth user of the
                 // microphone did not have to be remembered in a fifth place.
                 // Paused, not stopped: the service keeps its notification and
                 // starts listening again the moment the microphone is free.
+                // Resting to save battery (the owner's own choice; off by
+                // default). Paused like the rest, so no tap is needed after.
+                val resting = BatteryWatch.listeningShouldRest()
+                if (resting && !saidResting) {
+                    goForeground("\"Hey Atlas\" is paused to save battery")
+                    // A session with a rest in it would read as using less
+                    // battery than listening does, so it is left out of that sum.
+                    sessionCharged = true
+                }
+                saidResting = resting
                 if (voice.phase.value == VoiceSession.Phase.CAPTURING ||
                     JarvisRuntime.liveOnHere() ||
                     MicNow.callRecordingHolds() ||
                     // A queued message is being recorded beside a running turn.
                     voice.queueRecording.value ||
-                    !MicNow.mayOpen(MicOwner.Use.WAKE).allowed
+                    !MicNow.mayOpen(MicOwner.Use.WAKE).allowed ||
+                    resting
                 ) {
                     _state.value = WakeListen.Paused
-                    delay(200)
+                    delay(if (resting) 2_000 else 200)
                     continue
                 }
                 val rec = openRecorder() ?: return fail("No microphone available right now.")
@@ -313,6 +324,7 @@ class WakeWordService : Service() {
                     while (running && voice.phase.value == VoiceSession.Phase.OFF &&
                         !voice.queueRecording.value &&
                         !JarvisRuntime.liveOnHere() &&
+                        !BatteryWatch.listeningShouldRest() &&
                         // Call recording, the talk button or the hands-free
                         // answer window: the recorder is dropped for them on the
                         // next step rather than read through them.
@@ -330,6 +342,15 @@ class WakeWordService : Service() {
                             ScheduleNotifier.stopAllRinging(this@WakeWordService)
                         }
                         if (scores.none { it >= threshold }) {
+                            if (saidNotSent && WakeRules.mayPost(
+                                    voice.answered.value,
+                                    voice.status.value,
+                                    JarvisRuntime.stale.value,
+                                ) == null
+                            ) {
+                                saidNotSent = false
+                                goForeground(getString(R.string.wake_listening_text))
+                            }
                             for (score in scores) {
                                 near.step(score, threshold)?.let { best -> noteNearMiss(best, threshold) }
                             }
@@ -368,6 +389,7 @@ class WakeWordService : Service() {
                             // A buzz that says "heard, but not sent", for a phone in a pocket.
                             Haptics.play(HapticCue.ERROR)
                             goForeground(why)
+                            saidNotSent = true
                             spotter.reset()
                             continue
                         }
@@ -391,7 +413,7 @@ class WakeWordService : Service() {
                         // after "Hey Atlas." and a pause is not lost (see
                         // WhileChecking): held in memory, nothing spotted, and
                         // dropped unless the PC answers "awake". Still not
-                        // recording while Jarvis speaks: its own voice must
+                        // recording while Atlas speaks: its own voice must
                         // not wake it, so the hold ends when a reply starts.
                         // (With barge-in on, the echo-cancelled microphone
                         // listens then instead - see answerListening.)
@@ -434,13 +456,16 @@ class WakeWordService : Service() {
                             if (verdict != null && WakeRules.verdict(verdict) == WakeRules.Verdict.STOP) {
                                 return fail(verdict.reason.ifBlank { "The desktop stopped taking \"Hey Atlas\"." })
                             }
-                            // Jarvis ended its answer with a question: the
+                            // Atlas ended its answer with a question: the
                             // owner's reply needs no "Hey Atlas" (the PC
                             // opened the same window when it made that
                             // sentence's sound; its owner check still runs).
                             // Recorded like the sentence after "Hey Atlas."
                             // alone, and sent only if it holds speech.
-                            if (cutIn == null && running && voice.askedBack()) {
+                            // Only after a clip that reached the PC: one that
+                            // was not sent leaves the older answer's question
+                            // standing, and this would record again and again.
+                            if (verdict != null && cutIn == null && running && voice.askedBack()) {
                                 rec.startRecording()
                                 val reply = recordUntilPause(
                                     rec,
@@ -480,7 +505,7 @@ class WakeWordService : Service() {
                 if (running && answering() && bargeInOn()) {
                     try {
                         // Voice-call mode starts inside listenWhileAnswering,
-                        // once Jarvis actually speaks; ended here either way.
+                        // once Atlas actually speaks; ended here either way.
                         var cutIn = listenWhileAnswering(answering, models, stopHead, turnModel)
                         // Short after a "Hey Atlas" cut-in: that cancelled the
                         // old turn. After a "stop", the rest of the answer is
@@ -523,7 +548,7 @@ class WakeWordService : Service() {
     /**
      * Keeps [rec] (the wake microphone, still recording when this starts)
      * read into a [WhileChecking] while the PC checks a "Hey Atlas" clip.
-     * Ends by itself when a reply starts playing, Jarvis Live starts, anything
+     * Ends by itself when a reply starts playing, Atlas Live starts, anything
      * else wants the microphone, or the hold is full, and then stops the
      * recorder; [stop] ends it and leaves the recorder as it
      * is, for the caller. Memory only: nothing spotted, sent or kept unless
@@ -539,7 +564,7 @@ class WakeWordService : Service() {
             var ownEnd = false
             try {
                 while (!asked && running) {
-                    // A reply playing, the talk button, Jarvis Live or
+                    // A reply playing, the talk button, Atlas Live or
                     // anything else that wants the microphone: let go of it
                     // now, as the old code did the moment the clip was cut.
                     val phase = JarvisRuntime.voice.phase.value
@@ -668,9 +693,9 @@ class WakeWordService : Service() {
     }
 
     /**
-     * "Interrupting Jarvis" is "Interrupt by voice" (LiveRules.INTERRUPT;
+     * "Interrupting Atlas" is "Interrupt by voice" (LiveRules.INTERRUPT;
      * the default only with an echo canceller). "By button only" and
-     * "Don't interrupt" both keep this listener off while Jarvis talks, as
+     * "Don't interrupt" both keep this listener off while Atlas talks, as
      * the old switch's "off" did.
      */
     private fun bargeInOn(): Boolean = JarvisRuntime.settings.interrupt.value == LiveRules.INTERRUPT_VOICE
@@ -722,7 +747,7 @@ class WakeWordService : Service() {
     }
 
     /**
-     * While [answering] and Jarvis is SPEAKING: the echo-cancelled
+     * While [answering] and Atlas is SPEAKING: the echo-cancelled
      * microphone, the wake spotter and the stop head on every 80 ms step.
      * "Stop" silences the reply ([VoiceSession.stopSpeaking]) and nothing
      * else. "Hey Atlas" ends the old turn ([VoiceSession.interruptForWake])
@@ -931,137 +956,6 @@ class WakeWordService : Service() {
         }
     }
 
-    /**
-     * "Floating Jarvis: Bubble" (data/FloatingAvatar.kt): turns this same
-     * "Hey Atlas" listening notification into a chat bubble - the floating
-     * circle Android draws over other apps - rather than posting a second
-     * one.
-     *
-     * Its OWN `PendingIntent`, deliberately not [open] (this notification's
-     * ordinary tap target): [open] is unchanged so tapping the notification
-     * itself keeps doing exactly what it always did, for every owner,
-     * Floating Jarvis on or off. The bubble's expanded content is a NEW
-     * surface, so it gets to open somewhere more useful than "wherever the
-     * app happened to be" - Home, ready to talk, the same place a tap on
-     * the Overlay avatar reaches ([AvatarOverlayService.openApp]).
-     *
-     * UPDATED for bug audit 2026-09-27, phone finding #2 (owner's decision,
-     * 2026-09-27: build the shortcut). This used to build
-     * `NotificationCompat.BubbleMetadata.Builder(PendingIntent, IconCompat)`
-     * on the reasoning that it "needs no associated shortcut - unlike the
-     * older, messaging-style bubble builder". That reasoning was checked
-     * against Android's own current docs (developer.android.com, the
-     * bubbles and the people-and-conversations pages, both re-read
-     * 2026-09-27) and does not hold: "If an app targets Android 11 (API
-     * level 30) or higher, a notification doesn't appear as a bubble unless
-     * it meets the conversation requirements" - and a conversation
-     * notification's requirements include "the notification is associated
-     * with a valid long-lived dynamic or cached sharing shortcut... by
-     * calling `setShortcutId()` or `setShortcutInfo()`". That gate applies
-     * no matter which `BubbleMetadata.Builder` constructor is used - the
-     * `PendingIntent`/`Icon` one was never an exemption from it, only a
-     * different way to supply the bubble's own icon and expand-intent when
-     * a shortcut is NOT how the app wants to describe them. This app's
-     * `minSdk` is 33, so every device it runs on is past that Android-11
-     * gate; the old code would never reliably show a bubble on a real
-     * phone. [publishBubbleShortcut] now publishes a long-lived dynamic
-     * shortcut for "talking to Jarvis" and this function builds
-     * `BubbleMetadata` from it via `Builder(shortcutId)` (`@RequiresApi(30)`,
-     * fine at `minSdk` 33) - that constructor takes the bubble's icon and
-     * expand-intent from the shortcut itself, so they are no longer built
-     * here. [goForeground] pairs this with `setShortcutId()` on the
-     * notification itself, matching the same id, which androidx's own
-     * `BubbleMetadata` doc comment says is checked for a match once both
-     * are set.
-     *
-     * KNOWN REMAINING GAP, left as found rather than routed around: the
-     * SAME conversation-requirements page also requires the notification to
-     * use `NotificationCompat.MessagingStyle`, unconditionally, not only for
-     * apps that look like messaging apps. This notification does not use
-     * it - it is a persistent status line ("listening for Hey Atlas..."),
-     * not a chat message - and switching it to `MessagingStyle` is a real
-     * redesign of what it looks like at all times, on or off Bubble mode,
-     * which is outside this narrowly-scoped fix. So even with the shortcut
-     * built and wired up correctly, Android may still decline to show this
-     * as a bubble on a real Android 11+ phone; a `MessagingStyle` rework -
-     * or an explicit owner decision not to do one - is the follow-up this
-     * finding still leaves open.
-     *
-     * Built here and handed to [goForeground]'s own `NotificationCompat.Builder`
-     * via `setBubbleMetadata` BEFORE that builder's `build()` runs:
-     * `Notification.bubbleMetadata` has no public setter on an
-     * already-built `Notification` (Kotlin sees it as a read-only property,
-     * backed only by a getter), so it can never be attached after the fact
-     * the way this function used to try to. Best-effort and null on
-     * failure: a bubble that could not be built leaves the plain "hey
-     * Jarvis" notification exactly as it already was, never a crash - the
-     * same reasoning `runCatching` is used for everywhere else in this
-     * file.
-     *
-     * Still gated by Android's OWN, separate "Allow bubbles" switch for this
-     * app or channel, which nothing here can turn on
-     * (`FloatingAvatarPlate.kt` only ever links to it) - so this can run
-     * every time and still not show a bubble on a phone that has not also
-     * flipped that switch.
-     */
-    private fun bubbleMetadata(): NotificationCompat.BubbleMetadata? {
-        if (!publishBubbleShortcut()) return null
-        return runCatching {
-            NotificationCompat.BubbleMetadata.Builder(BUBBLE_SHORTCUT_ID)
-                .setDesiredHeight(BUBBLE_HEIGHT_DP)
-                .setAutoExpandBubble(false)
-                .setSuppressNotification(false)
-                .build()
-        }.onFailure { Log.w(TAG, "could not build bubble metadata", it) }.getOrNull()
-    }
-
-    /**
-     * The long-lived dynamic shortcut "talking to Jarvis" that
-     * [bubbleMetadata] builds the bubble from (bug audit 2026-09-27, phone
-     * finding #2). Its icon is the same launcher icon the bubble used to
-     * pass directly (`ic_notification` is a status-bar-only mask, wrong
-     * shape for a round avatar - see that icon's own file comment); its
-     * intent matches the `PendingIntent` the bubble used to open directly:
-     * [MainActivity] with [MainActivity.ACTION_START_VOICE].
-     *
-     * Republished every time [bubbleMetadata] runs (i.e. every
-     * [goForeground] call while Bubble mode is on) rather than once ever:
-     * that matches Android's own bubbles-guide sample, pushing is cheap and
-     * idempotent for one shortcut id, and it means a shortcut lost to a
-     * cleared-data or reinstalled app is simply republished the next time
-     * Jarvis posts its notification, with nothing here needing to notice
-     * that happened.
-     *
-     * Best-effort, like everywhere else in this file: `false` on failure
-     * (a denied permission, the shortcut limit, a locked user) means
-     * [bubbleMetadata] builds no bubble at all rather than one pointing at
-     * a shortcut that was never actually published - `Builder(shortcutId)`
-     * would still construct such a `BubbleMetadata` object without
-     * complaint, but androidx's own doc comment for it says plainly no
-     * bubble is ever produced from an unpublished shortcut, so returning it
-     * here would be a silent no-op dressed up as success.
-     */
-    private fun publishBubbleShortcut(): Boolean = runCatching {
-        val shortcut = ShortcutInfoCompat.Builder(this, BUBBLE_SHORTCUT_ID)
-            .setLongLived(true)
-            .setShortLabel(getString(R.string.app_name))
-            .setIcon(IconCompat.createWithResource(this, R.mipmap.ic_launcher_round))
-            .setIntent(
-                Intent(this, MainActivity::class.java)
-                    .setAction(MainActivity.ACTION_START_VOICE)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            )
-            .build()
-        // `pushDynamicShortcut` DOES return a real success flag (`boolean`
-        // in its own androidx source, confirmed 2026-09-27 - an earlier
-        // note here that it "returns Unit" was wrong, and had this call's
-        // real answer thrown away behind a hardcoded `true`). `false` means
-        // no exception, but no shortcut either - a rate limit or the
-        // device's own shortcut-count cap - which is exactly the case this
-        // function's own doc comment above says must not build a bubble.
-        ShortcutManagerCompat.pushDynamicShortcut(this, shortcut)
-    }.onFailure { Log.w(TAG, "could not publish the bubble's shortcut", it) }.getOrDefault(false)
-
     private fun readFully(rec: AudioRecord, buf: ShortArray): Boolean {
         var got = 0
         while (got < buf.size) {
@@ -1146,29 +1040,9 @@ class WakeWordService : Service() {
             // Stopping is the safe direction, so it may be one tap from the
             // lock screen. (Nothing here can turn listening ON.)
             .addAction(0, getString(R.string.wake_stop), stop)
-        // Bubble metadata is set on the BUILDER, before build() - a built
-        // Notification has no public setter for it (see bubbleMetadata()'s
-        // own doc comment for why this used to fail to compile). setShortcutId
-        // here pairs with the same id bubbleMetadata() built the
-        // BubbleMetadata from (bug audit 2026-09-27, phone finding #2) -
-        // it's how a notification declares the shortcut association Android
-        // requires for it to be treated as a conversation at all on API 30+,
-        // and androidx's own BubbleMetadata doc comment says the two ids are
-        // checked for a match once both are set, so this always matches.
-        // KNOWN GAP, flagged rather than guessed at (Opus 5.5 re-check,
-        // 2026-09-27): the shortcut publishBubbleShortcut() pushes is
-        // `setLongLived(true)` on purpose (Android's own bubble
-        // requirement), so it outlives Bubble mode being turned off and
-        // likely sits in the launcher's long-press menu after that. Its
-        // removal counterpart is a PLATFORM ShortcutManager method added in
-        // API 30, not confirmed present on ShortcutManagerCompat as of the
-        // androidx.core version this app pins (core-ktx 1.15.0) - calling
-        // one that turns out not to exist would trade a cosmetic leftover
-        // for a real compile failure, so this is left as a follow-up to
-        // verify against a real SDK rather than shipped unverified.
-        if (JarvisRuntime.settings.floatingAvatar.value == FloatingAvatarMode.BUBBLE) {
-            bubbleMetadata()?.let { builder.setBubbleMetadata(it).setShortcutId(BUBBLE_SHORTCUT_ID) }
-        }
+        // The removed Bubble choice published a long-lived launcher shortcut;
+        // take it off a phone that still has it.
+        runCatching { ShortcutManagerCompat.removeDynamicShortcuts(this, listOf("jarvis_bubble_conversation")) }
         val notification: Notification = builder.build()
         return try {
             ServiceCompat.startForeground(
@@ -1210,17 +1084,6 @@ class WakeWordService : Service() {
         private const val HOLD_SECONDS = 15f
         /** The clip's cap, under the desktop's 30 s. */
         private const val MAX_SECONDS = 17f
-        /** The expanded bubble's height, in dp - Android clamps it to a sane range either way. */
-        private const val BUBBLE_HEIGHT_DP = 480
-        /**
-         * The bubble's long-lived conversation shortcut (bug audit
-         * 2026-09-27, phone finding #2) - see [publishBubbleShortcut] and
-         * [bubbleMetadata]. Kept stable rather than regenerated: Android may
-         * cache a long-lived shortcut even after this app stops
-         * republishing it, and changing the id would only orphan that copy
-         * rather than update it.
-         */
-        private const val BUBBLE_SHORTCUT_ID = "jarvis_bubble_conversation"
 
         private val _state = MutableStateFlow<WakeListen>(WakeListen.Off)
 
@@ -1286,15 +1149,6 @@ class WakeWordService : Service() {
                 ).apply {
                     description = context.getString(R.string.channel_wake_desc)
                     setShowBadge(false)
-                    // "Floating Jarvis: Bubble" (data/FloatingAvatar.kt) turns
-                    // this same notification into a bubble - the channel has
-                    // to allow it too, or Android drops the bubble metadata
-                    // below without a word. Harmless with Floating Jarvis
-                    // off: allowing bubbles on a channel does not make one
-                    // appear by itself, and Android's own separate per-app
-                    // "Allow bubbles" switch (`FloatingAvatarPlate.kt` links
-                    // to it) still has the last word.
-                    setAllowBubbles(true)
                 },
             )
         }

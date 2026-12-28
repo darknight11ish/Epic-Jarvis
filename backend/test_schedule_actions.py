@@ -65,6 +65,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import jarvis_schedule as S  # noqa: E402
+
+# A reminder saved BEFORE 2026-12-27 has no approve-ahead record and still
+# raises its card when it goes off. This suite proves that path, so new rows
+# here are saved the old way; approving ahead is test_preapproval.py.
+S._prepare_ahead = lambda action, steps, allow: (None, None, None)
 import jarvis_documents as DOCS  # noqa: E402
 
 PASSED, FAILED, SKIPPED = [], [], []
@@ -132,7 +137,7 @@ class World:
 
 
 #: The folder the test's allowed files live in - the stand-in for the owner's
-#: "Folders Jarvis may look in" (`jarvis_documents.folders()` on his PC).
+#: "Folders Atlas may look in" (`jarvis_documents.folders()` on his PC).
 ROOT = None
 FILE = None
 
@@ -305,7 +310,7 @@ def t_the_block_is_exactly_one_kind_and_its_one_target() -> None:
                          "note": "and this"}),
         ("the wrong key for the kind", {"kind": "open-webpage", "path": str(FILE)}),
         ("no target at all", {"kind": "open-file"}),
-        ("an app (not in this slice)", {"kind": "open-app", "app": "Notion"}),
+        ("a command prompt as the program", {"kind": "open-app", "app": "cmd"}),
         ("a list instead of an object", ["open-webpage", "https://example.com"]),
         ("a bare string", "https://example.com"),
     ]:

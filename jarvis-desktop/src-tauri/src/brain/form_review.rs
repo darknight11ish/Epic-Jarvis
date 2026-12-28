@@ -1,18 +1,18 @@
-//! The picture of a filled-in web form, for the "Jarvis wants to submit this
+//! The picture of a filled-in web form, for the "Atlas wants to submit this
 //! form" card (docs/FORM-REVIEW-DESIGN.md, 2026-09-30).
 //!
-//! Jarvis fills a form in a visible browser, stops before the last click and
+//! Atlas fills a form in a visible browser, stops before the last click and
 //! takes ONE picture of the page. The card for that click
 //! (`browser_form_submit`) carries the picture's id in `detail.picture`; the
-//! Jarvis bar asks for the picture with [`form_review_picture`] while that
+//! Atlas bar asks for the picture with [`form_review_picture`] while that
 //! card is showing.
 //!
-//! One command, for the Jarvis bar only (`permissions/surfaces.toml`,
+//! One command, for the Atlas bar only (`permissions/surfaces.toml`,
 //! `form-review`):
 //!
 //! * [`form_review_picture`] - `GET /api/form-review/picture?id=<id>`. A read,
 //!   never held on a stale link (seeing the picture decides nothing). While
-//!   App lock has locked Jarvis it asks the PC for nothing and answers
+//!   App lock has locked Atlas it asks the PC for nothing and answers
 //!   `{"ok": false, "locked": true}`: the picture shows only inside the
 //!   unlocked app. The same while "Hide memory lists and chat history" is on
 //!   (`crate::lock::private_hidden`, the switch that hides the Used list and
@@ -82,9 +82,7 @@ pub(crate) fn picture_answer(status: u16, body: &str) -> Result<serde_json::Valu
     }
     // Not `backend_refusal(status, body)`: it may quote the body, and this
     // route's bodies are never worth quoting.
-    Err(format!(
-        "Jarvis could not give the picture (HTTP {status})."
-    ))
+    Err(format!("Atlas could not give the picture (HTTP {status})."))
 }
 
 fn locked(app: &AppHandle) -> bool {
@@ -99,7 +97,7 @@ fn hidden(app: &AppHandle) -> bool {
 #[tauri::command]
 pub async fn form_review_picture(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
     if !valid_id(&id) {
-        return Err("That is not a picture Jarvis could have made.".to_string());
+        return Err("That is not a picture Atlas could have made.".to_string());
     }
     if locked(&app) {
         return Ok(serde_json::json!({ "ok": false, "locked": true }));

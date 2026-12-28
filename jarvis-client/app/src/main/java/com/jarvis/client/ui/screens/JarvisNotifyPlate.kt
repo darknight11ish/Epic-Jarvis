@@ -12,7 +12,7 @@ import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.theme.LocalChrome
 
 /**
- * "Notifications from Jarvis": one line and one button into Android's own
+ * "Notifications from Atlas": one line and one button into Android's own
  * per-app notification screen.
  *
  * The owner's decision of 2026-10-09, after
@@ -26,10 +26,10 @@ import com.jarvis.client.ui.theme.LocalChrome
  * So the two halves are named plainly, because they are genuinely different
  * jobs:
  *
- *  - **The PC decides what Jarvis sends** - the four kinds and quiet hours on
+ *  - **The PC decides what Atlas sends** - the four kinds and quiet hours on
  *    the PC's Notifications card, which the desktop's Rust really honours.
  *  - **Android decides whether this phone shows it** - per channel, under
- *    Jarvis's own entry in Android's Settings, because the phone's channels
+ *    Atlas's own entry in Android's Settings, because the phone's channels
  *    (alarm, schedule, approval, handoff) are Android's, and quiet hours here
  *    are Android's own Do Not Disturb.
  *
@@ -41,7 +41,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 @Composable
 internal fun NotificationsFromJarvisSection(onOpen: () -> Unit) {
     val chrome = LocalChrome.current
-    Section("Notifications from Jarvis") {
+    Section("Notifications from Atlas") {
         Plate {
             Text(
                 // The kinds named here are the app's real Android channels,
@@ -72,6 +72,6 @@ internal fun NotificationsFromJarvisSection(onOpen: () -> Unit) {
     }
     // The owner's own look for those notifications (2026-10-30), just below
     // the switch that says whether Android shows them at all: the two halves
-    // of "what my Jarvis notifications are" read together.
+    // of "what my Atlas notifications are" read together.
     NotificationStylesSection()
 }

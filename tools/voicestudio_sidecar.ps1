@@ -3,9 +3,9 @@
     Start, stop or look at VoiceStudio - a SEPARATE voice program on this PC.
 
 .DESCRIPTION
-    VoiceStudio is not part of Jarvis and none of its code is in this
+    VoiceStudio is not part of Atlas and none of its code is in this
     repository (it is AGPL-3.0; see docs/VOICESTUDIO.md). It is an EXTERNAL
-    program, installed where its owner put it, and Jarvis only ever talks to
+    program, installed where its owner put it, and Atlas only ever talks to
     it over 127.0.0.1:11439. This script is the only thing that starts it.
 
     It starts it ON DEMAND and never on boot: there is no service, no
@@ -25,7 +25,7 @@
     the RTX 2080 SUPER by UUID (found with `nvidia-smi -L`), so it can never
     end up on the RTX 2060 that holds the everyday model. It refuses to start
     while the 2080 has less than $VRAM_FLOOR_MIB of free memory, and it never
-    unloads anything itself: when a Jarvis model is in the way it prints the
+    unloads anything itself: when an Atlas model is in the way it prints the
     one exact command for the 11435 lane that the OWNER can run, and stops.
 
     WHAT IT NEVER DOES: it does not touch Ollama, it does not unload a model,
@@ -83,7 +83,7 @@ $ErrorActionPreference = 'Stop'
 #
 # THE VRAM FLOOR, and where 5,200 comes from. It is a MEASURED floor, not a
 # round guess:
-#   * Measured CONTENTION state: with Jarvis's own two models resident, the
+#   * Measured CONTENTION state: with Atlas's own two models resident, the
 #     2080 SUPER had 2,245-2,335 MiB free before the start, the run paged
 #     ~1.9 GB of the sidecar into system RAM, and the box peaked at 382 MiB
 #     free (RESULTS.md sections 2 and 4). That state must be refused.
@@ -95,7 +95,7 @@ $ErrorActionPreference = 'Stop'
 #     2,314-2,463 MiB used, which is roughly 5,729-5,878 MiB FREE.
 #   * 5,200 MiB sits far above every figure the contention run recorded and
 #     about 530 MiB below the serialised figure, so ordinary desktop use does
-#     not block a start but a resident Jarvis model always does.
+#     not block a start but a resident Atlas model always does.
 # So this floor enforces the measured verdict itself: VoiceStudio runs
 # INSTEAD of the 2080's model, never beside it. It says which lane is in the
 # way and prints the owner's own unload line; it never unloads anything.
@@ -235,7 +235,7 @@ function Show-VramRefusal {
 
     Refuse ('VoiceStudio needs about 1,855 MiB of free graphics memory on the RTX 2080 SUPER (it reports ' + $MEASURED_RESIDENT_MB + ' MB resident, and a warm call measured a +1,750 to +1,900 MiB delta). This script will not start it with less than ' + $VRAM_FLOOR_MIB + ' MiB free, and the card has ' + $Gpu.Free + ' MiB free right now.')
     Say ''
-    Say ('Measured on this PC on 2026-11-04: started with only 2,245-2,335 MiB free, it ran by paging ~1.9 GB into system RAM and left 382 MiB free at the peak. The verdict in the measurement is CONTENTION, so it is not started this way: it runs INSTEAD of a resident Jarvis model, never beside one.') 'Yellow'
+    Say ('Measured on this PC on 2026-11-04: started with only 2,245-2,335 MiB free, it ran by paging ~1.9 GB into system RAM and left 382 MiB free at the peak. The verdict in the measurement is CONTENTION, so it is not started this way: it runs INSTEAD of a resident Atlas model, never beside one.') 'Yellow'
     Say ''
     Say 'What is holding the card, and what to do:' 'Cyan'
 
@@ -254,7 +254,7 @@ function Show-VramRefusal {
     else {
         $name = [string]$lane[0].name
         $sizeGb = [math]::Round(([double]$lane[0].size / 1GB), 2)
-        Say ('  The ' + $SECOND_CARD_LANE + ' lane holds "' + $name + '" (' + $sizeGb + ' GB of the card), and Jarvis keeps it loaded forever.') 'Yellow'
+        Say ('  The ' + $SECOND_CARD_LANE + ' lane holds "' + $name + '" (' + $sizeGb + ' GB of the card), and Atlas keeps it loaded forever.') 'Yellow'
         Say ''
         Say ('  If you want VoiceStudio to have the card, YOU run this one line. It unloads that model from the ' + $SECOND_CARD_LANE + ' lane and nothing else:') 'Cyan'
         $exact = 'Invoke-RestMethod -Uri http://127.0.0.1:' + $SECOND_CARD_LANE + '/api/generate -Method Post -Body (@{ model = ''' + $name + '''; prompt = ''''; keep_alive = 0 } | ConvertTo-Json) -ContentType ''application/json'''
@@ -347,7 +347,7 @@ function Show-Status {
     }
 
     Say ''
-    Say ('The measured cost on this PC (2026-11-04): first start ' + $MEASURED_FIRST_START + ' s, later start ' + $MEASURED_LATER_START + ' s, warm call 1.70-1.98 s for ~2.5 s of audio, about 1,945 MB of the card resident, 546 MB of RAM idle, 3.043 GB of weights on disk. Verdict beside Jarvis''s own models: CONTENTION - demand-only, never resident.') 'DarkGray'
+    Say ('The measured cost on this PC (2026-11-04): first start ' + $MEASURED_FIRST_START + ' s, later start ' + $MEASURED_LATER_START + ' s, warm call 1.70-1.98 s for ~2.5 s of audio, about 1,945 MB of the card resident, 546 MB of RAM idle, 3.043 GB of weights on disk. Verdict beside Atlas''s own models: CONTENTION - demand-only, never resident.') 'DarkGray'
 }
 
 # ---------------------------------------------------------------------------

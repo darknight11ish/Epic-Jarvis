@@ -3,7 +3,7 @@
  * Muse audit; JARVIS-API.md section 26; backend jarvis_email_send.py,
  * email-send.patch).
  *
- * One line, in the PC's own words: whether Jarvis can send email, from which
+ * One line, in the PC's own words: whether Atlas can send email, from which
  * address and through which server - never the password (the PC sends only
  * whether one is set). Read through `get_email_sending` (email_sending.rs),
  * Settings only. There is nothing to change here: the account is the one

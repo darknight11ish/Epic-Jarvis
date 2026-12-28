@@ -4,7 +4,7 @@
  *
  * The widget has ONE pair of Approve and Deny buttons, and one card whose words
  * are replaced whenever the queue changes (widget.js, `onQueue` ->
- * `openApproval`). A card decided somewhere else — the phone, the Jarvis bar,
+ * `openApproval`). A card decided somewhere else — the phone, the Atlas bar,
  * another window — leaves the queue, the next one slides into slot 0, and the
  * two buttons stay exactly where they were. A click aimed at the card the owner
  * was reading then decided a card they had never seen: the widget's `decide()`

@@ -307,6 +307,14 @@ data class HomeState(
     val link: LinkState,
     val linkDetail: String?,
     /**
+     * "Just this phone" (2026-12-26, offline/PhoneOnly.kt): no PC at all. Home
+     * says so where it normally shows the link, with no "disconnected"
+     * warning, and Send always works: the phone answers by itself.
+     */
+    val phoneOnly: Boolean = false,
+    /** A photo attached now would be looked at by this phone's own model. */
+    val phonePhotos: Boolean = false,
+    /**
      * Local AI is switched on, so Send stays usable while the PC cannot be
      * reached and the question can be answered by the phone's own model
      * ([com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink]).
@@ -327,7 +335,7 @@ data class HomeState(
     val activity: Activity,
     val faceState: FaceState,
     /**
-     * Jarvis cannot be reached (`JarvisRuntime.faceOffline`): the face shows
+     * Atlas cannot be reached (`JarvisRuntime.faceOffline`): the face shows
      * STANDBY with its hollow ring, and says "Atlas isn't connected".
      */
     val faceOffline: Boolean = false,
@@ -379,6 +387,8 @@ data class HomeState(
     val pending: List<PendingItem>,
     val attention: Attention,
     val notice: String?,
+    /** "This phone is older than your PC" and the like (net/VersionMatch.kt). */
+    val versionNotice: String? = null,
     val streaming: Boolean,
     val face: Face,
     val bindings: Bindings,
@@ -474,6 +484,8 @@ data class HomeState(
      * place a reader looks.
      */
     val navAlwaysShown: Boolean = true,
+    /** Simple Home (2026-12-26, [SimpleHome]): only the face, the chat and the box. */
+    val simpleHome: Boolean = false,
     /**
      * The tabs that wear a dot (2026-12-19, [com.jarvis.client.ui.TabDots]);
      * empty while "Dots on tabs" is off.
@@ -637,7 +649,7 @@ data class HomeState(
     /**
      * The crisis help line (`jarvis_wellbeing.py`, the owner's decision of
      * 2026-09-27; docs/JARVIS-API.md section 38): true only while the
-     * answer on screen is Jarvis's help message after the owner mentioned
+     * answer on screen is Atlas's help message after the owner mentioned
      * wanting to hurt themselves, so [Reply] draws it as a calm, plain
      * panel instead of an ordinary bubble. See
      * [com.jarvis.client.net.ChatSession.crisis].
@@ -655,6 +667,8 @@ data class HomeState(
     val choices: List<com.jarvis.client.net.AnswerChoices.Choice> = emptyList(),
     /** Buttons for the question the answer ends on ([com.jarvis.client.net.AnswerButtons]). */
     val answerButtons: com.jarvis.client.net.AnswerButtons.Buttons? = null,
+    /** Atlas's emoji mark and your reaction ([com.jarvis.client.net.ChatEmoji]). */
+    val answerEmoji: com.jarvis.client.net.ChatEmoji.Emoji? = null,
     /**
      * The Undo strip for the newest inbox tidy still open to it ("Inbox tidy
      * by voice", 2026-09-28; docs/JARVIS-API.md section 95), or null when
@@ -723,8 +737,10 @@ data class HomeState(
      * [com.jarvis.client.net.ScreenLook].
      */
     val lookLine: String? = null,
+    /** The held look sorted ([com.jarvis.client.net.ScreenText.Outline]), or null. */
+    val lookSeen: com.jarvis.client.net.ScreenText.Outline? = null,
     /**
-     * The sign for "Watch with me" on the PC ("Jarvis is watching", paused, or
+     * The sign for "Watch with me" on the PC ("Atlas is watching", paused, or
      * how long is left), or null while it is off. Words only - never anything
      * from the screen. See [com.jarvis.client.net.ScreenRules.sign].
      */
@@ -732,13 +748,13 @@ data class HomeState(
     /** A video watched together ([com.jarvis.client.net.WatchAlong]), while there is one. */
     val watchAlong: com.jarvis.client.net.WatchAlong.View? = null,
     /**
-     * "Watch this phone with me" is offered: the Security switch "Let Jarvis read
+     * "Watch this phone with me" is offered: the Security switch "Let Atlas read
      * this phone's screen" is on. Off, Home shows nothing about it.
      */
     val phoneWatchOffered: Boolean = false,
     /** The sign while THIS phone's screen is being watched, or null. See [com.jarvis.client.net.ScreenWatch.sign]. */
     val phoneWatchSign: com.jarvis.client.net.ScreenRules.Sign? = null,
-    /** Android's Usage access is on for Jarvis (what "Watch this phone" needs). */
+    /** Android's Usage access is on for Atlas (what "Watch this phone" needs). */
     val usageAccess: Boolean = false,
     /** True while a picked photo is being made small enough to send. */
     val pictureBusy: Boolean = false,
@@ -787,7 +803,7 @@ data class HomeState(
      */
     val promiseOffer: String? = null,
     /**
-     * The owner asked Jarvis to think about the NEXT question
+     * The owner asked Atlas to think about the NEXT question
      * ([com.jarvis.client.net.Thinking.ONE_SHOT], the owner's decision of
      * 2026-10-11): the "Think" key beside the chat box is lit, and the key
      * goes out by itself the moment that question is sent. One question only -
@@ -835,6 +851,8 @@ data class HomeState(
      * and held in memory there, never written anywhere.
      */
     val answerTableId: String? = null,
+    /** The picture card's id under that answer (JARVIS-API.md section 270), or null. */
+    val answerVisualId: String? = null,
     /**
      * The changes the answer on screen made that may be undone - receipt ids
      * from the route key `undo`, the `: jarvis-undo` stream lines or a filed
@@ -897,6 +915,10 @@ data class HomeState(
      * [com.jarvis.client.JarvisRuntime.lockdown].
      */
     val lockdown: Boolean = false,
+    /** The mode label ([com.jarvis.client.net.Modes.chipWords]); null when the PC has none. */
+    val modeChip: String? = null,
+    /** The colour name of the mode that is on. */
+    val modeColour: String = "grey",
     /** Trusted mode's line or summary ([com.jarvis.client.JarvisRuntime.trusted]). */
     val trusted: com.jarvis.client.net.AsksFirst.Trusted? = null,
     /**
@@ -931,7 +953,12 @@ internal fun HomeState.micPressWorksWhileBusy(): Boolean =
  */
 @Composable
 private fun HomeNotice(state: HomeState, actions: HomeActions) {
-    val text = state.notice ?: return
+    val text = state.notice
+    if (text == null) {
+        // One notice at a time: the version one waits for any other to go.
+        state.versionNotice?.let { Notice(it, actions.onDismissVersionNotice) }
+        return
+    }
     val problem = state.noticeProblem
     if (problem == null && SecurityRules.offersLockSettings(text)) {
         Notice(
@@ -1016,6 +1043,7 @@ data class HomeActions(
     val onAmend: suspend (id: String, note: String) -> Unit,
     val onReconnect: () -> Unit,
     val onDismissNotice: () -> Unit,
+    val onDismissVersionNotice: () -> Unit = {},
     val onOpenChecks: () -> Unit,
     /**
      * The standing model line's ONE action (the owner's decision of
@@ -1131,7 +1159,7 @@ data class HomeActions(
     val onVoiceCancel: () -> Unit,
     val onDismissVoiceNotice: () -> Unit,
     /**
-     * Pause, resume, stop, or add a note to whatever Jarvis is running -
+     * Pause, resume, stop, or add a note to whatever Atlas is running -
      * AUTONOMY-PROPOSALS.md §3d; see [com.jarvis.client.JarvisRuntime.pauseTask].
      */
     val onPauseTask: suspend () -> Unit = {},
@@ -1151,10 +1179,10 @@ data class HomeActions(
      * caller saves it and hands it back as [HomeState.faceFraction].
      */
     val onFaceFractionCommitted: (Float) -> Unit = {},
-    /** Jarvis Live: open its screen (ui/screens/LiveScreen.kt), where it starts and ends. */
+    /** Atlas Live: open its screen (ui/screens/LiveScreen.kt), where it starts and ends. */
     val onOpenLive: () -> Unit = {},
     /**
-     * "Jarvis Presets" - the owner's ask of 2026-10-25: the presets control
+     * "Atlas Presets" - the owner's ask of 2026-10-25: the presets control
      * moves out of the chat bar and into the More menu. It opens the Brain's
      * Hardware plate, where [FocusPresetsSection] is drawn - the same
      * destination OpenPlace gives "open focus presets"
@@ -1207,6 +1235,8 @@ data class HomeActions(
      *  their five minutes running out. A tap approves nothing. */
     val onAnswerButton: (String) -> Unit = {},
     val onAnswerButtonsExpired: () -> Unit = {},
+    /** A tap on an emoji reaction under the answer ("" takes it back). */
+    val onReact: (String) -> Unit = {},
     /** Dismisses [HomeState.cloudOffer] without asking anything. */
     val onDismissCloudOffer: () -> Unit = {},
     /** "Think harder and try again" ([com.jarvis.client.net.ChatSession.thinkAgainForLast]). */
@@ -1296,6 +1326,8 @@ data class HomeActions(
     val onOpenUsageAccess: () -> Unit = {},
     /** Open the release page in the browser. Downloads nothing itself. */
     val onOpenUpdate: () -> Unit = {},
+    /** Open the Modes screen (the label under Home's status line). */
+    val onOpenModes: () -> Unit = {},
     /**
      * Open Android's own screen-lock settings - offered beside the notice
      * that a risky approval was refused because this phone has no screen
@@ -1356,6 +1388,13 @@ data class HomeActions(
     /** The spending table under an answer ([com.jarvis.client.JarvisRuntime.spendingTable]). A read. */
     val onLoadSpendingTable: suspend (String?) -> com.jarvis.client.net.Spending.Read =
         { com.jarvis.client.net.Spending.Read.Gone(com.jarvis.client.net.Spending.TABLE_GONE) },
+    /** The picture card under an answer ([com.jarvis.client.JarvisRuntime.visualCard]). A read. */
+    val onLoadVisual: suspend (String?) -> com.jarvis.client.net.VisualChat.Read =
+        { com.jarvis.client.net.VisualChat.Read.Gone(com.jarvis.client.net.VisualChat.GONE) },
+    /** The card as a file to share or save ([com.jarvis.client.JarvisRuntime.exportVisual]). */
+    val onExportVisual: suspend (kotlinx.serialization.json.JsonObject, String) ->
+    Pair<com.jarvis.client.net.VisualChat.Exported?, String> =
+        { _, _ -> null to com.jarvis.client.net.VisualChat.NOT_SAVED },
     /** Reads the answer's changes ([com.jarvis.client.JarvisRuntime.undoChangeRead]). A read. */
     val onReadUndo: suspend (List<String>) -> com.jarvis.client.net.UndoChange.Read =
         { com.jarvis.client.net.UndoChange.Read(available = false) },
@@ -1373,6 +1412,8 @@ data class HomeActions(
     val onKeepLinkAlive: () -> Unit = {},
     /** The offer's "Not now". */
     val onDismissKeepAlive: () -> Unit = {},
+    /** Simple Home on or off ([SimpleHome]), the same save Appearance makes. */
+    val onSetSimpleHome: (Boolean) -> Unit = {},
     /**
      * "Playing on your PC" (2026-09-28): what is playing, in the PC's own
      * sentence, or null ([com.jarvis.client.JarvisRuntime.pcMedia]). A read.
@@ -1434,7 +1475,7 @@ fun HomeScreen(
     /** Read in the draw phase only — see VoiceButton. */
     micLevel: State<Float>,
     /**
-     * Jarvis's own voice while he is speaking, null when he is not.
+     * Atlas's own voice while he is speaking, null when he is not.
      *
      * Nullable rather than zeroed, and the difference is the whole point: the
      * face treats null as "no level is coming" and substitutes its own
@@ -1445,7 +1486,7 @@ fun HomeScreen(
     speechLevel: State<Float?>,
     modifier: Modifier = Modifier,
     /**
-     * Jarvis's voice at the moment being heard - `Speaker.mouthNow`, see
+     * Atlas's voice at the moment being heard - `Speaker.mouthNow`, see
      * FaceView's `speechMouth`. Read by the face's frame loop only.
      */
     speechMouth: (FloatArray) -> Boolean = { false },
@@ -1471,7 +1512,7 @@ fun HomeScreen(
     // A short screen (split screen, a phone on its side) has no room to keep
     // the navigation row open: it folds behind the status line there.
     val shortScreen = com.jarvis.client.net.ScreenFit.isShort(LocalConfiguration.current.screenHeightDp)
-    val navPinned = state.navAlwaysShown && !shortScreen
+    val navPinned = SimpleHome.navPinned(state.navAlwaysShown, shortScreen, state.simpleHome)
     val navShown = navPinned || navOpen
 
     // The one More menu, shared by the chat composer and the full-screen face
@@ -1484,6 +1525,10 @@ fun HomeScreen(
     // phone does not drop it. The status line, approval cards and the Stop plate
     // are NOT dressing: they stay (rule 4), as does the More menu.
     var chatOnly by rememberSaveable { mutableStateOf(false) }
+    // Simple Home (2026-12-26, SimpleHome.kt): the same dressing goes as for
+    // "Chat only", but for good and with the face kept. Everything that hides
+    // dressing reads [lean]; the face and the way back read [chatOnly] alone.
+    val lean = SimpleHome.lean(chatOnly, state.simpleHome)
     // The Home cards, behind the "Cards" button beside the chat box (the
     // owner's choice 1A, 2026-11-30). Saveable, so turning the phone does not
     // shut the list the owner is reading.
@@ -1495,7 +1540,7 @@ fun HomeScreen(
 
     // "Was this answer right?" typed into the box asks for the answer's own
     // menu instead of being sent to the PC (the owner's field test of
-    // 2026-11-01: they typed it, the phone sent it, and Jarvis answered it as
+    // 2026-11-01: they typed it, the phone sent it, and Atlas answered it as
     // a question). Pressing Send bumps this number; the answer on screen opens
     // the menu the chevron opens when it sees a new one, and opens nothing at
     // all while an answer is still arriving.
@@ -1552,7 +1597,7 @@ fun HomeScreen(
     // needs the owner: an approval waiting, or a task running or paused,
     // brings the normal layout straight back, because a card nobody can see
     // is a decision nobody can make. So does a desktop that offers no voice -
-    // a microphone that cannot be used is not a way to talk to Jarvis. The
+    // a microphone that cannot be used is not a way to talk to Atlas. The
     // status line stays on screen throughout; it is not something any size
     // can hide.
     //
@@ -1658,13 +1703,22 @@ fun HomeScreen(
         }
         // Notices, Lockdown, approvals off, updates: one line, the rest a tap
         // away (HomeStatus.kt). The signs below are never folded into it.
-        HomeStatusBlock(state, actions, chatOnly)
-        if (!chatOnly) {
-        // Jarvis Live's sign on Home while it is on (here or on the PC) -
-        // the review's C2: Live was invisible here, and hard to find.
-        HomeLiveStrip(onOpen = actions.onOpenLive)
-        HomeWebJobStrip()
+        HomeStatusBlock(state, actions, lean)
+        // The mode that is on, the same as on the PC. A tap opens Modes.
+        if (!chatOnly && !lean) state.modeChip?.let { words ->
+            Row(
+                Modifier.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ModeDot(state.modeColour)
+                Quiet("  $words", onClick = actions.onOpenModes)
+            }
         }
+        // Atlas Live's sign on Home while it is on (here or on the PC) -
+        // the review's C2: Live was invisible here, and hard to find. It stays
+        // on Simple Home, because it says the microphone is open.
+        if (!chatOnly) HomeLiveStrip(onOpen = actions.onOpenLive)
+        if (!lean) HomeWebJobStrip()
 
         val listState = rememberLazyListState()
         // Where "Open the approval →" actually lands. The id used to be set and
@@ -1827,7 +1881,7 @@ fun HomeScreen(
                 // menu"). They are drawn here as well as in FaceBlock, from the
                 // same composable, so the doors outlive the face.
                 Column(Modifier.weight(1f).fillMaxWidth()) {
-                    if (!chatOnly) ModelDoorsRow(
+                    if (!lean) ModelDoorsRow(
                         actions = actions,
                         color = LocalChrome.current.textLo,
                         modifier = Modifier
@@ -1968,12 +2022,17 @@ fun HomeScreen(
             // One box (the owner's choice 1A, 2026-11-30): the things that need
             // the owner in a hurry sit right above the chat box, where a thumb
             // is, and every other Home card is one tap behind "Cards".
-            if (!chatOnly) {
+            if (!lean) {
                 PresetLoadingLine()
                 // The task the PC is working through, with its step and time
                 // left (TaskProgressPlate.kt; the same 4-second read as the
                 // preset line, so no new request). Drawn only while one runs.
                 TaskProgressHomeLine()
+            }
+            // Simple Home keeps the row's safety chips (Stop and Approvals: a
+            // safety control is never behind a menu) and moves only its Cards
+            // button into More (SimpleHome.kt).
+            if (!chatOnly) {
                 HomeBar(
                     layout = hudLayout,
                     menus = hudMenus,
@@ -1981,6 +2040,7 @@ fun HomeScreen(
                     onStop = { stopScope.launch { actions.onStopEverything() } },
                     onOpenCards = { cardsOpen = true },
                     waiting = state.pending.size,
+                    showCards = !state.simpleHome,
                 )
             }
             ReadingStopLine()
@@ -2016,6 +2076,7 @@ fun HomeScreen(
             onDismiss = { moreOpen = false },
             onCoachThis = { coachTick += 1 },
             onChatOnly = { chatOnly = true },
+            onOpenCards = { cardsOpen = true },
         )
     }
     if (cardsOpen) {
@@ -2084,11 +2145,12 @@ private fun ConversationList(
     // The PC's own card setting (net/CardSummary, the owner's request of
     // 2026-10-09): read here from the runtime's flow, the same way this file
     // already reads the live status and the pending queue - so a change made on
-    // the PC, or by asking Jarvis, redraws the cards without a restart. It is
+    // the PC, or by asking Atlas, redraws the cards without a restart. It is
     // read once for the whole list, not once per card, and it only ever decides
     // which words a card draws.
     val cardMode by com.jarvis.client.JarvisRuntime.cardMode.collectAsState()
     val cardMoreLabel by com.jarvis.client.JarvisRuntime.cardMoreLabel.collectAsState()
+    val cardLook by com.jarvis.client.JarvisRuntime.cardLook.collectAsState()
     LazyColumn(
         state = listState,
         modifier = modifier,
@@ -2131,6 +2193,7 @@ private fun ConversationList(
                     // cosmetic only - it changes which words are drawn.
                     cardMode = cardMode,
                     moreLabel = cardMoreLabel,
+                    cardLook = cardLook,
                     onApprove = { onReset ->
                         val handler = actions.onApproveWithReset
                         if (handler != null) handler(item, onReset) else actions.onApprove(item)
@@ -2166,7 +2229,7 @@ private fun ConversationList(
         }
 
         // "Stop everything" (the owner's decision of 2026-09-25; the
-        // desktop's Alt+Shift+X). Shown whenever Jarvis is doing anything -
+        // desktop's Alt+Shift+X). Shown whenever Atlas is doing anything -
         // on the PC, or talking on this phone - and never held on a stale
         // link: see JarvisRuntime.stopEverything.
         val busy = (state.activity != Activity.IDLE && state.activity != Activity.ERROR) ||
@@ -2174,7 +2237,7 @@ private fun ConversationList(
         if (busy && showStopPlate) {
             item(key = "stop-everything") { StopEverythingPlate(actions) }
         }
-        // "Jarvis is watching" (owner, 2026-09-28): the PC's Watch with me,
+        // "Atlas is watching" (owner, 2026-09-28): the PC's Watch with me,
         // said here too, with Stop. Stop is never held on a stale link.
         if (state.watchSign != null) {
             item(key = "pc-watching") { PcWatchingPlate(state.watchSign, actions.onStopWatching, pcScreen = true) }
@@ -2230,6 +2293,9 @@ private fun ConversationList(
         // appended at the end, so a tap could open it below the fold - and in
         // full screen this list is not composed at all. It is now the sheet
         // [QuickNoteSheet], drawn above both layouts.
+
+        // The play queue on this phone (2026-12-27), only while one runs.
+        item(key = "play-queue") { PlayQueuePlate() }
 
         // "Playing on your PC" (2026-09-28): play, pause, next, previous -
         // greyed while the link is stale (rule 4), no card.
@@ -2303,6 +2369,8 @@ private fun ConversationList(
                 onChoicesExpired = actions.onChoicesExpired,
                 answerButtons = state.answerButtons,
                 onAnswerButton = actions.onAnswerButton,
+                emoji = state.answerEmoji,
+                onReact = actions.onReact,
                 onAnswerButtonsExpired = actions.onAnswerButtonsExpired,
                 onTryCloud = actions.onTryCloud,
                 onTryCloudSession = actions.onTryCloudSession,
@@ -2338,6 +2406,12 @@ private fun ConversationList(
                     tableId = state.answerTableId,
                     hidden = state.memoryHidden,
                     load = actions.onLoadSpendingTable,
+                ),
+                visual = VisualAnswer(
+                    visualId = state.answerVisualId,
+                    hidden = state.memoryHidden,
+                    load = actions.onLoadVisual,
+                    export = actions.onExportVisual,
                 ),
                 // Undo for each change this answer made that can still be
                 // undone; the PC's approval card decides.
@@ -2402,9 +2476,10 @@ private fun StatusLine(
     val handsfreeLine by com.jarvis.client.JarvisRuntime.handsfreeLine.collectAsState()
 
     // Two different facts, never merged into one word: whether the stream is up,
-    // and whether Jarvis is busy. Collapsing them is how a client ends up
+    // and whether Atlas is busy. Collapsing them is how a client ends up
     // showing "thinking" at a desktop that went away ten minutes ago.
     val (dot, label) = when {
+        state.phoneOnly -> chrome.textMid to com.jarvis.client.offline.PhoneOnlyWords.HOME_LINE
         !linked -> chrome.badMark to com.jarvis.client.LinkWords.statusLine(state.linkDetail)
         state.stale -> chrome.warnMark to "Catching up…"
         state.pending.isNotEmpty() -> chrome.warnMark to "Waiting for your OK"
@@ -2507,6 +2582,28 @@ private fun StatusLine(
                 state = state,
                 actions = actions,
                 modelDown = modelDown,
+            )
+        }
+
+        // The moon while quiet hours run on this phone (PhoneQuiet).
+        val quietNow by androidx.compose.runtime.produceState(false) {
+            while (true) {
+                value = com.jarvis.client.JarvisRuntime.phoneQuietNow()
+                kotlinx.coroutines.delay(30_000)
+            }
+        }
+        if (quietNow) {
+            com.jarvis.client.ui.parts.StatusArt(
+                com.jarvis.client.ui.theme.MotionArea.MOON,
+                Modifier.padding(end = 6.dp).semantics { contentDescription = "Quiet hours" },
+            )
+        }
+        // The hourglass while a card waits for the owner's answer.
+        if (linked && !state.stale && state.pending.isNotEmpty()) {
+            com.jarvis.client.ui.parts.StatusArt(
+                com.jarvis.client.ui.theme.MotionArea.HOURGLASS,
+                Modifier.padding(end = 6.dp),
+                colour = chrome.warnMark,
             )
         }
 
@@ -2793,7 +2890,7 @@ private fun NavRow(state: HomeState, actions: HomeActions) {
                         // tabs row" pick can take it off.
                         NavItem(
                             icon = { RemindersIcon(chrome.textMid) },
-                            label = "Reminders",
+                            label = "My day",
                             onClick = actions.onOpenReminders,
                             modifier = Modifier.weight(1f),
                         )
@@ -2963,11 +3060,13 @@ private fun HomeBar(
     onOpenCards: () -> Unit,
     /** How many approval cards are waiting, for the approvals chip's words. */
     waiting: Int,
+    /** False on Simple Home, which offers the cards from More instead. */
+    showCards: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val safety = HudLayout.homeStrip(layout, menus)
     // No button at all when every card behind it is hidden or removed.
-    val hasCards = HudLayout.homeCards(layout, menus).values.any { it.isNotEmpty() }
+    val hasCards = showCards && HudLayout.homeCards(layout, menus).values.any { it.isNotEmpty() }
     if (safety.isEmpty() && !hasCards) return
     Row(
         modifier
@@ -3164,13 +3263,13 @@ private fun HudCard(
 /**
  * A newer build of this app, when there is one (net/UpdateCheck.kt). Under
  * the status line rather than in the conversation: it is about the app, not
- * about Jarvis, and it must not push the approval cards down. Not inside
+ * about Atlas, and it must not push the approval cards down. Not inside
  * [NavRow] either, which the owner may set to "Hidden until swiped" - a line
  * about a newer build must not itself sit behind a gesture.
  */
 /**
- * Jarvis Live on Home (the review of 2026-09-28, C2): "Jarvis Live · 24 min
- * left" with End Live and Open while it is on here; "Jarvis Live is on your
+ * Atlas Live on Home (the review of 2026-09-28, C2): "Atlas Live · 24 min
+ * left" with End Live and Open while it is on here; "Atlas Live is on your
  * PC" with Move it here while it runs there. Fixed words only. The talk
  * button meanwhile says Live is already listening (VoiceSession.begin).
  */
@@ -3288,7 +3387,7 @@ private fun ApprovalsOffPlate() {
 @Composable
 private fun HomeStatusBlock(state: HomeState, actions: HomeActions, chatOnly: Boolean) {
     val kinds = HomeStatus.order(
-        notice = state.notice != null,
+        notice = state.notice != null || state.versionNotice != null,
         lockdown = state.lockdown,
         trusted = state.trusted != null,
         approvalsOff = state.approvalsOff,
@@ -3481,7 +3580,7 @@ private fun HandlePill() {
  * opens the Brain. TalkBack's own action always opens it at once.
  */
 private fun Modifier.tapThrough(label: String, character: Boolean, trick: () -> Boolean = { false }, onTap: () -> Unit): Modifier = this
-    // Merged so TalkBack reads the face's own live description ("Jarvis is
+    // Merged so TalkBack reads the face's own live description ("Atlas is
     // idle") on the same node that offers the action.
     .semantics(mergeDescendants = true) {
         role = Role.Button
@@ -3517,7 +3616,7 @@ private fun Modifier.tapThrough(label: String, character: Boolean, trick: () -> 
  * The face, in its own pane above the conversation.
  *
  * Tapping the face opens Mind: it is the only thing on screen that is
- * obviously *Jarvis*, so it is the right door to what Jarvis is doing. Only
+ * obviously *Atlas*, so it is the right door to what Atlas is doing. Only
  * the face itself, and the caption under it - the pane around it is not a
  * button. It used to be: `pressable` on the whole pane made three quarters
  * of the screen one button that visibly shrank under a resting thumb, and a
@@ -3748,13 +3847,13 @@ private fun ModelDoorsRow(
                 .pressable(onClick = actions.onOpenGalaxy)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
-        // Jarvis Presets, one tap from Home (the owner's ask of 2026-10-26:
+        // Atlas Presets, one tap from Home (the owner's ask of 2026-10-26:
         // "also i want a presets button easily accessibler on the phone app").
         // It calls the SAME action MainActivity wires to Brain + hardware, so it
         // opens the one Brain Hardware plate where FocusPresetsSection is
         // drawn - the destination OpenPlace names for "open focus presets".
         // Navigation only: it reads nothing and adds no route. Since 2026-10-30
-        // this is the ONLY way in: the More menu's "Jarvis Presets" row was the
+        // this is the ONLY way in: the More menu's "Atlas Presets" row was the
         // second way to the same plate and left the shortened menu.
         Text(
             "Presets →",
@@ -3877,7 +3976,7 @@ private fun LaneChip(status: StatusInfo?, onOpenModels: () -> Unit) {
 }
 
 /**
- * Pause, resume, stop, or add a note to whatever Jarvis is running -
+ * Pause, resume, stop, or add a note to whatever Atlas is running -
  * AUTONOMY-PROPOSALS.md §3d, served by the desktop's
  * `backend/task-control.patch`. A desktop without that patch answers 404 and
  * every button here says so rather than pretending to work - see
@@ -3897,7 +3996,7 @@ private fun LaneChip(status: StatusInfo?, onOpenModels: () -> Unit) {
  * What it stopped is reported in the shared notice, in the PC's own words
  * ([com.jarvis.client.net.StopEverything]); this plate never claims it.
  *
- * The sentence that used to sit beside the button ("Stops Jarvis talking and
+ * The sentence that used to sit beside the button ("Stops Atlas talking and
  * anything it is doing on the PC or this phone. Asks nothing first; approves
  * nothing.") was removed on the owner's request of 2026-11-02 - "having the
  * stop button is enough" - so the card now holds only the button.
@@ -3968,11 +4067,11 @@ private fun LockdownPlate() {
 }
 
 /**
- * "Jarvis is watching" - the PC's Watch with me, shown on this phone too
+ * "Atlas is watching" - the PC's Watch with me, shown on this phone too
  * (the owner's decision of 2026-09-28: a visible sign the whole time). The
  * words come from [com.jarvis.client.net.ScreenRules.sign], the same table
  * the PC's own sign is held to. Stop ends the PC's watching; it is offered
- * whatever the link says (stopping only ever makes Jarvis look at less) and
+ * whatever the link says (stopping only ever makes Atlas look at less) and
  * raises no card. Starting is the PC's alone: a request to start from a
  * phone is refused by the PC itself.
  */
@@ -4530,7 +4629,7 @@ private fun NavItem(
 }
 
 /**
- * The owner's last question and Jarvis's answer to it.
+ * The owner's last question and Atlas's answer to it.
  *
  * The question is the "You" line: the composer is cleared on send, so an
  * answer used to sit on Home with nothing to say what it answered.
@@ -4594,6 +4693,8 @@ private fun Reply(
     // The spending table under this answer (docs/JARVIS-API.md section 100):
     // drawn as sent, memory only, never copied, shared or read aloud.
     spending: SpendingAnswer? = null,
+    // The picture card under this answer (docs/JARVIS-API.md section 270).
+    visual: VisualAnswer? = null,
     // The Undo button for the changes this answer made (docs/JARVIS-API.md
     // section 132). Null for a caller that offers none.
     undoChange: UndoAnswer? = null,
@@ -4609,6 +4710,8 @@ private fun Reply(
     // Buttons inside answers ([com.jarvis.client.net.AnswerButtons]).
     answerButtons: com.jarvis.client.net.AnswerButtons.Buttons? = null,
     onAnswerButton: (String) -> Unit = {},
+    emoji: com.jarvis.client.net.ChatEmoji.Emoji? = null,
+    onReact: (String) -> Unit = {},
     onAnswerButtonsExpired: () -> Unit = {},
     // "A cloud model could give this one a second look."
     // (jarvis_router.choose(), gate "offer" - docs/JARVIS-API.md, "`offer`
@@ -4644,6 +4747,16 @@ private fun Reply(
     // the chevron on this answer's own "Atlas" line, and closed by any row in
     // it. `remember(text)` so a different answer never inherits an open menu.
     var menuOpen by remember(text) { mutableStateOf(false) }
+    // The quiet chat tools (2026-12-26): which show is the PC's, read again
+    // after each answer so "turn off the follow up buttons" takes effect.
+    val tools by com.jarvis.client.JarvisRuntime.chatTools.collectAsState()
+    LaunchedEffect(streaming) {
+        if (!streaming) com.jarvis.client.JarvisRuntime.refreshChatTools()
+    }
+    // For the done checkmark: only an answer that streamed while shown.
+    var sawStreaming by remember { mutableStateOf(false) }
+    if (streaming) sawStreaming = true
+    val finishedHere = sawStreaming && !streaming
     // The same menu, asked for in words instead of with the chevron (the
     // owner's field test of 2026-11-01: "was this answer right?"). Only a
     // FINISHED answer opens: mid-stream there is no whole answer to mark, to
@@ -4670,7 +4783,10 @@ private fun Reply(
             // at once for a chat carried on from History, where nothing new
             // has been asked yet. Shown only - never read aloud, never kept.
             if (thread.isNotEmpty()) {
-                ThreadFold(thread, startOpen = question == null, pins = pins, onEdit = onEditMine)
+                ThreadFold(
+                    thread, startOpen = question == null, pins = pins, tools = tools,
+                    onEdit = onEditMine, onReplyTo = onReplyTo,
+                )
                 if (question != null || streaming || text.isNotBlank()) Gap(12)
             }
             if (question != null) {
@@ -4678,7 +4794,8 @@ private fun Reply(
                 Gap(4)
                 com.jarvis.client.ui.parts.ReadMineHold(question) { hold ->
                     Text(
-                        question,
+                        // Atlas's mark (ChatEmoji), after the words it is for.
+                        listOfNotNull(question, emoji?.mark?.ifEmpty { null }).joinToString(" "),
                         style = MaterialTheme.typography.bodyMedium,
                         color = chrome.textMid,
                         // A reminder of the question, not a transcript of it.
@@ -4687,7 +4804,7 @@ private fun Reply(
                         modifier = hold,
                     )
                 }
-                Quiet("Edit", color = chrome.textMid) { onEditMine(question) }
+                if (tools.reply) Quiet("Edit", color = chrome.textMid) { onEditMine(question) }
                 if (streaming || text.isNotBlank()) Gap(12)
             }
             if (streaming || (question != null && text.isNotBlank())) {
@@ -4699,6 +4816,15 @@ private fun Reply(
                 // offers to be marked or pinned.
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Kicker("Atlas", color = if (streaming) LocalAccent.current else null)
+                    // The checkmark draws itself when an answer watched here
+                    // finishes; an older answer scrolled past has none.
+                    if (!streaming && finishedHere && text.isNotBlank()) {
+                        com.jarvis.client.ui.parts.StatusArt(
+                            com.jarvis.client.ui.theme.MotionArea.CHECKMARK,
+                            Modifier.padding(start = 6.dp),
+                            size = 14.dp,
+                        )
+                    }
                     if (!streaming && text.isNotBlank()) {
                         Spacer(Modifier.weight(1f))
                         MessageActionsButton(
@@ -4719,7 +4845,13 @@ private fun Reply(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        WorkingDots(chrome.textMid)
+                        // Waiting (a card, or the model waking up) is an
+                        // hourglass; working is the turning dots.
+                        if (waiting != null && com.jarvis.client.net.Steps.isWaiting(waiting)) {
+                            com.jarvis.client.ui.parts.StatusArt(com.jarvis.client.ui.theme.MotionArea.HOURGLASS)
+                        } else {
+                            WorkingDots(chrome.textMid)
+                        }
                         Text(
                             // What it is doing or waiting on, when the desktop
                             // says - "Searching the web", "Waiting for your
@@ -4773,12 +4905,13 @@ private fun Reply(
                 }
             }
             // Only once there is a finished answer to act on - copying or
-            // sharing a reply mid-stream would grab a sentence Jarvis has not
+            // sharing a reply mid-stream would grab a sentence Atlas has not
             // finished writing yet.
             if (!streaming && text.isNotBlank()) {
                 // The spending table, right under the checked sentence. It is
                 // not part of `text`, so Copy and Share below never carry it.
                 if (spending != null) SpendingAnswerBlock(spending)
+                if (visual != null) VisualAnswerBlock(visual)
                 if (undoChange != null) UndoAnswerBlock(undoChange)
                 if (note != null) {
                     Gap(6)
@@ -4957,7 +5090,7 @@ private fun Reply(
                         }
                         context.startActivity(Intent.createChooser(intent, null))
                     }
-                    Quiet(ReplyQuote.BUTTON, color = chrome.textMid) {
+                    if (tools.reply) Quiet(ReplyQuote.BUTTON, color = chrome.textMid) {
                         val parts = ReplyQuote.parts(text)
                         if (parts.size == 1) onReplyTo(parts[0]) else choosingPart = !choosingPart
                     }
@@ -5028,6 +5161,18 @@ private fun Reply(
                         }
                     }
                 }
+                // The follow-up row, only when the owner turned it on; a
+                // question of Atlas's own already has its buttons.
+                if (tools.follow && choices.isEmpty() && answerButtons == null && !crisis) {
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        tools.followUps.forEach { f ->
+                            Quiet(f.label, color = chrome.textMid) {
+                                com.jarvis.client.JarvisRuntime.sayFollowUp(f.send)
+                            }
+                        }
+                    }
+                }
                 // "Was this answer right?" USED TO BE DRAWN HERE, under every
                 // finished answer. It is not any more (the owner's request of
                 // 2026-10-27: "i dont want a 'was this answer right' on every
@@ -5044,6 +5189,10 @@ private fun Reply(
                 // request stands for everyone who leaves it off.
                 if (answerThumbs && !streaming && feedback != null && !feedback.unavailable) {
                     AnswerThumbs(feedback = feedback, canMark = canMark, onMark = onMark)
+                }
+                // Your emoji reaction (ChatEmoji): only when the PC offers it.
+                if (!streaming && !crisis && emoji != null && emoji.react.isNotEmpty()) {
+                    EmojiReactions(emoji, onReact)
                 }
                 // Steps under answers (2026-12-19, net/AnswerSteps.kt): the
                 // tools this answer used, by name, ticked off as they finish.
@@ -5104,6 +5253,9 @@ private fun Reply(
             question = question,
             answerAtMs = answerAtMs,
             readTurnId = feedback?.turnId,
+            tools = tools,
+            newest = true,
+            onReplyTo = onReplyTo,
             onDismiss = { menuOpen = false },
         )
     }
@@ -5113,7 +5265,7 @@ private fun Reply(
  * "Earlier in this chat · 3 questions": every finished question and answer
  * of this conversation above the one on screen, oldest first (the chat
  * audit, 2026-09-28 - Home used to show only the last exchange). The
- * desktop's Jarvis bar folds the same thread under the same words
+ * desktop's Atlas bar folds the same thread under the same words
  * ([com.jarvis.client.net.ChatHistory.threadSummary]).
  */
 @Composable
@@ -5122,7 +5274,9 @@ private fun ThreadFold(
     startOpen: Boolean,
     /** The pin half of each answer's own menu, or null when nothing may be pinned. */
     pins: PinMenu? = null,
+    tools: com.jarvis.client.net.ChatTools = com.jarvis.client.net.ChatTools.NONE,
     onEdit: (String) -> Unit,
+    onReplyTo: (String) -> Unit = {},
 ) {
     val chrome = LocalChrome.current
     val words = com.jarvis.client.net.ChatHistory
@@ -5153,6 +5307,8 @@ private fun ThreadFold(
             pins = pins,
             text = pair.answer,
             question = pair.question,
+            tools = tools,
+            onReplyTo = onReplyTo,
             onDismiss = { menuFor = null },
         )
     }
@@ -5164,8 +5320,8 @@ private fun ThreadFold(
     if (skipped > 0) {
         Quiet("Show $skipped older", color = chrome.textMid, onClick = { showAll = true })
     }
-    // The line where what Jarvis reads back begins: only the newest pairs go
-    // to the model (the same numbers Jarvis itself uses), so the owner is not
+    // The line where what Atlas reads back begins: only the newest pairs go
+    // to the model (the same numbers Atlas itself uses), so the owner is not
     // left thinking it read the whole thread.
     val above = words.pairsAboveReadLine(thread.size, words.MAX_EXCHANGES)
     val listState = rememberLazyListState()
@@ -5194,24 +5350,24 @@ private fun ThreadFold(
             Gap(2)
             com.jarvis.client.ui.parts.ReadMineHold(pair.question) { hold ->
                 Text(
-                    pair.question,
+                    listOfNotNull(pair.question, pair.mark.ifEmpty { null }).joinToString(" "),
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid,
                     modifier = hold,
                 )
             }
-            Quiet("Edit", color = chrome.textMid) { onEdit(pair.question) }
+            if (tools.reply) Quiet("Edit", color = chrome.textMid) { onEdit(pair.question) }
             Gap(6)
             // Each folded answer has its own chevron too (the owner's request
             // of 2026-10-27: a menu "on each chat that has this"), so a pin can
             // be taken from any answer in the thread and not only the newest.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Kicker("Atlas")
-                if (pins != null) {
+                if (pins != null || tools.reply || tools.side) {
                     Spacer(Modifier.weight(1f))
                     MessageActionsButton(
                         what = "this earlier answer",
-                        pinned = pins.isPinned(pair.answer),
+                        pinned = pins?.isPinned(pair.answer) == true,
                         onClick = { menuFor = pair },
                     )
                 }
@@ -5220,6 +5376,13 @@ private fun ThreadFold(
             pair.answer.split(PARAGRAPH_BREAK).forEachIndexed { i, paragraph ->
                 if (i > 0) Gap(6)
                 FormattedAnswer(paragraph, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
+            }
+            if (pair.reaction.isNotEmpty()) {
+                Text(
+                    "You reacted ${pair.reaction}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chrome.textMid,
+                )
             }
         }
     }
@@ -5395,6 +5558,11 @@ private fun MessageMenu(
      * the PC gave no id; the item is still shown and refuses in words.
      */
     readTurnId: String? = null,
+    /** The quiet chat tools to offer, and what "Reply" does. */
+    tools: com.jarvis.client.net.ChatTools = com.jarvis.client.net.ChatTools.NONE,
+    /** True for the answer on screen: only it can be asked for again. */
+    newest: Boolean = false,
+    onReplyTo: (String) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val chrome = LocalChrome.current
@@ -5558,6 +5726,32 @@ private fun MessageMenu(
             Rule()
             Gap(4)
 
+            // The quiet chat tools (2026-12-26), each behind its own switch.
+            val again = if (newest && tools.again) tools.followUps else emptyList()
+            again.forEach { f ->
+                MoreRow(f.label) {
+                    onDismiss()
+                    com.jarvis.client.JarvisRuntime.sayFollowUp(f.send)
+                }
+            }
+            if (tools.reply) {
+                MoreRow(com.jarvis.client.net.ChatTools.REPLY) {
+                    onDismiss()
+                    onReplyTo(com.jarvis.client.net.ChatTools.replyPart(text))
+                }
+            }
+            if (tools.side) {
+                MoreRow(com.jarvis.client.net.ChatTools.SIDE_CHAT) {
+                    onDismiss()
+                    com.jarvis.client.JarvisRuntime.sideChatFrom(text)
+                }
+            }
+            if (again.isNotEmpty() || tools.reply || tools.side) {
+                Gap(8)
+                Rule()
+                Gap(4)
+            }
+
             // The pin. Its key is worked out once, here, so the row that says
             // "Unpin message" and the action that unpins cannot disagree. It is
             // the key the message is pinned under (the PC's or this phone's),
@@ -5678,6 +5872,34 @@ private fun AnswerStepsList(lines: List<String>) {
         )
         for (line in lines) {
             Text(line, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+        }
+    }
+}
+
+/** The reactions this answer may get ([com.jarvis.client.net.ChatEmoji]); the chosen
+ *  one is filled, and a second tap takes it back. It approves nothing. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EmojiReactions(emoji: com.jarvis.client.net.ChatEmoji.Emoji, onReact: (String) -> Unit) {
+    val chrome = LocalChrome.current
+    FlowRow(modifier = Modifier.padding(top = 2.dp)) {
+        for (one in emoji.react) {
+            val on = emoji.picked == one
+            val words = com.jarvis.client.net.ChatEmoji.REACTIONS[one].orEmpty()
+            Box(
+                Modifier
+                    .clip(LocalRadii.current.chipShape)
+                    .background(if (on) chrome.surface2 else Color.Transparent)
+                    .pressable(enabled = true, onClick = { onReact(if (on) "" else one) })
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .semantics {
+                        contentDescription = "React: $words"
+                        stateDescription = if (on) "chosen" else "not chosen"
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(one, style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }
@@ -6056,7 +6278,7 @@ private fun WrongFeedbackSheet(
  * The line under either typing box when the words asked for the answer's menu
  * and there is no finished answer to open one for (2026-11-02).
  *
- * Said in this screen's own words, not Jarvis's and not the PC's: nothing was
+ * Said in this screen's own words, not Atlas's and not the PC's: nothing was
  * sent, so the PC has nothing to say about it and no answer is invented. One
  * composable for the chat's box and the full-screen face bar's, so the two
  * cannot word it differently.
@@ -6147,12 +6369,12 @@ private fun Composer(
     // window; Send and the keyboard's Send action did not. A document being
     // read is the same window, and the same rule (2026-10-29).
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
-        (state.link == LinkState.CONNECTED ||
+        (state.link == LinkState.CONNECTED || state.phoneOnly ||
             com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
             com.jarvis.client.offline.PcWaitRules.sendsWithoutLink(linkUp = false, keepOn = state.pcWaitKeepOn) ||
             com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy
-    // Said here - this screen's own words, not Jarvis's bubble and not the
+    // Said here - this screen's own words, not Atlas's bubble and not the
     // PC's sentence - when the words asked for the answer's menu and there
     // was no finished answer to open one for. Nothing was sent, so the PC has
     // nothing to say about it, and no answer is invented.
@@ -6190,6 +6412,12 @@ private fun Composer(
         // the sentence when it is spoken instead of typed.
         // "update my phone": this phone's own updater, shown in the chat.
         if (com.jarvis.client.JarvisRuntime.startPhoneUpdate(text)) {
+            askLine = null
+            actions.onDraftChange("")
+            return
+        }
+        // "update Atlas" with no device named: the owner's setting (2026-12-26).
+        if (com.jarvis.client.JarvisRuntime.updateAtlasWords(text) != null) {
             askLine = null
             actions.onDraftChange("")
             return
@@ -6325,9 +6553,16 @@ private fun Composer(
         onSend = actions.onSendKept,
         onRemove = actions.onRemoveKept,
     )
+    // Notes, reminders and phone chats going to the PC, and what synced.
+    com.jarvis.client.ui.parts.PhoneSyncPlate(
+        canSend = state.link == LinkState.CONNECTED && !state.stale,
+    )
     state.phoneOffer?.let {
         com.jarvis.client.ui.parts.PhoneOfferCard(it, actions.onConfirmPhoneOffer, actions.onDeclinePhoneOffer)
     }
+    // Choosing, downloading or testing the phone's model (phonemodel/).
+    val phoneModelCard by com.jarvis.client.JarvisRuntime.phoneModelCard.collectAsState()
+    phoneModelCard?.let { com.jarvis.client.ui.parts.PhoneModelCardView(it) }
     // Atlas offers a project when the words name one (net/ProjectOffer.kt).
     state.projectOffer?.let {
         ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
@@ -6396,6 +6631,7 @@ private fun Composer(
     // outside text on the PC. Dismiss forgets it.
     if (state.lookLine != null) {
         VoiceStrip(state.lookLine, tone = chrome.textMid, onDismiss = actions.onForgetLook)
+        state.lookSeen?.let { com.jarvis.client.ui.parts.ScreenOutlineCard(it) }
     }
     // A `#log` / `#obs` / `#joplin` line is filed, not asked - said while it
     // is typed, as the desktop's chip beside its prompt does.
@@ -6473,7 +6709,7 @@ private fun Composer(
     }
     // "Was this answer right?" with no finished answer on screen to open a
     // menu for: said here, right above the box the words are in, rather than
-    // in a Jarvis bubble or as the PC's sentence (nothing was sent, so the PC
+    // in an Atlas bubble or as the PC's sentence (nothing was sent, so the PC
     // said nothing). Dismissible, read out as it appears, and the very same
     // line the full-screen face bar shows ([AnswerMenuLine]).
     askLine?.let { line ->
@@ -6627,6 +6863,7 @@ private fun Composer(
     // NOT sent - the owner reads them and taps Send. Not a voice turn.
     if (state.voiceOffered && !handsfreeNow.listening && !state.streaming) {
         var heardWords by remember { mutableStateOf<com.jarvis.client.voice.Dictated.Words?>(null) }
+        var tidyAsk by remember { mutableStateOf<com.jarvis.client.ui.parts.TidyAsk?>(null) }
         // Side by side, not a row each: every row here is a row the chat and
         // an approval card do not get. An open voice draft takes its own line.
         FlowRow(
@@ -6636,11 +6873,14 @@ private fun Composer(
             com.jarvis.client.ui.parts.DictateButton(
                 onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
                 onHeard = { heardWords = it },
+                onCommand = { tidyAsk = com.jarvis.client.ui.parts.TidyAsk(it) },
             )
             com.jarvis.client.ui.parts.VoiceDraftBar(
                 onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
                 onHeard = { heardWords = it },
+                onCommand = { tidyAsk = com.jarvis.client.ui.parts.TidyAsk(it) },
             )
+            com.jarvis.client.ui.parts.TidyBar(text, actions.onDraftChange, ask = tidyAsk)
         }
         com.jarvis.client.ui.parts.HeardWordsStrip(heardWords, text, actions.onDraftChange)
     }
@@ -6666,7 +6906,7 @@ private fun Composer(
     // every other plate already shows under a control it has greyed for the
     // link (this screen's own PhoneWatchStartPlate, just above), and only
     // while the link is down: an empty box on a live link is not a fault.
-    com.jarvis.client.LinkWords.composerHeldLine(state.link)?.let { waiting ->
+    com.jarvis.client.LinkWords.composerHeldLine(state.link)?.takeUnless { state.phoneOnly }?.let { waiting ->
         Text(
             if (state.phoneFallbackReady) {
                 com.jarvis.client.localai.PhoneFallbackWords.HELD_LINE
@@ -6688,13 +6928,13 @@ private fun Composer(
     // Shown only when the link line above is not already the answer: the two
     // lines would otherwise say the same thing twice under one row, and the
     // link is the reason the owner sees most often.
-    if (com.jarvis.client.LinkWords.composerHeldLine(state.link) == null) {
+    if (com.jarvis.client.LinkWords.composerHeldLine(state.link) == null || state.phoneOnly) {
         com.jarvis.client.MicWords.heldLine(
             link = state.link,
             streaming = state.streaming,
             micAllowed = state.micAllowed,
             voiceOffered = state.voiceOffered,
-            // A press that stops the reply being spoken is not "Jarvis is
+            // A press that stops the reply being spoken is not "Atlas is
             // answering" - the line would name a reason that no longer holds.
             bargeIn = state.micPressWorksWhileBusy(),
             hearsOnPhone = state.phoneHearsAway,
@@ -6725,7 +6965,7 @@ private fun VoiceStrips(state: HomeState, actions: HomeActions) {
             // The PC has the clip. Since 2026-11-02 this phase covers the
             // phone's mic press too, which is NOT voice-checked (the owner's
             // request: a short verbal message should not be "confirmed"); the
-            // line is shared with "hey Jarvis" and Live, which are checked, so
+            // line is shared with "hey Atlas" and Live, which are checked, so
             // it says only what the PC is doing. MicWords.WAITING has the whole
             // reason.
             VoiceStrip(com.jarvis.client.MicWords.WAITING)
@@ -6788,7 +7028,7 @@ private fun VoiceBar(
     // (The composer's Send button BECOMES Stop there; here Stop is its own
     // control, so the typing box has to refuse by itself.)
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
-        (state.link == LinkState.CONNECTED ||
+        (state.link == LinkState.CONNECTED || state.phoneOnly ||
             com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
             com.jarvis.client.offline.PcWaitRules.sendsWithoutLink(linkUp = false, keepOn = state.pcWaitKeepOn) ||
             com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
@@ -6810,6 +7050,12 @@ private fun VoiceBar(
         // "update my phone": this phone's own updater; the chat shows progress.
         if (com.jarvis.client.JarvisRuntime.startPhoneUpdate(text)) {
             askLine = "Checking for a newer version. Progress shows in the chat."
+            actions.onDraftChange("")
+            return
+        }
+        // "update Atlas" with no device named: the owner's setting (2026-12-26).
+        com.jarvis.client.JarvisRuntime.updateAtlasWords(text)?.let { line ->
+            askLine = line
             actions.onDraftChange("")
             return
         }
@@ -6853,7 +7099,7 @@ private fun VoiceBar(
             .background(chrome.surface1)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        if (state.notice != null) {
+        if (state.notice != null || state.versionNotice != null) {
             HomeNotice(state, actions)
             Gap(8)
         }
@@ -6976,7 +7222,7 @@ private fun VoiceBar(
             streaming = state.streaming,
             micAllowed = state.micAllowed,
             voiceOffered = state.voiceOffered,
-            // A press that stops the reply being spoken is not "Jarvis is
+            // A press that stops the reply being spoken is not "Atlas is
             // answering" - the line would name a reason that no longer holds.
             bargeIn = state.micPressWorksWhileBusy(),
             hearsOnPhone = state.phoneHearsAway,
@@ -7364,7 +7610,12 @@ private fun CloudAskCard(ask: com.jarvis.client.cloud.PhoneCloudAndroid.Ask) {
             .background(accent.copy(alpha = 0.10f))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Text(w.ask(ask.question, ask.route), style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        val asks = if (com.jarvis.client.JarvisRuntime.phoneOnlyNow()) {
+            com.jarvis.client.cloud.PhoneOnlyCloud.ask(ask.question, ask.route)
+        } else {
+            w.ask(ask.question, ask.route)
+        }
+        Text(asks, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
         Text(w.SESSION_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
         Row {
             Quiet(w.ONCE, onClick = { com.jarvis.client.JarvisRuntime.acceptCloudAsk(forSession = false) })
@@ -7417,7 +7668,7 @@ private fun ProjectChatMarker(name: String) {
  * THE HOME SCREEN'S TOP STRIP IS SPLIT SINCE 2026-11-10. The owner asked for the
  * room the five-card strip took on Home back, so the strip's cards moved like
  * this:
- * - the three INFORMATIONAL cards - Right now, Attention budget and What Jarvis
+ * - the three INFORMATIONAL cards - Right now, Attention budget and What Atlas
  *   is doing - are drawn here, as rows in the menu's own "Top strip" section
  *   ([HudLayout.moreStrip] over the saved layout, so the editor's order and the
  *   app's hide rules still decide). They are things to check, not things to act
@@ -7449,7 +7700,7 @@ private fun ProjectChatMarker(name: String) {
  *   you." gate is untouched - that is a security decision, not discoverability.
  * - "Pinned messages" moved into History's own header as one compact "Pinned"
  *   action: the same PinnedScreen, one tap from where the chats are.
- * - "Jarvis Presets" left for Home's one-tap "Presets ->" door in
+ * - "Atlas Presets" left for Home's one-tap "Presets ->" door in
  *   [ModelDoorsRow], which already sat beside the Galaxy.
  * - Think, Coach this and Incognito moved one tap deeper into [HomeMoreModes],
  *   behind the one "Modes" row.
@@ -7480,6 +7731,7 @@ private fun HomeMoreMenu(
     onDismiss: () -> Unit,
     onCoachThis: () -> Unit,
     onChatOnly: () -> Unit,
+    onOpenCards: () -> Unit = {},
 ) {
     // The chat's three modes moved one tap further on 2026-10-30, behind ONE
     // "Modes" row. The flag swaps the dialog's own content instead of opening a
@@ -7503,6 +7755,7 @@ private fun HomeMoreMenu(
                 onDismiss = onDismiss,
                 onOpenModes = { modesOpen = true },
                 onChatOnly = onChatOnly,
+                onOpenCards = onOpenCards,
             )
         }
     }
@@ -7521,6 +7774,7 @@ private fun HomeMoreMain(
     onDismiss: () -> Unit,
     onOpenModes: () -> Unit,
     onChatOnly: () -> Unit,
+    onOpenCards: () -> Unit = {},
 ) {
     val chrome = LocalChrome.current
     Column(
@@ -7579,6 +7833,10 @@ private fun HomeMoreMain(
         // History (the owner's ask of 2026-11-10: past chats easy to reach from
         // the phone). It opens the SAME screen the status line's "History" opens,
         // through the same action - not a second history surface.
+        // Help left the tabs row on 2026-12-27 (five buttons), so it is here.
+        MoreRow(MoreMenuWords.HELP, detail = MoreMenuWords.HELP_DETAIL) {
+            onDismiss(); actions.onOpenFaq()
+        }
         MoreRow(
             MoreMenuWords.HISTORY,
             detail = MoreMenuWords.HISTORY_DETAIL,
@@ -7604,8 +7862,10 @@ private fun HomeMoreMain(
         // is sent while a file or picture is still being prepared).
         MoreRow(
             MoreMenuWords.FILE,
-            detail = MoreMenuWords.FILE_DETAIL,
-            enabled = state.link == LinkState.CONNECTED &&
+            // With no PC, or out of reach, this phone's model can still look at
+            // a photo (localai/PhonePhotos.kt), and only a photo.
+            detail = if (state.phonePhotos) MoreMenuWords.FILE_PHONE_DETAIL else MoreMenuWords.FILE_DETAIL,
+            enabled = (state.link == LinkState.CONNECTED || state.phonePhotos) &&
                 !state.streaming && !state.attachBusy && !state.pictureBusy,
         ) { onDismiss(); actions.onAttachFile(state.pictureOffered) }
 
@@ -7653,6 +7913,18 @@ private fun HomeMoreMain(
         // Chat only: hides the face, the tabs row and the cards, keeps the box.
         MoreRow(MoreMenuWords.CHAT_ONLY, detail = MoreMenuWords.CHAT_ONLY_DETAIL) {
             onDismiss(); onChatOnly()
+        }
+
+        // Simple Home (2026-12-26, SimpleHome.kt): the Cards button above the
+        // box is hidden, so the cards are one tap from here, and the switch's
+        // way back is here too, beside Appearance's.
+        if (state.simpleHome) {
+            MoreRow(HomeBarWords.CARDS, detail = SimpleHome.MORE_CARDS_DETAIL) {
+                onDismiss(); onOpenCards()
+            }
+            MoreRow(SimpleHome.MORE_OFF, detail = SimpleHome.MORE_OFF_DETAIL) {
+                onDismiss(); actions.onSetSimpleHome(false)
+            }
         }
 
         Gap(8)

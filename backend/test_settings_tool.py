@@ -2,7 +2,7 @@
 
     python3 backend/test_settings_tool.py
 
-WHY THIS SUITE EXISTS. "Jarvis can change all settings if I ask" was false. A
+WHY THIS SUITE EXISTS. "Atlas can change all settings if I ask" was false. A
 settings request reached a setting only when the sentence fitted the fixed
 phrase grammar in jarvis_quick.py, checked BEFORE the model ran, and
 jarvis_agent.TOOLS had no settings tool at all - so a sentence that missed the
@@ -20,7 +20,7 @@ than the code around it:
     what applies a cosmetic change at once and raises the setting's OWN card
     (its own risk text, its own Windows Hello rule, its own PC rule) for
     anything that loosens a rule, reads or reaches more, or touches privacy or
-    how Jarvis works.
+    how Atlas works.
 
 That makes it a second ENTRANCE to the one guarded door, never a second door.
 If the tests below pass and that sentence is true, the gate is not weakened.
@@ -221,7 +221,7 @@ def t_the_tool_exists_and_is_offered_only_when_enabled():
           repr(fn["parameters"].get("required")))
     # 2026-10-26: the value is a FREE string now. It used to be enum ["on",
     # "off"], which made the tool incapable of a setting whose value is a NAME
-    # (the voice speed, the personality, which browser Jarvis uses) even though
+    # (the voice speed, the personality, which browser Atlas uses) even though
     # the phrase grammar changes all of them. The per-setting check moved into
     # _settings_call, which is where the setting's own list is known - and a
     # switch with anything but on/off is still refused there.
@@ -507,7 +507,7 @@ def t_conversation_taint_alone_does_not_stop_it():
     accident. `tainted` is conversation-wide and sticky: once any earlier turn
     of a chat read outside text, every later turn of it is tainted. Refusing on
     that alone would mean the owner could not change a setting by asking for the
-    rest of any chat in which Jarvis had once read an email or a page - and the
+    rest of any chat in which Atlas had once read an email or a page - and the
     SPOKEN path changes a setting in exactly that chat with no check at all, so
     it would be stricter than the app, only than the tool. What IS caught is
     above: everything that shaped THIS turn."""
@@ -808,7 +808,7 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
     # calls jarvis_antislop's own set_enabled() - the same function its route
     # and the spoken phrase call. The count is pinned so a switch that arrives
     # without a phrase, or a phrase without a switch, is noticed.
-    # 33 since 2026-10-29: `jarvis_calendar` (the Jarvis Calendar) joined. Its
+    # 33 since 2026-10-29: `jarvis_calendar` (the Atlas Calendar) joined. Its
     # setter calls jarvis_local_calendar's own handle_settings(), the same
     # function its route and its typed switch call.
     # 34 since 2026-11-01: `one_moment` ("Say \"One moment\" if I'm kept
@@ -1021,7 +1021,7 @@ def t_the_tier_rule_is_untouched_by_the_wording():
 def t_a_setting_with_named_choices_can_be_changed_too():
     """2026-10-26: the tool used to resolve switches only.
 
-    A real setting whose value is a NAME - how fast Jarvis speaks, the
+    A real setting whose value is a NAME - how fast Atlas speaks, the
     personality, which browser it uses - was refused here even though the
     phrase grammar changes all of them. The tool now resolves the setting
     first and checks the value against that setting's OWN list, so a name it
@@ -1038,20 +1038,20 @@ def t_a_setting_with_named_choices_can_be_changed_too():
     R.CHOICE_SETTINGS = tuple(dataclasses.replace(c, set=spy)
                               if c.key == "voice_speed" else c for c in real)
     try:
-        got, _steps, _events, _w = run_tool("how fast Jarvis speaks", "faster")
+        got, _steps, _events, _w = run_tool("how fast Atlas speaks", "faster")
         check("a named choice resolves from the model's own wording",
               calls == ["faster"], repr(calls))
         check("it reports the change, with the setter's own sentence",
               got.get("changed") is True and got.get("said") == "spy said it changed",
               repr(got))
-        got, steps, _events, _w = run_tool("how fast Jarvis speaks", "zzz")
+        got, steps, _events, _w = run_tool("how fast Atlas speaks", "zzz")
         check("a value the setting does not have changes nothing",
               calls == ["faster"], repr(calls))
         check("...and the refusal lists the setting's real choices",
               "not one of the choices" in str(got.get("error", "")), repr(got))
         check("...and it is recorded as a refusal, not a run",
               steps and steps[0].get("ran") is False, repr(steps))
-        got, _steps, _events, _w = run_tool("how fast Jarvis speaks", "on")
+        got, _steps, _events, _w = run_tool("how fast Atlas speaks", "on")
         check("'on' is not a value of a named choice, and is refused the same way",
               calls == ["faster"] and "not one of the choices" in str(got.get("error", "")),
               repr(got))
@@ -1080,7 +1080,7 @@ def t_the_natural_words_name_the_builtin_voice_to_the_tool():
         dataclasses.replace(c, choices={"ashby": "mix_ashby"}, set=spy)
         if c.key == "voice_speaker" else c for c in real)
     try:
-        for wording in ("your voice", "his voice", "jarvis's voice"):
+        for wording in ("your voice", "his voice", "atlas's voice"):
             calls.clear()
             got, _steps, _events, _w = run_tool(wording, "Ashby")
             check(f"the tool reaches the built-in voice from {wording!r}",
@@ -1123,7 +1123,7 @@ def t_the_wake_word_and_the_browser_mode_are_reachable_by_the_tool():
         got, _s, _e, _w = run_tool("the wake word", "off")
         check("the wake word is reachable, and OFF is applied",
               wcalls == [False] and got.get("changed") is True, repr((wcalls, got)))
-        got, _s, _e, _w = run_tool("hey Jarvis", "on")
+        got, _s, _e, _w = run_tool("hey Atlas", "on")
         check("the model's own words reach it too",
               wcalls == [False, True] and got.get("changed") is True, repr((wcalls, got)))
         got, _s, _e, _w = run_tool("the Hey Atlas switch", "off")
@@ -1134,8 +1134,8 @@ def t_the_wake_word_and_the_browser_mode_are_reachable_by_the_tool():
         check("a value that is not on/off is refused and nothing runs",
               wcalls == [False, True] and "on" in str(got.get("error", "")),
               repr((wcalls, got)))
-        got, _s, _e, _w = run_tool("which browser Jarvis uses", "headless")
-        check("which browser Jarvis uses is reachable, by name",
+        got, _s, _e, _w = run_tool("which browser Atlas uses", "headless")
+        check("which browser Atlas uses is reachable, by name",
               bcalls == ["headless"] and got.get("changed") is True, repr((bcalls, got)))
         got, _s, _e, _w = run_tool("the browser mode", "the windowless one")
         check("and by the apps' own word for the mode",
@@ -1183,7 +1183,7 @@ def t_the_one_moment_switch_is_reachable_and_cardless():
     check("the answer is the setter's own sentence, never invented here",
           "One moment" in str(got.get("said") or ""), repr(got.get("said")))
     check("the clip route now refuses it, with the reason",
-          VF.moment().get("ok") is False and "asked Jarvis" in VF.moment().get("why", ""),
+          VF.moment().get("ok") is False and "asked Atlas" in VF.moment().get("why", ""),
           repr(VF.moment()))
     got2, _s2, _e2, w2 = run_tool("the one moment message", "on")
     check("...and the other direction puts it back",
@@ -1545,6 +1545,9 @@ class _Owners:
             # rows; its stand-in keeps the module's own three values.
             "answer_style": "auto",
             "update_check_failure": "warn",
+            # 2026-12-26: how much GitHub cards explain; the stand-in keeps the
+            # module's own two levels.
+            "github_explain": "beginner",
             # 2026-12-12: the coaching push dial; the stand-in keeps the
             # module's own three positions.
             "coaching_push": "gentle",
@@ -1558,7 +1561,6 @@ class _Owners:
             "hands_free_screen_answers": "screen_on_screen",
             "hands_free_live_start": "live_like_hey_jarvis",
             "live_end_rule": "live_end_app_lock",
-            "wake_detectors": "both",
             "voice_id_model_choice": "titanet",
             # 2026-12-15: the eight answer-button choices. Keyed by the
             # REGISTRY key; the stand-in keeps the module's own defaults.
@@ -1570,6 +1572,11 @@ class _Owners:
             "answer_buttons_other": "on",
             "answer_buttons_kinds": "all",
             "answer_buttons_layout": "auto",
+            # 2026-12-26: the four quiet chat tools.
+            "answer_buttons_again": "on",
+            "answer_buttons_follow": "off",
+            "answer_buttons_reply": "on",
+            "answer_buttons_side": "on",
             # 2026-12-12: how many suggestions Atlas makes on its own - the
             # `nudges_per_day` limits row, 0, 1 or 3. Stored as the row's int.
             "nudges_per_day": 3,
@@ -1612,6 +1619,8 @@ class _Owners:
             "live_speak_up": "never",
             "live_cloud_tools": "on_pc",
             "live_cloud_results": "private_safe",
+            # 2026-12-26: what Atlas does when a Live answer is slow.
+            "live_slow_answers": "ask",
         }
         self.calls = []
         self._saved = {}
@@ -1693,6 +1702,14 @@ class _Owners:
         self.state["nudges_per_day"] = value
         return 200, {"ok": True, "said": f"Suggestions: {value} a day."}
 
+    def _github_explain(self, value):
+        """`jarvis_github.set_explain_level`'s contract: (status, body)."""
+        self.calls.append(("github_explain", value))
+        if value not in ("beginner", "experienced"):
+            return 400, {"ok": False, "error": "Say beginner or experienced."}
+        self.state["github_explain"] = value
+        return 200, {"ok": True, "said": f"GitHub cards: {value}."}
+
     def _answer_style(self, body):
         """`jarvis_answer_style.handle_set`'s own contract: (ok, now, said).
 
@@ -1743,7 +1760,6 @@ class _Owners:
                             ("live_like_hey_jarvis", "live_button_start_only",
                              "live_trust_fully")),
         "live_end": ("live_end_rule", ("live_end_app_lock", "live_end_windows_lock")),
-        "wake_confirm": ("wake_detectors", ("both", "one")),
         "voice_id_model": ("voice_id_model_choice", ("titanet", "resnet221")),
     }
 
@@ -1807,7 +1823,8 @@ class _Owners:
                   "approval": ("live_cloud_approval", ("each_time", "once_per_session", "standing")),
                   "speak_up": ("live_speak_up", ("never", "pauses", "urgent")),
                   "tools": ("live_cloud_tools", ("on_pc", "cloud_asks")),
-                  "results": ("live_cloud_results", ("private_safe", "any_with_card"))}
+                  "results": ("live_cloud_results", ("private_safe", "any_with_card")),
+                  "slow": ("live_slow_answers", ("said", "ask", "hand_off"))}
 
     def _live_cloud_set(self, name, choice, *, gate_check=None):
         key, allowed = self.LIVE_CLOUD.get(name, ("", ()))
@@ -1918,6 +1935,11 @@ class _Owners:
         asty.current = lambda: self.state["answer_style"]
         asty.handle_set = self._answer_style
         out["jarvis_answer_style"] = asty
+
+        gh = types.ModuleType("jarvis_github")
+        gh.explain_level = lambda: self.state["github_explain"]
+        gh.set_explain_level = self._github_explain
+        out["jarvis_github"] = gh
 
         # The update's one choice (2026-12-24): read and written through the
         # two functions the registry's row and its setter call.

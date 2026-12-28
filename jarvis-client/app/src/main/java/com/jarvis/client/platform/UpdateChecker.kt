@@ -21,6 +21,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import com.jarvis.client.offline.PhoneOffline
+import com.jarvis.client.offline.PhoneOfflineAndroid
+import com.jarvis.client.offline.PhoneOfflineWords
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -33,8 +36,8 @@ import okhttp3.Request
  * share a connection pool, a timeout tuned for the tailnet, or anything a
  * later change to JarvisApi might add to every request (the token rides
  * on each request there today, not on the client, but that is one refactor
- * away). No redirects: the one address in [UpdateCheck.URL] is the only
- * place this ever connects. No cookies and no cache, which is OkHttp's
+ * away). No redirects: the check connects only to [UpdateCheck.URL], or to
+ * [UpdateCheck.RENAMED_URL] when the first says the repository has moved. No cookies and no cache, which is OkHttp's
  * default when none is set.
  */
 class UpdateChecker(
@@ -90,6 +93,16 @@ class UpdateChecker(
     /** True while a question to GitHub is out, for the "Check now" button. */
     val checking: StateFlow<Boolean> = _checking.asStateFlow()
 
+    /**
+     * The owner's "Allow this once" while the phone's Offline switch is on
+     * (offline/PhoneOffline.kt): taken by the "Check now" or Download press it
+     * was given for, dropped when that job ends. Never taken by the automatic
+     * check, which simply does not run while Offline is on.
+     */
+    @Volatile private var pass: PhoneOffline.Pass? = null
+
+    private fun Request.Builder.offlinePass(): Request.Builder = tag(PhoneOffline.Pass::class.java, pass)
+
     private val busy = AtomicBoolean(false)
     private val downloading = AtomicBoolean(false)
 
@@ -101,6 +114,10 @@ class UpdateChecker(
             .followRedirects(false)
             .followSslRedirects(false)
             .retryOnConnectionFailure(false)
+            // The phone's Offline switch (offline/PhoneOffline.kt).
+            // Before DNS and the connection, so a refused request never connects.
+            .addInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.UPDATE))
+            .addNetworkInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.UPDATE))
             .build()
     }
 
@@ -119,6 +136,10 @@ class UpdateChecker(
             .followRedirects(true)
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)
+            // The phone's Offline switch: every hop, GitHub's redirect included.
+            // Before DNS and the connection, so a refused request never connects.
+            .addInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.UPDATE))
+            .addNetworkInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.UPDATE))
             .build()
     }
 
@@ -150,7 +171,14 @@ class UpdateChecker(
      */
     suspend fun checkNow() {
         if (!settings.updateChecks.value) return
-        ask()
+        // Inside a Download press the press's own yes already holds.
+        val own = pass == null
+        if (own) pass = PhoneOfflineAndroid.takeNext(PhoneOffline.Use.UPDATE)
+        try {
+            ask()
+        } finally {
+            if (own) pass = null
+        }
     }
 
     private suspend fun ask() {
@@ -159,6 +187,10 @@ class UpdateChecker(
         try {
             if (offlineMode()) {
                 _state.value = _state.value.copy(problem = "Offline mode is on, so Atlas did not check.")
+                return
+            }
+            if (PhoneOfflineAndroid.problem(PhoneOffline.Use.UPDATE, pass) != null) {
+                _state.value = _state.value.copy(problem = PhoneOfflineWords.CHECK_SKIPPED)
                 return
             }
             // Recorded before asking, so a request that hangs or crashes is
@@ -193,13 +225,21 @@ class UpdateChecker(
         }
     }
 
+    /** The check, asked again at the repository's new name if it has been renamed. */
     private fun fetch(): UpdateCheck.Fetched {
+        val first = fetchFrom(UpdateCheck.URL)
+        val moved = first is UpdateCheck.Fetched.Http && UpdateCheck.hasMoved(first.code)
+        return if (moved) fetchFrom(UpdateCheck.RENAMED_URL) else first
+    }
+
+    private fun fetchFrom(url: String): UpdateCheck.Fetched {
         val request = Request.Builder()
-            .url(UpdateCheck.URL)
+            .url(url)
             .get()
             // GitHub's documented media type. No token, no header that says
             // which phone or which owner is asking.
             .header("Accept", "application/vnd.github+json")
+            .offlinePass()
             .build()
         return try {
             http.newCall(request).execute().use { response ->
@@ -221,6 +261,7 @@ class UpdateChecker(
     private fun fetchNotes(): String? {
         val request = Request.Builder().url(ReleaseNotes.URL).get()
             .header("Accept", "application/json")
+            .offlinePass()
             .build()
         return try {
             files.newCall(request).execute().use { response ->
@@ -260,7 +301,12 @@ class UpdateChecker(
      */
     suspend fun download(context: Context) {
         if (!downloading.compareAndSet(false, true)) return
+        pass = PhoneOfflineAndroid.takeNext(PhoneOffline.Use.UPDATE)
         try {
+            PhoneOfflineAndroid.problem(PhoneOffline.Use.UPDATE, pass)?.let {
+                _download.value = UpdateCheck.Download.Refused(it)
+                return
+            }
             _download.value = UpdateCheck.Download.Fetching(0, 0)
             // After a restart the "newer build" line is remembered but the
             // file's address is not (see UpdateCheck.State): ask GitHub again
@@ -328,6 +374,7 @@ class UpdateChecker(
                 }
             }
         } finally {
+            pass = null
             downloading.set(false)
         }
     }
@@ -341,6 +388,7 @@ class UpdateChecker(
         if (!ApkUpdater.isManifestUrl(ApkUpdater.MANIFEST_URL)) return ApkUpdater.Read.Unreadable(ApkUpdater.NO_MANIFEST)
         val request = Request.Builder().url(ApkUpdater.MANIFEST_URL).get()
             .header("Accept", "application/json")
+            .offlinePass()
             .build()
         return try {
             files.newCall(request).execute().use { response ->
@@ -386,13 +434,14 @@ class UpdateChecker(
             client = files,
             url = url,
             dir = dir,
-            name = "jarvis-client.apk",
+            name = APK_NAME,
             sha256 = sha256,
             expected = expected,
             max = UpdateCheck.MAX_APK_BYTES,
             // A hop off GitHub's own hosts means stop before writing.
             hostOk = { response -> UpdateCheck.isGithubHost(response.request.url.host) },
             progress = { seen, total -> _download.value = UpdateCheck.Download.Fetching(seen, total) },
+            offlinePass = pass,
         )
         return when (got) {
             is ResumingDownload.Out.Done -> Saved.Yes(got.file, got.bytes)
@@ -420,7 +469,7 @@ class UpdateChecker(
      * unless [download] is `Ready` - the only state a matching certificate
      * produces - so an unverified file can never reach this.
      *
-     * Android asks the owner once to allow installs from Jarvis; that is
+     * Android asks the owner once to allow installs from Atlas; that is
      * Android's own screen, not a failure of this app.
      */
     fun install(context: Context): Boolean {
@@ -453,7 +502,25 @@ class UpdateChecker(
         }
     }
 
-    private companion object {
+    companion object {
+        private const val APK_NAME = "jarvis-client.apk"
+
+        /**
+         * Deletes the downloaded update once that version (or a newer one) is
+         * installed (2026-12-26: it used to stay in the cache until the next
+         * download). A newer download waiting to be installed is kept, and so
+         * is a half-fetched one, which Android cannot read as an app yet.
+         */
+        fun sweepInstalledDownload(context: Context) {
+            val apk = File(File(context.cacheDir, UPDATE_DIR), APK_NAME)
+            if (!apk.isFile) return
+            val packages = context.packageManager
+            val inside = packages.getPackageArchiveInfo(apk.absolutePath, 0) ?: return
+            if (inside.packageName != context.packageName) return
+            val installed = packages.getPackageInfo(context.packageName, 0)
+            if (inside.longVersionCode <= installed.longVersionCode) apk.delete()
+        }
+
         const val UPDATE_DIR = "updates"
         const val APK_MIME = "application/vnd.android.package-archive"
     }

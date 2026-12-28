@@ -56,18 +56,23 @@ route - the request handler and the thread running a plan - are the SAME
 process (jarvis_hud.py is the HTTP server; run() executes on a thread
 that server starts), so nothing here needs to survive a restart. A task
 that was mid-run when the server restarted is not resumable anyway - the
-client watching it would see the connection drop first.
+client watching it would see the connection drop first. The one thing that
+does outlive a restart is the Recent list of finished runs (the Tasks page,
+2026-12-27): fixed words and numbers, in `task_history.json`.
 """
 from __future__ import annotations
 
 import collections
 import dataclasses
 import importlib
+import json
+import os
 import re
 import secrets
 import threading
 import sys
 import time
+from pathlib import Path
 from typing import Callable, Optional
 
 _lock = threading.Lock()
@@ -281,7 +286,7 @@ def end(task_id: str) -> None:
         run = _running.pop(task_id, None)
         _signals.pop(task_id, None)
         if run is not None:
-            _history.append(_finished(task_id, run, now))
+            _remember(_finished(task_id, run, now))
 
 
 def running() -> list:
@@ -304,9 +309,11 @@ def running() -> list:
 #     already says before each step (`observe`, wrapped around `announce`);
 #   * how the run ended (`record_result`, from the result dict run() returns).
 #
-# Kept in memory only, like the rest of this module (see the module doc): a
-# restart forgets the Recent list. Background jobs, which do keep a record on
-# disk, are read from the job queue at answer time instead.
+# The Recent list is also written to a small file in the config folder
+# (2026-12-27, the Tasks page: history that survives a restart). Only the PC's
+# own server writes it (`_history_file`); everything else keeps it in memory, so
+# a test run never adds rows to the owner's history. Background jobs keep their
+# own record on disk and are read from the job queue at answer time instead.
 #
 # What a Recent entry may hold is the same as what the progress box may show:
 # fixed words and numbers. The step line is kept only when it matches the
@@ -322,6 +329,85 @@ RECENT_TASKS = 30
 MAX_STEP_LINES = 40
 
 _history: "collections.deque" = collections.deque(maxlen=RECENT_TASKS)
+_history_loaded = [False]
+
+#: Where the server keeps the Recent list, in the config folder.
+HISTORY_NAME = "task_history.json"
+
+
+def _history_file() -> Optional[Path]:
+    """The file the Recent list is kept in, or None to keep it in memory only.
+
+    The server (jarvis_hud.py run as the program) keeps it; a test or a tool
+    that imports this module does not. `JARVIS_TASK_HISTORY_FILE` names a file
+    for the tests of this very behaviour."""
+    env = os.environ.get("JARVIS_TASK_HISTORY_FILE")
+    if env:
+        return Path(os.path.expanduser(env))
+    main = getattr(sys.modules.get("__main__"), "__file__", "") or ""
+    if os.path.basename(main) != "jarvis_hud.py":
+        return None
+    fw = sys.modules.get("jarvis_framework")
+    base = getattr(fw, "CONFIG_DIR", None)
+    if not base:
+        base = (os.environ.get("OPENJARVIS_CONFIG_DIR") or os.environ.get("JARVIS_CONFIG_DIR")
+                or os.path.join("~", ".openjarvis"))
+    return Path(os.path.expanduser(str(base))) / HISTORY_NAME
+
+
+def _load_history() -> None:
+    """Read the kept rows once. Call with `_lock` held. A missing or damaged
+    file reads as an empty list: history is never worth failing a run over."""
+    if _history_loaded[0]:
+        return
+    path = _history_file()
+    if path is None:
+        return
+    _history_loaded[0] = True
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        kept = [r for r in rows if isinstance(r, dict) and r.get("id")
+                and isinstance(r.get("lines"), list)]
+    except Exception:                                           # noqa: BLE001
+        return
+    now_rows = list(_history)
+    _history.clear()
+    _history.extend(kept + now_rows)
+
+
+def _save_history() -> None:
+    """Write the list. Call with `_lock` held. Fixed words and numbers only:
+    what `history()` already shows."""
+    path = _history_file()
+    if path is None:
+        return
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(list(_history)), encoding="utf-8")
+        os.replace(tmp, path)
+    except Exception:                                           # noqa: BLE001
+        pass
+
+
+def _remember(entry: dict) -> None:
+    """Add one finished run to the Recent list and keep it. Call with `_lock` held."""
+    _load_history()
+    _history.append(entry)
+    _save_history()
+
+
+def record_scheduled(job_id: str, ok: bool, started: float, finished: float) -> None:
+    """A scheduled job ran (jarvis_ai_jobs, 2026-12-27). The row says only that
+    it did and how it went; the page finds the job's own words by `job` in the
+    schedule it already reads, so hiding private lists hides them too."""
+    entry = {"id": f"sched_{job_id}_{int(finished)}", "kind": "scheduled", "tool": None,
+             "job": str(job_id), "title": "A scheduled job",
+             "outcome": "done" if ok else "failed", "started": started,
+             "finished": finished, "seconds": int(max(0.0, finished - started)),
+             "step": None, "of": None, "steps_done": 0, "lines": []}
+    with _lock:
+        _remember(entry)
 
 #: Every word a task module may put after "Step i/n: " - the values of the
 #: `_STEP_WORD` lists in jarvis_ui_control, jarvis_android_control and
@@ -630,6 +716,32 @@ TOOL_TASKS = {
     "github_issue_edit": "GitHub: changing an issue{n}",
 }
 
+#: The two tools that do several stages under one name. A check or a copy can
+#: run for many minutes, so the label says which stage it is in. The stage is
+#: looked up in this table and never shown itself: an unknown one keeps the
+#: tool's ordinary label above.
+STAGE_TASKS = {
+    "github_fix_and_push": {
+        "prepare": "GitHub: copying pull request{n}",
+        "conflict": "GitHub: sorting out a clash in pull request{n}",
+        "read": "GitHub: reading the fix copy{n}",
+        "search": "GitHub: searching the fix copy{n}",
+        "write": "GitHub: changing a file for pull request{n}",
+        "edit": "GitHub: changing a file for pull request{n}",
+        "check": "GitHub: running the tests for pull request{n}",
+        "push": "GitHub: sending the fix for pull request{n}",
+    },
+    "github_open_pr": {
+        "prepare": "GitHub: copying the project for a new pull request",
+        "read": "GitHub: reading the new copy",
+        "search": "GitHub: searching the new copy",
+        "write": "GitHub: changing a file in the new copy",
+        "edit": "GitHub: changing a file in the new copy",
+        "check": "GitHub: running the tests on the new copy",
+        "open": "GitHub: opening a pull request",
+    },
+}
+
 #: The longest task label a generic tool's own plain words are cut to. The
 #: backend's activity line caps at jarvis_events.ACTIVITY_TASK_MAX (80); this
 #: keeps the floating box's one-line title shorter still.
@@ -692,6 +804,9 @@ def tool_task(tool: str, args=None) -> str:
     if not name:
         return ""
     template = TOOL_TASKS.get(name)
+    if name in STAGE_TASKS and isinstance(args, dict):
+        stage = str(args.get("stage") or "").strip().lower()
+        template = STAGE_TASKS[name].get(stage, template)
     if template is None:
         if name.startswith("github_"):
             return "GitHub: working on GitHub"
@@ -847,13 +962,14 @@ BUSY_RECENT_AFTER = 10.0
 TELL_AFTER = 60.0
 
 
-def _tell(title: str) -> None:
+def _tell(title: str, failed: bool = False) -> None:
     """Say a long job has ended, as a plain status notice on both apps.
     "Ended", not "done": a job that failed or whose card was refused ends too.
     The words are the job's fixed title, never anything it read or wrote."""
     try:
         import jarvis_schedule as S
-        S.tell(f"{title} has ended. Ask me how it went.")
+        S.tell(f"{title} did not finish. Ask me why." if failed
+               else f"{title} has ended. Ask me how it went.")
     except Exception:                                           # noqa: BLE001
         pass            # the job's own result is safe either way
 
@@ -892,14 +1008,14 @@ class busy:
             # Its title is the same fixed phrase the box showed.
             if run is not None and now - run["started"] >= max(run["after"],
                                                                BUSY_RECENT_AFTER):
-                _history.append({
-                    "id": f"busy_{self._key}", "kind": run["kind"], "tool": None,
+                _remember({
+                    "id": f"busy_{int(run['started'])}_{self._key}", "kind": run["kind"], "tool": None,
                     "title": run["title"], "outcome": "ended",
                     "started": run["started"], "finished": now,
                     "seconds": int(now - run["started"]), "step": None,
                     "of": None, "steps_done": 0, "lines": []})
         if self.tell and run is not None and now - run["started"] >= TELL_AFTER:
-            _tell(run["title"])
+            _tell(run["title"], failed=exc[0] is not None)
         return False
 
 
@@ -1186,6 +1302,7 @@ def history(limit: int = 20) -> list:
     except (TypeError, ValueError):
         limit = 20
     with _lock:
+        _load_history()
         mine = [dict(h, lines=[dict(x) for x in h["lines"]]) for h in _history]
     try:
         mine += _job_history(limit)
@@ -1241,7 +1358,7 @@ def take_amend(approval_id: Optional[str]) -> Optional[str]:
     return got["note"] if got else None
 
 
-# ---- "No, and tell Jarvis what to do instead" (2026-11-06) ----------------
+# ---- "No, and tell Atlas what to do instead" (2026-11-06) ----------------
 #
 # THE OWNER'S RULING (2026-11-06 11:35 PT, next-sprint PR 2, Hermes borrow #1):
 # a denial may carry an OPTIONAL note in the owner's own words, and that note
@@ -1262,11 +1379,11 @@ def take_amend(approval_id: Optional[str]) -> Optional[str]:
 #     it flags credentials the note is dropped and the denial still stands.
 NOTE_ECHOED_CARD = ("Your note was the card's own text, so it was not kept - that "
                     "would put the same words back into the next attempt. The denial "
-                    "still went through. Write what Jarvis should do instead, and deny "
+                    "still went through. Write what Atlas should do instead, and deny "
                     "again if you want it to plan differently.")
 NOTE_LOOKS_SECRET = ("That note looks like a password, a key or an account number, so "
                      "it was NOT kept and it was not written down anywhere. The denial "
-                     "still went through. Say what Jarvis should do instead, without "
+                     "still went through. Say what Atlas should do instead, without "
                      "the secret.")
 
 
@@ -1354,7 +1471,7 @@ def resume_card_text(task_id: str, rec: dict, module) -> str:
             first = str(header(rec["plan"], done))
         except Exception:
             first = None
-    lines = [first or (f"Continue the task Jarvis paused? {done} step{'s' if done != 1 else ''} "
+    lines = [first or (f"Continue the task Atlas paused? {done} step{'s' if done != 1 else ''} "
                        f"already ran and stay done. Only the steps below would run, and each "
                        f"one is checked against the screen again just before it runs."), ""]
     lines.append(module.describe(rec["plan"]))
@@ -1511,7 +1628,7 @@ def handle_post(route: str, body, *, by: str = "",
                 importer: Optional[Callable] = None) -> tuple:
     """Everything the POST routes do. Returns (http_status, json_body).
 
-    None of these is a decision about anything Jarvis is waiting on, and none
+    None of these is a decision about anything Atlas is waiting on, and none
     can grant anything: stop and pause only make work end sooner, a note is
     text, and resume only ASKS. That is why they need no approval card
     themselves - and why resume is the one that raises one.
@@ -1538,7 +1655,7 @@ def handle_post(route: str, body, *, by: str = "",
         _audit("amend", {"approval": approval_id, "by": by, "chars": len(note)})
         return 200, {"ok": True, "id": approval_id, "kept": True,
                      "message": "Kept with this card. Nothing was approved or denied. "
-                                "Jarvis reads your note together with your answer."}
+                                "Atlas reads your note together with your answer."}
 
     if route == "/api/task/stop" and "agent" in body:
         # Stop ONE mini agent by its number (2026-12-24); the others carry on. Nothing else is
@@ -1608,7 +1725,7 @@ def handle_post(route: str, body, *, by: str = "",
         inject_note(target, note)
         _audit("note", {"task": target, "by": by, "chars": len(note)})
         return 200, {"ok": True, "task": target,
-                     "message": ("Jarvis reads this when the current step finishes. "
+                     "message": ("Atlas reads this when the current step finishes. "
                                  "It changes no step you already approved."
                                  if where == "running" else
                                  "Kept with the paused task; it is shown on the "

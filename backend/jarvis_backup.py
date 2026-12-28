@@ -4,7 +4,7 @@ docs/CUTTING-EDGE-2026-09-26-round2-trust.md, "2. Encrypted backup and plain
 restore"). docs/JARVIS-API.md section 45.
 
 NEW MODULE, shipped whole. backup.patch adds one call at start-up,
-`install(Handler, ...)`, which answers the ten routes below (the same shape
+`install(Handler, ...)`, which answers the twelve routes below (the same shape
 as jarvis_documents.py). The tenth is `DISMISS_ROUTE` (2026-10-20): the last
 restore's outcome is now PERSISTED in `last-restore.json` so a poll can never
 swallow it, and dismissing it is an explicit POST rather than a side effect of
@@ -51,21 +51,21 @@ new file at all.
 THE OWNER'S DECISION (CLAUDE.md, 2026-09-27, answering
 docs/OWNER-QUESTIONS-2026-09-27.md): "one locked backup file into a folder
 the owner picks, a NordLocker (or other cloud-synced) folder included.
-Locked with a recovery code only the owner has (shown once); Jarvis keeps
+Locked with a recovery code only the owner has (shown once); Atlas keeps
 only the last few. This bends rule 1 for that one locked file only, and the
 app must say plainly that a lost code means a useless backup and that
 erased facts stay in older backups until they age out."
 
 THIS BENDS RULE 1 (docs/ARCHITECTURE.md invariant 1), on purpose, for this
 one file only: a folder the owner picks can be one a cloud-sync program
-(NordLocker, OneDrive, ...) uploads. Jarvis itself sends nothing anywhere -
+(NordLocker, OneDrive, ...) uploads. Atlas itself sends nothing anywhere -
 it only writes one encrypted file to a folder on this PC, exactly as
-"Folders Jarvis may look in" does - but if that folder is synced, the sync
+"Folders Atlas may look in" does - but if that folder is synced, the sync
 program uploads it, the same as anything else the owner puts there. That is
 the whole exception: one named file, encrypted before it is written, never
 readable without a recovery code only the owner ever holds.
 
-THE FOLDER - reused exactly, "Folders Jarvis may look in"'s own picker
+THE FOLDER - reused exactly, "Folders Atlas may look in"'s own picker
   * Setting it: only from this PC (jarvis_owner_check.from_this_pc), ONE
     approval card (action `change_own_config`, tier "ask" only - the same
     action jarvis_documents.py uses for adding a folder). Refused for the
@@ -83,7 +83,7 @@ WHAT IS BACKED UP - verified against this repository's real file names,
 2026-09-27 (the design doc's names had drifted: it said "history.db"; the
 real file, made by jarvis_chat_log.py, is "chat-history.db")
   * The SQLite databases in SOURCE_DBS, snapshotted with the online backup API
-    (`sqlite3.Connection.backup`, safe while Jarvis keeps them open):
+    (`sqlite3.Connection.backup`, safe while Atlas keeps them open):
     memory.db, chat-history.db, schedule.db, feedback.db, projects.db, goals.db,
     and (2026-09-30) study.db, the review decks; and (2026-10-07) arbiter.db,
     jobs.db, ledger.db and watch.db, the files of the arbiter, jobs, ledger and
@@ -96,12 +96,15 @@ real file, made by jarvis_chat_log.py, is "chat-history.db")
     log (jarvis_habits.py, jarvis_mood.py) - the record of what he did and how
     the day felt, which he cannot retype and which nothing else copies; and
     (2026-12-12) workout.db, the owner's own training style and workout log
-    (jarvis_workout.py), for the same reason. A receipt holds the owner's own words - what changed,
+    (jarvis_workout.py), for the same reason; and (2026-12-26) subscriptions.db,
+    the owner's own subscription list (jarvis_subscriptions.py) and
+    post-drafts.db, the Facebook posts he is keeping ready
+    (jarvis_post_drafts.py). A receipt holds the owner's own words - what changed,
     and what the thing looked like before - and a restore that put goals.db or
     projects.db back while dropping the receipts for those rows would leave
     Undo pointing at changes the archive had already replaced. The whole
     archive is encrypted, so the words are never in the clear.
-  * Every `*.json` file directly in the Jarvis settings folder (folders.
+  * Every `*.json` file directly in the Atlas settings folder (folders.
     json, asks_first.json, manner.json, and so on) - never a subfolder, so
     this glob can never reach into "voice" or "notes" by accident.
   * TWO named settings files the `*.json` glob above cannot match, because
@@ -109,7 +112,7 @@ real file, made by jarvis_chat_log.py, is "chat-history.db")
       - `config.toml` - the HUD's OWN settings, 10.9 KB, and until this
         change it was in NO backup of any kind: this module's only `.toml`
         was jarvis-framework.toml, which lives in the program folder, so
-        every setting the owner changes in Jarvis's own window lived in
+        every setting the owner changes in Atlas's own window lived in
         exactly one place on Earth. Its real contents were read and checked
         on 2026-10-13 before it was added: **it holds no secret of any
         kind** - see "WHAT `config.toml` ACTUALLY HOLDS" below, and
@@ -246,7 +249,7 @@ EXPLICITLY NOT BACKED UP (CLAUDE.md rule 3; the owner's own words)
     Nothing is lost with them, and the `*.json` glob plus SETTINGS_NAMES is
     the whole of what this module claims to carry.
   * The `devices/` folder, which holds the list of devices allowed to talk to
-    Jarvis and a SHA-256 of each one's pairing token. It is NOT backed up, and
+    Atlas and a SHA-256 of each one's pairing token. It is NOT backed up, and
     this is the one exclusion here that is a privacy decision as much as a
     correctness one: that list is authorization state, so a restore of an old
     copy would re-authorize a phone the owner had since removed - and the
@@ -313,7 +316,7 @@ older than 44.0.0 has no Argon2id; the import below then fails and backing
 up refuses in words, never writing anything unencrypted.) A package
 already here, already reviewed and already the exact tool this job needs,
 is the lower-friction and no less honest choice. The cost, said plainly:
-`age -d` cannot open this file - only Jarvis, or someone who reads this
+`age -d` cannot open this file - only Atlas, or someone who reads this
 docstring and reimplements the format below, can.
 
     b"JBAK1" | argon2 lanes (1 byte) | argon2 memory KiB (4 bytes) |
@@ -343,9 +346,9 @@ the archive's own manifest.json, never any content) as a preview
 and ALWAYS comes from this PC (action `restore_backup`, in
 jarvis_owner_check.PC_ONLY_ACTIONS - the same mechanism
 `loosen_what_asks_first` and `enable_reading_tool` already use), whatever
-the gate's own risk table would say on its own: replacing everything Jarvis
+the gate's own risk table would say on its own: replacing everything Atlas
 knows is exactly the kind of action that must never go through on a stolen
-token from another device. Before the restore itself, Jarvis backs up the
+token from another device. Before the restore itself, Atlas backs up the
 CURRENT state first, automatically, with a FRESH recovery code shown once
 in the same response - so the restore itself can be undone, and the owner
 is told the one code they need to undo it.
@@ -427,7 +430,7 @@ DISMISS_ROUTE = "/api/backup/restore/dismiss"
 DISMISS_CODE_PENDING = ("Read it on the PC first: this restore made a safety backup whose "
                         "recovery code is shown only once, on the PC (Settings, Backups), "
                         "and clearing the notice from here would throw that code away. "
-                        "Nothing was cleared - open Jarvis on the PC and read the code, "
+                        "Nothing was cleared - open Atlas on the PC and read the code, "
                         "then dismiss the notice from wherever you like.")
 #: A safety backup that could not be verified before the restore would touch
 #: anything. The audit record of such a refusal carries this exact reason.
@@ -474,7 +477,7 @@ SAFETY_UNVERIFIED = "safety_unverified"
 #: change `docs/ARCHITECTURE.md` section 8 records for this one screen. Its
 #: cost is the same as the code's cost on the PC, and it is said on the screen
 #: in so many words: a code that is not kept is a backup that can never be
-#: opened, and Jarvis cannot recover it.
+#: opened, and Atlas cannot recover it.
 #:
 #: WHO MAY CALL `commit` (changed 2026-10-24, the owner's decision; narrowed
 #: the same day by Gemini's Q-A asker guard). TWO callers may finish a run:
@@ -533,6 +536,9 @@ SAFETY_UNVERIFIED = "safety_unverified"
 #: The PC's own "Back up now" (`NOW_ROUTE`) is untouched: still one call, still
 #: no card, still this PC only.
 STATUS_ROUTE = "/api/backup/status"
+#: The Story desk copy (2026-12-27). Both are PC only.
+STORIES_ROUTE = "/api/backup/stories"
+STORIES_RESTORE_ROUTE = "/api/backup/restore/stories"
 PREPARE_ROUTE = "/api/backup/prepare"
 COMMIT_ROUTE = "/api/backup/commit"
 
@@ -542,7 +548,7 @@ COMMIT_ROUTE = "/api/backup/commit"
 #: approval cards wait (the owner's decision of 2026-10-13, #378).
 PENDING_TTL_S = 15 * 60
 
-#: Setting the folder - jarvis_documents.py's own action for "let Jarvis see
+#: Setting the folder - jarvis_documents.py's own action for "let Atlas see
 #: (or write into) one more place".
 CARD_ACTION = "change_own_config"
 
@@ -613,7 +619,7 @@ CODE_GROUPS, CODE_GROUP_LEN = 4, 5
 #:
 #:
 #: voiceprint.db (2026-10-14) is the "Write Like Me" exemplars: what the owner
-#: wrote, kept so Jarvis can draft in his own voice. It is the owner's own words
+#: wrote, kept so Atlas can draft in his own voice. It is the owner's own words
 #: about his own life, so it belongs in the locked backup for the same reason
 #: memory.db does - and test_backup.py's own rule catches a module that names a
 #: database and does not get it in here, which is how this was found.
@@ -662,6 +668,11 @@ SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "corre
               # owner's own training style and every set he logged. Like the
               # habit ticks, a log he cannot retype.
               "workout.db",
+              # The owner's subscription list (2026-12-26): prices, renewal
+              # dates and cancel notes he typed in himself, nowhere else.
+              "subscriptions.db",
+              # Facebook posts he asked Atlas to keep ready (2026-12-26).
+              "post-drafts.db",
               # The entities and links behind the brain map (2026-12-12). No
               # module in this repository writes it - jarvis_hud.py only reads
               # it for /api/graph - so it was missed by the check that every
@@ -681,7 +692,7 @@ SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "corre
 #: seconds to `sqlite3_busy_timeout` in milliseconds), so this is the same
 #: 10-second wait the rest of the backend asks for - `jarvis_receipts.py`,
 #: `jarvis_ledger.py`, `jarvis_tasks.py` and the rest. A backup runs while
-#: Jarvis is live and writing; the connect default is 5 seconds, which is
+#: Atlas is live and writing; the connect default is 5 seconds, which is
 #: short enough for a busy writer to lose a whole database out of the archive
 #: instead of waiting for it.
 DB_BUSY_TIMEOUT_S = 10.0
@@ -780,14 +791,14 @@ NOT_BACKED_UP = {
     # anything a backup could carry.
     "live-copy.db": "a throwaway copy the purge rehearsal measures in a temp folder, deleted before it returns",
     "synthetic.db": "a throwaway history the purge rehearsal builds in a temp folder, deleted before it returns",
-    # key4.db is NOT a Jarvis store and nothing here ever opens it: it is
+    # key4.db is NOT an Atlas store and nothing here ever opens it: it is
     # Firefox's own key database, named in jarvis_rea.py's
     # `_CREDENTIAL_NAMES` as a credential store REA refuses to read, attach to
     # or patch. It is written down here because the coverage check in
     # test_backup.py scans every quoted `.db` name in a backend module and must
     # be able to see that the name was considered: backing up somebody else's
     # browser key store is exactly what this archive must never do (2026-11-05).
-    "key4.db": "not a Jarvis store - Firefox's own key database, named only as a credential target REA refuses",
+    "key4.db": "not an Atlas store - Firefox's own key database, named only as a credential target REA refuses",
 }
 
 #: Non-SQLite stores under the settings folder that are deliberately NOT
@@ -955,8 +966,8 @@ PC_ONLY = "Backups are set up on the PC only (Settings, Backups)."
 #: it, and the route already knows that (the same `_from_this_pc` the folder
 #: route uses). No address and no port is named here.
 RESTORE_PC_ONLY = ("Restoring has to be done in Atlas on your PC, so nothing was restored. "
-                   "Open Jarvis there, then Settings, Backups.")
-LOST_CODE = ("Write this down or save it somewhere safe now - Jarvis will not show it "
+                   "Open Atlas there, then Settings, Backups.")
+LOST_CODE = ("Write this down or save it somewhere safe now - Atlas will not show it "
              "again, and cannot recover it. If it is lost, this backup can never be "
              "opened again; there is no other way in.")
 #: WHY a database is not in the archive, in the brackets each `excluded_dbs`
@@ -1013,16 +1024,16 @@ COMMIT_OTHER_DEVICE = (
 #: `verify.why` values, in the phone's own words. Each says what was ACTUALLY
 #: checked: the file's own bytes, never that it can be opened.
 CHECK_WORDS = {
-    "complete": "Jarvis checked this file just now: it is a complete, well-formed backup, "
+    "complete": "Atlas checked this file just now: it is a complete, well-formed backup, "
                 "and nothing about it has changed since it was written.",
-    "missing": "Jarvis cannot find that backup file in the folder any more. Look in the "
+    "missing": "Atlas cannot find that backup file in the folder any more. Look in the "
                "folder on your PC.",
     "too_small": "That backup file is smaller than a real backup can be, so it is not "
                  "usable. Something may have cut the copy short - make a new backup on "
                  "your PC.",
-    "not_a_backup": "That file is not one of Jarvis's own backup files. Something else has "
+    "not_a_backup": "That file is not one of Atlas's own backup files. Something else has "
                     "taken its name in the folder - look at the folder on your PC.",
-    "unreadable": "Jarvis could not read that backup file just now. It may be locked by "
+    "unreadable": "Atlas could not read that backup file just now. It may be locked by "
                   "another program (a sync program, or an antivirus scan). More backups are "
                   "still kept; look at the folder on your PC.",
     "no_folder": "No folder has been chosen on your PC yet, so there is nothing to check.",
@@ -1031,9 +1042,9 @@ CHECK_WORDS = {
 #: Always drawn beside the check line. The one thing a check CANNOT prove, said
 #: rather than left to be inferred: only the code opens a backup, and only the
 #: PC can try a code.
-CHECK_LIMIT = ("Jarvis cannot prove from your phone that a backup OPENS - that needs the "
+CHECK_LIMIT = ("Atlas cannot prove from your phone that a backup OPENS - that needs the "
                "recovery code, and codes are only ever typed on your PC. To prove one "
-               "opens, open Jarvis there, Settings, Backups, and check it with its code.")
+               "opens, open Atlas there, Settings, Backups, and check it with its code.")
 
 
 class WrongCode(Exception):
@@ -1117,7 +1128,7 @@ def _medical_db() -> Path:
 
 
 def settings_path() -> Path:
-    """backup.json in the Jarvis settings folder: {"folder": str|None}. The
+    """backup.json in the Atlas settings folder: {"folder": str|None}. The
     LAST backup's own outcome is kept in memory only (_B_STATE), never here -
     it can carry a one-time recovery code, which must never touch disk."""
     return _config_dir() / "backup.json"
@@ -1133,7 +1144,10 @@ def _load_settings() -> dict:
     if not isinstance(raw, dict):
         return {"folder": None}
     folder = raw.get("folder")
-    return {"folder": folder if isinstance(folder, str) and folder else None}
+    out = {"folder": folder if isinstance(folder, str) and folder else None}
+    if raw.get("stories") is True:
+        out["stories"] = True
+    return out
 
 
 def _save_settings(data: dict) -> None:
@@ -1160,7 +1174,7 @@ LAST_RESTORE_FILE = "last-restore.json"
 #: code, and says so rather than looking silently incomplete.
 RECOVERY_CODE_HINT = ("The safety backup's recovery code was shown once, in the panel, when "
                       "the restore finished. It is deliberately NOT stored on disk by "
-                      "Jarvis (a stored code would open the safety backup for anyone who "
+                      "Atlas (a stored code would open the safety backup for anyone who "
                       "read the file), so write it down when you see it.")
 
 #: The short record left when the FULL `last-restore.json` could not be written
@@ -1168,7 +1182,7 @@ RECOVERY_CODE_HINT = ("The safety backup's recovery code was shown once, in the 
 #: otherwise stay there and be reported as the current one after a restart
 #: (audit 2026-10-21, M3), so the fallback says plainly what happened and keeps
 #: only the outcome it knows; the names of restored files are what is lost.
-PERSIST_FAILED_WORDS = ("The restore finished, but Jarvis could not save its full record to "
+PERSIST_FAILED_WORDS = ("The restore finished, but Atlas could not save its full record to "
                         "disk (a full disk, or the settings folder could not be written). "
                         "What is known is shown here; after a restart only this short notice "
                         "remains, without the list of restored files. The safety backup's "
@@ -1188,7 +1202,7 @@ SAFETY_LOST_WARNING = ("WARNING: the safety backup made just before this restore
 
 
 def last_restore_path() -> Path:
-    """last-restore.json in the Jarvis settings folder.
+    """last-restore.json in the Atlas settings folder.
 
     Everything a reader needs to show the last restore - outcome, when, the
     safety backup's NAME, and the exact filenames replaced - EXCEPT the
@@ -1288,7 +1302,7 @@ def check_folder(path) -> str:
     """The folder, as it would be kept, or ValueError with a sentence.
 
     Reused from jarvis_documents.py - not copied - so backups are refused
-    the same places "Folders Jarvis may look in" is (a drive's top, the
+    the same places "Folders Atlas may look in" is (a drive's top, the
     whole user folder, Windows' own folders, anywhere file_read refuses):
     one list of unsafe places, never two that can drift apart.
     """
@@ -1348,7 +1362,7 @@ def decrypt_blob(blob: bytes, code: str) -> bytes:
     head_len = len(MAGIC) + _HEADER_STRUCT.size + SALT_LEN + NONCE_LEN
     if not isinstance(blob, (bytes, bytearray)) or len(blob) < head_len or \
             bytes(blob[:len(MAGIC)]) != MAGIC:
-        raise WrongCode("that is not a Jarvis backup file")
+        raise WrongCode("that is not an Atlas backup file")
     header = bytes(blob[:head_len])
     lanes, memory_kib, iterations = _HEADER_STRUCT.unpack(
         header[len(MAGIC):len(MAGIC) + _HEADER_STRUCT.size])
@@ -1705,7 +1719,7 @@ def _named_settings_entries(names) -> list:
     what may land in the owner's settings folder is stated once and
     `_apply_restore` cannot drift away from `build_archive`.
 
-    Jarvis's OWN bookkeeping JSON files are refused here even when an archive
+    Atlas's OWN bookkeeping JSON files are refused here even when an archive
     carries them (an older backup, or a crafted one): `_own_settings_files`
     (audit 2026-10-21, M1) - restoring `last-restore.json` from a backup would
     report an OLD restore as the current one, and `backup.json` would silently
@@ -2004,6 +2018,18 @@ def build_archive() -> tuple:
 # ---------------------------------------------------------------------------
 
 
+def _with_manifest(zip_bytes: bytes, manifest: dict) -> bytes:
+    """The same archive with `manifest` as its manifest.json."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as src, \
+            zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as out:
+        for info in src.infolist():
+            if info.filename != "manifest.json":
+                out.writestr(info, src.read(info.filename))
+        out.writestr("manifest.json", json.dumps(manifest))
+    return buf.getvalue()
+
+
 def _file_name(at: float) -> str:
     return time.strftime("jarvis-backup-%Y%m%d-%H%M%S", time.gmtime(at)) + FILE_SUFFIX
 
@@ -2198,23 +2224,489 @@ def _retain(folder, keep_name: Optional[str] = None) -> None:
     rows = [r for r in list_backups(folder) if r["complete"]]
     others = [r for r in rows if r["name"] != keep_name]
     room = KEEP - (1 if keep_name and any(r["name"] == keep_name for r in rows) else 0)
+    # The newest backup with a story copy stays until a newer one has its own (2026-12-27):
+    # a run of backups that could not copy the stories must not push out the last copy.
+    last_copy = next((r["name"] for r in rows
+                      if _stories_beside(folder, r["name"]).is_file()), None)
     for row in others[max(room, 0):]:
+        if row["name"] != last_copy:
+            _unlink_backup(folder, row["name"])
+
+
+# ---------------------------------------------------------------------------
+#   The Story desk's folder (2026-12-27, the owner's choice after the review of
+#   Atlas's own tools)
+#
+#   Family recordings and pages are ordinary files in a folder the owner listed,
+#   so the archive above never held them. With "also back up my story folders"
+#   on, each backup gets a SECOND file beside it, same name, ending ".stories",
+#   locked with the SAME recovery code.
+#
+#   It is a separate file because recordings can be gigabytes: the main archive
+#   is built and locked in memory, and AES-GCM refuses more than 2 GiB in one
+#   go. This file is written and read in 4 MiB pieces instead. Each piece is
+#   locked on its own, numbered, and the last one is marked, so a piece that was
+#   changed, moved, dropped or cut off is refused.
+#
+#   Getting them back never overwrites anything: the files are unpacked into a
+#   NEW folder.
+# ---------------------------------------------------------------------------
+
+STORIES_SUFFIX = ".stories"
+STORIES_MAGIC = b"JSTR1"
+STORIES_CHUNK = 4 * 1024 * 1024
+#: Story copies are kept beside the newest two backups only: recordings are large.
+STORIES_KEEP = 2
+STORIES_PHONE = ("this backup was finished from your phone. Press Back up now on your "
+                 "PC to copy it")
+_S_HEAD = len(STORIES_MAGIC) + _HEADER_STRUCT.size + SALT_LEN + 8
+
+
+class StoriesUnavailable(Exception):
+    """The story copy could not be made or read; the words are for the owner."""
+
+
+def _story_root() -> Optional[Path]:
+    """The Story desk's folder, or None. jarvis_story_desk checks it is still listed."""
+    try:
+        import jarvis_story_desk
+        return jarvis_story_desk.root(must=False)
+    except Exception:
+        return None
+
+
+def _story_files(root: Path) -> list:
+    """(path, name inside the copy) for every real file on the desk. Links are not
+    followed, and a backup file kept inside the folder is not copied into itself."""
+    out = []
+    for base, dirs, names in os.walk(root, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if not os.path.islink(os.path.join(base, d)))
+        for name in sorted(names):
+            path = Path(base) / name
+            if name.endswith((FILE_SUFFIX, STORIES_SUFFIX)) or os.path.islink(path) \
+                    or not path.is_file():
+                continue
+            out.append((path, path.relative_to(root).as_posix()))
+    return out
+
+
+def _size_words(n: float) -> str:
+    if n >= 1024 ** 3:
+        return f"{n / 1024 ** 3:.1f} GB"
+    return f"{max(n / 1024 ** 2, 0.1):.1f} MB"
+
+
+def story_size() -> Optional[tuple]:
+    """(files, bytes) on the desk now, or None with no desk folder."""
+    root = _story_root()
+    if root is None:
+        return None
+    total = count = 0
+    for path, _rel in _story_files(root):
         try:
-            (Path(folder) / row["name"]).unlink()
+            total += path.stat().st_size
+        except OSError:
+            continue
+        count += 1
+    return count, total
+
+
+def _piece_aad(head: bytes, number: int, last: bool) -> bytes:
+    return head + number.to_bytes(4, "big") + (b"\x01" if last else b"\x00")
+
+
+class _PieceWriter:
+    """Bytes in, locked pieces out."""
+
+    def __init__(self, fh, key: bytes, head: bytes, prefix: bytes):
+        self._fh, self._aes, self._head, self._prefix = fh, AESGCM(key), head, prefix
+        self._buf, self._n = bytearray(), 0
+
+    def write(self, data: bytes) -> None:
+        self._buf += data
+        # Strictly greater, so there is always something left for the marked last piece.
+        while len(self._buf) > STORIES_CHUNK:
+            self._piece(bytes(self._buf[:STORIES_CHUNK]), False)
+            del self._buf[:STORIES_CHUNK]
+
+    def close(self) -> None:
+        self._piece(bytes(self._buf), True)
+        self._buf = bytearray()
+
+    def _piece(self, data: bytes, last: bool) -> None:
+        sealed = self._aes.encrypt(self._prefix + self._n.to_bytes(4, "big"), data,
+                                   _piece_aad(self._head, self._n, last))
+        self._fh.write((b"\x01" if last else b"\x00") + len(sealed).to_bytes(4, "big"))
+        self._fh.write(sealed)
+        self._n += 1
+
+
+class _PieceReader:
+    """Locked pieces in, bytes out. read(n) returns exactly n bytes or refuses."""
+
+    def __init__(self, fh, code: str):
+        _require_crypto()
+        head = fh.read(_S_HEAD)
+        if len(head) != _S_HEAD or head[:len(STORIES_MAGIC)] != STORIES_MAGIC:
+            raise StoriesUnavailable("That is not a story copy made by Atlas.")
+        at = len(STORIES_MAGIC)
+        lanes, memory_kib, iterations = _HEADER_STRUCT.unpack(head[at:at + _HEADER_STRUCT.size])
+        at += _HEADER_STRUCT.size
+        salt, prefix = head[at:at + SALT_LEN], head[at + SALT_LEN:]
+        key = Argon2id(salt=salt, length=KEY_LEN, iterations=iterations, lanes=lanes,
+                       memory_cost=memory_kib).derive(_clean_code(code).encode("utf-8"))
+        self._fh, self._aes, self._head, self._prefix = fh, AESGCM(key), head, prefix
+        self._buf, self._n, self._done = bytearray(), 0, False
+
+    def _more(self) -> None:
+        if self._done:
+            raise StoriesUnavailable("The story copy ends in the middle of a file.")
+        frame = self._fh.read(5)
+        length = int.from_bytes(frame[1:], "big") if len(frame) == 5 else 0
+        sealed = self._fh.read(length) if 0 < length <= STORIES_CHUNK + TAG_LEN else b""
+        if not sealed or len(sealed) != length:
+            raise StoriesUnavailable("The story copy is cut short or damaged (a copy or a "
+                                     "sync that did not finish?).")
+        last = frame[:1] == b"\x01"
+        try:
+            data = self._aes.decrypt(self._prefix + self._n.to_bytes(4, "big"), sealed,
+                                     _piece_aad(self._head, self._n, last))
+        except InvalidTag:
+            raise StoriesUnavailable("That recovery code does not open this story copy, or "
+                                     "the file is damaged.") from None
+        self._buf += data
+        self._n += 1
+        self._done = last
+
+    def read(self, n: int) -> bytes:
+        while len(self._buf) < n:
+            self._more()
+        out = bytes(self._buf[:n])
+        del self._buf[:n]
+        return out
+
+
+def _write_stories(dest: Path, code: str, root: Path) -> dict:
+    """The locked copy of the desk at `dest`. {"files", "bytes", "unreadable"}."""
+    _require_crypto()
+    files = _story_files(root)
+    need = 0
+    for path, _rel in files:
+        try:
+            need += path.stat().st_size
+        except OSError:
+            pass
+    free = shutil.disk_usage(dest.parent).free
+    if need * 1.01 + 64 * 1024 * 1024 > free:
+        raise StoriesUnavailable(f"the story folder is {_size_words(need)} and the backup "
+                                 f"drive has {_size_words(free)} free")
+    salt, prefix = secrets.token_bytes(SALT_LEN), secrets.token_bytes(8)
+    head = (STORIES_MAGIC + _HEADER_STRUCT.pack(ARGON_LANES, ARGON_MEMORY_KIB,
+                                                ARGON_ITERATIONS) + salt + prefix)
+    count, total, unreadable = 0, 0, []
+    with dest.open("wb") as fh:
+        fh.write(head)
+        out = _PieceWriter(fh, _derive_key(salt, code), head, prefix)
+        for path, rel in files:
+            name = rel.encode("utf-8", "surrogateescape")
+            try:
+                src = path.open("rb")
+            except OSError:
+                unreadable.append(rel)
+                continue
+            with src:
+                out.write(len(name).to_bytes(2, "big") + name)
+                try:
+                    while True:
+                        data = src.read(STORIES_CHUNK)
+                        if not data:
+                            break
+                        out.write(len(data).to_bytes(4, "big") + data)
+                        total += len(data)
+                except OSError:
+                    unreadable.append(rel)
+                else:
+                    count += 1
+                out.write((0).to_bytes(4, "big"))
+        out.write((0).to_bytes(2, "big"))
+        out.close()
+        fh.flush()
+        try:
+            os.fsync(fh.fileno())
+        except OSError:
+            pass
+    return {"files": count, "bytes": total, "unreadable": len(unreadable)}
+
+
+def _safe_name(name: str) -> Optional[list]:
+    """The parts of a name from inside a copy, or None if it could land elsewhere."""
+    parts = name.split("/")
+    if any(p in ("", ".", "..") or "\\" in p or ":" in p or "\x00" in p for p in parts):
+        return None
+    return parts
+
+
+def _unpack_stories(copy: Path, code: str, dest: Path) -> int:
+    """Every file in `copy`, into the empty folder `dest`. Returns how many."""
+    count = 0
+    with copy.open("rb") as fh:
+        source = _PieceReader(fh, code)
+        while True:
+            size = int.from_bytes(source.read(2), "big")
+            if not size:
+                return count
+            parts = _safe_name(source.read(size).decode("utf-8", "surrogateescape"))
+            if parts is None:
+                raise StoriesUnavailable("The story copy names a file outside its own folder, "
+                                         "so nothing was unpacked.")
+            target = dest.joinpath(*parts)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as out:
+                while True:
+                    block = int.from_bytes(source.read(4), "big")
+                    if not block:
+                        break
+                    if block > STORIES_CHUNK:
+                        raise StoriesUnavailable("The story copy is damaged.")
+                    out.write(source.read(block))
+            count += 1
+
+
+def _stories_beside(folder, name: str) -> Path:
+    return Path(folder) / (name[:-len(FILE_SUFFIX)] + STORIES_SUFFIX)
+
+
+def _unlink_backup(folder, name: str) -> bool:
+    """One backup file and the story copy beside it."""
+    try:
+        (Path(folder) / name).unlink()
+    except OSError:
+        return False
+    try:
+        _stories_beside(folder, name).unlink()
+    except OSError:
+        pass
+    return True
+
+
+def _retain_stories(folder) -> None:
+    """Story copies stay beside the newest STORIES_KEEP backups that have one."""
+    have = [r["name"] for r in list_backups(folder)
+            if r["complete"] and _stories_beside(folder, r["name"]).is_file()]
+    for name in have[STORIES_KEEP:]:
+        try:
+            _stories_beside(folder, name).unlink()
         except OSError:
             pass
 
 
-def backup_now(folder, *, code: Optional[str] = None) -> dict:
+def _restored_folder() -> Path:
+    """A new, empty folder for the unpacked stories: beside the desk's folder, or in
+    Documents on a PC with no desk yet. Never inside the backup folder, which may be
+    synced to a cloud."""
+    root = _story_root()
+    base = root.parent if root is not None else Path(os.path.expanduser("~")) / "Documents"
+    if not base.is_dir():
+        base = Path(os.path.expanduser("~"))
+    stem = "Family stories (from backup " + time.strftime("%Y-%m-%d") + ")"
+    for n in range(1, 1000):
+        dest = base / (stem if n == 1 else f"{stem} {n}")
+        try:
+            dest.mkdir()
+            return dest
+        except FileExistsError:
+            continue
+    raise StoriesUnavailable("There are too many unpacked story folders already.")
+
+
+def request_restore_stories(body, *, peer=None, local=None,
+                            here: Optional[bool] = None) -> tuple:
+    """POST /api/backup/restore/stories {"name","code"}. PC only, no card: it only
+    makes new files in a new folder, from a backup whose code the owner typed."""
+    is_here = bool(here) if here is not None else _from_this_pc(peer, local)
+    if not is_here:
+        return 403, {"ok": False, "error": RESTORE_PC_ONLY, "pc_only": True}
+    if not isinstance(body, dict) or not isinstance(body.get("name"), str) or \
+            not isinstance(body.get("code"), str):
+        return 400, {"ok": False, "error": 'need {"name": "<backup file>", "code": '
+                                           '"<recovery code>"}'}
+    st = _load_settings()
+    if not st["folder"]:
+        return 409, {"ok": False, "error": NO_FOLDER}
+    name = body["name"]
+    if ".." in name or "/" in name or "\\" in name or _stamp_of(name) is None:
+        return 404, {"ok": False, "error": "That backup file could not be found."}
+    copy = _stories_beside(st["folder"], name)
+    if not copy.is_file():
+        return 404, {"ok": False, "error": "There is no story copy beside that backup. Only "
+                                           f"the newest {STORIES_KEEP} backups keep one."}
+    dest = None
+    try:
+        dest = _restored_folder()
+        count = _unpack_stories(copy, body["code"], dest)
+    except (StoriesUnavailable, BackupUnavailable, OSError, ValueError) as exc:
+        if dest is not None:
+            shutil.rmtree(dest, ignore_errors=True)    # only the folder made just now
+        words = (str(exc) if isinstance(exc, (StoriesUnavailable, BackupUnavailable))
+                 else f"The stories could not be unpacked ({type(exc).__name__}).")
+        return 400, {"ok": False, "error": words}
+    _audit("backup.stories.unpacked", {"files": count})
+    return 200, {"ok": True, "files": count, "folder": str(dest),
+                 "message": f"Unpacked {count} file{'' if count == 1 else 's'} into {dest}. "
+                            "Nothing that was already there was changed."}
+
+
+def stories_on() -> bool:
+    return _load_settings().get("stories") is True
+
+
+def set_stories(on: bool) -> None:
+    """The raw writer. Turning it on goes through a card (the route below, or the
+    settings registry's in chat)."""
+    st = _load_settings()
+    st["stories"] = bool(on)
+    _save_settings(st)
+
+
+def stories_view() -> dict:
+    """What the PC's Backups panel shows: the switch, and how big a copy would be."""
+    size = story_size()
+    folder = _load_settings()["folder"]
+    newest = None
+    if folder:
+        newest = next((r["name"] for r in list_backups(folder)
+                       if r["complete"] and _stories_beside(folder, r["name"]).is_file()), None)
+    with _S_LOCK:
+        waiting = bool(_S_STATE["pending"])
+    return {"on": stories_on(), "waiting": waiting, "keep": STORIES_KEEP,
+            "desk": size is not None, "files": size[0] if size else 0,
+            "bytes": size[1] if size else 0,
+            "words": _size_words(size[1]) if size else "",
+            "newest_with_copy": newest}
+
+
+_S_LOCK = threading.Lock()
+_S_STATE: dict = {"pending": {}}
+
+
+def stories_card() -> str:
+    size = story_size()
+    how_big = (f"{size[0]} files, {_size_words(size[1])}" if size
+               else "no Story desk folder yet")
+    return "\n".join([
+        "Also back up your Story desk folder?",
+        "",
+        f"Now: {how_big}.",
+        "",
+        "Each backup gets a second locked file beside it, with your family's recordings, "
+        "pages and photos, opened by the same recovery code. It is kept for the newest "
+        f"{STORIES_KEEP} backups.",
+        "",
+        "If the backup folder is synced by NordLocker, OneDrive or a similar program, "
+        "that program uploads the locked file too.",
+        "",
+        "If you say no: nothing changes.",
+    ])
+
+
+def _decide_stories(pid: str, gate: Callable, tier_of: Callable) -> None:
+    text = stories_card()
+    detail = {"text": text, "what": "also back up the Story desk folder",
+              "setting": "back up story folders", "to": "on", "leaves_this_pc": False}
+    try:
+        v = gate(CARD_ACTION, detail, text)
+        if _person_said_yes(v) and tier_of(CARD_ACTION) == "ask":
+            with _S_LOCK:
+                if _S_STATE["pending"].get("id") == pid:
+                    set_stories(True)
+                    _audit("backup.stories.on", {})
+    finally:
+        with _S_LOCK:
+            if _S_STATE["pending"].get("id") == pid:
+                _S_STATE["pending"].clear()
+
+
+def request_set_stories(body, *, peer=None, local=None, here: Optional[bool] = None,
+                        gate: Optional[Callable] = None, tier_of: Optional[Callable] = None,
+                        spawn: Optional[Callable] = None) -> tuple:
+    """POST /api/backup/stories {"on": true|false}. PC only. Off is instant and
+    withdraws a waiting card; on is ONE approval card."""
+    gate = gate or _gate
+    tier_of = tier_of or _tier
+    spawn = spawn or _spawn
+    is_here = bool(here) if here is not None else _from_this_pc(peer, local)
+    if not is_here:
+        return 403, {"ok": False, "error": PC_ONLY, "pc_only": True}
+    if not isinstance(body, dict) or not isinstance(body.get("on"), bool):
+        return 400, {"ok": False, "error": 'need {"on": true|false}'}
+    if not body["on"]:
+        with _S_LOCK:
+            _S_STATE["pending"].clear()
+            set_stories(False)
+        return 200, {"ok": True, "on": False,
+                     "message": "Story folders are no longer backed up. Copies already made "
+                                "stay where they are."}
+    if stories_on():
+        return 200, {"ok": True, "on": True, "message": "Story folders are already backed up."}
+    if tier_of(CARD_ACTION) != "ask":
+        return 503, {"ok": False, "error": f"{CARD_ACTION} must be 'ask' in "
+                                           "jarvis-framework.toml to turn this on."}
+    with _S_LOCK:
+        if _S_STATE["pending"]:
+            return 409, {"ok": False, "error": "A card for this is already waiting."}
+        pid = uuid.uuid4().hex
+        _S_STATE["pending"].update(id=pid)
+    try:
+        spawn(lambda: _decide_stories(pid, gate, tier_of))
+    except Exception:
+        with _S_LOCK:
+            _S_STATE["pending"].clear()
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return 202, {"ok": True, "waiting": True,
+                 "message": "Waiting for your approval. Nothing changes unless you approve "
+                            "the card."}
+
+
+def backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] = None,
+               leave_stories: str = "") -> dict:
     """Makes one encrypted backup file in `folder`. `code` lets a caller
     (the restore flow's safety backup) supply its own fresh code; a plain
     "Back up now" leaves it None and gets one made here. Returns
     {"name", "at", "counts", "recovery_code"} - the code is in the return
-    value ONLY, never written anywhere by this function."""
+    value ONLY, never written anywhere by this function. `leave_stories` is a
+    reason not to copy the story folder this time, said in the result."""
     real = check_folder(folder)
     made_code = code or generate_code()
-    zip_bytes, manifest = build_archive()
-    blob = encrypt_blob(zip_bytes, made_code)
+    wanted = stories_on() if stories is None else stories
+    story_tmp, story_note = None, None
+    if wanted:
+        root = _story_root()
+        if leave_stories:
+            story_note = {"left_out": leave_stories}
+        elif root is None:
+            story_note = {"left_out": "there is no Story desk folder to copy"}
+        else:
+            story_tmp = Path(real) / f".stories.{uuid.uuid4().hex[:8]}.tmp"
+            try:
+                story_note = _write_stories(story_tmp, made_code, root)
+            except (StoriesUnavailable, OSError) as exc:
+                story_tmp.unlink(missing_ok=True)
+                story_tmp = None
+                story_note = {"left_out": str(exc) if isinstance(exc, StoriesUnavailable)
+                              else f"it could not be copied ({type(exc).__name__})"}
+            except BaseException:
+                story_tmp.unlink(missing_ok=True)
+                raise
+    try:
+        zip_bytes, manifest = build_archive()
+        if story_note is not None:
+            manifest = dict(manifest, stories=story_note)
+            zip_bytes = _with_manifest(zip_bytes, manifest)
+        blob = encrypt_blob(zip_bytes, made_code)
+    except BaseException:
+        if story_tmp is not None:
+            story_tmp.unlink(missing_ok=True)
+        raise
     at = time.time()
     base = _file_name(at)
     name, dest, n = base, Path(real) / base, 1
@@ -2251,7 +2743,17 @@ def backup_now(folder, *, code: Optional[str] = None) -> dict:
             tmp.unlink()
         except OSError:
             pass
+        if story_tmp is not None:
+            story_tmp.unlink(missing_ok=True)
         raise
+    if story_tmp is not None:
+        try:
+            os.replace(story_tmp, _stories_beside(real, name))
+        except OSError as exc:
+            story_tmp.unlink(missing_ok=True)
+            manifest["stories"] = {"left_out": f"it could not be saved ({type(exc).__name__})"}
+        else:
+            _retain_stories(real)
     if not manifest.get("excluded_dbs"):
         # A backup with a database left out never pushes out an older one: that
         # older file may hold the only copy of what is missing (2026-12-22).
@@ -2269,7 +2771,7 @@ _F_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}, "latest": {}}
 _F_SWITCH = threading.Lock()
 
 LAST_WORDS = {
-    "set": "Set. Jarvis will back up into that folder.",
+    "set": "Set. Atlas will back up into that folder.",
     "denied": "You said no, so the folder was not changed.",
     "timed_out": "Nobody answered the card in time, so the folder was not changed.",
     "withdrawn": "You changed your mind before the card was answered, so nothing changed.",
@@ -2287,7 +2789,7 @@ def folder_card(path: str) -> str:
         "",
         "From now on, \"Back up now\" writes one locked file here - your memory, chat "
         "history, settings and notes, encrypted, with a recovery code shown once that "
-        "only you will have. Jarvis keeps the newest "
+        "only you will have. Atlas keeps the newest "
         f"{KEEP} backups here and deletes older ones.",
         "",
         "If this folder is synced by NordLocker, OneDrive or a similar program, that "
@@ -2357,7 +2859,7 @@ def _decide_folder(pid: str, path: str, gate: Callable, tier_of: Callable,
 
 
 def _set_folder_now(path: str) -> None:
-    _save_settings({"folder": path})
+    _save_settings(dict(_load_settings(), folder=path))
 
 
 def request_set_folder(body, *, peer=None, local=None, here: Optional[bool] = None,
@@ -2428,6 +2930,21 @@ def _name_list(names) -> str:
     return ", ".join(names[:-1]) + " and " + names[-1]
 
 
+def _stories_words(manifest) -> str:
+    """One sentence on the story copy, or "" when it is switched off."""
+    note = manifest.get("stories") if isinstance(manifest, dict) else None
+    if not isinstance(note, dict):
+        return ""
+    if "left_out" in note:
+        return f" Your story folder is NOT backed up: {note['left_out']}."
+    n, missed = note.get("files", 0), note.get("unreadable", 0)
+    said = (f" Your story folder is copied too ({n} file{'' if n == 1 else 's'}, "
+            f"{_size_words(note.get('bytes', 0))}).")
+    if missed:
+        said += f" {missed} of its files could not be read and are NOT in the copy."
+    return said
+
+
 def manifest_warnings(manifest) -> list:
     """Plain sentences for what an archive does NOT have, or [] when it has
     everything this module meant to put in it.
@@ -2468,6 +2985,7 @@ def backup_message(manifest) -> str:
     addons = [str(n) for n in (manifest.get("excluded_addons") or []) if n]
     # Add-on files cut for size (2026-12-15) are said too, never dropped quietly.
     cut = (f" Not carried: {_name_list(addons)}." if addons else "")
+    cut += _stories_words(manifest)
     if not excluded:
         return f"Backed up.{cut} {LOST_CODE}"
     kept = manifest.get("databases")
@@ -2665,7 +3183,10 @@ def request_commit(body=None, *, peer=None, local=None, here: Optional[bool] = N
     (`backup_now(code=...)`), so the code the owner kept is the code that opens
     what lands. Returns the same shape the PC's own "Back up now" does, plus
     the file's byte size, which is what the phone shows him next to the code."""
-    run = run or (lambda folder, code: backup_now(folder, code=code))
+    # A run the phone finishes leaves the story folder out: copying recordings
+    # can take far longer than the phone waits for an answer.
+    run = run or (lambda folder, code: backup_now(
+        folder, code=code, leave_stories="" if is_here else STORIES_PHONE))
     # `peer`, `local` and `here` are read for ONE thing now: is this caller
     # this PC? (`is_here` below - the fallback, `finish_phone_backup`.) The
     # body is read only for the code, and the id `prepare` minted is not
@@ -2766,7 +3287,7 @@ _D_SWITCH = threading.Lock()
 DELETE_ROUTE = "/api/backup/delete-older"
 
 DELETE_LAST_WORDS = {
-    "deleted": "Done. Jarvis made one fresh backup and deleted the older ones. Write down the "
+    "deleted": "Done. Atlas made one fresh backup and deleted the older ones. Write down the "
                "new backup's recovery code now - it is shown once.",
     "denied": "You said no, so no backup was deleted.",
     "timed_out": "Nobody answered the card in time, so no backup was deleted.",
@@ -2787,7 +3308,7 @@ def delete_older_card(names: list) -> str:
     return "\n".join([
         "Delete your older backups?",
         "",
-        f"Jarvis will make one fresh, locked backup now, then delete {len(names)} older "
+        f"Atlas will make one fresh, locked backup now, then delete {len(names)} older "
         f"backup file{'s' if len(names) != 1 else ''} from your backup folder.",
         "",
         "Why: words you erased can still be readable in a backup made before you erased "
@@ -2837,18 +3358,15 @@ def _delete_older_now(folder: str) -> dict:
     deleted. {"fresh": backup_now's answer, "deleted": n}."""
     fresh = backup_now(folder)
     deleted = 0
-    if (fresh.get("counts") or {}).get("excluded_dbs"):
+    counts = fresh.get("counts") or {}
+    if counts.get("excluded_dbs") or "left_out" in (counts.get("stories") or {}):
         # The fresh one is not whole, so an older file may be the only copy of
         # what it lacks. Deleting cannot be undone; the owner is told instead.
         return {"fresh": fresh, "deleted": 0, "kept_older": True}
     for row in list_backups(folder):
         if row["name"] == fresh["name"]:
             continue
-        try:
-            (Path(folder) / row["name"]).unlink()
-            deleted += 1
-        except OSError:
-            pass
+        deleted += _unlink_backup(folder, row["name"])
     return {"fresh": fresh, "deleted": deleted}
 
 
@@ -2995,9 +3513,9 @@ RESTORE_LAST_WORDS = {
     # safety backup's code is shown once, in this same panel, and lives only
     # in this process's memory - so it comes before the restart.
     "restored": "Restored. First write down the safety backup's recovery code (\"Your data "
-               "just before the restore\", in Settings, Backups). Then restart Jarvis so every part of it uses the restored data - "
+               "just before the restore\", in Settings, Backups). Then restart Atlas so every part of it uses the restored data - "
                "some of it was already open while the files underneath it changed: tray "
-               "icon, Stop the backend, then Start the backend (or, if you started Jarvis "
+               "icon, Stop the backend, then Start the backend (or, if you started Atlas "
                "yourself in PowerShell, close that window and start it again).",
     "denied": "You said no, so nothing was restored.",
     "timed_out": "Nobody answered the card in time, so nothing was restored.",
@@ -3012,7 +3530,7 @@ RESTORE_LAST_WORDS = {
     # refusal stays in the record's own `why` (GET /api/backup), for a bug
     # report: it is never what the owner is shown.
     "refused": "Nothing was restored. Restoring has to be done in Atlas on your PC - open "
-               "Jarvis there, then Settings, Backups, and start the restore again.",
+               "Atlas there, then Settings, Backups, and start the restore again.",
     "failed": "It was approved, but the restore itself failed. Everything it had already "
               "changed was put back, so your data is as it was - the safety backup made just "
               "before it is still there.",
@@ -3074,23 +3592,23 @@ def restore_card(name: str, manifest: dict) -> str:
     # instead of the file, which is also plainer; test_backup.py keeps it that
     # way by checking this text against the gate's own list.
     return "\n".join([
-        "Restore Jarvis from this backup?",
+        "Restore Atlas from this backup?",
         "",
         f"Backup: {name}",
         f"Made: {when_text}",
         "",
         "This REPLACES your memory and chat files, your knowledge and trace stores, review "
         "decks, settings, notes, skills, plug-in folders and private add-ons with that day's "
-        "copies, and puts that day's copy of Jarvis's own program files (the .py files in the "
-        "folder Jarvis runs from) back into it. Anything you added or changed in "
-        "them since is lost - unless it is in the safety backup Jarvis makes first. Only files "
+        "copies, and puts that day's copy of Atlas's own program files (the .py files in the "
+        "folder Atlas runs from) back into it. Anything you added or changed in "
+        "them since is lost - unless it is in the safety backup Atlas makes first. Only files "
         "the backup does not have at all are left as they are.",
         "",
         "Because the program files are included from 2026-10-05 on, restoring an OLDER backup "
         "also puts back the older program and undoes any updates applied to the code since. "
         "Run apply-patches.ps1 again afterwards if you want those back.",
         "",
-        "Before doing this, Jarvis will back up your CURRENT data first, with a fresh "
+        "Before doing this, Atlas will back up your CURRENT data first, with a fresh "
         "recovery code shown once, so this restore itself can be undone.",
         "",
         # Said BEFORE the owner approves it, when the archive has no chat
@@ -3099,6 +3617,9 @@ def restore_card(name: str, manifest: dict) -> str:
         # the claim this change exists to stop.
         *([NO_HISTORY_IN_BACKUP_CARD] if _excludes_chat_history(manifest) else []),
         "",
+        # The story copy is a separate file a restore never reads (2026-12-27).
+        *(["Your Story desk folder is not changed by this restore. Use \"Get stories back\" "
+           "for those files.", ""] if (manifest.get("stories") or {}).get("files") else []),
         ERASE_LIMIT,
         "",
         "If you did not just do this, say no.",
@@ -3402,7 +3923,7 @@ def _member_is_link(info: zipfile.ZipInfo) -> bool:
     """True for a ZipInfo whose Unix mode says it is a symbolic link.
 
     ZIP has no portable link flag; a zip made by a Unix tool puts the mode in
-    the high 16 bits of `external_attr` (0o120000 there is a symlink). Jarvis's
+    the high 16 bits of `external_attr` (0o120000 there is a symlink). Atlas's
     own archives never contain one, so a member that carries it is a crafted or
     foreign archive and is refused before anything is read."""
     try:
@@ -4214,9 +4735,9 @@ def request_restore(body, *, peer=None, local=None, here: Optional[bool] = None,
     if not st["folder"]:
         return 409, {"ok": False, "error": NO_FOLDER}
     if not armed():
-        return 503, {"ok": False, "error": "Jarvis cannot check it is you on this PC yet "
+        return 503, {"ok": False, "error": "Atlas cannot check it is you on this PC yet "
                                            "(Windows Hello), so a restore is refused until "
-                                           "it can - restart Jarvis after setting up Windows "
+                                           "it can - restart Atlas after setting up Windows "
                                            "Hello."}
     path = Path(st["folder"]) / body["name"]
     if ".." in body["name"] or "/" in body["name"] or "\\" in body["name"] or not path.is_file():
@@ -4234,7 +4755,8 @@ def request_restore(body, *, peer=None, local=None, here: Optional[bool] = None,
         return 503, {"ok": False, "error": (
             f"{RESTORE_ACTION} is tier {t!r} in jarvis-framework.toml; restoring needs a "
             f"person to say yes, so it must be 'ask'")}
-    safety_fn = safety_fn or (lambda: backup_now(st["folder"]))
+    # The safety backup skips the story folder: a restore never touches it.
+    safety_fn = safety_fn or (lambda: backup_now(st["folder"], stories=False))
     with _R_LOCK:
         if _R_STATE["pending"]:
             return 409, {"ok": False, "error": "A restore card is already waiting - answer "
@@ -4324,7 +4846,7 @@ def view(*, here: bool = False) -> dict:
            "last_backup": last_backup, "pending_folder_card": pending,
            "last_folder_card": last_folder_card, "pending_restore_card": restore_pending,
            "last_restore": last_restore, "recovery_code_pending": recovery_code_pending(),
-           "erase_limit": ERASE_LIMIT,
+           "erase_limit": ERASE_LIMIT, "stories": stories_view(),
            # A run the PHONE started and the PC has not written yet, so the
            # PC's Backups panel can offer to finish it (2026-10-24). The same
            # two fields the phone reads out of `status_view`, built by the same
@@ -4388,11 +4910,15 @@ def handle_post(route: str, body, *, peer=None, local=None, device=None) -> tupl
         return request_dismiss_restore(body, peer=peer, local=local, here=here)
     if route == DELETE_ROUTE:
         return request_delete_older(body, peer=peer, local=local, here=here)
+    if route == STORIES_ROUTE:
+        return request_set_stories(body, peer=peer, local=local, here=here)
+    if route == STORIES_RESTORE_ROUTE:
+        return request_restore_stories(body, peer=peer, local=local, here=here)
     return 404, {"ok": False, "error": "not found"}
 
 
 def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
-    """Wrap `handler_cls.do_GET`/`do_POST` so the ten routes above are
+    """Wrap `handler_cls.do_GET`/`do_POST` so the twelve routes above are
     answered here, after the server's own origin and token checks; every
     other request goes straight to the original - the same shape as
     jarvis_documents.py's `install`."""
@@ -4434,7 +4960,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_POST(self):
         route = urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
         if route not in (FOLDER_ROUTE, NOW_ROUTE, PREPARE_ROUTE, COMMIT_ROUTE,
-                         PREVIEW_ROUTE, RESTORE_ROUTE, DISMISS_ROUTE, DELETE_ROUTE):
+                         PREVIEW_ROUTE, RESTORE_ROUTE, DISMISS_ROUTE, DELETE_ROUTE,
+                         STORIES_ROUTE, STORIES_RESTORE_ROUTE):
             return post0(self)
         if not _allowed(self):
             return None

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""reconcile_live_backend.py - deploy the repository's backend onto a live Jarvis folder, safely.
+"""reconcile_live_backend.py - deploy the repository's backend onto a live Atlas folder, safely.
 
 WHY THIS EXISTS
     The 2026-10-20 deploy was done by two hand-written throwaway scripts
@@ -286,7 +286,7 @@ WHAT IT DOES NOT DO
     * It never runs the patch script and never edits `scripts/apply-patches.ps1`.
     * It never copies `jarvis-backend/*` over live and has no code path that reads it.
     * It never writes a token, prints one, or puts one in the report.
-    * It does not restart Jarvis; restart after it and read the start-up banner.
+    * It does not restart Atlas; restart after it and read the start-up banner.
     * It carries only the backend beside-files named by `BESIDE_DEPLOY_FILES`,
       which is the `deploy` view of the one canonical table (`requirements.lock`,
       `quiz_grader_cases.json`, `privacy_broker_registry.json` today). It
@@ -1227,9 +1227,9 @@ CARD_PENDING_PROBES = (
 
 #: activity-turn-guard.patch (2026-11-06, PR #1198) - the last core patch,
 #: immediately before `plugin-loader.patch` in `$PATCHES`. A finished chat turn
-#: could leave the event bus saying Jarvis is still "thinking": the answer path's
+#: could leave the event bus saying Atlas is still "thinking": the answer path's
 #: own `finally` is never reached when a quick answer returns early or a raise
-#: happens while the lane is being chosen, so the benchmark refused with "Jarvis
+#: happens while the lane is being chosen, so the benchmark refused with "Atlas
 #: is answering" for over four hours until the backend was restarted. SIX hunks,
 #: all in `jarvis_hud.py`: the `_activity_*` helpers, the /api/status payload
 #: fields, the one `do_POST` wrapper every /api/chat request passes through, the
@@ -1384,6 +1384,16 @@ CLOUD_HONESTY_PROBES = (
 #: A patch touching a patched file that is absent and has no entry here is refused, not
 #: guessed. Adding a new HUD patch is one small entry, not new code.
 DELTA_TABLE = {
+    # schedule-upcoming.patch: GET /api/schedule/upcoming, the phone's "Coming
+    # up". Found missing on the owner's PC on 2026-12-27: with no entry here,
+    # one common added line was enough to call the patch already present.
+    "schedule-upcoming.patch": {
+        "jarvis_hud.py": {
+            "probes": ('"/api/schedule/upcoming"',
+                       "jarvis_schedule_upcoming.handle_get("),
+            "hunks": True,
+        },
+    },
     "app-control.patch": {
         "jarvis_hud.py": {
             "probes": ('"/api/app-control/run"', '"/api/app-control/step"'),
@@ -2480,7 +2490,7 @@ UNPROVEN = "unproven"
 #: deploy must then be re-planned to prove the result.
 APPLY_HINT = (
     "Apply the stack by hand instead: powershell -ExecutionPolicy Bypass -File "
-    "scripts/apply-patches.ps1 -BackendPath <live> (then restart Jarvis), and re-run "
+    "scripts/apply-patches.ps1 -BackendPath <live> (then restart Atlas), and re-run "
     "this tool's --dry-run - it must then report 0 refusals.")
 
 #: A file that must never be sourced from the base folder (stale snapshot).
@@ -2492,6 +2502,21 @@ PATCH_SCRIPT = "scripts/apply-patches.ps1"
 
 BACKUP_PREFIX = "_jarvis-deploy-backup-tool-"
 JOURNAL_NAME = "_journal.json"
+#: Waits between tries when Windows briefly refuses a rename (an antivirus or
+#: indexer holding the file). About three seconds in all, then the error stands.
+REPLACE_WAITS = (0.05, 0.1, 0.2, 0.4, 0.8, 1.5)
+
+
+def _replace(source: Path, target: Path) -> None:
+    """``os.replace`` that waits out a brief Windows lock (field test, 2026-12-28:
+    one refused rename of the journal rolled back a whole update)."""
+    for wait in REPLACE_WAITS:
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            time.sleep(wait)
+    os.replace(source, target)
 
 CLIENT_HEADER = "X-Jarvis-Client"
 TOKEN_HEADER = "X-Jarvis-Token"
@@ -3466,6 +3491,9 @@ CROSS_FILE_DEPENDENCIES = (
     CrossFileDependency("jarvis_models.py", "_get"),
     CrossFileDependency("jarvis_models.py", "_pull_lines"),
     CrossFileDependency("jarvis_models.py", "is_installed"),
+    # 2026-12-26 (#2524): the welcome setup's model downloads go through the
+    # existing download card, jarvis_models.install(ref).
+    CrossFileDependency("jarvis_models.py", "install"),
 )
 
 #: One sentence appended to a cross-file refusal: the deploy is fail-closed here.
@@ -3845,7 +3873,7 @@ def cross_file_refusal_lines(target: Path, gaps, unproven, *,
         "    * apply the patch stack that owns the file: "
         "powershell -ExecutionPolicy Bypass",
         "      -File scripts/apply-patches.ps1 -BackendPath "
-        f"\"{target}\" (then restart Jarvis), or",
+        f"\"{target}\" (then restart Atlas), or",
         "    * refresh that ONE file from the published base - the clean path:",
         "      py -3 tools/refresh_patched_base.py --backend-path "
         f"\"{target}\" --file <name> --apply",
@@ -4007,7 +4035,7 @@ class Backup:
         doc = {"version": 1, "live": str(self.live.resolve()), "entries": self.entries}
         tmp = self.journal.with_name(self.journal.name + ".tmp")
         tmp.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp, self.journal)
+        _replace(tmp, self.journal)
 
     def _remember(self, entry: dict) -> None:
         self.entries.append(entry)
@@ -4309,11 +4337,12 @@ def run_probes(live: Path, base_url: str = "", *,
 
     probes = []   # (name, method, path, body, expected status, extra check or None)
     probes.append(("setup", "GET", "/api/setup", None, 200, None))
-    if (Path(live) / "jarvis_plugins" / "media-index").is_dir():
+    media_index = Path(live) / "jarvis_plugins" / "media-index"
+    if media_index.is_dir() and not (media_index / "disabled").exists():
         probes.append(("media-index", "GET", "/api/media-index", None, 200, None))
     else:
         probes.append(("media-index", "", "", None, None,
-                       "the media-index plug-in is not installed"))
+                       "the media-index plug-in is not installed or is switched off"))
     if _app_control_absent(live):
         probes.append(("app-control", "POST", "/api/app-control/run", {}, 409, None))
     else:
@@ -4856,7 +4885,7 @@ def apply_deploy_manifest(action: ManifestAction, live, backup: Backup) -> dict:
         # record or the new valid record - never a truncated one to refuse.
         tmp = target.with_name(target.name + ".tmp")
         tmp.write_bytes(blob)
-        os.replace(tmp, target)
+        _replace(tmp, target)
     except OSError as exc:
         return {"ok": False, "why": f"{DEPLOY_MANIFEST} could not be written ({exc})"}
     try:
@@ -4917,7 +4946,7 @@ def run_deploy(repo: Path, live: Path, *, apply: bool = False, ref: str = "origi
     repo = Path(repo)
     live = Path(live)
     mode = "APPLY" if apply else "DRY RUN"
-    out(f"Jarvis live-backend reconcile - {mode}")
+    out(f"Atlas live-backend reconcile - {mode}")
     out(f"  repo: {repo}")
     out(f"  live: {live}")
     out(f"  ref : {ref}")
@@ -4992,7 +5021,7 @@ def run_deploy(repo: Path, live: Path, *, apply: bool = False, ref: str = "origi
                     "cannot start, so a one-step deploy would leave the machine "
                     "unable to serve what the repository names.")
                 out("Nothing was written. Do step 2 above (update the lane task), "
-                    "restart Jarvis, and run this deploy again - or pass "
+                    "restart Atlas, and run this deploy again - or pass "
                     "--allow-lane-launcher-mismatch to deploy the backend without "
                     "changing the task.")
                 return 2
@@ -5040,7 +5069,7 @@ def run_deploy(repo: Path, live: Path, *, apply: bool = False, ref: str = "origi
             "patch the tool cannot prove is absent could already be there, and a "
             "second copy of a block is worse than a refusal.")
         out("Next: add the DELTA_TABLE rule each refusal names, or apply the stack "
-            "with scripts/apply-patches.ps1 -BackendPath <live>, restart Jarvis, and "
+            "with scripts/apply-patches.ps1 -BackendPath <live>, restart Atlas, and "
             "re-run this dry run until it reports 0 refusals.")
         return 2
     already = [d for d in deltas if d.status == "already"]
@@ -5255,7 +5284,7 @@ def run_deploy(repo: Path, live: Path, *, apply: bool = False, ref: str = "origi
             if released:
                 out(f"        release markers: {len(released)} written (included in "
                     f"`wrote N`)")
-            out("        Restart Jarvis, re-check, or run --rollback <the backup folder> "
+            out("        Restart Atlas, re-check, or run --rollback <the backup folder> "
                 "to put the files back.")
         else:
             out(f"RESULT: FAIL ({probe_failures} expected probe failure(s)). Nothing "
@@ -5279,7 +5308,7 @@ def run_deploy(repo: Path, live: Path, *, apply: bool = False, ref: str = "origi
                 out(f"RESULT: FAIL. The files were all written; this run did NOT "
                     f"roll them back.")
                 out(f"BACKUP: {backup.root} (journal: {backup.journal.name})")
-                out("        Restart Jarvis, re-check, or run --rollback <the backup "
+                out("        Restart Atlas, re-check, or run --rollback <the backup "
                     "folder> to put the files back.")
             else:
                 out("RESULT: FAIL. No file changed in this run, so there is nothing "
@@ -5290,7 +5319,7 @@ def run_deploy(repo: Path, live: Path, *, apply: bool = False, ref: str = "origi
     for line in manifest_lines(plan.manifest, done=True):
         out(line)
     out("")
-    out("RESULT: PASS - backend reconciled; restart Jarvis and read the start-up banner.")
+    out("RESULT: PASS - backend reconciled; restart Atlas and read the start-up banner.")
     if written:
         out(f"        wrote {len(written)} file(s)"
             + (f" ({len(released)} of them release markers: {', '.join(released)})"
@@ -5303,7 +5332,7 @@ def run_deploy(repo: Path, live: Path, *, apply: bool = False, ref: str = "origi
 
 def main(argv: Optional[list] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Deploy the repository's backend onto the live Jarvis folder safely "
+        description="Deploy the repository's backend onto the live Atlas folder safely "
                     "(dry run by default).")
     parser.add_argument("--backend-path", required=True,
                         help="the folder holding the live jarvis_hud.py")

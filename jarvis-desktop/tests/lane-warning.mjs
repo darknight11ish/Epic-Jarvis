@@ -1,11 +1,11 @@
 /**
  * A dead model lane says so, standing, in both desktop windows.
  *
- * The defect, measured on the owner's PC on 2026-10-13: his Jarvis talks to an
+ * The defect, measured on the owner's PC on 2026-10-13: his Atlas talks to an
  * Ollama lane on another port (`OLLAMA_URL=http://127.0.0.1:11436` in his
  * environment). Both lanes were dead from about 16:30 until about 21:5x, and
  * nothing said so - the scheduled tasks still reported "last run 09:11, result
- * 0", and both apps looked normally connected. Jarvis only admitted it when he
+ * 0", and both apps looked normally connected. Atlas only admitted it when he
  * asked a question, with the chat error `model_not_running`. The backend's own
  * `GET /api/status` carried `"ollama": false` the whole time
  * (`jarvis_hud.py`, `_reachable(OLLAMA_URL + "/api/tags")`).
@@ -240,7 +240,7 @@ await check("the widget draws it, from the shared file", async () => {
     "the widget's model row is not its own element");
 });
 
-await check("the Jarvis bar draws it too, and clears it", async () => {
+await check("the Atlas bar draws it too, and clears it", async () => {
   const bar = read("src/index.html");
   const js = read("src/main.js");
   assert.ok(bar.includes('id="model-warn"'), "the bar has no model line");

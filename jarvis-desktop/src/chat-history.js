@@ -269,7 +269,7 @@ export function storedIdleNewChoice(storage = globalThis.localStorage) {
   }
 }
 
-/** The threshold the Jarvis bar compares against - the stored choice, or the
+/** The threshold the Atlas bar compares against - the stored choice, or the
  *  30-minute default. */
 export function storedIdleNewMs(storage = globalThis.localStorage) {
   return idleNewMsFor(storedIdleNewChoice(storage));
@@ -308,7 +308,7 @@ export function carryOnLastTitle(thresholdMs = IDLE_NEW_MS) {
   return `Carry on the conversation that ended after ${c.wait}.`;
 }
 
-/* The Jarvis bar's words for the chat it is in - the phone's Home says the
+/* The Atlas bar's words for the chat it is in - the phone's Home says the
    same (tools/gen_history_cases.py). */
 export const EARLIER_CHATS = "Earlier chats";
 export const EARLIER_CHATS_TITLE = "Your kept chats, in History.";
@@ -317,7 +317,7 @@ export const EARLIER_CHATS_TITLE = "Your kept chats, in History.";
 export function continuedTrimmed(n) {
   const count = Number.isInteger(n) && n > 0 ? n : 0;
   return `${count === 1 ? "1 older question was" : `${count} older questions were`} not loaded ` +
-    "- Jarvis reads back only the newest ones.";
+    "- Atlas reads back only the newest ones.";
 }
 /** "2 earlier questions were left out: ..." - a pair whose answer was not
  *  kept is not carried on, and now says so. */
@@ -331,7 +331,7 @@ export const CONTINUED_TAINTED =
   "Atlas read outside text earlier in this chat, so writing notes and some other actions ask " +
   "you first.";
 export const CONTINUED_NOTHING =
-  "None of its answers were kept, so Jarvis has nothing to read back. New questions are still " +
+  "None of its answers were kept, so Atlas has nothing to read back. New questions are still " +
   "filed with this chat.";
 export const CONTINUED_TEMPORARY_OFF = "Incognito is off: a continued chat is kept.";
 /** Chat history is off, or cannot keep anything right now: what was said in
@@ -364,10 +364,10 @@ export function crisisRoute(route) {
   return Boolean(route && typeof route === "object" && route.wellbeing === "crisis");
 }
 export const CONTINUE_BUSY = "Wait for the answer to finish, then continue the chat.";
-/** Jarvis Live is on here: its words are filed in its own chat. */
-export const CONTINUE_LIVE = "Jarvis Live is on here. End Live first, then continue the chat.";
+/** Atlas Live is on here: its words are filed in its own chat. */
+export const CONTINUE_LIVE = "Atlas Live is on here. End Live first, then continue the chat.";
 export const CHAT_GONE =
-  "That chat was deleted, so this is a new conversation. Nothing from it is sent to Jarvis again.";
+  "That chat was deleted, so this is a new conversation. Nothing from it is sent to Atlas again.";
 export const MOVED_HERE = "Carrying on the same chat here.";
 export const ESC_LABEL = "Esc: end chat";
 export const ENDED_SAVED = "Chat ended. Kept chats are in Brain > History.";
@@ -425,7 +425,7 @@ export function settleAnswer(list, question, from, to) {
   return list;
 }
 
-/** The line drawn in the thread where what Jarvis reads back begins: the
+/** The line drawn in the thread where what Atlas reads back begins: the
  *  thread shows the whole conversation, but only the newest questions go to
  *  the model with the next one (the second chat audit, 2026-09-28). Both apps. */
 export const THREAD_READS_FROM = "Atlas can re-read from here down. What is above stays on screen only.";
@@ -443,7 +443,7 @@ export function pairsAboveReadLine(threadLen, windowLen) {
  *  deleted (the second chat audit, 2026-09-28): the same sentences in every
  *  delete dialog, on both apps. */
 export const DELETE_STAYS =
-  "Facts Jarvis learned stay. Copies in older backups stay until they age out.";
+  "Facts Atlas learned stay. Copies in older backups stay until they age out.";
 /** The same, when the owner is also ticking facts to forget. */
 export const DELETE_STAYS_TICKED =
   "Facts you did not tick stay. Copies in older backups stay until they age out.";
@@ -453,12 +453,12 @@ export function threadSummary(n) {
   return n === 1 ? "Earlier in this chat · 1 question" : `Earlier in this chat · ${n} questions`;
 }
 
-/** Where the Brain leaves the ids of chats it deleted, for the Jarvis bar:
+/** Where the Brain leaves the ids of chats it deleted, for the Atlas bar:
  *  the chat it is in, deleted, must stop being sent (the chat audit,
  *  2026-09-28). Ids only, never a word; read once and dropped. */
 export const CHAT_GONE_KEY = "jarvis.chat.gone";
 
-/** Leave `ids` for the Jarvis bar (a `storage` event reaches it). */
+/** Leave `ids` for the Atlas bar (a `storage` event reaches it). */
 export function tellChatsGone(ids, storage = globalThis.localStorage) {
   const list = (Array.isArray(ids) ? ids : [ids]).filter((id) => CONVERSATION_ID.test(String(id)));
   if (!list.length || !storage) return;

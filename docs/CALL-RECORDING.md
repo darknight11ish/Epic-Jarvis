@@ -4,7 +4,7 @@
 ability of jarvis to record a call if I tell it a keyword 'record call' where it
 will record all the audio, transcribe it, put a date and identify the speakers
 in the transcription, and store all of it in a new obsidian note labeled with
-the date and time"*. The call is taken through the Android Jarvis app.
+the date and time"*. The call is taken through the Android Atlas app.
 
 Two halves:
 
@@ -178,7 +178,7 @@ model download.
 
 A segment is the reader's own **~10-second window**. Two people talking inside
 one window get one label; that is the reader's granularity, said here rather
-than papered over. A part that cannot be read (for example while Jarvis is
+than papered over. A part that cannot be read (for example while Atlas is
 listening or speaking on this PC) is retried six times, and then recorded in the
 note as "(not transcribed: ...)" - never filled in with invented words.
 
@@ -257,7 +257,10 @@ recording.
 Everything stays on this PC:
 
     <config dir>/call-recordings/<session>/
-        audio.pcm        the chunks exactly as they arrived (raw 16 kHz mono)
+        audio.pcm        the chunks exactly as they arrived (raw 16 kHz mono);
+                         after finish it is a second copy of audio.wav's sound.
+                         It is only removed if you approve the cleanup card
+                         ("clear duplicate call recordings", 2026-12-26)
         audio.wav        the assembled recording (16 kHz mono, 16-bit)
         receipt.json     the session's own record (see §2)
         transcript.md    the transcript, written before the vault is touched
@@ -271,7 +274,7 @@ The folder is `JARVIS_CALL_RECORDINGS` if set, else `<config dir>/call-recording
 
 **A recording and its transcript are kept until the owner deletes them.**
 Nothing expires on a timer, and nothing is pruned for age: a call the owner
-asked Jarvis to record is not something a background job may throw away, and a
+asked Atlas to record is not something a background job may throw away, and a
 note in the vault would outlive a deleted recording either way, so an automatic
 expiry would produce a note with no audio behind it and no way to tell.
 

@@ -25,7 +25,9 @@ data class ScreenedCall(
  * What it does, and the limits that make it safe:
  *  - Android hands Atlas ONLY calls from numbers that are not in the owner's
  *    contacts, and only once the owner has said yes on Android's own screen.
- *    Contacts ring as usual, and Atlas never reads the contacts list itself.
+ *    Contacts ring as usual. Android also hands over calls FROM contacts once
+ *    Atlas may read contacts (hands-free and reading texts ask for that), so
+ *    the screener then looks up that one number and lets a contact ring.
  *  - "Just list them" lets the call ring and writes it down. "Silence them"
  *    also stops the ringing. The call still reaches voicemail and still shows
  *    in the phone's own call list. Atlas never answers, rejects, records or
@@ -72,9 +74,12 @@ object UnknownCallers {
 
     fun parseMode(raw: String?): Mode = Mode.entries.firstOrNull { it.name == raw } ?: Mode.OFF
 
-    /** Does this call get written down, and is it silenced? Only incoming calls count. */
-    fun decide(mode: Mode, incoming: Boolean): Pair<Boolean, Boolean> = when {
-        !incoming || mode == Mode.OFF -> false to false
+    /**
+     * Does this call get written down, and is it silenced? Only incoming calls
+     * count, and a call from a contact ([known]) is never either.
+     */
+    fun decide(mode: Mode, incoming: Boolean, known: Boolean = false): Pair<Boolean, Boolean> = when {
+        !incoming || known || mode == Mode.OFF -> false to false
         mode == Mode.LIST -> true to false
         else -> true to true
     }

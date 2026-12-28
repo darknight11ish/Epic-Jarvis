@@ -152,7 +152,7 @@ def t_the_page_lists_every_action():
     # docs/RULE-FLEXIBILITY.md, whose step 3 asks for it here). It is the third
     # step of a relaxation that HAS no gate action of its own - a "no" is the
     # decision - so this row is the only place on the page the owner can find
-    # it, and its words must not claim Jarvis does it without asking.
+    # it, and its words must not claim Atlas does it without asking.
     check("the Reject-click row is on the page, worded as a guess",
           rows["fixed:playbook_rejection"]["title"] == "Learn a rule from a Reject click"
           and rows["fixed:playbook_rejection"]["says"]
@@ -450,7 +450,7 @@ def t_looser_from_either_app_only_from_the_list_only_with_a_card():
           and [a for a, _, _ in asked] == [AF.LOOSEN_ACTION], (code, asked))
     card = asked[0][2] if asked else ""
     check("the card says what, the exact line, Windows Hello, and what no means",
-          card.startswith("Let Jarvis read your calendar without asking you first?")
+          card.startswith("Let Atlas read your calendar without asking you first?")
           and 'calendar_read = "auto"' in card and "Windows Hello" in card
           and "If you say no: nothing changes" in card, card)
     check("approved by a person: the line goes back to the shipped tier",
@@ -912,12 +912,12 @@ def t_offering_a_tool_is_a_different_thing_from_loosening():
     # 2026-11-04), wave 13's carded github_create_repo and project_read. The
     # only ones that are not are the ones whose own switch (or another tool)
     # decides them.
-    check("every tool the model can be offered is switchable in-app, 93 in the union",
+    check("every tool the model can be offered is switchable in-app, 97 in the union",
           AF.TOOLS_SWITCHABLE == (AF.TIER_A + AF.TIER_B
                                   + tuple(t for t in AF.TIER_C
                                           if t not in AF.NOT_A_SWITCH)
                                   + AF.TIER_UNLISTED + AF.TIER_EXTRA)
-          and len(AF.TOOLS_SWITCHABLE) == 93 and "calendar_read" in AF.TIER_A)
+          and len(AF.TOOLS_SWITCHABLE) == 97 and "calendar_read" in AF.TIER_A)
     # A combined tool (skills_and_plugins, the tool cleanup of 2026-12-12) has
     # no switch of its own: it is offered exactly when one of the tools it
     # stands in for is switched on (jarvis_agent.offered_tools), so it is in
@@ -929,7 +929,9 @@ def t_offering_a_tool_is_a_different_thing_from_loosening():
     # with no switch. A Tools-page row whose state the turn ignored would be a
     # lie, so it is in neither list.
     own = (set(AG.TOOLS) - set(getattr(AG, "COMBINED_TOOLS", {}))
-           - set(getattr(AG, "RIDES_WITH_A_PICTURE", ())))
+           - set(getattr(AG, "RIDES_WITH_A_PICTURE", ()))
+           # point_on_screen rides with the owner's words and its own switch
+           - set(getattr(AG, "RIDES_WITH_POINTING", ())))
     check("the tier lists plus the exceptions ARE the model's own tool list",
           set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH) == own,
           sorted(own ^ (set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH))))
@@ -1034,7 +1036,7 @@ def t_on_from_either_app_only_from_the_list_only_with_a_card():
         code, out = _treq({"tool": tool, "enabled": True}, tools, here=True)
         check(f"{tool}: formerly 'not this slice', now switchable with one card",
               code == 202 and tools.writes == [(AF.real_tool(tool), True)], (code, out))
-    # And Jarvis's own tools, which had no switch row at all.
+    # And Atlas's own tools, which had no switch row at all.
     for tool in AF.TIER_EXTRA:
         tools = ToolsFile()
         code, out = _treq({"tool": tool, "enabled": True}, tools, here=True)
@@ -1165,10 +1167,10 @@ def t_the_tools_status_and_the_page():
         # (2026-11-10) made it 65, wave 16E's review packet and record check
         # made it 67, and the 22:30/23:00 rulings' seven GitHub tools make the
         # union 74.
-        check("the label, the 93 grouped items, the vault row and the four "
+        check("the label, the 97 grouped items, the vault row and the four "
               "exceptions",
               st["label"] == AF.TOOLS_LABEL and st["can_enable"] is True
-              and len(st["items"]) == 93
+              and len(st["items"]) == 97
               and [g["title"] for g in st["groups"]]
               == [title for title, _tools in AF.SWITCHABLE_GROUPS]
               and st["items"][0]["group"] == AF.SWITCHABLE_GROUPS[0][0]
@@ -1631,10 +1633,10 @@ def t_the_github_master_switch_speaks_for_exactly_the_twenty_tools():
           AF.GITHUB_TOOLS_GROUP not in ids
           and st["github_group"]["id"] == AF.GITHUB_TOOLS_GROUP)
     g = st["github_group"]
-    check("it names the twenty, sits in \"Jarvis's own tools\", and the two "
+    check("it names the twenty, sits in \"Atlas's own tools\", and the two "
           "enabled-by-default local review gates make a fresh page partial",
           g["tools"] == list(AF.GITHUB_TOOLS)
-          and g["group"] == "Jarvis's own tools"
+          and g["group"] == "Atlas's own tools"
           and g["on"] is False and g["partial"] is True
           and g["on_count"] == 2 and g["total"] == 20, g)
     check("it carries the PC's one-sentence honest description",
@@ -1698,7 +1700,7 @@ def t_the_github_action_rows_name_the_tool_switch_not_a_missing_one():
             continue
         check(f"{action}: the note names the tool's own switch and the master switch, "
               f"and where they are",
-              "Let the AI use this" in note and "Jarvis's own tools" in note
+              "Let the AI use this" in note and "Atlas's own tools" in note
               and "master switch" in note and "its own switch" in note, note)
         check(f"{action}: ... and never says there is no switch for it",
               "There is no switch for this one" not in note

@@ -383,14 +383,14 @@ def t_prompt_is_only_the_owners_first_six_within_1500():
     log, clk = new_log()
     words = [f"OWNERWORD{i} " + ("x" * 100) for i in range(9)]
     for w in words:
-        turn(log, "conv-prompt-00001", w, answer="ANSWERSECRET that Jarvis said")
+        turn(log, "conv-prompt-00001", w, answer="ANSWERSECRET that Atlas said")
     ask = Asker()
     turn_on(log)
     out = run(log, ask)
     check("the model was asked once", out["looked"] == 1 and len(ask.prompts) == 1, out)
     p = ask.prompts[0]
     body = p.split("<<<\n", 1)[1].rsplit("\n>>>", 1)[0]
-    check("no answer of Jarvis's is in the prompt", "ANSWERSECRET" not in p)
+    check("no answer of Atlas's is in the prompt", "ANSWERSECRET" not in p)
     check("only the first 6 of the owner's messages", "OWNERWORD5" in p and "OWNERWORD6" not in p)
     check("at most 1,500 characters of the chat", len(body) <= 1500, len(body))
     check("the list of tag names is there", "Work | Learning | Personal | Projects | Ideas" in p)
@@ -740,9 +740,9 @@ def t_hidden_lists_card():
     check("the hidden card replaces the title by the date and time only",
           "Roof repair" not in hidden and "Chat: A chat from 28 Sep, 14:05" in hidden, hidden)
     check("both start with the design's title and body",
-          full.startswith("Suggested tag for a chat\n\nJarvis thinks this chat belongs under "
+          full.startswith("Suggested tag for a chat\n\nAtlas thinks this chat belongs under "
                           "\"Projects\". Approve to file it there. Nothing else changes. Deny "
-                          "and Jarvis will not suggest a tag for this chat again.")
+                          "and Atlas will not suggest a tag for this chat again.")
           and hidden.startswith(full.split("\n\nChat:")[0]))
     check("the card never says why the model chose the tag", "because" not in full.lower())
     log, _ = new_log()

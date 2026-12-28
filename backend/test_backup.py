@@ -91,7 +91,7 @@ FAILED, PASSED = [], []
 def _scratch_root() -> Path:
     """A disposable folder the REAL jarvis_documents.check_folder() accepts.
 
-    The OS temp folder is not one on Windows: it lives under AppData, and Jarvis
+    The OS temp folder is not one on Windows: it lives under AppData, and Atlas
     refuses any folder under AppData on purpose (it holds keys and browser
     data). Every check here that reaches the real check_folder() was failing
     there for a reason that has nothing to do with backups, so ask first and
@@ -532,7 +532,7 @@ def t_a_database_whose_rows_live_in_the_wal_is_captured_whole():
 
     SQLite keeps recent writes in a write-ahead log (the `-wal` file beside a
     database) and folds them back into the main file later - or never, while a
-    program holds the database open, which Jarvis always does. Measured on the
+    program holds the database open, which Atlas always does. Measured on the
     owner's own install on 2026-10-13: `agents.db` is 4,096 bytes with a
     115,392-byte log beside it, `traces.db` 4,096 with 78,312, and
     `telemetry.db` 4,096 with 28,872 - and a plain copy of the main file alone
@@ -548,7 +548,7 @@ def t_a_database_whose_rows_live_in_the_wal_is_captured_whole():
     """
     conf, _backups = fresh_conf()
     live = conf / "wal-notes.db"
-    # The connection stays OPEN for the whole test, exactly like Jarvis's own
+    # The connection stays OPEN for the whole test, exactly like Atlas's own
     # connections do while it runs: closing the last one checkpoints the log
     # away, and a test that closed it would never have rows in the log at all.
     keeper = sqlite3.connect(str(live))
@@ -669,7 +669,7 @@ def t_the_newly_covered_databases_and_named_files_really_go_in():
     # ("I wanted it encrypted as well and part of that file"), which took the
     # exclusions from 8 to 7 and the carried databases from 17 to 18 - it lives
     # in its own medical/ folder and now travels under db/medical/health.db.
-    # calendar.db (the Jarvis-owned local calendar, 2026-10-29) took the carried
+    # calendar.db (the Atlas-owned local calendar, 2026-10-29) took the carried
     # databases from 18 to 19: a calendar is closer to a reminder than to the
     # sealed chat transcript, so it is kept and backed up like schedule.db.
     # Both numbers are asserted rather than derived, on purpose - the point is
@@ -685,7 +685,7 @@ def t_the_newly_covered_databases_and_named_files_really_go_in():
     # left out of the scan, because "a module names a .db nobody wrote down" is
     # exactly the silent gap this pair of checks exists to close.
     # 21 + 9 since 2026-11-05: `key4.db` joined the EXCLUSIONS with the full REA
-    # toolbox. It is NOT a Jarvis store and nothing opens it: it is Firefox's own
+    # toolbox. It is NOT an Atlas store and nothing opens it: it is Firefox's own
     # key database, named in jarvis_rea.py's `_CREDENTIAL_NAMES` as a credential
     # store REA refuses to read, attach to or patch. Like parking-cache.db it is
     # written down rather than left out of the scan, because a `.db` name in a
@@ -711,10 +711,10 @@ def t_the_newly_covered_databases_and_named_files_really_go_in():
           "a database is in both lists")
     # 25 + 13 since 2026-12-23: tracker.db moved from the exclusions to the
     # databases carried, because the data removal tool writes it now.
-    # 25 + 14 since 2026-12-26: the reading log, sealed under a key a backup
-    # does not carry.
-    check("the databases this program names, split 25 + 14, are all accounted for",
-          len(B.SOURCE_DBS) == 25 and len(B.NOT_BACKED_UP) == 14,
+    # 27 + 14 since 2026-12-26: subscriptions.db and post-drafts.db joined, and
+    # the reading log, sealed under a key a backup does not carry.
+    check("the databases this program names, split 27 + 14, are all accounted for",
+          len(B.SOURCE_DBS) == 27 and len(B.NOT_BACKED_UP) == 14,
           f"{len(B.SOURCE_DBS)} backed up, {len(B.NOT_BACKED_UP)} excluded")
 
 
@@ -787,7 +787,7 @@ def t_the_settings_files_a_json_glob_cannot_reach_are_carried_and_put_back():
 
     The `*.json` glob is why they were missing: a `.toml` and a `.jsonl` are
     not `.json`, so no backup of any kind read the HUD's own settings file -
-    the one file holding every setting the owner changes in Jarvis's window.
+    the one file holding every setting the owner changes in Atlas's window.
     This proves both halves: they go in, and a restore puts them back with
     their bytes intact.
     """
@@ -992,7 +992,7 @@ def t_a_secret_in_a_config_snapshot_would_be_caught():
 
 def t_the_credentials_folder_is_not_swept_into_a_backup():
     """`devices/` holds a SHA-256 of each paired device's token, and the list
-    of devices allowed to talk to Jarvis. It must never travel: it is
+    of devices allowed to talk to Atlas. It must never travel: it is
     authorization state (restoring an old copy re-authorizes a phone the owner
     removed) and it is credential-derived material that rule 3 keeps on the PC
     that checks it.
@@ -1783,7 +1783,7 @@ def t_the_medical_record_travels_and_restores_on_a_pc_that_never_had_the_key():
 def t_a_restore_after_a_new_key_was_minted_opens_the_old_record():
     """Attack 2.2 of the pre-push audit (2026-10-24), proved.
 
-    The hard case is not an EMPTY Credential Manager: a new PC that ran Jarvis
+    The hard case is not an EMPTY Credential Manager: a new PC that ran Atlas
     once before restoring has already minted its OWN random medical key. The
     restore must put the backup's key back over it, and the record must open
     (the module asks for its key per operation, so no stale in-memory key can
@@ -2450,8 +2450,8 @@ def t_the_restore_card_says_what_it_really_does():
     # tier "never" before anybody could see it - see the two tests below, which
     # hold this card against the gate's own list. The meaning is unchanged: the
     # folder the program runs from says the same thing, plainer.
-    check("... and it says plainly that Jarvis's own program files come back too",
-          "program files" in text and "the folder Jarvis runs from" in text, text)
+    check("... and it says plainly that Atlas's own program files come back too",
+          "program files" in text and "the folder Atlas runs from" in text, text)
     check("... and warns that restoring an OLDER backup undoes updates to the code",
           "restoring an OLDER backup" in text and "apply-patches.ps1" in text, text)
 
@@ -2618,7 +2618,7 @@ def t_the_owner_reads_plain_words_and_the_diagnosis_is_kept():
     check("the sentence the owner is shown has no engine-room words in it",
           "tier" not in shown.lower() and "gate" not in shown.lower()
           and "which is not a person" not in shown, shown)
-    check("... and it says what to do instead: restore in Jarvis on the PC",
+    check("... and it says what to do instead: restore in Atlas on the PC",
           "Atlas on your PC" in shown and "Backups" in shown, shown)
     check("... and that nothing changed", "Nothing was restored" in shown, shown)
     check("the diagnosis is KEPT for a bug report in the record's own `why` - which tier "
@@ -3516,9 +3516,9 @@ def t_the_phones_run_needs_no_approval_card_and_says_why_in_code():
       * it ADDS a copy and loosens nothing - it writes one more file into a
         folder the owner already approved, and the folder route's own card is
         where that approval was given (`change_own_config`, the same action
-        "Folders Jarvis may look in" uses). `restore_backup` is the opposite
+        "Folders Atlas may look in" uses). `restore_backup` is the opposite
         direction of the same feature and IS a card, because it replaces
-        everything Jarvis knows; backup-now is the PC's own button's twin.
+        everything Atlas knows; backup-now is the PC's own button's twin.
       * it is NOT in jarvis_owner_check.PC_ONLY_ACTIONS for the CARD's sake -
         the PC-only rule here was about WHO MAY WRITE the file, not about a
         person answering anything, and since 2026-10-24 even that has moved:
@@ -3703,7 +3703,7 @@ def _a_database_with_two_rows(prefix: str):
 
 
 def t_the_snapshot_connections_ask_for_the_ten_second_wait():
-    """Spotlight 5: a backup runs while Jarvis is live and writing. Every
+    """Spotlight 5: a backup runs while Atlas is live and writing. Every
     connection the manifest and the snapshot open must ASK for the same
     10-second wait the rest of the backend asks for; sqlite3.connect's own
     default is 5 seconds, and losing a database out of the archive because a
@@ -3852,7 +3852,7 @@ def t_restore_fails_closed_without_a_verifiable_safety_backup():
     # the file exists but is empty
     (backups / "empty.jbak").write_bytes(b"")
     # b"..." is longer than MIN_FILE_BYTES but starts with the wrong magic
-    (backups / "garbage.jbak").write_bytes(b"NOT a Jarvis backup" * 40)
+    (backups / "garbage.jbak").write_bytes(b"NOT an Atlas backup" * 40)
     # our own magic and header, but the ciphertext's tag is corrupted: shape
     # passes `check_file`, decryption does NOT
     blob = bytearray((backups / out["name"]).read_bytes())
@@ -4018,7 +4018,7 @@ def t_last_restore_survives_reads_a_restart_and_is_dismissed():
 
 
 def t_m1_the_last_restore_record_is_never_swept_into_a_backup():
-    """M1: last-restore.json is Jarvis's own bookkeeping, never owner data."""
+    """M1: last-restore.json is Atlas's own bookkeeping, never owner data."""
     conf, backups = fresh_conf()
     _plant(conf)
     B._save_settings({"folder": str(backups)})
@@ -4637,6 +4637,128 @@ def t_the_sealed_job_files_travel_with_their_key_and_open_on_a_new_pc():
             else:
                 os.environ[var] = v
         J.seal_enabled = saved[2]
+
+
+# ======================================================== the Story desk copy
+
+
+def _a_desk() -> Path:
+    desk = _scratch_dir("desk") / "Family stories"
+    (desk / "Nana" / "recordings").mkdir(parents=True)
+    (desk / "Nana" / "recordings" / "talk.wav").write_bytes(os.urandom(2500))
+    (desk / "Nana" / "notes \u00e9.json").write_text("{}", encoding="utf-8")
+    (desk / "empty.txt").write_text("", encoding="utf-8")
+    return desk
+
+
+def t_story_folders_are_copied_locked_and_come_back_into_a_new_folder():
+    conf, backups = fresh_conf()
+    make_memory_db(conf)
+    desk = _a_desk()
+    saved = (B._story_root, B.STORIES_CHUNK)
+    B._story_root, B.STORIES_CHUNK = (lambda: desk), 1000      # several pieces per file
+    try:
+        B._save_settings({"folder": str(backups)})
+        plain = B.backup_now(str(backups))
+        check("off by default: no story copy is written",
+              "stories" not in plain["counts"] and not list(backups.glob("*.stories")))
+        B.set_stories(True)
+        out = B.backup_now(str(backups))
+        copy = B._stories_beside(backups, out["name"])
+        raw = copy.read_bytes()
+        check("on: one locked copy beside the backup, named in the manifest",
+              copy.is_file() and out["counts"]["stories"]["files"] == 3, out["counts"])
+        check("no name and no words are readable in the copy",
+              b"talk.wav" not in raw and b"Nana" not in raw)
+        check("the backup says the stories are in it",
+              "story folder is copied too" in B.backup_message(out["counts"]))
+        ask = {"name": out["name"], "code": out["recovery_code"]}
+        check("getting them back is this PC only",
+              B.request_restore_stories(ask, here=False)[0] == 403)
+        code, got = B.request_restore_stories(ask, here=True)
+        dest = Path(got.get("folder", ""))
+        check("they come back byte for byte into a new folder beside the desk",
+              code == 200 and dest.parent == desk.parent and dest != desk
+              and all((dest / p.relative_to(desk)).read_bytes() == p.read_bytes()
+                      for p in desk.rglob("*") if p.is_file()), got)
+        before = sorted(x.name for x in desk.parent.iterdir())
+        code, got = B.request_restore_stories(dict(ask, code="AAAAA-AAAAA-AAAAA-AAAAA"), here=True)
+        check("a wrong code unpacks nothing",
+              code == 400 and sorted(x.name for x in desk.parent.iterdir()) == before, got)
+        for what, bad in (("cut short", raw[:-40]),
+                          ("cut at a piece", raw[:B._S_HEAD + 5 + 1000 + B.TAG_LEN]),
+                          ("changed", raw[:-30] + bytes([raw[-30] ^ 1]) + raw[-29:])):
+            copy.write_bytes(bad)
+            code, got = B.request_restore_stories(ask, here=True)
+            check(f"a copy {what} is refused and leaves nothing behind",
+                  code == 400 and sorted(x.name for x in desk.parent.iterdir()) == before, got)
+        copy.write_bytes(raw)
+        for _ in range(B.KEEP + 1):
+            B.backup_now(str(backups))
+        check("story copies are kept for the newest two backups only",
+              len(list(backups.glob("*.stories"))) == B.STORIES_KEEP
+              and len(list(backups.glob("*.jbak"))) == B.KEEP)
+        check("the safety backup before a restore skips them",
+              "stories" not in B.backup_now(str(backups), stories=False)["counts"])
+        B._story_root = lambda: None
+        # Newest by the module's own order: two backups made in one second are
+        # named "-2", "-3", and sorting the file names puts those the wrong way.
+        newest = next(B._stories_beside(backups, r["name"]) for r in B.list_backups(backups)
+                      if B._stories_beside(backups, r["name"]).is_file())
+        for _ in range(B.KEEP + 1):
+            gone = B.backup_now(str(backups))
+        check("backups that cannot copy the stories say so",
+              "NOT backed up" in B.backup_message(gone["counts"]))
+        check("...and never push out the last backup that has a copy", newest.is_file())
+        kept = B._delete_older_now(str(backups))
+        check("...nor does Delete older backups", kept.get("kept_older") and newest.is_file())
+    finally:
+        B._story_root, B.STORIES_CHUNK = saved
+
+
+def t_a_backup_the_phone_finishes_leaves_the_story_folder_out_and_says_so():
+    conf, backups = fresh_conf()
+    make_memory_db(conf)
+    desk = _a_desk()
+    saved = B._story_root
+    B._story_root = lambda: desk
+    try:
+        B._save_settings({"folder": str(backups), "stories": True})
+        for here, peer in ((False, "100.64.0.7"), (True, None)):
+            code, live = B.request_prepare({}, peer=peer, local="100.64.0.1", here=here)
+            code, out = B.request_commit({"code": live.get("recovery_code")}, peer=peer,
+                                         local="100.64.0.1", here=here)
+            made = list(backups.glob("*.stories"))
+            if here:
+                check("finished on the PC, the story folder is copied",
+                      code == 200 and len(made) == 1, out)
+            else:
+                check("finished from the phone, it is left out and the answer says so",
+                      code == 200 and not made and "NOT backed up" in str(out.get("message")),
+                      out)
+    finally:
+        B._story_root = saved
+
+
+def t_turning_story_backup_on_is_one_card_and_off_is_instant():
+    class Yes:
+        allowed, outcome, tier = True, "approved", "ask"
+
+    class No:
+        allowed, outcome, tier = False, "denied", "ask"
+    conf, backups = fresh_conf()
+    ask = {"on": True}
+    check("this PC only", B.request_set_stories(ask, here=False)[0] == 403)
+    B.request_set_stories(ask, here=True, gate=lambda *a: No(), tier_of=lambda a: "ask",
+                          spawn=lambda f: f())
+    check("a no leaves it off", B.stories_on() is False)
+    code, _ = B.request_set_stories(ask, here=True, gate=lambda *a: Yes(),
+                                    tier_of=lambda a: "ask", spawn=lambda f: f())
+    check("a yes turns it on, after one card", code == 202 and B.stories_on() is True)
+    B._set_folder_now(str(backups))
+    check("choosing the folder keeps the switch", B.stories_on() is True)
+    check("off needs no card",
+          B.request_set_stories({"on": False}, here=True)[0] == 200 and not B.stories_on())
 
 
 if __name__ == "__main__":

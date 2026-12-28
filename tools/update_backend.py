@@ -32,6 +32,9 @@ resolves the published desktop release's own `commit` from `latest.json` (the
 file the app's updater already downloads), else `origin/main` after a READ-ONLY
 `git fetch origin`, and reads the whole run from a clean detached worktree at
 that commit - so the backend half and the desktop half come from one release.
+When the app starts the run it has already downloaded its own installer, and
+names that release's commit (JARVIS_UPDATE_RELEASE_COMMIT), so `latest.json` is
+not read a second time (2026-12-27).
 `git fetch` writes no working-tree file, so the owner's checkout is left exactly
 as they left it, and the throwaway worktree is removed on every exit path.
 `--ref HEAD` / `--ref <branch>` / `--ref <commit>` is the developer's own
@@ -142,7 +145,7 @@ WHAT IT DOES, IN ORDER
 THE UPDATE LOCK (exclusive update, one PC)
 
 Before a file is patched, this tool takes `update-in-progress.lock` in the
-folder Jarvis keeps its own data in (`OPENJARVIS_CONFIG_DIR`, then
+folder Atlas keeps its own data in (`OPENJARVIS_CONFIG_DIR`, then
 `JARVIS_CONFIG_DIR`, then `~/.openjarvis`), holding
 `{pid, started_at, updated_at, pace}`. The take is atomic (one winner; an
 existing live file is never overwritten). The suites this update starts are told
@@ -205,6 +208,13 @@ neither route may guess about. The ONE `ROUTE:` line says which route carried
 the update and why: either the evidence that chose the deploy route, or the
 refusal that switched to it.
 
+CHECKS THAT RUN AFTER ATLAS IS BACK (2026-12-27, deploy route only)
+
+The extra checks picked from what changed no longer hold the update open: this
+tool starts them in their own process as it ends (`--later-checks`), unless the
+owner chose to undo updates on a failed check. See `run_later_checks`. Each
+stage also prints a `TIME  ` line, so a slow update shows where it was slow.
+
 UNDO, AND WHICH CHECKS RUN (2026-12-24, deploy route only)
 
 Every update is recorded in `_jarvis-logs/update-record.json`
@@ -228,7 +238,7 @@ WHAT IT WRITES, AND WHAT IT DOES NOT
 - Writes: the patcher's own `_jarvis-backup-*` folders (by the patcher), its
   own logs (by the patcher), `update-timings.json` beside them, the pre-proof
   model-lane record beside them (`lane-before-proof-suites.json`, removed once
-  the lane is back), and the `update-in-progress.lock` in the folder Jarvis
+  the lane is back), and the `update-in-progress.lock` in the folder Atlas
   keeps its own data in (it is removed when the update ends; a crash leaves it
   to the dead-pid rule).
   On the deploy route the write is the deploy tool's own: its
@@ -478,7 +488,7 @@ class UpdateRefused(Exception):
 # backend twice during a real 2h8m update, and the restarted process refused the
 # port while the first one still held it).
 #
-# THE FILE. `update-in-progress.lock` in the folder Jarvis keeps its own data
+# THE FILE. `update-in-progress.lock` in the folder Atlas keeps its own data
 # in: OPENJARVIS_CONFIG_DIR, then JARVIS_CONFIG_DIR, then `~/.openjarvis` - the
 # same order `jarvis_framework._config_dir`, `backup.rs` and every other reader
 # uses. It holds one JSON object:
@@ -534,7 +544,7 @@ LOCK_BYPASS_FLAG = "--ignore-update-lock"
 
 
 def settings_dir() -> Path:
-    """The folder Jarvis keeps its own data in - the repository's real rule.
+    """The folder Atlas keeps its own data in - the repository's real rule.
 
     `OPENJARVIS_CONFIG_DIR`, then `JARVIS_CONFIG_DIR`, then `~/.openjarvis`.
     The lock lives here, not in the clone or the backend folder: it is about
@@ -717,7 +727,7 @@ def lock_words(lock: dict) -> str:
     pace = str((lock or {}).get("pace") or "")
     if pace in MODES:
         pace = f"{pace} ({MODES[pace]['label']})"
-    return (f"A Jarvis backend update is already running (pid "
+    return (f"An Atlas backend update is already running (pid "
             f"{(lock or {}).get('pid')}, pace {pace or 'unknown'}, started "
             f"{_lock_words((lock or {}).get('started_at'))}).")
 
@@ -973,11 +983,11 @@ def acquire_lock(pace: str, *, path=None, now=None, pid=None, alive=None,
         # update did not get the lock. Say so plainly and do not run beside it.
         raise UpdateRefused(
             "update_running",
-            "Another Jarvis backend update started at the same moment and holds "
+            "Another Atlas backend update started at the same moment and holds "
             "the lock. Wait for it to finish; nothing was patched here.")
     raise UpdateRefused(
         "update_running",
-        "Another Jarvis backend update is starting at the same moment. Wait a "
+        "Another Atlas backend update is starting at the same moment. Wait a "
         "moment and try again; nothing was patched here.")
 
 
@@ -1570,7 +1580,7 @@ def preflight(repo, backend) -> None:
     if not (repo / PATCHER_REL).is_file():
         raise UpdateRefused(
             "no_patcher",
-            f"{repo} does not contain {PATCHER_REL}, so this is not the Jarvis "
+            f"{repo} does not contain {PATCHER_REL}, so this is not the Atlas "
             "program folder.")
     if not (repo / SUITES_REL).is_file():
         raise UpdateRefused("no_runner",
@@ -1580,7 +1590,7 @@ def preflight(repo, backend) -> None:
     if not (backend / "jarvis_hud.py").is_file():
         raise UpdateRefused(
             "no_backend",
-            f"{backend} does not contain jarvis_hud.py, so it is not the Jarvis "
+            f"{backend} does not contain jarvis_hud.py, so it is not the Atlas "
             "backend folder.")
 
 
@@ -1818,6 +1828,9 @@ def restore_backup(backend) -> dict:
 # ---------------------------------------------------------------------------
 
 _SUITE_LINE = re.compile(r"^(ok|FAIL)\s+(\S+)\s+([0-9]+(?:\.[0-9]+)?)s\b")
+#: A suite the runner left out by name ("skip  test_x.py  needs ..."). Not a
+#: pass, and not a failure either.
+_SUITE_SKIP = re.compile(r"^skip\s+(test_\S+\.py)\b")
 _SUMMARY = re.compile(r"^(\d+) passed, (\d+) skipped, (\d+) failed$")
 _ITEM = re.compile(r"^\s+(ok|FAIL|skip)\s+(\S+\.(?:patch|py))\b")
 
@@ -1883,7 +1896,7 @@ def patch_refusal(lines) -> dict:
     only THAT shape switches the run to the deploy route: the transcript must
     say, in the patch program's own words, that the patches will not apply AND
     that no backend file was changed, and it must not carry the half-updated
-    warning. A refusal for another reason - Jarvis still running, a missing
+    warning. A refusal for another reason - Atlas still running, a missing
     file, a patch that failed part-way - is not evidence that the deploy route
     is the right answer, so it keeps today's behaviour and changes nothing.
     """
@@ -2393,7 +2406,7 @@ def emit_event(say, phase: str, **fields) -> dict:
 # At 07:55 PT - 48m 10s in - the desktop's silence bound ended that HEALTHY run:
 #
 #   "The patch run was ended by the silence bound after 48m 10s (no new output
-#    arrived for 15m) ... Restart Jarvis and it will read IN SYNC."
+#    arrived for 15m) ... Restart Atlas and it will read IN SYNC."
 #
 # The backend half had genuinely succeeded (the restart logged IN SYNC), and the
 # lane restore line was there. The only fault was that ONE proof suite can print
@@ -2998,8 +3011,11 @@ EGRESS_CHECKER_REL = Path("tools") / "check_egress_gate.py"
 #: start-up; selftest.py gives it 30 seconds, and this is generous without
 #: letting a truly wedged start-up sit inside the bounded proof.
 PROOF_HUD_START_SECONDS = 60.0
-#: One HTTP read against the live HUD, once it is up.
-PROOF_HUD_READ_TIMEOUT = 10.0
+#: One HTTP read against the live HUD, once it is up. 30 s, not 10 (2026-12-26):
+#: these are the FIRST reads of a brand-new process, so every cache is cold, and
+#: a busy PC can take longer than 10 s over `/api/presets`, which also asks the
+#: graphics cards. A wedged route still fails, it only takes longer to say so.
+PROOF_HUD_READ_TIMEOUT = 30.0
 #: How many times ONE instant route is read before "no answer" is the answer.
 #: MEASURED 2026-11-28, on TWO CONSECUTIVE DEPLOYS: the bounded proof reported
 #: `live_hud` failed with `/api/presets -> no answer` (deploy d 19:50 PT, main
@@ -3247,7 +3263,7 @@ def probe_live_hud(backend, *, say=print) -> dict:
     `backend/selftest.py` starts one but reads a different route list, so it
     cannot answer this ruling's question. This is the smallest real command that
     does: the HUD file is the LIVE folder's own (`<backend>/jarvis_hud.py`, the
-    bytes the file half just proved), the port is spare so a Jarvis already
+    bytes the file half just proved), the port is spare so an Atlas already
     running is not disturbed, and the token is one-shot and never printed.
 
     READ-ONLY ROUTES ONLY. Three GETs, all to this PC's own loopback port. The
@@ -3298,10 +3314,15 @@ def probe_live_hud(backend, *, say=print) -> dict:
         for path in routes:
             shown = "no answer" if answers[path] is None else answers[path]
             say(f"  {path} -> {shown}")
+        # NAMED, because the "Atlas update problem" report keeps only `why`:
+        # without this a failed update cannot say which question failed.
+        missed = ", ".join(
+            f"{path} -> {'no answer' if code is None else code}"
+            for path, code in answers.items() if code != 200)
         return {"ok": answered == len(routes), "answered": answered,
                 "total": len(routes), "routes": answers,
                 "why": "" if answered == len(routes) else
-                       "not every instant route answered 200"}
+                       f"not every instant route answered 200: {missed}"}
     finally:
         try:
             child.terminate()
@@ -3764,7 +3785,7 @@ def _open_json(url: str):
     release feed the app's own updater already reads (see `updater_endpoint`).
     """
     request = urllib.request.Request(
-        url, headers={"User-Agent": "Jarvis-backend-update/1",
+        url, headers={"User-Agent": "Atlas-backend-update/1",
                       "Accept": "application/json"})
     with urllib.request.urlopen(request, timeout=PUBLISHED_TIMEOUT_SECONDS) as answer:
         raw = answer.read(256 * 1024)
@@ -3806,6 +3827,22 @@ def read_published_release(repo, *, opener=None) -> dict:
     if not commit:
         return {"version": version, "commit": "",
                 "why": "the published release records no commit (not recorded)"}
+    return {"version": version, "commit": commit, "why": ""}
+
+
+def release_pinned_by_app(environ=None):
+    """The release the desktop app already chose for this run, or None.
+
+    The app downloads its own installer FIRST and names that release here, so
+    both halves come from one release even when a newer one is published while
+    this run works (seen 2026-12-27). Same shape as `read_published_release`;
+    anything that is not a hex commit is ignored and the feed is read as before.
+    """
+    env = os.environ if environ is None else environ
+    commit = str(env.get("JARVIS_UPDATE_RELEASE_COMMIT") or "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        return None
+    version = str(env.get("JARVIS_UPDATE_RELEASE_VERSION") or "").strip()
     return {"version": version, "commit": commit, "why": ""}
 
 
@@ -3856,7 +3893,7 @@ def resolve_deploy_commit(repo, *, ref=None, installed="") -> dict:
     if fetch_failed:
         note = (f"the read-only git fetch did not finish ({err or code}), so this "
                 f"run could only use a commit this checkout already had")
-    release = read_published_release(repo)
+    release = release_pinned_by_app() or read_published_release(repo)
     published = ""
     release_why = release["why"]
     if release["commit"]:
@@ -4045,6 +4082,231 @@ def deploy_source(repo, *, ref=None, say=print, installed=""):
 
 
 # ---------------------------------------------------------------------------
+#   The change-picked extra checks, after Atlas is back (2026-12-27)
+# ---------------------------------------------------------------------------
+#
+# The owner asked for a quicker update with no check dropped. The extras
+# (`on_fail == "keep"`) are the checks picked from what changed: they test a
+# private copy of the release's code, never the live folder, and by default a
+# failure in one keeps the update and says so. So nothing they find changes
+# what the update does, and waiting for them only kept Atlas closed (one took
+# over 6 minutes on the owner's PC). They now run after this tool has exited,
+# in a process of their own.
+#
+# What does NOT move: every check that can undo an update, the standing checks,
+# and - when the owner chose "undo the update when a check fails" - the extras
+# too, because then they can undo.
+#
+# A failure is kept where kept-with-failures always was (`update-problem.json`,
+# Settings > Updates), sent to the phone when progress updates are on, and the
+# desktop app shows a notice from `later-checks.json`.
+
+LATER_NAME = "later-checks.json"
+LATER_LOG_NAME = "later-checks.log"
+#: Few at a time: the owner is using the PC while these run.
+LATER_WORKERS = 4
+#: An address nothing listens on, so no late check can load a model while the
+#: owner is using Atlas. CI runs these suites with no model server either.
+LATER_NO_MODEL_URL = "http://127.0.0.1:9"
+LATER_PREFIX = "LATER: "
+
+
+def later_path(backend) -> Path:
+    return Path(backend) / LOG_DIR / LATER_NAME
+
+
+def read_later(backend) -> dict:
+    try:
+        doc = json.loads(later_path(backend).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def write_later(backend, doc: dict) -> bool:
+    path = later_path(backend)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(path.name + f".tmp-{os.getpid()}")
+        temporary.write_text(json.dumps(doc, indent=1), encoding="utf-8")
+        os.replace(temporary, path)
+    except OSError:
+        return False
+    return True
+
+
+def drop_later(backend) -> None:
+    """Forget the late checks: what they were about is not installed any more."""
+    try:
+        later_path(backend).unlink()
+    except OSError:
+        pass
+
+
+def split_later(plan: list) -> tuple:
+    """(checks to run now, suite names to run after Atlas is back)."""
+    later = [row for row in plan if row.get("suite") and row.get("on_fail") == "keep"]
+    now = [row for row in plan if row not in later]
+    return now, [row["command"][-1] for row in later]
+
+
+def _later_flags(breakaway: bool) -> int:
+    """No window, its own group, below-normal priority, and out of the
+    desktop app's job so that closing the app does not end it."""
+    flags = 0x08000000 | 0x00000200 | 0x00004000
+    return flags | (0x01000000 if breakaway else 0)
+
+
+def start_later_checks(repo, backend, later: dict, *, say=print,
+                       popen=subprocess.Popen, inline=None) -> bool:
+    """Start the late checks in their own process. True when it started.
+
+    When a process cannot be started they run here and now instead: slower, but
+    no check is ever dropped.
+    """
+    doc = {"state": "running", "commit": later["commit"],
+           "version": later.get("version") or "", "suites": later["suites"],
+           "started_at": time.time()}
+    argv = [sys.executable, "-B", str(Path(__file__).resolve()), "--later-checks",
+            "--repo", str(repo), "--backend", str(backend), "--ref", later["commit"]]
+    if write_later(backend, doc):
+        kwargs = {"stdin": subprocess.DEVNULL, "stderr": subprocess.STDOUT,
+                  "close_fds": True, "cwd": str(repo)}
+        tries = ([{"creationflags": _later_flags(True)},
+                  {"creationflags": _later_flags(False)}]
+                 if os.name == "nt" else [{"start_new_session": True}])
+        for extra in tries:
+            try:
+                with open(Path(backend) / LOG_DIR / LATER_LOG_NAME, "w",
+                          encoding="utf-8") as log:
+                    popen(argv, stdout=log, **kwargs, **extra)
+                return True
+            except OSError:
+                continue
+    say(LATER_PREFIX + "the extra checks could not be started on their own, so "
+        "they run now, before this update ends.")
+    (inline or run_later_checks)(repo, backend, later["commit"], say=say)
+    return False
+
+
+def _failed_suites(tree, names: list, workers: int, *, say, run,
+                   skipped=None) -> list:
+    """The names that failed. A run that cannot be read fails them all.
+
+    A suite the runner skips by name did not fail; it is added to `skipped`.
+    """
+    failed, seen = [], set()
+
+    def on_line(line: str) -> None:
+        say(line)
+        match = _SUITE_LINE.match(line)
+        if match:
+            seen.add(match.group(2))
+            if match.group(1) == "FAIL":
+                failed.append(match.group(2))
+        match = _SUITE_SKIP.match(line)
+        if match:
+            seen.add(match.group(1))
+            if skipped is not None:
+                skipped.add(match.group(1))
+
+    code = _call(run, suites_command(tree, workers) + list(names), tree, on_line)
+    unread = [name for name in names if name not in seen]
+    if code != 0 and not failed:
+        unread = list(names)
+    return [name for name in names if name in failed or name in unread]
+
+
+def _tell_phone(backend) -> None:
+    """The fixed "stopped with a problem" line, only if the owner set it up."""
+    try:
+        sys.path.append(str(backend))
+        import jarvis_phone_updates as phone      # noqa: PLC0415 - optional
+        phone.send("problem")
+    except Exception:                             # noqa: BLE001 - never a crash
+        pass
+
+
+def run_later_checks(repo, backend, commit: str, *, say=print, run=_run,
+                     pin=None, tell=None) -> int:
+    """`--later-checks`: run the extras from a clean copy of `commit`.
+
+    0 when they passed or no longer apply, 1 when something failed or could not
+    be run. A failed check is run once more on its own before it counts.
+    """
+    backend = Path(backend)
+    doc = read_later(backend)
+    if doc.get("commit") != commit or not doc.get("suites"):
+        say(LATER_PREFIX + "there is nothing to check for this version.")
+        return 0
+    names = [str(name) for name in doc["suites"]]
+    say(LATER_PREFIX + f"running {len(names)} extra check(s): " + ", ".join(names))
+    before = os.environ.get("OLLAMA_URL")
+    os.environ["OLLAMA_URL"] = LATER_NO_MODEL_URL
+    why = ""
+    failed: list = []
+    skipped: set = set()
+    try:
+        with (pin or deploy_source)(repo, ref=commit, say=say) as source:
+            if source.get("why"):
+                why = str(source["why"])
+            else:
+                tree = Path(source["tree"])
+                failed = _failed_suites(tree, names, LATER_WORKERS, say=say, run=run,
+                                        skipped=skipped)
+                if failed:
+                    failed = _failed_suites(tree, failed, 1, say=say, run=run,
+                                            skipped=skipped)
+    except Exception as exc:                      # noqa: BLE001 - say it, never crash
+        why = f"{type(exc).__name__}: {exc}"
+    finally:
+        if before is None:
+            os.environ.pop("OLLAMA_URL", None)
+        else:
+            os.environ["OLLAMA_URL"] = before
+    now = read_later(backend)
+    installed = installed_commit(backend)
+    moved = bool(installed) and not (installed.startswith(commit)
+                                     or commit.startswith(installed))
+    if now.get("commit") != commit or moved:
+        if now.get("commit") == commit:
+            drop_later(backend)       # or it would sit at "running" for ever
+        say(LATER_PREFIX + "a different version is installed now, so this result "
+            "is not kept.")
+        return 0
+    if why:
+        plain = ("The extra checks for the last update could not be run. The "
+                 "update was kept.")
+        write_later(backend, dict(now, state="failed", plain=plain))
+        say(LATER_PREFIX + plain + " " + why)
+        (tell or _tell_phone)(backend)
+        return 1
+    if not failed:
+        write_later(backend, dict(now, state="passed"))
+        say(LATER_PREFIX + (f"none failed; {len(skipped)} could not run here and "
+                            "were skipped." if skipped else "all of them passed."))
+        return 0
+    ids = [name[len("test_"):-len(".py")] for name in failed]
+    # A check that already failed during this same update is not forgotten.
+    old = _read_text(backend / undo_lib.PROBLEM_REL)
+    try:
+        old = json.loads(old) if old else {}
+    except ValueError:
+        old = {}
+    if old.get("commit") == commit and not old.get("undone"):
+        ids = [str(c) for c in old.get("checks") or [] if c not in ids] + ids
+    undo_lib.write_problem(backend, ids, version=str(now.get("version") or ""),
+                           commit=commit, undone=False,
+                           lines=[f"{name}: failed after the update" for name in failed])
+    plain = (f"{len(failed)} extra check(s) failed after the update, which was "
+             "kept. Settings, under Updates, says which.")
+    write_later(backend, dict(now, state="failed", plain=plain))
+    say(LATER_PREFIX + plain + " " + ", ".join(failed))
+    (tell or _tell_phone)(backend)
+    return 1
+
+
+# ---------------------------------------------------------------------------
 #   The update itself
 # ---------------------------------------------------------------------------
 
@@ -4125,7 +4387,8 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
            say=print, run=_run, clock=time.time, lock_file=None,
            previous_release=None, full_proof=False,
            tool_defaults=None, beside_files=None, deploy=None, ref=None,
-           pin=None, restart=None, restart_fn=None, model_windows=None) -> int:
+           pin=None, restart=None, restart_fn=None, model_windows=None,
+           defer=False, later_starter=None) -> int:
     """Run one backend update at `mode`'s pace; return 0 only when it proved it.
 
     THE CLEAN RESTART (the owner's ruling Q1, 2026-11-28). `restart` is a
@@ -4245,8 +4508,10 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
     # re-acquires it.
     lock_outstanding = bool(taken.get("ok"))
     try:
+        fetch_began = time.monotonic()
         with pin(repo, ref=ref, say=say,
                  installed=installed_commit(backend)) as source:
+            say(_time_line("getting the new code", fetch_began))
             pinned = Path(source["tree"])
             if pinned != repo:
                 # THE PINNED COPY IS A WHOLE CHECKOUT and it is what the run
@@ -4264,7 +4529,7 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
                                   model_windows=model_windows,
                                   deploy=deploy, full_proof=bool(full_proof),
                                   lock_file=target if taken.get("ok") else None,
-                                  source=source, outcome=outcome)
+                                  source=source, outcome=outcome, defer=defer)
         # THE CLEAN RESTART, AFTER the update's own verdict (ruling Q1).
         # Only a successful run whose file half really carried is restarted:
         # `_update_locked` sets `outcome["carried"]` after the file half passed
@@ -4320,8 +4585,12 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
                                                  lock_file=target, mode=mode)
                     finally:
                         _give_lock_back(target, parent, now=clock(), say=say)
-                return restart_and_guard(backend, repo, restart_fn, say=say,
-                                         lock_file=target, mode=mode)
+                restart_began = time.monotonic()
+                restarted = restart_and_guard(backend, repo, restart_fn, say=say,
+                                              lock_file=target, mode=mode)
+                if restarted == 0:
+                    say(_time_line("restarting Atlas", restart_began))
+                return restarted
             if restart is False:
                 say("")
                 say("NOTE  --no-restart was given, so the backend was NOT restarted: "
@@ -4335,6 +4604,16 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
             if not released:
                 say("NOTE  the update lock could not be removed. A later run will "
                     "treat it as stale once this update's process is gone.")
+        # Set only by a run that succeeded. Started last, so they never slow
+        # the restart; a rolled-back version makes them drop their result.
+        if outcome.get("later"):
+            (later_starter or start_later_checks)(repo, backend, outcome["later"],
+                                                  say=say)
+
+
+def _time_line(what: str, began: float) -> str:
+    """One `TIME  ` line for the log: how long a stage took."""
+    return f"TIME  {what}: {max(0.0, time.monotonic() - began):.0f} s"
 
 
 def _give_lock_back(target, parent: dict, *, now, say=print) -> None:
@@ -4353,7 +4632,8 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                    timings_path=None, say=print, run=_run, clock=time.time,
                    lock_file=None, previous_release=None, full_proof=False,
                    tool_defaults=None, beside_files=None, deploy=None,
-                   source=None, outcome=None, model_windows=None) -> int:
+                   source=None, outcome=None, model_windows=None,
+                   defer=False) -> int:
     """The update itself. The lock is already held by `update()`; `lock_file`
     is refreshed as suites finish (the heartbeat) and released by the caller.
 
@@ -4497,6 +4777,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
     deployed = {}                 # the deploy report (version/ref), once it ran
     beside_done = False           # the look spec is delivered once the FILE half
                                   # is proved, before the proof (2026-11-21)
+    later_names: list = []        # extra checks left to run after Atlas is back
     #: What a restore would put back. Started before anything is written, so a
     #: run that is cut off still leaves the way back.
     record = undo_lib.begin(backend, commit=target_commit)
@@ -4610,6 +4891,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                 }
             deploy_seconds = max(0.0, clock() - deploy_start)
             patch_seconds = deploy_seconds
+            say(f"TIME  writing the new files: {deploy_seconds:.0f} s")
             deployed.clear()
             deployed.update(report)
             if lock_file is not None:
@@ -4744,6 +5026,12 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                 for line in checks_lib.report_lines(chosen, changed):
                     say(line)
                 proof_plan = bounded_proof_plan(repo, backend, chosen)
+                if (defer and target_commit
+                        and not undo_lib.undo_on_failed_check(backend)):
+                    proof_plan, later_names = split_later(proof_plan)
+                    if later_names:
+                        say("CHECKS: these run after Atlas is back: "
+                            + ", ".join(later_names) + ".")
 
         # ---- 2. verify the live files -----------------------------------
         emit_progress("verifying", measured=measured_now,
@@ -4905,6 +5193,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                                             weight_done=float(done_overall),
                                             weight_total=float(total)))
 
+            checks_began = time.monotonic()
             try:
                 bounded_result = bounded_proof(
                     repo, backend, say=say, run=run, clock=clock,
@@ -4915,6 +5204,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                 # live HUD this proof starts, and the checks, read the same
                 # folder the proof suites did.
                 restore_lane_after_suites(backend, lane_record, say=say)
+            say(_time_line("checking the update", checks_began))
             if first_pass is not None:
                 bounded_result = _merge_proof(first_pass, bounded_result)
             result = {
@@ -5000,6 +5290,10 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
             else:
                 record["state"] = undo_lib.KEPT
                 undo_lib.write_record(backend, record)
+                if later_names:           # kept, so the extra checks are still owed
+                    outcome["later"] = {"suites": later_names,
+                                        "commit": target_commit,
+                                        "version": str(deployed.get("version") or "")}
             return 1
 
         # ---- it proved itself -------------------------------------------
@@ -5052,6 +5346,10 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                 say("ALL DONE - the backend is patched and proven by the bounded "
                     f"checks ({bounded_result['passed']} of "
                     f"{bounded_result['total']}): a subset, not the full suite.")
+                if later_names:
+                    say(f"  note: {len(later_names)} more check(s) picked for this "
+                        "update run after Atlas is back. A failure shows a notice, "
+                        "and in Settings under Updates.")
                 if bounded_result.get("skipped"):
                     say(f"  note: {bounded_result['skipped']} check(s) inside those "
                         "suites were skipped for this PC and are NOT counted as "
@@ -5101,7 +5399,11 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                               undone=False, result=bounded_result)
         else:
             undo_lib.clear_problem(backend)
+        drop_later(backend)                  # an older update's result is stale
         prune_old_backups(backend, say=say)
+        if later_names:
+            outcome["later"] = {"suites": later_names, "commit": target_commit,
+                                "version": str(deployed.get("version") or "")}
         return 0
 
 
@@ -6040,6 +6342,8 @@ def undo_update(backend, record: dict, why: str, *, say=print, repo=None) -> boo
                 f"({type(exc).__name__}); it was like that before the update.")
     for line in report["failed"][:10]:
         say(UNDO_PREFIX + "NOT put back - " + line)
+    if ok or report["restored"] or report["removed"]:
+        _no_longer_kept(backend, record)
     if not ok:
         saved = ", ".join(record.get("backups") or []) or "none recorded"
         say(UNDO_PREFIX + f"Saved copies are in: {saved} (inside {backend}).")
@@ -6055,6 +6359,21 @@ def undo_update(backend, record: dict, why: str, *, say=print, repo=None) -> boo
         say(UNDO_PREFIX + f"Update undone: Atlas is back on {old or 'the version before'}. "
             "Your data was not touched.")
     return True
+
+
+def _no_longer_kept(backend, record: dict) -> None:
+    """After an undo, nothing may still say that update "was kept"."""
+    drop_later(backend)
+    old = undo_lib._read_dict(Path(backend) / undo_lib.PROBLEM_REL)
+    undone = str(record.get("commit") or "")
+    commit = str(old.get("commit") or "")
+    if not old or old.get("undone") or not (undone and commit) or not (
+            undone.startswith(commit) or commit.startswith(undone)):
+        return
+    checks = [str(c) for c in old.get("checks") or []]
+    undo_lib.write_problem(backend, checks, version=str(old.get("version") or ""),
+                           commit=commit, undone=True,
+                           lines=[f"{c}: failed after the update" for c in checks])
 
 
 def wait_for_hud(backend, *, seconds: float = RESTART_SECONDS, port=None,
@@ -6261,6 +6580,7 @@ def parse_args(argv) -> dict:
     out = {"mode": DEFAULT_MODE, "workers": None, "modes_json": False,
            "restore_lane": False, "full_proof": False,
            "rollback": False, "confirm": False, "check_fix": False,
+           "later_checks": False,
            "no_restart": False,
            "repo": None, "backend": None, "timings": None,
            "previous_release": None, "ref": None}
@@ -6276,7 +6596,7 @@ def parse_args(argv) -> dict:
         if word == "--restore-lane":
             out["restore_lane"] = True
             continue
-        if word in ("--rollback", "--confirm", "--check-fix"):
+        if word in ("--rollback", "--confirm", "--check-fix", "--later-checks"):
             out[word[2:].replace("-", "_")] = True
             continue
         if word == "--full-proof":
@@ -6394,6 +6714,9 @@ def main(argv=None, *, say=print, run=_run, restart_fn=None) -> int:
             return confirm_start(args["repo"], args["backend"], say=say)
         if args["check_fix"]:
             return check_fix(args["repo"], args["backend"], say=say)
+        if args["later_checks"]:
+            return run_later_checks(args["repo"], args["backend"], args["ref"] or "",
+                                    say=say, run=run)
         mode_spec(args["mode"])            # unknown mode refused before anything
         if args["modes_json"]:
             # A READ-ONLY question ("what modes are there, and what do they
@@ -6409,7 +6732,7 @@ def main(argv=None, *, say=print, run=_run, restart_fn=None) -> int:
                       previous_release=args["previous_release"],
                       full_proof=args["full_proof"], ref=args["ref"],
                       restart=not args["no_restart"],
-                      restart_fn=restart_fn)
+                      restart_fn=restart_fn, defer=True)
     except UpdateRefused as exc:
         print(f"REFUSED  {exc.message}", file=sys.stderr)
         return 2

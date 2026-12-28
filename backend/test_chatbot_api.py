@@ -736,7 +736,7 @@ def t_rate_limits():
     a = _adapter(sleep=waits.append)
     a.send("Hello?")
     err = expect_error(a)
-    check("a 429 asking for longer than Jarvis waits is not retried at all",
+    check("a 429 asking for longer than Atlas waits is not retried at all",
           err is not None and err.code == "rate_limited" and len(SRV.requests) == 1
           and not waits and "120 seconds" in err.owner_words, err and err.owner_words)
     SRV.reset()
@@ -966,7 +966,7 @@ def t_money_counted_per_month():
     point_all(limit=5.0)
     STORE[API.KEY_TARGETS["openai_api"]] = KEY
     # 1,000,000 in and 100,000 out at the default $0.25 / $2.00: $0.45 each.
-    # A service that ignores the cap: Jarvis still counts what it reports.
+    # A service that ignores the cap: Atlas still counts what it reports.
     SRV.obey = False
     SRV.script = [(200, {}, big_reply(REPLIES[0], 1_000_000, 100_000))]
     d = deps()
@@ -1135,7 +1135,7 @@ def t_money_rollover_boundary():
           outcome(API._load) == "MoneyFileError", outcome(API._load))
     why, cap = API.money_check("openai_api", "gpt-5-mini")
     check("... money_check refuses in the module's own words, not a crash",
-          why.startswith("Jarvis's record of API spending")
+          why.startswith("Atlas's record of API spending")
           and API.MONEY_FILE in why and cap == 0, why)
     check("... and record_spend raises the refusal a caller can catch",
           outcome(lambda: API.record_spend("openai_api", "gpt-5-mini", 1, 1))
@@ -1150,7 +1150,7 @@ def t_money_rollover_boundary():
     check("... money_check refuses it in words",
           outcome(lambda: API.money_check("openai_api", "gpt-5-mini")) != "AttributeError"
           and API.money_check("openai_api", "gpt-5-mini")[0].startswith(
-              "Jarvis's record of API spending"),
+              "Atlas's record of API spending"),
           outcome(lambda: API.money_check("openai_api", "gpt-5-mini")))
     check("... spent_of refuses it too, rather than reading a string as a row",
           outcome(lambda: API.spent_of("openai_api")) == "MoneyFileError",
@@ -1211,7 +1211,7 @@ def t_money_cap_shrinks_then_stops():
         view = CB.session_view(s)
     check("the card shows what is left: about $0.02 of $0.02",
           "About $0.02 of $0.02 left this month for OpenAI" in card, card)
-    check("the card says Jarvis asks OpenAI to keep answers short enough",
+    check("the card says Atlas asks OpenAI to keep answers short enough",
           "asks OpenAI to keep each answer short enough to stay within that limit" in card,
           card)
     caps = [b.get("max_completion_tokens") for b in sent_bodies()]
@@ -1287,10 +1287,13 @@ def t_money_cap_arithmetic():
     cap, _, fits = API.reply_cap("groq_api", "openai/gpt-oss-20b", 0.004, 300, 1)
     check("Groq: $0.004 pays for 8,000 of room but not 256 more: refused",
           (cap, fits) == (0, False), cap)
-    check("only OpenAI's own words put hidden reasoning inside the cap",
+    # Anthropic's own docs say "only max_tokens is a hard limit", thinking
+    # inside it (2026-12-26, Claude's own API joined the presets).
+    check("only OpenAI's and Anthropic's own words put hidden reasoning inside the cap",
           {pid: API.reasoning_room(p) for pid, p in API.PRESETS.items()}
           == {"openai_api": 0, "deepseek_api": 8000, "mistral_api": 8000, "xai_api": 8000,
-              "openrouter_api": 8000, "groq_api": 8000})
+              "openrouter_api": 8000, "groq_api": 8000, "anthropic_api": 0,
+              "gemini_api": 8000, "poe_api": 8000})
 
 
 def t_cap_field_per_service():
@@ -1302,7 +1305,9 @@ def t_cap_field_per_service():
     point_all()
     want = {"openai_api": "max_completion_tokens", "groq_api": "max_completion_tokens",
             "openrouter_api": "max_completion_tokens", "mistral_api": "max_tokens",
-            "xai_api": "max_tokens", "deepseek_api": "max_tokens"}
+            "xai_api": "max_tokens", "deepseek_api": "max_tokens",
+            "anthropic_api": "max_tokens", "gemini_api": "max_tokens",
+            "poe_api": "max_completion_tokens"}
     check("the field per service", {pid: p.cap_field for pid, p in API.PRESETS.items()}
           == want, {pid: p.cap_field for pid, p in API.PRESETS.items()})
     where = {"openai_api": "openai/openai-python", "groq_api": "groq/groq-python",
@@ -1316,7 +1321,14 @@ def t_cap_field_per_service():
           in API.PRESETS["deepseek_api"].cap_source
           and "2026-10-06" in API.PRESETS["deepseek_api"].cap_source,
           API.PRESETS["deepseek_api"].cap_source)
+    # Poe has no default price (it charges in points): the owner sets one.
+    API._main(["price", "poe", "3", "15"], out=lambda *_a: None)
     for pid, field in want.items():
+        if API.PRESETS[pid].protocol != "chat":
+            # This suite's fake server speaks Chat Completions only; Claude's
+            # own Messages API sends max_tokens too, proved against its own
+            # reply shape in test_chatbot_claude_api.py.
+            continue
         SRV.reset()
         STORE[API.KEY_TARGETS[pid]] = KEY
         a = CB.ADAPTERS[pid].factory()
@@ -1337,7 +1349,7 @@ def t_cut_off_note():
     point_all()
     check("both apps' note is the module's own, word for word",
           R.WORDS["cut_off"] == API.CUT_OFF
-          == ("Jarvis asked for a short answer so it stays within your limit; the rest "
+          == ("Atlas asked for a short answer so it stays within your limit; the rest "
               "was cut off."))
     STORE[API.KEY_TARGETS["openai_api"]] = KEY
     body = reply_body("Snake plants cope with")
@@ -1355,7 +1367,7 @@ def t_cut_off_note():
     check("... and the next, whole answer is not", a.cut_off() is False)
     a.close()
     # DeepSeek now carries a cap too (its own API reference names
-    # max_tokens), so a "length" there IS Jarvis's doing and gets the note -
+    # max_tokens), so a "length" there IS Atlas's doing and gets the note -
     # the reverse of what this check asserted while that field was unverified.
     SRV.reset()
     SRV.script = [(200, {}, body)]
@@ -1379,7 +1391,7 @@ def t_cut_off_note():
     err = expect_error(a)
     check("a cap used up before any answer ends with plain words, not 'empty'",
           err is not None and err.code == "cut_off"
-          and "used up the answer length Jarvis asked for" in err.owner_words,
+          and "used up the answer length Atlas asked for" in err.owner_words,
           err and err.owner_words)
     a.close()
     # Through the core: the transcript entry both apps read.
@@ -1518,8 +1530,12 @@ def t_money_prices_and_the_command_line():
     clean()
     point_all(limit=5.0)
     STORE[API.KEY_TARGETS["openai_api"]] = KEY
-    check("every preset's default model has a default price",
-          all(API.price_of(pid, p.model) for pid, p in API.PRESETS.items()))
+    # Poe charges in points, not dollars: no dollar price is guessed for it,
+    # so it is not used until the owner sets one (2026-12-26).
+    check("every preset's default model has a default price, except Poe's",
+          all(API.price_of(pid, p.model) for pid, p in API.PRESETS.items()
+              if pid != "poe_api")
+          and API.price_of("poe_api", API.PRESETS["poe_api"].model) is None)
     check("every preset names where its price is checked",
           all(p.price_page.startswith("https://") for p in API.PRESETS.values()))
     lines = []
@@ -1558,8 +1574,9 @@ def t_money_prices_and_the_command_line():
           and all(p.name in text for p in API.PRESETS.values())
           # Every default but DeepSeek's is still the from-memory guess and
           # says UNVERIFIED; DeepSeek's two are read off its own page and say
-          # where and when instead (docs/ACCOUNT-KEYS-DESIGN.md part C).
-          and text.count("UNVERIFIED") == len(API.PRESETS) - 1
+          # where and when instead (docs/ACCOUNT-KEYS-DESIGN.md part C). So
+          # does Gemini's, and Poe has no default price at all.
+          and text.count("UNVERIFIED") == len(API.PRESETS) - 3
           and "checked against DeepSeek's own price page" in text, text)
     check("... and never the key", KEY not in text and KEY[-10:] not in text)
     # A model the list does not know: no price, not used until one is set.
@@ -1822,7 +1839,7 @@ def t_the_cloud_lane_sends_nothing_unless_it_can():
 
 
 def t_the_cloud_lane_status_never_carries_a_key():
-    """What the apps, "What Jarvis can reach" and the desktop's health light
+    """What the apps, "What Atlas can reach" and the desktop's health light
     read: names, models, hosts, whether each lane can be used, and the money
     left - never a key, never a message."""
     clean()
@@ -2118,7 +2135,7 @@ def t_the_one_egress_gate_decides_every_case():
 
         # 7. A host no service on this PC has settings for.
         got = ask("https://example.invalid/v1/chat/completions")
-        check("a host Jarvis has no settings for: refused as unknown_service",
+        check("a host Atlas has no settings for: refused as unknown_service",
               got.allowed is False and got.reason == G.UNKNOWN_SERVICE
               and "example.invalid" in got.words, got)
 

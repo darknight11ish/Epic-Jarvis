@@ -18,7 +18,7 @@ hand:
   * `step_device` for every change in every starting tuning (`steps`), so
     the desktop's stepTuning and the phone's AnimalOptions.step make the
     same change from the same `face_tuning` header value;
-  * what Jarvis says for each (`device_said`) and the words for an older PC.
+  * what Atlas says for each (`device_said`) and the words for an older PC.
 
 The desktop's tests/animal-settings.mjs and the phone's AnimalOptionsTest
 read it.

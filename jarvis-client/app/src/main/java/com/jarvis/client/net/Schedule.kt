@@ -33,9 +33,9 @@ import kotlinx.serialization.json.doubleOrNull
  *
  * Every change names ONE job - pause, resume, delete, done ([ACTIONS]) - or
  * adds ONE to-do item; there is no "delete all". None raises a card: none
- * can make Jarvis do more. Each is held on a stale link
+ * can make Atlas do more. Each is held on a stale link
  * ([com.jarvis.client.JarvisRuntime.scheduleAct]). A repeating reminder's
- * card is raised on the PC when it is set, by talking to Jarvis.
+ * card is raised on the PC when it is set, by talking to Atlas.
  *
  * The desktop says the same words (jarvis-desktop/src/coming-up.js); its
  * tests/coming-up.mjs checks this file for them.
@@ -62,7 +62,7 @@ import kotlinx.serialization.json.doubleOrNull
  * items it showed ([clearListBody]), so nothing added since is lost. The
  * to-do list itself has no Clear.
  *
- * "TELL ME WHEN" (backend `jarvis_tellme.py`, 2026-09-25): Jarvis looks
+ * "TELL ME WHEN" (backend `jarvis_tellme.py`, 2026-09-25): Atlas looks
  * every few minutes for an email from someone, or a Home Assistant device
  * doing something, and ONLY tells. Set up by saying or typing it (one card on
  * the PC); a row in the list with Pause and Delete. A match says `"state":
@@ -139,7 +139,7 @@ object Schedule {
 
     /** A PC without the scheduler: a 404 or 501 on the read. */
     const val MISSING =
-        "Your PC's Jarvis does not have timers and reminders yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have timers and reminders yet - run apply-patches.ps1 on the PC."
 
     /** The buttons. */
     const val PAUSE = "Pause"
@@ -417,6 +417,8 @@ object Schedule {
         // A scheduled mode (backend jarvis_scheduled_modes.KIND): the row's
         // title is the steps in the owner's own words.
         "mode" -> "scheduled mode"
+        // Reading new texts on the owner's schedule (backend jarvis_texts.KIND).
+        "texts_check" -> "text check"
         else -> kind
     }
 
@@ -563,7 +565,75 @@ object Schedule {
         val firedDue: Double? = null,
         /** A repeat's times after [due], worked out by the PC (2026-12-24). */
         val later: List<Double> = emptyList(),
+        /**
+         * What the owner approved when this was scheduled, and what may differ
+         * (2026-12-27, backend jarvis_preapproval), or null for a job with no
+         * approval of its own. The PC's words and choices; this only draws them.
+         */
+        val approval: Approval? = null,
     )
+
+    /** One value a choice can set: a number of minutes, and the PC's words for it. */
+    data class AllowChoice(val value: Int, val label: String)
+
+    /**
+     * One thing that may differ from what was approved: a switch ([on]) or a
+     * pick from a list ([minutes] out of [choices]). Exactly one of the two
+     * is set.
+     */
+    data class AllowOption(
+        val key: String,
+        val label: String,
+        val on: Boolean? = null,
+        val minutes: Int? = null,
+        val choices: List<AllowChoice> = emptyList(),
+    )
+
+    /** The lines under an approved-ahead job, and its allowances. */
+    data class Approval(val lines: List<String>, val options: List<AllowOption>)
+
+    /** The allowances the PC knows: a change to anything else is never sent. */
+    val ALLOW_KEYS: Set<String> = setOf("late_minutes", "newer_version", "keep_going")
+
+    /** The `approval` block of one row, or null when there is none. */
+    fun approval(o: JsonObject?): Approval? {
+        if (o == null) return null
+        val lines = (o["lines"] as? JsonArray)?.mapNotNull { l ->
+            (l as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+        } ?: return null
+        val options = (o["options"] as? JsonArray)?.mapNotNull { el ->
+            val opt = el as? JsonObject ?: return@mapNotNull null
+            val key = opt.text("key").orEmpty()
+            if (key !in ALLOW_KEYS) return@mapNotNull null
+            val label = opt.text("label").orEmpty()
+            val value = opt["value"] as? JsonPrimitive ?: return@mapNotNull null
+            if (value.isString) return@mapNotNull null
+            val flag = opt.flag("value")
+            if (flag != null) return@mapNotNull AllowOption(key, label, on = flag)
+            val minutes = value.doubleOrNull?.toInt() ?: return@mapNotNull null
+            val choices = (opt["choices"] as? JsonArray)?.mapNotNull { c ->
+                val choice = c as? JsonObject ?: return@mapNotNull null
+                val v = choice.num("value")?.toInt() ?: return@mapNotNull null
+                AllowChoice(v, choice.text("label").orEmpty())
+            } ?: emptyList()
+            AllowOption(key, label, minutes = minutes, choices = choices)
+        } ?: emptyList()
+        return Approval(lines, options)
+    }
+
+    /**
+     * The body that changes ONE allowance of one job: a switch's new value or
+     * a picked number of minutes - or null when it is not one.
+     */
+    fun allowBody(id: String, key: String, on: Boolean? = null, minutes: Int? = null): String? {
+        if (!validId(id) || key !in ALLOW_KEYS) return null
+        val value = when {
+            on != null && minutes == null -> on.toString()
+            minutes != null && on == null -> minutes.toString()
+            else -> return null
+        }
+        return "{\"id\":\"$id\",\"do\":\"allow\",\"key\":\"$key\",\"value\":$value}"
+    }
 
     /** A named list: its name as the PC keeps it, its title, how many open items. */
     data class NamedList(val name: String, val title: String, val open: Int)
@@ -706,6 +776,7 @@ object Schedule {
             later = (o["later"] as? JsonArray)?.mapNotNull { d ->
                 (d as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
             } ?: emptyList(),
+            approval = approval(o["approval"] as? JsonObject),
         )
     }
 
@@ -1095,6 +1166,8 @@ object Schedule {
             // another kind's note is the PC's own line and stays.
             note = if (job.kind == "todo") "" else job.note,
             hidden = true,
+            // What was approved names the owner's own words and apps.
+            approval = null,
             steps = job.steps.map { part -> part.copy(label = "", ask = null) },
         )
         return View(

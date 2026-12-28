@@ -1,4 +1,4 @@
-//! Best-effort scrubbing for a line before it is written to a Jarvis log file.
+//! Best-effort scrubbing for a line before it is written to an Atlas log file.
 //!
 //! ## Why this exists
 //!

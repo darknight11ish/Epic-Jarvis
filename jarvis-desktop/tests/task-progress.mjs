@@ -1,4 +1,4 @@
-// The Jarvis bar's Tasks panel and side questions (2026-12-15): the words,
+// The Atlas bar's Tasks panel and side questions (2026-12-15): the words,
 // the side-question rule, and that the page is wired to the PC's own event.
 // Run: node tests/task-progress.mjs
 import assert from "node:assert/strict";

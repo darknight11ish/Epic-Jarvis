@@ -13,8 +13,8 @@ headlines and 'tell me when this page changes': yes, the safe version - one
 card per address the owner adds, read-only, never follows links elsewhere,
 never acts on what it reads, outside text; queued with the small items."
 
-THE LIST - empty by default, kept in news_feeds.json in the Jarvis settings
-folder, the same shape as "Folders Jarvis may look in" (jarvis_documents.py) -
+THE LIST - empty by default, kept in news_feeds.json in the Atlas settings
+folder, the same shape as "Folders Atlas may look in" (jarvis_documents.py) -
 except there is no dedicated settings screen for it in either app: it is
 added and removed by the owner's own words, exactly like "tell me when"
 needs no setup form ("add this feed: <url>", "remove that feed: <url>",
@@ -23,9 +23,9 @@ model). `request_add`/`request_remove` are the same functions the HTTP
 routes below call, so a settings screen can still be added later without
 changing this module.
   * Adding a feed: ONE approval card (action `change_own_config`, tier
-    "ask" only - the shape of every setting that lets Jarvis reach one more
+    "ask" only - the shape of every setting that lets Atlas reach one more
     thing), from either app. The card shows the address in full and says
-    plainly: headlines only, never the article text, and Jarvis never
+    plainly: headlines only, never the article text, and Atlas never
     follows a link on the feed anywhere else.
   * Removing one: at once, no card, from either app.
   * Refused outright: anything that is not `http://` or `https://`, and any
@@ -58,7 +58,7 @@ marks the turn as having read outside text.
 THE GATE, EVERY FETCH
 Each fetch (for the briefing, or "read me the news") asks jarvis_gate as
 `news_read` first, like the morning briefing's other reads, and only runs
-when that tier is "auto" - a fetch is not something Jarvis can ask about
+when that tier is "auto" - a fetch is not something Atlas can ask about
 every time the briefing runs, so a stricter tier means the section is left
 out and says why, the same shape jarvis_briefing.py already gives weather
 and email.
@@ -96,12 +96,12 @@ REMOVE_ROUTE = "/api/news/remove"
 # --------------------------------------------------------------------------
 
 TITLE = "News feeds"
-DETAIL = ("Jarvis can show headlines in your morning briefing from RSS or Atom feed "
+DETAIL = ("Atlas can show headlines in your morning briefing from RSS or Atom feed "
           "addresses you add here - headlines only, never the article text, and it never "
           "follows a link on the feed anywhere else. None are listed at first. Adding one "
           "takes an approval card; removing one is instant, from either app.")
 EMPTY = "No feeds yet, so the briefing shows no news."
-MISSING = "Your PC's Jarvis cannot show news feeds yet - run apply-patches.ps1 on the PC."
+MISSING = "Your PC's Atlas cannot show news feeds yet - run apply-patches.ps1 on the PC."
 WAITING = "Waiting for your yes on the approval card."
 REMOVE_LABEL = "Remove"
 MAX_FEEDS = 10
@@ -260,7 +260,7 @@ class _FeedRedirect(urllib.request.HTTPRedirectHandler):
 
 def _default_fetch(url: str) -> bytes:
     import jarvis_local_http as LH
-    req = urllib.request.Request(url, headers={"User-Agent": "Jarvis (news headlines)",
+    req = urllib.request.Request(url, headers={"User-Agent": "Atlas (news headlines)",
                                                 "Accept": "application/rss+xml, "
                                                           "application/atom+xml, "
                                                           "application/xml, text/xml"})
@@ -382,10 +382,10 @@ def read_feed(url: str, *, deps: Optional[Deps] = None, purpose: str = "the morn
     if problem:
         return {"ok": False, "why": problem}
     if deps.tier_of(GATE_ACTION) not in ("auto", "notify"):
-        return {"ok": False, "why": "your settings ask for a yes each time Jarvis reads a "
+        return {"ok": False, "why": "your settings ask for a yes each time Atlas reads a "
                                     "news feed, and the briefing does not raise a card for "
                                     "that"}
-    text = (f"Jarvis would like to fetch {url} for {purpose}: headlines only, from a feed you "
+    text = (f"Atlas would like to fetch {url} for {purpose}: headlines only, from a feed you "
             "already approved - never an article's own page.")
     try:
         v = deps.gate(GATE_ACTION, {"text": text, "for": purpose, "url": url}, text)
@@ -480,11 +480,11 @@ _P_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}, "latest": {}}
 
 def card(url: str) -> str:
     return "\n".join([
-        "Let Jarvis show headlines from this feed?",
+        "Let Atlas show headlines from this feed?",
         "",
         f"Feed: {url}",
         "",
-        "From now on, Jarvis's morning briefing (and \"read me the news\") can show this "
+        "From now on, Atlas's morning briefing (and \"read me the news\") can show this "
         "feed's headlines. It reads only the feed itself, on a plain schedule - never an "
         "article's own page, and never any other link on the feed. The article text is "
         "never read, only each item's title.",
@@ -541,9 +541,9 @@ def _person_said_yes(v) -> bool:
 def _decide(pid: str, url: str, gate: Callable, tier_of: Callable,
             write: Callable[[str], None]) -> None:
     text = card(url)
-    detail = {"text": text, "what": "let Jarvis read one more news feed",
+    detail = {"text": text, "what": "let Atlas read one more news feed",
               "setting": "news feeds", "to": url,
-              # True: approving it is what lets Jarvis fetch this address from
+              # True: approving it is what lets Atlas fetch this address from
               # the internet (jarvis_tellme's page card says the same).
               "leaves_this_pc": True}
     try:

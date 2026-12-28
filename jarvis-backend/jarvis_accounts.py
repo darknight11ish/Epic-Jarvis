@@ -2,7 +2,7 @@
 settings file they live in. Never a secret.
 
 WHY THIS EXISTS (the owner's decision of 2026-10-06, CLAUDE.md: "anything
-needing a key or a sign-in should be settable in the Jarvis app itself,
+needing a key or a sign-in should be settable in the Atlas app itself,
 desktop only, stored under rule 3")
 
 The desktop's Settings -> Accounts card already collects four SECRETS: the
@@ -35,7 +35,7 @@ TWO SHAPES, AND AN ADDRESS IS THE SECOND ONE (both already code-proven here)
 
 THE EIGHT, AND NOTHING ELSE
 
-    imap_host, imap_port, imap_mailbox      how Jarvis reads the inbox
+    imap_host, imap_port, imap_mailbox      how Atlas reads the inbox
     smtp_host, smtp_port, smtp_tls          how it sends one email
     home_url                                the owner's Home Assistant
     caldav_url                              their calendar, the CalDAV way
@@ -417,7 +417,7 @@ def handle_settings(body) -> tuple:
         # must say what to do, not print an errno.
         return 503, {"ok": False,
                      "error": ("the settings file on this PC could not be written, so "
-                               "nothing was saved. Check that the Jarvis config folder "
+                               "nothing was saved. Check that the Atlas config folder "
                                "can be written to, then try again.")}
     said = (f"Cleared the {key} saved here." if not text
             else f"Saved {key} = {text} on this PC.")
@@ -484,7 +484,7 @@ OVERVIEW_PATH = "/api/accounts"
 
 #: The page's own title, shared by the desktop plate, the phone plate and
 #: /api/self (contract section 7.2) so three screens cannot drift apart.
-_TITLE = "The accounts Jarvis can use"
+_TITLE = "The accounts Atlas can use"
 
 #: The PROSE for each machine state. The state VALUE stays one of the four
 #: `_STATE_*` strings; only the sentence changes.
@@ -541,7 +541,7 @@ class Family:
     change: str                    # one sentence: where a change is made
     remove: str                    # one sentence: how to disconnect / why not
     limit: str                     # the honest caveat, "" if none
-    can: str                       # one sentence: what Jarvis can DO with it
+    can: str                       # one sentence: what Atlas can DO with it
 
 
 #: The twelve families, in the order the answer lists them. See the comment
@@ -563,7 +563,7 @@ FAMILIES: Tuple[Family, ...] = (
         verify="connect_account:calendar_ics",
         change='Settings > Accounts, or say "connect my calendar"',
         remove=("Remove it in Settings > Accounts - the same box it was typed into."),
-        limit=("Read-only: Jarvis can read your events and change nothing. Anyone "
+        limit=("Read-only: Atlas can read your events and change nothing. Anyone "
                "with this link can read the calendar."),
         can="Read your events.",
     ),
@@ -644,9 +644,9 @@ FAMILIES: Tuple[Family, ...] = (
         verify="connect_account:github",
         change=('Say "connect my GitHub" for the token card, then switch each '
                 'GitHub tool on in Settings, What asks first, under "Let the AI '
-                'use this" (group "Jarvis\'s own tools")'),
+                'use this" (group "Atlas\'s own tools")'),
         remove=("Not removable from any screen yet - the next slice adds a Remove "
-                "button; until then only by hand in Windows Credential Manager. Jarvis "
+                "button; until then only by hand in Windows Credential Manager. Atlas "
                 "forgetting it does not revoke it: the token stays valid on github.com "
                 "until you delete it there. Switching the sixteen tools off in Settings, "
                 "What asks first, stops it being used without deleting the token."),
@@ -689,7 +689,7 @@ FAMILIES: Tuple[Family, ...] = (
         remove=("There is no disconnect for email as an account. Clear the boxes in "
                 "Settings > Accounts, and clear the addresses there; an environment "
                 "variable that is set still wins."),
-        limit=('Jarvis has no tester for a mail server, so "set up" is not "working" - '
+        limit=('Atlas has no tester for a mail server, so "set up" is not "working" - '
                'it is only "the details are saved".'),
         can=("Read your inbox; write a draft; send one email only after you say yes."),
     ),
@@ -745,13 +745,19 @@ FAMILIES: Tuple[Family, ...] = (
         kind="settings",
         words=("cloud ai", "chatbot", "chatbot key", "api key"),
         # jarvis_chatbot_api.KEY_TARGETS, one per PRESETS entry:
-        # OpenAI, DeepSeek, Mistral AI, xAI, OpenRouter and Groq.
+        # OpenAI, DeepSeek, Mistral AI, xAI, OpenRouter, Groq and (since
+        # 2026-12-26) Anthropic, Google (the Gemini API) and Poe; then
+        # jarvis_chatbot_chatgpt_plan.TARGET, the ChatGPT plan sign-in.
         store_entries=("Jarvis Backend/OpenAI API key",
                        "Jarvis Backend/DeepSeek API key",
                        "Jarvis Backend/Mistral AI API key",
                        "Jarvis Backend/xAI API key",
                        "Jarvis Backend/OpenRouter API key",
-                       "Jarvis Backend/Groq API key"),
+                       "Jarvis Backend/Groq API key",
+                       "Jarvis Backend/Anthropic API key",
+                       "Jarvis Backend/Google API key",
+                       "Jarvis Backend/Poe API key",
+                       "Jarvis Backend/ChatGPT plan sign-in"),
         address_keys=(),
         # No environment variable names a cloud key either: jarvis_chatbot_api.py
         # reads only OPENJARVIS_CONFIG_DIR / JARVIS_CONFIG_DIR from the
@@ -768,7 +774,8 @@ FAMILIES: Tuple[Family, ...] = (
         abilities=(),
         verify="none",
         change="Settings > Cloud AI: one box per service, and Remove beside each.",
-        remove="Remove each key there; a key is never shown back.",
+        remove=("Remove each key there; a key is never shown back. To sign out of "
+                "your ChatGPT plan, run jarvis_chatbot_chatgpt_plan.py sign-out."),
         limit="Only used when you choose a cloud lane; the everyday model is local.",
         can="Only if you ask for a cloud lane.",
     ),
@@ -786,7 +793,7 @@ FAMILIES: Tuple[Family, ...] = (
         abilities=(),
         verify="none",
         change=("The vault's own screen when it is built; today `vault` is filled by "
-                "asking Jarvis to remember a credential at the service that uses it."),
+                "asking Atlas to remember a credential at the service that uses it."),
         remove=("Forget one by name: it goes when the name is forgotten; the VALUE is "
                 "never shown back."),
         limit="Names only - never a value, a mask or a prefix.",
@@ -806,7 +813,7 @@ FAMILIES: Tuple[Family, ...] = (
         # read (jarvis_gate._TOOL_ACTIONS).
         abilities=("notes_search", "edit_vault_note"),
         verify="none",
-        change="Settings > Folders: the folder Jarvis may read and add to.",
+        change="Settings > Folders: the folder Atlas may read and add to.",
         remove=("Nothing to disconnect: a folder is not an account. Point Settings > "
                 "Folders at another folder to stop using this one."),
         limit="The notes are files on this PC, not an account.",
@@ -825,8 +832,8 @@ FAMILIES: Tuple[Family, ...] = (
         change=("Nothing to connect: Notion is a one-time export you import into your "
                 "notes vault."),
         remove=("Nothing to disconnect: there is no Notion account connected to "
-                "Jarvis."),
-        limit="Jarvis has no Notion sign-in; files in, files out.",
+                "Atlas."),
+        limit="Atlas has no Notion sign-in; files in, files out.",
         can="Import a Notion export into your vault.",
     ),
     Family(
@@ -839,11 +846,11 @@ FAMILIES: Tuple[Family, ...] = (
         env_names=(),
         abilities=(),
         verify="none",
-        change=("Not connected and not connectable: Jarvis has no sign-in for these. A "
+        change=("Not connected and not connectable: Atlas has no sign-in for these. A "
                 "sentence asking about them says so."),
         remove="Nothing to disconnect.",
         limit="Nothing here promises these can be connected.",
-        can="Nothing - and Jarvis says so instead of pretending.",
+        can="Nothing - and Atlas says so instead of pretending.",
     ),
 )
 
@@ -1199,7 +1206,7 @@ def state_words(account_id: str, *, probe: bool = False) -> str:
             else:
                 words = str(ability["says"] or ability["tier"]).rstrip(".")
                 said.append(action + " - " + words)
-        parts.append("Jarvis can: " + "; ".join(said) + ".")
+        parts.append("Atlas can: " + "; ".join(said) + ".")
     parts.append(_full(fam.can))
     parts.append(_full(fam.change))
     parts.append(_full(fam.remove))
@@ -1211,7 +1218,7 @@ def state_words(account_id: str, *, probe: bool = False) -> str:
 def sentence(*, probe: bool = False) -> str:
     """The whole chat answer: every family, its state, and the five facts.
 
-    One line per family - what it is, whether it is connected, what Jarvis can
+    One line per family - what it is, whether it is connected, what Atlas can
     do with it, where it is changed and how it is disconnected - so a family
     added to FAMILIES without wording is visible here at once. `probe=False`
     is the default, and it opens no connection.

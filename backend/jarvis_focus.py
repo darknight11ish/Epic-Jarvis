@@ -1,4 +1,4 @@
-"""jarvis_focus.py - focus sessions: a timer plus Quiet, and Jarvis keeping
+"""jarvis_focus.py - focus sessions: a timer plus Quiet, and Atlas keeping
 the owner honest about what is in front of them ON THIS PC.
 
 NEW MODULE, shipped whole (apply-patches.ps1 copies it beside jarvis_hud.py;
@@ -6,8 +6,8 @@ focus.patch adds the five routes; jarvis_quick.py answers the spoken and
 typed commands without the AI model).
 
 THE OWNER'S DECISION (2026-09-25, CLAUDE.md, after the "Build Your Own
-Jarvis" prompt pack): "Focus sessions, off unless started: a timer plus
-Quiet; Jarvis watches which app/site is in front ON THE PC ONLY, names the
+Atlas" prompt pack): "Focus sessions, off unless started: a timer plus
+Quiet; Atlas watches which app/site is in front ON THE PC ONLY, names the
 distraction out loud ('Instagram can wait') but never stores what it saw
 (only counts), waits until the owner settles before locking on, and ends
 with a report card. Snooze, 'I'm doing research', pause and stop by voice.
@@ -17,15 +17,15 @@ Quiet during the session, back to Active at the end ONLY if focus set Quiet.
 IN PLAIN WORDS, WHAT HAPPENS
   1. The owner says "focus for 30 minutes" (or presses Start in either app).
      Nothing is watched before that, and nothing after it ends.
-  2. Jarvis goes Quiet (if it was Active) and sets ONE job on the one
+  2. Atlas goes Quiet (if it was Active) and sets ONE job on the one
      scheduler for the end (kind "focus", jarvis_schedule.register_kind).
   3. Once a second, it asks Windows which window is in front - fresh every
      time - and, for a web browser, which SITE the front tab is on (the host
      only, e.g. "youtube.com", never the address). That is "the reader".
   4. It waits for the owner to SETTLE: the same app (and site) in front for
-     two looks in a row. Jarvis's own windows never count - they are home
+     two looks in a row. Atlas's own windows never count - they are home
      base. Then it locks on to that and says "Locked on."
-  5. Leaving it for longer than the grace (0.8 s) is a drift. Jarvis names it
+  5. Leaving it for longer than the grace (0.8 s) is a drift. Atlas names it
      out loud, from canned lines, never the AI model: "Instagram can wait."
      Lines get firmer with each drift (three tiers, four lines each), and it
      repeats every minute while one drift lasts.
@@ -87,7 +87,7 @@ Started while Active: Quiet, recorded by jarvis_power as WHY. At the end:
 Active again, but only if jarvis_power still says focus set it (the owner
 choosing another mode meanwhile wins). Started while Quiet or on Standby:
 left as it is. The callouts still speak during Quiet: they are the thing the
-owner asked for, not something Jarvis started on its own.
+owner asked for, not something Atlas started on its own.
 
 THE WORDS
 Every sentence here is canned: no AI model is involved anywhere. The warm
@@ -163,7 +163,7 @@ SNOOZE_MAX_S = 30 * 60.0
 #: "I need a minute": no callouts for this long.
 RELIEF_S = 3 * 60.0
 #: "I'm doing research" said just after the drift ended (typing it into
-#: Jarvis brings Jarvis to the front, which ends the drift) still refunds it.
+#: Atlas brings Atlas to the front, which ends the drift) still refunds it.
 EXCUSE_WINDOW_S = 90.0
 #: Session length, in minutes.
 DEFAULT_MINUTES = 25
@@ -193,12 +193,12 @@ WHY = "the focus session"
 # --------------------------------------------------------------------------
 
 TITLE = "Focus session"
-DETAIL = ("A timer plus Quiet. On the PC, Jarvis watches which app or site is in front "
+DETAIL = ("A timer plus Quiet. On the PC, Atlas watches which app or site is in front "
           "and says so when you drift - out loud, on the PC only. It keeps counts, never "
           "what it saw, and nothing leaves the PC. Off unless you start it.")
 PHONE_NOTE = ("Watching what is in front happens on the PC only; this phone shows the "
               "countdown and the counts.")
-MISSING = "Your PC's Jarvis does not have focus sessions yet - run apply-patches.ps1 on the PC."
+MISSING = "Your PC's Atlas does not have focus sessions yet - run apply-patches.ps1 on the PC."
 
 LOCKED_LINE = "Locked on."
 LOCKED_APP_ONLY_LINE = ("Locked on the browser as a whole - I could not read which site, so "
@@ -260,7 +260,7 @@ PLAIN_NAMELESS = (
 
 
 #: The hook for the owner's manner setting ("warm and brief by default,
-#: with a Plain option", decided 2026-09-25; manner changes only how Jarvis
+#: with a Plain option", decided 2026-09-25; manner changes only how Atlas
 #: phrases things): a function answering "warm" or "plain", set at the end
 #: of this file to jarvis_manner.current. None (or a failure): warm.
 MANNER_SOURCE: Optional[Callable[[], str]] = None
@@ -503,7 +503,7 @@ def report_from(row: dict, streak: int) -> dict:
         lines.append(f"Research: {_plural(r['excused_min'], 'minute', 'minutes')}, "
                      f"not counted against you.")
     if r["percent"] < 0:
-        lines.append("Jarvis never locked on, so there is no score.")
+        lines.append("Atlas never locked on, so there is no score.")
     else:
         lines.append(f"{r['percent']}% focused.")
     drift_said = "no drifts" if d == 0 else ("one drift" if d == 1 else f"{d} drifts")
@@ -721,7 +721,7 @@ class Engine:
         said = f"Focus for {_plural(mins, 'minute', 'minutes')}"
         said += f", on {intent}." if intent else "."
         if quiet == "set":
-            said += " Jarvis is on Quiet until it ends."
+            said += " Atlas is on Quiet until it ends."
         elif quiet == "asking":
             said += " Your power setting asks first, so a card to go Quiet is on your PC."
         said += (" Go to what you're working on - I'll lock on there once you settle.")
@@ -854,8 +854,8 @@ class Engine:
                 self.on_target = None
                 return ""
             if look.jarvis:
-                # Home base: talking to Jarvis is never a drift. It does not
-                # end one either - asking Jarvis something in the middle of a
+                # Home base: talking to Atlas is never a drift. It does not
+                # end one either - asking Atlas something in the middle of a
                 # trip to YouTube and going back there is still one drift -
                 # and it is never counted as time adrift.
                 self.home_s += dt
@@ -1113,7 +1113,7 @@ class Engine:
 
     def lock_on_this(self) -> str:
         """"Lock on this": what is in front now becomes the target - or, when
-        Jarvis itself is in front (a button in its window, or typing to it),
+        Atlas itself is in front (a button in its window, or typing to it),
         the lock waits for the owner to settle again."""
         try:
             raw = self.probe()
@@ -1243,7 +1243,7 @@ class Engine:
         if self.paused:
             return f"Paused with {left} left."
         if self.deferred:
-            return (f"{left} left. Go to what you're working on - Jarvis locks on once "
+            return (f"{left} left. Go to what you're working on - Atlas locks on once "
                     f"you settle.")
         if self.drifting and self.excused:
             return f"{left} left - research, not counted."
@@ -1436,10 +1436,10 @@ def handle_callout(query: str, peer) -> tuple:
 
 
 def speak_wav(text: str) -> Optional[bytes]:
-    """The sound for one line, through the voice Jarvis speaks in
+    """The sound for one line, through the voice Atlas speaks in
     (jarvis_speech._synthesise - the same path as "One moment.": a custom
     voice first, then Kokoro). Nothing is remembered: unlike say(), no
-    timing row, no "Jarvis just said" note, no question window opened -
+    timing row, no "Atlas just said" note, no question window opened -
     so the microphone is never opened because of a callout."""
     try:
         import jarvis_speech

@@ -14,10 +14,10 @@ import kotlinx.serialization.json.contentOrNull
  * same words (`asks-first.js`; both are checked against
  * `contract/asks-first-cases.json`, made by the real backend).
  *
- * Every action Jarvis can take and whether it asks first, grouped, in the
+ * Every action Atlas can take and whether it asks first, grouped, in the
  * PC's own words. On the phone:
  *  - "Ask me first" ON (stricter) on the short safe list: at once, never held
- *    on a stale link - it only makes Jarvis ask more;
+ *    on a stale link - it only makes Atlas ask more;
  *  - "Ask me first" OFF (looser) is NOT offered: it is the PC's alone - one
  *    approval card that needs Windows Hello there - and the PC refuses it
  *    from the phone anyway (ARCHITECTURE section 8, "One-sided on purpose").
@@ -60,7 +60,7 @@ object AsksFirst {
             "go ahead without asking is only for the short list below, only on the PC, and " +
             "takes an approval card and Windows Hello."
     const val MISSING =
-        "Your PC's Jarvis cannot show what asks first yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot show what asks first yet - run apply-patches.ps1 on the PC."
     const val SWITCH_LABEL = "Ask me first"
     const val WAITING =
         "Waiting for your yes on the approval card, and Windows Hello, on your PC."
@@ -69,7 +69,7 @@ object AsksFirst {
             "It takes an approval card and Windows Hello."
     const val LIGHTS_LABEL = "Lights, plugs and fans without a card"
     const val LIGHTS_DETAIL =
-        "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis " +
+        "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Atlas " +
             "switches it without an approval card. Locks, doors, alarms, covers and garage doors " +
             "always ask, each with a card of its own, and so does everything after Atlas has " +
             "read outside text in the chat. Turning this on shows you an approval card first; " +
@@ -386,7 +386,45 @@ object AsksFirst {
         val newOff: NewOff? = null,
         /** FULL GITHUB MODE (2026-11-25); null from a PC older than it. */
         val githubMode: GithubMode? = null,
+        /** GitHub shortcuts (2026-12-26); null from a PC older than them. */
+        val githubPrefs: GithubPrefs? = null,
     )
+
+    /** One GitHub shortcut row, in the PC's own words (`tools.github_prefs`). */
+    data class GithubPref(
+        val id: String,
+        val title: String,
+        val line: String,
+        val on: Boolean,
+        val waiting: Boolean,
+    )
+
+    data class GithubPrefs(val title: String, val note: String, val rows: List<GithubPref>)
+
+    const val GITHUB_PREF_PREFIX = "github_pref:"
+
+    /** The one row whose ON the phone may send: words only, no card. */
+    const val GITHUB_PREF_EXPLAIN = GITHUB_PREF_PREFIX + "explain"
+
+    const val GITHUB_PREF_ON = "On."
+    const val GITHUB_PREF_OFF = "Off."
+    const val GITHUB_PREF_PC_ONLY = "Turning this on is done on the PC."
+
+    /** What the button says, or null when the phone offers none (turning a
+     * shortcut ON is one card from the PC). */
+    fun githubPrefButton(r: GithubPref): String? = when {
+        r.waiting -> null
+        r.on -> "Turn off"
+        r.id == GITHUB_PREF_EXPLAIN -> "Turn on"
+        else -> null
+    }
+
+    /** The body for a row's button: only what [githubPrefButton] offers. */
+    fun githubPrefBody(r: GithubPref): String? {
+        if (githubPrefButton(r) == null || !r.id.startsWith(GITHUB_PREF_PREFIX)) return null
+        val id = JsonPrimitive(r.id).toString()
+        return "{\"tool\":$id,\"enabled\":${!r.on}}"
+    }
 
     /**
      * FULL GITHUB MODE as the PC sends it: `on`, `can_enable`, `effect` and
@@ -583,7 +621,7 @@ object AsksFirst {
     /**
      * Lockdown's box on the phone: its lines, and whether "Turn on Lockdown"
      * is offered - only while it is off. Never held on a stale link: it only
-     * makes Jarvis ask more. Once on, the phone cannot turn it off; the
+     * makes Atlas ask more. Once on, the phone cannot turn it off; the
      * lines say where to.
      */
     data class LockdownView(val show: Boolean, val on: Boolean, val lines: List<String>, val canTurnOn: Boolean)
@@ -692,6 +730,22 @@ object AsksFirst {
                 where = m.text("where") ?: GITHUB_MODE_WHERE,
             )
         }
+        // GitHub shortcuts (2026-12-26): the PC's own rows and words.
+        val githubPrefs = (o["github_prefs"] as? JsonObject)?.let { g ->
+            val rows = (g["rows"] as? JsonArray)?.mapNotNull { el ->
+                val r = el as? JsonObject ?: return@mapNotNull null
+                val id = r.text("id")?.takeIf { it.startsWith(GITHUB_PREF_PREFIX) }
+                    ?: return@mapNotNull null
+                GithubPref(
+                    id = id,
+                    title = r.text("title") ?: id,
+                    line = r.text("line") ?: "",
+                    on = r.flag("on") == true,
+                    waiting = r.flag("waiting") == true,
+                )
+            } ?: return@let null
+            GithubPrefs(g.text("title") ?: "GitHub shortcuts", g.text("note") ?: "", rows)
+        }
         return Tools(
             label = label,
             detail = o.text("detail") ?: "",
@@ -701,6 +755,7 @@ object AsksFirst {
             notSwitchable = notSwitchable,
             newOff = newOff,
             githubMode = githubMode,
+            githubPrefs = githubPrefs,
         )
     }
 

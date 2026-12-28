@@ -45,6 +45,8 @@ data class LocalAiState(
     val engine: EngineState = EngineState.OFF,
     val models: List<LocalAiModel> = emptyList(),
     val loadedModel: String? = null,
+    /** The loaded model was loaded so it can also look at a photo. */
+    val picturesReady: Boolean = false,
     /** A copy, a load or a reply is running: the screen disables what would collide. */
     val busy: Boolean = false,
     val importName: String? = null,
@@ -104,6 +106,10 @@ class LocalAiController(
     private val wallClockMillis: () -> Long = { System.currentTimeMillis() },
     /** The owner's chosen personality, as last heard from the PC; null for plain Atlas. */
     private val persona: () -> LocalPersona? = { null },
+    /** Told a model's file name once it is deleted, so its working files can go too. */
+    private val onModelDeleted: (String) -> Unit = {},
+    /** Android says memory is running out, and the owner lets Atlas free the model then. */
+    private val lowMemory: () -> Boolean = { false },
 ) {
 
     /** How the last successful load went, for the speed test to report. */
@@ -285,7 +291,9 @@ class LocalAiController(
         if (closed) return
         if (_state.value.busy || _state.value.generating) return
         if (_state.value.loadedModel == name) unload()
-        val deleted = withContext(dispatcher) { store.delete(name) }
+        val deleted = withContext(dispatcher) {
+            store.delete(name).also { gone -> if (gone) runCatching { onModelDeleted(name) } }
+        }
         refreshModels()
         _state.update {
             it.copy(
@@ -304,7 +312,7 @@ class LocalAiController(
      * header it could not read - and refuses anything when the switch is off.
      * This is the only method that creates the engine.
      */
-    suspend fun load(name: String) {
+    suspend fun load(name: String, pictures: Boolean = false) {
         if (closed) return
         val current = _state.value
         if (!current.switchOn) {
@@ -356,6 +364,7 @@ class LocalAiController(
                         threads = tier.safeThreads,
                         contextTokens = contextTokens,
                         maxTokens = replyBudget,
+                        pictures = pictures && PhonePhotos.takesPictures(name),
                     ),
                 )
             }
@@ -385,6 +394,7 @@ class LocalAiController(
                         busy = false,
                         engine = EngineState.READY,
                         loadedModel = name,
+                        picturesReady = pictures && PhonePhotos.takesPictures(name),
                         notice = null,
                         noticeIsProblem = false,
                     )
@@ -438,9 +448,16 @@ class LocalAiController(
      * flag at the hard cap, which the native loop sees at its next token. The
      * measured speed comes from the native stats, never from a Kotlin timer.
      */
-    suspend fun send(text: String, systemPrompt: String = LocalAiPrompt.SYSTEM) {
+    suspend fun send(text: String, systemPrompt: String = LocalAiPrompt.SYSTEM, picture: ByteArray? = null) {
         val prompt = text.trim()
         if (closed || prompt.isEmpty()) return
+        // The crisis check (offline/PhoneCrisis.kt): the PC's fixed words, and
+        // the model does not run. Not added to the chat, so it is never sent
+        // to the model as an earlier turn either.
+        if (com.jarvis.client.offline.PhoneCrisis.crisis(prompt)) {
+            notice(com.jarvis.client.offline.PhoneCrisis.plain(com.jarvis.client.offline.PhoneCrisis.reply(repeat = false, spoken = false)), problem = false)
+            return
+        }
         val current = _state.value
         if (!current.switchOn) {
             notice(LocalAiWords.TURN_ON_FIRST, problem = true)
@@ -452,6 +469,10 @@ class LocalAiController(
             return
         }
         if (current.generating || current.busy) return
+        if (picture != null && !current.picturesReady) {
+            notice(PhonePhotos.CANNOT_SEE, problem = true)
+            return
+        }
 
         // The whole prompt, built BEFORE the new line is added: the JNI call
         // takes one string, and the model itself has no memory between calls.
@@ -518,7 +539,18 @@ class LocalAiController(
                             reply.append(piece)
                             _state.update { state -> state.copy(streamingText = reply.toString()) }
                         }
-                        if (engine.formatsChatItself) {
+                        if (picture != null) {
+                            engine.generateWithPicture(
+                                system = systemPrompt,
+                                history = keptTurns,
+                                message = fitted.message,
+                                picture = picture,
+                                maxTokens = replyBudget,
+                                temperature = temperature,
+                                onToken = onPiece,
+                                stopped = { stopRequested.get() },
+                            )
+                        } else if (engine.formatsChatItself) {
                             engine.generateChat(
                                 system = systemPrompt,
                                 history = keptTurns,
@@ -771,6 +803,14 @@ class LocalAiController(
      */
     suspend fun tick() {
         if (closed) return
+        val now = _state.value
+        if (now.engine == EngineState.READY && !now.generating && !now.busy &&
+            policy.quietFor(LocalEnginePolicy.LOW_MEMORY_QUIET_MILLIS) && lowMemory()
+        ) {
+            unload()
+            _state.update { it.copy(notice = LocalAiWords.LOW_MEMORY_NOTE, noticeIsProblem = false) }
+            return
+        }
         when (policy.decide()) {
             LocalEnginePolicy.Decision.StopAtHardCap -> stopRequested.set(true)
 

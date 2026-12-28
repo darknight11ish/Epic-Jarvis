@@ -19,26 +19,27 @@
  * - Every change is greyed while the link is stale or down (rule 4; Rust
  *   refuses it too), except turning Shareable OFF.
  * - Deleting a project or a benchmark asks "are you sure?" first.
- * - An app Jarvis builds (docs/APPS-IN-PROJECTS-DESIGN.md) is a coding
+ * - An app Atlas builds (docs/APPS-IN-PROJECTS-DESIGN.md) is a coding
  *   project with an App section: its latest saved version, its open tasks,
  *   and a Task view that shows the WHOLE change as text (never cut, never
  *   stored or logged here). Merge asks the PC, which raises ONE card in the
- *   Jarvis bar; this page shows how it ended, in the PC's own sentence.
+ *   Atlas bar; this page shows how it ended, in the PC's own sentence.
  *   Discard asks "are you sure?". Pasting a change in is this PC only.
  * - The PC decides what asks first. This page never approves anything:
- *   a card it causes shows in the Jarvis bar like any other.
+ *   a card it causes shows in the Atlas bar like any other.
  *
  * @module projects-panel
  */
 
 import { announce, currentLink, linkWords, onLink, onQueue } from "./jarvis-link.js";
 import { readUsed } from "./memory-used.js";
+import { openShareCopy, SHARE_BUTTON } from "./share-copy.js";
 import { refreshProgress, setProgressVisible } from "./progress-panel.js";
 // "Ask for a picture, and keep it" (the owner's decision of 2026-09-27;
 // JARVIS-API section 129). It sits beside the Progress pictures, above the
 // project list, and reads on its own - never blocking this page.
 import { refreshPictures, setPicturesVisible } from "./pictures-panel.js";
-// "File history" (LM-2C): the copies of files Jarvis changed, beside the
+// "File history" (LM-2C): the copies of files Atlas changed, beside the
 // pictures and above the project list. It reads on its own, never blocks
 // this page, and Rust hides it whole while App lock or the private lists
 // are on (brain/guardian.rs).
@@ -1115,6 +1116,9 @@ function projectCard(p) {
   card.dataset.id = p.id;
   const top = el("div", "pj-top");
   top.append(button(`← ${WORDS.back}`, backToList, { isLive: false, ghost: true }));
+  // A summary to send someone: the name, aim, milestones and work by title.
+  top.append(button(SHARE_BUTTON, () => openShareCopy({ kind: "project", id: p.id, invoke, canAsk: true }),
+    { isLive: false, ghost: true, title: "Shows exactly what would leave. Atlas sends nothing." }));
   card.append(top);
   const h = el("h2", "", p.name);
   h.id = "projects-heading";
@@ -1124,7 +1128,7 @@ function projectCard(p) {
     : (p.kind === "coding" ? WORDS.kind_coding : WORDS.kind_life)));
   if (state.error) card.append(el("p", "empty failed", `Could not read it again: ${state.error}.`));
 
-  // How Jarvis should work on this, and the notes.
+  // How Atlas should work on this, and the notes.
   const draft = state.drafts[p.id] || {};
   const instructions = el("textarea", "field pj-text");
   instructions.id = "projects-instructions";
@@ -1146,7 +1150,7 @@ function projectCard(p) {
   saveRow.append(button(WORDS.save, () => saveText(p, instructions, notes)));
   card.append(saveRow);
 
-  // An app Jarvis builds: its version, its tasks. It has no folder.
+  // An app Atlas builds: its version, its tasks. It has no folder.
   if (p.app) card.append(appSection(p));
 
   // The folder: coding projects, chosen on this PC with the picker.
@@ -1710,7 +1714,7 @@ function addBenchForm(p) {
 onLink(() => syncAllLive());
 
 // A card this page caused (Shareable ON, taking a mark off) is answered in
-// the Jarvis bar; when the queue changes while one waits, read it again.
+// the Atlas bar; when the queue changes while one waits, read it again.
 let lastQueue = null;
 onQueue((queue) => {
   const n = queue && Number.isFinite(queue.count) ? queue.count : null;

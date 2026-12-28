@@ -828,7 +828,7 @@ GATE_ROWS = Repair(
         "    # refused to let their cards be approved. Copied from\n"
         "    # jarvis-backend/jarvis_gate.py byte for byte.\n"
         '    "app_build_android": ("no", "outbound", "runs Gradle on this PC in one task\'s own copy, and a first build downloads the Gradle distribution and the Android Gradle plugin from services.gradle.org, dl.google.com and repo.maven.apache.org - nothing of yours is sent, but build scripts are other people\'s code running with your own Windows permissions, and what they do cannot be taken back from here"),\n'
-        '    "app_install_android": ("no", "local", "installs the .apk this build made onto your phone over its cable, replacing the copy already there; nothing reaches anyone else, but Jarvis has no uninstall button, so it stays on the phone until you remove it yourself"),\n'
+        '    "app_install_android": ("no", "local", "installs the .apk this build made onto your phone over its cable, replacing the copy already there; nothing reaches anyone else, but Atlas has no uninstall button, so it stays on the phone until you remove it yourself"),\n'
     ),
     why="the app builder's approval cards are unapprovable without these rows",
 )
@@ -943,7 +943,7 @@ NOTE_DELETE_NO_RULE = Repair(
         '    "delete_vault_notes",  # jarvis_notes_edit.py acts only on this card: a denial answers that one batch of notes (2026-11-23)\n'
     ),
     why="without this entry a denial would offer to remember 'no' as a standing "
-        "rule that stops Jarvis ever offering a delete again",
+        "rule that stops Atlas ever offering a delete again",
 )
 
 #: Full note control (2026-11-25): the ONE action that really destroys bytes -
@@ -990,7 +990,7 @@ EMPTY_TRASH_NO_RULE = Repair(
         '    "empty_vault_trash",  # jarvis_notes_edit.py acts only on this card: a denial answers that one batch of files (2026-11-25)\n'
     ),
     why="without this entry a denial would offer to remember 'no' as a standing "
-        "rule that stops Jarvis ever offering to empty the trash again",
+        "rule that stops Atlas ever offering to empty the trash again",
 )
 
 #: DEF-068's second half (2026-11-14). The `_RISK` rows above make both cards
@@ -1676,7 +1676,7 @@ PRICE_RADAR_RISK = Repair(
         "    # end-of-file `_RISK.update` block; this install predates it, so the\n"
         "    # gate fell back to _UNKNOWN_RISK ('no'/'outbound', classified\n"
         "    # False). Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
-        '    "price_radar_enable": ("yes", "local", "turns the read-only price and flight radar on, so Jarvis may read Google Flights\' public search page - and a product page you hand it - when you ask it to check prices; it never books, holds a seat, adds to a cart or starts a checkout, sends no cookie, saved login or tracking tag, and turning it off again is instant and reads nothing more"),\n'
+        '    "price_radar_enable": ("yes", "local", "turns the read-only price and flight radar on, so Atlas may read Google Flights\' public search page - and a product page you hand it - when you ask it to check prices; it never books, holds a seat, adds to a cart or starts a checkout, sends no cookie, saved login or tracking tag, and turning it off again is instant and reads nothing more"),\n'
     ),
     why="without this row a local, reversible switch write is classified as an "
         "unclassified action that leaves the PC, so its one card demands Windows "
@@ -1695,7 +1695,7 @@ PRICE_RADAR_NO_RULE = Repair(
         '    "price_radar_enable",  # jarvis_price_radar.py acts only on tier "ask": ONE card to turn the radar on; a denial answers that one card and must not become a standing rule (2026-11-27)\n'
     ),
     why="without this entry a denial would offer to remember 'no' as a standing "
-        "rule that stops Jarvis ever offering to turn the radar on again",
+        "rule that stops Atlas ever offering to turn the radar on again",
 )
 
 
@@ -2310,6 +2310,21 @@ OVERNIGHT_RISK = Repair(
     why="without this row the overnight research card is classified as an unclassified action",
 )
 
+#: Bedtime work (jarvis_bedtime.py, 2026-12-27): its one card row and the
+#: no-standing-rule entry, the same shape as the rows above.
+BEDTIME_RISK = Repair(
+    name="bedtime-work-risk",
+    filename="jarvis_gate.py",
+    probes=('"bedtime_work": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-27): bedtime work, one card a night.\n"
+        '    "bedtime_work": ("no", "outbound", "lets Atlas work through the tasks printed on the card while you are away, for up to 6 hours: it sends only the search words printed there to your chosen web search provider, and writes drafts and summaries with the AI model on this PC; where the card says so it downloads your pull request, edits a copy on this PC and runs its checks only inside the locked box; nothing is sent, pushed, bought or changed"),\n'
+    ),
+    why="without this row the bedtime work card is classified as an unclassified action",
+)
+
 #: Helpers (jarvis_helpers.py, 2026-12-19): the ONE per-job card's risk row and its
 #: `_NO_RULE_FROM_DENIAL` entry. The base carries both at the end of jarvis_gate.py; a live
 #: install predates them, so without the row the card reads "Unclassified action", and
@@ -2325,6 +2340,49 @@ HELPERS_RISK = Repair(
         '    "helpers_start": ("yes", "outbound", "starts the helpers listed on the card, one after another on the model already loaded on this PC; each sees only its own piece and only reads - a web search or a page read still asks on its own card, and GitHub and file reads need no card, as in chat; nothing is sent, changed, merged or deleted"),\n'
     ),
     why="without this row the helpers card is classified as an unclassified action",
+)
+
+HELPERS_CLOUD_RISK = Repair(
+    name="helpers-cloud-risk",
+    filename="jarvis_gate.py",
+    probes=('"helpers_cloud_help": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): cloud help for one mini agent.\n"
+        '    "helpers_cloud_help": ("no", "outbound", "sends the exact words printed on the card - a fixed instruction, one mini agent\'s piece and what it found, after the secret check - to the cloud service named on the card, once; nothing else of yours goes (no chats, memory, email, files or the rest of the job), it counts against that service\'s money limit, and what is sent cannot be taken back"),\n'
+    ),
+    why="without this row the mini agents' cloud help card is classified as an unclassified action",
+)
+
+HELPERS_CLOUD_NO_RULE = Repair(
+    name="helpers-cloud-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"helpers_cloud_help",  # jarvis_helpers.py: a denial answers that one cloud request',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): a denied cloud help\n"
+        "    # card answers that ONE request, never a standing rule.\n"
+        '    "helpers_cloud_help",  # jarvis_helpers.py: a denial answers that one cloud request (2026-12-26)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering cloud help again",
+)
+
+BEDTIME_NO_RULE = Repair(
+    name="bedtime-work-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"bedtime_work",  # jarvis_bedtime.py: a denial answers that one night',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-27): a denied bedtime card\n"
+        "    # answers that ONE night, never a standing rule.\n"
+        '    "bedtime_work",  # jarvis_bedtime.py: a denial answers that one night (2026-12-27)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops bedtime work for good",
 )
 
 HELPERS_NO_RULE = Repair(
@@ -2662,6 +2720,36 @@ MODEL_REMOVE_NO_RULE = Repair(
 )
 
 
+#: Moving a model to a faster drive (jarvis_model_disk.py, 2026-12-26): the
+#: `move_model` rows, for an install that predates them.
+MODEL_MOVE_RISK = Repair(
+    name="model-move-risk",
+    filename="jarvis_gate.py",
+    probes=('"move_model": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): moving a local model.\n"
+        "    \"move_model\": (\"yes\", \"local\", \"moves one local model's files to another drive on this PC, or back; each file is copied and checked before the original is replaced with a link to it\"),\n"
+    ),
+    why="without this row the move card is classified as an unclassified action",
+)
+
+MODEL_MOVE_NO_RULE = Repair(
+    name="model-move-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"move_model",  # jarvis_model_disk.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): a denied move\n"
+        "    # answers that one card, never a standing rule.\n"
+        '    "move_model",  # jarvis_model_disk.py acts only on tier "ask": a denial answers that one move (2026-12-26)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
 #: Naming the speakers in a transcript (jarvis_transcripts.py step 3, 2026-12-12):
 #: the `my_files` tool's `name_speakers` is asked under `transcript_speaker_names`.
 #: Three rows copied from the published base's end-of-file block.
@@ -2842,7 +2930,7 @@ SUGGESTIONS_RISK = Repair(
     replace_with=(
         "_RISK: dict[str, tuple[str, str, str]] = {\n"
         "    # tools/repair_live_backend_gaps.py (2026-12-23): the prompt coach's learning setting.\n"
-        '    "learning_suggestions_enable": ("yes", "local", "lets Jarvis save facts about you from a prompt coach suggestion you chose to send, although the coach wrote the words; pasted or shared text still never counts, sensitive topics still wait for your yes, nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate"),\n'
+        '    "learning_suggestions_enable": ("yes", "local", "lets Atlas save facts about you from a prompt coach suggestion you chose to send, although the coach wrote the words; pasted or shared text still never counts, sensitive topics still wait for your yes, nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate"),\n'
     ),
     why="without this row the card is classified as an unclassified action that leaves the PC",
 )
@@ -2944,7 +3032,7 @@ DOCKER_AUTOSTART_RISK = Repair(
     replace_with=(
         "_RISK: dict[str, tuple[str, str, str]] = {\n"
         "    # tools/repair_live_backend_gaps.py (2026-12-23): start web search by itself.\n"
-        '    "docker_autostart_on": ("yes", "outbound", "lets Jarvis start SearXNG, the search program on this PC that asks outside search engines, when a web search needs it, without a card each time; only the container already on this PC is started, nothing is downloaded or created, and turning it off is instant"),\n'
+        '    "docker_autostart_on": ("yes", "outbound", "lets Atlas start SearXNG, the search program on this PC that asks outside search engines, when a web search needs it, without a card each time; only the container already on this PC is started, nothing is downloaded or created, and turning it off is instant"),\n'
     ),
     why="without this row the card that lets web search start by itself is unclassified",
 )
@@ -2963,7 +3051,175 @@ DOCKER_AUTOSTART_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+CALENDAR_WRITE_RISK = Repair(
+    name="calendar-write-risk",
+    filename="jarvis_gate.py",
+    probes=('"calendar_write": ("hard", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the chat calendar tool.\n"
+        "    \"calendar_write\": (\"hard\", \"local\", \"adds, changes or removes the one event named on the card, on the Atlas calendar on this PC; nothing is sent to Google or anywhere else, and a removed event cannot be brought back\"),\n"
+    ),
+    why="without this row the calendar card is classified as an unclassified action",
+)
+
+CALENDAR_WRITE_NO_RULE = Repair(
+    name="calendar-write-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"calendar_write",  # the chat calendar tool',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): a denied calendar\n"
+        "    # change answers that one card, never a standing rule.\n"
+        '    "calendar_write",  # the chat calendar tool acts only on tier "ask": a denial answers that one card (2026-12-26)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
+#: A locked view copy (jarvis_view_copy.py, 2026-12-26): the card's two rows,
+#: copied from the published base's end-of-file block.
+VIEW_COPY_RISK = Repair(
+    name="view-copy-risk",
+    filename="jarvis_gate.py",
+    probes=('"make_view_copy": ("no", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): a locked view copy.\n"
+        '    "make_view_copy": ("no", "local", "writes one locked file of the chat messages or story pages listed on the card to a folder on this PC, for you to send yourself; Atlas sends nothing, but once you have sent it, it cannot be taken back"),\n'
+    ),
+    why="without this row the card that makes a view copy is unclassified",
+)
+
+VIEW_COPY_NO_RULE = Repair(
+    name="view-copy-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"make_view_copy",  # jarvis_view_copy.py',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26)\n"
+        '    "make_view_copy",  # jarvis_view_copy.py acts only on tier "ask": ONE card per copy; a "no" answers that one copy (2026-12-26)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+CALENDAR_WRITE_TOOL_ACTION = Repair(
+    name="calendar-write-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"calendar_write": "calendar_write"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the chat calendar tool.\n"
+        '    "calendar_write": "calendar_write",\n'
+    ),
+    why="without this entry the gate calls the calendar tool unclassified",
+)
+
+
+#: The file cleaner (jarvis_file_cleaner.py, 2026-12-26): the card's two rows,
+#: copied from the published base's end-of-file block.
+FILE_CLEANUP_RISK = Repair(
+    name="file-cleanup-risk",
+    filename="jarvis_gate.py",
+    probes=('"file_cleanup_recycle": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the file cleaner.\n"
+        '    "file_cleanup_recycle": ("yes", "local", "moves the old pictures named on the card into the Windows Recycle Bin, after first writing the words read from each into a new note in the same folder; nothing is deleted for good, nothing is sent anywhere, and each picture can be put back from the Recycle Bin"),\n'
+    ),
+    why="without this row the clean-up card is classified as an unclassified action",
+)
+
+FILE_CLEANUP_NO_RULE = Repair(
+    name="file-cleanup-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"file_cleanup_recycle",  # jarvis_file_cleaner.py',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26)\n"
+        '    "file_cleanup_recycle",  # jarvis_file_cleaner.py acts only on tier "ask": ONE card per lot of pictures; a denial answers that lot, never a standing rule (2026-12-26)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
+STORY_ADD_RISK = Repair(
+    name="story-add-risk",
+    filename="jarvis_gate.py",
+    probes=('"story_add": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the Story desk chat tool.\n"
+        "    \"story_add\": (\"yes\", \"local\", \"saves the person, idea or note shown on the card to the Story desk on this PC; no page of a story is changed, and you can remove it there\"),\n"
+    ),
+    why="without this row the Story desk card is classified as an unclassified action",
+)
+
+STORY_ADD_NO_RULE = Repair(
+    name="story-add-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"story_add",  # story_add acts only',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the Story desk chat tool.\n"
+        "    \"story_add\",  # story_add acts only on tier \"ask\": a denial answers that one card (2026-12-26)\n"
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+STORY_ADD_TOOL_ACTION = Repair(
+    name="story-add-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"story_add": "story_add"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the Story desk chat tool.\n"
+        "    \"story_add\": \"story_add\",\n"
+    ),
+    why="without this entry the gate calls the Story desk tool unclassified",
+)
+
+
+STORY_LOOK_RISK = Repair(
+    name="story-look-risk",
+    filename="jarvis_gate.py",
+    probes=('"story_look": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the Story desk chat tool.\n"
+        "    \"story_look\": (\"yes\", \"local\", \"reads who is on your Story desk and how one story is coming along; nothing is changed or sent anywhere\"),\n"
+    ),
+    why="without this row looking at the Story desk is an unclassified action",
+)
+
+STORY_LOOK_TOOL_ACTION = Repair(
+    name="story-look-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"story_look": "story_look"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the Story desk chat tool.\n"
+        "    \"story_look\": \"story_look\",\n"
+    ),
+    why="without this entry the gate calls the Story desk tool unclassified",
+)
+
+
+REPAIRS = {r.name: r for r in (CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
+                              VIEW_COPY_RISK, VIEW_COPY_NO_RULE, FILE_CLEANUP_RISK, FILE_CLEANUP_NO_RULE, STORY_LOOK_RISK, STORY_LOOK_TOOL_ACTION, STORY_ADD_RISK, STORY_ADD_NO_RULE, STORY_ADD_TOOL_ACTION,
+                              DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_CLOUD_RISK, HELPERS_CLOUD_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, BEDTIME_RISK, BEDTIME_NO_RULE, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

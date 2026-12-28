@@ -5,7 +5,7 @@ adds the /api/history routes; docs/JARVIS-API.md section 18).
 
 WHAT IT IS FOR
 The owner decided on 2026-09-24 that chat history, including what is said to
-Jarvis by voice, is kept on the PC by default, encrypted, with a switch to
+Atlas by voice, is kept on the PC by default, encrypted, with a switch to
 turn it off. Until now the only copy of a conversation was the one an app
 held in memory, and it was gone when the app closed.
 
@@ -41,7 +41,7 @@ WHAT IS KEPT, per /api/chat request
     jarvis_agent.run_local_turn and it finished. A cloud answer is NOT kept:
     the user turn is recorded with answer_kept false.
   - `read_outside`: true when any tool ran in that turn (every tool result
-    is text Jarvis did not get from the owner). From that turn on the
+    is text Atlas did not get from the owner). From that turn on the
     conversation is `tainted`.
   - when, which app (`device`, informational only), which model (`lane`),
     and the turn's number in the conversation.
@@ -78,7 +78,7 @@ is written in plain text, and status() says why in plain words
 
 What is NOT encrypted, said plainly: the plain columns - conversation id,
 turn number, times, role, provenance, device, model name, read_outside,
-answer_kept. They say when and how often you talked to Jarvis, not what
+answer_kept. They say when and how often you talked to Atlas, not what
 about. The settings file (on/off and how long to keep) is plain too; it
 holds no chat text.
 
@@ -95,7 +95,7 @@ or a Forget-a-time-frame whose ten-minute Undo expired (data-integrity audit
 F2, 2026-10-28 - the sweep and the expired Undo used to skip that scrub).
 
 WHAT KIND OF CONVERSATION (the chat audit, 2026-09-28; JARVIS-API section
-18.2): each conversation has a plain `kind` - chat, live (Jarvis Live),
+18.2): each conversation has a plain `kind` - chat, live (Atlas Live),
 support (a customer-support record), chatbot (a conversation with another
 AI) or compare (a comparison) - and a `project`, empty until Projects step 4.
 A history kept before them is given both in place on first use (_migrate).
@@ -185,14 +185,14 @@ KEY_TARGET = "Jarvis Backend/chat history key"
 PROVENANCES = ("typed", "voice", "shared", "clipboard", "pasted", "picture_caption",
                "suggestion")  # the prompt coach wrote some or all of the words
 #: The authors of a customer-support chat's rows (record_support, role
-#: "support"): the company's side (outside text), Jarvis writing in the
+#: "support"): the company's side (outside text), Atlas writing in the
 #: owner's name, the owner's own words (typed in the window or in an app),
-#: and Jarvis's notes (the details card, offer cards, the reference).
+#: and Atlas's notes (the details card, offer cards, the reference).
 SUPPORT_PROVENANCES = ("support_company", "support_jarvis", "support_owner", "support_note")
 SUPPORT_MAX_ROWS = 600
 #: The authors of a kept chatbot conversation or comparison's rows
 #: (record_chatbot, role "chatbot" - never "user", so the learner never reads
-#: a word of it): what Jarvis sent the chatbot, the chatbot's reply (outside
+#: a word of it): what Atlas sent the chatbot, the chatbot's reply (outside
 #: text), a note (the goal, how it ended), and the summary this PC wrote from
 #: the replies (outside text too).
 CHATBOT_PROVENANCES = ("chatbot_jarvis", "chatbot_reply", "chatbot_note", "chatbot_summary")
@@ -202,16 +202,16 @@ CHATBOT_MAX_ROWS = 600
 #: chat audit"). One column, `conversations.kind`:
 #:   chat     an ordinary chat, typed or spoken (every row kept before this
 #:            column existed, except support records, is one)
-#:   live     a Jarvis Live session (its first message came with `live: true`)
+#:   live     an Atlas Live session (its first message came with `live: true`)
 #:   support  a customer-support chat's record (record_support)
-#:   chatbot  a conversation Jarvis had with another AI chatbot for the owner
+#:   chatbot  a conversation Atlas had with another AI chatbot for the owner
 #:   compare  "Ask several and compare": every chatbot's conversation, and the
 #:            summary
 #: Chats brought in from ChatGPT, Claude, Gemini or DeepSeek (JARVIS-API
 #: section 85) are NOT added to History, so there is no "imported" kind.
 KINDS = ("chat", "live", "support", "chatbot", "compare")
 #: The kinds "Continue this chat" may carry on. Support, chatbot and compare
-#: records are read-only: the other side of those was not Jarvis answering
+#: records are read-only: the other side of those was not Atlas answering
 #: the owner, and re-sending them would hand outside text to the model as if
 #: it were the owner's conversation.
 CONTINUABLE = ("chat", "live")
@@ -286,13 +286,13 @@ TITLE_CHARS = 80
 #: temporary chat: a jarvis_chat_log.py without it would keep one.
 TEMPORARY_CHAT = True
 TEMPORARY_WHY = "a temporary chat is never kept"
-#: Jarvis Live's side talk (the owner's answer of 2026-09-28): a remark the
+#: Atlas Live's side talk (the owner's answer of 2026-09-28): a remark the
 #: model called "not for me" (jarvis_agent's `side_talk`) is not kept in chat
 #: history at all - neither the owner's words nor the marker. It goes in the
 #: live-turn registry (a hash, in memory) as "temporary", like a temporary
 #: chat's turn, so if an app ever re-sent it, automatic learning would make
 #: it a card, never a saved fact. jarvis_live.was_side_talk skips it anyway.
-SIDE_TALK_WHY = "a side remark in Jarvis Live is never kept"
+SIDE_TALK_WHY = "a side remark in Atlas Live is never kept"
 LIST_DEFAULT, LIST_MAX = 30, 100
 _CID = re.compile(r"[A-Za-z0-9_-]{8,64}")   # used with fullmatch: no trailing newline
 _SWEEP_EVERY = 86400
@@ -306,7 +306,7 @@ _CHECK_AAD = b"check"
 CARD_TEXT = "\n".join([
     "Turn chat history back on?",
     "",
-    "Jarvis will keep your chats, including voice, on this PC, encrypted. "
+    "Atlas will keep your chats, including voice, on this PC, encrypted. "
     "Nothing leaves this PC.",
     "",
     "If you say no: chat history stays off.",
@@ -717,9 +717,9 @@ CONTINUE_WHY = {
     "support": "A customer-support record can't be continued: it is the company's words "
                "and what was sent in your name, kept as your record.",
     "chatbot": "A chat with another AI can't be continued here: its replies are outside "
-               "text, not a conversation with Jarvis.",
+               "text, not a conversation with Atlas.",
     "compare": "A comparison can't be continued here: its replies are outside text, not a "
-               "conversation with Jarvis.",
+               "conversation with Atlas.",
 }
 
 
@@ -743,7 +743,7 @@ CRISIS_CONTINUE_WHY = ("This chat is kept as your own record. It is not carried 
 #: What the fork's title starts with (shared word, both apps).
 FORK_PREFIX = "Fork of "
 #: Said in place of the button under a chat of a kind that is not the owner's
-#: own conversation with Jarvis (a support record, a chat with another AI, a
+#: own conversation with Atlas (a support record, a chat with another AI, a
 #: comparison), and in the not_forkable answer.
 FORK_WHY_KIND = ("A customer-support record, a chat with another AI and a comparison can't "
                  "be forked: they hold another side's words, kept as your record.")
@@ -763,7 +763,7 @@ FORK_MESSAGES = {
 # "New section here" (owner, 2026-09-30; docs/OVERNIGHT-TAGS-DESIGN.md
 # section 5, JARVIS-API section 106): a divider the owner puts above one of
 # their messages in a long chat. VIEW-ONLY (owner, 2026-09-30: "only a
-# divider"): Jarvis still reads the whole chat the same way, nothing here
+# divider"): Atlas still reads the whole chat the same way, nothing here
 # reaches a model, the learner, memory or a search index. The marker is a turn
 # number kept in the `marks` table, sealed with the turns' own key
 # (AAD = id|"marks"), so a copy of the file shows how many chats have markers
@@ -1646,7 +1646,7 @@ class ChatLog:
                   " conversation_id TEXT NOT NULL, idx INTEGER NOT NULL, at REAL,"
                   " role TEXT, provenance TEXT, device TEXT, lane TEXT,"
                   " read_outside INTEGER, answer_kept INTEGER, voice_check TEXT,"
-                  " text BLOB, PRIMARY KEY (conversation_id, idx))")
+                  " text BLOB, used_saved INTEGER, PRIMARY KEY (conversation_id, idx))")
         # "New section here" (2026-09-30): the list of marked turn numbers,
         # sealed (AAD id|"marks"). One row per chat that has any.
         c.execute("CREATE TABLE IF NOT EXISTS marks ("
@@ -1699,6 +1699,10 @@ class ChatLog:
             # and the title stays sealed exactly as it always was.
             if "archived_at" not in cols:
                 c.execute("ALTER TABLE conversations ADD COLUMN archived_at REAL")
+            # View copies: what went into each answer (record_turn). Old rows
+            # stay NULL, "no note", which a view copy treats as locked.
+            if "used_saved" not in {r[1] for r in c.execute("PRAGMA table_info(turns)")}:
+                c.execute("ALTER TABLE turns ADD COLUMN used_saved INTEGER")
             c.execute("UPDATE conversations SET kind='support' WHERE kind IS NULL AND id IN"
                       " (SELECT DISTINCT conversation_id FROM turns WHERE role='support')")
             c.execute("UPDATE conversations SET kind='chat' WHERE kind IS NULL")
@@ -1740,7 +1744,7 @@ class ChatLog:
                     raise KeyUnavailable(
                         "the key in Credential Manager does not open the chat history "
                         "kept on this PC (it was replaced or deleted), so nothing new is "
-                        "kept. To start again with an empty history, stop Jarvis and "
+                        "kept. To start again with an empty history, stop Atlas and "
                         f"delete {self.db_path}")
         self._aead = aead
         return aead
@@ -1877,7 +1881,7 @@ class ChatLog:
         as "voice"; otherwise as "voice_unverified". Only a hash is kept.
 
         `source` is how the clip started: "push_to_talk" (the talk button)
-        or "wake_word" ("hey Jarvis") or, since 2026-09-28, "live" (Jarvis
+        or "wake_word" ("hey Atlas") or, since 2026-09-28, "live" (Atlas
         Live, jarvis_live.py), kept with the voice check's facts so
         automatic learning can honour the owner's "hands-free" voice setting
         (jarvis_auto_learn.check_voice). "" when the speech route did not
@@ -2339,6 +2343,13 @@ class ChatLog:
         # backend) still counts every tool that ran, as before.
         read_outside = bool(turn and (turn.get("tools_read") if "tools_read" in turn
                                       else turn.get("tools_ran")))
+        # For view copies: 1 when the answer ran any tool or was written with
+        # something the owner has saved (recalled facts, the about-you card,
+        # project notes); 0 when the turn says neither; NULL when the turn does
+        # not say (an older backend, a plain relay).
+        used_saved = None
+        if turn and "used_saved" in turn:
+            used_saved = int(bool(turn.get("used_saved") or turn.get("tools_ran")))
         answer = turn.get("answer") if turn else None
         answer_kept = bool(turn and turn.get("finish_reason") and not turn.get("client_gone")
                            and isinstance(answer, str) and answer.strip())
@@ -2391,13 +2402,14 @@ class ChatLog:
                 for text, prov, vc in rows]
         if not rows:
             return {"recorded": False, "why": "no words in the user message"}
-        # Jarvis Live marks each spoken message it sends (`live: true`, the
+        # Atlas Live marks each spoken message it sends (`live: true`, the
         # apps' JARVIS-API section 63): a conversation that starts with one
         # is a Live session in History.
         kind = "live" if any(isinstance(m, dict) and m.get("live") is True for m in live) \
             else "chat"
         written = self._write_turn(aead, cid, rows, device, lane, read_outside, answer_kept,
-                                   answer, at, now, kind=kind, crisis=crisis)
+                                   answer, at, now, kind=kind, crisis=crisis,
+                                   used_saved=used_saved)
         if turn and turn.get("money") is True:
             self.note_money(cid, keep=True)
         return written
@@ -2447,7 +2459,8 @@ class ChatLog:
             return text
 
     def _write_turn(self, aead, cid, rows, device, lane, read_outside, answer_kept,
-                    answer, at, now, *, kind: str = "chat", crisis: bool = False) -> dict:
+                    answer, at, now, *, kind: str = "chat", crisis: bool = False,
+                    used_saved: Optional[int] = None) -> dict:
         lane = str(lane or "")[:200]
         kind = kind if kind in KINDS else "chat"
         with self._lock, closing(self._connect()) as c:
@@ -2484,19 +2497,21 @@ class ChatLog:
                             rows = rows[1:]
                 for text, prov, voice_check in rows:
                     c.execute("INSERT INTO turns (conversation_id, idx, at, role, provenance,"
-                              " device, lane, read_outside, answer_kept, voice_check, text)"
-                              " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                              " device, lane, read_outside, answer_kept, voice_check, text,"
+                              " used_saved) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                               (cid, nxt, at, "user", prov, device, lane, int(read_outside),
                                int(answer_kept), voice_check,
-                               self._seal(aead, text.encode("utf-8"), self._aad(cid, nxt))))
+                               self._seal(aead, text.encode("utf-8"), self._aad(cid, nxt)),
+                               used_saved))
                     nxt += 1
                 if answer_kept:
                     c.execute("INSERT INTO turns (conversation_id, idx, at, role, provenance,"
-                              " device, lane, read_outside, answer_kept, voice_check, text)"
-                              " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                              " device, lane, read_outside, answer_kept, voice_check, text,"
+                              " used_saved) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                               (cid, nxt, now, "assistant", None, device, lane,
                                int(read_outside), 1, None,
-                               self._seal(aead, answer.encode("utf-8"), self._aad(cid, nxt))))
+                               self._seal(aead, answer.encode("utf-8"), self._aad(cid, nxt)),
+                               used_saved))
                 c.execute("UPDATE conversations SET updated=?, device=? WHERE id=?",
                           (now, device, cid))
                 # Step 4's writer for a chat that began BEFORE the owner entered
@@ -2513,7 +2528,7 @@ class ChatLog:
         only), each with its author as `provenance` (SUPPORT_PROVENANCES),
         read_outside true (the company's words are outside text, so the
         whole record is tainted) and answer_kept false. It never touches the
-        live-turn registry: nothing here was said to Jarvis by the owner.
+        live-turn registry: nothing here was said to Atlas by the owner.
         Encrypted like every other turn; a pasted password or code in any
         row is masked first (_mask_for_storage). Writing the same chat
         again replaces it (a Resume after a pause ends in one record)."""
@@ -2523,7 +2538,7 @@ class ChatLog:
 
     # -- a chatbot conversation or comparison (jarvis_chatbot*.py) ----------
     def record_chatbot(self, cid, title, rows, *, kind: str = "chatbot") -> dict:
-        """Keep a finished conversation Jarvis had with another AI chatbot
+        """Keep a finished conversation Atlas had with another AI chatbot
         (kind "chatbot") or a whole comparison (kind "compare") as ONE
         conversation of its own - the owner's decision of 2026-09-28 ("Chats
         with other AIs and comparisons are kept in History, encrypted, marked
@@ -2738,6 +2753,59 @@ class ChatLog:
                                  "text": text})
         return out
 
+    def recent_own_words(self, limit=60, days=90) -> dict:
+        """For Loose ends (jarvis_loose_ends): the newest chats that can be
+        continued, with the lines the owner typed or spoke themself - never
+        pasted, shared or suggested words - and, for the chat's last message
+        when it is the owner's, whether an answer was kept and which model was
+        asked."""
+        self._housekeeping()
+        out = {"chats": [], "why": "", "hidden": False}
+        if _private_view()["locked"]:
+            out.update(hidden=True, why="Your private lists are hidden. Press Show first.")
+            return out
+        if not self.db_path.exists():
+            return out
+        try:
+            aead = self._cipher()
+        except KeyUnavailable as exc:
+            out["why"] = str(exc)
+            return out
+        since = self._clock() - max(1, int(days)) * 86400
+        kinds = sorted(CONTINUABLE)
+        with self._lock, closing(self._connect()) as c:
+            convs = c.execute(
+                "SELECT id, title, updated FROM conversations"
+                " WHERE archived_at IS NULL AND updated >= ?"
+                f"   AND COALESCE(kind, 'chat') IN ({','.join('?' * len(kinds))})"
+                " ORDER BY updated DESC LIMIT ?",
+                [since, *kinds, max(1, int(limit))]).fetchall()
+            found = []
+            for cid, title_blob, updated in convs:
+                rows = c.execute(
+                    "SELECT idx, at, role, provenance, lane, answer_kept, text FROM turns"
+                    " WHERE conversation_id=? ORDER BY idx", (cid,)).fetchall()
+                found.append((cid, title_blob, updated, rows))
+        for cid, title_blob, updated, rows in found:
+            title = self._title(aead, cid, title_blob)
+            if title == CRISIS_TITLE or not rows:
+                continue
+            last_idx = rows[-1][0]
+            lines = []
+            for idx, at, role, prov, lane, kept, blob in rows:
+                if role != "user" or prov not in ("typed", "voice"):
+                    continue
+                try:
+                    text = self._open(aead, blob, self._aad(cid, idx)).decode("utf-8")
+                except Exception:
+                    continue
+                lines.append({"idx": int(idx), "text": text, "at": int(at or 0),
+                              "last": idx == last_idx, "answer_kept": bool(kept),
+                              "lane": str(lane or "")})
+            out["chats"].append({"id": cid, "title": title, "at": int(updated or 0),
+                                 "lines": lines})
+        return out
+
     def _title(self, aead, cid, blob) -> str:
         try:
             return self._open(aead, blob, self._aad(cid, "title")).decode("utf-8")
@@ -2764,11 +2832,11 @@ class ChatLog:
                 return None
             conv = _conv_named(got)
             rows = c.execute("SELECT idx, at, role, provenance, read_outside, answer_kept,"
-                             " text FROM turns WHERE conversation_id=? ORDER BY idx",
+                             " text, used_saved FROM turns WHERE conversation_id=? ORDER BY idx",
                              (cid,)).fetchall()
         aead = self._cipher()
         turns = []
-        for idx, at, role, prov, outside, kept, blob in rows:
+        for idx, at, role, prov, outside, kept, blob, saved in rows:
             try:
                 text = self._open(aead, blob, self._aad(cid, idx)).decode("utf-8")
             except Exception:
@@ -2784,6 +2852,8 @@ class ChatLog:
             elif role == "user":
                 t.update(provenance=prov or "unknown", read_outside=bool(outside),
                          answer_kept=bool(kept))
+            if role == "assistant" and saved is not None:
+                t["used_saved"] = bool(saved)          # absent: no note
             turns.append(t)
         kind = conv["kind"] if conv["kind"] in KINDS else "chat"
         title = self._title(aead, cid, conv["title"])
@@ -3203,6 +3273,74 @@ class ChatLog:
                 out["chats"].append({"id": cid, "title": title, "updated": float(updated or 0),
                                      "texts": texts})
         return out
+
+    # -- chat topic notes (jarvis_chat_notes.py, 2026-12-26) ----------------
+    NOTES_SCAN = 2000
+    NOTES_MSGS = 60
+
+    def notes_index(self) -> dict:
+        """The chats topic notes may read: {"ok", "why", "complete",
+        "chats": {id: (owner message count, updated_ns)}, "busy": {id}}.
+        Ordinary chats only; none that read outside text, holds a message that
+        was not typed or spoken, is under a Forget/Erase hush or added up bank
+        spending. "busy" ones were written to in the last 30 minutes and are
+        not read yet. Opens no words, so it works with history switched off and
+        a deleted chat is noticed at once."""
+        out = {"ok": False, "why": "", "complete": False, "chats": {}, "busy": set()}
+        aead, why = self._tag_cipher()
+        if aead is None:
+            out["why"] = why
+            return out
+        out["ok"] = True
+        if not self.db_path.exists():
+            out["complete"] = True
+            return out
+        recent = self._clock() - self._min_age()
+        with self._lock, closing(self._connect()) as c:
+            rows = c.execute(
+                "SELECT c.id, c.updated, COUNT(t.idx) FROM conversations c JOIN turns t"
+                " ON t.conversation_id = c.id AND t.role = 'user'"
+                " WHERE COALESCE(c.kind, 'chat') = 'chat'"
+                " AND NOT EXISTS (SELECT 1 FROM turns x WHERE x.conversation_id = c.id AND"
+                " (x.read_outside=1 OR x.role NOT IN ('user','assistant') OR (x.role='user'"
+                " AND COALESCE(x.provenance,'') NOT IN ('typed','voice'))))"
+                " GROUP BY c.id ORDER BY c.updated DESC, c.id DESC LIMIT ?",
+                (self.NOTES_SCAN + 1,)).fetchall()
+            for cid, updated, n in rows[:self.NOTES_SCAN]:
+                if not _CID.fullmatch(cid) or self._hush_read(c, cid) is not None:
+                    continue
+                if c.execute("SELECT 1 FROM meta WHERE k=?",
+                             (self._money_key(cid),)).fetchone() is not None:
+                    continue
+                out["chats"][cid] = (int(n), int(float(updated or 0) * 1e9))
+                if float(updated or 0) > recent:
+                    out["busy"].add(cid)
+        out["complete"] = len(rows) <= self.NOTES_SCAN
+        return out
+
+    def notes_texts(self, cid: str):
+        """The owner's own messages of one chat from notes_index, newest
+        NOTES_MSGS, opened - never an answer. None when it cannot be read now;
+        [] for a chat kept as "A difficult moment"."""
+        aead, _why = self._recording()
+        if aead is None or not self.db_path.exists():
+            return None
+        with self._lock, closing(self._connect()) as c:
+            row = c.execute("SELECT title FROM conversations WHERE id=?", (cid,)).fetchone()
+            if row is None:
+                return None
+            trows = c.execute("SELECT idx, text FROM turns WHERE conversation_id=? AND"
+                              " role='user' ORDER BY idx", (cid,)).fetchall()
+        try:
+            if self._title(aead, cid, row[0]) == CRISIS_TITLE:
+                return []
+            texts = [self._open(aead, blob, self._aad(cid, idx)).decode("utf-8")
+                     for idx, blob in trows]
+        except Exception:
+            return None
+        if _crisis_turn([(t, "typed", None) for t in texts], None):
+            return []
+        return texts
 
     # -- chat tags (docs/CHAT-TAGS-DESIGN.md, JARVIS-API section 99) --------
     def _tag_cipher(self):
@@ -3951,7 +4089,7 @@ class ChatLog:
         chat `cid` into a NEW conversation, "Fork of <title>".
 
         * A fork point is a message: `upto` may be any kept turn (the apps
-          offer it on the owner's messages and on Jarvis's answers). Stopping
+          offer it on the owner's messages and on Atlas's answers). Stopping
           at a user message copies that message without its answer; its
           `answer_kept` mark is then cleared, because no answer is kept here.
         * Each turn is opened with its old seal and sealed again under the new
@@ -4297,6 +4435,9 @@ class ChatLog:
                 row[ix["read_outside"]] = outside
                 row[ix["answer_kept"]] = 1 if role == "user" else 0
                 row[ix["voice_check"]] = None
+                # A summary may repeat anything the chat used.
+                got = [r[ix["used_saved"]] for r in rows]
+                row[ix["used_saved"]] = (1 if 1 in got else None if None in got else 0)
                 pair.append(row)
             rows, plain = pair, [SUMMARY_QUESTION.encode("utf-8"), text.encode("utf-8")]
         with self._lock, closing(self._connect()) as c:
@@ -4535,7 +4676,7 @@ class ChatLog:
     # it was on disk, and never written anywhere else.
 
     _TURN_COLS = ("conversation_id, idx, at, role, provenance, device, lane, read_outside,"
-                  " answer_kept, voice_check, text")
+                  " answer_kept, voice_check, text, used_saved")
 
     def overlapping(self, start: float, end: float, limit: int = 201,
                     only=None, pinned=None) -> dict:
@@ -4690,8 +4831,9 @@ class ChatLog:
                 continue
             for t in h.get("turns") or []:
                 try:
-                    row_cid, idx, _at, role, *_rest, blob = t
-                except (TypeError, ValueError):
+                    row_cid, idx, _at, role = t[:4]
+                    blob = t[10]                        # text (_TURN_COLS)
+                except (TypeError, ValueError, IndexError):
                     continue
                 if role != "user" or not isinstance(blob, (bytes, bytearray)):
                     continue
@@ -4741,7 +4883,7 @@ class ChatLog:
             # "Already learned from before a Forget" goes back with the chat.
             c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
                       (self._hush_key(cid), bytes(h["hush"])))
-        marks = ",".join("?" * 11)
+        marks = ",".join("?" * len(self._TURN_COLS.split(",")))
         now_conv = c.execute("SELECT updated FROM conversations WHERE id=?", (cid,)).fetchone()
         if now_conv is None:
             n = len(CONV_COLS)
@@ -5032,6 +5174,10 @@ def record_turn(body, *, lane: str = "", turn: Optional[dict] = None,
 
 def last_answers(limit=20, days=14) -> dict:
     return _log().last_answers(limit=limit, days=days)
+
+
+def recent_own_words(limit=60, days=90) -> dict:
+    return _log().recent_own_words(limit=limit, days=days)
 
 
 def note_transcript(text: str, *, strictness, model, mode, source: str = "") -> None:

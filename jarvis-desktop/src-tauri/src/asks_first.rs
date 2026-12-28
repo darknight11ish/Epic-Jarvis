@@ -5,7 +5,7 @@
 //! Three commands, settings window only (permissions/surfaces.toml,
 //! `settings-surface`):
 //!
-//! * [`get_asks_first`] - `GET /api/asks_first`: every action Jarvis can take
+//! * [`get_asks_first`] - `GET /api/asks_first`: every action Atlas can take
 //!   and whether it asks first, in the PC's own words, grouped; which ones
 //!   the apps may switch; whether this request may loosen (the PC decides:
 //!   only a request from the PC itself); a waiting card; the lights setting.
@@ -13,7 +13,7 @@
 //! * [`set_asks_first`] - `POST /api/asks_first/tier {"action", "ask"}` for
 //!   ONE action on the short safe list ([`SWITCHABLE`]). `ask: true` makes
 //!   it stricter - at once, never a card, and never held on a stale link: it
-//!   only makes Jarvis ask more. `ask: false` loosens it - the PC raises ONE
+//!   only makes Atlas ask more. `ask: false` loosens it - the PC raises ONE
 //!   approval card that needs Windows Hello on the PC - so it is held on a
 //!   stale link (rule 4). An action off the list is refused HERE too, before
 //!   anything is sent; the PC refuses it as well.
@@ -92,7 +92,7 @@ pub(crate) const BROWSER_MODES: [&str; 3] = ["ask", "app", "file"];
 /// Lockdown (2026-09-28, `jarvis_asks_first.LOCKDOWN`): not an action but
 /// every way out of the PC at once, sent through the same route and command
 /// as one action - `ask: true` turns it on at once (never held: it only makes
-/// Jarvis ask more), `ask: false` asks for the ONE loosening card, with
+/// Atlas ask more), `ask: false` asks for the ONE loosening card, with
 /// Windows Hello on the PC, that turns it off (held on a stale link).
 pub(crate) const LOCKDOWN: &str = "lockdown";
 
@@ -122,6 +122,31 @@ pub(crate) const GITHUB_TOOLS_GROUP: &str = "github_tools_group";
 /// `403 pc_only` from anywhere else; OFF is one click from either app.
 pub(crate) const GITHUB_MODE: &str = "github_mode";
 
+/// The GitHub shortcut rows (2026-12-26, the PC's `tools.github_prefs`): the
+/// same route with this in front of the row's key. Turning a shortcut on is one
+/// card on the PC; off is instant. Merging by itself is only ever turned off here.
+pub(crate) const GITHUB_PREF: &str = "github_pref:";
+
+/// Whether `key` (after [`GITHUB_PREF`]) is a row the PC can switch this way.
+fn github_pref_ok(key: &str, enabled: bool) -> bool {
+    if matches!(key, "explain" | "job_card" | "skip_low_risk") {
+        return true;
+    }
+    let Some(repo) = key.strip_prefix("auto_merge:") else {
+        return false;
+    };
+    let part = |p: &str| {
+        !p.is_empty()
+            && p.len() <= 100
+            && p.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+    };
+    !enabled
+        && repo
+            .split_once('/')
+            .is_some_and(|(owner, name)| part(owner) && part(name))
+}
+
 /// The two row ids [`tool_body`] accepts that are NOT model tools: the master
 /// GitHub group switch and Full GitHub mode. Every OTHER id must be on
 /// [`TOOLS_SWITCHABLE`] to be turned on.
@@ -145,7 +170,7 @@ const ROW_SWITCHES: [&str; 2] = [GITHUB_TOOLS_GROUP, GITHUB_MODE];
 /// the 2026-10-31 tiered ruling is superseded). A DIFFERENT list
 /// from [`SWITCHABLE`], and desktop only. The four tools that are NOT here
 /// are the ones whose own switch decides them ([`TOOLS_NO_SWITCH`]).
-pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
+pub(crate) const TOOLS_SWITCHABLE: [&str; 97] = [
     // Tier A (13)
     "calendar_read",
     "notes_search",
@@ -164,6 +189,10 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
     "protect_from_jarvis",
     "github_search",
     "send_file_to_phone",
+    // Writing to the calendar from chat (2026-12-26, PR 2500)
+    "calendar_write",
+    // The Story desk from chat (2026-12-26); one card per addition
+    "story_add",
     // The Obsidian vault's three composites (2026-11-30, PR-N1)
     "vault_read",
     "vault_write",
@@ -205,6 +234,7 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
     "propose_plan",
     "change_setting",
     "feature_guide",
+    "show_visual",
     "project_read",
     // The two local, cardless pre-push gates (2026-11-10, wave 16E): the
     // review packet and the repository record check. The switch is the only
@@ -212,13 +242,14 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
     // on this PC and write nothing.
     "review_changes",
     "check_records",
-    // Jarvis's own tools, which had no switch row before 2026-11-04 (23: the
+    // Atlas's own tools, which had no switch row before 2026-11-04 (23: the
     // original 12, plus the four pack-manager tools, hands-free's
     // send_text_message and the six on-demand GitHub tools)
     "goals_list",
     "goal_add",
     "goal_progress",
     "goal_done",
+    "story_look",
     "conversation_find",
     "conversation_open",
     "phone_apps",
@@ -316,7 +347,7 @@ pub(crate) const TOOLS_NO_SWITCH: [(&str, &str); 6] = [
     ),
     (
         "cloud_escalation",
-        "This one is not a switch of its own: it rides with \"Change one of Jarvis's own settings\", \
+        "This one is not a switch of its own: it rides with \"Change one of Atlas's own settings\", \
          and while that tool is offered the AI is offered this too. Its card is the Presets menu's \
          Cloud row switch, so nothing was changed here.",
     ),
@@ -324,7 +355,7 @@ pub(crate) const TOOLS_NO_SWITCH: [(&str, &str); 6] = [
 
 /// What a backend without `jarvis_asks_first.py` is told. The phone says
 /// the same (`AsksFirst.MISSING`), and so does the PC.
-pub(crate) const ASKS_FIRST_MISSING: &str = "Your PC's Jarvis cannot show what asks first yet - \
+pub(crate) const ASKS_FIRST_MISSING: &str = "Your PC's Atlas cannot show what asks first yet - \
      run apply-patches.ps1 on the PC.";
 
 /// An action off the list - `jarvis_asks_first.NOT_ON_LIST`, word for word.
@@ -340,8 +371,7 @@ pub(crate) const NOT_ON_LIST: &str = "Only reading your calendar, email, notes, 
 pub(crate) const TOOLS_NOT_ON_LIST: &str =
     "This PC does not know a tool by that name, so nothing was changed.";
 
-const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
@@ -425,6 +455,12 @@ pub(crate) fn choice_body(action: &str, choice: &str) -> Result<serde_json::Valu
 /// every real tool name is sent, and the PC itself decides (200 and the line is
 /// removed, or its own 403 when nothing is on by that name).
 pub(crate) fn tool_body(tool: &str, enabled: bool) -> Result<serde_json::Value, String> {
+    if let Some(key) = tool.strip_prefix(GITHUB_PREF) {
+        if !github_pref_ok(key, enabled) {
+            return Err(TOOLS_NOT_ON_LIST.to_string());
+        }
+        return Ok(serde_json::json!({ "tool": tool, "enabled": enabled }));
+    }
     if !plausible_tool_name(tool) {
         return Err(TOOLS_NOT_ON_LIST.to_string());
     }
@@ -653,7 +689,7 @@ pub(crate) fn tools_many_body(tools: &[String]) -> Result<serde_json::Value, Str
         return Err("At most 60 abilities on one card - untick a few.".to_string());
     }
     for tool in tools {
-        if tool == GITHUB_TOOLS_GROUP || tool == GITHUB_MODE {
+        if tool == GITHUB_TOOLS_GROUP || tool == GITHUB_MODE || tool.starts_with(GITHUB_PREF) {
             return Err(TOOLS_NOT_ON_LIST.to_string());
         }
         tool_body(tool, true)?;
@@ -852,7 +888,7 @@ mod tests {
         assert_eq!(on["action"], "lockdown");
         assert_eq!(on["ask"], true);
         assert_eq!(tier_body(LOCKDOWN, false).unwrap()["ask"], false);
-        // Turning it on only makes Jarvis ask more: never held. Off is a card.
+        // Turning it on only makes Atlas ask more: never held. Off is a card.
         assert!(!held_on_stale(false));
         assert!(held_on_stale(true));
     }
@@ -932,6 +968,15 @@ mod tests {
         // and it is a different name from the group switch it sits beside.
         assert!(!TOOLS_SWITCHABLE.contains(&GITHUB_MODE));
         assert_ne!(GITHUB_MODE, GITHUB_TOOLS_GROUP);
+        for key in ["explain", "job_card", "skip_low_risk"] {
+            let id = format!("github_pref:{key}");
+            assert_eq!(tool_body(&id, true).unwrap()["tool"], id.as_str());
+            assert!(tool_body(&id, false).is_ok());
+        }
+        assert!(tool_body("github_pref:auto_merge:Octo/blog.io", false).is_ok());
+        assert!(tool_body("github_pref:auto_merge:octo/blog", true).is_err());
+        assert!(tool_body("github_pref:auto_merge:octo", false).is_err());
+        assert!(tool_body("github_pref:anything", false).is_err());
     }
 
     #[test]

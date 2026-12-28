@@ -7,7 +7,7 @@
    "chosen_name": "Admin and paperwork",
    "current_model": "qwen3.5:9b",
    "found": "5 work setups for this PC's own cards: \"Everyday quick answers\", \"Building an Android app\", \"Admin and paperwork\", \"Long conversations and big documents\", \"Careful coding with a coding specialist\".",
-   "how_to": "Say what you are about to work on and Jarvis will offer the setup for it - or pick one here before you start. Choosing only remembers the choice; switching a model is its own card, as always.",
+   "how_to": "Say what you are about to work on and Atlas will offer the setup for it - or pick one here before you start. Choosing only remembers the choice; switching a model is its own card, as always.",
    "known_models": [
     "jarvis-primary:latest",
     "ornith:9b",
@@ -84,7 +84,7 @@
      "summary": "qwen3:8b at 16,384 tokens on the RTX 2080 SUPER (64 tokens a second), with qwen3.5:9b (196,608 tokens) on the RTX 2060",
      "thinking": "Neither model thinks before answering here, and qwen3.5:9b is set that way in Thinking levels - left on it answered nothing at all on all three test questions.",
      "uses": "Yes - both cards work at once, one model each. Nothing is split across both cards: that measured 3x slower.",
-     "what": "For short questions, a bit of writing, checking things and one-off tasks - the ordinary use of Jarvis, where waiting is the annoying part.",
+     "what": "For short questions, a bit of writing, checking things and one-off tasks - the ordinary use of Atlas, where waiting is the annoying part.",
      "why": "qwen3:8b on the 2080 SUPER is the fastest useful setup measured: 64.0 tokens a second against 49.3 for the same model on the 2060. It scored 10/10 on the coding test and found a planted fact at both the start and the end of a 13,780-token prompt. The other card is not wasted beside it - it holds qwen3.5:9b at its full 196,608 tokens, which is 12x the conversation the everyday setting holds today.",
      "work": "short questions, writing, checking things, one-off tasks",
      "worse": "Chosen for speed, not for the best answer: on the quality questions asked today qwen3:8b gave the weakest explanation of the three, and it led with the outdated reason."
@@ -144,12 +144,12 @@
       "kind": "none",
       "route": null,
       "title": "qwen3.5:9b is already the everyday model",
-      "words": "qwen3.5:9b is already the model Jarvis uses, so this setup is ready - nothing needs changing."
+      "words": "qwen3.5:9b is already the model Atlas uses, so this setup is ready - nothing needs changing."
      },
      "summary": "qwen3.5:9b at 196,608 tokens on the RTX 2060 (44.9 tokens a second), with qwen3.5:4b (65,536 tokens) on the RTX 2080 SUPER",
      "thinking": "qwen3.5:9b has thinking ON by default, and with it on the answer came back EMPTY on all three measured questions. Thinking levels is what turns it off for ordinary turns; this setup assumes that setting and changes nothing itself.",
      "uses": "Yes - both cards, one model each, run at once. Both fit entirely in video memory at these sizes: nothing spills and nothing is split.",
-     "what": "For building an Android app, or any other coding work: writing code, reading a file, fixing an error, or a long job where Jarvis has to keep a lot of the project in view at once.",
+     "what": "For building an Android app, or any other coding work: writing code, reading a file, fixing an error, or a long job where Atlas has to keep a lot of the project in view at once.",
      "why": "qwen3.5:9b scored 10/10 on the coding test and gave the best explanation answer measured, and it holds 196,608 tokens on the 12 GB card with nothing spilled. The 4B beside it also scored 10/10 and is the fastest model that still got the reasoning question right (77.1 tokens a second), so short questions do not pay the 9B's price.",
      "work": "writing code, reading a file, fixing an error, multi-step coding work",
      "worse": "The coding model writes more slowly than qwen3:8b would on the fast card, and the small model beside it is the one that got a trap question wrong when asked as an explanation - it is here for speed on short questions, not for careful reasoning."
@@ -209,7 +209,7 @@
       "kind": "none",
       "route": null,
       "title": "qwen3.5:9b is already the everyday model",
-      "words": "qwen3.5:9b is already the model Jarvis uses, so this setup is ready - nothing needs changing."
+      "words": "qwen3.5:9b is already the model Atlas uses, so this setup is ready - nothing needs changing."
      },
      "summary": "qwen3.5:9b at 196,608 tokens on the RTX 2060 (44.9 tokens a second), with qwen3:8b (16,384 tokens) on the RTX 2080 SUPER",
      "thinking": "qwen3.5:9b's thinking is off here (Thinking levels). With it on and an ordinary budget it answered nothing at all.",
@@ -363,7 +363,7 @@
    "chosen_name": "Building an Android app",
    "current_model": "jarvis-primary:latest",
    "found": "5 work setups for this PC's own cards: \"Everyday quick answers\", \"Building an Android app\", \"Admin and paperwork\", \"Long conversations and big documents\", \"Careful coding with a coding specialist\".",
-   "how_to": "Say what you are about to work on and Jarvis will offer the setup for it - or pick one here before you start. Choosing only remembers the choice; switching a model is its own card, as always.",
+   "how_to": "Say what you are about to work on and Atlas will offer the setup for it - or pick one here before you start. Choosing only remembers the choice; switching a model is its own card, as always.",
    "known_models": [
     "jarvis-primary:latest",
     "ornith:9b",
@@ -440,7 +440,7 @@
      "summary": "qwen3:8b at 16,384 tokens on the RTX 2080 SUPER (64 tokens a second), with qwen3.5:9b (196,608 tokens) on the RTX 2060",
      "thinking": "Neither model thinks before answering here, and qwen3.5:9b is set that way in Thinking levels - left on it answered nothing at all on all three test questions.",
      "uses": "Yes - both cards work at once, one model each. Nothing is split across both cards: that measured 3x slower.",
-     "what": "For short questions, a bit of writing, checking things and one-off tasks - the ordinary use of Jarvis, where waiting is the annoying part.",
+     "what": "For short questions, a bit of writing, checking things and one-off tasks - the ordinary use of Atlas, where waiting is the annoying part.",
      "why": "qwen3:8b on the 2080 SUPER is the fastest useful setup measured: 64.0 tokens a second against 49.3 for the same model on the 2060. It scored 10/10 on the coding test and found a planted fact at both the start and the end of a 13,780-token prompt. The other card is not wasted beside it - it holds qwen3.5:9b at its full 196,608 tokens, which is 12x the conversation the everyday setting holds today.",
      "work": "short questions, writing, checking things, one-off tasks",
      "worse": "Chosen for speed, not for the best answer: on the quality questions asked today qwen3:8b gave the weakest explanation of the three, and it led with the outdated reason."
@@ -507,7 +507,7 @@
      "summary": "qwen3.5:9b at 196,608 tokens on the RTX 2060 (44.9 tokens a second), with qwen3.5:4b (65,536 tokens) on the RTX 2080 SUPER",
      "thinking": "qwen3.5:9b has thinking ON by default, and with it on the answer came back EMPTY on all three measured questions. Thinking levels is what turns it off for ordinary turns; this setup assumes that setting and changes nothing itself.",
      "uses": "Yes - both cards, one model each, run at once. Both fit entirely in video memory at these sizes: nothing spills and nothing is split.",
-     "what": "For building an Android app, or any other coding work: writing code, reading a file, fixing an error, or a long job where Jarvis has to keep a lot of the project in view at once.",
+     "what": "For building an Android app, or any other coding work: writing code, reading a file, fixing an error, or a long job where Atlas has to keep a lot of the project in view at once.",
      "why": "qwen3.5:9b scored 10/10 on the coding test and gave the best explanation answer measured, and it holds 196,608 tokens on the 12 GB card with nothing spilled. The 4B beside it also scored 10/10 and is the fastest model that still got the reasoning question right (77.1 tokens a second), so short questions do not pay the 9B's price.",
      "work": "writing code, reading a file, fixing an error, multi-step coding work",
      "worse": "The coding model writes more slowly than qwen3:8b would on the fast card, and the small model beside it is the one that got a trap question wrong when asked as an explanation - it is here for speed on short questions, not for careful reasoning."
@@ -723,7 +723,7 @@
    "chosen_name": null,
    "current_model": "jarvis-primary:latest",
    "found": "5 work setups for this PC's own cards: \"Everyday quick answers\", \"Building an Android app\", \"Admin and paperwork\", \"Long conversations and big documents\", \"Careful coding with a coding specialist\".",
-   "how_to": "Say what you are about to work on and Jarvis will offer the setup for it - or pick one here before you start. Choosing only remembers the choice; switching a model is its own card, as always.",
+   "how_to": "Say what you are about to work on and Atlas will offer the setup for it - or pick one here before you start. Choosing only remembers the choice; switching a model is its own card, as always.",
    "known_models": [
     "jarvis-primary:latest",
     "qwen3:8b"
@@ -795,7 +795,7 @@
      "summary": "qwen3:8b at 16,384 tokens on the RTX 2080 SUPER (64 tokens a second), with qwen3.5:9b (196,608 tokens) on the RTX 2060",
      "thinking": "Neither model thinks before answering here, and qwen3.5:9b is set that way in Thinking levels - left on it answered nothing at all on all three test questions.",
      "uses": "Yes - both cards work at once, one model each. Nothing is split across both cards: that measured 3x slower.",
-     "what": "For short questions, a bit of writing, checking things and one-off tasks - the ordinary use of Jarvis, where waiting is the annoying part.",
+     "what": "For short questions, a bit of writing, checking things and one-off tasks - the ordinary use of Atlas, where waiting is the annoying part.",
      "why": "qwen3:8b on the 2080 SUPER is the fastest useful setup measured: 64.0 tokens a second against 49.3 for the same model on the 2060. It scored 10/10 on the coding test and found a planted fact at both the start and the end of a 13,780-token prompt. The other card is not wasted beside it - it holds qwen3.5:9b at its full 196,608 tokens, which is 12x the conversation the everyday setting holds today.",
      "work": "short questions, writing, checking things, one-off tasks",
      "worse": "Chosen for speed, not for the best answer: on the quality questions asked today qwen3:8b gave the weakest explanation of the three, and it led with the outdated reason."
@@ -850,7 +850,7 @@
      "ready_words": "Not downloaded yet: qwen3.5:9b, qwen3.5:4b. Choosing this setup would ask to download it, with the usual card - nothing downloads until you approve it.",
      "step": {
       "body": null,
-      "detail": "qwen3.5:9b is not downloaded on this PC. The download card is the usual one (Brain, Models) - Jarvis does not download a model from this screen.",
+      "detail": "qwen3.5:9b is not downloaded on this PC. The download card is the usual one (Brain, Models) - Atlas does not download a model from this screen.",
       "done": false,
       "kind": "missing",
       "route": null,
@@ -860,7 +860,7 @@
      "summary": "qwen3.5:9b at 196,608 tokens on the RTX 2060 (44.9 tokens a second), with qwen3.5:4b (65,536 tokens) on the RTX 2080 SUPER",
      "thinking": "qwen3.5:9b has thinking ON by default, and with it on the answer came back EMPTY on all three measured questions. Thinking levels is what turns it off for ordinary turns; this setup assumes that setting and changes nothing itself.",
      "uses": "Yes - both cards, one model each, run at once. Both fit entirely in video memory at these sizes: nothing spills and nothing is split.",
-     "what": "For building an Android app, or any other coding work: writing code, reading a file, fixing an error, or a long job where Jarvis has to keep a lot of the project in view at once.",
+     "what": "For building an Android app, or any other coding work: writing code, reading a file, fixing an error, or a long job where Atlas has to keep a lot of the project in view at once.",
      "why": "qwen3.5:9b scored 10/10 on the coding test and gave the best explanation answer measured, and it holds 196,608 tokens on the 12 GB card with nothing spilled. The 4B beside it also scored 10/10 and is the fastest model that still got the reasoning question right (77.1 tokens a second), so short questions do not pay the 9B's price.",
      "work": "writing code, reading a file, fixing an error, multi-step coding work",
      "worse": "The coding model writes more slowly than qwen3:8b would on the fast card, and the small model beside it is the one that got a trap question wrong when asked as an explanation - it is here for speed on short questions, not for careful reasoning."
@@ -916,7 +916,7 @@
      "ready_words": "Already here: qwen3:8b. Still to download: qwen3.5:9b - the usual download card, nothing until you approve it.",
      "step": {
       "body": null,
-      "detail": "qwen3.5:9b is not downloaded on this PC. The download card is the usual one (Brain, Models) - Jarvis does not download a model from this screen.",
+      "detail": "qwen3.5:9b is not downloaded on this PC. The download card is the usual one (Brain, Models) - Atlas does not download a model from this screen.",
       "done": false,
       "kind": "missing",
       "route": null,
@@ -982,7 +982,7 @@
      "ready_words": "Already here: qwen3:8b. Still to download: qwen3.5:4b - the usual download card, nothing until you approve it.",
      "step": {
       "body": null,
-      "detail": "qwen3.5:4b is not downloaded on this PC. The download card is the usual one (Brain, Models) - Jarvis does not download a model from this screen.",
+      "detail": "qwen3.5:4b is not downloaded on this PC. The download card is the usual one (Brain, Models) - Atlas does not download a model from this screen.",
       "done": false,
       "kind": "missing",
       "route": null,
@@ -1047,7 +1047,7 @@
      "ready_words": "Not downloaded yet: ornith:9b, qwen3.5:9b. Choosing this setup would ask to download it, with the usual card - nothing downloads until you approve it.",
      "step": {
       "body": null,
-      "detail": "ornith:9b is not downloaded on this PC. The download card is the usual one (Brain, Models) - Jarvis does not download a model from this screen.",
+      "detail": "ornith:9b is not downloaded on this PC. The download card is the usual one (Brain, Models) - Atlas does not download a model from this screen.",
       "done": false,
       "kind": "missing",
       "route": null,
@@ -1108,7 +1108,7 @@
    "chosen_name": null,
    "current_model": null,
    "found": "5 work setups for this PC's own cards: \"Everyday quick answers\", \"Building an Android app\", \"Admin and paperwork\", \"Long conversations and big documents\", \"Careful coding with a coding specialist\".",
-   "how_to": "Say what you are about to work on and Jarvis will offer the setup for it - or pick one here before you start. Choosing only remembers the choice; switching a model is its own card, as always.",
+   "how_to": "Say what you are about to work on and Atlas will offer the setup for it - or pick one here before you start. Choosing only remembers the choice; switching a model is its own card, as always.",
    "known_models": null,
    "not_a_catalogue": "These are combinations of models already on this PC. There is no list here of models that could be downloaded, and no search.",
    "ollama_seen": false,
@@ -1161,20 +1161,20 @@
       }
      ],
      "ready": "unknown",
-     "ready_words": "Jarvis could not ask Ollama which models are downloaded, so it cannot tell whether this setup needs one. Check that Ollama is running, then open this again - nothing is downloaded and nothing is changed either way.",
+     "ready_words": "Atlas could not ask Ollama which models are downloaded, so it cannot tell whether this setup needs one. Check that Ollama is running, then open this again - nothing is downloaded and nothing is changed either way.",
      "step": {
       "body": null,
-      "detail": "Jarvis could not ask Ollama which model is running, so it cannot say whether anything needs to change.",
+      "detail": "Atlas could not ask Ollama which model is running, so it cannot say whether anything needs to change.",
       "done": null,
       "kind": "unknown",
       "route": null,
       "title": "Which model is running could not be read",
-      "words": "Nothing to do yet: Jarvis could not reach Ollama. Check that Ollama is running, then open this again."
+      "words": "Nothing to do yet: Atlas could not reach Ollama. Check that Ollama is running, then open this again."
      },
      "summary": "qwen3:8b at 16,384 tokens on the RTX 2080 SUPER (64 tokens a second), with qwen3.5:9b (196,608 tokens) on the RTX 2060",
      "thinking": "Neither model thinks before answering here, and qwen3.5:9b is set that way in Thinking levels - left on it answered nothing at all on all three test questions.",
      "uses": "Yes - both cards work at once, one model each. Nothing is split across both cards: that measured 3x slower.",
-     "what": "For short questions, a bit of writing, checking things and one-off tasks - the ordinary use of Jarvis, where waiting is the annoying part.",
+     "what": "For short questions, a bit of writing, checking things and one-off tasks - the ordinary use of Atlas, where waiting is the annoying part.",
      "why": "qwen3:8b on the 2080 SUPER is the fastest useful setup measured: 64.0 tokens a second against 49.3 for the same model on the 2060. It scored 10/10 on the coding test and found a planted fact at both the start and the end of a 13,780-token prompt. The other card is not wasted beside it - it holds qwen3.5:9b at its full 196,608 tokens, which is 12x the conversation the everyday setting holds today.",
      "work": "short questions, writing, checking things, one-off tasks",
      "worse": "Chosen for speed, not for the best answer: on the quality questions asked today qwen3:8b gave the weakest explanation of the three, and it led with the outdated reason."
@@ -1226,20 +1226,20 @@
       }
      ],
      "ready": "unknown",
-     "ready_words": "Jarvis could not ask Ollama which models are downloaded, so it cannot tell whether this setup needs one. Check that Ollama is running, then open this again - nothing is downloaded and nothing is changed either way.",
+     "ready_words": "Atlas could not ask Ollama which models are downloaded, so it cannot tell whether this setup needs one. Check that Ollama is running, then open this again - nothing is downloaded and nothing is changed either way.",
      "step": {
       "body": null,
-      "detail": "Jarvis could not ask Ollama which model is running, so it cannot say whether anything needs to change.",
+      "detail": "Atlas could not ask Ollama which model is running, so it cannot say whether anything needs to change.",
       "done": null,
       "kind": "unknown",
       "route": null,
       "title": "Which model is running could not be read",
-      "words": "Nothing to do yet: Jarvis could not reach Ollama. Check that Ollama is running, then open this again."
+      "words": "Nothing to do yet: Atlas could not reach Ollama. Check that Ollama is running, then open this again."
      },
      "summary": "qwen3.5:9b at 196,608 tokens on the RTX 2060 (44.9 tokens a second), with qwen3.5:4b (65,536 tokens) on the RTX 2080 SUPER",
      "thinking": "qwen3.5:9b has thinking ON by default, and with it on the answer came back EMPTY on all three measured questions. Thinking levels is what turns it off for ordinary turns; this setup assumes that setting and changes nothing itself.",
      "uses": "Yes - both cards, one model each, run at once. Both fit entirely in video memory at these sizes: nothing spills and nothing is split.",
-     "what": "For building an Android app, or any other coding work: writing code, reading a file, fixing an error, or a long job where Jarvis has to keep a lot of the project in view at once.",
+     "what": "For building an Android app, or any other coding work: writing code, reading a file, fixing an error, or a long job where Atlas has to keep a lot of the project in view at once.",
      "why": "qwen3.5:9b scored 10/10 on the coding test and gave the best explanation answer measured, and it holds 196,608 tokens on the 12 GB card with nothing spilled. The 4B beside it also scored 10/10 and is the fastest model that still got the reasoning question right (77.1 tokens a second), so short questions do not pay the 9B's price.",
      "work": "writing code, reading a file, fixing an error, multi-step coding work",
      "worse": "The coding model writes more slowly than qwen3:8b would on the fast card, and the small model beside it is the one that got a trap question wrong when asked as an explanation - it is here for speed on short questions, not for careful reasoning."
@@ -1291,15 +1291,15 @@
       }
      ],
      "ready": "unknown",
-     "ready_words": "Jarvis could not ask Ollama which models are downloaded, so it cannot tell whether this setup needs one. Check that Ollama is running, then open this again - nothing is downloaded and nothing is changed either way.",
+     "ready_words": "Atlas could not ask Ollama which models are downloaded, so it cannot tell whether this setup needs one. Check that Ollama is running, then open this again - nothing is downloaded and nothing is changed either way.",
      "step": {
       "body": null,
-      "detail": "Jarvis could not ask Ollama which model is running, so it cannot say whether anything needs to change.",
+      "detail": "Atlas could not ask Ollama which model is running, so it cannot say whether anything needs to change.",
       "done": null,
       "kind": "unknown",
       "route": null,
       "title": "Which model is running could not be read",
-      "words": "Nothing to do yet: Jarvis could not reach Ollama. Check that Ollama is running, then open this again."
+      "words": "Nothing to do yet: Atlas could not reach Ollama. Check that Ollama is running, then open this again."
      },
      "summary": "qwen3.5:9b at 196,608 tokens on the RTX 2060 (44.9 tokens a second), with qwen3:8b (16,384 tokens) on the RTX 2080 SUPER",
      "thinking": "qwen3.5:9b's thinking is off here (Thinking levels). With it on and an ordinary budget it answered nothing at all.",
@@ -1356,15 +1356,15 @@
       }
      ],
      "ready": "unknown",
-     "ready_words": "Jarvis could not ask Ollama which models are downloaded, so it cannot tell whether this setup needs one. Check that Ollama is running, then open this again - nothing is downloaded and nothing is changed either way.",
+     "ready_words": "Atlas could not ask Ollama which models are downloaded, so it cannot tell whether this setup needs one. Check that Ollama is running, then open this again - nothing is downloaded and nothing is changed either way.",
      "step": {
       "body": null,
-      "detail": "Jarvis could not ask Ollama which model is running, so it cannot say whether anything needs to change.",
+      "detail": "Atlas could not ask Ollama which model is running, so it cannot say whether anything needs to change.",
       "done": null,
       "kind": "unknown",
       "route": null,
       "title": "Which model is running could not be read",
-      "words": "Nothing to do yet: Jarvis could not reach Ollama. Check that Ollama is running, then open this again."
+      "words": "Nothing to do yet: Atlas could not reach Ollama. Check that Ollama is running, then open this again."
      },
      "summary": "qwen3.5:4b at 262,144 tokens on the RTX 2060 (63.1 tokens a second), with qwen3:8b (16,384 tokens) on the RTX 2080 SUPER",
      "thinking": "",
@@ -1421,15 +1421,15 @@
       }
      ],
      "ready": "unknown",
-     "ready_words": "Jarvis could not ask Ollama which models are downloaded, so it cannot tell whether this setup needs one. Check that Ollama is running, then open this again - nothing is downloaded and nothing is changed either way.",
+     "ready_words": "Atlas could not ask Ollama which models are downloaded, so it cannot tell whether this setup needs one. Check that Ollama is running, then open this again - nothing is downloaded and nothing is changed either way.",
      "step": {
       "body": null,
-      "detail": "Jarvis could not ask Ollama which model is running, so it cannot say whether anything needs to change.",
+      "detail": "Atlas could not ask Ollama which model is running, so it cannot say whether anything needs to change.",
       "done": null,
       "kind": "unknown",
       "route": null,
       "title": "Which model is running could not be read",
-      "words": "Nothing to do yet: Jarvis could not reach Ollama. Check that Ollama is running, then open this again."
+      "words": "Nothing to do yet: Atlas could not reach Ollama. Check that Ollama is running, then open this again."
      },
      "summary": "ornith:9b at 196,608 tokens on the RTX 2060 (49.1 tokens a second), with qwen3.5:9b (8,192 tokens) on the RTX 2080 SUPER",
      "thinking": "ornith:9b has thinking ON by default too, and the same trap applies: with thinking on and a normal budget it answered nothing. Thinking levels is what turns it off.",
@@ -1509,7 +1509,7 @@
      "summary": "qwen3.5:9b at 196,608 tokens on the RTX 2060 (44.9 tokens a second), with qwen3.5:4b (65,536 tokens) on the RTX 2080 SUPER",
      "thinking": "qwen3.5:9b has thinking ON by default, and with it on the answer came back EMPTY on all three measured questions. Thinking levels is what turns it off for ordinary turns; this setup assumes that setting and changes nothing itself.",
      "uses": "Yes - both cards, one model each, run at once. Both fit entirely in video memory at these sizes: nothing spills and nothing is split.",
-     "what": "For building an Android app, or any other coding work: writing code, reading a file, fixing an error, or a long job where Jarvis has to keep a lot of the project in view at once.",
+     "what": "For building an Android app, or any other coding work: writing code, reading a file, fixing an error, or a long job where Atlas has to keep a lot of the project in view at once.",
      "why": "qwen3.5:9b scored 10/10 on the coding test and gave the best explanation answer measured, and it holds 196,608 tokens on the 12 GB card with nothing spilled. The 4B beside it also scored 10/10 and is the fastest model that still got the reasoning question right (77.1 tokens a second), so short questions do not pay the 9B's price.",
      "work": "writing code, reading a file, fixing an error, multi-step coding work",
      "worse": "The coding model writes more slowly than qwen3:8b would on the fast card, and the small model beside it is the one that got a trap question wrong when asked as an explanation - it is here for speed on short questions, not for careful reasoning."
@@ -1581,7 +1581,7 @@
      "ready_words": "Not downloaded yet: ornith:9b, qwen3.5:9b. Choosing this setup would ask to download it, with the usual card - nothing downloads until you approve it.",
      "step": {
       "body": null,
-      "detail": "ornith:9b is not downloaded on this PC. The download card is the usual one (Brain, Models) - Jarvis does not download a model from this screen.",
+      "detail": "ornith:9b is not downloaded on this PC. The download card is the usual one (Brain, Models) - Atlas does not download a model from this screen.",
       "done": false,
       "kind": "missing",
       "route": null,
@@ -1722,7 +1722,7 @@
    "chosen_name": null,
    "current_model": "qwen3:8b",
    "found": "5 work setups for this PC's own cards: \"Everyday quick answers\", \"Building an Android app\", \"Admin and paperwork\", \"Long conversations and big documents\", \"Careful coding with a coding specialist\".",
-   "how_to": "Say what you are about to work on and Jarvis will offer the setup for it - or pick one here before you start. Choosing only remembers the choice; switching a model is its own card, as always.",
+   "how_to": "Say what you are about to work on and Atlas will offer the setup for it - or pick one here before you start. Choosing only remembers the choice; switching a model is its own card, as always.",
    "known_models": [
     "jarvis-primary:latest",
     "ornith:9b",
@@ -1792,12 +1792,12 @@
       "kind": "none",
       "route": null,
       "title": "qwen3:8b is already the everyday model",
-      "words": "qwen3:8b is already the model Jarvis uses, so this setup is ready - nothing needs changing."
+      "words": "qwen3:8b is already the model Atlas uses, so this setup is ready - nothing needs changing."
      },
      "summary": "qwen3:8b at 16,384 tokens on the RTX 2080 SUPER (64 tokens a second), with qwen3.5:9b (196,608 tokens) on the RTX 2060",
      "thinking": "Neither model thinks before answering here, and qwen3.5:9b is set that way in Thinking levels - left on it answered nothing at all on all three test questions.",
      "uses": "Yes - both cards work at once, one model each. Nothing is split across both cards: that measured 3x slower.",
-     "what": "For short questions, a bit of writing, checking things and one-off tasks - the ordinary use of Jarvis, where waiting is the annoying part.",
+     "what": "For short questions, a bit of writing, checking things and one-off tasks - the ordinary use of Atlas, where waiting is the annoying part.",
      "why": "qwen3:8b on the 2080 SUPER is the fastest useful setup measured: 64.0 tokens a second against 49.3 for the same model on the 2060. It scored 10/10 on the coding test and found a planted fact at both the start and the end of a 13,780-token prompt. The other card is not wasted beside it - it holds qwen3.5:9b at its full 196,608 tokens, which is 12x the conversation the everyday setting holds today.",
      "work": "short questions, writing, checking things, one-off tasks",
      "worse": "Chosen for speed, not for the best answer: on the quality questions asked today qwen3:8b gave the weakest explanation of the three, and it led with the outdated reason."
@@ -1864,7 +1864,7 @@
      "summary": "qwen3.5:9b at 196,608 tokens on the RTX 2060 (44.9 tokens a second), with qwen3.5:4b (65,536 tokens) on the RTX 2080 SUPER",
      "thinking": "qwen3.5:9b has thinking ON by default, and with it on the answer came back EMPTY on all three measured questions. Thinking levels is what turns it off for ordinary turns; this setup assumes that setting and changes nothing itself.",
      "uses": "Yes - both cards, one model each, run at once. Both fit entirely in video memory at these sizes: nothing spills and nothing is split.",
-     "what": "For building an Android app, or any other coding work: writing code, reading a file, fixing an error, or a long job where Jarvis has to keep a lot of the project in view at once.",
+     "what": "For building an Android app, or any other coding work: writing code, reading a file, fixing an error, or a long job where Atlas has to keep a lot of the project in view at once.",
      "why": "qwen3.5:9b scored 10/10 on the coding test and gave the best explanation answer measured, and it holds 196,608 tokens on the 12 GB card with nothing spilled. The 4B beside it also scored 10/10 and is the fastest model that still got the reasoning question right (77.1 tokens a second), so short questions do not pay the 9B's price.",
      "work": "writing code, reading a file, fixing an error, multi-step coding work",
      "worse": "The coding model writes more slowly than qwen3:8b would on the fast card, and the small model beside it is the one that got a trap question wrong when asked as an explanation - it is here for speed on short questions, not for careful reasoning."
@@ -2223,7 +2223,7 @@
      "kind": "none",
      "route": null,
      "title": "qwen3:8b is already the everyday model",
-     "words": "qwen3:8b is already the model Jarvis uses, so this setup is ready - nothing needs changing."
+     "words": "qwen3:8b is already the model Atlas uses, so this setup is ready - nothing needs changing."
     },
     "switched": false,
     "why": "Your words mention short questions, writing, checking things, one-off tasks.",

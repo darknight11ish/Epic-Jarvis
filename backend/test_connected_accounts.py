@@ -1,4 +1,4 @@
-"""test_connected_accounts.py - the accounts Jarvis can use, what it may do with
+"""test_connected_accounts.py - the accounts Atlas can use, what it may do with
 each one, what is changeable, and how each is removed (jarvis_accounts.py's
 appended section; API-CONTRACT.md sections 2, 3, 4, 5 and 8).
 
@@ -398,8 +398,11 @@ def t_facts_match_the_owning_modules():
           (search.store_entries, tuple(WS.KEY_TARGETS.values())))
 
     chatbot = by_id["chatbot_keys"]
-    check("chatbot_keys: the six entries are jarvis_chatbot_api.KEY_TARGETS",
-          sorted(chatbot.store_entries) == sorted(CHAT.KEY_TARGETS.values()),
+    import jarvis_chatbot_chatgpt_plan as PLAN
+    check("chatbot_keys: the entries are jarvis_chatbot_api.KEY_TARGETS and the "
+          "ChatGPT plan sign-in",
+          sorted(chatbot.store_entries)
+          == sorted(list(CHAT.KEY_TARGETS.values()) + [PLAN.TARGET]),
           (chatbot.store_entries, tuple(CHAT.KEY_TARGETS.values())))
 
     google = by_id["google_calendar"]
@@ -473,7 +476,7 @@ def t_account_from_words():
     check("case and spacing do not matter",
           A.account_from_words("  CONNECT   My   GitHub ") == "github")
     check("a sentence naming nothing on the list returns None",
-          A.account_from_words("what accounts are connected to jarvis") is None)
+          A.account_from_words("what accounts are connected to atlas") is None)
     check("whole words only: 'githubby' is not GitHub",
           A.account_from_words("githubby") is None)
     for bad in ("", None, 42, {"x": 1}):
@@ -940,7 +943,7 @@ def t_handle_get():
           isinstance(A.view(), dict) and "fields" in A.view()
           and "families" not in A.view(), sorted(A.view()))
     check("the view names the title the plates use",
-          out["title"] == "The accounts Jarvis can use")
+          out["title"] == "The accounts Atlas can use")
 
     with swapped({
         "jarvis_framework": framework_module({}),

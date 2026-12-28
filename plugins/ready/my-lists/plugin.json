@@ -1,0 +1,7 @@
+{
+  "name": "my-lists",
+  "summary": "the PC card for your subscription list and Facebook drafts: see and change them with buttons, the same way as by saying it: GET/POST /api/my_lists. No card, and nothing is sent anywhere.",
+  "module": "jarvis_my_lists",
+  "install": "handler",
+  "stack_order": 210
+}

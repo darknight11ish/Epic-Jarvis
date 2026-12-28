@@ -1,6 +1,7 @@
 package com.jarvis.client.localai
 
 import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
@@ -9,6 +10,7 @@ import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.MessageCallback
 import com.google.ai.edge.litertlm.SamplerConfig
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -58,14 +60,22 @@ class LiteRtEngine(
     override fun load(modelPath: String, plan: LoadPlan): EngineResult {
         if (modelPath.isBlank()) return EngineResult.Failed(LiteRtWords.NO_FILE)
         unload()
+        // One folder per model, so deleting the model can delete what LiteRT
+        // wrote for it (2026-12-26: those files used to stay behind).
+        val modelCache = cacheDir?.let { base -> cacheFolder(base, modelPath).apply { mkdirs() }.path }
         var lastFailure: Throwable? = null
+        // A photo takes a few hundred tokens of its own, so a model loaded to
+        // look at one gets a bigger window.
+        val minTokens = if (plan.pictures) PICTURE_MIN_TOKENS else MIN_TOKENS
         for (backend in listOf<Backend>(Backend.GPU(), Backend.CPU(threadCount = plan.threads.coerceAtLeast(1)))) {
             val made = Engine(
                 EngineConfig(
                     modelPath = modelPath,
                     backend = backend,
-                    maxNumTokens = plan.contextTokens.coerceAtLeast(MIN_TOKENS),
-                    cacheDir = cacheDir,
+                    // The picture part runs where the rest does.
+                    visionBackend = if (plan.pictures) backend else null,
+                    maxNumTokens = plan.contextTokens.coerceAtLeast(minTokens),
+                    cacheDir = modelCache,
                 ),
             )
             try {
@@ -100,6 +110,35 @@ class LiteRtEngine(
         temperature: Float,
         onToken: (String) -> Unit,
         stopped: () -> Boolean,
+    ): GenerationResult = converse(system, history, Message.user(message), maxTokens, temperature, onToken, stopped)
+
+    override fun generateWithPicture(
+        system: String,
+        history: List<LocalAiPrompt.Turn>,
+        message: String,
+        picture: ByteArray,
+        maxTokens: Int,
+        temperature: Float,
+        onToken: (String) -> Unit,
+        stopped: () -> Boolean,
+    ): GenerationResult = converse(
+        system,
+        history,
+        Message.user(Contents.of(Content.ImageBytes(picture), Content.Text(message))),
+        maxTokens,
+        temperature,
+        onToken,
+        stopped,
+    )
+
+    private fun converse(
+        system: String,
+        history: List<LocalAiPrompt.Turn>,
+        asked: Message,
+        maxTokens: Int,
+        temperature: Float,
+        onToken: (String) -> Unit,
+        stopped: () -> Boolean,
     ): GenerationResult {
         val loaded = engine ?: return GenerationResult.NotReady(LiteRtWords.NO_MODEL)
         val conversation = try {
@@ -124,7 +163,7 @@ class LiteRtEngine(
         lastStats = null
         try {
             conversation.sendMessageAsync(
-                Message.user(message),
+                asked,
                 object : MessageCallback {
                     override fun onMessage(message: Message) {
                         val piece = message.toString()
@@ -187,11 +226,22 @@ class LiteRtEngine(
         version = ""
     }
 
-    private companion object {
-        const val MIN_TOKENS = 1024
-        const val TOP_K = 40
-        const val TOP_P = 0.95
-        const val POLL_MILLIS = 100L
-        const val CANCEL_WAIT_MILLIS = 5_000L
+    companion object {
+        private const val MIN_TOKENS = 1024
+        private const val PICTURE_MIN_TOKENS = 2048
+        private const val TOP_K = 40
+        private const val TOP_P = 0.95
+
+        /** Where LiteRT-LM keeps what it works out for one model file. */
+        fun cacheFolder(base: String, model: String): File = File(File(base, "litert"), File(model).name)
+
+        /** The model was deleted: delete its working files. Only ever its own folder. */
+        fun clearCache(base: String, model: String) {
+            val name = File(model).name
+            if (name.isBlank() || name == "." || name == "..") return
+            cacheFolder(base, name).deleteRecursively()
+        }
+        private const val POLL_MILLIS = 100L
+        private const val CANCEL_WAIT_MILLIS = 5_000L
     }
 }

@@ -7,7 +7,7 @@ WHY THIS EXISTS
 On 2026-10-30 the owner's own PC showed the app builder's build card, he pressed
 Approve, and nothing happened - the card could not be approved by anybody. The
 cause was in `jarvis_owner_check.approve_check()`: a risky card needs a Windows
-Hello prompt, a prompt may only ask about something Jarvis can NAME, and an
+Hello prompt, a prompt may only ask about something Atlas can NAME, and an
 action with no written words was refused outright (`UNLABELLED`, 403). An action
 whose risk row is missing has no written words on a fresh install, so the card
 was a dead end that looked alive.

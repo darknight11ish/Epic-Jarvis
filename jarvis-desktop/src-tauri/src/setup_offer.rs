@@ -1,4 +1,4 @@
-//! "Personalize Jarvis": the ONE quiet offer that the setup quiz is unfinished.
+//! "Personalize Atlas": the ONE quiet offer that the setup quiz is unfinished.
 //!
 //! Wave B, 2026-11-03 (Gemini's rulings Q1, Q3 and Q4; the build spec's
 //! sections 5 and 7). The quiz itself is the Settings card
@@ -10,7 +10,7 @@
 //!   quiz card (the pure half is [`SetupState::tray_label`]);
 //! * the HUD's "Not now" command ([`hud_setup_dismiss`]), the one write this
 //!   whole feature needs from a window that holds no pairing token;
-//! * the first-run door: after the walkthrough, Settings opens at the quiz
+//! * the first-run door: after the walkthrough, Settings opens at "Start here"
 //!   ([`offer_after_onboarding`]).
 //!
 //! WHAT IT IS NOT. It never answers a question, never applies anything, never
@@ -31,7 +31,7 @@
 //!    would be the app telling the owner about work they may have already done.
 //! 2. **The notification store must say yes** (`notifications::may_post` with
 //!    [`crate::notifications::Kind::Setup`]). That is the owner's own
-//!    "Personalize Jarvis" switch, and quiet hours: the quiz can wait for the
+//!    "Personalize Atlas" switch, and quiet hours: the quiz can wait for the
 //!    morning, so this is one of the four kinds quiet hours hold back.
 //! 3. **"Not now" must not still be in force** ([`SetupState::may_offer_at`]):
 //!    a dismissal lasts 24 hours, and the button hides the HUD banner for the
@@ -315,7 +315,7 @@ pub(crate) async fn refresh_setup_state(app: AppHandle) {
         Ok(response) => response,
         Err(err) => {
             // Said in the log file and nowhere else: the event stream already
-            // shows the owner that this PC cannot reach its own Jarvis, and a
+            // shows the owner that this PC cannot reach its own Atlas, and a
             // toast about it would be a toast about notifications.
             note_read_failure(&app, &err);
             return;
@@ -401,7 +401,9 @@ pub(crate) fn offer_step(
     OfferStep::Raise
 }
 
-/// The first-run door: after the walkthrough, open Settings at the quiz.
+/// The first-run door: after the walkthrough, open Settings at step 1 of
+/// "Start here" (the card `first-run`, which leads on to the welcome setup and
+/// then the quiz; the owner's pick of one welcome flow, 2026-12-26).
 ///
 /// Called ONCE, from `lib.rs`, immediately after the first-run walkthrough was
 /// really shown - so it is the same "first launch" Q3 describes, not a window
@@ -420,9 +422,9 @@ pub(crate) fn offer_after_onboarding(app: AppHandle) {
             return;
         }
         holder.mark_offered();
-        if let Err(err) = crate::windows::show_settings_at(&app, "personalize-jarvis") {
+        if let Err(err) = crate::windows::show_settings_at(&app, "first-run") {
             crate::logfile::log(&format!(
-                "[jarvis] the Personalize Jarvis window could not be opened: {err}"
+                "[jarvis] the Personalize Atlas window could not be opened: {err}"
             ));
         }
     });

@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
 /**
- * "Jarvis filled in a web form - check it before it is sent" (the owner's
+ * "Atlas filled in a web form - check it before it is sent" (the owner's
  * decision of 2026-09-30, docs/FORM-REVIEW-DESIGN.md; the PC's
  * backend/jarvis_form_review.py).
  *
@@ -24,7 +24,7 @@ import kotlinx.serialization.json.intOrNull
  *  - holds it as a bitmap in memory for that card only: never saved, never in
  *    a notification, the approval widget or the home-screen widget (those
  *    stay title-only);
- *  - blocks screenshots of Jarvis while it shows ([shown],
+ *  - blocks screenshots of Atlas while it shows ([shown],
  *    SecurityRules.blockScreenCapture);
  *  - shows it exactly as the PC sent it - it is NOT cleaned, because it goes
  *    only to the owner's own devices and never to a model.
@@ -137,7 +137,7 @@ object FormReview {
 
     /**
      * How many cards are showing a form picture right now. MainActivity blocks
-     * screenshots of Jarvis while this is above zero. Set by the card before
+     * screenshots of Atlas while this is above zero. Set by the card before
      * it asks for the picture, and back down the moment the card goes.
      */
     private val shownCount = MutableStateFlow(0)

@@ -42,7 +42,7 @@ controls are both reachable, by name or by `AutomationId`.
   found by name (exact, then prefix, then contains - a settings row's accessible name is often its label
   *and* its one-line description joined together) or by `AutomationId`, and clicked through its own
   `Invoke`, `Toggle` or `SelectionItem` pattern.
-* **Does not work:** the **tray icon**. Jarvis's tray icon sits inside the "Show Hidden Icons" overflow
+* **Does not work:** the **tray icon**. Atlas's tray icon sits inside the "Show Hidden Icons" overflow
   and produces **no readable menu**, so the **desktop Brain window could not be opened from a harness at
   all** - which is why `work-tab` is the one BLOCKED feature that a person at the machine reaches in two
   clicks. Three scripts tried (`tray.ps1`, `tray-open.ps1`, `tray-menu.ps1`); it is a dead end, not a
@@ -57,7 +57,7 @@ controls are both reachable, by name or by `AutomationId`.
 Some features are actions, not screens ("ring my phone"). Asking is the honest test - but the model's
 own answer is not evidence that anything happened. **The phone's notification record is.** It is how
 "ring my phone" was *proved*: the app's notification was there, in the phone's own words
-(`title = "Jarvis is ringing this phone"`, `channel = jarvis_alarm`), not merely claimed.
+(`title = "Atlas is ringing this phone"`, `channel = jarvis_alarm`), not merely claimed.
 
 * **Works:** proving that a notification was really posted - which is the whole of "ring my phone",
   "tell me when", and the alarm/reminder path.

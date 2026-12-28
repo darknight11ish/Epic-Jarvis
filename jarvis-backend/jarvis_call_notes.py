@@ -4,7 +4,7 @@ THE OWNER'S REQUEST (2026-11-04, in their own words): "add the ability of jarvis
 to record a call if I tell it a keyword 'record call' where it will record all
 the audio, transcribe it, put a date and identify the speakers in the
 transcription, and store all of it in a new obsidian note labeled with the date
-and time" - the call being taken through the Android Jarvis app on their phone.
+and time" - the call being taken through the Android Atlas app on their phone.
 
 WHAT THIS MODULE IS: the PC half. The phone records; this assembles the audio,
 transcribes it locally, labels who spoke, and creates ONE new Obsidian note
@@ -1927,6 +1927,41 @@ def _note_names_in_use() -> list:
 # --------------------------------------------------------------------------
 #   finish's worker: transcribe, label, write the note, settle the receipt
 # --------------------------------------------------------------------------
+
+def pcm_is_duplicate(folder, *, compare: bool = True) -> bool:
+    """Is `folder`'s `audio.pcm` a second copy of the sound in its `audio.wav`?
+
+    Nothing is deleted here. `jarvis_storage_health` asks this for its cleanup
+    card (2026-12-26, the owner: "Ask me before deleting"). `compare=False` is
+    the quick look (sizes only) that finds what to list; with `compare=True`
+    every byte is read, which the card's plan and the delete both do. A single
+    trailing byte (half a sample, which the WAV drops) is allowed. A recording
+    that is still arriving, or anything that cannot be read, is not one."""
+    folder = Path(folder)
+    if not SID_RE.fullmatch(folder.name):
+        return False
+    raw_path, wav_path = folder / "audio.pcm", folder / "audio.wav"
+    try:
+        doc = json.loads(_receipt_path(folder).read_text(encoding="utf-8"))
+        if str(doc.get("status") or "") not in ("transcribing", "done", "failed"):
+            return False
+        if not (raw_path.is_file() and wav_path.is_file()):
+            return False
+        with raw_path.open("rb") as raw, wave.open(str(wav_path), "rb") as wav:
+            frame = wav.getsampwidth() * wav.getnchannels()
+            size = wav.getnframes() * frame
+            if not size or not 0 <= raw_path.stat().st_size - size < frame:
+                return False
+            while compare:
+                part = wav.readframes(1 << 19)
+                if not part:
+                    break
+                if raw.read(len(part)) != part:
+                    return False
+    except (OSError, ValueError, AttributeError, EOFError, wave.Error):
+        return False
+    return True
+
 
 def drop_session_audio(session) -> dict:
     """Delete one session's sound (audio.pcm, audio.wav and any part file),

@@ -1,9 +1,9 @@
-"""jarvis_stop_all.py - "Stop everything": one press halts whatever Jarvis is
+"""jarvis_stop_all.py - "Stop everything": one press halts whatever Atlas is
 doing, and asks nobody first.
 
 The owner's decision of 2026-09-25 (CLAUDE.md, after reviewing the "Build
-Your Own Jarvis" prompt pack): a "stop everything" hotkey on the desktop that
-halts any action Jarvis is taking on the screen at once. The phone gets a
+Your Own Atlas" prompt pack): a "stop everything" hotkey on the desktop that
+halts any action Atlas is taking on the screen at once. The phone gets a
 "Stop everything" button that calls the same route, with the same words.
 
 WHAT ONE PRESS DOES (POST /api/stop_all)
@@ -11,6 +11,9 @@ WHAT ONE PRESS DOES (POST /api/stop_all)
     1. A task that is running - computer control, browser control, phone
        control - stops before its next step (jarvis_task_control's own Stop,
        the one the Stop button already uses). A paused task is forgotten.
+       A step waiting for the phone's own app control (jarvis_app_control,
+       which registers a stopper) is ended too, so approving its card
+       afterwards sends nothing.
     2. The chat answer being written now uses no more tools. Every tool call
        it asks for from here on is refused before it reaches the approval
        gate, and one it already asked about is not run even if its card is
@@ -20,7 +23,7 @@ WHAT ONE PRESS DOES (POST /api/stop_all)
     4. Speech is stopped by each app itself, on its own speaker - the PC's
        backend does not play sound. The desktop's hotkey and the phone's
        button stop their own speech before they even call this route, so a
-       dead link never keeps Jarvis talking.
+       dead link never keeps Atlas talking.
 
 It answers what it stopped, in plain sentences, and "Nothing was running"
 when there was nothing.
@@ -28,7 +31,8 @@ when there was nothing.
 A SMALLER STOP FOR A SPOKEN "STOP" (2026-12-15)
 
     stop_work(), or the route with the body {"scope": "work"}, does only 1
-    and 2 above and closes the headless browser (WORK_STOPPERS). It never
+    and 2 above and closes the headless browser (WORK_STOPPERS, which also
+    holds the phone's app control). It never
     ends focus, Live or screen watching: a bare "stop" is too short to check
     the owner's voice, and the TV can say it. jarvis_speech asks it when the
     stop word is heard and work_running() is true ([voice]
@@ -41,7 +45,7 @@ WHAT IT NEVER DOES
       stopped answer act.
     - It never starts, resumes or wakes anything.
     - It never needs a card, and it is never held on a stale event stream:
-      stopping only ever makes Jarvis do less (rule 4 blocks ACTING on a
+      stopping only ever makes Atlas do less (rule 4 blocks ACTING on a
       stale stream, and this is the opposite of acting).
     - It needs the pairing token, like every other route.
 
@@ -298,7 +302,7 @@ def stop_all(by: str = "", *, task_control=None) -> dict:
 
 #: The registered stoppers a bare "stop" also calls: work a task drives, not a
 #: mode the owner turned on. Everything else registered is left alone.
-WORK_STOPPERS = ("headless_browser",)
+WORK_STOPPERS = ("headless_browser", "phone_app_control")
 
 #: The sentence a bare "stop" answers when it ended something. The parts that
 #: follow are stop_all()'s own sentences.

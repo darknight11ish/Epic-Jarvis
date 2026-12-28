@@ -26,7 +26,7 @@ WHAT THIS PINS
      conversation_find, conversation_open and approval_policy - plus the two
      web-search-grant tools that ride with web search.
   3. my_files IS STILL HIDDEN WITH NO FOLDER. It is in the list, but with no
-     folder in "Folders Jarvis may look in" `offered_tools` omits it, so a
+     folder in "Folders Atlas may look in" `offered_tools` omits it, so a
      fresh PC pays no tokens for it and reads nothing; once a folder is listed
      it is offered.
   4. NO CONTROL, BROWSER OR MAIL TOOL IS TURNED ON by this default list.
@@ -113,7 +113,7 @@ DEFAULT_ENABLED = ["web_search", "change_setting", "feature_guide",
                    # The approval-policy tool (2026-11-05, JARVIS-API section
                    # 193, jarvis_approval_policy.py): the owner asked to change
                    # what needs a card, a second yes or Windows Hello by talking
-                   # to Jarvis. In the shipped list so that ask works on a fresh
+                   # to Atlas. In the shipped list so that ask works on a fresh
                    # install - a tool reachable only by hand-editing this file
                    # would not be changeable by chat. It changes ONE action and
                    # ONE dimension at a time; more asking is cardless, and less
@@ -151,7 +151,10 @@ DEFAULT_ENABLED = ["web_search", "change_setting", "feature_guide",
                    "set_timer", "set_reminder", "todo_add", "todo_done",
                    "coming_up",
                    # The four goal tools (the owner's choice, 2026-12-24).
-                   "goals_list", "goal_add", "goal_progress", "goal_done"]
+                   "goals_list", "goal_add", "goal_progress", "goal_done",
+                   # A picture card in the answer (2026-12-26): it draws,
+                   # and changes nothing.
+                   "show_visual"]
 
 #: What a fresh PC (no folder listed) is offered, in `jarvis_agent.TOOLS`
 #: order - `offered_tools` returns TOOLS order, never the file's order.
@@ -188,6 +191,8 @@ OFFERED_NO_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list",
                      # name, so it is not in DEFAULT_ENABLED - offered wherever
                      # change_setting is. See jarvis_agent.RIDES_WITH_SETTINGS.
                      "cloud_escalation", "github_mode", "feature_guide",
+                     # Picture cards (2026-12-26) sit where TOOLS puts them.
+                     "show_visual",
                      "refresh_abilities", "self_portrait",
                      "conversation_find", "conversation_open",
                      "approval_policy",
@@ -226,6 +231,7 @@ OFFERED_WITH_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list
                        "project_checkpoint_reflect", "project_export_obsidian_hub",
                        "change_setting",
                        "cloud_escalation", "github_mode", "feature_guide",
+                       "show_visual",
                        "refresh_abilities", "self_portrait",
                        "conversation_find", "conversation_open",
                        "approval_policy",
@@ -239,12 +245,12 @@ OFFERED_WITH_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list
                      "atlas_abilities", "project_plan", "work_items"]
 
 #: Every tool that reaches off this PC, another program, an account or a file
-#: outside Jarvis's own store must stay OUT of the shipped list: a fresh
-#: install reads nothing of the owner's that Jarvis did not already keep, and
+#: outside Atlas's own store must stay OUT of the shipped list: a fresh
+#: install reads nothing of the owner's that Atlas did not already keep, and
 #: controls nothing. (The calculator, memory search and my_files only became
 #: defaults because each one stays local and narrow - see the template. The
 #: 2026-11-04 four are the same shape: `self_portrait` and `refresh_abilities`
-#: read Jarvis's own registry and modules, and `conversation_find`/
+#: read Atlas's own registry and modules, and `conversation_find`/
 #: `conversation_open` read only the conversations this PC already kept -
 #: clearing one is NOT a model tool.)
 FORBIDDEN = (
@@ -396,7 +402,7 @@ def t_the_docs_say_the_same_as_the_template():
     check("it says the shipped template now lists them",
           "shipped template now lists" in flat)
     check("it still names the folder requirement",
-          "at least one folder in \"Folders Jarvis may look in\"" in flat)
+          "at least one folder in \"Folders Atlas may look in\"" in flat)
     check("it says offered_tools omits my_files with no folder, and why",
           "omits `my_files` entirely" in flat
           and "that omission is on purpose" in flat)

@@ -66,7 +66,7 @@ object WakeAwayCommand {
         }
     }
 
-    private val WAKE = Regex("""^(hey\s+(atlas|jarvis)|atlas|jarvis)\s*[,:;-]?\s*""")
+    private val WAKE = Regex("""^(hey\s+(atlas)|atlas)\s*[,:;-]?\s*""")
 
     /** The change one sentence asks for, or null when it is an ordinary question. */
     fun command(text: String?): Change? {

@@ -1,13 +1,13 @@
 /**
  * Settings -> "Check for tool updates" (the owner's own request, made
  * directly: "a feature that allows me to run it on request that looks for
- * updates of current tools that are integrated into Jarvis already (through
+ * updates of current tools that are integrated into Atlas already (through
  * GitHub)."; backend jarvis_tool_updates.py, tool-updates.patch;
  * JARVIS-API.md section 53).
  *
- * A DIFFERENT thing from "Updates" above it on this same page (Jarvis
+ * A DIFFERENT thing from "Updates" above it on this same page (Atlas
  * Desktop's own version, update.rs) - this checks the Python packages, Rust
- * building blocks and any pinned GitHub tool Jarvis is BUILT FROM.
+ * building blocks and any pinned GitHub tool Atlas is BUILT FROM.
  *
  * Report only: it never installs or changes a file itself. It shows the
  * exact command to run yourself, and stops there.
@@ -104,12 +104,20 @@ function itemRow(it) {
     ? `${it.name}: you have ${it.current}, ${it.latest} is out`
     : `${it.name}: ${it.current} (latest)`;
   li.append(node("span", "sc-gpu-name", words));
+  if (it.outdated && it.risk) li.append(node("p", "note", `Risk: ${it.risk}`));
   if (it.outdated && it.command) {
     const code = node("code", "", it.command);
     li.append(code);
   }
   if (it.note) li.append(node("p", "note", it.note));
   return li;
+}
+
+/** Listed first: the same rows the backend calls big (jarvis_tool_updates.is_big). */
+function isBig(it) {
+  return it.bump === "major" || it.bump === "unknown" || it.yanked === true ||
+    it.needs_code_change === true ||
+    Boolean(it.target_advisories && it.target_advisories.length);
 }
 
 function unreachableRow(it) {
@@ -124,8 +132,10 @@ function groupBlock(g) {
     return box;
   }
   if (g.why) box.append(node("p", "note", g.why));
-  const outdated = g.items.filter((it) => it.outdated);
-  const current = g.items.filter((it) => !it.outdated);
+  const absent = g.items.filter((it) => it.installed === false);
+  const outdated = g.items.filter((it) => it.outdated && it.installed !== false)
+    .sort((a, b) => Number(isBig(b)) - Number(isBig(a)));
+  const current = g.items.filter((it) => !it.outdated && it.installed !== false);
   if (!g.items.length && !g.unreachable.length) {
     box.append(node("p", "note", "Nothing to check here yet."));
     return box;
@@ -138,6 +148,10 @@ function groupBlock(g) {
   if (current.length) {
     box.append(node("p", "note", `${current.length} more already on the latest version.`));
   }
+  if (absent.length) {
+    box.append(node("p", "note", `${absent.length} not installed on this PC, so there is ` +
+      "nothing to update for them."));
+  }
   if (g.unreachable.length) {
     const ul = node("ul", "sc-cards");
     ul.append(...g.unreachable.map(unreachableRow));
@@ -146,8 +160,10 @@ function groupBlock(g) {
   return box;
 }
 
-const HOW_TO = "To update Python packages and models, say \"update my tools\" in chat: " +
-  "one approval card each, and \"undo the tool update\" puts them back.";
+const HOW_TO = "To update Python packages and models, say \"update my tools\" in chat. Each " +
+  "one gets its own approval card that shows its risk and what else would change, and " +
+  "\"undo the tool update\" puts Python packages back (a model cannot be undone). A " +
+  "command you run by hand below skips those checks and Atlas cannot undo it.";
 
 function checkedOn(seconds) {
   if (!seconds) return "";

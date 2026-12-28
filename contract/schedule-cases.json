@@ -1,11 +1,11 @@
 {
   "$comment": "F5/Q2 - the ONE canonical schedule action table. Derived from the real backend authority (backend/jarvis_schedule.py: Scheduler.act's decision table, the Kind registry, and Wave D-1's propose_ready/suggest_done for ready_for_review) and the words both apps already share. Surfaces (HUD jarvis_hud.html, coming-up.js, Schedule.kt) MUST match this table; tools/check_schedule_actions.py reports each surface, and contract/README.md says who still has to consume it. Data only: no code, no words that are not user-facing below. The shared desktop table is jarvis-desktop/src/hud-actions.js (coherence #729): the HUD's fallback and the Brain consume it; the shared table section below is the only desktop source of truth the checker reads. Phase 2 (HUD Reminders edit/move/reorder, 2026-10-22) is in the separate `management` block: those verbs open an editor/list picker/keyboard reorder, so they are not one-tap entries in a kind's `states` actions. The checker asserts `authority.verbs` equals the verb set it reads out of `backend/jarvis_schedule.py`'s `Scheduler.act` source.",
   "schema": 1,
-  "updated": "2026-11-05",
+  "updated": "2026-12-27",
   "owner": "prompt-wiring (contract + checker only; surfaces are owned by their PRs)",
   "authority": {
     "module": "backend/jarvis_schedule.py",
-    "act": "Scheduler.act (one of pause, resume, delete, done, add_time, snooze, edit, move, reorder, stop; refusals in plain words)",
+    "act": "Scheduler.act (one of pause, resume, delete, done, add_time, snooze, edit, move, reorder, stop, allow; refusals in plain words)",
     "kinds": "Kind registry (register_kind) - S.KINDS after KIND_MODULES load, plus jarvis_goals.KIND = goal_checkin when Goals registers it",
     "states": "LISTED = active, paused, waiting; fired rows are shown under 'Just went off'; D-1 adds the ready_for_review marker to a to-do",
     "snooze": "S.SNOOZABLE = timer, alarm, reminder; S.SNOOZE_DEFAULT seconds",
@@ -19,7 +19,8 @@
       "edit",
       "move",
       "reorder",
-      "stop"
+      "stop",
+      "allow"
     ]
   },
   "shared": {
@@ -77,6 +78,18 @@
           "paused"
         ],
         "changes": "rank, or before/after another item on the same list"
+      },
+      "allow": {
+        "label": "What may differ",
+        "kinds": [
+          "reminder",
+          "mode"
+        ],
+        "states": [
+          "active",
+          "paused"
+        ],
+        "changes": "one allowance of an approved-ahead job (how late, newer version, carry on past a failed step); looser raises a card, stricter is instant"
       }
     },
     "labels": {
@@ -627,6 +640,26 @@
       "tag": "AI job",
       "snoozable": false,
       "kind_module": "jarvis_ai_jobs",
+      "states": {
+        "active": [
+          "pause",
+          "delete"
+        ],
+        "paused": [
+          "resume",
+          "delete"
+        ],
+        "waiting": [
+          "delete"
+        ],
+        "fired": []
+      }
+    },
+    "texts_check": {
+      "listed": true,
+      "tag": "text check",
+      "snoozable": false,
+      "kind_module": "jarvis_texts",
       "states": {
         "active": [
           "pause",

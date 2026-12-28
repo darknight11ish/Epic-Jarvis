@@ -4,7 +4,7 @@
     python3 backend/test_identity.py
 
 What it proves:
-  - ANSWER is one real, non-empty paragraph that says Jarvis's name, that
+  - ANSWER is one real, non-empty paragraph that says Atlas's name, that
     it is software with no feelings, that it is not the Iron Man film
     character, and points at "what can you do?" / "what can you reach?"
     for specifics - and never claims romance or companionship (the
@@ -100,7 +100,7 @@ PHRASINGS = (
     "are you lonely",
     "what model do you use",
     "what AI is this",
-    "hey Jarvis, who are you",
+    "hey Atlas, who are you",
 )
 
 NEAR_MISSES = (

@@ -1,5 +1,5 @@
 /**
- * The Brain — everything Jarvis knows and everything it can do.
+ * The Brain — everything Atlas knows and everything it can do.
  *
  * Six views over one Rust command. `brain_read` fans out across a fixed
  * allowlist of read-only endpoints in parallel and returns them keyed by
@@ -43,14 +43,20 @@ import {
 } from "./jarvis-link.js";
 // Day counters wire themselves when the Habits card has their block (2026-12-12).
 import "./day-counters.js";
+import "./modes.js";
 import { addToWiki, readWiki, renderWiki } from "./wiki.js";
-import { readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
+import { dropDictation, isDictating, readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
+import { createTidy } from "./tidy.js";
+import { openShareCopy, SHARE_BUTTON } from "./share-copy.js";
 import { dossierBody, dossierTitle } from "./people-dossier.js";
 import { mountCardLink } from "./card-link.js";
 import { mountNeedsYouCard } from "./needs-you-card.js";
 import { NEEDS_INPUT, mountNeedsInput } from "./needs-input.js";
+import { mountViewCopy } from "./view-copy.js";
+import { mountMyLists } from "./my-lists.js";
 import { mountOutsideLog } from "./outside-log.js";
 import { boardOn, inLane, laneCounts, renderBoard } from "./task-board.js";
+import { renderHistory as renderTaskHistory, renderRunning } from "./task-page.js";
 import { createMenuManager, WORDS } from "./menu-visibility.js";
 import {
   buildConstellation,
@@ -658,7 +664,7 @@ import {
   UNQUIET_TITLE,
   refreshRows as refreshAutoRows,
   rememberedLine,
-  // 2026-11-02: the mark a fact in Jarvis's own words carries.
+  // 2026-11-02: the mark a fact in Atlas's own words carries.
   REWORDED_MARK,
   REWORDED_TITLE,
   savedIds,
@@ -782,6 +788,7 @@ import { loadModelsCache, saveModelsCache } from "./models-cache.js";
 // `model-advisor.js` holds the words and the reading, so they can be proved
 // without a browser; this window draws them.
 import * as Advisor from "./model-advisor.js";
+import { setFill, statusArt } from "./status-art.js";
 import * as BenchChoices from "./bench-choices.js";
 import { applyPreset } from "./focus-presets-bridge.js";
 // The one budget every window sends its commands with. The advisor passes its
@@ -807,9 +814,14 @@ const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
  */
 const VIEWS = {
   memory: { title: "Memory", sub: "what Atlas has learned about you" },
+  modes: { title: "Modes", sub: "one mode for this PC and your phone" },
   history: { title: "History", sub: "your conversations, kept on this PC" },
   faculties: { title: "Model", sub: "models, compute, skills, memory" },
-  work: { title: "Work", sub: "coming up, jobs in flight and what can be put back" },
+  // "My day" (2026-12-27): Today, the morning briefing, the calendar and Coming
+  // up, which used to sit among the jobs and coaches on Work.
+  myday: { title: "My day", sub: "your cards, briefing, calendar, reminders and to-do list" },
+  tasks: { title: "Tasks", sub: "running, scheduled, finished and approved" },
+  work: { title: "Work", sub: "focus, habits, coaches and quizzes" },
   projects: { title: "Projects", sub: "what you are working on, your goals, and the numbers you track" },
   // The owner's own request (2026-10-05): a skippable intro and a tutorial for
   // each major part, the same ones the phone shows, with reading progress kept
@@ -824,7 +836,7 @@ const VIEWS = {
   // still says "Galaxy - everything at a glance" (the owner's own wording).
   galaxy: { title: "The memory map", sub: "what Atlas remembers" },
   // "Now" - called "Live" until 2026-09-28, renamed by the owner so it is
-  // not confused with Jarvis Live (the voice conversation).
+  // not confused with Atlas Live (the voice conversation).
   now: { title: "Now", sub: "what Atlas is doing" },
   trust: { title: "Trust", sub: "the audit chain and what outside text tried" },
   watch: { title: "Watch", sub: "the GitHub watchlist" },
@@ -840,6 +852,8 @@ const VIEW_SECTIONS = {
   // `graph` any more: privacy finding B1 (brain/routes.rs).
   galaxy: ["memory_entities"],
   now: ["attention", "status"],
+  // Modes reads its own route (modes.js).
+  modes: [],
   // The model advisor's last answer, for showing it when the view opens rather
   // than a blank panel: the GET is a read of what the PC last worked out, dated
   // by its own `checked_at`. A fresh check is the POST behind the one button.
@@ -854,11 +868,15 @@ const VIEW_SECTIONS = {
   memory: ["memory_facts", "memory_pending", "memory_entities", "memory_fault"],
   // Read through its own commands (brain/history.rs), not brain_read.
   history: [],
+  // The Tasks page (2026-12-27): "task_run" is `/api/task`, what runs and what
+  // finished; the schedule is read by its own command (brain/schedule.rs).
+  tasks: ["jobs", "tasks", "gate_history", "task_run", "tool_history"],
   // "Activity" (past approvals, read-only): the same `/api/pending` the
   // stream already polls for the live queue, read again here for its
   // `history` half - see brain/routes.rs's own comment on why one more GET
   // to that route is the right way to reach it.
-  work: ["jobs", "tasks", "gate_history"],
+  work: [],
+  myday: ["calendar"],
   // Read through its own command (brain/projects.rs), by projects-panel.js.
   projects: [],
   trust: ["content_risk", "ledger"],
@@ -956,8 +974,11 @@ const dom = {
   personDossierTitle: $("person-dossier-title"),
   personDossierBody: $("person-dossier"),
   jobs: $("jobs"),
+  running: $("running"),
+  taskHistory: $("task-history"),
   activity: $("activity"),
   activityFilters: $("activity-filters"),
+  toolHistory: $("tool-history"),
   focus: $("focus"),
   focusForm: $("focus-form"),
   focusMinutes: $("focus-minutes"),
@@ -1112,7 +1133,7 @@ let advancedOpen = false;
 
 /**
  * Seeds the Model pane from disk before the first live read comes back
- * (or fails), so a cold start with Jarvis not running has something to
+ * (or fails), so a cold start with Atlas not running has something to
  * paint at once instead of a blank pane while the request times out
  * (docs/OFFLINE-MODELS-DESIGN-2026-09-27.md). `state.readAt.models` is set
  * to when the cache was actually read, not to now, so the "as of" wording
@@ -1486,6 +1507,7 @@ async function load(sections, { quiet = false } = {}) {
 
 async function showView(name, { reload = true } = {}) {
   if (!VIEWS[name]) return;
+  if (name === "myday") brief.at = 0; // opening My day reads the briefing again
   state.view = name;
   dom.root.dataset.view = name;
   dom.title.textContent = VIEWS[name].title;
@@ -1535,6 +1557,7 @@ function landOnWaitingCards() {
 /** Paints whichever view is showing from `state.data`. */
 function render(name) {
   if (name !== "work") retirementCard.leave();
+  if (name !== "memory") dropDictation();
   switch (name) {
     case "galaxy":
       renderGraph();
@@ -1569,20 +1592,30 @@ function render(name) {
       renderHistory();
       showForgetRange();
       break;
+    case "tasks":
+      renderTaskPage();
+      renderComingUp();
+      void looseEnds.load();
+      renderJobs();
+      renderActivity();
+      renderToolHistory();
+      break;
+    case "myday":
+      renderMyDayCalendar();
+      renderComingUp();
+      void looseEnds.load();
+      renderBriefing();
+      break;
     case "work":
       renderFocus();
       renderChatbot();
       renderSupport();
-      renderComingUp();
-      void looseEnds.load();
+      renderWidgets();
       renderLifeLog();
       renderWorkout();
       renderQuiz();
       renderDecks();
       retirementCard.enter();
-      renderBriefing();
-      renderJobs();
-      renderActivity();
       break;
     case "projects":
       // Its own read; the status line is painted again once it is in.
@@ -1750,7 +1783,7 @@ function renderCounts() {
 /** Shown when there is no data at all - never a good read this session,
  *  and nothing cached from an earlier one either. Not "Could not read
  *  this": that would read as a fault on a machine that has simply never
- *  once been connected to Jarvis while it was running. */
+ *  once been connected to Atlas while it was running. */
 const MODELS_NEVER_CONNECTED =
   "There's nothing to show yet — open this once while Atlas is running on your PC.";
 
@@ -1857,7 +1890,7 @@ function renderModels() {
   if (stale) {
     // The one clearly-labelled sentence this whole feature is for: what is
     // shown below is old, roughly how old, and what is deliberately not
-    // shown because only a running Jarvis could know it.
+    // shown because only a running Atlas could know it.
     dom.models.prepend(
       el(
         "p",
@@ -1886,7 +1919,7 @@ function renderModels() {
   if (!stale) {
     // llama.cpp spills layers to the CPU silently and Ollama still reports
     // the model as loaded and healthy, so the only symptom is that
-    // everything got slow - and the owner blames Jarvis rather than the fit.
+    // everything got slow - and the owner blames Atlas rather than the fit.
     //
     // Prepended after `rows()` rather than composed before it, because
     // `rows()` calls replaceChildren on whatever it is given, and the
@@ -1970,6 +2003,13 @@ function renderModels() {
 /** A download's line, and "Continue" after it stopped (a new approval card). */
 function downloadBanner(line) {
   const wrap = el("div", "model-download");
+  // The orb fills with the line's own percentage (status-art.js).
+  const pct = /(\d+)%/.exec(line.text);
+  if (/^Downloading /.test(line.text)) {
+    const art = statusArt("fill", { size: 24 });
+    setFill(art, pct ? Number(pct[1]) / 100 : null);
+    wrap.append(art);
+  }
   wrap.append(el("p", "banner model-download-line", line.text));
   if (line.canContinue) {
     const go = button("Continue", () => modelAction("install", line.ref), {
@@ -2054,7 +2094,7 @@ const advisor = {
   /** The opinion last sent, and whether the shown advice came back from one. */
   opinion: "",
   revised: false,
-  /** What is in the "Tell Jarvis what you think" box, kept across re-renders. */
+  /** What is in the "Tell Atlas what you think" box, kept across re-renders. */
   opinionDraft: "",
   /** A preset apply asked for and waiting on the PC's card; and any refusal. */
   presetAsk: null,
@@ -2322,7 +2362,7 @@ function advisorCandidateRow(candidate) {
       el(
         "span",
         "row-meta",
-        "Jarvis cannot tell whether this is already installed right now, so Download is the only thing it can offer."
+        "Atlas cannot tell whether this is already installed right now, so Download is the only thing it can offer."
       )
     );
   }
@@ -2942,7 +2982,7 @@ onQueue((queue) => {
   if (!items.some((item) => item && item.id === ask.cardId)) modelCardGone(ask);
 });
 
-// Decided on THIS PC (the Jarvis bar or the widget): Rust says which way
+// Decided on THIS PC (the Atlas bar or the widget): Rust says which way
 // the moment it is accepted, so "denied" can be said as a fact rather than
 // as "denied or ran out of time".
 if (IS_TAURI && TAURI.event && TAURI.event.listen) {
@@ -3054,8 +3094,8 @@ async function removeModel(m) {
 
 /**
  * "Loaded now / Resources" (owner's ask, 2026-11-08): what is loaded into
- * Jarvis right now - the model, its lane, its context size, its spill and the
- * cards carrying it - plus each graphics card's free memory and Jarvis's own
+ * Atlas right now - the model, its lane, its context size, its spill and the
+ * cards carrying it - plus each graphics card's free memory and Atlas's own
  * RAM/processor use. The words live in `model-resources.js` so they are proved
  * without a browser; this function only draws them, and never invents a
  * number: an unreachable lane or an unreadable process says so.
@@ -3090,11 +3130,11 @@ function renderResources() {
     }
   }
   if (!plate.lanes.some((lane) => lane.state === "loaded")) {
-    add("Loaded now", "Nothing is loaded into Jarvis right now.");
+    add("Loaded now", "Nothing is loaded into Atlas right now.");
   }
   for (const line of plate.gpus) add("Card", line);
-  for (const line of plate.share) add("Jarvis's models", line);
-  add("Jarvis itself", plate.jarvis);
+  for (const line of plate.share) add("Atlas's models", line);
+  add("Atlas itself", plate.jarvis);
   if (plate.readAt) add("Read at", `${plate.readAt} (this read)`);
   if (dl.childElementCount) dom.resources.append(dl);
   for (const warning of plate.warnings) {
@@ -3286,11 +3326,11 @@ function renderCompute() {
       }
     }
     for (const line of truth.gpus) add("Card", line);
-    for (const line of truth.share) add("Jarvis's models", line);
-    add("Jarvis itself", truth.jarvis);
+    for (const line of truth.share) add("Atlas's models", line);
+    add("Atlas itself", truth.jarvis);
     add("Read at", truth.readAt ? `${truth.readAt} (this read)` : "");
   } else if (truth.available) {
-    add("Loaded now", "Nothing is loaded into Jarvis right now.");
+    add("Loaded now", "Nothing is loaded into Atlas right now.");
     for (const line of truth.gpus) add("Card", line);
     add("Read at", truth.readAt ? `${truth.readAt} (this read)` : "");
   }
@@ -3446,7 +3486,7 @@ function renderSkills() {
     (s) => {
       const name = String(s.name || s.id || "(unnamed)");
       const verdict = String(s.verdict || s.scan || (s.ok === false ? "flagged" : "clean"));
-      // skill-notes.patch sends each skill's notes: short lines Jarvis wrote
+      // skill-notes.patch sends each skill's notes: short lines Atlas wrote
       // for itself about the skill, which go into the model's context with
       // the skill every time it is used. Anything that steers an answer has
       // to be readable here. Strings, or objects carrying the words in
@@ -3508,7 +3548,7 @@ function renderMemory() {
   if (typeof body.db === "string") add("Store", body.db);
   if (dl.childElementCount) dom.memory.append(dl);
   // The overnight tidy (2026-09-28, backend/jarvis_tidy.py): once it is on,
-  // turning it off is one tap, at once - it only makes Jarvis ask less, so
+  // turning it off is one tap, at once - it only makes Atlas ask less, so
   // it is not held on a stale link (brain.rs brain_memory_sleep_time).
   // Turning it ON stays the daily offer's Enable.
   if (body.sleep_time && body.sleep_time.enabled === true) {
@@ -3568,7 +3608,7 @@ function renderMemory() {
 }
 
 /* ==========================================================================
-   Memory — what Jarvis has learned, and every way to change it
+   Memory — what Atlas has learned, and every way to change it
 
    Every write here is one fact and one decision. There is no select-all, no
    "keep the rest", no bulk anything, and that is not an omission: the server
@@ -3578,7 +3618,7 @@ function renderMemory() {
 /* The "as of" view.
  *
  * `null` means the normal, live pane. A number is epoch seconds, and while it
- * is set the facts list shows what Jarvis BELIEVED then rather than what is
+ * is set the facts list shows what Atlas BELIEVED then rather than what is
  * true now, with every editing control gone — the past is not editable, and a
  * Forget button that silently acted on today's store would be a trap.
  *
@@ -3661,11 +3701,11 @@ function promptValidTo(message) {
 
 /** Dates before this are refused by "What did you know on…". The server
  * ignores a moment before September 2001 and answers with today's facts
- * instead; no Jarvis existed then anyway. The phone uses the same year. */
+ * instead; no Atlas existed then anyway. The phone uses the same year. */
 const AS_OF_EARLIEST_YEAR = 2002;
 
 /**
- * "What did Jarvis know on YYYY-MM-DD?" as the moment to ask the server
+ * "What did Atlas know on YYYY-MM-DD?" as the moment to ask the server
  * about: the LAST second of that day, local time, so "the 1st" includes
  * everything learned on the 1st - or null for a date that cannot be asked
  * (not a real date, before AS_OF_EARLIEST_YEAR, or after today).
@@ -3857,7 +3897,7 @@ function renderLearning() {
             render("memory");
             // A real answer since 2026-09-25 (jarvis_backoff.py): the PC keeps
             // this offer quiet for a day, then a week, then a month. Not held
-            // on a stale link - it only makes Jarvis quieter - and a failure
+            // on a stale link - it only makes Atlas quieter - and a failure
             // only means the offer may come back tomorrow, as before.
             try {
               const out = await invoke("brain_memory_sleep_time", { notNow: true });
@@ -3921,7 +3961,7 @@ function renderLearning() {
       try {
         // To a file the owner picks, never the clipboard. Windows can sync
         // the clipboard to other devices ("Sync across your devices"), so a
-        // clipboard copy of everything Jarvis knows about the owner could
+        // clipboard copy of everything Atlas knows about the owner could
         // leave this machine with nobody deciding that it should. The save
         // dialog is opened by the app itself (brain.rs); this window gets no
         // file access of its own.
@@ -3966,7 +4006,7 @@ function renderLearning() {
         const out = await invoke("brain_memory_as_of", { when });
         // The server answers a date it cannot use with TODAY's facts and no
         // `known_at` - which this screen would then have labelled "what
-        // Jarvis believed on" the typed date. Refused instead.
+        // Atlas believed on" the typed date. Refused instead.
         if (!out || typeof out.known_at !== "number") {
           toast("Atlas answered without using that date, so nothing is shown "
             + "rather than today's facts under the wrong heading.", "bad");
@@ -4172,7 +4212,7 @@ function proposalRow(p) {
           // Why automatic learning left this one for your yes (section 2 of
           // JARVIS-API.md section 19): "from pasted text", "sensitive:
           // health"... in the PC's own words. Then, on its own line, the PC's
-          // "it sounds older than what Jarvis knows" warning with plain dates
+          // "it sounds older than what Atlas knows" warning with plain dates
           // (memory-words.js cardLines; the memory review's I9).
           ...reasonLines(p),
           ago(p.created),
@@ -4226,7 +4266,7 @@ function proposalRow(p) {
     const main = item.querySelector(".row-main");
     (main || item).append(warn);
   }
-  // Jarvis's own guess (the owner's decision of 2026-10-10): a "no" on a card
+  // Atlas's own guess (the owner's decision of 2026-10-10): a "no" on a card
   // carries none of the owner's words, so anything proposed from one is marked
   // as a guess - in the proposal's own text, in `guessed`/`auto_reason` from
   // the PC, and here where the owner actually reads it. Keep or Discard still
@@ -4474,7 +4514,7 @@ function renderFacts() {
     (f) => {
       // `current` is computed server-side, but do not depend on it being
       // there: a retired fact rendered as live is a fact the owner thinks
-      // Jarvis still uses, offered a Forget button that does nothing. Fall
+      // Atlas still uses, offered a Forget button that does nothing. Fall
       // back to the bi-temporal field the flag is derived from.
       // The server computes `current` against the moment being asked about —
       // now, or the "as of" date — so the fallback has to use the same moment,
@@ -4570,7 +4610,7 @@ function renderFacts() {
           // One wording in both apps (the memory review's I11): today,
           // a fact no longer in use is "no longer used", like the count
           // above; on a past date, "true then" / "no longer true", as the
-          // phone's "What did Jarvis know on this date?" says it.
+          // phone's "What did Atlas know on this date?" says it.
           past
             ? (current ? MEMORY_WORDS.true_then : MEMORY_WORDS.no_longer_true)
             : (current ? "" : MEMORY_WORDS.no_longer_used),
@@ -5191,7 +5231,7 @@ function openDeleteDialog(id) {
   });
 }
 
-/* ---- "Check these": the facts Jarvis sorted by guessing ----------------- */
+/* ---- "Check these": the facts Atlas sorted by guessing ----------------- */
 
 async function loadReview(after) {
   const r = tp.review;
@@ -5638,7 +5678,7 @@ onQueue(() => {
   if (tp.view && tp.view.waiting && !tp.loading) loadTopics();
 });
 
-/** The Jarvis bar sent the owner here (`open_brain: "topics"`), maybe with a
+/** The Atlas bar sent the owner here (`open_brain: "topics"`), maybe with a
  *  topic to open the picker for. Changes nothing until Change is tapped. */
 async function goToTopics(topicId) {
   await showView("memory");
@@ -5777,7 +5817,7 @@ async function loadNotes() {
     notes.loading = false;
     notes.at = Date.now();
   }
-  paintNotes();
+  if (!isDictating()) paintNotes();
 }
 
 function paintNotes() {
@@ -5791,6 +5831,7 @@ function paintNotes() {
     onClose: closeNotesNote,
     onRename: renameNotesNote,
     onMove: moveNotesNote,
+    onShare: (path) => openShareCopy({ kind: "note", id: path, invoke, canAsk: true }),
     changing: notes.changing,
     // Formatting/toolbar edits belong to the page; a repaint must keep them.
     onDraft: (text) => {
@@ -5808,10 +5849,23 @@ function paintNotes() {
         if (!heard || heard.silent || !heard.available || heard.tooShort || !heard.isOwner) {
           throw new Error((heard && heard.reason) || "That did not sound like you, so nothing was written.");
         }
+        // `command`: the whole clip was "make it shorter" or the like.
+        if (heard.command) return { command: heard.command };
         return String(heard.text || "").trim();
       },
+      cancel: () => invoke("brain_dictate_cancel"),
       say: (words) => announce(words, "assertive"),
     } : null,
+    // "Tidy up" on the note box (tidy.js).
+    tidy: IS_TAURI ? (box, strip) => createTidy({
+      invoke,
+      box,
+      strip,
+      say: (words) => announce(words),
+      onChange: () => {
+        if (notes.open) notes.open = { ...notes.open, text: box.value };
+      },
+    }) : null,
   }, { el, row, button });
   wireNotesSearch();
 }
@@ -5832,6 +5886,7 @@ function wireNotesSearch() {
 }
 
 function renderNotesPlate() {
+  if (isDictating()) return;
   paintNotes();
   if (IS_TAURI && !notes.loading && Date.now() - notes.at > NOTES_READ_MS) loadNotes();
 }
@@ -6323,7 +6378,7 @@ async function toggleConversation(id, needle = "") {
 
 const CONTINUABLE_KINDS = ["chat", "live"];
 
-/** The facts an opened chat taught and Jarvis still uses (section 79), read
+/** The facts an opened chat taught and Atlas still uses (section 79), read
  *  only - Delete offers to forget them, the Memory tab has Forget. */
 async function loadOpenFacts(id) {
   let got = null;
@@ -6467,7 +6522,7 @@ async function finishDelete(c, factIds) {
       }
     }
     toast(deleteDoneWords({ gone: Boolean(out && out.gone), forgot, failed }), failed ? "bad" : "ok");
-    // The Jarvis bar may be in this chat: it starts a new one, and says so.
+    // The Atlas bar may be in this chat: it starts a new one, and says so.
     tellChatsGone([c.id]);
     if (factIds.length) refreshMemory();
     chats.deleting = null;
@@ -6726,6 +6781,7 @@ function transcriptNode() {
     }
     if (chats.openFacts) t.append(factsTaughtNode(chats.openFacts));
     t.append(branchNode(chats.open));
+    t.append(shareNode(chats.open));
     t.append(findBar());
     const turns = el("div", "history-transcript-turns");
     turns.id = "history-transcript-turns";
@@ -6735,7 +6791,7 @@ function transcriptNode() {
 }
 
 /**
- * "Continue this chat" (the owner's decision, 2026-09-28): the Jarvis bar
+ * "Continue this chat" (the owner's decision, 2026-09-28): the Atlas bar
  * carries this conversation on - the same conversation id, the newest kept
  * messages that fit, its "read outside text" mark carried over by the PC.
  * A support, chatbot or comparison record cannot be, and says why.
@@ -6804,6 +6860,17 @@ async function showBranched(id) {
   chats.openId = null;
   await toggleConversation(id);
 }
+/** "Share a copy" (share-copy.js): only the owner's own chats with Atlas,
+ *  never a support, chatbot or comparison record, and never while the
+ *  private lists are hidden - the PC refuses those too. */
+function shareNode(conv) {
+  const box = el("div", "row-actions history-share");
+  if (!CONTINUABLE_KINDS.includes(conv.kind) || (chats.view && chats.view.hidden)) return box;
+  box.append(button(SHARE_BUTTON, () => openShareCopy({ kind: "chat", id: conv.id, invoke, canAsk: true }),
+    { title: "Shows exactly what would leave. Atlas sends nothing." }));
+  return box;
+}
+
 function branchNode(conv) {
   const box = el("div", "row-actions history-branch");
   if (!conv.forkable || (chats.view && chats.view.hidden)) return box;
@@ -7534,7 +7601,7 @@ function paintHistoryListNow(box) {
   }
   // One letter, or a PC that cannot search the words: the list already
   // loaded, narrowed by its title only - nothing is asked of the PC. The
-  // same shape as "What Jarvis knows about you"'s filter (renderFacts).
+  // same shape as "What Atlas knows about you"'s filter (renderFacts).
   const needle = s.query.toLowerCase();
   if (needle && s.oldPc) box.append(el("p", "hint history-search-note", s.oldPc));
   const shown = needle
@@ -8208,7 +8275,7 @@ function suggestRowNode() {
 /* ---- Filing an older chat: "label my chat about the boiler as Home" ------- */
 
 /**
- * The Jarvis bar left `open_brain: "history"` with `file_under` (a tag id)
+ * The Atlas bar left `open_brain: "history"` with `file_under` (a tag id)
  * and `history_q` (search words). Open History with the words in the search
  * box and the banner "Tap the chat to file it under {name}."; nothing is
  * filed until the owner taps a chat.
@@ -8380,6 +8447,15 @@ setInterval(rereadHistoryIfShowing, HISTORY_READ_MS);
 window.addEventListener("focus", rereadHistoryIfShowing);
 document.addEventListener("visibilitychange", rereadHistoryIfShowing);
 
+// My day is about now, so coming back to the window reads it again (field test
+// of 2026-12-28: it kept old data until Refresh was pressed).
+function rereadMyDayIfShowing() {
+  if (state.view !== "myday" || document.hidden) return;
+  brief.at = 0;
+  showView("myday");
+}
+window.addEventListener("focus", rereadMyDayIfShowing);
+
 function renderHistory() {
   // A tag menu or the editor in use is not repainted under the owner's hand.
   if (tagControlBusy()) chats.paintPending = true;
@@ -8405,7 +8481,7 @@ function renderHistory() {
    `paraphrase_last`, in the PC's plain words when it refused), and for
    "Learn automatically" the PC's sentence when its settings file was
    damaged (`why`). The third switch (2026-11-02, "Save facts even when
-   Jarvis had to reword them") is the same shape again and is drawn here
+   Atlas had to reword them") is the same shape again and is drawn here
    beside the other two, on both apps.
    "Saved automatically" lists what was saved without a card, newest first,
    with Forget on each (brain_memory_forget, one fact, after a confirm) and
@@ -8567,7 +8643,7 @@ async function eraseFact(f) {
       : false;
   const out = await memoryWrite(
     "brain_memory_erase",
-    { id: Number(f.id), also_delete_conversation: alsoChat },
+    { id: Number(f.id), alsoDeleteConversation: alsoChat },
     // eraseSaid: when the PC could not rebuild the file it says so in `note`,
     // and THAT is what belongs on screen - not "Erased." (auto-learn.js).
     (reply) => eraseSaid(reply, reply && reply.chat_deleted ? ERASED_AND_CHAT_DELETED
@@ -8612,7 +8688,7 @@ async function showSavedList() {
   }
 }
 
-/* "Jarvis remembered 2 things" opens the facts themselves (the owner's
+/* "Atlas remembered 2 things" opens the facts themselves (the owner's
    decision, 2026-09-25; JARVIS-API.md section 19.5): their words read from
    the PC by id (memory-used.js, brain/used.rs memory_used - hidden like
    every memory list under Windows Hello), each with Forget and "Erase the
@@ -8762,7 +8838,7 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
   const rereadAuto = () => {
     autoL.at = 0;
     if (state.view === "memory") loadAuto();
-    // The facts "Jarvis remembered N things" opened are a memory list too.
+    // The facts "Atlas remembered N things" opened are a memory list too.
     loadSavedFacts();
   };
   TAURI.event.listen("security-changed", rereadAuto);
@@ -8853,7 +8929,7 @@ function autoSwitchNode(which, v) {
  * switch's own words, and nothing to press.
  *
  * WHY (2026-11-09, the Brain IA audit's recommendation 1). "Also remember
- * sensitive topics automatically" and "Save facts even when Jarvis had to
+ * sensitive topics automatically" and "Save facts even when Atlas had to
  * reword them" are in Settings, Learning as well as here, and two doors to
  * one setting is how the Brain came to read as a second Settings. Settings,
  * Learning is the control page; this page says what the setting is doing - on
@@ -9011,8 +9087,8 @@ function paintAutoList() {
         mic.title = VOICE_TITLE;
         marks.append(mic);
       }
-      // 2026-11-02: saved under "Save facts even when Jarvis had to reword
-      // them" - the words are Jarvis's, not the owner's, and the mark says so
+      // 2026-11-02: saved under "Save facts even when Atlas had to reword
+      // them" - the words are Atlas's, not the owner's, and the mark says so
       // before the fact is read.
       if (f.reworded) {
         const own = el("span", "history-mark history-mark-reworded", REWORDED_MARK);
@@ -9047,10 +9123,10 @@ function renderAuto() {
 /* ==========================================================================
    "Always keep in mind" (the owner's decision, 2026-09-24; memory-profile.js)
 
-   A short list of facts the owner pins, which Jarvis reads with every
+   A short list of facts the owner pins, which Atlas reads with every
    question, word for word. Its own section, with how many of the list's
    1,200 characters are used and an Unpin on each; a Pin / Unpin on every
-   fact still in use in "Saved automatically" and "What Jarvis knows about
+   fact still in use in "Saved automatically" and "What Atlas knows about
    you". One fact per call (brain_memory_pin), no card - the owner's own
    tap, like Forget - held on a stale link in Rust and greyed here. No
    event: the list is read again after every memory write, and when the
@@ -9188,10 +9264,10 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
    "Between us" (the owner's decision, 2026-09-27; memory-shared.js)
 
    Facts the owner tagged as a shared joke or nickname - a label on an
-   ordinary fact, meta.kind = "shared" - which Jarvis may bring up when it
+   ordinary fact, meta.kind = "shared" - which Atlas may bring up when it
    fits, in Warm manner only (never Plain). Its own section, with a "Between
    us" toggle on every fact still in use in "Saved automatically" and "What
-   Jarvis knows about you". One fact per call (brain_memory_share), no card
+   Atlas knows about you". One fact per call (brain_memory_share), no card
    - the owner's own tap, like Pin - held on a stale link in Rust and greyed
    here. No event: the list is read again after every memory write, and
    when the Memory tab is shown.
@@ -9677,7 +9753,7 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
 
 /**
  * When a fact became true, in words: "true from 1 January 2021" when that is
- * more than a day away from when Jarvis learned it (the owner's words gave a
+ * more than a day away from when Atlas learned it (the owner's words gave a
  * date, or history was recorded), else "saved 3 h ago" / "saved 12 Sept
  * 2026". This used to be a bare `ago(valid_from)` - "2825d ago" on a fact
  * true since 2019, with nothing saying what the number was (the memory
@@ -9912,7 +9988,7 @@ if (dom.focusStart) {
    it runs: each chatbot's line, Pause / Resume / Stop for the whole
    comparison, each conversation under its chatbot's name, and at the end
    ONE summary - where they agree and disagree (who said what), the sources
-   each gave (not checked by Jarvis), who dropped out and why - kept on
+   each gave (not checked by Atlas), who dropped out and why - kept on
    screen in the outside-text style, never read aloud.
    ========================================================================== */
 
@@ -10399,7 +10475,7 @@ function paintChatbot() {
     if (waitsForYou) now.append(handoffAlert(waitsForYou));
     // "Stop early" (the owner's setting of 2026-10-08, handoff.js
     // stuckLine): the hand-off ended because nobody was looking, so the PC
-    // says plainly which window Jarvis is stuck on - the owner solves it here.
+    // says plainly which window Atlas is stuck on - the owner solves it here.
     const stuckHere = s.state === "paused" ? stuckPcLine(v.handoff, "chatbot", s.id) : null;
     if (stuckHere) now.append(handoffAlert(stuckHere, "stuck"));
     if (s.state !== "refused") now.append(el("p", "note", chatbotProgress(s)));
@@ -10601,7 +10677,7 @@ if (dom.chatbotStart) {
    JARVIS-API.md section 65; support.js, brain/support.rs).
 
    The form (the company - Groupon, or another company's help page typed by
-   the owner - its terms risk, the goal, the details Jarvis may give as
+   the owner - its terms risk, the goal, the details Atlas may give as
    name-and-value rows, and the limits) asks the PC for ONE approval card;
    nothing is sent before a yes. Then the chat: its state in the PC's words
    (waiting for the owner to open the chat in the window, the queue, the
@@ -10960,7 +11036,7 @@ function paintSupport() {
     const waitsForYou = c.state === "paused" ? handoffPcLine(v.handoff, "support", c.id) : null;
     if (waitsForYou) now.append(handoffAlert(waitsForYou));
     // "Stop early": the hand-off ended because nobody was looking, so the PC
-    // names the window Jarvis is stuck on (handoff.js stuckPcLine).
+    // names the window Atlas is stuck on (handoff.js stuckPcLine).
     const stuckHere = c.state === "paused" ? stuckPcLine(v.handoff, "support", c.id) : null;
     if (stuckHere) now.append(handoffAlert(stuckHere, "stuck"));
     if (c.state !== "refused") now.append(el("p", "note", supportProgress(c)));
@@ -11047,13 +11123,94 @@ if (dom.supportStart) {
 }
 
 /* ==========================================================================
+   The Tasks page (2026-12-27; task-page.js): "Running now" and "History".
+   The other two parts are the cards Work had: Coming up, Background jobs and
+   past approvals. One part shows at a time.
+   ========================================================================== */
+
+function showsSchedule() {
+  return state.view === "myday" || state.view === "tasks";
+}
+
+function renderTaskPage() {
+  if (!dom.running || !dom.taskHistory) return;
+  const why = unavailable("task_run");
+  if (why) {
+    dom.running.replaceChildren(whyNode("task_run"));
+    dom.taskHistory.replaceChildren(whyNode("task_run"));
+    return;
+  }
+  const task = state.data.task_run || {};
+  renderRunning(dom.running, task, { button, act: taskControl });
+  renderTaskHistory(dom.taskHistory, task, {
+    schedule: upL.view,
+    jobs: (state.data.jobs || {}).jobs,
+    nowSeconds: Date.now() / 1000,
+  });
+}
+
+/** Stop, Pause or Continue: the Atlas bar's own commands, nothing new. */
+async function taskControl(name) {
+  try {
+    const out = await invoke(name);
+    toast(String((out && out.message) || "Done."), "ok");
+  } catch (error) {
+    toast(errorText(error), "bad");
+  }
+  await refreshTaskRun();
+}
+
+/**
+ * `/api/task` again, on its own. Not `load()`: that repaints the window's
+ * one failure banner from the sections it was asked for, so a read of this
+ * alone would hide another card's failure.
+ */
+async function refreshTaskRun() {
+  try {
+    const body = await invoke("brain_read", { sections: ["task_run"] });
+    const value = body && body.task_run;
+    if (!value || (value.available === false && value.read === "failed")) return;
+    state.data.task_run = value;
+    state.readAt.task_run = Date.now();
+    delete state.failed.task_run;
+  } catch {
+    return; // the last good answer stays on screen
+  }
+  if (state.view === "tasks") renderTaskPage();
+}
+
+/** Which of the four parts shows. */
+function showTaskPart(part) {
+  const view = $("view-tasks");
+  if (!view) return;
+  view.dataset.part = part;
+  for (const b of view.querySelectorAll("[data-part-pick]")) {
+    b.setAttribute("aria-pressed", String(b.dataset.partPick === part));
+  }
+}
+
+$("tasks-open-myday")?.addEventListener("click", () => showView("myday"));
+
+for (const b of document.querySelectorAll("#view-tasks [data-part-pick]")) {
+  b.addEventListener("click", () => showTaskPart(b.dataset.partPick));
+}
+
+// While the page is up, what runs is read again every few seconds: a step
+// count moves without any event the window is told about.
+const TASK_READ_MS = 5000;
+setInterval(async () => {
+  if (!IS_TAURI || state.view !== "tasks" || document.hidden || state.loading) return;
+  await refreshTaskRun();
+}, TASK_READ_MS);
+
+/* ==========================================================================
    Coming up - timers, alarms, reminders and the to-do list (the owner's
    decisions of 2026-09-25; JARVIS-API.md section 21; coming-up.js).
 
    Read through its own command (brain/schedule.rs), not brain_read: while
    the private lists are hidden Rust takes the words out. Every change is
    ONE job (Pause / Resume / Delete / Done) or one new to-do item, held on a
-   stale link, with no card - none of them can make Jarvis do more. There is
+   stale link, with no card - none of them can make Atlas do more. There is
    no "delete all". The `schedule` event (ids and the kind only) reads the
    list again; a running timer counts down here once a second from what the
    PC last said.
@@ -11096,7 +11253,8 @@ async function loadComingUp() {
     await loadComingUp();
     return;
   }
-  if (state.view === "work") paintComingUp();
+  if (showsSchedule()) paintComingUp();
+  if (state.view === "tasks") renderTaskPage();
   // A goal's weekly check-in lives on this very list (goals.js's own module
   // doc says why) - repaint Goals too, so its "waiting"/"paused"/next note
   // stays in step with Coming up rather than needing its own read. Goals is
@@ -11119,7 +11277,7 @@ async function scheduleAct(job, action, change) {
     const out = await invoke("brain_schedule_act", args);
     if (out && out.waiting === true) {
       waiting = true;
-      toast(ASKED_REPEAT_WORDS, "ok");
+      toast(String(out.said || ASKED_REPEAT_WORDS), "ok");
     } else if (out && out.ok === false) {
       failed = true;
       toast(String(out.error || "Refused."), "bad");
@@ -11502,6 +11660,38 @@ function pastResults(job) {
   return box;
 }
 
+/**
+ * What a task was approved ahead for, and what may differ (2026-12-27): the
+ * PC's lines, then one control per allowance. Looser raises a card on the PC;
+ * stricter is at once. The PC decides which.
+ */
+function approvalBlock(job) {
+  const wrap = el("div", "row-controls");
+  for (const line of job.approval.lines) wrap.append(el("div", "row-meta", line));
+  for (const option of job.approval.options) {
+    const change = (value) => scheduleAct(job, "allow", { key: option.key, value });
+    if (typeof option.value === "boolean") {
+      const b = button(`${option.label}: ${option.value ? "on" : "off"}`,
+        () => change(!option.value), { live: true });
+      b.setAttribute("aria-pressed", String(option.value));
+      wrap.append(b);
+      continue;
+    }
+    const label = el("label", "", `${option.label} `);
+    const select = el("select");
+    for (const choice of option.choices) {
+      const o = el("option", "", choice.label);
+      o.value = String(choice.value);
+      select.append(o);
+    }
+    select.value = String(option.value);
+    select.addEventListener("change", () => change(Number(select.value)));
+    label.append(select);
+    wrap.append(label);
+  }
+  return wrap;
+}
+
 function scheduleRow(job, groupJobs, carry = "") {
   const since = Date.now() - upL.readAt;
   const item = row({
@@ -11513,6 +11703,7 @@ function scheduleRow(job, groupJobs, carry = "") {
       button(labelOf(a), () => scheduleAct(job, a), { live: true, danger: a === "delete" })),
   });
   item.dataset.id = job.id;
+  if (job.approval && !job.hidden) item.append(approvalBlock(job));
   if (job.results.length && !job.hidden) item.append(pastResults(job));
   // Phase 2: ONE Edit control (and, on a to-do inside its list, Up/Down),
   // drawn only when the PC's read says the backend can do it.
@@ -11559,7 +11750,7 @@ function scheduleRow(job, groupJobs, carry = "") {
 }
 
 function tick() {
-  if (state.view !== "work" || !ticking.size) return;
+  if (!showsSchedule() || !ticking.size) return;
   const since = Date.now() - upL.readAt;
   let finished = false;
   for (const [id, { span, job }] of ticking) {
@@ -11859,9 +12050,13 @@ if (dom.widgetsWords) {
   });
 }
 
-function renderComingUp() {
+/** The widgets card, on Work. */
+function renderWidgets() {
   paintWidgets();
   if (IS_TAURI && !wid.loading && Date.now() - wid.at > WIDGETS_READ_MS) loadWidgets();
+}
+
+function renderComingUp() {
   paintComingUp();
   if (IS_TAURI && !upL.loading && Date.now() - upL.at > SCHEDULE_READ_MS) loadComingUp();
 }
@@ -11869,7 +12064,7 @@ function renderComingUp() {
 /* "Photo to reminder" (photo-reminder.js; JARVIS-API.md section 83): a
    picture file, shrunk here to a screen capture's limits, goes to the PC,
    which reads its words and PROPOSES a reminder. Nothing is set up until
-   "Add a Jarvis reminder" (ONE photo_add_reminder, held on a stale link).
+   "Add an Atlas reminder" (ONE photo_add_reminder, held on a stale link).
    The picture and its words live only in this page's memory, and go when
    the proposal is closed. */
 let photoView = null;
@@ -11902,7 +12097,7 @@ async function findDateInFile(file) {
 
 /* Reminder offers for promises (promise-offer.js; JARVIS-API.md section
    243): the switch, read from the PC when Coming up opens. Turning it either
-   way is immediate and raises no card - it only decides whether the Jarvis
+   way is immediate and raises no card - it only decides whether the Atlas
    bar asks "Want a reminder ...?" after a typed promise. */
 async function loadPromiseSwitch() {
   if (!dom.promiseOn || !IS_TAURI) return;
@@ -15204,10 +15399,8 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
   const rereadSchedule = () => {
     upL.at = 0;
     wid.at = 0;
-    if (state.view === "work") {
-      loadComingUp();
-      loadWidgets();
-    }
+    if (showsSchedule()) loadComingUp();
+    if (state.view === "work") loadWidgets();
   };
   TAURI.event.listen("security-changed", rereadSchedule);
   TAURI.event.listen("private-hidden", rereadSchedule);
@@ -15315,7 +15508,7 @@ function todayRow(card) {
   return item;
 }
 
-/** Copy one prompt for the owner to paste into the Jarvis bar: the bar's
+/** Copy one prompt for the owner to paste into the Atlas bar: the bar's
  *  own private copy (kept out of Windows' clipboard history), or a plain one
  *  from an older build. Nothing is sent by this page. */
 async function copyTodayPrompt(prompt) {
@@ -15558,12 +15751,12 @@ async function loadBriefing() {
     brief.loading = false;
     brief.at = Date.now();
   }
-  if (state.view === "work") paintBriefing();
+  if (state.view === "myday") paintBriefing();
 }
 
 /**
  * "What did I miss?": the briefing's builder since the owner last talked to
- * Jarvis. A read, like "Brief me now" - not held on a stale link. Shown in
+ * Atlas. A read, like "Brief me now" - not held on a stale link. Shown in
  * place of the briefing until the next read; the PC keeps nothing of it.
  */
 async function briefMissed() {
@@ -15675,12 +15868,65 @@ function renderBriefing() {
 if (dom.briefingNow) dom.briefingNow.addEventListener("click", briefNow);
 if (dom.briefingMissed) dom.briefingMissed.addEventListener("click", briefMissed);
 
+/* My day's appointments: today's and tomorrow's, from the PC's own calendar. */
+function renderMyDayCalendar() {
+  const box = $("myday-events");
+  const data = state.data.calendar;
+  if (!box || !data) return;
+  box.textContent = "";
+  const say = (words) => {
+    const p = document.createElement("p");
+    p.className = "note";
+    p.textContent = words;
+    box.appendChild(p);
+  };
+  if (data.available === false || !Array.isArray(data.events)) {
+    say("The calendar could not be read.");
+    return;
+  }
+  if (data.on === false) {
+    say("The calendar is off.");
+    return;
+  }
+  const events = data.events
+    .slice()
+    .sort((a, b) => `${a.date} ${a.time || ""}`.localeCompare(`${b.date} ${b.time || ""}`));
+  if (!events.length) say("No appointments today or tomorrow.");
+  for (const ev of events) {
+    const day = ev.date <= (data.window?.start || "") ? "Today" : "Tomorrow";
+    const when = ev.all_day || !ev.time ? "all day" : String(ev.time);
+    say(`${day}, ${when}: ${ev.title || "(hidden)"}`);
+  }
+}
+
+/* My day's "Open calendar": the calendar is the main screen's own panel, so
+   this leaves a note for that page (same origin, the way the face size is
+   carried) and asks the app to show it. Nothing is read or changed here. */
+const calendarDoor = $("myday-calendar");
+if (calendarDoor) {
+  calendarDoor.addEventListener("click", async () => {
+    const note = $("myday-calendar-note");
+    note.textContent = "";
+    try {
+      localStorage.setItem("jarvis.hud.calendarAsked", String(Date.now()));
+    } catch (e) {
+      /* no storage: the main screen still opens, without the panel */
+    }
+    if (!IS_TAURI) return;
+    try {
+      await TAURI.core.invoke("open_fix_place", { place: "calendar" });
+    } catch (e) {
+      note.textContent = `Couldn't open the calendar: ${e}`;
+    }
+  });
+}
+
 // Hiding turned on or off, or a Show ran out: read it again - Rust decides
 // whether the lines come back.
 if (IS_TAURI && TAURI.event && TAURI.event.listen) {
   const rereadBriefing = () => {
     brief.at = 0;
-    if (state.view === "work") loadBriefing();
+    if (state.view === "myday") loadBriefing();
   };
   TAURI.event.listen("security-changed", rereadBriefing);
   TAURI.event.listen("private-hidden", rereadBriefing);
@@ -16137,7 +16383,7 @@ function renderJobs() {
 // The Undo shelf that stood here (it read `/api/undo`) was retired
 // on 2026-12-13: nothing ever put an entry on it (jarvis_undo.py's record()
 // has no caller). A change is undone from under the answer that made it
-// instead - the Jarvis bar's Undo button (undo-change.js, jarvis_receipts.py).
+// instead - the Atlas bar's Undo button (undo-change.js, jarvis_receipts.py).
 
 /**
  * "Activity" - past approvals, read-only (ease-of-use audit, 2026-09-27,
@@ -16213,7 +16459,7 @@ function renderActivity() {
     filtered,
     (h) => {
       const outcome = activityOutcome(h);
-      const device = String(h.decided_by || h.device || h.by || "");
+      const device = decidedWhere(h.decided_by || h.device || h.by);
       const when = activityWhen(h);
       const summary = (h.notice && h.notice.summary) || h.summary || h.detail_one_line || h.what || "";
       const meta = [outcome];
@@ -16228,6 +16474,17 @@ function renderActivity() {
     },
     "Nothing decided yet."
   );
+}
+
+/** Where a card was answered, in plain words. The gate stores which part of
+ * the app answered (`desktop_spotlight`, `hud`): that is never shown.
+ * Mirrors `deviceWords` in the phone's GateHistory.kt. */
+function decidedWhere(value) {
+  const raw = String(value || "").trim();
+  const d = raw.toLowerCase();
+  if (d === "hud" || d.startsWith("desktop")) return "on the PC";
+  if (d === "phone") return "on the phone";
+  return d.includes("_") ? "" : raw;
 }
 
 /** `approved` / `denied` / `expired` (approvals.state) or `timed_out`
@@ -16253,6 +16510,63 @@ function activityWhen(h) {
   if (Number.isFinite(decided) && decided > 0) return decided;
   const created = Number(h.created_at ?? h.created);
   return Number.isFinite(created) && created > 0 ? created : 0;
+}
+
+/**
+ * "Tool history" - under Activity (the owner's question of 2026-12-27):
+ * which tools are on or off, how often each was used in the last 90 days, and
+ * the latest on/off changes. Read-only: `GET /api/tools/history`
+ * (jarvis_brain_reads.py). Switching a tool stays in Settings.
+ */
+function renderToolHistory() {
+  const box = dom.toolHistory;
+  const why = unavailable("tool_history");
+  if (why) return box.replaceChildren(whyNode("tool_history"));
+  const body = state.data.tool_history || {};
+  if (body.withheld) return box.replaceChildren(el("p", "empty", body.why || "Hidden."));
+  const tools = Array.isArray(body.tools) ? body.tools : [];
+  if (!body.ok || !tools.length) {
+    return box.replaceChildren(el("p", "empty", body.error || "No tool history yet."));
+  }
+  const on = tools.filter((t) => t.on);
+  const used = tools.filter((t) => t.used > 0);
+  const shown = tools.filter((t) => t.on || t.used > 0);
+  const rest = tools.filter((t) => !t.on && !(t.used > 0));
+
+  const parts = [el("p", "note",
+    `${on.length} on, ${tools.length - on.length} off. ` +
+    `${used.length} used in the last ${body.days} days.`)];
+  if (body.logging === false) {
+    parts.push(el("p", "empty", "Logging is off on this PC, so new use is not recorded."));
+  }
+  const changes = (Array.isArray(body.changes) ? body.changes : []).slice(0, 5);
+  for (const c of changes) {
+    parts.push(el("p", "row-meta",
+      `${c.label} turned ${c.on ? "on" : "off"} · ${ago(c.at)}`));
+  }
+
+  const details = el("details", "tool-history-list");
+  details.open = Boolean(state.toolHistoryOpen);
+  details.addEventListener("toggle", () => { state.toolHistoryOpen = details.open; });
+  details.append(el("summary", "", "Every tool"));
+  for (const t of shown) {
+    const meta = [t.used > 0
+      ? `Used ${t.used === 1 ? "once" : `${t.used} times`}, last ${ago(t.last_used)}`
+      : "Not used"];
+    if (t.failed > 0) meta.push(`${t.failed} failed`);
+    details.append(row({
+      tag: t.on ? "on" : "off",
+      state: t.failed > 0 ? "warn" : t.on ? "ok" : undefined,
+      title: t.label,
+      meta: meta.join(" · "),
+    }));
+  }
+  if (rest.length) {
+    details.append(el("p", "row-meta",
+      `Off and not used (${rest.length}): ${rest.map((t) => t.label).join(", ")}`));
+  }
+  parts.push(details, el("p", "note", body.note || ""));
+  box.replaceChildren(...parts);
 }
 
 /* ==========================================================================
@@ -16507,7 +16821,7 @@ function renderWatchReport() {
 // ---------------------------------------------------------------------------
 // The two numbers behind the budget (2026-10-08)
 // ---------------------------------------------------------------------------
-// How many times a day Jarvis may speak up unasked, and when the brief
+// How many times a day Atlas may speak up unasked, and when the brief
 // arrives. DOWN is instant; UP is a loosening, so the backend puts one
 // approval card to the owner before it writes anything. That is why the
 // sentence under the two pickers is the backend's own (`said`, or its refusal
@@ -16549,16 +16863,31 @@ async function setAttentionLimit(body) {
   }
 }
 
+/** Work's "Open the Story desk": opens that window, and says why if it cannot. */
+function wireStoriesDoor() {
+  const open = $("stories-open");
+  const note = $("stories-open-note");
+  if (!open || !note) return;
+  open.addEventListener("click", async () => {
+    note.textContent = "";
+    try {
+      await invoke("open_stories");
+    } catch (error) {
+      note.textContent = String((error && error.message) || error);
+    }
+  });
+}
+
 function wireBudgetPickers() {
   fillBudgetPickers();
   if (dom.budgetPerDay) {
     dom.budgetPerDay.addEventListener("change", () =>
-      setAttentionLimit({ spoken_per_day: Number(dom.budgetPerDay.value) })
+      setAttentionLimit({ spokenPerDay: Number(dom.budgetPerDay.value) })
     );
   }
   if (dom.budgetHour) {
     dom.budgetHour.addEventListener("change", () =>
-      setAttentionLimit({ digest_hour: Number(dom.budgetHour.value) })
+      setAttentionLimit({ digestHour: Number(dom.budgetHour.value) })
     );
   }
 }
@@ -16678,7 +17007,7 @@ function pushTrace(frame) {
     // The id and how it ended - never the question or the answer.
     body = `question ${String(data.id || "?")} ${String(data.state || "")}`.trim();
   } else if (kind === "live") {
-    // Jarvis Live's session (jarvis_live.status(): fixed words and numbers,
+    // Atlas Live's session (jarvis_live.status(): fixed words and numbers,
     // never anything said), in one readable line rather than raw JSON (the
     // Live review, 2026-09-28).
     body = liveTraceLine(data);
@@ -16706,7 +17035,7 @@ function pushTrace(frame) {
   dom.trace.scrollTop = dom.trace.scrollHeight;
 }
 
-/** A `live` event (Jarvis Live's status) as one line. */
+/** A `live` event (Atlas Live's status) as one line. */
 function liveTraceLine(s) {
   const d = s && typeof s === "object" ? s : {};
   if (d.on === true) {
@@ -16721,7 +17050,7 @@ function liveTraceLine(s) {
   return "Atlas Live off";
 }
 
-// stepText now lives in step-words.js, shared with the Jarvis bar
+// stepText now lives in step-words.js, shared with the Atlas bar
 // (item 10, UI-AUDIT-2026-09-26.md).
 
 function repaintTrace() {
@@ -16906,7 +17235,7 @@ function renderGraph() {
     return;
   }
   if (!view.available) {
-    graphEmptyWith("This PC's Jarvis cannot list the people and things in its memory yet. " +
+    graphEmptyWith("This PC's Atlas cannot list the people and things in its memory yet. " +
       "Run apply-patches.ps1 on the PC to update it.");
     return;
   }
@@ -16989,7 +17318,7 @@ function renderGraph() {
   galaxyPanel.clear();
   buildLegend();
   // When the cap dropped names, say so: "240 of 648 names" is honest, and
-  // "240 names" would read as "these are all the names Jarvis knows". A list
+  // "240 names" would read as "these are all the names Atlas knows". A list
   // inside the cap reads exactly as it always did.
   const total = Array.isArray(view.entities) ? view.entities.length : drawn.length;
   const names = drawn.length < total
@@ -18629,6 +18958,14 @@ mountNeedsInput(document.getElementById("needs-input"), {
   toast,
   showing: () => state.view === "history" && !document.hidden,
 });
+// "Make a view copy" (view-copy.js), on History.
+mountViewCopy(document.getElementById("view-copy"), {
+  invoke,
+  toast,
+  showing: () => state.view === "history" && !document.hidden,
+});
+// "Subscriptions and posts" (my-lists.js), on Work.
+mountMyLists(document.getElementById("my-lists"), { invoke, toast });
 // "What left this PC" (outside-log.js): the list of outside connections, on Trust.
 { const n = document.getElementById("outside-log-note"); if (n) n.textContent = "Every time Atlas reached outside this PC: when, which feature, which service and how much. Never what was said, and never a password or key. This list stays on this PC."; }
 mountOutsideLog(document.getElementById("outside-log"), {
@@ -18707,7 +19044,7 @@ onEvent((frame) => {
   // Rust's (brain/schedule.rs toast_fired), so it shows with the Brain shut.
   // A focus session started, changed or ended, or has a line to say
   // (`{state}` or `{state: "callout", seq}` - never what was in front): read
-  // it again. The line itself is played by the Jarvis bar, fetched by Rust.
+  // it again. The line itself is played by the Atlas bar, fetched by Rust.
   if (kind === "focus") {
     fx.at = 0;
     if (state.view === "work") loadFocus();
@@ -18730,12 +19067,12 @@ onEvent((frame) => {
     // Projects too: Goals' weekly check-in is read from this same Coming up
     // list, and Goals is drawn on Projects since 2026-11-09. loadComingUp()
     // repaints only the card whose tab is showing.
-    if (state.view === "work" || state.view === "projects") loadComingUp();
+    if (showsSchedule() || state.view === "projects") loadComingUp();
     // A briefing went off or is ready (`{id, kind: "briefing", state}`):
     // read the briefing again, its lines by the authenticated route only.
     if (frame && frame.data && frame.data.kind === "briefing") {
       brief.at = 0;
-      if (state.view === "work") loadBriefing();
+      if (state.view === "myday") loadBriefing();
     }
     // A goal's weekly check-in was approved, paused or changed (`{id, kind:
     // "goal_checkin", state}`): Goals reads its state from the very same
@@ -18778,7 +19115,7 @@ onEvent((frame) => {
   }
 
   repaintTrace();
-  // "Forget what you learned last week", said or typed in the Jarvis bar:
+  // "Forget what you learned last week", said or typed in the Atlas bar:
   // main.js left the place, so the Brain opens at History -> "Forget a time
   // frame" with the list filled in (forget-range-panel.js). "Earlier chats"
   // in the bar, and "Chat history…" in the tray (`#history`), open History
@@ -18791,7 +19128,7 @@ onEvent((frame) => {
 })();
 
 /**
- * Open the place the Jarvis bar or the palette left, if it names one.
+ * Open the place the Atlas bar or the palette left, if it names one.
  *
  * True when it did. Every place is navigation only - nothing here changes a
  * setting - and the caller falls back to its own landing view when the place
@@ -18819,6 +19156,13 @@ async function showPlace(place) {
     // named here so the one Help destination is greppable and cannot be
     // renamed out from under the palette by accident.
     await showView(place);
+  } else if (place === "coming-up") {
+    // Coming up is on My day.
+    await showView("myday");
+  } else if (tasksPartOf(place)) {
+    // A card of the Tasks page, asked for by its menu id (the palette).
+    await showView("tasks");
+    showTaskPart(tasksPartOf(place));
   } else if (Object.prototype.hasOwnProperty.call(VIEWS, place)) {
     // One of the rail's own views. The HUD's "Galaxy" door lands on "galaxy",
     // the memory map (2026-11-09) - and that view is one of the four behind
@@ -18834,7 +19178,14 @@ async function showPlace(place) {
   return true;
 }
 
-/** The Brain was already open when the Jarvis bar asked for a place. */
+/** The Tasks page part holding the card with this menu id, or "". */
+function tasksPartOf(place) {
+  if (!/^brain\.work\.[a-z-]+$/.test(String(place))) return "";
+  const card = document.querySelector(`#view-tasks [data-menu-id="${place}"]`);
+  return card ? card.dataset.tasksPart || "" : "";
+}
+
+/** The Brain was already open when the Atlas bar asked for a place. */
 async function goToPlace(place = takeAnyPlace()) {
   await showPlace(place);
 }
@@ -18908,7 +19259,7 @@ $("btn-rail-hidden-menus")?.addEventListener("click", () => {
   // The place travels in storage, not in the call: open_fix_place opens the
   // Settings window and accepts only "settings", "brain" and "history"
   // (plain_errors.rs), and settings.js's goToPlace() reads this key on load,
-  // on focus and on the storage event. Exactly what the Jarvis bar's own "open
+  // on focus and on the storage event. Exactly what the Atlas bar's own "open
   // <a section>" does (main.js openSettingsFromRoute). Bug audit 2026-10-05,
   // R5: with no grant for this window, and "menu-visibility" asked for as the
   // place, this button did nothing at all.
@@ -18923,7 +19274,7 @@ $("btn-rail-hidden-menus")?.addEventListener("click", () => {
 });
 // "Chat history…" in the tray, with the Brain already open (windows.rs
 // show_brain_at): the place's name only. `"tutorials"` arrives the same way
-// since 2026-10-10 - the "Set up Jarvis" card's own "Read the FAQ" - so the
+// since 2026-10-10 - the "Set up Atlas" card's own "Read the FAQ" - so the
 // one Help destination opens whether or not this window was already up.
 if (IS_TAURI && TAURI.event && TAURI.event.listen) {
   TAURI.event.listen("brain-place", (event) => {
@@ -18931,13 +19282,15 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
     // "work" (2026-11-16): "Open Work" on a background job's finished toast.
     // It is `VIEWS.work`, so `showPlace` needs no new branch - only the name
     // here, or an already-open Brain would ignore the click.
-    if (place === HISTORY_PLACE || place === TUTORIALS_PLACE || place === "work") goToPlace(place);
+    if (place === HISTORY_PLACE || place === TUTORIALS_PLACE || place === "work" || place === "modes") goToPlace(place);
   });
 }
 
 // The interruption budget's two pickers: filled once here, and kept in step
 // with what the PC holds by renderLive().
 wireBudgetPickers();
+wireStoriesDoor();
+window.addEventListener("pagehide", dropDictation);
 
 console.info(
   `[brain] ready — backend ${IS_TAURI ? "connected" : "absent (browser preview)"}`

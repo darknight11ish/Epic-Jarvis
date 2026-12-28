@@ -1,4 +1,4 @@
-"""VoiceStudio, as a SEPARATE program on this PC that Jarvis only ever CALLS.
+"""VoiceStudio, as a SEPARATE program on this PC that Atlas only ever CALLS.
 
 NEW MODULE, shipped whole. No patch, no route, no card and no import of
 VoiceStudio's code: this file speaks HTTP to `127.0.0.1:11439` and nothing
@@ -7,12 +7,12 @@ else, which is the one arrangement the licence lane called CLEAN
 unmodified program, so nothing is conveyed and nothing is derived here).
 
 WHY THIS SHAPE (the owner's Q3/Q4/Q5, forwarded 2026-11-04)
-  * Q3. "Jarvis starts it when needed (sidecar on demand)". VoiceStudio is
+  * Q3. "Atlas starts it when needed (sidecar on demand)". VoiceStudio is
     big - ~1.95 GB of the 8 GB card resident, 546 MB of RAM idle, 3.04 GB of
     weights on disk - and the measured coexistence verdict is CONTENTION:
-    beside Jarvis's own two resident models the box had 382 MiB free at its
+    beside Atlas's own two resident models the box had 382 MiB free at its
     peak and the driver paged ~1.9 GB into system RAM (MEASURE\\RESULTS.md
-    section 4). So it is NEVER resident beside Jarvis: no boot task, no
+    section 4). So it is NEVER resident beside Atlas: no boot task, no
     service, no import at start-up. It runs when someone starts it, and it is
     asked to release its model when it is done.
   * Q4. The two model licences are accepted by the OWNER, once, in
@@ -64,7 +64,7 @@ HOW IT REPORTS, AND WHAT IT NEVER DOES
   * `stop()` asks VoiceStudio to release ITS OWN model by the ids VoiceStudio
     itself reports at `/model/loaded`. It cannot unload an Ollama lane: the
     only socket it has is 11439, and the ids come from the server, never
-    from this file. Jarvis's model lanes are not touched, ever.
+    from this file. Atlas's model lanes are not touched, ever.
   * It never starts a process, never installs anything, never downloads a
     weight, and never accepts a licence. Those are the owner's actions, done
     through the owner's own tools (`tools/voicestudio_sidecar.ps1`).
@@ -104,7 +104,7 @@ import urllib.request
 from pathlib import Path
 
 #: Where VoiceStudio's backend listens when `tools/voicestudio_sidecar.ps1`
-#: starts it. 11439 is the next free number in Jarvis's own local block
+#: starts it. 11439 is the next free number in Atlas's own local block
 #: (11434 Ollama's default server, 11435 the coding lane, 11436 the everyday
 #: lane, 11437 the picture reader) and is NOT VoiceStudio's own 3900 default, so
 #: the owner's own VoiceStudio window can run beside it without a collision
@@ -113,7 +113,7 @@ HOST = "127.0.0.1"
 PORT = 11439
 BASE_URL = f"http://{HOST}:{PORT}"
 
-#: Jarvis's own local services. `_base()` REFUSES every one of them, so a
+#: Atlas's own local services. `_base()` REFUSES every one of them, so a
 #: later edit cannot quietly point this client at a model lane and ask it to
 #: unload something. The numbers are the ones docs/MODEL-TOPOLOGY.md and
 #: docs/JARVIS-API.md give and `jarvis_presets.LANES`/`jarvis_model_lanes.LANES`
@@ -266,7 +266,7 @@ STATE_ON = (
     f"VoiceStudio is on. Its switch is [{SWITCH_SECTION}] {SWITCH_KEY} in "
     f"jarvis-framework.toml. The program itself is still started by hand with "
     f"tools\\voicestudio_sidecar.ps1 -Start, and it is not connected to the voice "
-    f"Jarvis answers in yet.")
+    f"Atlas answers in yet.")
 STATE_OFF = (
     f"VoiceStudio is off. Its switch is [{SWITCH_SECTION}] {SWITCH_KEY} in "
     f"jarvis-framework.toml; turning it on is one approval card plus Windows Hello - "
@@ -279,15 +279,15 @@ SET_ON = (
     f"voice is the next slice, so nothing you hear changes yet.")
 SET_OFF = (
     "VoiceStudio is off. Nothing was started or stopped: its own program keeps "
-    "running if you started it, and this switch only decides whether Jarvis may ask "
+    "running if you started it, and this switch only decides whether Atlas may ask "
     "it to speak.")
 ALREADY_ON = "VoiceStudio is already on. Nothing was changed."
 ALREADY_OFF = "VoiceStudio is already off. Nothing was changed."
-WAITING_WORDS = ("Waiting for your approval card in the Jarvis bar - VoiceStudio stays "
+WAITING_WORDS = ("Waiting for your approval card in the Atlas bar - VoiceStudio stays "
                  "off until it is answered.")
 REFUSED_WORDS = ("The approval card was not approved, so VoiceStudio stayed off. "
                  "Nothing was changed.")
-ON_CARD = ("Turn on VoiceStudio? Jarvis may then ask the separate VoiceStudio program on "
+ON_CARD = ("Turn on VoiceStudio? Atlas may then ask the separate VoiceStudio program on "
            "this PC to speak. The program is NOT started by this: it still starts by "
            "hand, and the speaking voice is not wired yet, so nothing you hear changes.")
 
@@ -342,9 +342,9 @@ def _base(base: str = None) -> str:
             "The VoiceStudio address must be just an address - no path, query or fragment.")
     if port in JARVIS_LANE_PORTS:
         raise VoiceStudioRefused(
-            f"{HOST}:{port} is one of Jarvis's own model lanes, not VoiceStudio. This "
+            f"{HOST}:{port} is one of Atlas's own model lanes, not VoiceStudio. This "
             f"client is only ever pointed at VoiceStudio's own {PORT}, so a mistake here can "
-            f"never unload a model Jarvis is using.")
+            f"never unload a model Atlas is using.")
     return f"{parsed.scheme}://{parsed.netloc}"
 
 
@@ -832,7 +832,7 @@ def _licence_words_fallback() -> str:
                       for repo in LICENCE_REPOS)
     return (f"VoiceStudio will not speak until two model licences are accepted on this PC, in "
             f"VoiceStudio's own terms: {names}. Until then every speech request answers 403. "
-            f"They are accepted once, by you, not by Jarvis: ask this module for "
+            f"They are accepted once, by you, not by Atlas: ask this module for "
             f"first_run_license_gate() for the exact commands, or open VoiceStudio's own page.")
 
 
@@ -893,11 +893,11 @@ def first_run_license_gate(timeout: float = 5.0, base: str = None) -> dict:
              f"on this PC, in VoiceStudio's own terms. {names}. This is not a purchase and not "
              f"an account: "
              f"accepting each one is a single POST to VoiceStudio on this PC, and it is YOUR "
-             f"yes, not Jarvis's. Until then every speech request answers 403. The two commands "
+             f"yes, not Atlas's. Until then every speech request answers 403. The two commands "
              f"for each one are in `commands` here, and the fingerprint they need is read from "
              f"this PC rather than typed.")
     return {"gate": True, "running": True, "repos": rows, "commands": commands,
-            "words": words, "nothing_accepted": "Jarvis did not accept anything."}
+            "words": words, "nothing_accepted": "Atlas did not accept anything."}
 
 
 def _licence_commands(row: dict) -> list:
@@ -917,7 +917,7 @@ def _licence_commands(row: dict) -> list:
 
 
 # --------------------------------------------------------------------------
-#   Releasing the card: unload VoiceStudio's OWN model, never a Jarvis lane
+#   Releasing the card: unload VoiceStudio's OWN model, never an Atlas lane
 # --------------------------------------------------------------------------
 
 def stop(timeout: float = 10.0, base: str = None) -> dict:
@@ -970,7 +970,7 @@ def stop(timeout: float = 10.0, base: str = None) -> dict:
         return {"ok": True, "running": True, "unloaded": [], "kept": kept, "words": words}
     words = (f"VoiceStudio released {', '.join(unloaded)}. The program is still running (546 MB "
              f"of RAM idle) and will reload a model on the next speech request, which took "
-             f"27.41 s here. Nothing belonging to Jarvis was unloaded.")
+             f"27.41 s here. Nothing belonging to Atlas was unloaded.")
     return {"ok": True, "running": True, "unloaded": unloaded, "kept": kept, "words": words}
 
 
@@ -987,12 +987,12 @@ _ANY_HEAD = re.compile(r"^[ \t]*\[")
 _ENABLED_LINE = re.compile(r"^(?P<lead>[ \t]*" + SWITCH_KEY + r"[ \t]*=[ \t]*)"
                            r"(?P<val>true|false)(?P<rest>[ \t]*(?:#.*)?)$")
 _SETTINGS_MISSING = (
-    "Jarvis could not find your settings file (jarvis-framework.toml), so VoiceStudio "
+    "Atlas could not find your settings file (jarvis-framework.toml), so VoiceStudio "
     "was not changed.")
 _SETTINGS_HAND_EDIT = (
     "Your settings file (jarvis-framework.toml) is written in a way this switch cannot "
     "change safely, so nothing was changed. Edit the line by hand in Notepad, under "
-    "[voicestudio], then restart Jarvis.")
+    "[voicestudio], then restart Atlas.")
 
 
 def _framework_module():
@@ -1093,7 +1093,7 @@ def set_enabled(on: bool) -> tuple:
     `change_own_config` card while OFF is instant. It writes atomically (parse,
     change one line, parse again and compare, temporary file, move into place)
     and it NEVER starts, stops or calls VoiceStudio - the switch decides whether
-    Jarvis MAY ask the separate program to speak, and the program is still
+    Atlas MAY ask the separate program to speak, and the program is still
     started by hand.
     """
     if not isinstance(on, bool):

@@ -1,5 +1,8 @@
 # What the desktop half of "approval cards read short" still needs
 
+**Built 2026-12-27** (`card-fold.js`, `card_prefs.rs`, `card-prefs-settings.js`).
+What follows is the plan as it was written, kept for the record.
+
 Written 2026-10-10 for the conversation that owns `jarvis-desktop/` and
 `src-tauri/`. **Nothing in those two folders was edited by the branch that
 wrote this page** (`feat/cards-read-short`) - the owner's brief for that branch
@@ -30,7 +33,7 @@ dom.approvalPreview.innerHTML = renderMarkdown(approvalPreview(approval));
 What it should draw instead, when the PC's setting is "start short":
 
 * **one line** - `approval.notice.summary`, the PC's own short words
-  ("Jarvis wants to send the email shown.");
+  ("Atlas wants to send the email shown.");
 * a control under it reading **`Explain more`** (and `Show less` to close);
 * then what the control reveals, which is what is drawn today: the whole card.
 
@@ -55,6 +58,9 @@ the note field and both buttons stay where they are and keep behaving as they
 do.
 
 ### The one rule to keep
+
+**Replaced 2026-12-27:** a heavy card now starts open on every surface, so no
+"opened at least once" rule is left. The text below is the history.
 
 `jarvis-desktop/src/main.js` also feeds `HeavyGate` (Feasibility I110, "slower
 Approve on risky cards"), which holds a heavy card's Approve grey until
@@ -137,7 +143,7 @@ read.
   ],
   "more_label": "Explain more",
   "less_label": "Show less",
-  "missing": "Your PC's Jarvis cannot keep this card setting yet - run apply-patches.ps1 on the PC."
+  "missing": "Your PC's Atlas cannot keep this card setting yet - run apply-patches.ps1 on the PC."
 }
 ```
 
@@ -209,4 +215,4 @@ PC, and `jarvis_quick.py`'s grammar reaches them, so **"always show me the
 whole approval card" already works by voice** - it changes `mode` at once, with
 no card, and answers in one sentence. What does not exist yet is the desktop's
 own switch, which is section 2 above. Until it lands, a desktop owner can only
-change this by asking Jarvis or by using the phone.
+change this by asking Atlas or by using the phone.

@@ -2,14 +2,14 @@
 
 The owner asked, 2026-10-08: *"Are there any GitHub repos that would help me
 write better prompts and give me feedback? I'd like to integrate this as a
-feature I can turn off and on in Jarvis."* This is the design, written before
+feature I can turn off and on in Atlas."* This is the design, written before
 anything is built, the way `SCREEN-DESIGN.md`, `LIVE-DESIGN.md` and
 `PROJECTS-DESIGN.md` were. Two choices at the end are the owner's; everything
 else is written down so the build cannot drift.
 
 ## What it is, in plain words
 
-You write a question. Before you send it, Jarvis can read it and say what is
+You write a question. Before you send it, Atlas can read it and say what is
 missing - no output format, no idea what "it" refers to, three questions
 crammed into one - and offer a better version. You look, and either send yours
 or send its version. **It never sends anything by itself and it never changes
@@ -36,7 +36,7 @@ used**, for reasons that are all verifiable:
   and it is a Node/TypeScript web app (Vercel, Docker, Chrome extension),
   not a Python library whose schemas can be lifted.
 - **`promptfoo`** is genuinely MIT and genuinely good - at a different job:
-  regression-testing *Jarvis's own* system prompts offline, in CI. That is a
+  regression-testing *Atlas's own* system prompts offline, in CI. That is a
   separate, much smaller piece of work, noted here so it is not lost.
 
 What was worth taking is the **idea of what a prompt is usually missing**,
@@ -66,7 +66,7 @@ button beside the send button, and the switch decides whether the button is
 there at all. Reasons: an 8B local model is a *weak judge* and will confidently
 "improve" a prompt that was already fine, so it must not be in the path of
 every message; and a critique is a full model call (seconds), which between
-typing and sending would feel like Jarvis being slow for no reason. A setting
+typing and sending would feel like Atlas being slow for no reason. A setting
 to also check every message can come later if the owner wants it.
 
 **B. Turning it on is immediate - no approval card.** Every other "loosening"

@@ -358,7 +358,7 @@ def t_a_remote_device_cannot_forget():
 
 def t_the_switch_and_adding_are_phone_reachable_but_forgetting_is_not():
     """The owner's decision (2026-10-20): the local ON/OFF switch is an ordinary
-    client setting (like "How Jarvis talks"), so the paired phone may flip it -
+    client setting (like "How Atlas talks"), so the paired phone may flip it -
     turning it off is instant and neither direction raises a card. The SAMPLES
     are the owner's own words: deleting them stays this PC only (audit catch 2C,
     kept), and since 2026-12-10 his paired phone may ADD a sample, an edit and a

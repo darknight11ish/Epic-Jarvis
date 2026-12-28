@@ -47,9 +47,9 @@ class PcHelpContractTest {
     }
 
     @Test
-    fun `Jarvis's own model is named in the busy case`() {
+    fun `Atlas's own model is named in the busy case`() {
         val answer = (PcHelp.readOf(ApiResult.Ok(cases["busy"]!!.jsonObject)) as PcHelp.Read.Loaded).answer
-        assertTrue(answer.sections[0].words.contains("Jarvis's AI model (38%)"))
+        assertTrue(answer.sections[0].words.contains("Atlas's AI model (38%)"))
         assertTrue(answer.notes.last().startsWith("PC help only reads."))
     }
 

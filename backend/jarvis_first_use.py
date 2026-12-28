@@ -107,11 +107,13 @@ TOOL_FIRST_USE: dict = {
     "atlas_abilities": ("read", ""),
     "calculator": ("read", ""),
     "picture_look": ("read", ""),  # re-reads a picture the owner attached
+    "point_on_screen": ("read", ""),  # marks the screen; its own switch, off by default
     "check_records": ("read", ""),
     "coming_up": ("read", ""),
     "conversation_find": ("read", ""),
     "conversation_open": ("read", ""),
     "feature_guide": ("read", ""),
+    "show_visual": ("read", ""),
     "file_read": ("read", ""),
     "github_ci_status": ("read", ""),
     "github_list": ("read", ""),
@@ -121,6 +123,9 @@ TOOL_FIRST_USE: dict = {
     "github_read_file": ("read", ""),
     "github_search": ("read", ""),
     "goals_list": ("read", ""),
+    "story_look": ("read", ""),
+    # One card every time it is used, so there is no first-use question.
+    "story_add": ("act", ""),
     "my_files": ("read", ""),
     "my_spending": ("read", ""),
     "pack_inspect": ("read", ""),
@@ -158,6 +163,8 @@ TOOL_FIRST_USE: dict = {
     "github_pr_review": ("act", ""),
     "github_rerun_workflow": ("act", ""),
     "github_workflow": ("act", ""),
+    # One card every time it is used, so there is no first-use question.
+    "calendar_write": ("act", ""),
     "pack_install": ("act", ""),
     "pack_remove": ("act", ""),
     "phone_apps": ("act", ""),

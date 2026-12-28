@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonObject
  *
  * WHERE THESE COME FROM, AND WHY THAT IS THE HONEST ANSWER. The desktop's
  * "Notifications" card covers eight values - five per-kind switches (the four
- * toasts and Wave B's "Personalize Jarvis" reminder), the quiet-hours switch
+ * toasts and Wave B's "Personalize Atlas" reminder), the quiet-hours switch
  * and its two times. Since the owner's decision of 2026-10-08 those eight are
  * rows in the PC's OWN limits table (`backend/jarvis_limits.py`'s `_NOTIFY_ROWS`,
  * `backend/jarvis_notify_prefs.py` owns the file), and BOTH apps reach them
@@ -28,7 +28,7 @@ import kotlinx.serialization.json.JsonObject
  * "(on your PC)" on purpose (`jarvis_limits.py` :416-419) so that a reader can
  * never mistake the PC's notification settings for this phone's. The phone's
  * own notifications are Android's, are a different feature, and are reached
- * from the "Notifications from Jarvis" row above this card.
+ * from the "Notifications from Atlas" row above this card.
  *
  * WHAT THIS PHONE CANNOT DO, SAID PLAINLY. The desktop card's Test button asks
  * Windows to show a sample toast. No route lets this phone do that (the desktop
@@ -44,7 +44,7 @@ object NotifyRows {
     /**
      * The card's title on the phone. The desktop's card is called
      * "Notifications" and this one is that same card - but on the phone that
-     * bare name would sit directly under "Notifications from Jarvis" and read
+     * bare name would sit directly under "Notifications from Atlas" and read
      * as this phone's own settings, which it is not. The PC's own rows all say
      * "(on your PC)"; the title says it too.
      */
@@ -94,7 +94,7 @@ object NotifyRows {
      * desktop's card uses (`notifications-prefs.js`'s `NOTIF_ROWS`), which are
      * also the PC's table keys (`jarvis_limits.py`'s `f"notif_{pref_key}"`).
      *
-     * "notif_setup" is Wave B's "Personalize Jarvis" reminder (2026-11-03):
+     * "notif_setup" is Wave B's "Personalize Atlas" reminder (2026-11-03):
      * the same switch as the desktop's `notif-setup` row and Rust's
      * `NotificationPrefs.setup`. It sits after the website hand-off because
      * that is where the desktop card draws it.

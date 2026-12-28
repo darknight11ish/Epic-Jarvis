@@ -13,7 +13,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 
 /**
- * The graphics cards on the PC, and the three setups Jarvis offers for them.
+ * The graphics cards on the PC, and the three setups Atlas offers for them.
  *
  * `GET /api/hardware`, `POST /api/hardware/apply`, `/create`, `/measure` -
  * `backend/hardware.patch` and `backend/jarvis_hardware.py`, the design

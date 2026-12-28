@@ -86,10 +86,13 @@ class ChatSession(
     /** The chat on screen was replaced by [newConversation] (not by the idle
      *  wait inside [send], where the new question may be a spoken one). */
     private val onOtherChat: () -> Unit = {},
+    /** The phone answered by itself ([showPhoneAnswer]): kept on this phone
+     *  (offline/PhoneChats.kt) unless the chat is Incognito. */
+    private val onPhoneAnswer: (question: String, answer: String, picture: Boolean) -> Unit = { _, _, _ -> },
 ) {
 
     /**
-     * Where the owner last cut Jarvis's spoken answer off (the voice flow,
+     * Where the owner last cut Atlas's spoken answer off (the voice flow,
      * docs/JARVIS-API.md section 17, 6), set by VoiceSession and sent once,
      * with the next question, as `interrupted`.
      */
@@ -119,7 +122,7 @@ class ChatSession(
     /** The last question as it was asked, for "Try again" ([retryLast]). Memory only. */
     @Volatile private var lastAsked: Triple<String, String, String?>? = null
 
-    /** Whether [lastAsked] was said in Jarvis Live, so the cloud offer's tap
+    /** Whether [lastAsked] was said in Atlas Live, so the cloud offer's tap
      *  goes out as the same Live question ([tryCloudForLast]). */
     @Volatile private var lastAskedLive = false
 
@@ -187,6 +190,15 @@ class ChatSession(
      * answer, like [usedIds]: a newer question drops the old table for good.
      */
     val tableId: StateFlow<String?> = _tableId.asStateFlow()
+
+    private val _visualId = MutableStateFlow<String?>(null)
+
+    /**
+     * The id of the picture card that goes with the answer on screen, or null
+     * (`: jarvis-visual <id>`, [VisualChat]). Cleared with the answer, like
+     * [tableId].
+     */
+    val visualId: StateFlow<String?> = _visualId.asStateFlow()
 
     private val _undoIds = MutableStateFlow<List<String>>(emptyList())
 
@@ -335,12 +347,12 @@ class ChatSession(
      * One quiet line about the chat itself, or null (the chat audit,
      * 2026-09-28): a new conversation after 30 quiet minutes, a chat carried
      * on from History ("Continue this chat") or from Live's "Move it here",
-     * the chat Home was in deleted elsewhere. The desktop's Jarvis bar shows
+     * the chat Home was in deleted elsewhere. The desktop's Atlas bar shows
      * the same words (tools/gen_history_cases.py). Words only; memory only.
      */
     val chatNote: StateFlow<String?> = _chatNote.asStateFlow()
 
-    /** The conversation id the next question goes with - for Jarvis Live,
+    /** The conversation id the next question goes with - for Atlas Live,
      *  which names its chat to the PC so "Move it here" carries it on. */
     fun conversationIdNow(): String = conversationId
 
@@ -438,7 +450,7 @@ class ChatSession(
     val lastThought: StateFlow<Boolean> = _lastThought.asStateFlow()
 
     /**
-     * "Think about this one": the owner asked Jarvis to think about the NEXT
+     * "Think about this one": the owner asked Atlas to think about the NEXT
      * question before answering it (the owner's decision, 2026-10-11;
      * [Thinking.ONE_SHOT]).
      *
@@ -478,7 +490,7 @@ class ChatSession(
     /**
      * The crisis help line (`jarvis_wellbeing.py`, the owner's decision of
      * 2026-09-27; docs/JARVIS-API.md section 38): true only while the
-     * answer on screen is the one Jarvis is showing after the owner
+     * answer on screen is the one Atlas is showing after the owner
      * mentioned wanting to hurt themselves - so Home can draw it as a
      * calm, plain panel. The word check, the help message and never
      * learning from it all run on the PC regardless of this flag; it only
@@ -525,6 +537,25 @@ class ChatSession(
     /** This answer's token counts and speed; null until the PC sends them. */
     val answerUsage: StateFlow<AnswerUsage.Usage?> = _answerUsage.asStateFlow()
 
+    private val _emoji = MutableStateFlow<ChatEmoji.Emoji?>(null)
+
+    /** Atlas's mark and your reaction for the answer on screen ([ChatEmoji]). */
+    val emoji: StateFlow<ChatEmoji.Emoji?> = _emoji.asStateFlow()
+
+    /** A tap on a reaction ("" takes it back). It approves nothing: the PC only
+     *  takes it into account on this chat's next answer. */
+    suspend fun react(picked: String) {
+        val current = _emoji.value ?: return
+        if (api.emojiReaction(ChatEmoji.body(conversationIdNow(), picked)) !is ApiResult.Ok) return
+        if (_emoji.value !== current) return
+        _emoji.value = current.copy(picked = picked)
+        _thread.update { list ->
+            val last = list.lastOrNull()
+            if (last == null || last.answer != _reply.value) list
+            else list.dropLast(1) + last.copy(reaction = picked)
+        }
+    }
+
     private val _answerButtons = MutableStateFlow<AnswerButtons.Buttons?>(null)
 
     /** Buttons for the question the answer on screen ends on
@@ -535,6 +566,12 @@ class ChatSession(
     fun dismissAnswerButtons() {
         _answerButtons.value = null
         _answerUsage.value = null
+    }
+
+    /** A tap on a follow-up ("Shorter") is about the chat on screen, so a long
+     *  quiet must not move its words into a new, empty conversation. */
+    fun keepThisChat() {
+        lastTurnAt = System.currentTimeMillis()
     }
 
     /** A tap on one of [answerButtons]: its words, sent as typed words. It
@@ -772,7 +809,7 @@ class ChatSession(
     }
 
     /**
-     * Jarvis Live started here with a fresh conversation (a spoken "let's
+     * Atlas Live started here with a fresh conversation (a spoken "let's
      * talk", or a session with no chat to carry on): Home's chat goes, and
      * says so - it used to go without a word (the second chat audit,
      * 2026-09-28, phone worst-three #1).
@@ -783,7 +820,7 @@ class ChatSession(
         if (kept) _chatNote.value = ChatHistory.LIVE_STARTED_NOTE
     }
 
-    /** Jarvis Live ended here: its session is its own chat in History. */
+    /** Atlas Live ended here: its session is its own chat in History. */
     fun noteLiveEnded() {
         _liveCarried.value = null
         _chatNote.value = ChatHistory.LIVE_ENDED_NOTE
@@ -802,7 +839,7 @@ class ChatSession(
      * `chat.reply.value` after `send` came back, and there is only one shared
      * `_reply`. A typed message sent while a spoken one was still streaming
      * cancels the voice call — so the read picked up the *typed* question's
-     * half-streamed answer, and Jarvis spoke it aloud as the answer to
+     * half-streamed answer, and Atlas spoke it aloud as the answer to
      * something else entirely.
      *
      * [onDelta], if given, is called with the reply text accumulated SO FAR
@@ -861,10 +898,10 @@ class ChatSession(
          *  [cloudYes] ([ChatHistory.requestBody]'s own doc). */
         localAnswer: String? = null,
         /**
-         * Jarvis Live: this spoken question was said in a Live conversation
+         * Atlas Live: this spoken question was said in a Live conversation
          * (`live: true` on it - ChatHistory.messages). An answer that is only
          * the side-talk marker ("[not for me]") is then shown as "(not for
-         * Jarvis)" and not kept in the conversation.
+         * Atlas)" and not kept in the conversation.
          */
         live: Boolean = false,
         /** The document attached to this one question ([AttachFile]), or null. */
@@ -875,7 +912,7 @@ class ChatSession(
         // "A new conversation starts after ..."; 30 quiet minutes by DEFAULT -
         // the owner's decision, 2026-09-28, and what a missing or unreadable
         // choice reads as; idleWaitMs() is read here, so a change takes effect
-        // with the next question) - never in the middle of Jarvis Live, which
+        // with the next question) - never in the middle of Atlas Live, which
         // ends itself when it goes quiet. The old one stays in History;
         // "Continue this chat" brings it back. Said once, quietly, above the
         // new question. "Never" is a real choice: then this fires only when the
@@ -913,6 +950,7 @@ class ChatSession(
         _turnId.value = null
         _answerAt.value = null
         _tableId.value = null
+        _visualId.value = null
         _undoIds.value = emptyList()
         _waiting.value = null
         _answerNote.value = null
@@ -931,6 +969,7 @@ class ChatSession(
         _choices.value = emptyList()
         _answerButtons.value = null
         _answerUsage.value = null
+        _emoji.value = null
         // A temporary question goes only to a PC that says it can hold one -
         // asked again now, since the PC may have changed since it was turned on.
         val asTemporary = _temporary.value
@@ -1160,8 +1199,10 @@ class ChatSession(
                         val topicOpen = Topics.openFromRoute(routeHeader)
                         _topicPick.value = topicOpen
                         _topicsLeftOut.value = if (asTemporary) 0 else Topics.leftOutFromRoute(routeHeader)
-                        _openSettings.value = Schedule.openSettingsFromRoute(routeHeader)
+                        _openSettings.value = StoryDesk.bookFromRoute(routeHeader)
+                            ?: Schedule.openSettingsFromRoute(routeHeader)
                             ?: ForgetRange.openFromRoute(routeHeader)
+                            ?: TaskProgress.openFromRoute(routeHeader)
                             ?: topicOpen?.let { Topics.PLACE }
                         // "Label my chat about the boiler as Home": History,
                         // the search filled in, a banner (ChatTags).
@@ -1315,9 +1356,17 @@ class ChatSession(
                                 if (call === c) _tableId.value = result.id
                                 false
                             }
+                            is ChatChunkParser.Result.Visual -> {
+                                if (call === c) _visualId.value = result.id
+                                false
+                            }
                             is ChatChunkParser.Result.Buttons -> {
                                 // Drawn once the answer is done; same guard.
                                 if (call === c) _answerButtons.value = result.buttons
+                                false
+                            }
+                            is ChatChunkParser.Result.Emoji -> {
+                                if (call === c) _emoji.value = result.emoji
                                 false
                             }
                             is ChatChunkParser.Result.Usage -> {
@@ -1457,7 +1506,12 @@ class ChatSession(
             ChatHistory.keepsInThread(crisisTurn)
         ) {
             _history.update { ChatHistory.commit(it, asking, answer) }
-            _thread.update { ChatHistory.addToThread(it, asking, answer) }
+            val mark = _emoji.value?.mark.orEmpty()
+            _thread.update {
+                val added = ChatHistory.addToThread(it, asking, answer)
+                val last = added.lastOrNull()
+                if (mark.isEmpty() || last == null) added else added.dropLast(1) + last.copy(mark = mark)
+            }
             val finishedAt = System.currentTimeMillis()
             // The moment THIS answer finished, for the per-answer menu's
             // first, read-only line (see [answerAt]). Read here, where the
@@ -1490,14 +1544,32 @@ class ChatSession(
      * be handed back to Atlas as if Atlas had said them. [answer] already
      * carries its "on this phone" label.
      */
-    fun showPhoneAnswer(question: String, answer: String) {
+    fun showPhoneAnswer(question: String, answer: String, picture: Boolean = false) {
         if (question.isBlank() || answer.isBlank()) return
         _problem.value = null
         _error.value = null
         _reply.value = answer
         _thread.update {
-            ChatHistory.addToThread(it, ChatHistory.asking(question, Provenance.TYPED, null), answer)
+            ChatHistory.addToThread(it, ChatHistory.asking(question, Provenance.TYPED, null, picture = picture), answer)
         }
+        lastTurnAt = System.currentTimeMillis()
+        onPhoneAnswer(question, answer, picture)
+    }
+
+    /**
+     * The PC's crisis words, given by the phone itself while the PC can't be
+     * reached (offline/PhoneCrisis.kt, 2026-12-26). Drawn as the same calm
+     * panel the PC's own flag draws ([crisis]), and - like a crisis turn from
+     * the PC ([ChatHistory.keepsInThread]) - not added to the thread or to what
+     * is re-sent, so it shows once and is gone with the next question.
+     */
+    fun showPhoneCrisis(answer: String) {
+        if (answer.isBlank()) return
+        _problem.value = null
+        _error.value = null
+        _cloudOffer.value = null
+        _reply.value = answer
+        _crisis.value = true
         lastTurnAt = System.currentTimeMillis()
     }
 
@@ -1603,6 +1675,7 @@ class ChatSession(
         _turnId.value = null
         _answerAt.value = null
         _tableId.value = null
+        _visualId.value = null
         _undoIds.value = emptyList()
         _error.value = null
         _problem.value = null
@@ -1624,12 +1697,13 @@ class ChatSession(
         _choices.value = emptyList()
         _answerButtons.value = null
         _answerUsage.value = null
+        _emoji.value = null
         // A project chat is one conversation's: a new one starts ordinary.
         _project.value = null
     }
 
     /**
-     * "Continue this chat" (from History) and Jarvis Live's "Move it here"
+     * "Continue this chat" (from History) and Atlas Live's "Move it here"
      * (the owner's decisions, 2026-09-28): Home carries on a kept
      * conversation - the SAME conversation id, so the PC files what follows
      * with it and its "read outside text" mark carries over (the PC decides

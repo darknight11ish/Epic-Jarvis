@@ -7,7 +7,7 @@ BRIEF-F5-S2-MEDIA-INDEX-2026-10-19.md`): keep READABLE transcript text in the
 PC-side index, and ship the switch ON by default. The brief's safeguards are
 not optional, and this suite is where each one is checked:
 
-  1. ONLY THE LISTED FOLDERS. A recording outside "Folders Jarvis may look
+  1. ONLY THE LISTED FOLDERS. A recording outside "Folders Atlas may look
      in" is refused by the same `jarvis_documents.allowed_path()` rule S1
      uses; an index run only walks those folders.
   2. THE WORDS, NEVER THE MEDIA. The index stores the readable lines; no

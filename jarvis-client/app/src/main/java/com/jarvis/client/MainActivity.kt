@@ -65,6 +65,7 @@ import com.jarvis.client.data.PipLayout
 import com.jarvis.client.data.PipMode
 import com.jarvis.client.data.PipPresence
 import com.jarvis.client.data.PipWords
+import com.jarvis.client.data.AtlasLock
 import com.jarvis.client.data.Security
 import com.jarvis.client.data.SecurityRules
 import com.jarvis.client.data.SettingsBackup
@@ -93,6 +94,7 @@ import com.jarvis.client.net.UpdateCheck
 import com.jarvis.client.net.Upload
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import com.jarvis.client.platform.ApprovalKey
+import com.jarvis.client.platform.AtlasLockStore
 import com.jarvis.client.platform.CrashLog
 import com.jarvis.client.platform.DeviceSecure
 import com.jarvis.client.platform.DisplayRate
@@ -113,7 +115,9 @@ import com.jarvis.client.ui.NavBackHandler
 import com.jarvis.client.ui.NavScreens
 import com.jarvis.client.ui.OpenPlace
 import com.jarvis.client.ui.Screen
+import com.jarvis.client.ui.reach
 import com.jarvis.client.ui.SettingsSearch
+import com.jarvis.client.ui.approval.AtlasLockPrompt
 import com.jarvis.client.ui.approval.BiometricGate
 import com.jarvis.client.ui.approval.CardWaitingLine
 import com.jarvis.client.ui.rememberNavState
@@ -175,7 +179,7 @@ class MainActivity : FragmentActivity() {
     private val permissionTick = mutableIntStateOf(0)
 
     /**
-     * What the last "Set Jarvis as the assistant app" tap ended up doing, or
+     * What the last "Set Atlas as the assistant app" tap ended up doing, or
      * null. Android offers no way to ask whether the role can actually be
      * REQUESTED before asking for it: on the owner's handset
      * `isRoleAvailable` answers yes while the permission controller refuses
@@ -225,11 +229,11 @@ class MainActivity : FragmentActivity() {
      */
     private val startVoiceRequested = mutableStateOf(false)
 
-    /** The Jarvis Live notification was tapped: its screen. */
+    /** The Atlas Live notification was tapped: its screen. */
     private val openLiveRequested = mutableStateOf(false)
 
     /**
-     * The Jarvis Live Quick Settings tile (start) or the "Live ended - Resume"
+     * The Atlas Live Quick Settings tile (start) or the "Live ended - Resume"
      * notification (resume) asked to start Live here: null, "start" or
      * "resume". Acted on only once the app is unlocked (App lock), then
      * cleared.
@@ -241,7 +245,7 @@ class MainActivity : FragmentActivity() {
 
     /**
      * Text shared with "Talk about this in Live" (the Share sheet's second
-     * Jarvis entry, the activity-alias ShareToLive): held for the Live
+     * Atlas entry, the activity-alias ShareToLive): held for the Live
      * screen's box, sent only when the owner taps Send, tagged "shared" -
      * outside text, like any shared item. Consumed once.
      */
@@ -480,7 +484,7 @@ class MainActivity : FragmentActivity() {
     /**
      * Android's own screen-sharing question for "Watch with me" on this phone
      * (the owner's decision of 2026-09-28): asked EVERY time, by Android, never
-     * by Jarvis. Only a yes starts [ScreenWatchService]; anything else says so
+     * by Atlas. Only a yes starts [ScreenWatchService]; anything else says so
      * and starts nothing.
      */
     private val screenShare = registerForActivityResult(
@@ -498,7 +502,7 @@ class MainActivity : FragmentActivity() {
     /**
      * "Watch this phone with me": the owner's own tap. Asks Android's question
      * only when the Security switch is on and Usage access is on (without it
-     * Jarvis cannot tell which app is in front, so it would look at nothing);
+     * Atlas cannot tell which app is in front, so it would look at nothing);
      * otherwise says which one is missing. No card, like Focus: the sign is
      * the safeguard.
      */
@@ -523,7 +527,7 @@ class MainActivity : FragmentActivity() {
             .onFailure { JarvisRuntime.setNotice("Android would not ask to share the screen, so Atlas is not watching.") }
     }
 
-    /** Android's own Usage access screen, where the owner turns Jarvis's switch on. */
+    /** Android's own Usage access screen, where the owner turns Atlas's switch on. */
     private fun openUsageAccess() {
         runCatching { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
             .onFailure { runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) } }
@@ -719,6 +723,16 @@ class MainActivity : FragmentActivity() {
      * ([JarvisRuntime.pictureBlocker]), so this is the early, plain-words half.
      */
     private suspend fun attachPickedPicture(uri: Uri) {
+        // No PC, or out of reach, and a model here can look at photos: keep it
+        // for the phone's own answer. The PC's Pictures switch does not apply.
+        if (JarvisRuntime.photosAnsweredHere()) {
+            attachPicture(uri)
+            return
+        }
+        if (JarvisRuntime.phoneOnlyNow()) {
+            JarvisRuntime.setNotice(com.jarvis.client.localai.PhonePhotos.NEED_MODEL)
+            return
+        }
         JarvisRuntime.refreshSecondCard()
         val read = JarvisRuntime.secondCard.value
         if (!SecondCard.picturesTaken(read)) {
@@ -1284,7 +1298,7 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * The Jarvis Live notification: its screen (behind the app lock, as
+     * The Atlas Live notification: its screen (behind the app lock, as
      * ever). The Quick Settings tile and the "Resume" notification also
      * start Live - the owner's own tap - once the app is unlocked.
      */
@@ -1424,10 +1438,10 @@ class MainActivity : FragmentActivity() {
     private fun todayLocal(): String = java.time.LocalDate.now().toString()
 
     /**
-     * The "hey Jarvis" switches, for Settings, Voice. They used to sit on
+     * The "hey Atlas" switches, for Settings, Voice. They used to sit on
      * Platform checks (settings audit, 2026-09-30, "move them and add a jump
      * list"): a desktop with the same list keeps them in Settings, Voice, and a
-     * check is something to read, not a place to change how Jarvis listens.
+     * check is something to read, not a place to change how Atlas listens.
      * Everything here is what that branch already did - the same calls, the same
      * approval card for turning the desktop's switch on, the same "off is at once".
      */
@@ -1444,12 +1458,14 @@ class MainActivity : FragmentActivity() {
         val quickStopOn by JarvisRuntime.settings.quickStop.collectAsState()
         val heardSoundOn by JarvisRuntime.settings.heardSound.collectAsState()
         val keepReadingOn by JarvisRuntime.settings.keepReading.collectAsState()
+        val tidySpeechOn by JarvisRuntime.settings.tidySpeech.collectAsState()
+        val tidyVoice by JarvisRuntime.voice.status.collectAsState()
         val hapticLevelNow by JarvisRuntime.settings.hapticLevel.collectAsState()
         // "Mic button while Atlas is busy" - the PC's one choice.
         val micPressNow by JarvisRuntime.settings.micPress.collectAsState()
         // The owner's own setting of 2026-11-05, this phone's and off by
         // default: may a mic-press question on an unlocked phone read out an
-        // answer that uses what Jarvis remembers? (voice.MemoryAloud.)
+        // answer that uses what Atlas remembers? (voice.MemoryAloud.)
         val memoryAloudOn by JarvisRuntime.settings.readMemoriesAloud.collectAsState()
         // THE ONE VOICE-CHECK SETTING (2026-11-03): the rule is the PC's
         // (jarvis_live.voice_check_needed); this reads its answer over the
@@ -1548,6 +1564,9 @@ class MainActivity : FragmentActivity() {
             // And whether the "I heard you" sound plays.
             heardSound = heardSoundOn,
             onHeardSound = { on -> JarvisRuntime.settings.setHeardSound(on) },
+            // Offered only when the PC can tidy.
+            tidySpeech = tidySpeechOn.takeIf { tidyVoice.dictate.tidy },
+            onTidySpeech = { on -> JarvisRuntime.settings.setTidySpeech(on) },
             keepReading = keepReadingOn,
             onKeepReading = { on -> JarvisRuntime.settings.setKeepReading(on) },
             hapticLevel = hapticLevelNow,
@@ -1562,7 +1581,7 @@ class MainActivity : FragmentActivity() {
             micPress = micPressNow,
             onMicPress = { JarvisRuntime.setMicPress(it) },
             // The owner's 2026-11-05 setting: read out an answer that uses
-            // what Jarvis remembers, on this phone's own mic press, while it
+            // what Atlas remembers, on this phone's own mic press, while it
             // was unlocked. Off by default and this phone's alone - nothing
             // is sent to the PC to change.
             memoryAloud = memoryAloudOn,
@@ -1657,6 +1676,14 @@ class MainActivity : FragmentActivity() {
         // `paired` is: a rotation must not drop the owner out of the screen
         // they are typing into.
         var repairing by rememberSaveable { mutableStateOf(false) }
+        // "Just this phone" (2026-12-26, offline/PhoneOnly.kt): the owner's
+        // choice on the first screen, and whether its set-up was finished.
+        // Being paired always wins over both (PhoneOnly.mode).
+        var phoneOnlyChosen by rememberSaveable { mutableStateOf(JarvisRuntime.phoneOnlyChosen()) }
+        var phoneOnlySetUp by rememberSaveable { mutableStateOf(JarvisRuntime.phoneOnlySetUpDone()) }
+        // "Connect to my PC" was tapped on the first screen (or the "needs a
+        // PC" page): today's pairing screen, until it connects or Back.
+        var choosePairing by rememberSaveable { mutableStateOf(false) }
         // The address being typed on the pairing screen, held here rather than
         // inside it. The screen leaves composition when the owner opens Platform
         // checks or Help, and it used to take the typed address with it; Checks
@@ -1682,7 +1709,7 @@ class MainActivity : FragmentActivity() {
         // Deliberately NOT saveable, unlike `paired` above - see
         // [pairingBusy] for why it lives outside the composition instead.
         var busy by pairingBusy
-        var draft by rememberSaveable { mutableStateOf("") }
+        var draft by rememberSaveable { mutableStateOf(JarvisRuntime.settings.savedDraft) }
         // Whether the draft counts as pasted into: one edit put more than 40
         // characters in, since the box was last empty (Provenance.pastedAfter).
         // Sent as the question's `provenance` - chat history, JARVIS-API.md
@@ -1690,6 +1717,9 @@ class MainActivity : FragmentActivity() {
         var draftPasted by rememberSaveable { mutableStateOf(false) }
         // Whether the prompt coach wrote or added to the words in the box.
         var draftCoached by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(draft, draftPasted) {
+            JarvisRuntime.settings.savedDraft = if (draftPasted) "" else draft
+        }
         // Text shared from another app, held apart from the draft as the
         // "Shared text" chip above the box, and sent as its OWN message,
         // tagged "shared", right before the owner's typed one (section 18).
@@ -1716,6 +1746,16 @@ class MainActivity : FragmentActivity() {
             val words = asked ?: return@LaunchedEffect
             draft = listOf(draft.trim(), words).filter { it.isNotEmpty() }.joinToString(" ")
             JarvisRuntime.askInChat.value = null
+            nav.resetTo(Screen.HOME)
+        }
+
+        // "Ask Atlas about this" on a reply pasted onto a shared copy: it
+        // arrives as an attached file. The owner types the question.
+        val replyFile by JarvisRuntime.shareAttach.collectAsState()
+        LaunchedEffect(replyFile) {
+            val file = replyFile ?: return@LaunchedEffect
+            attachedFile.value = file
+            JarvisRuntime.shareAttach.value = null
             nav.resetTo(Screen.HOME)
         }
 
@@ -1924,7 +1964,7 @@ class MainActivity : FragmentActivity() {
         // The runtime reads no chat history for "Move it here" while the lists are
         // hidden (the second chat audit, phone C12): the desktop refuses in Rust.
         SideEffect { JarvisRuntime.privateListsHidden = privateHidden }
-        // While App lock or "Hide memory lists and chat history" is on, Jarvis
+        // While App lock or "Hide memory lists and chat history" is on, Atlas
         // cannot be screenshotted, screen-recorded or cast, and its
         // recent-apps picture is blank rather than a snapshot of what the
         // lock hides (SecurityRules.blockScreenCapture; apps security audit
@@ -1942,12 +1982,12 @@ class MainActivity : FragmentActivity() {
         // capture flag must outlast it - see below (the 2026-10-24 round-2
         // audit, L2).
         val exitFadeMs = LocalMotion.current.enterMs
-        // And while an approval card shows the picture of a web form Jarvis
+        // And while an approval card shows the picture of a web form Atlas
         // filled in (FormReview; the card raises this before it asks for it).
         val formPictureShown = com.jarvis.client.net.FormReview.shown.collectAsState().value > 0
         // And while a backup's ONE-TIME RECOVERY CODE is drawn on the screen
         // (BackupPlate's RecoveryCodeDialog raises this; privacy audit P-3,
-        // 2026-10-27). The code is shown once, Jarvis keeps no copy, and it is
+        // 2026-10-27). The code is shown once, Atlas keeps no copy, and it is
         // the whole key to a backup - so a screenshot, a cast or the
         // recent-apps picture must not be able to take it.
         val backupCodeShown = com.jarvis.client.net.Backup.codeShown.collectAsState().value > 0
@@ -1979,7 +2019,7 @@ class MainActivity : FragmentActivity() {
             }
         }
 
-        // "Floating Jarvis" (data/FloatingAvatar.kt, JARVIS-API §56): the
+        // "Floating Atlas" (data/FloatingAvatar.kt, JARVIS-API §56): the
         // Overlay path is a foreground service, kept in step with the
         // setting and the permission itself here, at the top of App() -
         // like `security` above, rather than nested under Screen.SETTINGS -
@@ -2156,6 +2196,18 @@ class MainActivity : FragmentActivity() {
         val faceSerious by JarvisRuntime.faceSerious.collectAsState()
         val power by JarvisRuntime.power.collectAsState()
         val lockdown by JarvisRuntime.lockdown.collectAsState()
+        val modesView by JarvisRuntime.modes.collectAsState()
+        // A mode with the Simple screen: Simple Home while it is on (net/Modes.kt).
+        LaunchedEffect(modesView?.active?.layout, modesView == null) {
+            val view = modesView ?: return@LaunchedEffect
+            val kept = getSharedPreferences("modes", android.content.Context.MODE_PRIVATE)
+            val now = appearance.look.value
+            val step = com.jarvis.client.net.Modes.homeStep(
+                view.active?.layout.orEmpty(), now.simpleHome, kept.getBoolean("set_simple_home", false),
+            ) ?: return@LaunchedEffect
+            appearance.setLook(now.copy(simpleHome = step.first))
+            kept.edit().putBoolean("set_simple_home", step.second).apply()
+        }
         val trusted by JarvisRuntime.trusted.collectAsState()
 
         // "Photo to reminder": the PC's proposal for the attached picture.
@@ -2244,6 +2296,7 @@ class MainActivity : FragmentActivity() {
         val deciding by JarvisRuntime.deciding.collectAsState()
         val attention by JarvisRuntime.attention.collectAsState()
         val notice by JarvisRuntime.notice.collectAsState()
+        val versionNotice by JarvisRuntime.versionNotice.collectAsState()
         // Whether the last POST of the shared face/colours landed - null until
         // one is tried. The Appearance screen's own paragraph says whether the
         // desktop has them (finding A1), and a flow rather than `.value`
@@ -2286,7 +2339,7 @@ class MainActivity : FragmentActivity() {
         val pcWait by JarvisRuntime.pcWait.state.collectAsState()
         val phoneOffer by JarvisRuntime.phoneOffer.collectAsState()
         val voicePhase by voice.phase.collectAsState()
-        // What the "hey Jarvis" listener is doing, for the picture-in-picture
+        // What the "hey Atlas" listener is doing, for the picture-in-picture
         // window's one word (2026-11-02): a wake-word turn has no CAPTURING
         // phase - the service records the sentence before the desktop is asked -
         // so the window cannot tell "he is talking to me" from the phase alone.
@@ -2331,6 +2384,8 @@ class MainActivity : FragmentActivity() {
         // The spending table's id under that answer (an id only; the table is
         // fetched and held in memory by the screen that draws it).
         val answerTableId by chat.tableId.collectAsState()
+        // The picture card's id under that answer (an id only).
+        val answerVisualId by chat.visualId.collectAsState()
         // The changes that answer made, for its Undo button (receipt ids only;
         // whether each can still be undone is read by the screen).
         val answerUndoIds by chat.undoIds.collectAsState()
@@ -2400,7 +2455,7 @@ class MainActivity : FragmentActivity() {
         // A reminder Atlas OFFERS for a typed promise (net/PromiseOffer.kt).
         val promiseOffer by JarvisRuntime.promiseOffer.collectAsState()
         // "Think about this one" (the owner's decision of 2026-10-11): the
-        // owner asked Jarvis to think about the NEXT question. Collected here
+        // owner asked Atlas to think about the NEXT question. Collected here
         // so the key beside the chat box lights while it is on, and goes out
         // by itself as that question goes - ChatSession.send clears it.
         val thinkOnce by chat.thinkOnce.collectAsState()
@@ -2420,6 +2475,7 @@ class MainActivity : FragmentActivity() {
         val cloudCard by chat.cloudCard.collectAsState()
         val answerChoices by chat.choices.collectAsState()
         val answerButtons by chat.answerButtons.collectAsState()
+        val answerEmoji by chat.emoji.collectAsState()
         val answerUsage by chat.answerUsage.collectAsState()
         // "Inbox tidy by voice" (2026-09-28; docs/JARVIS-API.md section 95):
         // the newest tidy still open to Undo, as the PC last said - its
@@ -2432,6 +2488,8 @@ class MainActivity : FragmentActivity() {
         // question ("Looked at: Chrome screen · words only"), or null. Only
         // the app's name and how it was read - never the words themselves.
         val lookLine by com.jarvis.client.net.ScreenLook.line.collectAsState()
+        // The same look sorted, for "Show what Atlas sees" under that chip.
+        val lookSeen by com.jarvis.client.net.ScreenLook.seen.collectAsState()
         // The PC's "Watch with me", said on this phone too. "Watching ended"
         // is not shown here (endedAgo is past its display time): it is a
         // notice for the screen being watched, and the sign just goes away.
@@ -2477,7 +2535,7 @@ class MainActivity : FragmentActivity() {
         //
         // Phone walk-through, 2026-09-27: not every section lives on the
         // phone's Settings screen. "Open help", "connection", "morning
-        // briefing", "about" or "Jarvis's voices" all used to land at the top
+        // briefing", "about" or "Atlas's voices" all used to land at the top
         // of Settings, which has none of them. OpenPlace now decides, per
         // section id, the phone's own screen and the item on it - or, for a
         // place only the PC app has (keyboard shortcuts, accounts, ...), a
@@ -2498,6 +2556,13 @@ class MainActivity : FragmentActivity() {
         }
         LaunchedEffect(openSettingsTarget) {
             val target = openSettingsTarget ?: return@LaunchedEffect
+            // "Show me Nana's story as a book": the Story desk opens on that person's book.
+            if (target.startsWith(com.jarvis.client.net.StoryDesk.BOOK_PLACE)) {
+                JarvisRuntime.story.askedBook.value = target.removePrefix(com.jarvis.client.net.StoryDesk.BOOK_PLACE)
+                nav.go(Screen.STORY)
+                chat.consumeOpenSettings()
+                return@LaunchedEffect
+            }
             when (val where = OpenPlace.whereFor(target)) {
                 is OpenPlace.Where.Go -> {
                     // A link to a menu the owner hid ("Show or hide menus") opens it for THIS visit
@@ -2511,6 +2576,12 @@ class MainActivity : FragmentActivity() {
                 is OpenPlace.Where.OnPc -> JarvisRuntime.setNotice(where.notice)
             }
             chat.consumeOpenSettings()
+        }
+        // "Search my screenshots for ..." typed or said on this phone: the
+        // screen takes the words from ScreenshotAsks itself.
+        val screenshotsAsked by com.jarvis.client.screenshots.ScreenshotAsks.pending.collectAsState()
+        LaunchedEffect(screenshotsAsked) {
+            if (screenshotsAsked != null && nav.current != Screen.SCREENSHOTS) nav.go(Screen.SCREENSHOTS)
         }
         // "Hide the finance menu" by voice or chat (X-Jarvis-Route `menu_visibility`,
         // docs/JARVIS-API.md section 109.2): per device, so the PC changed nothing and this phone
@@ -2562,6 +2633,9 @@ class MainActivity : FragmentActivity() {
                 "heard_sound" ->
                     if (settings.heardSound.value == on) JarvisRuntime.setNotice(already)
                     else settings.setHeardSound(on)
+                "tidy_speech" ->
+                    if (settings.tidySpeech.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setTidySpeech(on)
                 "keep_reading" ->
                     if (settings.keepReading.value == on) JarvisRuntime.setNotice(already)
                     else settings.setKeepReading(on)
@@ -2585,6 +2659,12 @@ class MainActivity : FragmentActivity() {
                     val nowLook = appearance.look.value
                     if (nowLook.tabDots == on) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(tabDots = on))
+                }
+                // Simple Home (2026-12-26, ui/screens/SimpleHome.kt).
+                "simple_home" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.simpleHome == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(simpleHome = on))
                 }
                 "answer_thumbs" -> {
                     val nowLook = appearance.look.value
@@ -2663,7 +2743,9 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.motionChoice == want) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(motionChoice = want))
                 }
-                "motion_faces", "motion_switches", "motion_pages", "motion_cards" -> {
+                "motion_faces", "motion_switches", "motion_pages", "motion_cards",
+                "motion_hourglass", "motion_checkmark", "motion_plane",
+                "motion_fill", "motion_padlock", "motion_moon" -> {
                     val nowLook = appearance.look.value
                     val area = com.jarvis.client.ui.theme.MotionArea.byId(change.key.removePrefix("motion_"))
                     val want = area?.let { nowLook.motionChoice.withArea(it, change.value == "on") }
@@ -2676,19 +2758,10 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.toggleStyle == want) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(toggleStyle = want))
                 }
-                "floating_bubble" -> {
-                    val now = settings.floatingAvatar.value
-                    when {
-                        on && now != FloatingAvatarMode.OFF -> JarvisRuntime.setNotice(already)
-                        on -> settings.setFloatingAvatar(FloatingAvatarMode.BUBBLE)
-                        now == FloatingAvatarMode.OFF -> JarvisRuntime.setNotice(already)
-                        else -> settings.setFloatingAvatar(FloatingAvatarMode.OFF)
-                    }
-                }
                 // The Overlay's small floating icon (2026-12-16). Turning it on
                 // needs Android's "draw over other apps" once; without it the
                 // setting is still saved, and the notice says where to allow it.
-                "floating_icon" -> {
+                "floating_bubble", "floating_icon" -> {
                     val now = settings.floatingAvatar.value
                     when {
                         on && now == FloatingAvatarMode.OVERLAY &&
@@ -2773,12 +2846,48 @@ class MainActivity : FragmentActivity() {
                     }
                     if (next == now) JarvisRuntime.setNotice(already) else changeSecurity(next)
                 }
+                // "Set the Atlas lock to a PIN" (2026-12-26). Every change asks
+                // for the current lock first, and a new PIN or pattern is typed
+                // on this phone, never in chat (changeSecurity).
+                "unlock_method" -> {
+                    val now = currentSecurity()
+                    val want = com.jarvis.client.net.AppSettingRoute.unlockMethod(change.value)
+                    when (want) {
+                        null -> Unit
+                        now.method -> JarvisRuntime.setNotice(already)
+                        else -> changeSecurity(now.copy(method = want, atlasFingerprint = false))
+                    }
+                }
                 // The phone's own voice, look and update settings (2026-12-20,
                 // the settings review): each through the same setter its
                 // Settings row calls. None of them touches security.
                 "interrupt" ->
                     if (settings.interrupt.value == change.value) JarvisRuntime.setNotice(already)
                     else settings.setInterrupt(change.value)
+                "idle_ping" ->
+                    if (settings.idlePing.value == change.value) JarvisRuntime.setNotice(already)
+                    else settings.setIdlePing(change.value)
+                "battery_mode" ->
+                    if (settings.batteryMode.value == change.value) JarvisRuntime.setNotice(already)
+                    else settings.setBatteryMode(change.value)
+                "offline_retry" ->
+                    if (settings.offlineRetry.value == change.value) JarvisRuntime.setNotice(already)
+                    else settings.setOfflineRetry(change.value)
+                "battery_notice" ->
+                    if (settings.batteryNotice.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setBatteryNotice(on)
+                "battery_update_check" ->
+                    if (settings.batteryUpdateCheck.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setBatteryUpdateCheck(on)
+                "battery_pause_wake" ->
+                    if (settings.batteryPauseWake.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setBatteryPauseWake(on)
+                "free_ai_memory" ->
+                    if (settings.freeAiMemory.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setFreeAiMemory(on)
+                "download_resume" ->
+                    if (settings.downloadResume.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setDownloadResume(on)
                 "live_talk_over" ->
                     if (settings.liveBargeStyle.value == change.value) JarvisRuntime.setNotice(already)
                     else settings.setLiveBargeStyle(change.value)
@@ -3238,6 +3347,8 @@ class MainActivity : FragmentActivity() {
         }
 
         // Every other widget tap: Home, or the Brain card the widget was about.
+        val widgetTapKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+        val widgetTapFocus = androidx.compose.ui.platform.LocalFocusManager.current
         LaunchedEffect(widgetTapRequested.value) {
             val what = widgetTapRequested.value ?: return@LaunchedEffect
             widgetTapRequested.value = null
@@ -3247,6 +3358,9 @@ class MainActivity : FragmentActivity() {
                 ACTION_OPEN_WIDGETS -> "widgets"
                 else -> return@LaunchedEffect
             }
+            // A widget tap is for reading, so no keyboard comes with it.
+            widgetTapFocus.clearFocus(force = true)
+            widgetTapKeyboard?.hide()
             // A card the owner hid opens for this visit only.
             com.jarvis.client.ui.MenuPlaces.menuFor(Screen.BRAIN.name, card)
                 ?.let { JarvisRuntime.menus.showForVisit(it) }
@@ -3314,11 +3428,11 @@ class MainActivity : FragmentActivity() {
             }
         }
 
-        // The restart notice ("Hey Jarvis" is off since the phone restarted,
+        // The restart notice ("Hey Atlas" is off since the phone restarted,
         // data/WakeResume.kt): start listening from here - the app in front,
         // from the owner's tap, the only way Android allows the microphone.
         // Keyed on `locked`: with App lock on, nothing happens until the
-        // owner has unlocked Jarvis. The link may still be coming up after a
+        // owner has unlocked Atlas. The link may still be coming up after a
         // restart, so it is given a few seconds, and the desktop's wake-word
         // switch is read fresh - the same checks as the Checks switch.
         // A tap left behind App lock and unlocked much later is dropped: the
@@ -3471,10 +3585,14 @@ class MainActivity : FragmentActivity() {
             // While Android shows this activity in a PiP window, the window
             // draws THE PIP LAYOUT instead of whatever screen is current - no
             // Settings page, no History list, no card. The app lock does NOT
-            // short-circuit here: the window says "Hidden while Jarvis is
+            // short-circuit here: the window says "Hidden while Atlas is
             // locked." itself (§4, §9.1) instead of mirroring the lock screen,
             // and the real screen (and its fingerprint ask) comes back the
             // moment the window expands.
+            // Atlas's own PIN or pattern screen, over whatever is shown - the
+            // lock screen included. Nothing is drawn until it is asked for.
+            if (!pipNow.value) com.jarvis.client.ui.approval.AtlasLockHost()
+
             if (pipNow.value) {
                 com.jarvis.client.ui.PipWindow(
                     layout = pipLayout,
@@ -3482,7 +3600,7 @@ class MainActivity : FragmentActivity() {
                     answer = pipAnswer,
                     thread = pipThread,
                     // The ONE word a running voice turn may show (2026-11-02):
-                    // the owner can say "hey Jarvis" at the small window and
+                    // the owner can say "hey Atlas" at the small window and
                     // this is how he sees it heard him. Null when nothing is
                     // happening, so the resting window stays the face alone.
                     // Drawn only in the layouts with room for it
@@ -3497,10 +3615,11 @@ class MainActivity : FragmentActivity() {
             // widget was never possible, and Deny there needs no unlock -
             // refusing is never gated.
             if (locked) {
-                // Back leaves Jarvis rather than walking a back stack nobody
+                // Back leaves Atlas rather than walking a back stack nobody
                 // can see. Composed after NavBackHandler, so it wins.
                 BackHandler(onBack = { moveTaskToBack(true) })
                 LockedScreen(
+                    detail = SecurityRules.lockedDetail(security),
                     message = lockMessage.value,
                     busy = ownerCheckBusy.value,
                     onUnlock = ::unlockApp,
@@ -3509,6 +3628,66 @@ class MainActivity : FragmentActivity() {
                 // Asked once as the lock screen appears. A dismissed prompt
                 // is an answer: it is not asked again until Unlock is tapped.
                 LaunchedEffect(Unit) { unlockApp() }
+                return@JarvisTheme
+            }
+
+            // "Just this phone" (2026-12-26, offline/PhoneOnly.kt). Being paired
+            // always wins; a phone that had a desktop saved (a lost or refused
+            // key) goes straight to pairing, as before, and never quietly
+            // becomes "just this phone".
+            val phoneOnlyMode = com.jarvis.client.offline.PhoneOnly.mode(paired, phoneOnlyChosen) ==
+                com.jarvis.client.offline.PhoneOnly.Mode.JUST_THIS_PHONE
+            // A photo attached now would be looked at by this phone's model
+            // (localai/PhonePhotos.kt). Asked again when the link, the Local AI
+            // switch or the screen changes: a model may have just arrived.
+            val localAiChanges = com.jarvis.client.localai.LocalAiSettings.changes.collectAsState().value
+            val phonePhotos = remember(link, phoneOnlyMode, localAiChanges, nav.current) {
+                JarvisRuntime.photosAnsweredHere()
+            }
+            val pairingExempt = nav.current == Screen.CHECKS || nav.current == Screen.FAQ ||
+                nav.current == Screen.SECURITY || nav.current == Screen.SETTINGS
+            val hadDesktop = JarvisRuntime.settings.host.value.isNotBlank()
+            if (!paired && (choosePairing || (phoneOnlyMode && repairing))) {
+                // Back from today's pairing screen returns to where the owner chose it.
+                BackHandler { choosePairing = false; repairing = false }
+            }
+            if (!paired && !repairing && !phoneOnlyChosen && !choosePairing && !hadDesktop && !pairingExempt) {
+                com.jarvis.client.ui.screens.WelcomeScreen(
+                    onConnect = { choosePairing = true },
+                    onThisPhone = {
+                        JarvisRuntime.choosePhoneOnly(true)
+                        phoneOnlyChosen = true
+                        nav.resetTo(Screen.HOME)
+                    },
+                    onOpenHelp = { nav.go(Screen.FAQ) },
+                    modifier = root,
+                )
+                return@JarvisTheme
+            }
+            if (phoneOnlyMode && !repairing && !choosePairing && !phoneOnlySetUp) {
+                com.jarvis.client.ui.screens.PhoneOnlySetUpScreen(
+                    onDone = {
+                        // Offline goes on at the end of set-up (the design's
+                        // starting position for a phone with no PC).
+                        com.jarvis.client.offline.PhoneOfflineAndroid.setOn(this@MainActivity, true)
+                        JarvisRuntime.phoneOnlySetUpDone(true)
+                        phoneOnlySetUp = true
+                        JarvisRuntime.setNotice(com.jarvis.client.offline.PhoneOnlyWords.OFFLINE_NOW_ON)
+                        nav.resetTo(Screen.HOME)
+                    },
+                    modifier = root,
+                )
+                return@JarvisTheme
+            }
+            if (phoneOnlyMode && !repairing && !choosePairing &&
+                nav.current.reach() == com.jarvis.client.ui.Reach.NEEDS_PC
+            ) {
+                com.jarvis.client.ui.screens.NeedsPcScreen(
+                    onConnect = { choosePairing = true },
+                    onBack = { nav.resetTo(Screen.HOME) },
+                    onWhatWorks = { nav.resetTo(Screen.HOME); nav.go(Screen.PHONE_CAN) },
+                    modifier = root,
+                )
                 return@JarvisTheme
             }
 
@@ -3526,7 +3705,7 @@ class MainActivity : FragmentActivity() {
             // 16, 2026-09-27): its own Security link must stay reachable
             // mid-pair, same as Checks's. Its voice and Appearance links stay
             // null/absent until paired, exactly as they already are on Checks.
-            if ((!paired || repairing) &&
+            if ((!paired || repairing) && (!phoneOnlyMode || repairing || choosePairing) &&
                 nav.current != Screen.CHECKS && nav.current != Screen.FAQ &&
                 nav.current != Screen.SECURITY && nav.current != Screen.SETTINGS
             ) {
@@ -3609,6 +3788,13 @@ class MainActivity : FragmentActivity() {
                                 connected = true
                                 busy = false
                                 paired = true
+                                // A PC was added: Atlas becomes the full one. The
+                                // phone's notes and models stay where they are.
+                                choosePairing = false
+                                if (phoneOnlyChosen) {
+                                    JarvisRuntime.choosePhoneOnly(false)
+                                    phoneOnlyChosen = false
+                                }
                                 // The first pairing on this phone queues the
                                 // one-time "Background restart" offer on Home
                                 // (walk-through C9). Offered, never asked for
@@ -3668,7 +3854,7 @@ class MainActivity : FragmentActivity() {
                                 // voice of its own and no cached copy: the PC's
                                 // `voices/state.json` is the only record, so it
                                 // is read the moment there is a link. Without
-                                // this the Voices screen and Jarvis Live stayed
+                                // this the Voices screen and Atlas Live stayed
                                 // on "Asking your PC..." (and Live said the
                                 // built-in line) until the owner opened
                                 // Settings -> Voice, which read as "it forgot
@@ -3803,7 +3989,7 @@ class MainActivity : FragmentActivity() {
                             items = items,
                             onRequestNotifications = {
                                 // One helper, one screen: the same Android page the
-                                // Settings row ("Notifications from Jarvis") opens,
+                                // Settings row ("Notifications from Atlas") opens,
                                 // because Android owns the per-kind switches. The
                                 // permission prompt stays as the fallback, for a
                                 // phone where even that page cannot be opened.
@@ -3869,7 +4055,7 @@ class MainActivity : FragmentActivity() {
                             wakeWord = wakeWord,
                             wakeWordPending = voiceStatus.listening.wakeWordPending,
                             phoneListening = phoneListening,
-                            // The switches (turn "hey Jarvis" on or off, Listen on
+                            // The switches (turn "hey Atlas" on or off, Listen on
                             // this phone, interrupting, "One moment", the "I heard
                             // you" sound) moved to Settings, Voice, with the other
                             // voice settings (settings audit, 2026-09-30); Checks
@@ -3951,7 +4137,7 @@ class MainActivity : FragmentActivity() {
                             // beside it AND against its certificate; Install
                             // hands a file that passed BOTH to Android's own
                             // installer, which asks the owner once to allow
-                            // installs from Jarvis.
+                            // installs from Atlas.
                             updateDownload = updateDownload,
                             onDownloadUpdate = {
                                 updateScope.launch {
@@ -3981,7 +4167,7 @@ class MainActivity : FragmentActivity() {
 
                     Screen.VOICE -> {
                         val voiceAnswered by voice.answered.collectAsState()
-                        // Asked on arrival: the card says whether Jarvis knows
+                        // Asked on arrival: the card says whether Atlas knows
                         // the owner's voice, and a stale answer would mislead.
                         LaunchedEffect(Unit) { voice.refreshStatus() }
                         val voiceSent by JarvisRuntime.voiceSent.collectAsState()
@@ -4101,6 +4287,7 @@ class MainActivity : FragmentActivity() {
                             // lists and chat history" like the other history
                             // surfaces.
                             onOpenApprovals = { nav.go(Screen.APPROVALS) },
+                            onOpenTasks = { nav.go(Screen.TASKS) },
                             onOpenApproval = { id ->
                                 // Carries the id now. It used to be dropped, so a
                                 // digest row with three approvals waiting took you
@@ -4120,6 +4307,22 @@ class MainActivity : FragmentActivity() {
                             onDismissNotice = { JarvisRuntime.clearNotice() },
                             onRetry = { scope.launch { JarvisRuntime.refreshInbox() } },
                             board = look.taskBoard,
+                        )
+                    }
+
+                    Screen.TASKS -> {
+                        com.jarvis.client.ui.screens.TasksScreen(
+                            link = link,
+                            stale = stale,
+                            activity = activity,
+                            notice = notice,
+                            onDismissNotice = { JarvisRuntime.clearNotice() },
+                            onOpenApprovals = { nav.go(Screen.APPROVALS) },
+                            onBack = { nav.back() },
+                            modifier = root,
+                            privateHidden = privateHidden,
+                            onShowPrivate = ::showPrivateLists,
+                            showPrivateBusy = ownerCheckBusy.value,
                         )
                     }
 
@@ -4425,7 +4628,14 @@ class MainActivity : FragmentActivity() {
                         )
                     }
 
-                    Screen.HISTORY -> HistoryScreen(
+                    // "Just this phone": History is the phone's own saved chats.
+                    Screen.HISTORY -> if (phoneOnlyMode) com.jarvis.client.ui.screens.PhoneChatsScreen(
+                        onBack = { nav.back() },
+                        modifier = root,
+                        privateHidden = privateHidden,
+                        onShowPrivate = ::showPrivateLists,
+                        showPrivateBusy = ownerCheckBusy.value,
+                    ) else HistoryScreen(
                         // Only turning the switch ON waits for this - rule 4.
                         canAct = link == LinkState.CONNECTED && !stale,
                         onBack = { nav.back() },
@@ -4517,6 +4727,14 @@ class MainActivity : FragmentActivity() {
                     // Read-only apart from Unpin, which is a local edit; "Open
                     // chat" goes through History's own read. "Hide memory lists
                     // and chat history" is the same guard History uses.
+                    Screen.SCREENSHOTS -> com.jarvis.client.ui.screens.ScreenshotsScreen(
+                        onBack = { nav.back() },
+                        modifier = root,
+                        privateHidden = privateHidden,
+                        onShowPrivate = ::showPrivateLists,
+                        showPrivateBusy = ownerCheckBusy.value,
+                    )
+
                     Screen.PINS -> com.jarvis.client.ui.screens.PinnedScreen(
                         pins = pinnedMessages.value,
                         pcPins = pcPins.value,
@@ -4593,6 +4811,9 @@ class MainActivity : FragmentActivity() {
                             draft = words
                             nav.resetTo(Screen.HOME)
                         },
+                        onOpenCalendar = { nav.go(Screen.CALENDAR) },
+                        askedTab = sectionFor(Screen.REMINDERS),
+                        onAskedTabShown = sectionConsumed,
                         modifier = root,
                     )
 
@@ -4605,7 +4826,19 @@ class MainActivity : FragmentActivity() {
                     // (docs/ARCHITECTURE.md section 8).
                     Screen.LOCAL_AI -> com.jarvis.client.localai.LocalAiScreen(
                         onBack = { nav.back() },
+                        ownerCheck = { then, stopped ->
+                            ownerCheck(
+                                title = "Send chat to the cloud first",
+                                method = currentSecurity().method,
+                                whatStays = "The cloud setting stays as it was",
+                                onStop = stopped,
+                                then = then,
+                            )
+                        },
                         modifier = root,
+                        privateHidden = privateHidden,
+                        onShowPrivate = ::showPrivateLists,
+                        showPrivateBusy = ownerCheckBusy.value,
                     )
 
                     // "Edit HUD" (2026-11-02): the phone's own editor for what
@@ -4622,6 +4855,28 @@ class MainActivity : FragmentActivity() {
                     // (`MenuPrefs.saveLayout`); a phone with no desktop can
                     // arrange its Home screen.
                     Screen.EDIT_HUD -> com.jarvis.client.ui.screens.EditHudScreen(
+                        onBack = { nav.back() },
+                        modifier = root,
+                    )
+
+                    Screen.PHONE_CAN -> com.jarvis.client.ui.screens.PhoneCanScreen(
+                        onBack = { nav.back() },
+                        onOpenLocalAi = { nav.go(Screen.LOCAL_AI) },
+                        onOpenMyDay = { nav.go(Screen.MY_DAY) },
+                        onOpenHowYouLike = { nav.go(Screen.HOW_YOU_LIKE) },
+                        onOpenChecks = { nav.go(Screen.CHECKS) },
+                        modifier = root,
+                    )
+
+                    Screen.HOW_YOU_LIKE -> com.jarvis.client.ui.screens.HowYouLikeScreen(
+                        onBack = { nav.back() },
+                        onOpenLocalAi = { nav.go(Screen.LOCAL_AI) },
+                        onOpenHomeScreen = { nav.go(Screen.EDIT_HUD) },
+                        onOpenSecurity = { nav.go(Screen.SECURITY) },
+                        modifier = root,
+                    )
+
+                    Screen.MY_DAY -> com.jarvis.client.ui.screens.MyDayScreen(
                         onBack = { nav.back() },
                         modifier = root,
                     )
@@ -4722,8 +4977,24 @@ class MainActivity : FragmentActivity() {
                     // plain words, read from this app's own copy of
                     // features/features.json. Read-only, no card, no request to
                     // the PC.
+                    Screen.MODES -> com.jarvis.client.ui.screens.ModesScreen(
+                        onBack = { nav.back() },
+                        canAct = link == LinkState.CONNECTED && !stale,
+                        modifier = root,
+                    )
+
                     Screen.FEATURES -> FeaturesScreen(
                         onBack = { nav.back() },
+                        onOpenMake = { nav.go(Screen.MAKE) },
+                        modifier = root,
+                    )
+
+                    // "Make your own" (the owner's ask, 2026-12-27). Its one
+                    // button puts a sentence in the chat box, unsent, the same
+                    // way "Ask Atlas about this" does.
+                    Screen.MAKE -> com.jarvis.client.ui.screens.MakeScreen(
+                        onBack = { nav.back() },
+                        onUse = { JarvisRuntime.askInChat.value = it },
                         modifier = root,
                     )
 
@@ -4762,6 +5033,7 @@ class MainActivity : FragmentActivity() {
                             security = security,
                             availability = availability,
                             onChange = ::changeSecurity,
+                            onChangeOwnLock = ::changeOwnLock,
                             onOpenLockSettings = ::openLockSettings,
                             onBack = {
                                 securityNotice.value = null
@@ -4786,6 +5058,9 @@ class MainActivity : FragmentActivity() {
                         // owner's own file names, so it gets the same
                         // hidden-lists state the Brain's plates do: while it is
                         // on, no name is asked for or shown.
+                        onRequestAssistantRole = { requestAssistantRole() },
+                        onOpenAssistantSettings = ::openAssistantSettings,
+                        assistantRoleNote = assistantRoleNote.value,
                         privateHidden = privateHidden,
                         // "Phone settings backup" (2026-11-13, the copy-over
                         // wave): this phone's OWN settings, sealed into one
@@ -4858,7 +5133,7 @@ class MainActivity : FragmentActivity() {
                                 nav.go(screen)
                             }
                         },
-                        // The "hey Jarvis" switches, moved here from Platform
+                        // The "hey Atlas" switches, moved here from Platform
                         // checks (settings audit 2026-09-30): they need a
                         // desktop, so only once paired.
                         voiceSwitches = if (paired) {
@@ -4885,8 +5160,9 @@ class MainActivity : FragmentActivity() {
                         },
                         securitySummary = SecurityRules.summary(security),
                         onOpenSecurity = { nav.go(Screen.SECURITY) },
+                        onOpenScreenshots = { nav.go(Screen.SCREENSHOTS) },
                         onOpenFaceStudio = { nav.go(Screen.FACE_STUDIO) },
-                        onOpenAppearance = if (paired) {
+                        onOpenAppearance = if (paired || phoneOnlyMode) {
                             { nav.go(Screen.APPEARANCE) }
                         } else {
                             null
@@ -4900,6 +5176,19 @@ class MainActivity : FragmentActivity() {
                         // class as the theme. A phone with no desktop still has
                         // a Home screen to arrange.
                         onOpenEditHud = { nav.go(Screen.EDIT_HUD) },
+                        // The phone-only screens (2026-12-27). My day stays
+                        // reachable after a PC is added while it holds anything,
+                        // so its reminders can still be seen and deleted.
+                        onOpenPhoneCan = if (phoneOnlyMode) ({ nav.go(Screen.PHONE_CAN) }) else null,
+                        onOpenHowYouLike = if (phoneOnlyMode) ({ nav.go(Screen.HOW_YOU_LIKE) }) else null,
+                        onOpenMyDay = if (phoneOnlyMode ||
+                            com.jarvis.client.offline.MyDayAndroid.book(this@MainActivity).data() !=
+                            com.jarvis.client.offline.MyDay.Data()
+                        ) {
+                            { nav.go(Screen.MY_DAY) }
+                        } else {
+                            null
+                        },
                         // "Send a file from your phone" and "Bring in a Notion
                         // export", on the Folders row (the owner's ask of
                         // 2026-11-05; any file type joined the first door on
@@ -4923,7 +5212,7 @@ class MainActivity : FragmentActivity() {
                         floatingAvatar = floatingAvatar,
                         onFloatingAvatarChange = { JarvisRuntime.settings.setFloatingAvatar(it) },
                         // "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md):
-                        // its own row under Floating Jarvis, saved on this phone
+                        // its own row under Floating Atlas, saved on this phone
                         // only. `App()` above draws the window from the same
                         // setting, so this row is the one place it is changed.
                         pipMode = pipMode,
@@ -4932,13 +5221,12 @@ class MainActivity : FragmentActivity() {
                             Settings.canDrawOverlays(this@MainActivity)
                         },
                         onRequestOverlay = ::requestOverlayPermission,
-                        onOpenBubbleSettings = ::openBubbleSettings,
                         notificationAccessGranted = remember(tick) {
                             NotificationManagerCompat.getEnabledListenerPackages(this@MainActivity)
                                 .contains(packageName)
                         },
                         onOpenNotificationAccess = ::openNotificationAccessSettings,
-                        // "Notifications from Jarvis" (the owner's decision of
+                        // "Notifications from Atlas" (the owner's decision of
                         // 2026-10-09; SettingsScreen.kt's "jarvis-notify" row):
                         // Android's own per-app notification screen, where this
                         // phone's per-kind switches really are.
@@ -4953,7 +5241,7 @@ class MainActivity : FragmentActivity() {
                         idleNewChoice = idleNewChoice,
                         onIdleNewChoiceChange = { JarvisRuntime.settings.setIdleNewChoice(it) },
                         // "Screen refresh rate" (2026-10-09): the PANEL's rate
-                        // while Jarvis is on screen. Saved on this phone only.
+                        // while Atlas is on screen. Saved on this phone only.
                         // Picking asks the panel for it there and then and reads
                         // back what actually happened, so a refused request is
                         // never left looking like it worked. This is NOT the
@@ -5131,6 +5419,8 @@ class MainActivity : FragmentActivity() {
                         state = HomeState(
                             link = link,
                             linkDetail = linkDetail,
+                            phoneOnly = phoneOnlyMode,
+                            phonePhotos = phonePhotos,
                             phoneFallbackReady = run {
                                 // Read so Home redraws when the switch changes from a chat
                                 // sentence ("turn on the phone's model", 2026-12-12).
@@ -5145,7 +5435,7 @@ class MainActivity : FragmentActivity() {
                                     JarvisRuntime.phoneSpeechSettings(this@MainActivity).engine,
                                 )
                             },
-                            vpnLine = vpnLine,
+                            vpnLine = if (phoneOnlyMode) null else vpnLine,
                             stale = stale,
                             activity = activity,
                             faceState = faceState,
@@ -5156,7 +5446,7 @@ class MainActivity : FragmentActivity() {
                             status = status,
                             // The lane the PC's chat uses, the one action beside
                             // the standing model line (the owner's decision of
-                            // 2026-10-13), and what Jarvis did about a dead lane
+                            // 2026-10-13), and what Atlas did about a dead lane
                             // by itself with the switch that turns that off
                             // (2026-10-14). Read on the same beat as
                             // `/api/status`; see JarvisRuntime.
@@ -5168,6 +5458,7 @@ class MainActivity : FragmentActivity() {
                             pending = pending,
                             attention = attention,
                             notice = notice,
+                            versionNotice = versionNotice,
                             streaming = streaming,
                             followUps = followUps,
                             pcWait = pcWait,
@@ -5197,6 +5488,7 @@ class MainActivity : FragmentActivity() {
                             faceSize = faceSize,
                             faceFraction = look.faceFraction,
                             navAlwaysShown = look.navAlwaysShown,
+                            simpleHome = look.simpleHome,
                             // Dots on the tabs row and thumbs under answers (2026-12-19).
                             tabDots = com.jarvis.client.ui.TabDots.dotted(
                                 enabled = look.tabDots,
@@ -5269,7 +5561,7 @@ class MainActivity : FragmentActivity() {
                             // The second card's Pictures feature, or the PC
                             // reading the words in a picture (2026-09-26), as
                             // the PC last reported it. The send asks again first.
-                            pictureOffered = SecondCard.picturesTaken(secondCard),
+                            pictureOffered = SecondCard.picturesTaken(secondCard) || phonePhotos,
                             // Reading phone notifications (2026-09-28): only
                             // offered once the setting is on AND something
                             // has actually been captured - a button that
@@ -5280,7 +5572,11 @@ class MainActivity : FragmentActivity() {
                                         .sharedText() != null
                             },
                             pictureLine = picture.value?.let {
-                                ChatPicture.attachedLine(it, wordsOnly = !SecondCard.visionAvailable(secondCard))
+                                if (phonePhotos) {
+                                    com.jarvis.client.localai.PhonePhotos.ATTACHED_LINE
+                                } else {
+                                    ChatPicture.attachedLine(it, wordsOnly = !SecondCard.visionAvailable(secondCard))
+                                }
                             },
                             // A document waiting to go with the next question:
                             // its name and size in words, never its bytes
@@ -5289,6 +5585,7 @@ class MainActivity : FragmentActivity() {
                             attachBusy = attachBusy.value,
                             sharedLine = sharedHeld?.let { Provenance.sharedLine(it) },
                             lookLine = lookLine,
+                            lookSeen = lookSeen,
                             watchSign = watchSign,
                             watchAlong = watchAlong?.takeIf { it.busy },
                             phoneWatchOffered = security.screenRead,
@@ -5308,7 +5605,7 @@ class MainActivity : FragmentActivity() {
                             promiseOffer = promiseOffer?.question,
                             // "Think about this one" (the owner's decision of
                             // 2026-10-11): the key beside the chat box asks
-                            // Jarvis to think about the next question, and
+                            // Atlas to think about the next question, and
                             // nothing else. Memory only, never stored, and it
                             // goes out by itself as that question is sent
                             // (ChatSession.send). The key is offered only when
@@ -5326,12 +5623,14 @@ class MainActivity : FragmentActivity() {
                             // own line in the same place).
                             answerAtMs = answerAt,
                             answerTableId = answerTableId,
+                            answerVisualId = answerVisualId,
                             answerUndoIds = answerUndoIds,
                             crisisAnswer = crisisAnswer,
                             cloudOffer = cloudOffer,
                             cloudCard = cloudCard,
                             choices = answerChoices,
                             answerButtons = answerButtons,
+                            answerEmoji = answerEmoji,
                             inboxTidy = inboxTidyHeld?.let { held ->
                                 com.jarvis.client.net.InboxTidy.strip(
                                     com.jarvis.client.net.InboxTidy.aged(
@@ -5356,6 +5655,8 @@ class MainActivity : FragmentActivity() {
                             showPrivateBusy = ownerCheckBusy.value,
                             noticeProblem = shownProblem,
                             lockdown = lockdown,
+                            modeChip = modesView?.let { com.jarvis.client.net.Modes.chipWords(it) },
+                            modeColour = modesView?.active?.colour ?: "grey",
                             trusted = trusted,
                             promptCoach = promptCoach,
                         ),
@@ -5408,7 +5709,7 @@ class MainActivity : FragmentActivity() {
                                 // And the switch beside it (2026-10-14): turn
                                 // the PC's automatic restarting of a dead lane
                                 // off, or back on. Immediate both ways and no
-                                // card - it only decides what Jarvis does about
+                                // card - it only decides what Atlas does about
                                 // a lane that is already down, and a dead
                                 // process cannot say whether it crashed or was
                                 // stopped on purpose.
@@ -5435,7 +5736,7 @@ class MainActivity : FragmentActivity() {
                                     val shared = sharedHeld
                                     // `#log`, `#obs`, `#joplin` ... at the start
                                     // files the rest as a note instead of asking
-                                    // Jarvis, as on the desktop. An attached
+                                    // Atlas, as on the desktop. An attached
                                     // picture stays for the next question. The
                                     // words stay in the box unless the desktop
                                     // took the note. A note files the typed
@@ -5448,7 +5749,7 @@ class MainActivity : FragmentActivity() {
                                     // every other branch, including a note, and
                                     // answered from the PC's own state - the
                                     // words are `Handsfree.command`'s, the same
-                                    // parser Jarvis Live uses, so the two
+                                    // parser Atlas Live uses, so the two
                                     // surfaces cannot drift. Nothing is sent to
                                     // the model for it.
                                     val handsfree = com.jarvis.client.net.Handsfree.command(text)
@@ -5475,6 +5776,16 @@ class MainActivity : FragmentActivity() {
                                                 draftCoached = false
                                             }
                                         }
+                                    } else if (pic == null && doc == null && shared == null &&
+                                        JarvisRuntime.phoneModelTyped(text)
+                                    ) {
+                                        // "Help me choose a model for my phone",
+                                        // "test my phone model": answered in the
+                                        // chat by this phone, never sent to the
+                                        // PC (phonemodel/PhoneModelChat.kt).
+                                        draft = ""
+                                        draftPasted = false
+                                        draftCoached = false
                                     } else if (pic == null) {
                                         draft = ""
                                         draftPasted = false
@@ -5541,7 +5852,11 @@ class MainActivity : FragmentActivity() {
                                     // never cut off (net/SideQuestions.kt). With no task
                                     // running, or one side question already out, they
                                     // wait in line as before.
-                                    val aside = plain &&
+                                    // A sentence about this phone's model is
+                                    // answered here at once, never queued for
+                                    // the PC (phonemodel/PhoneModelChat.kt).
+                                    val mine = plain && JarvisRuntime.phoneModelTyped(text)
+                                    val aside = !mine && plain &&
                                         text.trim().length <= com.jarvis.client.net.FollowUpQueue.MAX_CHARS &&
                                         com.jarvis.client.net.SideQuestions.shouldAskOnTheSide(
                                             streaming = JarvisRuntime.chat.streaming.value,
@@ -5549,7 +5864,7 @@ class MainActivity : FragmentActivity() {
                                             sideInFlight = JarvisRuntime.sideQuestions.inFlight(),
                                         ) &&
                                         JarvisRuntime.askOnTheSide(text, Provenance.forComposer(draftPasted, draftCoached))
-                                    if (aside) {
+                                    if (mine || aside) {
                                         draft = ""
                                         draftPasted = false
                                         draftCoached = false
@@ -5618,7 +5933,11 @@ class MainActivity : FragmentActivity() {
                                 // picker offers no images at all. Nothing is
                                 // sent by choosing something.
                                 onAttachFile = { withPictures ->
-                                    pickAttachFile.launch(AttachFile.mimeTypes(withPictures))
+                                    // While this phone is the one that would look
+                                    // at a photo, only photos: a file needs the PC.
+                                    pickAttachFile.launch(
+                                        if (phonePhotos) arrayOf("image/*") else AttachFile.mimeTypes(withPictures),
+                                    )
                                 },
                                 onRemoveAttach = { attachedFile.value = null },
                                 // Fills the SAME shared-text chip the Share
@@ -5661,7 +5980,7 @@ class MainActivity : FragmentActivity() {
                                     pickUp = null
                                 },
                                 // A temporary chat: no card and no hold - it only
-                                // makes Jarvis stricter. A PC without it says so.
+                                // makes Atlas stricter. A PC without it says so.
                                 onAcceptProjectOffer = { JarvisRuntime.acceptProjectOffer() },
                                 onDeclineProjectOffer = { JarvisRuntime.declineProjectOffer() },
                                 onAcceptPromiseOffer = { JarvisRuntime.acceptPromiseOffer() },
@@ -5691,6 +6010,9 @@ class MainActivity : FragmentActivity() {
                                 // PC's handshake says it has the count-only read.
                                 onLoadRetrieveCount = { q -> JarvisRuntime.retrieveCount(q) },
                                 onLoadSpendingTable = { tid -> JarvisRuntime.spendingTable(tid) },
+                                // The picture card under an answer, and saving it.
+                                onLoadVisual = { vid -> JarvisRuntime.visualCard(vid) },
+                                onExportVisual = { card, format -> JarvisRuntime.exportVisual(card, format) },
                                 // Undo under the answer: a read, then a request
                                 // for the PC's own approval card - never its answer.
                                 onReadUndo = { ids -> JarvisRuntime.undoChangeRead(ids) },
@@ -5761,11 +6083,14 @@ class MainActivity : FragmentActivity() {
                                     scope.launch { JarvisRuntime.refreshAll() }
                                 },
                                 onDismissNotice = { JarvisRuntime.clearNotice() },
-                                onOpenChecks = { nav.go(Screen.CHECKS) },
+                                onDismissVersionNotice = { JarvisRuntime.dismissVersionNotice() },
+                                // With no PC the status line opens what this
+                                // phone can do, which links on to Checks.
+                                onOpenChecks = { nav.go(if (phoneOnlyMode) Screen.PHONE_CAN else Screen.CHECKS) },
                                 onOpenInbox = { nav.go(Screen.INBOX) },
                                 onOpenBrain = { nav.go(Screen.BRAIN) },
                                 // "Choose a model" (PlainErrors.MODELS). The
-                                // notice is right: the model Jarvis uses is not
+                                // notice is right: the model Atlas uses is not
                                 // installed. The button was not: it opened the
                                 // Brain at its first section, and the Models
                                 // plate - which already holds both allowed
@@ -5793,7 +6118,7 @@ class MainActivity : FragmentActivity() {
                                     pendingSectionScreen = Screen.BRAIN.name
                                     nav.go(Screen.BRAIN)
                                 },
-                                // "Jarvis Presets" (the owner's ask of
+                                // "Atlas Presets" (the owner's ask of
                                 // 2026-10-25: the presets control belongs
                                 // inside the More menu). It opens the Brain's
                                 // Hardware plate, where FocusPresetsSection is
@@ -5876,7 +6201,7 @@ class MainActivity : FragmentActivity() {
                                         nav.go(place.first)
                                     }
                                 },
-                                // Jarvis Live (ui/screens/LiveScreen.kt).
+                                // Atlas Live (ui/screens/LiveScreen.kt).
                                 onOpenLive = { nav.go(Screen.LIVE) },
                                 // "Try again" under a failed question: the same
                                 // words, tag and shared text, asked again - and
@@ -6015,6 +6340,7 @@ class MainActivity : FragmentActivity() {
                                 onChoicesExpired = { chat.dismissChoices() },
                                 onAnswerButton = { words -> scope.launch { chat.pickAnswerButton(words) } },
                                 onAnswerButtonsExpired = { chat.dismissAnswerButtons() },
+                                onReact = { emoji -> scope.launch { chat.react(emoji) } },
                                 onDismissCloudOffer = { chat.dismissCloudOffer() },
                                 // "Inbox tidy by voice": Undo, one tap, no
                                 // card. Held on a stale link in the runtime.
@@ -6029,6 +6355,7 @@ class MainActivity : FragmentActivity() {
                                 onQuickNoteOpenChange = { open -> quickNoteOpen.value = open },
                                 // Home's "Update" stays in the app: This app
                                 // on Platform checks has Download and Install.
+                                onOpenModes = { nav.go(Screen.MODES) },
                                 onOpenUpdate = {
                                     pendingSection = "this-app"
                                     pendingSectionScreen = Screen.CHECKS.name
@@ -6045,6 +6372,10 @@ class MainActivity : FragmentActivity() {
                                     requestBatteryExemption()
                                 },
                                 onDismissKeepAlive = { JarvisRuntime.settings.answerKeepAliveOffer() },
+                                onSetSimpleHome = { on ->
+                                    val nowLook = appearance.look.value
+                                    if (nowLook.simpleHome != on) appearance.setLook(nowLook.copy(simpleHome = on))
+                                },
                             )
                         },
                         modifier = root,
@@ -6117,6 +6448,12 @@ class MainActivity : FragmentActivity() {
             com.jarvis.client.ui.screens.ConnectAccountHost(
                 save = { card, typed -> signedConnectSave(card, typed) },
             )
+            // The paper plane and the opening padlock, over whatever is shown;
+            // it takes no touches (ui/parts/StatusArt.kt).
+            if (!pipNow.value) com.jarvis.client.ui.parts.StatusMomentHost()
+            // What changed in the last update, once (2026-12-27). Never over a
+            // waiting approval card. Not reached while the app is locked.
+            com.jarvis.client.ui.screens.WhatsNewPopupHost(wait = pending.isNotEmpty())
         }
     }
 
@@ -6144,7 +6481,7 @@ class MainActivity : FragmentActivity() {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
-            // Jarvis listens only with a notification saying it is.
+            // Atlas listens only with a notification saying it is.
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             return "Allow notifications first - Atlas only listens with a notification " +
                 "showing that it is. Then tap Listen on this phone again."
@@ -6162,7 +6499,7 @@ class MainActivity : FragmentActivity() {
      * "read them aloud on my unlocked phone"). `DeviceSecure.isLocked` answers
      * "was the phone locked at the moment of the press", and that answer is
      * carried with THIS question - never re-read when the answer arrives, so a
-     * phone that locks while Jarvis thinks does not lose the permission he gave
+     * phone that locks while Atlas thinks does not lose the permission he gave
      * by pressing. When permission has to be asked first, the state is still
      * read at the press and handed to the capture when it really starts: the
      * press is the act, the dialog is only Android asking.
@@ -6522,10 +6859,11 @@ class MainActivity : FragmentActivity() {
 
     /**
      * Runs one fingerprint or PIN check with the lock clock told about it:
-     * Android's PIN screen takes Jarvis out of sight, and that must not
+     * Android's PIN screen takes Atlas out of sight, and that must not
      * count as being away ([LockSession.endCheck]).
      */
     private suspend fun withOwnerCheck(check: suspend () -> CheckOutcome): CheckOutcome {
+        dropStaleFingerprint()
         lockSession.beginCheck()
         var outcome = CheckOutcome.CANCELLED
         try {
@@ -6593,18 +6931,34 @@ class MainActivity : FragmentActivity() {
      * Every Security change comes through here. Tightening is saved at once,
      * unless it would lock the owner out ([SecurityRules.refuseTightening]).
      * Loosening waits for a check with the method in force NOW - the
-     * stricter one, when the method itself is what is being loosened.
+     * stricter one, when the method itself is what is being loosened. So does
+     * any change to the lock itself ([SecurityRules.lockChanged]), and a new
+     * Atlas PIN or pattern is chosen only after that check ([saveLock]).
      */
     private fun changeSecurity(to: Security) {
         val from = currentSecurity()
         if (to == from || ownerCheckBusy.value) return
         securityNotice.value = null
-        if (!SecurityRules.loosens(from, to)) {
+        val lockChanged = SecurityRules.lockChanged(from, to)
+        if (lockChanged || !SecurityRules.loosens(from, to)) {
             val refused = SecurityRules.refuseTightening(to, BiometricGate.availability(this, to.method))
             if (refused != null) {
                 securityNotice.value = refused
                 return
             }
+        }
+        if (lockChanged) {
+            ownerCheck(
+                title = "Change your lock",
+                method = from.method,
+                whatStays = "nothing was changed",
+                onStop = { securityNotice.value = it },
+            ) {
+                lifecycleScope.launch { saveLock(from, to) }
+            }
+            return
+        }
+        if (!SecurityRules.loosens(from, to)) {
             // The owner is the one holding the phone: turning the lock on
             // does not lock them out of the screen they are on.
             if (to.appLock && !from.appLock) lockSession.lockTurnedOn()
@@ -6634,7 +6988,69 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * Jarvis came back into sight. The lock clock decides whether that
+     * A change to the lock itself, after the current lock was passed. A new
+     * Atlas PIN or pattern is typed twice and saved before the setting points
+     * at it; backing out changes nothing. Only the two lock fields are written,
+     * so nothing changed elsewhere meanwhile is put back.
+     */
+    private suspend fun saveLock(from: Security, to: Security, newSecret: Boolean = false) {
+        val store = AtlasLockStore(this)
+        val own = to.method.ownLock
+        var fingerprint = own != null && to.atlasFingerprint
+        if (own != null && (newSecret || from.method != to.method)) {
+            val chosen = AtlasLockPrompt.create(own)
+            if (chosen == null) {
+                securityNotice.value = "Nothing was changed."
+                return
+            }
+            val saved = withContext(Dispatchers.Default) { store.save(own, chosen.secret) }
+            if (!saved) {
+                securityNotice.value = "That ${own.word} could not be saved, so nothing was changed."
+                return
+            }
+            fingerprint = chosen.fingerprintToo
+        }
+        if (fingerprint && !store.armFingerprint()) {
+            fingerprint = false
+            securityNotice.value = AtlasLock.FINGERPRINT_NOT_ON
+        }
+        if (!fingerprint) store.disarmFingerprint()
+        JarvisRuntime.settings.setSecurity(
+            currentSecurity().copy(method = to.method, atlasFingerprint = fingerprint),
+        )
+        if (own == null) store.clear()
+        lockTick.intValue += 1
+    }
+
+    /** "Change Atlas PIN" (or pattern) in Security: the current one first. */
+    private fun changeOwnLock() {
+        val now = currentSecurity()
+        if (now.method.ownLock == null || ownerCheckBusy.value) return
+        securityNotice.value = null
+        ownerCheck(
+            title = "Change your lock",
+            method = now.method,
+            whatStays = "nothing was changed",
+            onStop = { securityNotice.value = it },
+        ) {
+            lifecycleScope.launch { saveLock(now, now, newSecret = true) }
+        }
+    }
+
+    /**
+     * A fingerprint added or removed since the owner allowed it with Atlas's
+     * own lock: it stops counting, and Atlas says so once.
+     */
+    private fun dropStaleFingerprint() {
+        val s = currentSecurity()
+        if (s.method.ownLock == null || !s.atlasFingerprint) return
+        if (AtlasLockStore(this).fingerprintSignature() != null) return
+        JarvisRuntime.settings.setSecurity(s.copy(atlasFingerprint = false))
+        JarvisRuntime.setNotice(AtlasLock.FINGERPRINT_CHANGED)
+    }
+
+    /**
+     * Atlas came back into sight. The lock clock decides whether that
      * was long enough away to lock again ([LockSession.returned]).
      */
     override fun onStart() {
@@ -6662,6 +7078,8 @@ class MainActivity : FragmentActivity() {
         if (!isChangingConfigurations) JarvisRuntime.setInSight(false)
         // A rotation stops and restarts the activity. That is not "away".
         if (!isChangingConfigurations) lockSession.left(SystemClock.elapsedRealtime())
+        // Leaving Atlas closes its own PIN screen, as Android closes its prompt.
+        if (!isChangingConfigurations) com.jarvis.client.ui.approval.AtlasLockPrompt.cancel()
     }
 
     override fun onResume() {
@@ -6681,19 +7099,21 @@ class MainActivity : FragmentActivity() {
         // can have been dropped while the app was away.
         DisplayRate.setChosenHz(JarvisRuntime.appearance.screenRate.value)
         DisplayRate.applyChosen(this, window.peekDecorView())
+        if (JarvisRuntime.isInitialized) dropStaleFingerprint()
         if (JarvisRuntime.isPaired()) {
             // Cheap, and safe to call on resume — the doc says so explicitly.
             lifecycleScope.launch { JarvisRuntime.refreshStatus() }
+            JarvisRuntime.resumeHandsfree()
             // Battery both ways: tell the PC how full this phone is. A number
             // and charging or not; quiet if the PC says no.
             lifecycleScope.launch { JarvisRuntime.reportBattery(this@MainActivity) }
             // The approval queue is the one list the PC settles on its own
             // while the phone was away. Since 2026-10-28 the gate runs its
             // expiry sweep on every read (`jarvis_gate._expire_overdue`), so
-            // a card whose deadline passed while Jarvis sat in the background
+            // a card whose deadline passed while Atlas sat in the background
             // is simply no longer in the answer — but the list on screen is a
             // copy, and nothing told it to re-read. That left the owner
-            // reopening Jarvis onto the same expired cards, with nothing on
+            // reopening Atlas onto the same expired cards, with nothing on
             // the card and nothing on the screen to clear them ("there is
             // approval cards that are expired, how do I clear them easily
             // from my android phone", 2026-10-28). A read: it approves,
@@ -6703,7 +7123,7 @@ class MainActivity : FragmentActivity() {
             // once, the same forced reconnect as Home's Retry (phone
             // walk-through, 2026-09-27). After the phone slept the socket is
             // often half-dead, and nothing used to replace it until a 90
-            // second read timeout noticed - so the owner opened Jarvis to an
+            // second read timeout noticed - so the owner opened Atlas to an
             // approval they could not act on and no sign anything was being
             // done. Only for that state (LinkWords.reconnectOnReturn): the
             // stream is already running in this process, so no service start
@@ -6744,7 +7164,7 @@ class MainActivity : FragmentActivity() {
      * While it is up the app draws the PiP layout instead of its current screen
      * (`App()` reads [pipNow]); leaving it puts the real screen back, on the
      * same screen it left - this activity is `singleTask` and nothing here
-     * navigates. [PipPresence] is set for one reason: the Floating Jarvis
+     * navigates. [PipPresence] is set for one reason: the Floating Atlas
      * overlay hides its own window while this one is up and shows it again when
      * it ends (§2.2) - it yields rather than stopping, so the setting is never
      * touched.
@@ -6894,7 +7314,7 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * "Draw over other apps" for the Overlay path of "Floating Jarvis"
+     * "Draw over other apps" for the Overlay path of "Floating Atlas"
      * ([FloatingAvatarSection]'s own explanation is shown first, always -
      * this is only ever called from its button). Android's own screen, with
      * its own warning about this permission; never granted silently, and
@@ -6908,24 +7328,6 @@ class MainActivity : FragmentActivity() {
         )
         runCatching { startActivity(intent) }.onFailure {
             runCatching { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)) }
-        }
-    }
-
-    /**
-     * Android's own per-app "Allow bubbles" screen, for the Bubble path of
-     * "Floating Jarvis". This app has no other way to change that switch -
-     * only the owner, in Android's own settings, can.
-     */
-    private fun openBubbleSettings() {
-        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS)
-            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-        runCatching { startActivity(intent) }.onFailure {
-            runCatching {
-                startActivity(
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
-                )
-            }
         }
     }
 
@@ -6947,18 +7349,18 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * Android's own per-app notification screen, under Jarvis's own entry -
+     * Android's own per-app notification screen, under Atlas's own entry -
      * where this phone's per-kind switches really are, because the app's
      * channels (alarm, schedule, approval, handoff) are Android's own
      * ([com.jarvis.client.service.ScheduleNotifier], `ApprovalNotifier`,
      * `HandoffNotifier`).
      *
      * The owner's decision of 2026-10-09 was to point at this screen from
-     * Settings ("Notifications from Jarvis") rather than build a second copy
+     * Settings ("Notifications from Atlas") rather than build a second copy
      * of the PC's Notifications card, which would then have to agree with
      * Android's own settings and could drift. This phone's own screen for it
      * was seen working in the device tour of the same day ("Allow
-     * notifications" opened Jarvis's page in Android's Settings).
+     * notifications" opened Atlas's page in Android's Settings).
      *
      * @return whether a screen actually opened, so the caller on Platform
      *   checks can fall back to the permission prompt when this phone has
@@ -6986,7 +7388,7 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * Opens the system's own "make Jarvis the assistant app" dialog, and says
+     * Opens the system's own "make Atlas the assistant app" dialog, and says
      * what happened when it will not.
      *
      * `RoleManager.createRequestRoleIntent` is the only way onto this dialog -
@@ -7077,14 +7479,14 @@ class MainActivity : FragmentActivity() {
          */
         const val ACTION_OPEN_CALENDAR_SETTINGS = "com.jarvis.client.action.OPEN_CALENDAR_SETTINGS"
 
-        /** Fired by the Jarvis Live notification ([com.jarvis.client.service.LiveService]). */
+        /** Fired by the Atlas Live notification ([com.jarvis.client.service.LiveService]). */
         const val ACTION_OPEN_LIVE = "com.jarvis.client.action.OPEN_LIVE"
 
         /** The assistant gesture looked at the screen: open Home. See [readLookIntent]. */
         const val ACTION_OPEN_LOOK = "com.jarvis.client.action.OPEN_LOOK"
 
         /**
-         * The "\"Hey Jarvis\" is off since the phone restarted" notification's
+         * The "\"Hey Atlas\" is off since the phone restarted" notification's
          * tap ([com.jarvis.client.service.WakeResumeNotifier]): start "Listen
          * on this phone" from here, once App lock (if on) has been passed.
          */
@@ -7093,7 +7495,7 @@ class MainActivity : FragmentActivity() {
         /** An empty Quick Settings tile slot's tap: Settings, at "Quick Settings tiles". */
         const val ACTION_OPEN_TILE_SETTINGS = "com.jarvis.client.action.OPEN_TILE_SETTINGS"
 
-        /** Fired by the Jarvis Live tile ([com.jarvis.client.service.LiveTileService]): start Live. */
+        /** Fired by the Atlas Live tile ([com.jarvis.client.service.LiveTileService]): start Live. */
         const val ACTION_START_LIVE = "com.jarvis.client.action.START_LIVE"
 
         /** Fired by "Live ended - Resume" ([com.jarvis.client.service.LiveService.showResume]). */
@@ -7147,7 +7549,7 @@ private const val ASSISTANT_ROLE_NOT_DONE =
         "settings and pick Atlas there."
 
 /**
- * The app lock's clock ([LockSession]): whether Jarvis is unlocked and
+ * The app lock's clock ([LockSession]): whether Atlas is unlocked and
  * whether Mind's memory lists are showing. Process-wide for the same reason
  * as [pairingBusy]: a rotation builds a new activity and must neither unlock
  * nor relock. Never saved - a new process always starts locked when the
@@ -7156,7 +7558,7 @@ private const val ASSISTANT_ROLE_NOT_DONE =
 private val lockSession = LockSession()
 
 /**
- * Would App lock lock Jarvis now? Jarvis Live on this phone ends then
+ * Would App lock lock Atlas now? Atlas Live on this phone ends then
  * (JarvisRuntime's Live watcher; docs/LIVE-DESIGN.md): the owner may talk
  * with the Live screen away from them, but not past the point the app would
  * ask for the fingerprint or PIN again. Changes nothing.

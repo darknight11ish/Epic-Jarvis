@@ -1,4 +1,4 @@
-"""jarvis_chatbot_api.py - the chatbot driver's API adapters: Jarvis talks to
+"""jarvis_chatbot_api.py - the chatbot driver's API adapters: Atlas talks to
 ChatGPT, DeepSeek, Mistral, Grok, OpenRouter or Groq through each company's
 official API, with a key the owner saved on this PC.
 
@@ -60,7 +60,7 @@ that was possible):
 The default models are a cheap first choice, NOT checked against any price
 list (the price pages were blocked too); the owner changes one with a line
 under [chatbot] in jarvis-framework.toml (MODEL_KEY below), read once when
-Jarvis starts.
+Atlas starts.
 
 THE KEYS (rule 3: never logged, sent only to the one service they
 authenticate against, never in plain text on disk)
@@ -69,7 +69,7 @@ authenticate against, never in plain text on disk)
     through its _STORE_FACTORY), one entry per service (KEY_TARGETS). No
     environment variable, no file, no new store.
   * Added on the PC only, like the web-search keys: one line in PowerShell
-    in Jarvis's folder, `py -3 jarvis_chatbot_api.py key openai` (the key is
+    in Atlas's folder, `py -3 jarvis_chatbot_api.py key openai` (the key is
     pasted at a hidden prompt). The phone never sends one.
   * A preset with no key is `ready=False` with that one line as its note,
     BEFORE any card (jarvis_chatbot.plan() asks ready()).
@@ -85,12 +85,12 @@ WHAT IS SENT, AND WHEN
 Exactly the messages the driver hands to send() - each already passed
 jarvis_chatbot.last_check() - plus this conversation's earlier messages and
 replies (the API has no memory of its own; that IS the conversation). No
-system message, no Jarvis instructions, nothing else. The history lives in
+system message, no Atlas instructions, nothing else. The history lives in
 this adapter, in memory, for this one conversation, and is dropped at close.
 
 MONEY: A MONTHLY LIMIT PER SERVICE (the owner's decision, CLAUDE.md,
 2026-09-28, "A money limit comes before API chatbots are used for real")
-"A monthly amount per service, set on the PC; Jarvis stops that service when
+"A monthly amount per service, set on the PC; Atlas stops that service when
 it is reached, and the approval card shows how much is left. Prices change,
 so the amount is an estimate from a price list the owner can see and
 correct, and the card says 'about'."
@@ -127,7 +127,7 @@ correct, and the card says 'about'."
     others carry on (jarvis_chatbot_compare's own rule).
 
 A HARD STOP: EACH ANSWER'S LENGTH IS CAPPED (the owner's decision, CLAUDE.md,
-2026-09-28: "Jarvis also asks each service to cap how long an answer can be,
+2026-09-28: "Atlas also asks each service to cap how long an answer can be,
 so one long answer cannot carry a month past the limit. Each service names
 that setting differently, so each one's own documentation is checked before
 it is used.")
@@ -274,6 +274,17 @@ class Preset:
     #: keep nothing (OpenRouter's per-request `provider.zdr`). It can only
     #: narrow where a message goes, never widen it.
     zero_retention: bool = False
+    #: How the service is spoken to. "chat" is the Chat Completions shape every
+    #: service above shares (<base>/chat/completions, `Authorization: Bearer`).
+    #: "messages" is Anthropic's own Messages API (<base>/messages, its own
+    #: `x-api-key` and `anthropic-version` headers, `system` outside the
+    #: messages, `content` as a list of blocks), spoken to directly and never
+    #: through a compatibility shim (2026-12-26, the owner's "Yes, as an
+    #: option"). Only ApiChatbot speaks "messages": a cloud LANE, which relays
+    #: the Chat Completions stream as it is, refuses such a service
+    #: (`lane_service`), so the chat's quick cloud answers stay on this PC
+    #: while it is chosen, and say so.
+    protocol: str = "chat"
 
     @property
     def host(self) -> str:
@@ -360,7 +371,105 @@ PRESETS: dict = {p.id: p for p in (
            cap_field="max_completion_tokens",
            cap_source=("groq/groq-python src/groq/types/chat/completion_create_params.py "
                        "(checked 2026-09-28)")),
+    # Claude's own API (2026-12-26, the owner's "Yes, as an option": cloud help
+    # may go straight to Claude's API, off until he adds his own key, with the
+    # same card and privacy checks, paid to Anthropic for what he uses). The
+    # address, headers and body are Anthropic's own Messages API docs (raw
+    # HTTP, platform.claude.com/docs, read 2026-12-26); the price is its
+    # pricing page (read 2026-12-26): Claude Opus 5.6, $4 in / $20 out per 1M.
+    Preset("anthropic_api", "claude", "Claude (Anthropic API)", "Anthropic",
+           "https://api.anthropic.com/v1", "claude-opus-5-6",
+           "https://platform.claude.com/keys/api-keys",
+           ("platform.claude.com/docs Messages API, raw HTTP: POST /v1/messages "
+            "(checked 2026-12-26)"),
+           note=("Claude's API answers cloud help, second opinions and chatbot "
+                 "conversations. While it is the chosen service, the chat's quick cloud "
+                 "answers stay on this PC: they need one of the other services."),
+           price_page="https://platform.claude.com/docs/en/about-claude/pricing",
+           cap_field="max_tokens",
+           cap_source=("platform.claude.com/docs \"Extended thinking\" (checked 2026-12-26): "
+                       "\"only max_tokens is a hard limit\" - thinking counts inside it"),
+           reasoning="inside",
+           privacy=("Anthropic's privacy pages (read 2026-12-26) say what you send through "
+                    "its API is not used to train its models unless you send it feedback or "
+                    "choose to allow it, and is deleted within 30 days."),
+           protocol="messages"),
+    Preset("gemini_api", "gemini", "Gemini (Google API)", "Google",
+           "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.8-flash",
+           "https://aistudio.google.com/apikey",
+           "ai.google.dev/gemini-api/docs/openai (checked 2026-12-26): base URL "
+           "generativelanguage.googleapis.com/v1beta/openai/, /chat/completions, Bearer",
+           price_page="https://ai.google.dev/gemini-api/docs/pricing",
+           cap_field="max_tokens",
+           cap_source=("discuss.ai.google.dev, a forum answer on the OpenAI-compatible "
+                       "address (read 2026-12-26): max_tokens caps thinking plus the answer; "
+                       "Google's own page names no field, so room for thinking is kept"),
+           privacy=("Google's price page (read 2026-12-26) says what you send on the FREE "
+                    "tier is used to improve Google's products; on the paid tier it is "
+                    "not.")),
+    Preset("poe_api", "poe", "Poe (API)", "Poe",
+           "https://api.poe.com/v1", "Claude-Sonnet-4.6",
+           "https://poe.com/api/keys",
+           "creator.poe.com/docs/api (checked 2026-12-26): base URL https://api.poe.com/v1, "
+           "Bearer",
+           note=("Poe passes each message to the company that runs the bot you picked, under "
+                 "that company's terms too. Poe charges in points, not dollars, so the money "
+                 "limit is only as good as the price you set for the bot."),
+           price_page="https://poe.com/api/keys",
+           cap_field="max_completion_tokens",
+           cap_source=("creator.poe.com/docs/external-applications/openai-compatible-api "
+                       "(checked 2026-12-26): max_completion_tokens \"Fully supported\"")),
 )}
+
+#: ONE more service at an address the owner names himself (2026-12-26), for any
+#: company that speaks the same Chat Completions shape. Three lines under
+#: [chatbot] in jarvis-framework.toml, read once when Atlas starts.
+CUSTOM_ID = "custom_api"
+CUSTOM_URL_KEY = "custom_api_url"
+CUSTOM_NAME_KEY = "custom_api_name"
+
+
+def custom_preset(cfg: dict) -> Optional[Preset]:
+    """The preset for the owner's own address, or None when there is none or it
+    is not a plain https address. No route sets this: it is the PC's file only."""
+    url = str((cfg or {}).get(CUSTOM_URL_KEY) or "").strip().rstrip("/")
+    if not url:
+        return None
+    try:
+        parts = urllib.parse.urlsplit(url)
+        host = (parts.hostname or "").lower()
+        parts.port                       # raises on a port that is not a number
+    except ValueError:
+        return None
+    if parts.scheme != "https" or not host or parts.username or parts.password \
+            or parts.query or parts.fragment:
+        return None
+    if any(host == p.host for p in PRESETS.values()):
+        return None             # a known service: use its own entry
+    name = " ".join(str(cfg.get(CUSTOM_NAME_KEY) or "").split())[:40] or host
+    # The HOST is part of the name the key is kept under (company), so a key
+    # saved for one address is never sent to another.
+    return Preset(CUSTOM_ID, "custom", f"{name} (your own address)", f"Custom {host}",
+                  url, "", f"the site that runs {host}",
+                  "typed by the owner; not checked by Atlas",
+                  note=(f"{host} is an address you added yourself; Atlas has not checked who "
+                        "runs it or what its terms say."))
+
+#: The Messages API version every "messages" request names (Anthropic's own
+#: raw HTTP examples, read 2026-12-26). On it, `temperature`, `top_p` and
+#: `top_k` are refused, so none is ever sent.
+ANTHROPIC_VERSION = "2026-10-21"
+
+def _add_custom() -> None:
+    try:
+        found = custom_preset(CB._cfg())
+    except Exception:
+        return
+    if found is not None:
+        PRESETS[CUSTOM_ID] = found
+
+
+_add_custom()
 
 BY_SHORT = {p.short: p.id for p in PRESETS.values()}
 
@@ -503,7 +612,7 @@ def model_for(pid: str) -> tuple:
     """(model, problem). The [chatbot] <id>_model line when there is one,
     else the preset's default. Read ONCE per process, so the card and the
     conversation it approved always name the same model: a change takes
-    effect when Jarvis restarts."""
+    effect when Atlas restarts."""
     with _MODELS_LOCK:
         if pid not in _MODELS:
             raw = CB._cfg().get(MODEL_KEY(pid))
@@ -566,7 +675,10 @@ def request_url(preset: Preset) -> str:
     open: the chatbot conversation and the quiz's cloud send both build their
     request through this (2026-11-16).
     """
-    return str(preset.base_url).rstrip("/") + "/chat/completions"
+    base = str(preset.base_url).rstrip("/")
+    if preset.protocol == "messages":
+        return base + "/messages"
+    return base + "/chat/completions"
 
 
 class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
@@ -656,9 +768,9 @@ DEEPSEEK_PRICES_READ = "2026-10-06"
 #:     those holidays in full) is off-peak, and off-peak is EXACTLY HALF.
 #: These are the PEAK, CACHE-MISS numbers - the most a token can cost.
 #: That direction is deliberate: a price that is too LOW is the unsafe one
-#: for a spending limit, because the month runs past the cap before Jarvis
+#: for a spending limit, because the month runs past the cap before Atlas
 #: stops. A worst-case price stops it early instead. So the real bill is
-#: usually LESS than Jarvis counts, by up to about half off-peak - and this
+#: usually LESS than Atlas counts, by up to about half off-peak - and this
 #: line said exactly that before 2026-10-06, when it held $0.28/$0.42,
 #: which UNDER-estimated output ($0.42 against a real $0.60-$1.20).
 #: "Exact" is not achievable: the page states plainly that prices may change.
@@ -680,6 +792,16 @@ DEFAULT_PRICES = {
     ("xai_api", "grok-4.6"): (3.00, 15.00),
     ("openrouter_api", "openai/gpt-5-mini"): (0.25, 2.00),  # UNVERIFIED
     ("groq_api", "openai/gpt-oss-20b"): (0.10, 0.50),       # UNVERIFIED
+    # Anthropic's pricing page, read 2026-12-26 (platform.claude.com/docs/en/
+    # about-claude/pricing): base input and output, per 1M tokens. Hidden
+    # thinking is billed as output, inside max_tokens.
+    ("anthropic_api", "claude-opus-5-6"): (4.00, 20.00),
+    ("anthropic_api", "claude-sonnet-5-6"): (2.00, 10.00),
+    ("anthropic_api", "claude-haiku-5-5"): (0.10, 0.50),
+    # Google's price page, read 2026-12-26: paid tier, per 1M tokens, the price
+    # that starts 2027-01-01 (half that until then), so the month stops early.
+    ("gemini_api", "gemini-3.8-flash"): (1.50, 7.50),
+    # Poe charges in points: no dollar price is guessed; the owner sets one.
 }
 
 #: The most one answer may be, in word-pieces: the cap sent with every
@@ -724,15 +846,15 @@ MONTHS = ("January", "February", "March", "April", "May", "June", "July", "Augus
 MONEY_LEFT = ("About {left} of {limit} left this month for {company} (prices are estimates "
               "you can correct on the PC).")
 #: Added on the card when what is left may not cover one more message.
-MONEY_THIN = (" That may not be enough for one more message; if so, Jarvis stops before "
+MONEY_THIN = (" That may not be enough for one more message; if so, Atlas stops before "
               "sending it.")
 #: Shown under an answer the cap cut short (jarvis_chatbot_routes.WORDS
 #: "cut_off" is this, word for word; both apps show it).
-CUT_OFF = ("Jarvis asked for a short answer so it stays within your limit; the rest was "
+CUT_OFF = ("Atlas asked for a short answer so it stays within your limit; the rest was "
            "cut off.")
 #: An answer the cap cut short before any of it was written (a "thinking"
 #: model can spend the whole cap on hidden reasoning).
-CUT_OFF_EMPTY = ("{name} used up the answer length Jarvis asked for, to stay within your "
+CUT_OFF_EMPTY = ("{name} used up the answer length Atlas asked for, to stay within your "
                  "money limit, before writing any answer. Nothing more was sent.")
 
 # ============================================================================
@@ -823,7 +945,7 @@ class MoneyFileError(RuntimeError):
 
 
 def money_path() -> Path:
-    """<Jarvis's settings folder>/chatbot/api-money.json - numbers only."""
+    """<Atlas's settings folder>/chatbot/api-money.json - numbers only."""
     try:
         import jarvis_framework as fw
         base = Path(fw.CONFIG_DIR)
@@ -1053,7 +1175,7 @@ def note_answer_spend(row: dict) -> Optional[float]:
 def _file_words(why: str) -> str:
     """Said in both apps too, so the folder is named, not the full path
     (which holds the Windows user name); `spent` on the PC prints the path."""
-    return (f"Jarvis's record of API spending (chatbot\\{MONEY_FILE} in Jarvis's settings "
+    return (f"Atlas's record of API spending (chatbot\\{MONEY_FILE} in Atlas's settings "
             f"folder) cannot be read: {why}. No API chatbot is used until it is fixed; "
             f"deleting the file forgets this month's spending and every limit")
 
@@ -1082,7 +1204,7 @@ def set_limit(pid: str, amount: Optional[float]) -> dict:
         _save(data)
         spent = spent_of(pid, data)
     if amount is None:
-        return {"ok": True, "said": f"Removed the monthly money limit for {p.company}. Jarvis "
+        return {"ok": True, "said": f"Removed the monthly money limit for {p.company}. Atlas "
                                     f"will not use {p.name} until a limit is set again."}
     was = f" (it was {dollars(old)})" if old is not None else ""
     return {"ok": True, "said": f"{p.company}: at most {dollars(amount)} a month{was}. About "
@@ -1113,7 +1235,7 @@ def set_price(pid: str, model: str, pin, pout) -> dict:
     # is what made this a finding (`E5` in the 2026-10-07 cloud-lane audit).
     free = (a == 0 and b == 0)
     return {"ok": True, "said": f"{PRESETS[pid].company}, model {model}: ${a:g} per million "
-                                f"word-pieces in, ${b:g} out. Jarvis uses this price from the "
+                                f"word-pieces in, ${b:g} out. Atlas uses this price from the "
                                 f"next answer; what is already counted stays as it was."
                                 + ("" if not free else
                                    " Both prices are zero, so every answer counts as free and the "
@@ -1146,13 +1268,13 @@ def reset_price(pid: str, model: str) -> dict:
 
 
 def no_limit_words(p: Preset) -> str:
-    return (f"No monthly money limit is set for {p.company}, so Jarvis will not use {p.name} "
-            f"yet. Set one on the PC, in PowerShell in Jarvis's folder - for example $5 a "
+    return (f"No monthly money limit is set for {p.company}, so Atlas will not use {p.name} "
+            f"yet. Set one on the PC, in PowerShell in Atlas's folder - for example $5 a "
             f"month: " + LIMIT_LINE.format(short=p.short, amount=5))
 
 
 def no_price_words(p: Preset, model: str) -> str:
-    return (f"Jarvis has no price for the model \"{model}\" on {p.company}, so it cannot keep "
+    return (f"Atlas has no price for the model \"{model}\" on {p.company}, so it cannot keep "
             f"to your money limit. Look up the price at {p.price_page or 'its price page'} and "
             f"set it on the PC (dollars per million word-pieces in, then out): "
             + PRICE_LINE.format(short=p.short))
@@ -1334,7 +1456,7 @@ def cloud_request_body(body: dict, state: Optional[dict] = None, *,
     THE MESSAGES. The cloud lane already carries the owner's newest turn and
     nothing else (`cloud-one-turn.patch`); this puts the instruction directly in
     front of it. Only `role == "user"` messages are ever carried, so the privacy
-    promise is unchanged - the instruction is Jarvis's own words, never the
+    promise is unchanged - the instruction is Atlas's own words, never the
     owner's data, and the question travels word for word.
 
     `state` is `lane_state()`'s answer (service, model, url, key, cap), or None
@@ -1348,6 +1470,7 @@ def cloud_request_body(body: dict, state: Optional[dict] = None, *,
     the bound.
     """
     out = dict(body or {})
+    _asked.question = ""
     try:
         lane = dict(state if state is not None else last_lane_state() or {})
     except Exception:
@@ -1359,6 +1482,8 @@ def cloud_request_body(body: dict, state: Optional[dict] = None, *,
               if isinstance(m, dict) and m.get("role") == "user"]
              if isinstance(messages, list) else [])
     text = str(users[-1].get("content") or "") if users else ""
+    if users and isinstance(users[-1].get("content"), str):
+        _asked.question = text
     deep = cloud_deep_turn(text, complexity=complexity)
     try:
         asked = int(out.get("max_tokens") or 0)
@@ -1514,7 +1639,7 @@ def _egress_refusal(url: str, payload, surface: str, local_only=None) -> str:
         decision = gate.check_egress("jarvis_chatbot_api", url, payload, surface,
                                      local_only=local_only)
     except Exception:
-        return ("Nothing was sent: Jarvis could not check whether this may leave this "
+        return ("Nothing was sent: Atlas could not check whether this may leave this "
                 "PC, so it kept it on this PC.")
     return "" if decision.allowed else decision.words
 
@@ -1567,7 +1692,7 @@ class ApiChatbot(CB.Adapter):
     def open(self) -> None:
         why = endpoint_problem(self._url(), self.preset)
         if why:
-            raise ApiUnavailable(f"Jarvis will not send your {self.preset.company} key "
+            raise ApiUnavailable(f"Atlas will not send your {self.preset.company} key "
                                  f"there: {why}.", "pinned")
         key = _read_key(self.preset.id)
         if key is None:
@@ -1645,7 +1770,7 @@ class ApiChatbot(CB.Adapter):
         return self._money(text)[0]
 
     def cut_off(self) -> bool:
-        """Whether the last answer was cut short by the cap Jarvis sent
+        """Whether the last answer was cut short by the cap Atlas sent
         (jarvis_chatbot marks it `cut_off` in the transcript)."""
         with self._lock:
             return self._cut_off
@@ -1671,8 +1796,10 @@ class ApiChatbot(CB.Adapter):
         if why or not self._key:
             # Checked again on every request: the key is attached to the
             # pinned host or to nothing.
-            raise ApiUnavailable(f"Jarvis will not send your {self.preset.company} key "
+            raise ApiUnavailable(f"Atlas will not send your {self.preset.company} key "
                                  f"there: {why or 'no key'}.", "pinned")
+        if self.preset.protocol == "messages":
+            return _messages_request(url, self.model, messages, self._cap, self._key)
         payload = {"model": self.model, "messages": messages, "stream": False}
         if self.preset.cap_field and self._cap > 0:
             # The hard stop: the service itself will not write past this.
@@ -1764,7 +1891,7 @@ class ApiChatbot(CB.Adapter):
 
     def _parse(self, body: bytes, messages: Optional[list] = None) -> str:
         if len(body) > MAX_BODY:
-            raise ApiUnavailable(f"{self.name}'s answer was larger than Jarvis reads "
+            raise ApiUnavailable(f"{self.name}'s answer was larger than Atlas reads "
                                  f"({MAX_BODY // 1_000_000} MB), so it was not used.", "too_big")
         try:
             got = json.loads(body.decode("utf-8", "replace"))
@@ -1772,6 +1899,8 @@ class ApiChatbot(CB.Adapter):
             got = None
         if not isinstance(got, dict):
             raise ApiUnavailable(UNREADABLE.format(name=self.name), "unreadable")
+        if self.preset.protocol == "messages":
+            got = messages_as_chat(got)
         use = got.get("usage")
         counts = {}
         if isinstance(use, dict):
@@ -1783,10 +1912,15 @@ class ApiChatbot(CB.Adapter):
                         counts[k] = v
         text = _content(got)
         self._count_money(use, counts, messages or [], text)
-        # Cut short by the cap Jarvis sent: "length" is the finish reason
+        if _finish_reason(got) == "refusal":
+            # Claude's own safety check declined it (HTTP 200, stop_reason
+            # "refusal"). Counted above, because it is billed; never shown as
+            # an answer, and never sent again to another model.
+            raise ApiUnavailable(REFUSED.format(name=self.name), "refused")
+        # Cut short by the cap Atlas sent: "length" is the finish reason
         # OpenAI's, Groq's, Mistral's and OpenRouter's own code name for it
         # (xAI's grok-build has a Length reason too). Without a cap sent, a
-        # "length" is not Jarvis's doing and gets no note.
+        # "length" is not Atlas's doing and gets no note.
         cut = bool(self.preset.cap_field and self._cap > 0
                    and _finish_reason(got) == "length")
         with self._lock:
@@ -1836,12 +1970,89 @@ class ApiChatbot(CB.Adapter):
                 got = cost_of(self.preset.id, self.model, pt, ct) if real is None else real
             except Exception:       # the file cannot be read either
                 got = None
-            self._money_broken = (f"Jarvis could not write down what {self.name}'s last answer "
+            self._money_broken = (f"Atlas could not write down what {self.name}'s last answer "
                                   f"cost ({type(exc).__name__}), so it cannot keep to your "
                                   f"money limit. Nothing more was sent.")
         with self._lock:
             self._usage["dollars"] = round(self._usage["dollars"] + float(got or 0.0), 8)
             self._usage["cost"] = dollars(self._usage["dollars"])
+
+
+REFUSED = ("{name} declined to answer this one (its own safety check). Nothing more was "
+           "sent.")
+
+
+def _messages_request(url: str, model: str, messages: list, cap: int,
+                      key: str) -> urllib.request.Request:
+    """One Messages API request (protocol "messages"): Anthropic's own shape.
+
+    A "system" message goes in the top-level `system` field (the Messages API
+    has no system role inside `messages`); every other message keeps its role
+    and its text. `max_tokens` is REQUIRED there, so the cap Atlas worked out
+    is always sent, and MOST_REPLY_TOKENS when none was. Nothing else is sent:
+    no temperature (refused on this API version), no tools, no stream, no
+    fallback to another model (the money limit prices one known model)."""
+    system, rest = [], []
+    for m in messages or []:
+        if not isinstance(m, dict):
+            continue
+        role, text = m.get("role"), _text_of(m.get("content"))
+        if role == "system":
+            if text.strip():
+                system.append(text)
+        elif role in ("user", "assistant"):
+            rest.append({"role": role, "content": text})
+    payload = {"model": model, "max_tokens": int(cap) if cap and cap > 0 else MOST_REPLY_TOKENS,
+               "messages": rest}
+    if system:
+        payload["system"] = "\n\n".join(system)
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    return urllib.request.Request(url, data=body, method="POST", headers={
+        "Content-Type": "application/json", "Accept": "application/json",
+        "x-api-key": key, "anthropic-version": ANTHROPIC_VERSION})
+
+
+#: Messages API stop_reason -> the Chat Completions finish reason the rest of
+#: this module reads ("length" is the one that marks a cap cut).
+_STOP_AS_FINISH = {"end_turn": "stop", "stop_sequence": "stop", "max_tokens": "length",
+                   "tool_use": "tool_calls", "refusal": "refusal", "pause_turn": "stop"}
+
+
+def messages_as_chat(got: dict) -> dict:
+    """A Messages API reply in the Chat Completions shape the rest of this
+    module already reads, so the money count, the cut-off note and the empty
+    checks stay ONE code path. Only `text` blocks become the answer; thinking
+    blocks are never shown. Usage: every input token Anthropic bills (plain,
+    cache writes and cache reads, counted at the full input price - the
+    cautious direction for a limit) and its output tokens, thinking included."""
+    if not isinstance(got, dict) or got.get("type") == "error":
+        return {}
+    blocks = got.get("content")
+    text = None
+    if isinstance(blocks, list):
+        parts = [b.get("text") for b in blocks
+                 if isinstance(b, dict) and b.get("type") == "text"
+                 and isinstance(b.get("text"), str)]
+        text = "".join(parts)
+    out = {"choices": [{"index": 0, "message": {"role": "assistant", "content": text},
+                        "finish_reason": _STOP_AS_FINISH.get(str(got.get("stop_reason") or ""),
+                                                             "stop")}]}
+    use = got.get("usage")
+    if isinstance(use, dict):
+        def n(k):
+            v = use.get(k)
+            return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
+        ins = [n(k) for k in ("input_tokens", "cache_creation_input_tokens",
+                              "cache_read_input_tokens")]
+        conv = {}
+        if ins[0] is not None:
+            conv["prompt_tokens"] = sum(v for v in ins if v is not None)
+        if n("output_tokens") is not None:
+            conv["completion_tokens"] = n("output_tokens")
+        if len(conv) == 2:
+            conv["total_tokens"] = conv["prompt_tokens"] + conv["completion_tokens"]
+        out["usage"] = conv
+    return out
 
 
 def _finish_reason(got: dict) -> str:
@@ -2101,6 +2312,17 @@ CLOUD_KEEPALIVE = b": keepalive\n\n"
 CLOUD_KEEPALIVE_SECONDS = 10.0
 
 
+#: The question this thread's cloud request is carrying, so the answer that
+#: comes back can be saved with it (jarvis_cloud_lessons, 2026-12-27). One
+#: request per thread: set when the request is composed, taken by the reader.
+_asked = threading.local()
+
+
+def _take_question() -> str:
+    q, _asked.question = getattr(_asked, "question", ""), ""
+    return q
+
+
 class CloudAnswer:
     """Reads a cloud service's reply and makes sure a blank one is not what
     the owner sees when the model wrote its working-out instead.
@@ -2150,6 +2372,9 @@ class CloudAnswer:
     def __init__(self, streamed: bool, *, auto: bool = False,
                  fallback: Optional[Callable[[], str]] = None) -> None:
         self.streamed = bool(streamed)
+        #: What was asked, and why the service stopped ("length" = cut off).
+        self.question = _take_question()
+        self._finish = ""
         #: True once the working-out has been shown as the answer. Read by
         #: whoever wants to say so somewhere else too; never set otherwise.
         self.used_reasoning = False
@@ -2288,9 +2513,24 @@ class CloudAnswer:
         on this PC never comes through here."""
         if not text.strip():
             return
+        self._keep_lesson(text, lines)
         remember_cloud_answer(text)
         if lines:
             remember_cloud_answer(text + "".join("\n\n" + line for line in lines))
+
+    def _keep_lesson(self, text: str, lines) -> None:
+        """Hand a finished cloud answer to jarvis_cloud_lessons, which keeps it
+        only while its own switch is on and only when every rule allows it. An
+        answer that was cut off, or needed a correction line, is not kept."""
+        if not self.question or lines or self._finish == "length":
+            return
+        if self.streamed and not self._ended:
+            return
+        try:
+            import jarvis_cloud_lessons
+            jarvis_cloud_lessons.record(self.question, text)
+        except Exception:
+            pass
 
     def _tail_chunk(self, lines) -> list:
         """The caller's own lines as ONE chunk in the service's own shape."""
@@ -2331,6 +2571,7 @@ class CloudAnswer:
             if (_finish_reason(got) or got.get("done") is True
                     or got.get("finished") is True):
                 self._ended = True
+                self._finish = str(_finish_reason(got) or self._finish)
 
     def _added(self) -> bytes:
         """The chunk that stands in for an answer that was never written."""
@@ -2386,6 +2627,7 @@ class CloudAnswer:
         if not _is_reply(got):
             return raw
         text, reasoning = visible_and_reasoning(got)
+        self._finish = str(_finish_reason(got) or self._finish)
         extra = "".join("\n\n" + line for line in (lines or ()))
         if text.strip() or tool_calls(got):
             if not tool_calls(got):
@@ -2422,24 +2664,24 @@ class CloudAnswer:
 #   Plain words
 # ============================================================================
 
-CANNOT_READ = ("Jarvis cannot read Windows Credential Manager on this computer, where the "
+CANNOT_READ = ("Atlas cannot read Windows Credential Manager on this computer, where the "
                "{name} key is kept.")
-REDIRECT = ("{name} answered with a redirect (error {code}) to somewhere else. Jarvis never "
+REDIRECT = ("{name} answered with a redirect (error {code}) to somewhere else. Atlas never "
             "follows one, so your key stays with {host} only. Nothing more was sent.")
 TIMEOUT = "{name} did not answer within {seconds} seconds. Nothing more was sent."
-NO_CONNECTION = ("Jarvis could not reach {host} ({error}). Check this PC's internet "
+NO_CONNECTION = ("Atlas could not reach {host} ({error}). Check this PC's internet "
                  "connection. Nothing more was sent.")
-UNREADABLE = "{name} answered, but not in a shape Jarvis can read."
-RATE_LIMITED = ("{name} says Jarvis is asking too often, or the account's limit is used up "
+UNREADABLE = "{name} answered, but not in a shape Atlas can read."
+RATE_LIMITED = ("{name} says Atlas is asking too often, or the account's limit is used up "
                 "(error 429), even after waiting once. Nothing more was sent; try again later.")
-RATE_LIMITED_LONG = ("{name} says Jarvis is asking too often (error 429) and asked it to "
-                     "wait {seconds} seconds, which is longer than Jarvis waits. Nothing more "
+RATE_LIMITED_LONG = ("{name} says Atlas is asking too often (error 429) and asked it to "
+                     "wait {seconds} seconds, which is longer than Atlas waits. Nothing more "
                      "was sent; try again later.")
 
 
 def no_key_words(p: Preset) -> str:
     return (f"No {p.company} API key is saved on this PC. To add one, run this one line in "
-            f"PowerShell in Jarvis's folder, then paste the key (it will not show): "
+            f"PowerShell in Atlas's folder, then paste the key (it will not show): "
             + KEY_LINE.format(short=p.short) + f" - keys are made at {p.key_where}. Then set "
             f"a monthly money limit, for example $5: "
             + LIMIT_LINE.format(short=p.short, amount=5))
@@ -2460,7 +2702,7 @@ def status_words(status: int, p: Preset, model: str) -> str:
                     f"[chatbot] in jarvis-framework.toml, then restart Atlas.")
         return (f"{name} does not know the model \"{model}\" (error 404). Change it with the "
                 f"{MODEL_KEY(p.id)} line under [chatbot] in jarvis-framework.toml, then "
-                f"restart Jarvis.")
+                f"restart Atlas.")
     if status == 429:
         return RATE_LIMITED.format(name=name)
     if 500 <= status <= 599:
@@ -2480,6 +2722,9 @@ def ready_for(pid: str) -> str:
     model, problem = model_for(pid)
     if problem:
         return f"{p.name} cannot be used: {problem}."
+    if not model:
+        return (f"{p.name} needs a model: add a {MODEL_KEY(pid)} line under [chatbot] in "
+                f"jarvis-framework.toml, then restart Atlas.")
     saved = key_saved(pid)
     if saved is None:
         return CANNOT_READ.format(name=p.company)
@@ -2497,12 +2742,12 @@ def _how(p: Preset, model: str) -> str:
 def _card_note(p: Preset) -> str:
     out = (f"Each message goes to {p.host} only, with your {p.company} key; the key is never "
            f"sent anywhere else, and a redirect is refused. Each message costs a little on "
-           f"your {p.company} account: Jarvis estimates the cost from the word-pieces "
+           f"your {p.company} account: Atlas estimates the cost from the word-pieces "
            f"(tokens) {p.company} reports and its price list, and stops before a message "
            f"that could pass the monthly money limit you set on the PC. "
            + (f"It also asks {p.company} to keep each answer short enough to stay within "
               f"that limit. " if p.cap_field else
-              f"Jarvis cannot yet ask {p.company} to keep answers short (that setting could "
+              f"Atlas cannot yet ask {p.company} to keep answers short (that setting could "
               f"not be checked), so it stops earlier instead. ")
            + f"What you send is kept under {p.company}'s own API terms.")
     if p.privacy:
@@ -2752,6 +2997,8 @@ def cloud_lane(lane: str, *, chars: int = LANE_ASSUMED_CHARS, messages: int = 1)
     if not pid:
         return None                 # not a cloud lane: nothing may be sent
     p = PRESETS[pid]
+    if not lane_speaks_chat(pid):
+        return None                 # see LANE_NOT_CHAT: answered on this PC
     chars, messages = max(0, int(chars)), max(1, int(messages))
     why = ready_for(pid)
     cap = 0
@@ -2806,6 +3053,23 @@ LANE_NOT_PAID = ("The cloud lane cannot be paid for on this PC: the message coul
 LANE_UNKNOWN = ('The lane "{lane}" is not one this PC knows, so nothing is sent to a cloud '
                 'service; this answer stays on this PC.')
 
+#: Said while the chosen service is spoken to another way than Chat
+#: Completions (Claude's Messages API, 2026-12-26). A lane relays the Chat
+#: Completions stream as it is, so it cannot go there: the turn is answered on
+#: this PC, and cloud help, second opinions and chatbot conversations still go
+#: to that service through ApiChatbot.
+LANE_NOT_CHAT = ("{name} answers cloud help, second opinions and chatbot conversations, "
+                 "but not the chat's quick cloud answers, so this answer stays on this PC. "
+                 "Choosing one of the other cloud services in the Presets menu would send "
+                 "it.")
+
+
+def lane_speaks_chat(pid: str) -> bool:
+    """Whether a cloud lane can be sent to this service: only a "chat"
+    (Chat Completions) service can carry the relayed stream. Never raises."""
+    p = PRESETS.get(str(pid or ""))
+    return bool(p is not None and p.protocol == "chat")
+
 
 def _lane_egress_refusal(lane: str, url: str) -> str:
     """The egress gate's sentence when the main chat may not send to this lane,
@@ -2817,7 +3081,7 @@ def _lane_egress_refusal(lane: str, url: str) -> str:
         import jarvis_egress_gate as gate
         d = gate.check_egress("jarvis_chatbot_api", url, "", "chat_relay", chat_lane=lane)
     except Exception:
-        return ("Nothing was sent: Jarvis could not check whether this may leave this "
+        return ("Nothing was sent: Atlas could not check whether this may leave this "
                 "PC, so it kept it on this PC.")
     return "" if d.allowed else d.words
 
@@ -2863,6 +3127,8 @@ def lane_state(lane: str) -> dict:
             # names no service, so there is no address, no key and no model -
             # the caller answers on this PC.
             state["problem"] = LANE_UNKNOWN.format(lane=state["lane"])
+        elif not lane_speaks_chat(pid):
+            state["problem"] = LANE_NOT_CHAT.format(name=PRESETS[pid].name)
         else:
             how = cloud_lane(state["lane"])
             no = _lane_egress_refusal(state["lane"], how["url"]) if how else ""
@@ -2894,14 +3160,15 @@ def lane_status() -> dict:
     PC's cloud default (the chosen provider, else DEFAULT_LANE) - not what an
     unknown lane name resolves to, because an unknown name has no service at
     all (`lane_service` fails closed, 2026-11-18). Counts and names only -
-    never a key, never a message. This is what "What Jarvis can reach", the
+    never a key, never a message. This is what "What Atlas can reach", the
     health light and the apps' own status read; it opens no socket."""
     lanes = []
     for lane in list(CLOUD_LANES) + [""]:
         if not lane:
             continue
         pid, model = lane_service(lane)
-        why = ready_for(pid)
+        why = ready_for(pid) or ("" if lane_speaks_chat(pid)
+                                 else LANE_NOT_CHAT.format(name=PRESETS[pid].name))
         info = CB.ADAPTERS.get(pid)
         lanes.append({
             "lane": lane, "pid": pid, "model": model,
@@ -2925,7 +3192,7 @@ def lane_status() -> dict:
 #   The owner's command line
 # ============================================================================
 
-USAGE = ("Jarvis's chatbot API keys and money limits. Run in Jarvis's folder, in "
+USAGE = ("Atlas's chatbot API keys and money limits. Run in Atlas's folder, in "
          "PowerShell:\n"
          "  py -3 jarvis_chatbot_api.py key <service>          save a key (pasted at a "
          "hidden prompt)\n"
@@ -2960,6 +3227,9 @@ def verified_price(pid: str, model: str) -> str:
         return (f"checked against DeepSeek's own price page on "
                 f"{DEEPSEEK_PRICES_READ}, worst case (peak, cache miss; off-peak is about "
                 f"half): {PRESETS[pid].price_page}")
+    if pid == "gemini_api" and model == "gemini-3.8-flash":
+        return ("checked against Google's own price page on 2026-12-26, the higher price "
+                f"from 2027-01-01: {PRESETS[pid].price_page}")
     return ""
 
 

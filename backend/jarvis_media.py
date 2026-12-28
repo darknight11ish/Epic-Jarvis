@@ -41,6 +41,11 @@ all, so none is built here. What "only from the owner's own words" buys:
     jarvis_gate at all, so there is no action name to give a tier to and
     nothing here can be made to ask.
 
+THE PLAY QUEUE (2026-12-27)
+jarvis_play_queue.py plays several things in order under the same rule. It reads
+`players()` to see when one has ended and calls `pause_app()` on the player it
+started.
+
 WHAT IT NEVER DOES
 Seek, change shuffle or repeat, open an app, or choose
 WHICH app's session to control (it always asks Windows for "the current
@@ -103,14 +108,14 @@ _SAID = {
 #: Why a call did not work, in the owner's own words - never a stack trace,
 #: never the exception's message (which could quote a file path).
 _REASON_WORDS = {
-    "not_installed": ("Jarvis could not reach Windows' media controls on this PC - "
+    "not_installed": ("Atlas could not reach Windows' media controls on this PC - "
                       "winrt-Windows.Media.Control is not installed (see backend/README.md, "
                       "\"Music and video control\")."),
     "not_windows": "Music and video control only works on Windows.",
     "nothing": "Nothing seems to be playing right now.",
     "refused": "Windows did not do that just now - try again in a moment.",
 }
-_UNKNOWN_REASON = "Jarvis could not do that just now."
+_UNKNOWN_REASON = "Atlas could not do that just now."
 
 
 # --------------------------------------------------------------------------
@@ -171,6 +176,21 @@ async def _now_playing_async() -> dict:
             "artist": str(getattr(info, "artist", "") or "")}
 
 
+async def _pause_app_async(app: str) -> dict:
+    """Pause ONE named player (jarvis_play_queue.py, 2026-12-27), so a queue
+    stops what it started and not whatever Windows calls current."""
+    try:
+        from winrt.windows.media.control import (
+            GlobalSystemMediaTransportControlsSessionManager as Manager,
+        )
+    except ImportError:
+        return {"ok": False, "reason": "not_installed"}
+    for session in list((await Manager.request_async()).get_sessions()):
+        if str(session.source_app_user_model_id or "") == app:
+            return {"ok": bool(await session.try_pause_async())}
+    return {"ok": False, "reason": "nothing"}
+
+
 def _seconds(value) -> float:
     """A Windows time span (a timedelta, or a plain number) in seconds; 0 when unreadable."""
     try:
@@ -225,6 +245,17 @@ def _default_players() -> dict:
         return asyncio.run(_players_async())
     except ImportError:
         return {"ok": False, "reason": "not_installed"}
+    except Exception as exc:
+        return {"ok": False, "reason": type(exc).__name__}
+
+
+def pause_app(app: str) -> dict:
+    """Pause the player Windows knows as `app`. Never raises, never a card."""
+    import sys
+    if sys.platform != "win32":
+        return {"ok": False, "reason": "not_windows"}
+    try:
+        return asyncio.run(_pause_app_async(str(app or "")))
     except Exception as exc:
         return {"ok": False, "reason": type(exc).__name__}
 
@@ -303,7 +334,7 @@ def control(action: str, *, deps: Optional[Deps] = None) -> dict:
     deps = deps or DEPS
     action = str(action or "").strip().lower()
     if action not in _ACTIONS:
-        return {"ok": False, "said": "Jarvis does not know that media command."}
+        return {"ok": False, "said": "Atlas does not know that media command."}
     try:
         out = deps.control(action)
     except Exception as exc:

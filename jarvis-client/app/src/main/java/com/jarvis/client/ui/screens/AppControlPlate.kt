@@ -69,6 +69,8 @@ internal fun AppControlSection(stale: Boolean) {
             Gap(4)
             AppControlAllowList()
             Gap(4)
+            SavedCommandsBlock(refresh = reads)
+            Gap(4)
             AppControlAskRow(stale = stale, refresh = reads)
             Gap(12)
             Text(
@@ -93,7 +95,7 @@ private fun AppControlSwitch(refresh: Int) {
         checked = on,
         onChange = { wanted ->
             // Saved on this phone only; turning it on asks the PC for nothing
-            // and turning it off can only ever make Jarvis do less, so neither
+            // and turning it off can only ever make Atlas do less, so neither
             // needs a card. The PC still asks before every step.
             store.setOption(wanted)
             on = wanted

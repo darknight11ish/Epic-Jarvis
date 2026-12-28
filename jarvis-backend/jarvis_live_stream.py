@@ -76,15 +76,15 @@ HEARTBEAT_S = 5.0
 #: Plain sentences. The phone shows these; the design's words are reused where
 #: it fixed them, and every one says what happens next.
 WORDS = {
-    "not_built": "Jarvis can't answer over the stream yet - the speech hand-off "
+    "not_built": "Atlas can't answer over the stream yet - the speech hand-off "
                  "is not built.",
     "not_owner": "That did not sound like you - say it again.",
-    "bad_frame": "The stream sent something Jarvis could not read - Live carries "
+    "bad_frame": "The stream sent something Atlas could not read - Live carries "
                  "on when the link is back.",
     "bad_hello": "Live could not start on this stream - start Live again.",
     "no_session": "Live is not on for this device - press Live, then talk.",
     "dropped": "Connection dropped - say that again.",
-    "busy": "Jarvis is busy - Live will start when it is free.",
+    "busy": "Atlas is busy - Live will start when it is free.",
     "idle": "Live went quiet, so the stream closed - press Live again.",
     "by_owner": "You ended it.",
 }
@@ -351,6 +351,16 @@ def _plain_refusal(sock, why: str, code: int = 1008) -> None:
     close_stream(sock, code)
 
 
+def _still_allowed(handler) -> bool:
+    """jarvis_devices.connection_allowed, asked for every frame. Without that
+    module there is no per-device key to take away."""
+    try:
+        import jarvis_devices
+    except Exception:
+        return True
+    return jarvis_devices.connection_allowed(handler)
+
+
 def serve(handler, *, engine=None, sink=None,
           idle_timeout: float = IDLE_TIMEOUT_S) -> bool:
     """Serve one upgraded Live stream. Returns True when it was served.
@@ -397,6 +407,10 @@ def serve(handler, *, engine=None, sink=None,
                 break
             except StreamRefused as exc:
                 _plain_refusal(sock, exc.why, code=1002)
+                break
+            if not _still_allowed(handler):
+                # The phone was cut off on the PC while this stream was open:
+                # nothing more it sends is heard or acted on.
                 break
             if opcode == 0x8:            # close
                 try:

@@ -66,15 +66,15 @@ WORDS = (NORMAL, SIMPLE)
 WORDS_DEFAULT = NORMAL
 WORDS_TITLE = "Simple words"
 WORDS_DETAIL = (
-    "Jarvis can answer in everyday words, with each technical term explained "
-    "where it is used. It changes only the wording, never what Jarvis does, "
+    "Atlas can answer in everyday words, with each technical term explained "
+    "where it is used. It changes only the wording, never what Atlas does, "
     "asks or remembers.")
 WORDS_LABEL = {
     NORMAL: "Everyday wording (default)",
     SIMPLE: "Simple words, explain technical terms",
 }
 WORDS_WHY = {
-    NORMAL: "Jarvis words answers as it normally does.",
+    NORMAL: "Atlas words answers as it normally does.",
     SIMPLE: ("Short sentences and plain words, the answer first, and a few "
              "words of explanation beside any technical term."),
 }
@@ -86,7 +86,7 @@ WORDS_NOTE = (
 
 TITLE = "Long answers"
 DETAIL = (
-    "When an answer has several parts, Jarvis can lay them out as bullet "
+    "When an answer has several parts, Atlas can lay them out as bullet "
     "points instead of one long paragraph. Spoken answers are never bulleted - "
     "they are read aloud.")
 
@@ -472,6 +472,12 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     # this same drop-in: GET/POST /api/answer-buttons, same token and origin
     # checks, so they need no patch and no plug-in folder of their own.
     def _buttons_route(route: str):
+        try:                                      # your emoji reaction (jarvis_emoji.py)
+            import jarvis_emoji
+            if route == jarvis_emoji.ROUTE:
+                return jarvis_emoji
+        except Exception:                         # noqa: BLE001 - an older backend
+            pass
         try:
             import jarvis_answer_buttons as JAB
         except Exception:                         # noqa: BLE001 - an older backend
@@ -533,6 +539,14 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         import jarvis_voice_fixes
         jarvis_voice_fixes.install(handler_cls, origin_ok=origin_ok, token_ok=token_ok,
                                    read_body=read_body)
+    except Exception:                             # noqa: BLE001 - never costs the drop-in
+        pass
+    # "Tidy up" for Atlas's own text boxes (jarvis_polish.py, 2026-12-27):
+    # POST /api/tidy, with the same token and origin checks.
+    try:
+        import jarvis_polish
+        jarvis_polish.install(handler_cls, origin_ok=origin_ok, token_ok=token_ok,
+                              read_body=read_body)
     except Exception:                             # noqa: BLE001 - never costs the drop-in
         pass
     # "What left this PC" (jarvis_outside_log.py, 2026-12-21) rides on this same

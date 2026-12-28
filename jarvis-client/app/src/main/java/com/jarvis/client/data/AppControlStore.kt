@@ -16,7 +16,7 @@ import androidx.core.content.edit
  * which apps are even installed here is a fact about this one phone.
  *
  * EMPTY BY DEFAULT: nothing is read or done until the owner adds an app. Adding
- * an app that is Jarvis itself, a password manager or a bank-looking app is
+ * an app that is Atlas itself, a password manager or a bank-looking app is
  * refused here in plain words ([ScreenNever.blocked]), before anything is saved.
  */
 class AppControlStore(private val context: Context) {
@@ -41,7 +41,7 @@ class AppControlStore(private val context: Context) {
     /**
      * Adds one app. Refused when [AppControl.add] refuses it, and refused first
      * when Android's own category says it is a bank/payment app, when it is a
-     * known password manager, or when it is Jarvis itself.
+     * known password manager, or when it is Atlas itself.
      */
     fun add(packageName: String): AppControl.AddResult {
         val pkg = packageName.trim()
@@ -52,9 +52,26 @@ class AppControlStore(private val context: Context) {
         return result
     }
 
-    /** Taking one off is instant: it only ever lets Jarvis do less. */
+    /** Taking one off is instant: it only ever lets Atlas do less. */
     fun remove(packageName: String) {
         prefs.edit { putString(KEY_APPS, AppControl.storeJson(AppControl.remove(entries(), packageName))) }
+    }
+
+    /** The owner's saved commands ([AppCommands]), on this phone only. */
+    fun commands(): List<AppCommands.Command> = AppCommands.parseStored(prefs.getString(KEY_COMMANDS, null))
+
+    fun addCommand(command: AppCommands.Command): AppCommands.Added {
+        val result = AppCommands.add(commands(), command, entries())
+        if (result.error == null) {
+            prefs.edit { putString(KEY_COMMANDS, AppCommands.storeJson(result.commands)) }
+        }
+        return result
+    }
+
+    fun removeCommand(phrase: String) {
+        prefs.edit {
+            putString(KEY_COMMANDS, AppCommands.storeJson(AppCommands.remove(commands(), phrase)))
+        }
     }
 
     /** The app's own display name, or the package name when Android will not say. */
@@ -110,7 +127,7 @@ class AppControlStore(private val context: Context) {
 
     /**
      * Opens Android's own Accessibility settings, where the owner must ALSO
-     * turn Jarvis on. Nothing here turns that on: only Android can.
+     * turn Atlas on. Nothing here turns that on: only Android can.
      */
     fun openAccessibilitySettings() {
         val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -122,5 +139,6 @@ class AppControlStore(private val context: Context) {
         const val PREFS = "jarvis_app_control"
         const val KEY_OPTION = "option_on"
         const val KEY_APPS = "apps"
+        const val KEY_COMMANDS = "commands"
     }
 }

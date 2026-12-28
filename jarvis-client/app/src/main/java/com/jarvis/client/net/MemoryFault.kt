@@ -47,7 +47,7 @@ object MemoryFault {
             "your facts still wait where they were."
 
     /** Said when the retry route is not on this PC at all. */
-    const val MISSING = "Your PC's Jarvis does not have the learning-fault check yet."
+    const val MISSING = "Your PC's Atlas does not have the learning-fault check yet."
 
     /** Said for a 503 that carried no sentence of its own. */
     const val NOT_RUNNING = "Automatic learning is not running on your PC right now."

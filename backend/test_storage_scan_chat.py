@@ -36,7 +36,7 @@ def check(name, cond, detail=""):
 
 def t_sentences():
     for s in ("scan my storage", "what can you clean up", "what can you safely clear",
-              "how much space is jarvis using", "how much space is atlas using",
+              "how much space is atlas using", "how much space is atlas using",
               "check my temporary files"):
         i = Q._storage_scan(s)
         check(f"matches {s!r}", i is not None and i.name == "storage_scan")
@@ -53,7 +53,7 @@ def t_read_only_and_honest():
     junk.write_bytes(b"x" * 4096)
     before = SH.status()
     real = SH.scan
-    SH.scan = lambda roots=None, **kw: real(roots=[{"id": SH.LIVE, "label": "Jarvis's own folder",
+    SH.scan = lambda roots=None, **kw: real(roots=[{"id": SH.LIVE, "label": "Atlas's own folder",
                                                   "path": tmp}], **kw)
     try:
         r = Q._run_storage_scan(Q.Intent("storage_scan", {}))

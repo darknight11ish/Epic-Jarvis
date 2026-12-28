@@ -6,7 +6,9 @@
       "chart",
       "flowchart",
       "quiz",
-      "steps"
+      "steps",
+      "checklist",
+      "plan"
     ],
     "chart_kinds": [
       "bar",
@@ -46,6 +48,16 @@
         "type",
         "title",
         "steps"
+      ],
+      "checklist": [
+        "type",
+        "title",
+        "items"
+      ],
+      "plan": [
+        "type",
+        "title",
+        "items"
       ]
     },
     "required": {
@@ -75,6 +87,16 @@
         "type",
         "title",
         "steps"
+      ],
+      "checklist": [
+        "type",
+        "title",
+        "items"
+      ],
+      "plan": [
+        "type",
+        "title",
+        "items"
       ]
     },
     "limits": {
@@ -98,7 +120,9 @@
       "step": 120,
       "detail": 300,
       "steps_min": 2,
-      "steps": 12
+      "steps": 12,
+      "items": 20,
+      "when": 24
     }
   },
   "words": {
@@ -130,7 +154,9 @@
     "score": "You got {n} of {total} right.",
     "try_again": "Try again",
     "pick_an_answer": "Tap an answer to check it.",
-    "not_saved": "Your answers stay on this screen and are not saved."
+    "not_saved": "Your answers stay on this screen and are not saved.",
+    "tick_hint": "Tap an item to tick it off. Ticks stay on this screen and are not saved.",
+    "done_of": "{n} of {total} done"
   },
   "accepted": [
     {
@@ -855,6 +881,77 @@
         ]
       },
       "describe": "Two steps: a guide of 2 steps"
+    },
+    {
+      "name": "checklist with a detail and an empty one",
+      "input": {
+        "type": "checklist",
+        "title": "Packing",
+        "items": [
+          {
+            "text": "Passport"
+          },
+          {
+            "text": "Charger",
+            "detail": "The white one."
+          },
+          {
+            "text": "Socks",
+            "detail": ""
+          }
+        ]
+      },
+      "checked": {
+        "type": "checklist",
+        "title": "Packing",
+        "items": [
+          {
+            "text": "Passport"
+          },
+          {
+            "text": "Charger",
+            "detail": "The white one."
+          },
+          {
+            "text": "Socks"
+          }
+        ]
+      },
+      "describe": "Packing: a checklist of 3 items"
+    },
+    {
+      "name": "day plan",
+      "input": {
+        "type": "plan",
+        "title": "Saturday",
+        "items": [
+          {
+            "when": "9:00",
+            "text": "Gym"
+          },
+          {
+            "when": "Afternoon",
+            "text": "Shopping",
+            "detail": "Milk and eggs."
+          }
+        ]
+      },
+      "checked": {
+        "type": "plan",
+        "title": "Saturday",
+        "items": [
+          {
+            "when": "9:00",
+            "text": "Gym"
+          },
+          {
+            "when": "Afternoon",
+            "text": "Shopping",
+            "detail": "Milk and eggs."
+          }
+        ]
+      },
+      "describe": "Saturday: a plan of 2 items"
     }
   ],
   "refused": [
@@ -2040,6 +2137,169 @@
         ]
       },
       "why": "step 2 is not an object"
+    },
+    {
+      "name": "a checklist with nothing on it",
+      "input": {
+        "type": "checklist",
+        "title": "Packing",
+        "items": []
+      },
+      "why": "items needs at least 1"
+    },
+    {
+      "name": "a checklist of 21 items",
+      "input": {
+        "type": "checklist",
+        "title": "Packing",
+        "items": [
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          }
+        ]
+      },
+      "why": "items has more than 20"
+    },
+    {
+      "name": "a checklist item with a time",
+      "input": {
+        "type": "checklist",
+        "title": "Packing",
+        "items": [
+          {
+            "text": "a",
+            "when": "9:00"
+          }
+        ]
+      },
+      "why": "item 1 has a key that is not on the menu: 'when'"
+    },
+    {
+      "name": "a checklist item that arrives ticked",
+      "input": {
+        "type": "checklist",
+        "title": "Packing",
+        "items": [
+          {
+            "text": "a",
+            "done": true
+          }
+        ]
+      },
+      "why": "item 1 has a key that is not on the menu: 'done'"
+    },
+    {
+      "name": "a plan item with no time",
+      "input": {
+        "type": "plan",
+        "title": "Saturday",
+        "items": [
+          {
+            "text": "a"
+          }
+        ]
+      },
+      "why": "item 1 is missing 'when'"
+    },
+    {
+      "name": "a plan item with an empty time",
+      "input": {
+        "type": "plan",
+        "title": "Saturday",
+        "items": [
+          {
+            "when": " ",
+            "text": "a"
+          }
+        ]
+      },
+      "why": "item 1 when is empty"
+    },
+    {
+      "name": "an unknown plan item key",
+      "input": {
+        "type": "plan",
+        "title": "Saturday",
+        "items": [
+          {
+            "when": "1",
+            "text": "a",
+            "url": "x"
+          }
+        ]
+      },
+      "why": "item 1 has a key that is not on the menu: 'url'"
+    },
+    {
+      "name": "a plan item that is not an object",
+      "input": {
+        "type": "plan",
+        "title": "Saturday",
+        "items": [
+          "a"
+        ]
+      },
+      "why": "item 1 is not an object"
     }
   ],
   "value_words": [

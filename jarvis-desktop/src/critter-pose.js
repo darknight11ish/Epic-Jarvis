@@ -1,6 +1,6 @@
 /**
  * The red panda's body language: where its head, ears, eyes, paws, tail and
- * orb are on any frame, for any of Jarvis's eight states.
+ * orb are on any frame, for any of Atlas's eight states.
  *
  * Why this is separate from the shader. The shader (`critters/redpanda.sksl`,
  * generated into `critters-gen.js`) only knows how to DRAW a panda in a given
@@ -371,8 +371,8 @@
    *    by it, so a caller reads the clip's own time, and playing() still
    *    works). Before, the panda's tail flick was the very same clip 28
    *    times in 30 minutes.
-   *  - Fewer of them when Jarvis is not being used. `att` (the host's
-   *    `attention`, 0..1) is 1 while the owner has talked to Jarvis lately or
+   *  - Fewer of them when Atlas is not being used. `att` (the host's
+   *    `attention`, 0..1) is 1 while the owner has talked to Atlas lately or
    *    is pointing at the face, else 0. At 0, about one slot in four still has
    *    its happening (the same clips, only rarer); the rest have none. Each
    *    slot has its own threshold, so as `att` eases over a couple of seconds
@@ -390,7 +390,7 @@
   function thinGate(n, slot, vsalt, att) {
     const r = hash01(slotId(n, slot) * 256 + vsalt);
     // The attention at which this slot's happening is fully back: below zero
-    // (always kept) for the quarter that stay when Jarvis is not being used.
+    // (always kept) for the quarter that stay when Atlas is not being used.
     const th = r < THIN_KEEP ? -1 : (r - THIN_KEEP) / (1 - THIN_KEEP) * (1 - THIN_RAMP);
     return smooth(clamp((att - th) / THIN_RAMP, 0, 1));
   }
@@ -548,7 +548,7 @@
       hello: o.hello == null ? 1 : w(o.hello), goodbye: w(o.goodbye),
       trick: o.trick ? [o.trick[0], at(o.trick[1])] : null,
       heardAt: at(o.heard), heardN: Math.floor(num(o.heardN, -1)),
-      // Jarvis's phrase ends: either one that has happened (`phraseEnd`, seconds
+      // Atlas's phrase ends: either one that has happened (`phraseEnd`, seconds
       // since), or - the host having read the whole clip before it plays - the
       // next one still ahead (`phraseDue`, seconds until it; negative once it
       // has passed). With `phraseDue` the gesture is timed to LAND on the end
@@ -556,7 +556,7 @@
       phraseAt: typeof o.phraseDue === "number" && isFinite(o.phraseDue) ? t0 + clamp(o.phraseDue, -30, 30) : at(o.phraseEnd),
       phraseAhead: typeof o.phraseDue === "number" && isFinite(o.phraseDue) ? 1 : 0,
       phraseN: Math.floor(num(o.phraseN, -1)),
-      // How much the owner is using Jarvis (2026-09-29): 1 (the default: as it
+      // How much the owner is using Atlas (2026-09-29): 1 (the default: as it
       // always was) or fewer idle happenings when 0. See happeningV.
       attention: o.attention == null ? 1 : w(o.attention),
       life: o.life == null ? 1 : w(o.life),
@@ -625,7 +625,7 @@
    *  - None while waiting on you (approval) or after something went wrong
    *    (error), except the small reaction as either arrives, and none
    *    asleep or dozing.
-   *  - The mouth is never touched: it follows Jarvis's real voice only.
+   *  - The mouth is never touched: it follows Atlas's real voice only.
    *  - Each is eased in and out (bump, envAHR, ease), so nothing jumps or
    *    changes speed suddenly, and nothing but a blink moves faster than
    *    three times a second.
@@ -696,7 +696,7 @@
   }
 
   /**
-   * A talking gesture at the end of one of Jarvis's phrases (o.phraseAt,
+   * A talking gesture at the end of one of Atlas's phrases (o.phraseAt,
    * counted by o.phraseN), in place of beat()'s: the same three kinds, in a
    * shuffle bag so never the same twice running, and - like beat() - none
    * when the eyes move to look somewhere within LOOK_CLEAR of it. Returns
@@ -884,7 +884,7 @@
 
   /**
    * Finding the pauses in someone talking, from a loudness (0..1) - the
-   * owner's (the microphone, for the listening nods) or Jarvis's (its
+   * owner's (the microphone, for the listening nods) or Atlas's (its
    * voice, for the gestures at the phrase ends). Pure: the host keeps the
    * record and hands it back each frame with the seconds since the last
    * one, and puts rec.ago and rec.n in opts (heard/heardN or
@@ -897,7 +897,7 @@
    * PHRASE_QUIET is 0.05 s, not the 0.15 s it was (the voice-speed check,
    * 2026-09-28, docs/LIPSYNC.md "At every pace"). The loudness it is handed
    * takes about 0.15-0.2 s to fall under OFF after the sound stops, and two
-   * of Jarvis's sentences played back to back leave only 0.1-0.15 s of it
+   * of Atlas's sentences played back to back leave only 0.1-0.15 s of it
    * at the normal pace and faster: at 0.15 s the finder caught 10 of 36
    * sentence ends at 1.0x and 1 of 36 at 1.3225x (real Kokoro clips, six
    * voices). At 0.05 s: 34 and 25 of 36 (the misses are one-word sentences,
@@ -908,7 +908,7 @@
   const PAUSE = Object.freeze({
     ON: 0.10, OFF: 0.05, TALK_MIN: 0.6,
     NOD_QUIET: 0.3, NOD_GAP: 3.0,         // the owner's pauses: a nod at most every 3 s
-    PHRASE_QUIET: 0.05, PHRASE_GAP: 2.0,  // Jarvis's phrase ends: a gesture at most every 2 s
+    PHRASE_QUIET: 0.05, PHRASE_GAP: 2.0,  // Atlas's phrase ends: a gesture at most every 2 s
   });
   function pauseStep(rec, dt, level, quietMin, gapMin) {
     const r = rec || { talk: 0, quiet: 0, ago: NEVER, n: 0 };
@@ -923,7 +923,7 @@
   }
 
   /**
-   * The host's side of gestures that land ON Jarvis's sentence ends
+   * The host's side of gestures that land ON Atlas's sentence ends
    * (2026-09-29; the skeptical review found a nod peaked 0.45-0.55 s after
    * the sentence it marked, inside the next one, because pauseStep only
    * hears an end once it is over). A host that has the whole clip before
@@ -1079,7 +1079,7 @@
   }
   /**
    * Whether one of its own talking gestures (beat(): the timing used until
-   * the host hands it Jarvis's phrase ends) is playing at clock t - a nod, a
+   * the host hands it Atlas's phrase ends) is playing at clock t - a nod, a
    * paw lift or a tilt, at most GESTURE_S long. The host asks before it
    * switches the gestures over to the phrase ends part way into an answer
    * (faces.html's phraseOn), so a gesture is never cut off half way.
@@ -1119,7 +1119,7 @@
 
   /**
    * The pose for ONE state at clock `t`. `amp` is the microphone while
-   * listening and Jarvis's own voice while speaking (0..1, already smoothed
+   * listening and Atlas's own voice while speaking (0..1, already smoothed
    * by the shell). `look` is {x, y, w}: the pointer, -1..1 from the centre,
    * and how much to follow it (0 when there is no pointer). `since` is how
    * long this state has been showing (for a state that needs a wind-up -
@@ -1145,7 +1145,7 @@
     // (and so do the stretch as a focus session ends, and being stroked)
     const fe = state === "idle" ? focusEndOf(t, o) : 0, pw = AWAKE[state] ? petOf(o) : 0;
     // The idle happening of this slot (one dice roll, read by the tail too),
-    // and its weight: size, and thinned away when Jarvis is not being used.
+    // and its weight: size, and thinned away when Atlas is not being used.
     const evI = state === "idle" ? happeningV(t, 16, 0.5, 5.5, S_EVENT, 0.7, EVENTS, o.attention) : NONE4;
     m[0] *= (1 - fw) * (1 - cw * (cu[0] >= 0 ? cuteQuiet(cu[1], CUTE_LEN[cu[0]]) : 0)) * (1 - fe) * (1 - pw) * evI[3];
     // (The four cubs, critter-cubs.js, sit as the panda does but do their own small things.)
@@ -1630,13 +1630,13 @@
    * animal models from sleep, do they have a short wake up animation? If
    * not add one" - and then the same for nodding off).
    *
-   * Each animal plays a short, calm piece when Jarvis leaves standby (about
+   * Each animal plays a short, calm piece when Atlas leaves standby (about
    * two seconds) and when it goes to standby (about three) - by the
    * schedule, by hand, or (leaving) when the link comes back after "not
    * connected", which shows standby too. What each animal does is in its
    * own `wakeSleep` (the panda's is below). The rules every one keeps:
    *
-   *  - The mouth never moves: it follows Jarvis's real voice and nothing
+   *  - The mouth never moves: it follows Atlas's real voice and nothing
    *    else, so there is no yawn.
    *  - Waking straight into "waiting on you", "something went wrong" or a
    *    doze, only the eyes open, gently: those looks stay still.
@@ -2143,7 +2143,7 @@
   /* ------------------------------------------------------------------ *
    * The sleeping "Zs" themselves (owner, 2026-09-28): small letter z's
    * rising from overlay()'s point while an animal sleeps - standby only,
-   * never when Jarvis is merely unreachable (the host decides that).
+   * never when Atlas is merely unreachable (the host decides that).
    *
    * One shared answer for both apps, so they look the same: where each z
    * is, how big, how see-through and how tilted, as a pure function of the
@@ -2199,7 +2199,7 @@
    *
    * `ov` is overlay()'s answer, its `asleep` already multiplied by anything
    * the host fades them with (the phone and the desktop fade them out while
-   * Jarvis is unreachable). `calm` is the eased calm weight, 0..1. `t` is
+   * Atlas is unreachable). `calm` is the eased calm weight, 0..1. `t` is
    * the same clock the pose is given.
    */
   function zs(t, ov, calm) {

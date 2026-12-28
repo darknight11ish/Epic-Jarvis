@@ -1022,6 +1022,38 @@ def t_the_model_seam_can_never_be_remote():
 #   The two-file rule and the shipped registration
 # ==========================================================================
 
+def t_chat_asks_for_it_by_name():
+    """The chat sentence (jarvis_quick.py, 2026-12-27): the only door into this module."""
+    import jarvis_quick as Q
+    for said, decision in (
+            ("stress-test this decision: buy a van", "buy a van"),
+            ("red team my choice to quit my job.", "to quit my job"),
+            ("do a pre-mortem on adopting a dog", "adopting a dog")):
+        got = Q.match(said)
+        check(f"chat: {said!r}", got is not None and got.name == "decision_lab"
+              and got.f["decision"] == decision, repr(got))
+    for said in ("stress test my graphics card", "what is a pre-mortem",
+                 "pre-mortems are useful"):
+        got = Q.match(said)
+        check(f"chat leaves {said!r} alone", got is None or got.name != "decision_lab")
+    spy = Spy(_good_reply())
+    L.configure(call=spy)
+    try:
+        r = Q.answer("stress-test this decision: buy the monitor now")
+        check("chat shows the model's brief, marked private",
+              r.intent == "decision_lab" and r.private and len(spy.calls) == 1
+              and "Borrow a monitor for a week first" in r.reply and "(my pick)" in r.reply,
+              r.reply[:200])
+        L.configure(call=Spy(raises=OSError("no model")))
+        r = Q.answer("stress-test this decision: buy the monitor now")
+        check("with no model, chat says so and gives the checklist",
+              "plain checklist version" in r.reply and "Stress test:" in r.reply, r.reply[:200])
+        r = Q.answer("stress-test this decision")
+        check("with no decision named, chat asks for it", r.reply == Q.DECISION_WHICH)
+    finally:
+        L.configure()
+
+
 def t_the_twin_is_byte_identical():
     ours = HERE / "jarvis_decision_lab.py"
     twin = REPO / "jarvis-backend" / "jarvis_decision_lab.py"

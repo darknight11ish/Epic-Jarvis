@@ -9,12 +9,12 @@ What it proves:
     in the process - checked in a FRESH Python, so this test's own environment
     cannot fake it;
   - a value the owner has set on purpose is left alone (setdefault);
-  - every program Jarvis starts through `inherited` gets the three, and still
+  - every program Atlas starts through `inherited` gets the three, and still
     gets none of the owner's secrets;
   - the F5 worker's environment has them (jarvis_voices.worker_env);
   - the start line in docs/INSTALL.md sets them before any library loads.
 Said plainly: these three names only. sherpa-onnx's own ONNX Runtime has no
-switch Jarvis can reach (docs/ARCHITECTURE.md). No network, no model.
+switch Atlas can reach (docs/ARCHITECTURE.md). No network, no model.
 """
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ def main() -> int:
     check("a value the owner set on purpose is not overwritten", got["DO_NOT_TRACK"] == "0", got)
 
     env = CE.inherited({"PATH": "/bin", "HUD_TOKEN": "secret", "OPENAI_API_KEY": "k"})
-    check("every program Jarvis starts gets the three switches",
+    check("every program Atlas starts gets the three switches",
           all(env.get(k) == v for k, v in CE.TELEMETRY_OFF.items()), env)
     check("... and still none of the owner's secrets",
           "HUD_TOKEN" not in env and "OPENAI_API_KEY" not in env and env.get("PATH") == "/bin", env)

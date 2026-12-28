@@ -17,7 +17,7 @@ added three tools to `jarvis_github.py` and `jarvis_agent.py`:
                         scratch folder, then push the commits to that pull
                         request's OWN branch on a SECOND card.
 
-and the same day's owner directive: "Jarvis fully aware of its abilities around
+and the same day's owner directive: "Atlas fully aware of its abilities around
 github, the small details around github, and everything else around github as
 well" - so the capability inventory, the token handling, the limits and the
 never list are checked here too, against one source of truth
@@ -381,7 +381,7 @@ def t_the_merge_is_merge_commit_only_by_construction():
            "bypass_required_checks"} <= GH.NEVER, sorted(GH.NEVER))
     # A full 40-hex sha is required: a short sha or a branch name could move.
     # An EMPTY one is not on this list any more: since 2026-11-15 a merge call
-    # with no head commit at all asks Jarvis to read the pull request itself and
+    # with no head commit at all asks Atlas to read the pull request itself and
     # pin the head it finds (see backend/test_github_tools.py).
     for bad in ("abc123", HEAD_SHA[:12], "main", HEAD_SHA + "0",
                 "HEAD"):
@@ -1654,8 +1654,9 @@ def t_the_token_never_rides_a_git_argument():
                       and n.func.id == "_git_auth_env"]
         check("... and ONE environment helper is used by every authenticating "
                "git step (both clones; the prepare and conflict pull-request "
-               "fetches; the conflict base fetch; and both pushes)",
-               len(auth_calls) == 8, len(auth_calls))
+               "fetches; the conflict base fetch; both pushes; and the batch "
+               "copy's clone and fetches)",
+               len(auth_calls) == 9, len(auth_calls))
     finally:
         restore()
 

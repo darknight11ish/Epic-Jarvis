@@ -43,7 +43,7 @@ nothing here writes to it. The toml's own rule covers timers anyway:
 asked for.
 
 WHAT IS KEPT, AND WHERE
-`schedule.db` in the Jarvis settings folder, beside memory.db and
+`schedule.db` in the Atlas settings folder, beside memory.db and
 feedback.db (JARVIS_SCHEDULE_DB overrides it, for the tests). One row per
 job. A reminder's or a to-do's words are kept in that file as the owner
 said them - plain SQLite on this PC, like memory.db. They are never written
@@ -269,7 +269,7 @@ ACTION_SCHEDULE = "schedule_action"
 #: the only one that is a QUESTION rather than a target: see the ASK block
 #: below. It is additive like every other kind - a reminder written before it
 #: has `action` NULL and grows no key at all.
-ACTION_KINDS = ("show-note", "open-webpage", "open-file", "run-task", "ask")
+ACTION_KINDS = ("show-note", "open-webpage", "open-file", "run-task", "ask", "open-app")
 
 #: The ONE payload key each kind carries, and no other. `app` (open-app) is
 #: reserved by the design and deliberately NOT shipped: the only resolver for a
@@ -281,10 +281,46 @@ ACTION_KINDS = ("show-note", "open-webpage", "open-file", "run-task", "ask")
 #: own shape and `_clean_ask` is its own check. `question` is named here because
 #: it is the one word both apps show first.
 ACTION_PAYLOAD = {"show-note": "note", "open-webpage": "url", "open-file": "path",
-                  "run-task": "task", "ask": "question"}
+                  "run-task": "task", "ask": "question", "open-app": "app"}
 
 #: The kinds that ACT, and therefore raise the one card at fire time.
-ACTING_ACTION_KINDS = ("run-task",)
+ACTING_ACTION_KINDS = ("run-task", "open-app")
+
+# ---- opening a program at a set time (2026-12-26) ---------------------------
+#
+# The owner's choice: Atlas really opens a PC program at the set time, AFTER
+# HIS YES. So `open-app` acts, and goes through the same one `schedule_action`
+# card as `run-task`, every time it comes up. This PC's desktop window does the
+# opening, from its own Start menu (open_app.rs): the card's yes leaves a
+# one-time offer here, the window takes it (`take_open`) and nothing else can.
+# A shell, a command prompt, a script or a file path is refused when saved and
+# again at the moment of opening - his 2026-11-02 "no programs that run
+# commands" still holds.
+MAX_ACTION_APP = 80
+#: How long an approved opening waits for the desktop window to take it.
+OPEN_CLAIM_SECONDS = 90.0
+_APP_BLOCKED = frozenset({
+    "cmd", "cmd.exe", "command prompt", "powershell", "powershell.exe",
+    "windows powershell", "pwsh", "terminal", "windows terminal", "wt", "wt.exe",
+    "registry editor", "regedit", "regedit.exe", "wsl", "wsl.exe", "ubuntu",
+    "bash", "git bash", "ssh", "python", "run", "node", "windows subsystem for linux",
+    "windows powershell ise", "powershell_ise", "cmder", "conemu", "conemu64",
+    "mintty", "cygwin", "msys2", "putty"})
+#: Shells whose Start menu names carry a version, such as "Ubuntu 22.04 LTS".
+_APP_BLOCKED_RE = re.compile(
+    r"^(?:ubuntu|debian|kali linux|opensuse|python|node(?:\.js)?|idle)"
+    r"(?:\s*[\d.]+)?(?:\s*\([^)]*\))?(?:\s+lts)?$"
+    r"|\b(?:ana|mini)conda\s+(?:powershell\s+)?prompt\b", re.I)
+
+
+def _app_blocked(name: str) -> bool:
+    low = " ".join(str(name or "").split()).lower()
+    return low in _APP_BLOCKED or bool(_APP_BLOCKED_RE.search(low))
+
+APP_NO_SHELL = ("A scheduled opening cannot start a command prompt, a terminal, a "
+                "script or a file. Pick an ordinary program.")
+APP_ONLY = ("Only a program can be opened on a schedule, not a settings page or a "
+            "folder.")
 
 #: The closed list of tasks a reminder may ask to run. Two names, both already
 #: one callable on this PC; adding a third is a code change with a test that
@@ -300,12 +336,12 @@ ACTING_ACTION_KINDS = ("run-task",)
 #: would write a credential to `approvals.db` in plain text. `briefing` has no
 #: such secret: it is built, kept and announced "ready" exactly as a briefing
 #: job's own on_fire does.
-ACTION_TASKS = ("briefing", "backup")
+ACTION_TASKS = ("briefing", "backup", "update")
 
 # ---- the owner's own words for a task (2026-11-02) --------------------------
 #
 # The owner's decision of 2026-11-02: "scheduled tasks may run any job in his own
-# words - at fire time Jarvis starts it and raises ONE card naming exactly what
+# words - at fire time Atlas starts it and raises ONE card naming exactly what
 # it will do". So a `run-task` block may carry `job` (the owner's phrase) instead
 # of `task` (the closed two-name list, kept exactly as it was). The phrase is
 # resolved through `jarvis_quick.match()` - the SAME pure parse half chat's fast
@@ -318,7 +354,7 @@ ACTION_TASKS = ("briefing", "backup")
 #
 # THE ONE CARD IS THE WHOLE PROMISE (2026-11-03 batch audit, C2). Most chat jobs
 # run with no approval card of their own, and those schedule exactly as before.
-# A few - "forget everything from last week", "update Jarvis", a carded setting
+# A few - "forget everything from last week", "update Atlas", a carded setting
 # change - raise their OWN `jarvis_gate` card when they run. Scheduling one of
 # those would put a SECOND card on screen after the scheduler's own
 # `schedule_action` card, which is not what "ONE card naming exactly what it will
@@ -346,6 +382,10 @@ JOB_UNKNOWN = (
     "Atlas does not know how to do that on its own, so it was not saved. Try the "
     "wording you would use in chat, or set it up from chat when you want it now.")
 JOB_TOO_LONG = "A job is up to {0} characters of plain words.".format(MAX_JOB_WORDS)
+JOB_USE_OPEN_APP = ("A job cannot open a program. Choose \u201cOpen a program\u201d for "
+                    "that, or say \u201copen Spotify at 5pm\u201d.")
+#: Chat answers that only say something: scheduling one would do nothing.
+_JOB_DOES_NOTHING = frozenset({"honest_chat", "quiet_time_how_long"})
 JOB_PLAIN_WORDS = "plain words only - that one has a character a job cannot hold."
 
 
@@ -582,6 +622,12 @@ def resolve_job(words: str):
     # be scheduled as one card. Refused here, at save time, in one sentence that
     # names what the phrase matched - and refused again at fire time (the same
     # check, in `_fire_action`) for a row saved by an older build.
+    # Running these changes nothing and nobody sees the answer, so a card for
+    # one would report "ran" with nothing done (2026-12-26).
+    if name == "open_app":
+        return None, JOB_USE_OPEN_APP
+    if name in _JOB_DOES_NOTHING:
+        return None, JOB_UNKNOWN
     own = _job_own_card(intent)
     if own is _JOB_UNSURE or own:
         return None, _job_card_refusal(intent, own)
@@ -654,8 +700,8 @@ _NO_ACTION_KIND = ("An action is one of: show a note, open a web page, open a fi
 # ---- a reminder that ASKS, and the owner's own buttons (2026-11-02) ----------
 #
 # The owner's second request of 2026-11-02, verbatim in substance: *"I would like
-# to tell Jarvis exactly how I want the reminder to appear and what interactive
-# elements there are - e.g. 'hey Jarvis remind me to take a medication at 10:00
+# to tell Atlas exactly how I want the reminder to appear and what interactive
+# elements there are - e.g. 'hey Atlas remind me to take a medication at 10:00
 # a.m.' -> at 10:00 a.m. a notification on my Android phone saying 'Did you take
 # your medication?' with a Yes or No button"*, and then *"as much flexibility or
 # options as I want"*.
@@ -677,7 +723,7 @@ _NO_ACTION_KIND = ("An action is one of: show a note, open a web page, open a fi
 #   record   write the answer to the destinations below (the log line itself,
 #            the journal, a goal's progress, a habit tick)
 #   done     mark the reminder done (a one-off leaves "Just went off"; a
-#            repeating one stops repeating - it only ever makes Jarvis quieter)
+#            repeating one stops repeating - it only ever makes Atlas quieter)
 #   snooze   the same one-off copy every other Snooze makes, N minutes later
 #
 # `open-file` / `open-webpage` are deliberately NOT here in this build, and the
@@ -971,6 +1017,8 @@ KINDS: dict = {}
 #: jarvis_reading_log (2026-12-26): the quiet hourly look for new or changed
 #: things (nightly by default; not listed, tells nobody) and the one-off
 #: `reading_notice` that says a count, when the owner picked notifications.
+#: jarvis_texts (2026-12-26): the `texts_check` repeat - reads new texts from
+#: the phone on the owner's schedule and says only who texted (one card to set up).
 #: jarvis_screen_history (2026-12-12): registers no kind; imported here only so its
 #: once-a-minute look starts with the PC when the owner has turned it on (off by
 #: default). Not listed in Coming up, tells nobody.
@@ -978,7 +1026,7 @@ KIND_MODULES = ("jarvis_standby_schedule", "jarvis_briefing", "jarvis_tellme", "
                 "jarvis_next_time", "jarvis_tidy", "jarvis_today", "jarvis_decks",
                 "jarvis_topics", "jarvis_referee", "jarvis_tag_suggest", "jarvis_quotes",
                 "jarvis_watch", "jarvis_trash", "jarvis_ai_jobs", "jarvis_screen_history",
-                "jarvis_review_modes", "jarvis_scheduled_modes", "jarvis_reading_log")
+                "jarvis_review_modes", "jarvis_scheduled_modes", "jarvis_reading_log", "jarvis_texts")
 
 
 def _coaching_hushed(kind: str) -> bool:
@@ -1046,12 +1094,167 @@ register_kind(NOTICE_KIND, "status notice", "Atlas: a status update.", has_text=
               owner_listed=False)
 
 
+# ---- "stop telling me that" (the owner, 2026-12-28) --------------------------
+#: One status notice the owner asked not to get again, while the others still
+#: come. Only NOTICE_KIND goes through here: a reminder, an alarm, an approval
+#: card and a warning from another module cannot be muted this way.
+
+MUTED_FILE = "muted_notices.json"
+MUTED_MAX = 50
+RECENT_MAX = 10
+_MUTE_SKIP = {"the", "a", "an", "is", "are", "has", "have", "been", "that", "my", "was"}
+_MUTE_SAME = {"loaded": "ready", "finished": "ended", "done": "ended"}
+_MUTE_TROUBLE = {"not", "could", "couldn't", "failed", "cannot", "can't", "error"}
+
+
+def _words_of(text) -> set:
+    got = re.findall(r"[a-z0-9']+", str(text or "").lower().replace("\u2019", "'"))
+    return {_MUTE_SAME.get(w, w) for w in got if w not in _MUTE_SKIP}
+
+
+def _mute_matches(phrase, words) -> bool:
+    """Every word of `phrase` is in the notice. A notice that says something
+    went wrong is matched only by a phrase that says so too."""
+    want, have = _words_of(phrase), _words_of(words)
+    if len(want) < 2 or not want <= have:
+        return False
+    return not (have & _MUTE_TROUBLE) or bool(want & _MUTE_TROUBLE)
+
+
+def _muted_read() -> dict:
+    try:
+        got = json.loads((_config_dir() / MUTED_FILE).read_text(encoding="utf-8"))
+        return {"muted": [str(x) for x in got.get("muted", [])],
+                "recent": [str(x) for x in got.get("recent", [])],
+                "rules": [r for r in got.get("rules", []) if isinstance(r, dict)]}
+    except Exception:  # noqa: BLE001 - no file, or a broken one: nothing muted
+        return {"muted": [], "recent": [], "rules": []}
+
+
+def _muted_write(state: dict) -> None:
+    path = _config_dir() / MUTED_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def muted() -> list:
+    return _muted_read()["muted"]
+
+
+def is_muted(words) -> bool:
+    return any(_mute_matches(p, words) for p in muted())
+
+
+def mute(phrase: str = "") -> Optional[str]:
+    """Mute one notice: the last one sent when `phrase` is empty. Returns the
+    words now muted, or None when there is nothing clear enough to mute."""
+    state = _muted_read()
+    if not phrase:
+        phrase = state["recent"][-1] if state["recent"] else ""
+    else:
+        phrase = next((r for r in reversed(state["recent"]) if _mute_matches(phrase, r)), phrase)
+    if len(_words_of(phrase)) < 2:
+        return None
+    if phrase not in state["muted"]:
+        state["muted"] = (state["muted"] + [phrase])[-MUTED_MAX:]
+        _muted_write(state)
+    return phrase
+
+
+def unmute(phrase: str = "") -> int:
+    """Take back the muted notices that match `phrase`; all of them when empty."""
+    state = _muted_read()
+    want = _words_of(phrase)
+    keep = [m for m in state["muted"] if want and not want <= _words_of(m)]
+    gone = len(state["muted"]) - len(keep)
+    if gone:
+        state["muted"] = keep
+        _muted_write(state)
+    return gone
+
+
+# ---- the owner's own notification rules for Atlas's jobs (2026-12-28) --------
+#: "When the download finishes, ring me and call it Models." A rule only
+#: changes how Atlas's own job notice reaches the owner: it reads nothing and
+#: does nothing else, so there is no card. Kept beside the muted list.
+
+RULES_MAX = 20
+TITLE_MAX = 40
+
+
+def _rule_matches(rule: dict, words) -> bool:
+    have = _words_of(words)
+    # "download" finds "Downloading", "compare" finds "Comparing".
+    want = [w[:5] for w in _words_of(rule.get("about"))]
+    if not want or not all(any(h.startswith(w) for h in have) for w in want):
+        return False
+    return not rule.get("failed_only") or bool(have & _MUTE_TROUBLE)
+
+
+def rules() -> list:
+    return _muted_read()["rules"]
+
+
+def add_rule(about: str, *, title: str = "", ring: bool = False,
+             failed_only: bool = False) -> dict:
+    """Save one rule; a rule about the same thing is replaced."""
+    rule = {"about": " ".join(str(about or "").split()).lower(),
+            "title": " ".join(str(title or "").split()).strip(" \"'.,;:!?")[:TITLE_MAX],
+            "ring": bool(ring), "failed_only": bool(failed_only)}
+    state = _muted_read()
+    keep = [r for r in state["rules"]
+            if (r.get("about"), bool(r.get("failed_only")))
+            != (rule["about"], rule["failed_only"])]
+    state["rules"] = (keep + [rule])[-RULES_MAX:]
+    _muted_write(state)
+    return rule
+
+
+def remove_rules(about: str = "") -> int:
+    """Remove the rules about `about`; all of them when empty."""
+    state = _muted_read()
+    want = _words_of(about)
+    keep = [r for r in state["rules"]
+            if want and not want <= _words_of(r.get("about"))]
+    gone = len(state["rules"]) - len(keep)
+    if gone:
+        state["rules"] = keep
+        _muted_write(state)
+    return gone
+
+
+def shaped(words: str) -> tuple:
+    """(kind, words) for a job notice, after the owner's newest matching rule.
+    Ringing uses the ordinary alarm, which both apps already ring and stop."""
+    for rule in reversed(rules()):
+        if _rule_matches(rule, words):
+            title = rule.get("title")
+            return ("alarm" if rule.get("ring") else NOTICE_KIND,
+                    f"{title}: {words}" if title else words)
+    return NOTICE_KIND, words
+
+
 def tell(words: str) -> bool:
     """Show `words` once, as a status notice on the PC and the phone. Never
     raises: the work being reported is finished either way."""
     try:
+        try:
+            state = _muted_read()
+            state["recent"] = (state["recent"] + [str(words)])[-RECENT_MAX:]
+            _muted_write(state)
+            if is_muted(words):
+                return True                 # the owner asked not to be told
+        except Exception:  # noqa: BLE001 - a muting fault never loses a notice
+            pass
+        kind, said = NOTICE_KIND, words
+        try:
+            kind, said = shaped(words)
+        except Exception:  # noqa: BLE001 - a rule fault never loses a notice
+            pass
         sched = get()
-        sched.add_at(NOTICE_KIND, sched.now() + 2.0, words, source="atlas")
+        sched.add_at(kind, sched.now() + 2.0, said, source="atlas")
         return True
     except Exception:  # noqa: BLE001
         return False
@@ -1147,7 +1350,7 @@ _ADDED_COLUMNS = (("list_name", "TEXT"), ("snooze_of", "TEXT"), ("snoozed_to", "
                   ("snooze_count", "INTEGER"), ("resolved_at", "REAL"),
                   ("condition_kind", "TEXT"), ("condition_target", "TEXT"),
                   # Wave D-1 (2026-10-22): "Ready for your review" - a time
-                  # Jarvis finished its part and is waiting for the OWNER. It
+                  # Atlas finished its part and is waiting for the OWNER. It
                   # is never a done state; only act("done") moves a to-do to
                   # done, exactly as before.
                   ("ready_for_review", "REAL"),
@@ -1209,7 +1412,13 @@ _ADDED_COLUMNS = (("list_name", "TEXT"), ("snooze_of", "TEXT"), ("snoozed_to", "
                   # valid block, and old code ignores them, so a code rollback
                   # stays safe: the same contract `action` and `answers` came in
                   # on.
-                  ("steps", "TEXT"), ("step_state", "TEXT"))
+                  ("steps", "TEXT"), ("step_state", "TEXT"),
+                  # A yes given when the task was scheduled (2026-12-27,
+                  # jarvis_preapproval.py): JSON, NULL for every row that has
+                  # none - which is every row written before this, and every
+                  # job that asks nothing. Such a row keeps today's card at
+                  # its time, so an older file behaves exactly as it did.
+                  ("approval", "TEXT"))
 
 #: The one value `jobs.source_taint` holds. It is a value, not a boolean, so
 #: a later reason (a pasted-text job, say) can be added without a rewrite.
@@ -1259,6 +1468,33 @@ def _row_action(row) -> str:
         return ""
 
 
+def _row_approval(row) -> dict:
+    """The saved approve-ahead record, {} for none."""
+    try:
+        raw = row["approval"]
+    except (IndexError, KeyError, TypeError):
+        return {}
+    if not raw:
+        return {}
+    try:
+        import jarvis_preapproval as PA
+    except Exception:                                       # noqa: BLE001
+        return {"damaged": True}
+    return PA.decode(raw)
+
+
+def _row_fingerprint(row) -> str:
+    """What the job is now (jarvis_preapproval.fingerprint)."""
+    import jarvis_preapproval as PA
+    steps = _decode_steps(_row_steps(row))
+    try:
+        rule = json.loads(row["rule"]) if row["rule"] else None
+    except Exception:                                       # noqa: BLE001
+        rule = None
+    return PA.fingerprint(row["kind"], row["text"], _decode_action(_row_action(row)) or None,
+                          rule, None if steps else row["due"], steps)
+
+
 def _row_steps(row) -> str:
     """One row's stored parts JSON, "" for none - `_row_action`'s guard."""
     try:
@@ -1289,7 +1525,7 @@ def _latch_fired_taint(tag: str) -> bool:
 #: (kept FIRED_KEEP, readable by id); `done` is a to-do ticked off.
 LISTED = ("active", "paused", "waiting")
 
-#: Wave D-1 (Upgrade D6): Jarvis can finish its part, but only the OWNER marks
+#: Wave D-1 (Upgrade D6): Atlas can finish its part, but only the OWNER marks
 #: a task done. This is the one sentence both apps show for that state.
 READY_SAID = "Ready for your review - only you can mark it done."
 
@@ -2128,7 +2364,7 @@ def _digest(text: str) -> str:
 #     rows and their `created_date` are identical in both modes, which is what
 #     makes toggling 100% lossless. The mode is ONE value in this file
 #     (`meta['todo_mode']`), changed from either app's Settings, or by asking
-#     Jarvis in chat (`jarvis_settings_registry.py`'s `todo_carryover` setting
+#     Atlas in chat (`jarvis_settings_registry.py`'s `todo_carryover` setting
 #     is the one door, so a tap and a sentence cannot disagree).
 #
 # The tag words are built HERE, on the PC, and handed to both apps - the same
@@ -2462,6 +2698,10 @@ class Scheduler:
         # retry inside this process can never ask or run twice. In memory only:
         # a restart cannot re-fire anyway - the row is no longer 'active'.
         self._acted: set = set()
+        #: jid -> (program, until): approved openings the desktop has not taken.
+        self._open_offers: dict = {}
+        #: Job ids with an approve-ahead card up, so one is never stacked.
+        self._ahead_asking: set = set()
         self.errors = 0
         self.fired = 0
         # The clock reading at the last tick, in memory only: a reading EARLIER
@@ -2706,10 +2946,13 @@ class Scheduler:
                trigger: Optional[str] = None, condition_kind: Optional[str] = None,
                condition_target: Optional[str] = None,
                action: Optional[dict] = None,
-               steps: Optional[list] = None) -> dict:
-        """A one-off alarm, reminder or to-do with a time. No card. `extra`: a
-        kind's own small state (the `extra` column), for a kind whose module
-        keeps one (jarvis_next_time.py).
+               steps: Optional[list] = None,
+               allow: Optional[dict] = None) -> dict:
+        """A one-off alarm, reminder or to-do with a time. No card - unless it
+        carries something that needs a yes (2026-12-27): then it WAITS for the
+        one approve-ahead card. `allow`: what may differ without asking again
+        (jarvis_preapproval.py). `extra`: a kind's own small state (the `extra`
+        column), for a kind whose module keeps one (jarvis_next_time.py).
 
         GTD-1 (2026-10-18), REMINDERS ONLY: `context_bundle` is the scrubbed
         packet this reminder is about ("the details" a bare title loses),
@@ -2768,7 +3011,9 @@ class Scheduler:
             first = _step_moment(steps[0], at)
             if first is not None:
                 due = first
-        jid = self._insert(kind, text=text, state="active", due=due, rule=None,
+        what, pin, allowed = _prepare_ahead(action, steps, allow)
+        jid = self._insert(kind, text=text, state="waiting" if what else "active",
+                           due=due, rule=None,
                            duration=None, source=source, extra=extra,
                            context_bundle=scrub_context_bundle(context_bundle)
                            if context_bundle else None,
@@ -2778,6 +3023,8 @@ class Scheduler:
                            if condition_target else None,
                            action=action, steps=steps,
                            step_state=_empty_step_state(len(steps), at) if steps else None)
+        if what:
+            return self._wait_ahead(jid, what, pin, allowed)
         return self.job(jid)
 
     # ---- a kind's own small state (the `extra` column) --------------------------
@@ -2926,15 +3173,18 @@ class Scheduler:
 
     def add_repeat(self, kind: str, rule, text: str = "", source: str = "app",
                    action: Optional[dict] = None,
-                   steps: Optional[list] = None) -> dict:
+                   steps: Optional[list] = None,
+                   allow: Optional[dict] = None,
+                   record: Optional[dict] = None) -> dict:
         """A repeating job. A plain alarm, reminder or standby schedule
         (Kind.plain_repeat) is set up at once, with no card; any other kind
         WAITS until one approval card is approved.
 
         `action` (2026-10-27): a repeating REMINDER may carry one action, and
         then it goes off - and acts, or offers its Open button - EVERY time.
-        A repeating action reminder asks again at every occurrence, never once
-        and then silent: "never auto-approved" means every time is a decision.
+        Since 2026-12-27 it is approved AHEAD: one card when it is set up,
+        covering each time until it changes or the 30 days run out
+        (jarvis_preapproval.py).
 
         `steps` (2026-11-03): a repeating REMINDER may be a routine. The parts
         are checked HERE, and each occurrence re-seeds its own `step_state`
@@ -2981,6 +3231,14 @@ class Scheduler:
                         same = False
                     if same:
                         raise ValueError(f"a {k.noun} {rule_words(rule)} is already set up")
+        what, pin, allowed = _prepare_ahead(action, steps, allow)
+        if what:
+            jid = self._insert(kind, text=text, state="waiting", due=None, rule=rule,
+                               duration=None, source=source, action=action,
+                               steps=steps,
+                               step_state=_empty_step_state(len(steps), anchor)
+                               if steps else None)
+            return self._wait_ahead(jid, what, pin, allowed)
         if k.plain_repeat:
             # No card (Kind.plain_repeat): on the list at once, due at its
             # first time. The next times are in the answer (repeat_set_words)
@@ -2994,6 +3252,12 @@ class Scheduler:
             return self.job(jid)
         jid = self._insert(kind, text=text, state="waiting", due=None, rule=rule,
                            duration=None, source=source, action=action)
+        if record:
+            # What the kind's own card covers (a scheduled mode, 2026-12-27);
+            # `_ask` marks it approved on a yes.
+            with self._lock, self._db() as c:
+                row = self._row(c, jid)
+            self._keep_approval(jid, dict(record, fp=_row_fingerprint(row)))
         # Read BEFORE the card is raised: a card answered at once (or a
         # refusal) removes the row, and the caller still needs to say what
         # was asked for.
@@ -3006,7 +3270,7 @@ class Scheduler:
 
         Only the boot line calls this (`start()` below), never `get()`: a
         second process opening the list must not take over the card a running
-        Jarvis is waiting on. It asks; it never answers.
+        Atlas is waiting on. It asks; it never answers.
         """
         stranded, self._stranded = self._stranded, []
         now = self.now()
@@ -3020,6 +3284,9 @@ class Scheduler:
             except Exception as exc:                        # noqa: BLE001
                 _audit("schedule.withdraw_failed", {"id": jid,
                                                     "error": type(exc).__name__})
+            if _row_approval(row):
+                self._spawn(lambda jid=jid: self._ask_ahead(jid))
+                continue
             ends = json.loads(row["rule"]).get("ends")
             if ends is not None and float(ends) <= now:
                 # Its end date passed while the PC was off: nothing to ask.
@@ -3154,6 +3421,14 @@ class Scheduler:
                 due = next_run(rule, self.now())
             c.execute("UPDATE jobs SET state = 'active', due = ?, changed = ? WHERE id = ?",
                       (due, self.now(), jid))
+            # A kind that wrote down what its card covers (a scheduled mode's
+            # Internet steps, 2026-12-27) has that record approved by it.
+            record = _row_approval(cur)
+            if record and not record.get("damaged"):
+                import jarvis_preapproval as PA
+                c.execute("UPDATE jobs SET approval = ? WHERE id = ?",
+                          (json.dumps(PA.approved(record, now=self.now(), due=due,
+                                                  repeats=True)), jid))
         finish("approved")
         self._changed(jid, row["kind"])
 
@@ -3177,6 +3452,23 @@ class Scheduler:
         kind, rule = row["kind"], plan["rule"]
         text = row["text"] if plan.get("text") is None else plan["text"]
         prompt = self._edit_card_text(kind, rule, text, self.now())
+        # A job approved ahead (2026-12-27) is changed with ONE card, the
+        # approve-ahead one, showing the new repeat.
+        record, shown, PA = _row_approval(row), {}, None
+        if record and not record.get("damaged") and record.get("what") != "mode":
+            import jarvis_preapproval as PA
+            after = dict(row)
+            after["rule"], after["text"] = json.dumps(rule), text
+            try:
+                what, pin = self._ahead_pin_now(after, record)
+            except ValueError as exc:
+                self._notice(f"Atlas could not change \u201c{row['text']}\u201d. {exc}")
+                return
+            shown = dict(record, what=what, pin=pin, fp=_row_fingerprint(after),
+                         status="approved")
+            prompt = self._ahead_card_text(after, shown)
+        else:
+            record = {}
 
         def finish(outcome: str) -> None:
             if outcome == "approved":
@@ -3209,13 +3501,21 @@ class Scheduler:
                             args.append(mark)
                         c.execute(f"UPDATE jobs SET {', '.join(sets)} WHERE id = ?",
                                   (*args, jid))
+                        if record:
+                            # One card covered the change AND the approve-ahead.
+                            c.execute("UPDATE jobs SET approval = ? WHERE id = ?",
+                                      (json.dumps(PA.approved(shown, now=now, due=None,
+                                                              repeats=True)), jid))
             _audit("schedule.card", {"id": jid, "outcome": outcome})
             if outcome != "approved":
                 self.last_card[jid] = outcome
                 return
             self.last_card[jid] = "approved"
             self._changed(jid, kind)
+            self._reapprove_if_changed(jid)
 
+        if record:
+            return finish(self._ask_card(jid, shown["what"], shown["pin"], prompt))
         if self._tier_of(ACTION) != "ask":
             return finish("refused")
         try:
@@ -3307,16 +3607,27 @@ class Scheduler:
         action = _decode_action(_row_action(row)) if action is None else action
         if not action or action["kind"] not in ACTING_ACTION_KINDS:
             return
+        if _row_approval(row):
+            self._fire_approved(jid, due, part, action)
+            return
         task = str(action.get("task") or "")
         job = str(action.get("job") or "")
-        if not task and not job:
+        app = str(action.get("app") or "") if action["kind"] == "open-app" else ""
+        if not task and not job and not app:
             return
         # The owner's own words are resolved AGAIN here, through the same
         # resolver chat uses. A phrase that no longer resolves refuses now
         # instead of running whatever the sentence means today.
         intent = None
         what_words = None
-        if job:
+        if app:
+            why = _app_problem(app)
+            if why:
+                _audit("schedule.action_refused", {"id": jid, "outcome": "refused"})
+                self._notice(f"Atlas did not open \u201c{app}\u201d. {why}")
+                return
+            what_words = f"open the program \u201c{app}\u201d on this PC"
+        elif job:
             intent, _why = resolve_job(job)
             if intent is None:
                 _audit("schedule.action_refused",
@@ -3334,6 +3645,15 @@ class Scheduler:
                         "outcome": "needs_approval" if own is not _JOB_UNSURE else "unknown"})
                 return
             what_words = _job_words(intent, job)
+        elif task == "update":
+            # An update with no saved approval (a row from before 2026-12-27
+            # cannot have one, so this is a damaged row): never run it from a
+            # reminder card - "update Atlas" has its own. A snoozed copy of a
+            # routine gets here too: its parts come with it, the approval does not.
+            _audit("schedule.action_refused", {"id": jid, "outcome": "refused"})
+            self._notice("Atlas did not update: this one was never approved. Set it up "
+                         "again, or say \u201cupdate Atlas\u201d.")
+            return
         elif _task_problem(task):
             # Nothing can run for it (a task this build refuses). Never a card
             # for something that would do nothing.
@@ -3360,7 +3680,10 @@ class Scheduler:
                 part_words = str(steps_here[int(part)].get("label") or "")
         prompt = self._action_card_text(row, action, self.now(), what_words=what_words,
                                         part_words=part_words or None)
-        if job:
+        if app:
+            detail = {"job": jid, "due": float(due), "what": "open-app",
+                      "leaves_this_pc": False}
+        elif job:
             # The owner's own words are NEVER in `detail`; the resolved intent
             # name is a closed token and the card's `prompt` carries the words.
             detail = {"job": jid, "due": float(due), "what": "run-task",
@@ -3371,8 +3694,8 @@ class Scheduler:
                       "leaves_this_pc": False}
         if part is not None:
             detail["step"] = int(part)
-        _audit("schedule.action_asked", {"id": jid, "kind": action["kind"],
-                                         "what": task or str(getattr(intent, "name", ""))})
+        what = "open-app" if app else task or str(getattr(intent, "name", ""))
+        _audit("schedule.action_asked", {"id": jid, "kind": action["kind"], "what": what})
         try:
             verdict = self._gate(ACTION_SCHEDULE, detail, prompt)
         except Exception:
@@ -3401,6 +3724,10 @@ class Scheduler:
                     or float(cur["changed"]) != float(row["changed"]):
                 _audit("schedule.action_refused", {"id": jid, "outcome": "withdrawn"})
                 return
+        if app:
+            # The desktop window opens it: see `take_open`.
+            self._offer_open(jid, app)
+            return
         try:
             if intent is not None:
                 self._run_job(intent, job, jid)
@@ -3414,6 +3741,428 @@ class Scheduler:
             return
         _audit("schedule.action_ran", {"id": jid,
                                        "what": task or str(getattr(intent, "name", ""))})
+
+    # ---- opening a program the owner said yes to (2026-12-26) ---------------
+
+    def _notice(self, words: str) -> None:
+        """A status notice on the PC and the phone. Never raises."""
+        try:
+            self.add_at(NOTICE_KIND, self.now() + 2.0, words, source="atlas")
+        except Exception:                                   # noqa: BLE001
+            _audit("schedule.notice_failed", {})
+
+    def _offer_open(self, jid: str, app: str) -> None:
+        """The card said yes: the desktop window may open `app` ONCE, soon.
+        Kept in memory only, so a yes never outlives a restart."""
+        with self._lock:
+            self._open_offers[jid] = (app, self.now() + OPEN_CLAIM_SECONDS)
+        self._publish("schedule", {"id": jid, "kind": "job", "state": "open_app"})
+
+    def take_open(self, jid: str) -> tuple:
+        """The desktop window takes ONE approved opening: what to open, once.
+        The program is checked again here, at the moment of opening."""
+        with self._lock:
+            got = self._open_offers.pop(jid, None)
+        if got is None or self.now() > got[1]:
+            return 409, {"ok": False, "error": "There is nothing approved to open."}
+        app = got[0]
+        opened, why = _app_target(app)
+        if why:
+            _audit("schedule.action_refused", {"id": jid, "outcome": "refused"})
+            self._notice(f"Atlas did not open \u201c{app}\u201d. {why}")
+            return 409, {"ok": False, "error": why}
+        _audit("schedule.action_ran", {"id": jid, "what": "open-app"})
+        self._publish("schedule", {"id": jid, "kind": "job", "state": "ran"})
+        return 200, {"ok": True, "name": app, "target": str(opened.target),
+                     "built": bool(opened.built)}
+
+    def _drop_untaken_opens(self, now: float) -> None:
+        """An approved opening the desktop window never took is said, not lost."""
+        with self._lock:
+            gone = [(jid, got[0]) for jid, got in self._open_offers.items() if now > got[1]]
+            for jid, _app in gone:
+                del self._open_offers[jid]
+        for jid, app in gone:
+            _audit("schedule.action_failed", {"id": jid, "what": "open-app",
+                                              "error": "not_taken"})
+            self._notice(f"Atlas could not open \u201c{app}\u201d: the Atlas window "
+                         "on your PC was not running to do it.")
+
+    # ---- approved ahead (2026-12-27, jarvis_preapproval.py) ----------------
+
+    def approval(self, jid: str) -> dict:
+        """ONE job's saved approval, {} for none."""
+        with self._lock, self._db() as c:
+            row = self._row(c, jid)
+        return _row_approval(row) if row is not None else {}
+
+    def _keep_approval(self, jid: str, record: Optional[dict]) -> None:
+        with self._lock, self._db() as c:
+            c.execute("UPDATE jobs SET approval = ?, changed = ? WHERE id = ?",
+                      (json.dumps(record) if record else None, self.now(), jid))
+
+    def _wait_ahead(self, jid: str, what: str, pin: dict, allow: dict) -> dict:
+        """Write the record and raise the card for a job just saved."""
+        import jarvis_preapproval as PA
+        with self._lock, self._db() as c:
+            row = self._row(c, jid)
+        record = PA.new_record(what, pin, _row_fingerprint(row), allow)
+        self._keep_approval(jid, record)
+        view = self.job(jid)
+        self._spawn(lambda: self._ask_ahead(jid))
+        return view
+
+    def _reapprove_if_changed(self, jid: str) -> None:
+        """An edit changes what was approved, so it asks again now rather than
+        at its time. Until it is answered, its time finds the change and
+        pauses."""
+        with self._lock, self._db() as c:
+            row = self._row(c, jid)
+        if row is None:
+            return
+        record = _row_approval(row)
+        if not record or record.get("damaged") or record.get("status") == "waiting" \
+                or record.get("what") == "mode" or record.get("fp") == _row_fingerprint(row):
+            return
+        if _ahead_what(_decode_action(_row_action(row)),
+                       _decode_steps(_row_steps(row))) is None:
+            # Nothing in it needs a yes any more: the old approval covers nothing.
+            self._keep_approval(jid, None)
+            return
+        self._spawn(lambda: self._ask_ahead(jid))
+
+    def _ahead_pin_now(self, row, record: dict) -> tuple:
+        """(what, pin) for the row as it is now."""
+        if record.get("what") == "mode":
+            import jarvis_scheduled_modes
+            return "mode", jarvis_scheduled_modes.pin_now()
+        what = _ahead_what(_decode_action(_row_action(row)), _decode_steps(_row_steps(row)))
+        if what is None:
+            what = record.get("what")
+        _w, pin, _a = _prepare_ahead(_decode_action(_row_action(row)),
+                                     _decode_steps(_row_steps(row)), None)
+        return what, pin
+
+    def _ahead_lines(self, row, record: dict) -> list:
+        """What it will do, one line each."""
+        action = _decode_action(_row_action(row))
+        pin = record.get("pin") or {}
+        if record.get("what") == "mode":
+            return [f"run these steps: {row['text']}"]
+        if record.get("what") == "steps":
+            steps = _decode_steps(_row_steps(row))
+            out = []
+            for key, part_pin in sorted((pin.get("parts") or {}).items(), key=lambda kv: int(kv[0])):
+                i = int(key)
+                if 0 <= i < len(steps):
+                    out.append(f"Part {i + 1}, \u201c{steps[i].get('label')}\u201d: "
+                               + _pin_words(part_pin, _part_action(steps[i])))
+            return out
+        return [_pin_words(pin, action)]
+
+    def _ahead_card_text(self, row, record: dict, *, why: Optional[list] = None) -> str:
+        import jarvis_preapproval as PA
+        rule = json.loads(row["rule"]) if row["rule"] else None
+        words = str(row["text"] or "").strip()
+        lines = ["Paused: something changed since you approved this." if why
+                 else "Approve this ahead of time?", ""]
+        if words:
+            lines.append(f"Reminder: {words}")
+        if rule:
+            lines.append(f"When: {rule_words(rule)}")
+        elif row["due"] is not None:
+            lines.append(f"When: {when_words(float(row['due']), self.now())}")
+        does = self._ahead_lines(row, record)
+        if len(does) == 1:
+            lines.append(f"What it will do: {does[0]}")
+        else:
+            lines.append("What it will do:")
+            lines += [f"  - {d}" for d in does]
+        lines.append("")
+        if why:
+            lines.append("Why it stopped:")
+            lines += [f"  - {w}" for w in why]
+            lines.append("")
+            lines.append("If you say yes, it runs once, now"
+                         + (", and that becomes what is approved." if rule else "."))
+            lines.append("If you say no, nothing runs" + (" this time." if rule else "."))
+            return "\n".join(lines)
+        lines.append("If you say yes, it will not ask again when the time comes.")
+        lines.append("It stops and asks you first if:")
+        lines += [f"  - {w}" for w in PA.pauses_words(record)]
+        for allowed in PA.allowed_words(record):
+            lines.append(f"Fine without asking: {allowed[0].lower()}{allowed[1:]}.")
+        lines.append(f"The approval lasts {PA.REPEAT_DAYS} days, then it asks again."
+                     if rule else "The approval ends with this one time.")
+        lines.append("Delete it under Coming up to cancel it.")
+        lines += ["", "If you say no, nothing is scheduled." if record.get("status") == "waiting"
+                  else "If you say no, the approval stays as it was."]
+        return "\n".join(lines)
+
+    def _ask_card(self, jid: str, what: str, pin: dict, prompt: str) -> str:
+        """Raise ONE approve-ahead card. Its outcome word; "approved" only for
+        a person's yes at tier "ask"."""
+        if self._tier_of(ACTION_SCHEDULE) != "ask":
+            return "refused"
+        update = what == "update" or any(p.get("what") == "update"
+                                         for p in (pin.get("parts") or {}).values())
+        # `for_action` is what this yes stands in for: jarvis_owner_check asks
+        # for the same check that card would (the phone's signature for an
+        # update). `detail` never carries the words or the program's name.
+        detail = {"job": jid, "what": "approve ahead", "ahead": True,
+                  "for_action": "desktop_update" if update else ACTION_SCHEDULE,
+                  "leaves_this_pc": update}
+        try:
+            v = self._gate(ACTION_SCHEDULE, detail, prompt)
+        except Exception:
+            return "refused"
+        vtier = getattr(v, "tier", "unknown")
+        allowed = getattr(v, "allowed", False) is True
+        outcome = getattr(v, "outcome", None)
+        if outcome is None:
+            outcome = "approved" if (allowed and vtier == "ask") else "refused"
+        if vtier != "ask" or self._tier_of(ACTION_SCHEDULE) != "ask":
+            return "refused"
+        if allowed and outcome == "approved":
+            return "approved"
+        return outcome if outcome in ("denied", "timed_out") else "refused"
+
+    def _ask_ahead(self, jid: str, *, allow: Optional[dict] = None, held: bool = False,
+                   part: Optional[int] = None) -> None:
+        """The approve-ahead card, in its three uses: a job waiting to be
+        scheduled, a change to one already approved (an edit or a looser
+        allowance), and one that stopped because something differs (`held`)."""
+        with self._lock:
+            if jid in self._ahead_asking:
+                return
+            self._ahead_asking.add(jid)
+        try:
+            self._ask_ahead_once(jid, allow=allow, held=held, part=part)
+        finally:
+            with self._lock:
+                self._ahead_asking.discard(jid)
+
+    def _ask_ahead_once(self, jid: str, *, allow, held: bool, part) -> None:
+        import jarvis_preapproval as PA
+        with self._lock, self._db() as c:
+            row = self._row(c, jid)
+        if row is None:
+            return
+        record = _row_approval(row)
+        if not record or record.get("damaged"):
+            return
+        if held and part is None:
+            part = (record.get("held") or {}).get("part")
+        first = row["state"] == "waiting"
+        why = list((record.get("held") or {}).get("why") or []) if held else None
+        try:
+            if first:
+                what, pin = record["what"], record["pin"]
+            else:
+                what, pin = self._ahead_pin_now(row, record)
+        except ValueError as exc:
+            self._notice(f"Atlas could not ask you to approve \u201c{row['text']}\u201d. {exc}")
+            return
+        shown = dict(record, what=what, pin=pin, fp=_row_fingerprint(row),
+                     allow=allow if allow is not None else record["allow"],
+                     status="waiting" if first else "approved")
+        outcome = self._ask_card(jid, what, pin, self._ahead_card_text(row, shown, why=why))
+        self.last_card[jid] = outcome
+        _audit("schedule.card", {"id": jid, "outcome": outcome, "ahead": True})
+        with self._lock, self._db() as c:
+            cur = self._row(c, jid)
+        if cur is None:
+            return                                  # deleted while the card waited
+        kind = cur["kind"]
+        if outcome != "approved":
+            if first:
+                with self._lock, self._db() as c:
+                    c.execute("DELETE FROM jobs WHERE id = ? AND state = 'waiting'", (jid,))
+            elif held:
+                self._not_resumed(cur)
+            self._changed(jid, kind)
+            return
+        if _row_fingerprint(cur) != shown["fp"]:
+            self._notice(f"\u201c{cur['text']}\u201d changed while its card waited, so "
+                         "nothing was approved.")
+            self._changed(jid, kind)
+            return
+        now = self.now()
+        due = cur["due"]
+        if cur["rule"] and due is None:
+            due = next_run(json.loads(cur["rule"]), now)
+        done = PA.approved(shown, now=now, due=due, repeats=bool(cur["rule"]))
+        with self._lock, self._db() as c:
+            if first:
+                c.execute("UPDATE jobs SET state = 'active', due = ?, approval = ?, "
+                          "changed = ? WHERE id = ? AND state = 'waiting'",
+                          (due, json.dumps(done), now, jid))
+            else:
+                c.execute("UPDATE jobs SET approval = ?, changed = ? WHERE id = ?",
+                          (json.dumps(done), now, jid))
+        self._changed(jid, kind)
+        if held:
+            self._resume_held(jid, part)
+
+    def _not_resumed(self, row) -> None:
+        """He said no (or nobody answered) to a stopped job's card."""
+        record = _row_approval(row)
+        if row["rule"] and record.get("status") == "approved":
+            return                                  # that time is skipped
+        self._changed(row["id"], row["kind"])
+
+    def _resume_held(self, jid: str, part: Optional[int]) -> None:
+        """He said yes to a stopped job: run it once, now."""
+        with self._lock, self._db() as c:
+            row = self._row(c, jid)
+        if row is None:
+            return
+        if part is not None:
+            steps = _decode_steps(_row_steps(row))
+            action = _part_action(steps[part]) if 0 <= part < len(steps) else {}
+        else:
+            action = _decode_action(_row_action(row))
+        if not action:
+            return
+        now = self.now()
+        with self._lock, self._db() as c:
+            if row["state"] == "paused":
+                if row["rule"]:
+                    c.execute("UPDATE jobs SET state = 'active', due = ?, changed = ? "
+                              "WHERE id = ?", (next_run(json.loads(row["rule"]), now), now, jid))
+                else:
+                    c.execute("UPDATE jobs SET state = 'fired', fired_at = ?, changed = ? "
+                              "WHERE id = ?", (now, now, jid))
+        self._run_action(jid, action, _row_approval(row))
+        self._changed(jid, row["kind"])
+
+    def _fire_approved(self, jid: str, due: float, part: Optional[int], action: dict) -> None:
+        """A job approved ahead has come to its time: run it if it is still what
+        was approved, otherwise stop and ask."""
+        import jarvis_preapproval as PA
+        with self._lock, self._db() as c:
+            row = self._row(c, jid)
+        if row is None:
+            return
+        pair = (jid, float(due), int(part) if part is not None else -1)
+        if pair in self._acted:
+            return
+        self._acted.add(pair)
+        record = _row_approval(row)
+        check = record
+        if record.get("what") == "steps" and part is not None:
+            part_pin = (record.get("pin") or {}).get("parts", {}).get(str(part))
+            if part_pin is None:
+                check = {"damaged": True}
+            else:
+                check = dict(record, what=part_pin.get("what"), pin=part_pin)
+        facts = _one_facts(check.get("pin") or {}, action) if not check.get("damaged") else {}
+        why = PA.deviations(check, now=self.now(), due=due, fp=_row_fingerprint(row),
+                            facts=facts, lockdown=_lockdown())
+        if not why:
+            if record.get("held"):
+                self._keep_approval(jid, dict(record, held=None))
+            self._run_action(jid, action, record)
+            return
+        self._hold(jid, row, record, [s for _c, s in why], [c for c, _s in why], part)
+
+    def _hold(self, jid: str, row, record: dict, sentences: list, codes: list,
+              part: Optional[int]) -> None:
+        """Do not run: say why, and ask. A one-off stops in Coming up; a repeat
+        keeps its schedule and asks about this one time (unless its approval
+        ran out, which stops it until he approves again)."""
+        now = self.now()
+        stop = not row["rule"] or "expired" in codes or "record" in codes
+        _audit("schedule.held", {"id": jid, "why": codes})
+        if record and not record.get("damaged"):
+            kept = dict(record, held={"why": sentences, "at": now, "part": part})
+            if stop:
+                kept["status"] = "held"
+            self._keep_approval(jid, kept)
+        if stop and part is None:
+            with self._lock, self._db() as c:
+                c.execute("UPDATE jobs SET state = 'paused', changed = ? WHERE id = ? "
+                          "AND state IN ('active','fired')", (now, jid))
+        self._changed(jid, row["kind"])
+        self._notice(f"Atlas did not run \u201c{row['text']}\u201d: {sentences[0]}")
+        if "record" not in codes:
+            self._ask_ahead(jid, held=True, part=part)
+
+    def _run_action(self, jid: str, action: dict, record: dict) -> None:
+        """Carry out an action that needs no further card."""
+        if action.get("kind") == "open-app":
+            self._offer_open(jid, str(action.get("app") or ""))
+            return
+        task, job = str(action.get("task") or ""), str(action.get("job") or "")
+        what = task or "job"
+        try:
+            if task == "update":
+                self._run_update(jid, record)
+            elif task:
+                self._run_task(task, jid)
+            else:
+                intent, why = resolve_job(job)
+                if intent is None or _job_own_card(intent):
+                    raise ValueError(why or "needs approval")
+                what = str(intent.name)
+                self._run_job(intent, job, jid)
+        except Exception as exc:
+            _audit("schedule.action_failed",
+                   {"id": jid, "what": what, "error": type(exc).__name__})
+            self._notice("Atlas could not finish a task you approved. Look under "
+                         "Coming up.")
+            return
+        _audit("schedule.action_ran", {"id": jid, "what": what, "ahead": True})
+
+    def _run_update(self, jid: str, record: dict) -> None:
+        import jarvis_update
+        pin = record.get("pin") or {}
+        if record.get("what") == "steps":
+            pin = next((p for p in (pin.get("parts") or {}).values()
+                        if p.get("what") == "update"), {})
+        said = jarvis_update.start_scheduled(pin)
+        self._notice(said)
+        self._publish("schedule", {"id": jid, "kind": "job", "state": "ran"})
+
+    def _set_allow(self, jid: str, fields: dict) -> tuple:
+        """One allowance of one task. Tighter is at once; looser asks."""
+        import jarvis_preapproval as PA
+        with self._lock, self._db() as c:
+            row = self._row(c, jid)
+        if row is None or row["state"] not in ("active", "paused", "waiting"):
+            return 404, {"ok": False, "reason": "no_such_job",
+                         "error": "That is not on the list any more."}
+        record = _row_approval(row)
+        if not record or record.get("damaged"):
+            return 409, {"ok": False, "error": "That has no approval to change."}
+        if row["state"] == "waiting":
+            return 409, {"ok": False, "error": "That job is waiting for its card - answer "
+                                               "it first."}
+        key = fields.get("key")
+        try:
+            new = PA.clean_allow({str(key): fields.get("value")}, record["what"],
+                                 base=record["allow"])
+        except PA.Refused as exc:
+            return 400, {"ok": False, "error": _sentence(exc)}
+        if new == record["allow"]:
+            return 200, {"ok": True, "id": jid, "said": "It was already like that."}
+        if PA.loosens(record["allow"], new):
+            with self._lock:
+                busy = jid in self._ahead_asking
+            if busy:
+                return 409, {"ok": False, "error": "There is already a card for that one - "
+                                                   "answer it first."}
+            self._spawn(lambda: self._ask_ahead(jid, allow=new))
+            return 202, {"ok": True, "waiting": True, "id": jid,
+                         "said": "That lets more through, so it waits for your yes on a card."}
+        record = dict(record, allow=new)
+        if record.get("status") == "approved" and not row["rule"]:
+            record = PA.approved(record, now=float(record.get("approved_at") or self.now()),
+                                 due=row["due"], repeats=False)
+        self._keep_approval(jid, record)
+        _audit("schedule.act", {"id": jid, "kind": row["kind"], "do": "allow"})
+        self._changed(jid, row["kind"])
+        return 200, {"ok": True, "id": jid, "said": "Done. It will ask sooner now."}
 
     def _run_job(self, intent, words: str, jid: str) -> None:
         """Run the owner's own words through the SAME chat path: jarvis_quick.run.
@@ -3700,7 +4449,7 @@ class Scheduler:
         """The "Done" button: this occurrence is dealt with.
 
         A repeating reminder STOPS repeating (`end`), which is exactly what
-        deleting it would do and only ever makes Jarvis quieter. A one-off
+        deleting it would do and only ever makes Atlas quieter. A one-off
         leaves "Just went off" and is kept DONE_KEEP, like a to-do item ticked
         off. Neither asks a card: an answer that quiets something needs none.
 
@@ -3736,7 +4485,7 @@ class Scheduler:
     #: Waves of work finish; the owner decides when a TASK finished.
     #: "Ready for your review" is therefore its own marker, never `done`.
     def propose_ready(self, jid: str, *, review_note: str = "") -> tuple:
-        """Jarvis has done its part: mark a to-do READY FOR THE OWNER.
+        """Atlas has done its part: mark a to-do READY FOR THE OWNER.
 
         Nothing is completed here (`done` stays False), and there is no route
         that marks a task done except the owner's own `act("done")`.
@@ -3803,6 +4552,17 @@ class Scheduler:
             return self.delete(jid)
         if do == "stop":
             return self.stop_one(jid)
+        if do == "allow":
+            return self._set_allow(jid, fields or {})
+        if do == "resume":
+            held = self.approval(jid)
+            if held.get("status") == "held":
+                # Resuming something that stopped for a change is not a yes to
+                # the change: it asks.
+                self._spawn(lambda: self._ask_ahead(jid, held=True))
+                return 202, {"ok": True, "waiting": True, "id": jid,
+                             "said": "It stopped for a change, so it waits for your yes "
+                                     "on a card."}
         if do in ("edit", "move", "reorder"):
             body = {key: value for key, value in (fields or {}).items()
                     if key not in ("id", "do")}
@@ -3945,6 +4705,7 @@ class Scheduler:
         _audit("schedule.act", detail)
         if result.get("changed", True):
             self._changed(jid, kind)
+            self._reapprove_if_changed(jid)
         return 200, {"ok": True, "id": jid,
                     "said": result.get("said") or result.get("ok")}
 
@@ -4643,6 +5404,7 @@ class Scheduler:
         """One look at the list: everything due goes off, ONCE. Returns the
         ids that went off. Public, so the tests drive it with their own clock."""
         now = self.now() if now is None else now
+        self._drop_untaken_opens(now)
         went = []
         with self._lock, self._db() as c:
             last, self._last_tick_now = self._last_tick_now, now
@@ -4980,6 +5742,9 @@ class Scheduler:
                     v["later"] = []
         if row["state"] == "waiting":
             v["card"] = "Waiting for your yes on the approval card."
+        record = _row_approval(row)
+        if record:
+            v["approval"] = _approval_view(record)
         if row["fired_at"] is not None and row["state"] in ("fired", "active") and (
                 kind != "todo" or row["fired_due"] is not None):
             v["fired_at"] = row["fired_at"]
@@ -5370,6 +6135,31 @@ class Scheduler:
                              (_digest(text),)).fetchone() is not None
 
 
+def _approval_view(record: dict) -> dict:
+    """What both apps draw under a job approved ahead: plain lines, and the
+    allowances as switches and choices."""
+    import jarvis_preapproval as PA
+    if record.get("damaged"):
+        return {"status": "damaged", "options": [],
+                "lines": ["The saved approval could not be read. Delete it and set it "
+                          "up again."]}
+    status = record.get("status")
+    held = record.get("held") or {}
+    lines = []
+    if status == "waiting":
+        lines.append("It will not ask again when the time comes, once you say yes.")
+    elif status == "held":
+        lines.append("Stopped: " + " ".join(held.get("why") or []))
+        lines.append("Press Resume to be asked again.")
+    else:
+        lines.append("Approved ahead.")
+        if held.get("why"):
+            lines.append("Last time it stopped: " + " ".join(held["why"]))
+    lines.append("Stops and asks if: " + "; ".join(PA.pauses_words(record)) + ".")
+    return {"status": status, "lines": lines, "until": record.get("until"),
+            "options": PA.options(record)}
+
+
 def _safe(fn: Callable[[str], None], jid: str) -> None:
     try:
         fn(jid)
@@ -5607,7 +6397,7 @@ def set_todo_mode_here(mode) -> str:
 
     This is the ONE door the settings registry calls
     (`jarvis_settings_registry.set_todo_carryover`), so a sentence typed or
-    spoken at Jarvis, the Settings switch on either app and
+    spoken at Atlas, the Settings switch on either app and
     POST /api/schedule/act {"do": "todo_mode"} all end at the same method - they
     cannot disagree about the state. ValueError for anything that is not one of
     the two modes."""
@@ -5759,12 +6549,13 @@ def handle_add(body: dict) -> tuple:
                 job = s.add_repeat(kind, body.get("repeat"), body.get("text") or "",
                                    source="app",
                                    action=body.get("action") if kind == "reminder" else None,
-                                   steps=body.get("steps") if kind == "reminder" else None)
+                                   steps=body.get("steps") if kind == "reminder" else None,
+                                   allow=body.get("allow") if kind == "reminder" else None)
                 return _repeat_answer(job, s.now())
             if kind in ("alarm", "reminder") and ("date" in body or "time" in body):
                 # "Photo to reminder" (2026-09-28, JARVIS-API section 83):
                 # the owner's edited date and time, read as THIS PC's clock
-                # - the PC is Jarvis's only clock - and set by the owner's
+                # - the PC is Atlas's only clock - and set by the owner's
                 # tap, with no card, like any one-off reminder.
                 at = wall_at(body.get("date"), body.get("time"))
                 now = s.now()
@@ -5773,6 +6564,9 @@ def handle_add(body: dict) -> tuple:
                                      f"change the date or time")
                 job = s.add_at(kind, at, body.get("text") or "", source="app",
                                **(_reminder_extras(body) if kind == "reminder" else {}))
+                if job.get("state") == "waiting":
+                    return 202, {"ok": True, "waiting": True, "job": job,
+                                 "said": WAITS_AHEAD}
                 noun = "Alarm" if kind == "alarm" else "Reminder"
                 return 200, {"ok": True, "job": job,
                              "said": f"{noun} set for {when_words(at, now)}."}
@@ -5794,11 +6588,16 @@ def handle_add(body: dict) -> tuple:
         return 409, {"ok": False, "error": _sentence(exc)}
     except (ValueError, TypeError) as exc:
         return 400, {"ok": False, "error": _sentence(exc)}
+    if job.get("state") == "waiting" and job.get("approval"):
+        return 202, {"ok": True, "waiting": True, "job": job, "said": WAITS_AHEAD}
     return 200, {"ok": True, "job": job}
 
 
 #: A repeat that waits for its card (the briefing): the apps' words.
 WAITS_FOR_CARD = "It repeats, so it waits for your yes on the card."
+#: A job approved ahead (2026-12-27).
+WAITS_AHEAD = ("It needs your yes, so it waits for you to approve it on the card now. "
+               "It will not ask again when the time comes unless something changes.")
 
 
 def _repeat_answer(job: dict, now: float) -> tuple:
@@ -5806,7 +6605,8 @@ def _repeat_answer(job: dict, now: float) -> tuple:
     card is up (the briefing), 200 with the next times in `said` for a plain
     repeat set up at once (2026-09-26, no card)."""
     if job.get("state") == "waiting":
-        return 202, {"ok": True, "waiting": True, "job": job, "said": WAITS_FOR_CARD}
+        return 202, {"ok": True, "waiting": True, "job": job,
+                     "said": WAITS_AHEAD if job.get("approval") else WAITS_FOR_CARD}
     return 200, {"ok": True, "waiting": False, "job": job, "said": repeat_set_words(job, now)}
 
 
@@ -5867,6 +6667,10 @@ def handle_act(body: dict) -> tuple:
     jid = body.get("id")
     if not isinstance(jid, str) or not re.fullmatch(r"s[0-9a-f]{10}", jid):
         return 400, {"ok": False, "error": "need one job id"}
+    if verb == "take_open":
+        # The desktop window takes an opening the owner has ALREADY approved
+        # on its card (`_offer_open`). It approves nothing and names nothing.
+        return get().take_open(jid)
     return get().act(jid, body.get("do"), _num(body.get("seconds")), fields=body)
 
 
@@ -5903,7 +6707,7 @@ def _answer_step(raw) -> Optional[int]:
 # `backend/test_schedule_actions.py`.
 
 def _documents():
-    """`jarvis_documents` - the module that owns "a folder Jarvis may look in" -
+    """`jarvis_documents` - the module that owns "a folder Atlas may look in" -
     or None when it is not beside this file.
 
     Missing is refused rather than guessed at: the allow-list is a security
@@ -5982,7 +6786,7 @@ def _path_problem(path) -> str:
     ext = os.path.splitext(path)[1].lower()
     if ext not in ACTION_FILE_EXTS:
         return NOT_A_FILE
-    # Protected from Jarvis (2026-10-31): opening a blocked file is a read
+    # Protected from Atlas (2026-10-31): opening a blocked file is a read
     # and is refused; a read-only file may still be opened.
     _P = _protection()
     if _P is not None:
@@ -6032,8 +6836,8 @@ def _task_problem(task) -> str:
         return "Pick what the reminder should do, or choose Nothing."
     task = task.strip()
     if task not in ACTION_TASKS:
-        return ("Atlas can put your briefing together. That is all a reminder can do "
-                "on its own.")
+        return ("Atlas can put your briefing together or update itself. That is all a "
+                "reminder can do on its own.")
     if task == "backup":
         return ("A reminder cannot make a backup: the file would be locked with a new "
                 "recovery code and nothing would show it to you. Run Back up now from "
@@ -6041,8 +6845,164 @@ def _task_problem(task) -> str:
     return ""
 
 
+def _says_update(words: str) -> bool:
+    """True when these words are chat's own "update Atlas" sentence."""
+    try:
+        import jarvis_quick
+        intent = jarvis_quick.match(" ".join(str(words).split()))
+    except Exception:                                       # noqa: BLE001
+        return False
+    return getattr(intent, "name", "") == "update_start" \
+        and not (getattr(intent, "f", None) or {}).get("phone")
+
+
+# ---- a yes given when the task is scheduled (2026-12-27) ----------------------
+# The rules are jarvis_preapproval.py; these read what is true now.
+
+def _lockdown() -> bool:
+    try:
+        import jarvis_asks_first
+    except Exception:                                       # noqa: BLE001
+        return False
+    try:
+        return bool(jarvis_asks_first.lockdown_on())
+    except Exception:                                       # noqa: BLE001
+        return True                                         # cannot tell
+
+
+def _ahead_what(action, steps) -> Optional[str]:
+    """What a job would need a yes for when it goes off, or None."""
+    if action and action.get("kind") == "open-app":
+        return "open-app"
+    if action and action.get("kind") == "run-task":
+        if action.get("task") == "update":
+            return "update"
+        return "task" if action.get("task") else "job"
+    for part in steps or ():
+        got = _part_action(part)
+        if got.get("kind") in ACTING_ACTION_KINDS:
+            return "steps"
+    return None
+
+
+def _one_pin(action: dict) -> dict:
+    """What a yes is about for ONE action, read now. ValueError in a sentence
+    when it cannot be read, so nothing is scheduled that could not run."""
+    if action.get("kind") == "open-app":
+        opened, why = _app_target(action.get("app"))
+        if why:
+            raise ValueError(why)
+        return {"what": "open-app", "app": action.get("app"), "target": str(opened.target)}
+    if action.get("task") == "update":
+        try:
+            import jarvis_update
+            pin, why = jarvis_update.pin_for_later()
+        except Exception as exc:                            # noqa: BLE001
+            raise ValueError("Atlas cannot check for updates on this PC ({0})."
+                             .format(type(exc).__name__))
+        if why:
+            raise ValueError(why)
+        return dict(pin, what="update")
+    if action.get("task"):
+        return {"what": "task", "task": action.get("task")}
+    intent, why = resolve_job(action.get("job"))
+    if intent is None:
+        raise ValueError(why)
+    return {"what": "job", "intent": str(intent.name)}
+
+
+def _one_facts(pin: dict, action: dict) -> dict:
+    """What is true now, in the shape of `_one_pin`'s answer. Never raises."""
+    try:
+        if pin.get("what") == "open-app":
+            opened, why = _app_target(action.get("app"))
+            return {"problem": why} if why else {"target": str(opened.target)}
+        if pin.get("what") == "update":
+            import jarvis_update
+            return jarvis_update.facts_for(pin)
+        if pin.get("what") == "job":
+            intent, why = resolve_job(action.get("job"))
+            return {"problem": why} if intent is None else {"intent": str(intent.name)}
+        return {}
+    except Exception as exc:                                # noqa: BLE001
+        return {"problem": "Atlas could not check it ({0}).".format(type(exc).__name__)}
+
+
+def _pin_words(pin: dict, action: dict) -> str:
+    """One plain line: what this action will do, with what is pinned."""
+    what = pin.get("what")
+    if what == "open-app":
+        return f"open the program \u201c{pin.get('app')}\u201d on this PC"
+    if what == "update":
+        if pin.get("to"):
+            return (f"update Atlas on this PC from {pin.get('from')} to "
+                    f"{pin.get('to')} (the signed release), then restart it")
+        return (f"update Atlas on this PC to whatever newer signed release is out "
+                f"then (nothing is newer than {pin.get('from')} yet), then restart it")
+    if what == "job":
+        intent, _why = resolve_job(action.get("job"))
+        return _job_words(intent, action.get("job")) if intent is not None \
+            else f"do what you asked: \u201c{action.get('job')}\u201d"
+    return _task_words(str(action.get("task") or ""))
+
+
+def _prepare_ahead(action, steps, allow) -> tuple:
+    """(what, pin, allow) for a job about to be saved, or (None, None, None)
+    when nothing in it needs a yes. ValueError in one sentence otherwise."""
+    what = _ahead_what(action, steps)
+    if what is None:
+        if allow:
+            raise ValueError("Only something that needs your yes can have allowances.")
+        return None, None, None
+    import jarvis_preapproval as PA
+    if what == "steps":
+        parts = {}
+        for i, part in enumerate(steps or ()):
+            got = _part_action(part)
+            if got.get("kind") in ACTING_ACTION_KINDS:
+                parts[str(i)] = _one_pin(got)
+        pin = {"parts": parts}
+    else:
+        pin = _one_pin(action)
+    clean = PA.clean_allow(allow, what)
+    if what == "update" and not pin.get("to"):
+        # Nothing newer to pin: the card says "whatever newer release is out".
+        clean["newer_version"] = True
+    return what, pin, clean
+
+
 #: The one key each kind must carry, and the check that key must pass.
-_ACTION_CHECKS = {"show-note": ("note", _note_problem),
+def _app_target(name) -> tuple:
+    """(what to open, "") for a program a reminder may open, or (None, one
+    plain sentence). Asked when it is saved and again at the moment of opening."""
+    if not isinstance(name, str) or not name.strip():
+        return None, "Name the program first, or choose Nothing."
+    name = " ".join(name.split())
+    if len(name) > MAX_ACTION_APP:
+        return None, f"A program's name can be up to {MAX_ACTION_APP} characters."
+    if any(c in '\\/:"<>|' or ord(c) < 32 for c in name) or _job_shell_like(name) \
+            or _app_blocked(name):
+        return None, APP_NO_SHELL
+    try:
+        import jarvis_open
+        got = jarvis_open.resolve(name, False)
+    except Exception:                                       # noqa: BLE001
+        return None, "Opening programs is not set up on this PC."
+    if got.kind == "refused":
+        return None, got.said
+    if got.kind != "app":
+        return None, APP_ONLY
+    if _app_blocked(got.target):
+        return None, APP_NO_SHELL
+    return got, ""
+
+
+def _app_problem(name) -> str:
+    return _app_target(name)[1]
+
+
+_ACTION_CHECKS = {"open-app": ("app", _app_problem),
+                  "show-note": ("note", _note_problem),
                   "open-webpage": ("url", _url_problem),
                   "open-file": ("path", _path_problem),
                   "run-task": ("task", _task_problem)}
@@ -6588,6 +7548,10 @@ def _clean_run_task(raw: dict) -> dict:
         action = {"kind": "run-task", "task": task.strip()}
     elif keys == {"job"}:
         job = raw.get("job")
+        if isinstance(job, str) and _says_update(job):
+            # "update Atlas" in his own words is the update task: the one
+            # job that has its own approval, given when it is scheduled.
+            return {"kind": "run-task", "task": "update"}
         problem = _job_problem(job)
         if problem:
             raise ValueError(problem)
@@ -6681,7 +7645,8 @@ def _decode_action(raw) -> dict:
 
 #: The plain words for each task, for the card and the HUD's help line.
 _TASK_WORDS = {"briefing": "put your morning briefing together now",
-               "backup": "run one backup"}
+               "backup": "run one backup",
+               "update": "update Atlas on this PC, then restart it"}
 
 
 def _task_words(task: str) -> str:
@@ -6707,6 +7672,8 @@ def _action_problem(action: dict) -> str:
     if not action:
         return ""
     kind = action.get("kind")
+    if kind == "open-app":
+        return _app_problem(action.get("app"))
     if kind == "open-webpage":
         return _url_problem(action.get("url"))
     if kind == "open-file":
@@ -6793,7 +7760,7 @@ def _answer_line(text: str, label: str, at: float) -> str:
 
     The reminder's own words, a colon, and the owner's own button label - never
     an id, a code or the module's private state. Bounded so one long reminder
-    cannot write a paragraph into a journal that Jarvis then has to read back."""
+    cannot write a paragraph into a journal that Atlas then has to read back."""
     subject = " ".join(str(text or "").split())[:80] or "reminder"
     return f"{clock(at)} — {subject}: {' '.join(str(label or '').split())[:MAX_ASK_LABEL]}"
 
@@ -7364,6 +8331,9 @@ def _reminder_extras(body) -> dict:
     # one known kind and its one payload key.
     if body.get("action") is not None:
         out["action"] = body.get("action")
+    # 2026-12-27: what may differ without asking again (jarvis_preapproval.py).
+    if body.get("allow") is not None:
+        out["allow"] = body.get("allow")
     # 2026-11-03: a routine's parts. Checked by `_clean_steps` in `add_at` /
     # `add_repeat` - the only two functions that know the occurrence's anchor,
     # which is what makes an `at` part and an `offset_min` part comparable.
@@ -7542,7 +8512,7 @@ def enrich_and_check_condition(reminder, *, readers=None, hide_memory_lists=Fals
     back empty - the caller shows the bare reminder and that is all.
 
     `readers` (all optional; a missing one means "nothing to add"):
-        memory_facts(name) -> list[str]        what Jarvis learned about a name
+        memory_facts(name) -> list[str]        what Atlas learned about a name
         email_reply_since(target, since) -> {"at": epoch} | None
                                                METADATA ONLY - the reader is
                                                never given or asked for a body

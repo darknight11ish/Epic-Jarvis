@@ -399,7 +399,7 @@ class World:
 
     def speaking(self):
         """The built-in voice's files present and its engine a stand-in, and
-        ZipVoice built with a stand-in engine: Jarvis can speak."""
+        ZipVoice built with a stand-in engine: Atlas can speak."""
         for p in (mock.patch.object(S, "sherpa_onnx", StandInSherpa),
                   mock.patch.object(S, "_files_present", return_value=True)):
             p.start()

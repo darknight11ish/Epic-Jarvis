@@ -133,6 +133,7 @@ object CloudPrivacy {
         "your notes" to listOf("my note", "my notes", "my list", "my lists", "journal", "diary"),
         "money" to listOf("bank", "account number", "card number", "credit card", "debit card", "salary", "ssn", "social security"),
         "where you live" to listOf("my address", "home address", "where i live"),
+        "your screenshots" to listOf("screenshot", "screenshots", "screen shot", "screen shots"),
         "health" to listOf("diagnosis", "prescription", "medication", "my doctor", "my therapist", "symptom", "symptoms"),
     )
 
@@ -142,6 +143,10 @@ object CloudPrivacy {
 
     /** Why [question] stays on the phone ("email", "passwords" ...), or null when it may go. */
     fun reason(question: String): String? {
+        // The crisis check (offline/PhoneCrisis.kt) runs first on every phone
+        // path, so this never shows in practice; it is here so the one check
+        // before a send can never let such a message go.
+        if (com.jarvis.client.offline.PhoneCrisis.crisis(question)) return "how you are feeling"
         if (EMAIL_ADDRESS.containsMatchIn(question)) return "an email address"
         if (LONG_NUMBER.containsMatchIn(question)) return "a long number"
         val said = " " + question.lowercase().replace('\u2019', '\'').replace(NON_WORD, " ").trim() + " "

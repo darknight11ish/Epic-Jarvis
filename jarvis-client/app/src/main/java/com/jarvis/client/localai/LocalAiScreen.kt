@@ -98,10 +98,18 @@ import kotlinx.coroutines.launch
 @Composable
 fun LocalAiScreen(
     onBack: () -> Unit,
+    /** The fingerprint or PIN check, before the phone-alone cloud is turned up. */
+    ownerCheck: (then: () -> Unit, stopped: (String?) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    /** "Hide memory lists and chat history" hides the saved chats here too. */
+    privateHidden: Boolean = false,
+    onShowPrivate: () -> Unit = {},
+    showPrivateBusy: Boolean = false,
 ) {
     val chrome = LocalChrome.current
     val context = LocalContext.current
+    // With no PC at all, nothing on this screen talks about one (2026-12-27).
+    val noPc = remember { com.jarvis.client.JarvisRuntime.phoneOnlyNow() }
     val scope = rememberCoroutineScope()
     val controller = remember(context) {
         // The phone's automatic fallback may hold a model; free it first.
@@ -114,6 +122,11 @@ fun LocalAiScreen(
             history = BenchmarkAndroid.history(context),
             memory = BenchmarkAndroid.memory(),
             persona = { SharedPrefsLocalPersona(context).read() },
+            onModelDeleted = { LiteRtEngine.clearCache(context.cacheDir.path, it) },
+            lowMemory = {
+                com.jarvis.client.JarvisRuntime.settings.freeAiMemory.value &&
+                    DeviceTiersAndroid.lowOnMemory(context)
+            },
         )
     }
     val state by controller.state.collectAsState()
@@ -122,6 +135,10 @@ fun LocalAiScreen(
     var pickerNotice by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
     var showMore by rememberSaveable { mutableStateOf(false) }
+    val automationChanges by com.jarvis.client.data.PhoneAutomationStore.changes.collectAsState()
+    val automationWaiting = remember(automationChanges) {
+        com.jarvis.client.data.PhoneAutomationStore(context).all().any { !it.approved }
+    }
 
     DisposableEffect(controller) {
         onDispose { controller.close() }
@@ -148,7 +165,7 @@ fun LocalAiScreen(
         if (uri == null) return@rememberLauncherForActivityResult
         val picked = queryPicked(context.contentResolver, uri)
         if (picked == null) {
-            pickerNotice = "Jarvis could not read that file's name. Tap Import a model and pick it again."
+            pickerNotice = "Atlas could not read that file's name. Tap Import a model and pick it again."
         } else {
             pickerNotice = null
             scope.launch {
@@ -270,9 +287,9 @@ fun LocalAiScreen(
                             )
                             Text(
                                 if (state.switchOn) {
-                                    LocalAiWords.SWITCH_ON_DETAIL
+                                    if (noPc) com.jarvis.client.offline.PhoneOnlyWords.MODEL_ON else LocalAiWords.SWITCH_ON_DETAIL
                                 } else {
-                                    LocalAiWords.SWITCH_OFF_DETAIL
+                                    if (noPc) com.jarvis.client.offline.PhoneOnlyWords.MODEL_OFF else LocalAiWords.SWITCH_OFF_DETAIL
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = chrome.textMid,
@@ -314,6 +331,13 @@ fun LocalAiScreen(
                         onUnload = { scope.launch { controller.unload() } },
                         onDelete = { pendingDelete = model.name },
                     )
+                }
+
+                // Several models for different jobs (phonemodel/, 2026-12-27).
+                if (state.models.count { it.verdict.fits } > 1) {
+                    item(key = "which-model") {
+                        com.jarvis.client.phonemodel.PhoneModelChoicesPlate(state.models)
+                    }
                 }
 
                 if (state.engine == EngineState.UNAVAILABLE) {
@@ -395,6 +419,12 @@ fun LocalAiScreen(
                 if (state.models.isEmpty()) addModel()
             }
 
+            // A draft waiting for its approval is in sight without opening More
+            // (data/PhoneAutomations.kt); otherwise they sit with the rest.
+            if (automationWaiting) {
+                item(key = "automations-waiting") { com.jarvis.client.ui.screens.PhoneAutomationsPlate() }
+            }
+
             // Everything else, one tap away (the owner's choice of 2026-12-22).
             item(key = "more") {
                 Quiet(
@@ -403,10 +433,19 @@ fun LocalAiScreen(
                 )
             }
             if (showMore) {
+            if (!automationWaiting) {
+                item(key = "automations") { com.jarvis.client.ui.screens.PhoneAutomationsPlate() }
+            }
+
+            item(key = "phone-chats") {
+                // What this phone answered by itself (offline/PhoneChats.kt).
+                com.jarvis.client.ui.screens.PhoneChatsPlate(privateHidden, onShowPrivate, showPrivateBusy)
+            }
+
             item(key = "connected-help") {
                 // The phone's model helping while the PC IS connected
                 // (2026-12-19): key facts and quick answers, both off by default.
-                ConnectedHelpPlate()
+                if (!noPc) ConnectedHelpPlate()
             }
 
             item(key = "phone-tools") {
@@ -427,11 +466,11 @@ fun LocalAiScreen(
                                 color = chrome.textHi,
                             )
                             Text(
-                                if (toolsOn) {
+                                (if (toolsOn) {
                                     com.jarvis.client.offline.PhoneToolsSettings.ON_DETAIL
                                 } else {
                                     com.jarvis.client.offline.PhoneToolsSettings.OFF_DETAIL
-                                },
+                                }).let { if (noPc) com.jarvis.client.offline.PhoneOnlyWords.withoutPc(it) else it },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = chrome.textMid,
                             )
@@ -469,7 +508,8 @@ fun LocalAiScreen(
                             color = chrome.textHi,
                         )
                         Text(
-                            com.jarvis.client.offline.speech.PhoneSpeechWords.detail(engine),
+                            com.jarvis.client.offline.speech.PhoneSpeechWords.detail(engine)
+                                .let { if (noPc) com.jarvis.client.offline.PhoneOnlyWords.withoutPc(it) else it },
                             style = MaterialTheme.typography.labelSmall,
                             color = chrome.textMid,
                         )
@@ -509,7 +549,7 @@ fun LocalAiScreen(
                 }
             }
 
-            item(key = "pc-wait") {
+            if (!noPc) item(key = "pc-wait") {
                 // Typed messages kept for the PC while it is off (2026-12-14,
                 // offline/PcWait.kt): keep them, and send them by themselves.
                 val waitChanges by com.jarvis.client.offline.PcWaitSettings.changes.collectAsState()
@@ -556,7 +596,13 @@ fun LocalAiScreen(
 
             // The free cloud when the PC is off (cloud/PhoneCloud.kt): off
             // until the owner turns it on, and every question asks first.
-            item(key = "cloud-backup") { com.jarvis.client.cloud.PhoneCloudPlate() }
+            item(key = "cloud-backup") {
+                if (noPc) {
+                    com.jarvis.client.cloud.PhoneOnlyCloudPlate(ownerCheck)
+                } else {
+                    com.jarvis.client.cloud.PhoneCloudPlate()
+                }
+            }
 
                 if (state.switchOn) {
                     if (state.models.isNotEmpty()) addModel()

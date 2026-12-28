@@ -1,5 +1,5 @@
 /**
- * The sea otter's body language, for each of Jarvis's eight states.
+ * The sea otter's body language, for each of Atlas's eight states.
  *
  * Loaded after critter-pose.js, like the owl's; adds the otter to
  * CritterPose.species. The phone runs a line-for-line Kotlin copy

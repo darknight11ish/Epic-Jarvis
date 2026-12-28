@@ -156,7 +156,7 @@ Genuinely open-ended, so expect more noise than signal.
   and Khoj and superlocalmemory are AGPL-3.0. Ideas and file paths are safe;
   copied implementation is not, and this is a non-commercial build that should
   stay clean.
-- **Opinions on what Jarvis should do.** The constraints — local-only, no
+- **Opinions on what Atlas should do.** The constraints — local-only, no
   keys, no approve-all — are settled, and a model that has not read
   `ARCHITECTURE.md` will helpfully suggest breaking all three.
 - **Anything already in `PEERS.md` marked CONFIRMED.** That was read from

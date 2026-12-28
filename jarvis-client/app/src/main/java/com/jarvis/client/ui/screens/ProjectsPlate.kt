@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.jarvis.client.net.ShareCopy
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.ChatProject
@@ -58,7 +59,7 @@ import kotlinx.coroutines.launch
  * docs/PROJECTS-DESIGN.md build step 3) - the desktop's Brain -> Projects,
  * in the same words (both apps are checked against the contract file).
  *
- * The list, then one project at a time: how Jarvis should work on it and
+ * The list, then one project at a time: how Atlas should work on it and
  * its notes, the Shareable switch (ON asks with an approval card on the PC;
  * OFF is instant, and works on a stale link), its work list, and its
  * benchmarks - the latest number, "better or worse than last time", a chart
@@ -524,6 +525,12 @@ private fun ProjectView(
     Text(p.name, style = MaterialTheme.typography.titleMedium, color = chrome.textHi)
     Text(if (p.kind == "coding") Projects.w("kind_coding") else Projects.w("kind_life"),
         style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+    // A summary to send someone: name, aim, milestones and work by title.
+    var sharing by remember(p.id) { mutableStateOf(false) }
+    Quiet(ShareCopy.BUTTON, onClick = { sharing = true })
+    if (sharing) {
+        ShareCopySheet(ShareCopy.Kind.PROJECT, p.id, canAsk = true) { sharing = false }
+    }
 
     Gap(10)
     TextInput(
@@ -566,7 +573,7 @@ private fun ProjectView(
 
     val app = p.app
     if (app != null) {
-        // A Jarvis-built app: its files are Jarvis's own folder, not a folder
+        // An Atlas-built app: its files are Atlas's own folder, not a folder
         // the owner chose (AppSection.kt).
         AppSection(p, app, canAct, busy, change)
     } else if (p.kind == "coding") {

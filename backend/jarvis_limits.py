@@ -25,7 +25,7 @@ THE RULE, the same one every setting follows:
   * THE DIRECTION THAT LOOSENS SOMETHING goes through ONE approval card first,
     and nothing is written until a person approves. WHICH direction that is is
     the entry's own `loosening`: "up" means a bigger number (or a bool turned
-    ON) lets Jarvis do more or keep more - keeping undo history longer, letting
+    ON) lets Atlas do more or keep more - keeping undo history longer, letting
     a model read the owner's saved facts; "down" means a SMALLER number lets
     MORE through, and the voice check's bar is the one entry of that shape (the
     owner's decision of 2026-10-08: a lower bar means more clips count as the
@@ -71,7 +71,7 @@ except Exception:                                    # pragma: no cover - shippe
 RAISE_ACTION = "raise_a_limit"
 
 #: The gate action the ONE loosening that goes DOWN is asked under. Its own name,
-#: not `raise_a_limit`: a card that says "Jarvis wants to let Jarvis do more, for
+#: not `raise_a_limit`: a card that says "Atlas wants to let Atlas do more, for
 #: longer, or more often" over a LOWER voice-check bar would describe the
 #: opposite of what the owner is agreeing to. (The other direction on this entry
 #: - making the bar stricter - asks nothing and has no action, exactly as
@@ -80,7 +80,7 @@ LOWER_ACTION = "lower_the_voice_check_bar"
 
 #: What a loosening card says it lets through, when the entry names no line of
 #: its own.
-RAISE_MORE = "That lets Jarvis do more."
+RAISE_MORE = "That lets Atlas do more."
 
 ROUTE = "/api/limits/settings"
 
@@ -117,7 +117,7 @@ def _time_checked(value) -> str:
     quiet-hours row writes lives in `jarvis_notify_prefs.py`, so that module
     decides what a time is; this call is how the limits table asks."""
     if NP is None:
-        raise SettingsFileError("The PC's Jarvis does not have the notification "
+        raise SettingsFileError("The PC's Atlas does not have the notification "
                                "settings installed, so nothing was changed")
     try:
         return NP.check_time(value)
@@ -400,6 +400,42 @@ class _LiveSpeed:
 #: carries no `[table].key` at all.
 SOURCES: dict = {VOICE_BAR_SOURCE: _VoiceBar(), LIVE_SPEED_SOURCE: _LiveSpeed()}
 
+#: Sources that exist once per saved website login, so they are made when asked
+#: for ("signin_on:example.com"), not listed above.
+_ACCOUNT_SOURCES = ("signin_on", "signin_stay")
+
+
+class _Account:
+    """One saved website login's switch (jarvis_web_tasks, "account by
+    account"). Nothing is stored here: the login list is the one home."""
+
+    def __init__(self, what: str, site: str):
+        self.what, self.site = what, site
+
+    def read(self) -> bool:
+        import jarvis_web_tasks as WT
+        row = next((r for r in WT.saved_sites() if r["site"] == self.site), None)
+        if row is None:
+            return False
+        if self.what == "signin_stay":
+            return bool(row["stay"])
+        return not row["off"] and not row["failed_at"]
+
+    def write(self, on: bool) -> None:
+        import jarvis_web_tasks as WT
+        if self.what == "signin_stay":
+            done = WT.stay_site(self.site) if on else WT.unstay_site(self.site)
+        else:
+            done = WT.allow_site(self.site) if on else WT.stop_site(self.site)
+        if not done:
+            raise SettingsFileError("That website login is not saved any more, so "
+                                    "nothing was changed.")
+
+
+def _source(name: str):
+    what, _, site = str(name).partition(":")
+    return _Account(what, site) if what in _ACCOUNT_SOURCES else SOURCES[name]
+
 
 # ---------------------------------------------------------------------------
 #   The table
@@ -447,7 +483,7 @@ class Limit:
     off_text: str = ""
     #: This row asks the owner EVERY time it changes, whichever direction, and
     #: whether or not the value is bigger. `loosening` asks "does this let
-    #: Jarvis do more?"; this asks "does this change the rules that put Jarvis
+    #: Atlas do more?"; this asks "does this change the rules that put Atlas
     #: under on their own?", which `jarvis_power`'s own docstring says is a
     #: config change and waits. A window's times and its switch are exactly
     #: that, in either direction - moving quiet hours from 23:00 to 03:00 does
@@ -497,6 +533,13 @@ class Limit:
         if self.kind == KIND_WORDS:
             return f"{value}" if str(value or "").strip() else "none yet"
         return f"{_words(value)}{(' ' + self.unit) if self.unit else ''}"
+
+
+def _drop_sign_ins() -> None:
+    """Website logins switched: open task tabs drop their cookies, so "off"
+    means off at once (jarvis_web_tasks, staying signed in)."""
+    import jarvis_web_tasks as WT
+    WT.drop_open_sign_ins()
 
 
 def _ttl_says(v) -> str:
@@ -588,6 +631,11 @@ def _finish_wait_says(v) -> str:
     return f"{name} ({_finish_pause_says(v)})" if name else f"Custom ({_finish_pause_says(v)})"
 
 
+def _bedtime_says(v) -> str:
+    """The bedtime work choice in the owner's words (jarvis_bedtime)."""
+    return {1: "Safe prep", 2: "Prep plus code", 3: "Just a list"}.get(int(v), "Safe prep")
+
+
 def _live_speed_says(v) -> str:
     row = LIVE_SPEEDS.get(int(v))
     return row[0] if row else "Custom (you changed one of its settings on its own)"
@@ -643,10 +691,10 @@ def _live_idle_says(v) -> str:
 # three ordering allow-lists and the stand-in ratchet.
 #
 # `loosening="none"` on ALL EIGHT, deliberately and for a reason the owner
-# needs: a limit's card exists to say "this lets Jarvis do more", and NOTHING
+# needs: a limit's card exists to say "this lets Atlas do more", and NOTHING
 # here does. A bigger `quiet_end`, a switch turned on or the quiet window
 # moved to the middle of the day changes only when this PC shows its owner a
-# toast. Putting a "Jarvis wants to do more" card over "show me the briefing"
+# toast. Putting a "Atlas wants to do more" card over "show me the briefing"
 # would be a lie, and - much worse - the ONE thing these rows must never do is
 # stop an alarm from ringing because a card about it was not answered in time.
 # Turning the alarms row off is still the owner's own choice, made on either
@@ -684,12 +732,12 @@ _NOTIFY_ROWS: tuple = (
     ("handoff", "bool", "Say when a website needs you (on your PC)",
      "Tells you on the PC when a website or support chat has paused at a "
      "captcha or sign-in page and is waiting for you to solve it there."),
-    # Wave B, "Personalize Jarvis" (2026-11-03). The reminder that the quiz is
+    # Wave B, "Personalize Atlas" (2026-11-03). The reminder that the quiz is
     # still unfinished - the one `[notifications]` value that is about this
-    # PC's own state rather than something Jarvis did. `Kind::Setup` in
+    # PC's own state rather than something Atlas did. `Kind::Setup` in
     # notifications.rs, quiet-hours gated, ON when nothing is stored.
-    ("setup", "bool", "Say when Personalize Jarvis is unfinished (on your PC)",
-     "Reminds you once at launch, on the PC, that the Personalize Jarvis quiz "
+    ("setup", "bool", "Say when Personalize Atlas is unfinished (on your PC)",
+     "Reminds you once at launch, on the PC, that the Personalize Atlas quiz "
      "is still unfinished. Quiet hours hold it, and it stops for good once the "
      "quiz is finished."),
     ("quiet_enabled", "bool", "Be quiet during quiet hours (on your PC)",
@@ -756,14 +804,14 @@ def _notify_rows() -> tuple:
 #
 # WHY THESE ASK, WHEN THE NOTIFICATION ROWS ABOVE DO NOT. `jarvis_power`'s own
 # docstring draws the line: changing the MODE is free, changing the RULES that
-# put Jarvis under on its own is a config change and waits. A window that
+# put Atlas under on its own is a config change and waits. A window that
 # decides when a graphics card is freed is a rule, and it is the owner's RULES
 # he is setting, so all four rows carry `always_asks` and go to the
 # `change_own_config` card (tier "ask") - in both directions and for a time as
 # well as a switch. `card_more` says what the card is really about, because the
-# default line ("That lets Jarvis do more") would be the opposite of the truth:
-# this lets Jarvis do LESS, and that is the point.
-_CARD_MORE_HOURS = ("That is when Jarvis stops answering from the graphics card, "
+# default line ("That lets Atlas do more") would be the opposite of the truth:
+# this lets Atlas do LESS, and that is the point.
+_CARD_MORE_HOURS = ("That is when Atlas stops answering from the graphics card, "
                     "so the next question after the window is slower while the model "
                     "loads again.")
 
@@ -774,7 +822,7 @@ _STANDBY_ROWS: tuple = (
     # `[power].schedule_enabled` - the switch. OFF is the shipped value and
     # means today's behaviour exactly: the window is not looked at at all.
     Limit("standby_hours_on", "power", "schedule_enabled",
-          "Keep Jarvis quiet during my hours",
+          "Keep Atlas quiet during my hours",
           "bool", False, app="both", always_asks=True,
           action="change_own_config",
           note="Off by default. While it is off, the hours below decide nothing.",
@@ -788,7 +836,7 @@ _STANDBY_ROWS: tuple = (
           action="change_own_config",
           on_text="standby", off_text="quiet",
           note="On: every model is unloaded when the hours begin, and the next "
-               "question loads it again (a few seconds slower). Off: Jarvis is "
+               "question loads it again (a few seconds slower). Off: Atlas is "
                "only quiet, and the models stay on the cards.",
           card_more=_CARD_MORE_HOURS),
     # `[power].quiet_start` / `quiet_end` - the same two keys the window has
@@ -804,7 +852,7 @@ _STANDBY_ROWS: tuple = (
           "My hours end",
           KIND_TIME, "07:00", app="both", always_asks=True,
           action="change_own_config",
-          note="The hour Jarvis stops being quiet - and, if the graphics cards "
+          note="The hour Atlas stops being quiet - and, if the graphics cards "
                "were unloaded for these hours, loads the chat model again.",
           card_more=_CARD_MORE_HOURS),
 )
@@ -881,7 +929,7 @@ LIMITS: tuple = (
     # The SPOKEN sentence is not limited to the step ("wait forty five seconds"
     # is set exactly), and the range check is the plain 30..600 every row gets.
     Limit("live_idle_seconds", "live", "quiet_s",
-          "How long Jarvis Live waits before it turns off",
+          "How long Atlas Live waits before it turns off",
           "int", 90, low=30, high=600, step=30,
           app="both", unit="seconds",
           note="How long Live keeps listening after it last hears you before it "
@@ -903,6 +951,19 @@ LIMITS: tuple = (
           note="Off by default: a question that matches no tool gets a short list, "
                "which answers faster. On sends every allowed tool, which is slower "
                "but finds an unusual tool more often."),
+    # Steadier tool picking and the "switched-off tool might have helped" line
+    # (the owner, 2026-12-27). Neither lets anything new through, so neither
+    # direction asks.
+    Limit("steady_tool_picking", "tools", "steady_picking",
+          "Steadier tool picking", "bool", True, app="both",
+          note="On by default: while Atlas is choosing a tool it answers less "
+               "randomly, so it picks the right one more often. Off uses your "
+               "usual creativity setting everywhere."),
+    Limit("say_missed_tool", "tools", "say_missed_tool",
+          "Say when a switched-off tool might have helped", "bool", True,
+          app="both",
+          note="On by default: one short line, at most once a day for each "
+               "tool. Nothing is turned on for you."),
     # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): a browser plan that
     # ends in the click that sends a form may follow a web search or a web page
     # in the same request - never a mail, a file, a note or memory - and only on a site
@@ -931,7 +992,8 @@ LIMITS: tuple = (
                "asks once before it first uses each one. Say \"what website logins have "
                "you saved\" to see them.",
           card_more="Atlas could then type a login you saved, on that website only. It "
-                    "asks you once more before it first uses each one."),
+                    "asks you once more before it first uses each one.",
+          after=_drop_sign_ins),
     # Tools that turn on by themselves for the task (jarvis_web_tasks.py part 3,
     # 2026-12-20): a low-risk tool the owner's own words need is on for that
     # request only; a tool that touches privacy asks the Tools page's own card.
@@ -967,6 +1029,18 @@ LIMITS: tuple = (
           note="Off by default. On, the browser Atlas works in starts minimized, so a job "
                "does not take over your PC's screen. Watch it in the live view, or open "
                "the window from the taskbar. Applies the next time the browser starts."),
+    # The sentence on the two cards that switch a saved login on
+    # (jarvis_web_tasks.py, the owner's ask of 2026-12-26): some sites forbid
+    # automated sign-in. ON unless turned off. Hiding a warning is the
+    # loosening, so OFF asks one card and ON is at once.
+    Limit("web_sign_in_warning", "web_tasks", "sign_in_warning",
+          "Warn me that some sites forbid automated sign-in", "bool", True,
+          loosening="down", app="both",
+          note="On by default. The warning shows when you save a website login and "
+               "before Atlas first uses it. Turning it off hides that sentence only; "
+               "Atlas still asks before it uses a login.",
+          card_more="Atlas would stop warning you that a site may forbid automated "
+                    "sign-in and lock your account."),
     # Paying with a card the website saved (jarvis_web_tasks.py part 5, the
     # owner's pick of 2026-12-20): at a payment page, the PAY card shows the
     # total and Atlas clicks Pay only after a yes. Off, the page is handed back
@@ -1037,6 +1111,44 @@ LIMITS: tuple = (
     # a pause in a sentence Smart Turn calls unfinished is kept up to this
     # long. Shorter answers sooner and may cut you off mid-thought; longer
     # waits. Neither direction loosens anything - Live must already be running.
+    # A DROPPED FILE SEND CARRIES ON (2026-12-26, the owner's "build all of it,
+    # decide defaults later"): `[upload] resume`, read by jarvis_upload at each
+    # `begin`. OFF by default. Neither direction loosens anything: it only lets
+    # the phone continue the SAME file (name, size, folder and SHA-256) that
+    # was already approved, within the upload's own 30 minutes - so no card.
+    Limit("upload_resume", "upload", "resume",
+          "Carry on a dropped file send from your phone", "bool", False,
+          app="both",
+          note="Off by default. When on, a file send that loses its connection "
+               "continues where it stopped instead of starting again. The PC "
+               "keeps the part it has for 30 minutes."),
+    # SCREENSHOT SEARCH (2026-12-26): jarvis_screenshot_words reads it each time.
+    # OFF by default; turning it ON asks one card (Atlas then reads the words in
+    # the owner's screenshots in the background and keeps them), OFF is at once.
+    Limit("screenshot_search", "screenshot_search", "enabled",
+          "Search the words in my screenshots", "bool", False,
+          loosening="up", app="both",
+          card_more="That lets Atlas read the words in the pictures in your Screenshots "
+                    "folder, also while you are away, and keep them on this PC so you can "
+                    "search them.",
+          note="Off by default. When on, say \"search my screenshots for ...\". "
+               "Forget them any time."),
+    # THE FILE CLEANER (2026-12-26): jarvis_file_cleaner reads both keys each
+    # time. OFF by default; turning it ON asks one card (it lets Atlas offer to
+    # move the owner's own pictures), OFF is at once. Each clean-up still asks
+    # its own card naming every file.
+    Limit("file_cleaner", "file_cleaner", "enabled",
+          "Clear old screenshots, keeping the details", "bool", False,
+          loosening="up", app="both",
+          card_more="That lets Atlas read the words in old pictures in a folder you "
+                    "name, and offer to move them to the Recycle Bin. Each clean-up "
+                    "still asks first.",
+          note="Off by default. When on, say \"clean up my Screenshots folder\". "
+               "Nothing moves until you approve a card naming every file."),
+    Limit("file_cleaner_days", "file_cleaner", "older_than_days",
+          "Only clear pictures older than", "int", 30, low=0, high=3650, step=5,
+          app="both", unit="days",
+          note="The file cleaner leaves anything newer alone."),
     Limit("live_finish_pause_ms", "live", "max_pause_ms",
           "How long Live waits for you to finish talking",
           "int", 1500, low=500, high=4000, step=250, app="both",
@@ -1167,6 +1279,47 @@ LIMITS: tuple = (
           note="A few times a day Atlas looks for dated to-dos still open after "
                "their time and adds one quiet line to your daily list. No sound, "
                "no pop-up, at most 3 a day, each said once."),
+    # MINI AGENTS (jarvis_helpers.py, `[helpers]`). The three numbers the module
+    # already reads, with its own bounds and defaults, and cloud help
+    # (2026-12-26, the owner's "Build it in Duet": off by default, changeable in
+    # settings and by chat). Turning cloud help ON is a loosening (a mini agent
+    # may then offer to send its piece to a cloud service), so it asks one card;
+    # every such send still asks its own card. The numbers loosen nothing: every
+    # job already waits on its first question.
+    # BEDTIME WORK (2026-12-27, the owner's "I want all built as options"): what
+    # "I'm going to bed, get as much done as you can" does (jarvis_bedtime,
+    # `[bedtime] mode`). Only choosing Prep plus code is a loosening (it lets
+    # Atlas try code fixes with nobody there), so only that asks one card. Every
+    # night's work still asks its own `bedtime_work` card.
+    Limit("bedtime_mode", "bedtime", "mode", "When you say you're going to bed",
+          "int", 1, choices=(1, 2, 3),
+          labels=("Safe prep", "Prep plus code", "Just a list"),
+          app="both", loosening="up", loosens_at=2,
+          note="Safe prep researches, summarizes and drafts from your lists. Prep plus "
+               "code also tries your failing pull requests in a copy on this PC. Just "
+               "a list only says what it could do. Nothing is sent or changed while "
+               "you sleep.",
+          card_more="A night's work could then also try to fix failing pull requests "
+                    "in a copy on this PC. Nothing would be pushed.",
+          says=_bedtime_says),
+    Limit("helpers_cloud_help", "helpers", "cloud_help",
+          "Cloud help for mini agents", "bool", False,
+          loosening="up", app="both", on_text="on", off_text="off",
+          note="Off by default. On lets a mini agent that did not finish ask the "
+               "cloud service chosen in Presets, on one card each time that shows "
+               "every word sent. Files never go, and code goes only by your code route.",
+          card_more="A mini agent that did not finish could then offer to send its "
+                    "piece to a cloud service. Each send still asks its own card."),
+    Limit("helpers_max", "helpers", "max_helpers",
+          "Mini agents for one job", "int", 3, 2, 5, app="both", unit="mini agents",
+          note="How many pieces one job may be split into. They take turns on the "
+               "model you already have loaded."),
+    Limit("helpers_minutes", "helpers", "helper_minutes",
+          "Minutes each mini agent may work", "int", 5, 1, 15, app="both", unit="minutes",
+          note="Its own work only: the clock stands still while a card waits for you."),
+    Limit("helpers_rounds", "helpers", "helper_rounds",
+          "Tool rounds each mini agent may take", "int", 4, 2, 8, app="both", unit="rounds",
+          note="How many times one mini agent may read something before it reports."),
     # MODEL AUTO-PICK (the owner's ask, 2026-12-13): the quick model (the
     # Everyday preset's, the 9B when this was built) for quick requests, the
     # big model (General's, the 26B) for multi-step tasks (jarvis_model_pick.py).
@@ -1244,7 +1397,7 @@ LIMITS: tuple = (
                "Only one model ever runs. Windows gives that memory back to any "
                "program that needs it, and Atlas skips it when free memory is low. "
                "How many seconds it saves on your PC is not measured yet."),
-    # `[jobs].max_jobs_per_tick` - how much Jarvis gets on with at once.
+    # `[jobs].max_jobs_per_tick` - how much Atlas gets on with at once.
     # Nothing leaves the PC and nothing is spent, so neither direction asks.
     Limit("jobs_per_tick", "jobs", "max_jobs_per_tick", "Jobs at once",
           "int", 4, low=1, high=16, pc_only=True, app="desktop", unit="jobs",
@@ -1331,7 +1484,7 @@ LIMITS: tuple = (
     # 25% is offered though a print whose model floor is 35% (the small model's
     # own balanced bar) refuses it: the floor is jarvis_voice's rule, read from
     # jarvis_voice and never overridden here, and the refusal is in its words.
-    Limit("voice_bar", "", "", "How sure Jarvis must be that it is your voice",
+    Limit("voice_bar", "", "", "How sure Atlas must be that it is your voice",
           "int", VOICE_BAR_DEFAULT, low=5, high=100,
           choices=(25, 35, 50, 65), loosening="down",
           app="both", pc_only=False, unit="%",
@@ -1341,7 +1494,7 @@ LIMITS: tuple = (
           card_more="That lets more clips count as your voice."),
     # `[grants].max_actions` - the cap ONE trusted-mode window may put on one
     # GitHub action (the owner's ask, 2026-11-16: "i would like to be able to
-    # change this cap default in settings or by chat or Jarvis live"). The
+    # change this cap default in settings or by chat or Atlas live"). The
     # design's default is 20 and its hard ceiling is 30, so the range is 1..30
     # and UP asks: a bigger cap lets one window do more before it needs a new
     # card. `jarvis_grants.resolve_max_actions()` reads this row when a window
@@ -1373,7 +1526,37 @@ LIMITS: tuple = (
 
 
 def find(key: str) -> Optional[Limit]:
-    return next((x for x in LIMITS if x.key == key), None)
+    rows = account_rows() if str(key).startswith("signin_") else LIMITS
+    return next((x for x in rows if x.key == key), None)
+
+
+def account_rows() -> tuple:
+    """Two switches for each saved website login, for both apps' Limits
+    screens: may Atlas sign in there, and may it stay signed in. Neither needs
+    its own card: turning one on still meets the login's first-use card before
+    anything is typed or kept, and turning one off only lets Atlas do less."""
+    try:
+        import jarvis_web_tasks as WT
+        sites = WT.saved_sites()
+    except Exception:                                    # noqa: BLE001 - no rows
+        return ()
+    rows = []
+    for r in sites:
+        site, paused = r["site"], bool(r["failed_at"]) and not r["off"]
+        rows.append(Limit(
+            f"signin_on:{site}", "", "", f"Sign in to {site}", "bool", False,
+            app="both", source=f"signin_on:{site}",
+            note=("Paused: the last sign-in did not work, so Atlas has stopped trying. "
+                  "Turn on to try again." if paused else
+                  "Off, Atlas types nothing there and your login stays saved. On, a card "
+                  "still asks before the login is first used.")))
+        rows.append(Limit(
+            f"signin_stay:{site}", "", "", f"Stay signed in to {site}", "bool", False,
+            app="both", source=f"signin_stay:{site}",
+            note="Off, Atlas signs in fresh each time. On, a card asks at the next "
+                 "sign-in before anything is kept. Other programs running under your "
+                 "Windows user could use a kept sign-in."))
+    return tuple(rows)
 
 
 def limits_for(app: str) -> tuple:
@@ -1406,7 +1589,7 @@ def value_of(limit: Limit):
     A source-backed row has no key in the settings file at all: its value comes
     from the module that owns it (`_VoiceBar.read` asks `jarvis_voice`)."""
     if limit.source:
-        return SOURCES[limit.source].read()
+        return _source(limit.source).read()
     raw = _table(_config(), limit.section).get(limit.name, limit.default)
     try:
         if limit.kind == "bool":
@@ -1484,7 +1667,7 @@ def _is_loosening(limit: Limit, now, want) -> bool:
         return want == limit.loosens_at and now != limit.loosens_at
     if limit.kind in (KIND_TIME, KIND_WORDS):
         # Neither direction loosens anything: which hours the PC is quiet in
-        # does not let Jarvis do more, spend more or reach further. `none`
+        # does not let Atlas do more, spend more or reach further. `none`
         # above is the only setting this row may carry, and this is the second
         # gate in case a later row is written with a direction by mistake.
         return False
@@ -1514,8 +1697,8 @@ def _must_ask(limit: Limit, now, want) -> bool:
     """Does this change go to the owner on a card?
 
     Two ways to say yes, and they answer two different questions:
-    `loosening` - "does this let Jarvis do more?"; `always_asks` - "does this
-    change the rules that put Jarvis under on their own?". The standby hours
+    `loosening` - "does this let Atlas do more?"; `always_asks` - "does this
+    change the rules that put Atlas under on their own?". The standby hours
     are the second: moving the window does not loosen anything, and it still
     decides when the graphics cards are freed.
     """
@@ -1601,7 +1784,7 @@ def set_limit(key: str, value, *, path: Optional[Path] = None) -> dict:
     `path` argument is the settings file's and is not this row's business."""
     limit = find(key)
     if limit is None:
-        raise SettingsFileError("That is not a limit Jarvis knows.")
+        raise SettingsFileError("That is not a limit Atlas knows.")
     want = _coerced(limit, value)
     now = value_of(limit)
     asks = _must_ask(limit, now, want)
@@ -1609,12 +1792,12 @@ def set_limit(key: str, value, *, path: Optional[Path] = None) -> dict:
         if want == now:
             return {"ok": True, "key": key, "from": now, "to": want,
                     "changed": False, "loosening": False}
-        SOURCES[limit.source].write(want)
+        _source(limit.source).write(want)
         return {"ok": True, "key": key, "from": now, "to": want, "changed": True,
                 "loosening": bool(asks)}
     p = path or _toml_path()
     if p is None or not Path(p).is_file():
-        raise SettingsFileError("Jarvis could not find your settings file "
+        raise SettingsFileError("Atlas could not find your settings file "
                                 "(jarvis-framework.toml), so nothing was changed")
     p = Path(p)
     with _LOCK:
@@ -1723,7 +1906,7 @@ def _loosening_card(limit: Limit, old, new) -> tuple:
 
     The action is the entry's own when it names one, so a loosening that goes
     DOWN is never asked under a name that says "raise"; and the last line is the
-    entry's own when it names one, so the card cannot promise "Jarvis does more"
+    entry's own when it names one, so the card cannot promise "Atlas does more"
     about a lower bar, which lets more CLIPS through instead."""
     action = limit.asked_action
     if limit.always_asks or limit.kind == "bool":
@@ -1739,11 +1922,11 @@ def _loosening_card(limit: Limit, old, new) -> tuple:
     tier_of = _dep("tier_of", _tier)
     try:
         if tier_of(action) != "ask":
-            return (503, {"ok": False, "error": "Your PC's Jarvis cannot ask you about "
+            return (503, {"ok": False, "error": "Your PC's Atlas cannot ask you about "
                                                 "that yet, so nothing was changed."}), ""
         v = gate(action, detail, prompt)
     except Exception:
-        return (503, {"ok": False, "error": "Jarvis could not put that to you just now, "
+        return (503, {"ok": False, "error": "Atlas could not put that to you just now, "
                                             "so nothing was changed."}), ""
     if not _person_said_yes(v):
         outcome = getattr(v, "outcome", None)
@@ -1780,7 +1963,7 @@ def view(*, app: Optional[str] = None) -> dict:
     the desktop's card did before this change and is not wrong, only untidier."""
     quiet_on = bool(value_of(find(NOTIFY_QUIET_ON))) if find(NOTIFY_QUIET_ON) else False
     rows = []
-    for limit in (LIMITS if app is None else limits_for(app)):
+    for limit in (LIMITS if app is None else limits_for(app)) + account_rows():
         now = value_of(limit)
         rows.append({"key": limit.key, "title": limit.title, "kind": limit.kind,
                      "value": now, "words": limit.words(now),
@@ -1811,7 +1994,7 @@ def change(body, *, peer=None, local=None) -> tuple:
         return 400, {"ok": False, "error": "Send a limit and the number you want."}
     limit = find(key)
     if limit is None:
-        return 400, {"ok": False, "error": "That is not a limit Jarvis knows."}
+        return 400, {"ok": False, "error": "That is not a limit Atlas knows."}
     if limit.pc_only:
         from_here = True
         try:

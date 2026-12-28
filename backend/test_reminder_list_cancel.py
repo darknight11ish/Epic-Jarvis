@@ -130,7 +130,7 @@ def t_leaves_other_lanes_alone():
     check("'delete that reminder' is the undo lane's, not a cancel by name",
           (r is None or r.intent != "reminder_cancel") and len(ids(s)) == 1,
           r and (r.intent, r.reply))
-    i = Q.match("turn off the personalize jarvis reminder", now)
+    i = Q.match("turn off the personalize atlas reminder", now)
     check("'turn off the ... reminder' stays a settings sentence",
           i is None or i.name != "reminder_cancel", i)
     r = say("delete the reminder about the dentist", s, now)

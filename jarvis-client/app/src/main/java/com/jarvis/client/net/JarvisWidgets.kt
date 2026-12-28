@@ -57,7 +57,7 @@ object JarvisWidgets {
             "until you tap Add. Delete removes one at once."
     const val PHONE_HINT =
         "Try \"my next 3 reminders and a 10-minute timer button\". Then pick a slot " +
-        "below and tap \"Put it on my home screen\". If that does nothing, touch and " +
+        "above and tap \"Put it on my home screen\". If that does nothing, touch and " +
         "hold the home screen, choose Widgets, then Atlas, then " +
         "\"Atlas widget 1\" to \"6\"."
     const val EMPTY = "No widgets yet."
@@ -74,7 +74,7 @@ object JarvisWidgets {
     const val ADD_LABEL = "Add"
     const val DISCARD_LABEL = "Discard"
     const val DELETE_LABEL = "Delete"
-    const val HIDDEN_WORDS = "Hidden - open Jarvis to see it."
+    const val HIDDEN_WORDS = "Hidden - open Atlas to see it."
     const val NO_WORDS =
         "Say what the widget should show - for example, your next 3 reminders and a timer button."
     const val MAX_WORDS = 300

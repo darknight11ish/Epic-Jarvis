@@ -75,7 +75,7 @@ function postFace() {
 
 /**
  * Reads the owner's face. `fromServer` once at boot - `get_appearance` asks
- * Jarvis, so a face or colour changed on the phone arrives - and from
+ * Atlas, so a face or colour changed on the phone arrives - and from
  * memory (`appearance_snapshot`) after that. Never `get_appearance` from
  * inside the `appearance-changed` listener: that command broadcasts the
  * same event, and listening to your own echo is a loop.
@@ -92,7 +92,7 @@ async function readFaceAppearance(fromServer) {
 }
 
 if (frame) frame.addEventListener("load", postFace);
-// Lip-sync: Jarvis's voice and the owner's microphone, passed into the face
+// Lip-sync: Atlas's voice and the owner's microphone, passed into the face
 // the same way (face-voice.js) - an event reaches this page, never its frame.
 relayFaceVoice(frame, listen);
 // A fact saved, a long answer ready, a focus session on or off, for the

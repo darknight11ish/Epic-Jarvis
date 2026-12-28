@@ -1,4 +1,4 @@
-"""jarvis_upload.py - a file from your phone, put in a folder Jarvis looks in.
+"""jarvis_upload.py - a file from your phone, put in a folder Atlas looks in.
 
 WHAT THIS IS FOR (the owner's ask, 2026-11-05)
 
@@ -85,7 +85,7 @@ ANY FILE, AS A PLAIN FILE COPY - AND THE READERS STILL DECIDE WHAT THEY OPEN.
 Since 2026-11-13 the owner asked to "transfer any file type ... up to a
 reasonably large size", so `begin` no longer keeps an extension allowlist: a
 `.zip`, an `.exe`, a `.dat` or a file with no extension at all is STORED, byte
-for byte, exactly as a document is. That is not a widening of what Jarvis READS.
+for byte, exactly as a document is. That is not a widening of what Atlas READS.
 A known document kind still goes through the same byte checks as before
 (`jarvis_attached_file.KINDS`: `%PDF-`, an Office zip's own members, UTF-8 with
 no NULs for text, and a photo's 64-byte header), because a `.pdf` that is really
@@ -100,7 +100,7 @@ and never unpacked (the Notion purpose's zip is a different door with its own
 checks).
 
 A PHOTO IS STILL A PLAIN FILE COPY. Since 2026-11-13 the same door also carries
-`.jpg .jpeg .png .webp .heic .heif .gif .bmp` (the owner's report that Jarvis
+`.jpg .jpeg .png .webp .heic .heif .gif .bmp` (the owner's report that Atlas
 denied being able to send a photo to the PC at all). A photo is
 `PHOTO_EXTENSIONS` here, never `jarvis_attached_file.IMAGE_KINDS` and never a new
 entry in its `KINDS`: that module's list is what the chat attachment READER
@@ -243,7 +243,7 @@ PURPOSES = ("document", "notion")
 #:
 #: It is DELIBERATELY no longer `jarvis_documents.MAX_DOC_BYTES` (50 MiB): that
 #: is the READER's cap on turning a document into text, and it still applies when
-#: the owner asks Jarvis to read a landed file. This door only stores a plain
+#: the owner asks Atlas to read a landed file. This door only stores a plain
 #: file, of any type, so its ceiling is its own number. A landed file bigger than
 #: the reader's cap is still findable by name and is simply not opened.
 MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024        # 2 GiB, the owner's 2026-11-13 number
@@ -293,22 +293,22 @@ WAITING = "Waiting for your yes on the approval card."
 APPROVED = "Approved. Send the file now."
 DENIED = "You said no, so that file was not saved."
 EXPIRED = "That upload expired, so nothing was saved. Start it again."
-UNKNOWN = "Jarvis does not know that upload. Start it again."
+UNKNOWN = "Atlas does not know that upload. Start it again."
 NOT_READY = "That upload is not ready for that step yet."
 FINISHED = "That upload has already been put together."
 OUT_OF_ORDER = ("That piece arrived out of turn, so the file cannot be put together. "
                 "Start it again.")
 CHUNK_TOO_BIG = "That piece is too big to send - send the file in smaller pieces."
 BUSY = "Another file is still on its way - let it finish first."
-FULL = ("Jarvis is already holding as many files as it will hold at once - let one "
+FULL = ("Atlas is already holding as many files as it will hold at once - let one "
         "finish first.")
-NAME_BAD = ("That file's name is not one Jarvis can save. A name with no folder part, "
+NAME_BAD = ("That file's name is not one Atlas can save. A name with no folder part, "
             "no dot at the front and under 150 characters is what it needs.")
 NOTION_KIND_BAD = "The Notion export must be the .zip file Notion made."
 FOLDER_NOT_LISTED = "It can only go into a folder on the list - add the folder first."
 FOLDER_GONE = "That folder is not there any more."
-NOT_A_PLACE = "Jarvis does not save files in that place."
-MISSING = ("Your PC's Jarvis cannot take a file from your phone yet - run "
+NOT_A_PLACE = "Atlas does not save files in that place."
+MISSING = ("Your PC's Atlas cannot take a file from your phone yet - run "
            "apply-patches.ps1 on the PC.")
 TOO_BIG_DOC = "That file is {size}. Files up to {cap} can be sent from your phone."
 TOO_BIG_NOTION = "That export is {size}. Exports up to {cap} can be sent from your phone."
@@ -316,22 +316,27 @@ DID_NOT_ARRIVE = "The file did not arrive whole, so nothing was saved. Send it a
 SHA_BAD = "The file did not arrive exactly as it left your phone, so nothing was saved."
 NOT_WHAT_NAME = "It says it is {kind} but it is not one, so nothing was saved."
 ENCRYPTED_PDF = "That PDF is locked with a password, so nothing was saved."
-ZIP_PROBLEM = "Jarvis will not open that file: {why}"
+ZIP_PROBLEM = "Atlas will not open that file: {why}"
 NOT_PLAIN_TEXT = "It is not plain text, so nothing was saved."
 NO_BYTES = "There were no bytes in it, so nothing was saved."
 LINK_REFUSED = "One of the places that would be written is a link, so nothing was saved."
 COULD_NOT_SAVE = "It could not be saved on this PC just now. Nothing was changed."
-SAVED = ('Saved in "{folder}", in the "{sub}" folder inside it. Ask Jarvis about it '
+SAVED = ('Saved in "{folder}", in the "{sub}" folder inside it. Ask Atlas about it '
          'whenever you like.')
-EXPORT_ARRIVED = ("Your export arrived. Choose the vault to bring it into, and Jarvis "
+# --- carrying on a dropped send (2026-12-26, off until the owner turns it on) --
+RESUMED = "Carrying on where it stopped."
+NOTHING_TO_RESUME = ("Your PC no longer has the part that was already sent, so "
+                     "nothing was saved. Pick the file again to start over.")
+
+EXPORT_ARRIVED = ("Your export arrived. Choose the vault to bring it into, and Atlas "
                   "will show you what is in it before anything is written.")
-CARD_HOW = ("It goes in the \"{sub}\" folder inside \"{folder}\", and from then on Jarvis "
+CARD_HOW = ("It goes in the \"{sub}\" folder inside \"{folder}\", and from then on Atlas "
             "can find it by name in your listed folders and read it when you ask - exactly "
             "as a file you put there yourself.")
-#: The same promise for a file Jarvis will NOT read: it is found by name and that
+#: The same promise for a file Atlas will NOT read: it is found by name and that
 #: is all. Used for a photo, an unfamiliar type, and a document bigger than the
 #: reader's own cap; [_card_safety] then says what is (not) done with the bytes.
-CARD_HOW_ANY = ("It goes in the \"{sub}\" folder inside \"{folder}\", and from then on Jarvis "
+CARD_HOW_ANY = ("It goes in the \"{sub}\" folder inside \"{folder}\", and from then on Atlas "
                 "can find it by name in your listed folders.")
 
 
@@ -340,7 +345,7 @@ CARD_HOW_ANY = ("It goes in the \"{sub}\" folder inside \"{folder}\", and from t
 # --------------------------------------------------------------------------
 
 def _config_dir() -> Path:
-    """Jarvis's settings folder - the two variables every module here reads."""
+    """Atlas's settings folder - the two variables every module here reads."""
     env = os.environ.get("OPENJARVIS_CONFIG_DIR") or os.environ.get("JARVIS_CONFIG_DIR")
     if env:
         return Path(os.path.expanduser(env))
@@ -501,7 +506,22 @@ def _which_purpose(body: dict) -> str:
 
 _LOCK = threading.RLock()
 _UP: dict = {}
+#: Files saved in the last LIFETIME, so a phone whose connection dropped while
+#: `finish` was answering can be told the file IS saved (resume only).
+_DONE: dict = {}
 _ARMED = False
+
+
+def resume_on() -> bool:
+    """`[upload] resume` in the owner's settings file - the Limits row
+    "upload_resume" on both apps. OFF unless it really says on, and off when
+    the file cannot be read."""
+    try:
+        section = (fw.load_framework() or {}).get("upload") if fw is not None else None
+        raw = (section or {}).get("resume")
+    except Exception:                                      # noqa: BLE001
+        return False
+    return raw is True or str(raw).strip().lower() in ("true", "1", "on", "yes")
 
 
 def _now() -> float:
@@ -553,6 +573,8 @@ def _sweep() -> None:
     """
     with _LOCK:
         gone = [uid for uid, e in _UP.items() if _expired(e)]
+        for key in [k for k, (at, _) in _DONE.items() if _now() - at > LIFETIME]:
+            _DONE.pop(key, None)
     for uid in gone:
         _forget(uid, why="expired")
     root = uploads_root()
@@ -598,6 +620,67 @@ def _part_of(entry: dict) -> str:
     if entry.get("purpose") == "notion":
         return os.path.join(staging, str(entry.get("name")))
     return os.path.join(staging, str(entry.get("name")) + ".part")
+
+
+def _key_of(entry: dict) -> tuple:
+    return (entry.get("name"), int(entry.get("size") or 0), entry.get("sha256"),
+            entry.get("into"))
+
+
+def _intact(entry: dict) -> bool:
+    """Whether what is on disk is exactly what this entry says it received, in
+    whole pieces - the only state a send may carry on from."""
+    received = int(entry.get("received") or 0)
+    if received != min(int(entry.get("index") or 0) * CHUNK_BYTES, int(entry["size"])):
+        return False
+    if received == 0:
+        return True
+    try:
+        return os.path.getsize(_part_of(entry)) == received
+    except OSError:
+        return False
+
+
+def _resume(key: tuple, *, only: bool, cap: int) -> Optional[tuple]:
+    """(code, body) for a `begin` that asks to carry on, or None for "there is
+    nothing to carry on - treat this as a new send".
+
+    A match is the SAME name, size, SHA-256 and listed folder as a send that is
+    still alive, so it needs no second card: the owner already answered (or is
+    still being asked about) exactly this file. `finish` still checks the bytes
+    on disk against that SHA-256."""
+    with _LOCK:
+        found = [(u, e) for u, e in _UP.items()
+                 if e.get("purpose") == "document" and _key_of(e) == key
+                 and not _expired(e)]
+    for uid, entry in reversed(found):
+        state = entry.get("state")
+        if state in ("denied", "timed_out") and only:
+            return 403, {"ok": False, "denied": True, "said": DENIED, "reason": "denied"}
+        if state not in ("waiting", "approved"):
+            continue
+        with entry["lock"]:
+            with _LOCK:
+                if _UP.get(uid) is not entry:
+                    continue                    # finished while we waited
+            if not _intact(entry):
+                _forget(uid, why="part changed")
+                continue
+            entry["seen"] = _now()
+            return (202 if state == "waiting" else 200), {
+                "ok": True, "id": uid, "waiting": state == "waiting",
+                "chunk_bytes": CHUNK_BYTES, "max_bytes": cap,
+                "resumable": True, "resumed": True,
+                "index": int(entry.get("index") or 0),
+                "received": int(entry.get("received") or 0),
+                "said": WAITING if state == "waiting" else RESUMED}
+    if only:
+        with _LOCK:
+            done = _DONE.get(key)
+        if done and _now() - done[0] <= LIFETIME:
+            return 200, dict(done[1], resumable=True)
+        return 410, {"ok": False, "said": NOTHING_TO_RESUME, "reason": "nothing to resume"}
+    return None
 
 
 def _find(uid) -> Optional[dict]:
@@ -689,17 +772,17 @@ def _readable_kind(name: str, size: int) -> bool:
 def _card_safety(name: str, size: int, readable: bool) -> str:
     """The one sentence on the card that says what happens to the bytes."""
     if _is_photo(name):
-        return ("It is a photo, so it is saved exactly as it is: Jarvis does not open it, "
+        return ("It is a photo, so it is saved exactly as it is: Atlas does not open it, "
                 "read words from it or show it to a model on this path (only its first few "
                 "bytes are checked, to be sure it really is a picture), and nothing in it is "
                 "saved as a fact about you.")
     if _ext(name) in _kinds() and not readable:
         cap = int(getattr(docs, "MAX_DOC_BYTES", 0) or 0) if docs is not None else 0
-        return (f"It is bigger than the {_said_size(cap)} the reader opens, so Jarvis will "
+        return (f"It is bigger than the {_said_size(cap)} the reader opens, so Atlas will "
                 "not read its contents. It is never run or sent anywhere, and nothing in it "
                 "is saved as a fact about you.")
     if not readable:
-        return ("It is not a kind Jarvis reads, so it is saved exactly as it is: Jarvis does "
+        return ("It is not a kind Atlas reads, so it is saved exactly as it is: Atlas does "
                 "not open it, run it, read it, index it or show it to a model on this path, "
                 "and nothing in it is saved as a fact about you.")
     return ("It is never opened, run or sent anywhere while it is being saved, and the words "
@@ -716,14 +799,14 @@ def card(name: str, size: int, folder: str, purpose: str = "document") -> str:
     folder_name = _folder_name(folder)
     if purpose == "notion":
         return "\n".join([
-            "Let Jarvis hold this Notion export?",
+            "Let Atlas hold this Notion export?",
             "",
             f"File: {name}",
             f"Size: {_said_size(size)}",
             f"Exports up to {_cap_words(purpose)} can be sent from your phone.",
             "",
-            "Your phone sent Jarvis a zip of your own Notion export. It waits in Jarvis's "
-            "own temporary folder, and Jarvis shows you what is inside it - how many "
+            "Your phone sent Atlas a zip of your own Notion export. It waits in Atlas's "
+            "own temporary folder, and Atlas shows you what is inside it - how many "
             "notes, pictures and databases - before anything is written into your vault.",
             "",
             "Bringing it in is a second card of its own, and Undo takes the new folder "
@@ -737,7 +820,7 @@ def card(name: str, size: int, folder: str, purpose: str = "document") -> str:
     how = _card_safety(name, size, readable)
     where = CARD_HOW if readable else CARD_HOW_ANY
     return "\n".join([
-        "Let Jarvis save this file from your phone?",
+        "Let Atlas save this file from your phone?",
         "",
         f"File: {name}",
         f"Size: {_said_size(size)}",
@@ -879,6 +962,18 @@ def request_begin(body, *, gate: Optional[Callable] = None,
             return code, {"ok": False, "said": _sentence(why), "reason": why}
     if sweep:
         _sweep()
+    sha = str(body.get("sha256") or "").strip().lower()[:64]
+    # Carrying on: only a phone that asks, only a document with a SHA-256, and
+    # only while the owner's switch is on. An older phone sends neither field.
+    wants = body.get("resume") is True or body.get("resume_only") is True
+    resumable = wants and purpose == "document" and bool(sha) and resume_on()
+    if body.get("resume_only") is True and not resumable:
+        return 410, {"ok": False, "said": NOTHING_TO_RESUME, "reason": "nothing to resume"}
+    if resumable:
+        carried = _resume((name, size, sha, folder),
+                          only=body.get("resume_only") is True, cap=cap)
+        if carried is not None:
+            return carried
     if len(_active()) >= MAX_ACTIVE:
         return 409, {"ok": False, "said": BUSY, "reason": "busy"}
     if _staged_bytes() + size > STAGING_MAX:
@@ -889,10 +984,11 @@ def request_begin(body, *, gate: Optional[Callable] = None,
         "id": uid, "name": name, "size": size, "purpose": purpose,
         "mime": str(body.get("mime") or "")[:120],
         "into": folder, "folder": _folder_name(folder) if folder else "",
-        "sha256": str(body.get("sha256") or "").strip().lower()[:64],
+        "sha256": sha,
         "created": _now(), "seen": _now(), "received": 0, "index": 0,
         "state": "ready" if purpose == "notion" else "waiting",
         "staging": None, "complete": False, "why": "", "digest": None,
+        "lock": threading.Lock(),
     }
     with _LOCK:
         _UP[uid] = entry
@@ -913,9 +1009,12 @@ def request_begin(body, *, gate: Optional[Callable] = None,
     with _LOCK:
         waiting = _UP.get(uid, {}).get("state") == "waiting"
     _audit("upload.begin", {"purpose": "document"})
-    return 202, {"ok": True, "id": uid, "waiting": waiting,
-                 "chunk_bytes": CHUNK_BYTES, "max_bytes": cap,
-                 "said": WAITING if waiting else APPROVED}
+    out = {"ok": True, "id": uid, "waiting": waiting,
+           "chunk_bytes": CHUNK_BYTES, "max_bytes": cap,
+           "said": WAITING if waiting else APPROVED}
+    if resumable:
+        out["resumable"] = True
+    return 202, out
 
 
 # --------------------------------------------------------------------------
@@ -959,8 +1058,26 @@ def _ensure_staging(entry: dict) -> tuple:
     return dest, ""
 
 
+def _locked(body, step: Callable[[], tuple]) -> tuple:
+    """Run one step while holding that upload's own lock. A send that carries
+    on after a dropped connection can overlap the request that dropped, which
+    may still be writing on the PC; one at a time keeps the file whole."""
+    uid = body.get("id") if isinstance(body, dict) else None
+    with _LOCK:
+        entry = _UP.get(uid) if isinstance(uid, str) else None
+        lock = entry.setdefault("lock", threading.Lock()) if entry is not None else None
+    if lock is None:
+        return step()
+    with lock:
+        return step()
+
+
 def request_chunk(body) -> tuple:
     """POST /api/upload/chunk {"id", "index", "data"}. 200 {"received": n}."""
+    return _locked(body, lambda: _chunk(body))
+
+
+def _chunk(body) -> tuple:
     if not isinstance(body, dict):
         return 400, {"ok": False, "said": NOT_READY, "reason": "need an object"}
     entry = _find(body.get("id"))
@@ -1162,7 +1279,7 @@ def _notion_zip_problem(path: str) -> str:
             if why:
                 return ZIP_PROBLEM.format(why=why)
     except zipfile.BadZipFile:
-        return "That is not a zip Jarvis can open, so nothing was saved."
+        return "That is not a zip Atlas can open, so nothing was saved."
     except OSError:
         return COULD_NOT_SAVE
     return ""
@@ -1253,7 +1370,7 @@ def _land(entry: dict, part: str) -> tuple:
         return None, COULD_NOT_SAVE
     # The landing must really be readable afterwards, by the SAME rule every
     # read goes through - otherwise the file would sit somewhere the owner can
-    # see in Explorer and Jarvis cannot open.
+    # see in Explorer and Atlas cannot open.
     if docs.allowed_path(final) is None:
         try:
             os.remove(final)
@@ -1264,6 +1381,11 @@ def _land(entry: dict, part: str) -> tuple:
 
 
 def request_finish(body, *, launch: Optional[Callable[[dict], tuple]] = None) -> tuple:
+    """POST /api/upload/finish {"id", "sha256"?}. See [_finish]."""
+    return _locked(body, lambda: _finish(body, launch=launch))
+
+
+def _finish(body, *, launch: Optional[Callable[[dict], tuple]] = None) -> tuple:
     """POST /api/upload/finish {"id", "sha256"?}.
 
     A document LANDS here, after every check, and its staging folder goes. A
@@ -1344,15 +1466,20 @@ def request_finish(body, *, launch: Optional[Callable[[dict], tuple]] = None) ->
         return (403 if why in (LINK_REFUSED, NOT_A_PLACE) else 200), {
             "ok": False, "said": why, "reason": why}
     folder = _folder_name(entry["into"])
+    saved = {"ok": True, "saved": True, "name": os.path.basename(final),
+             "folder": folder, "sub": SUB, "size": received,
+             "said": SAVED.format(folder=folder, sub=SUB)}
     with _LOCK:
         _UP.pop(str(uid), None)
+        _DONE[_key_of(entry)] = (_now(), saved)
     _remove_tree(staging)
     _audit("upload.saved", {"purpose": "document"})
     checked = _virus_scan(final)
-    return 200, {"ok": True, "saved": True, "name": os.path.basename(final),
-                 "folder": folder, "sub": SUB, "size": received,
-                 "virus_scan": checked["status"],
-                 "said": SAVED.format(folder=folder, sub=SUB) + " " + checked["said"]}
+    out = dict(saved, virus_scan=checked["status"],
+               said=saved["said"] + " " + checked["said"])
+    with _LOCK:
+        _DONE[_key_of(entry)] = (_now(), out)
+    return 200, out
 
 
 # --------------------------------------------------------------------------
@@ -1387,6 +1514,7 @@ def _reset_for_tests() -> None:
         for uid in list(_UP):
             _remove_tree(_UP[uid].get("staging"))
         _UP.clear()
+        _DONE.clear()
     _ARMED = False
 
 
@@ -1654,5 +1782,5 @@ if __name__ == "__main__":
     print(f"  {TITLE}: {len(ROUTES)} routes, any file up to {_cap_words('document')}, "
           f"a Notion export up to {_cap_words('notion')}")
     print(f"  the Notion staging folder is {uploads_root()}")
-    print(f"  the parts of Jarvis this needs are "
+    print(f"  the parts of Atlas this needs are "
           + ("here" if (docs is not None and attached is not None) else "NOT here"))

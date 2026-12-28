@@ -54,7 +54,7 @@ object AppControl {
     const val ASK_AGAIN_LABEL = "Ask Atlas for the next step"
     const val ASK_OLDER_PC =
         "Your PC's Atlas is older than this screen, so it cannot plan a step yet. " +
-            "Update Jarvis on the PC, then come back."
+            "Update Atlas on the PC, then come back."
 
     /** At most this many apps on the owner's list (the PC refuses more). */
     const val MAX_APPS = 64
@@ -73,6 +73,9 @@ object AppControl {
 
     /** The only actions the phone will ever perform for a step. */
     val ACTIONS = listOf("tap", "swipe", "type", "back", "home")
+
+    /** An app's own shortcut, from a saved command only ([AppCommands]); never planned by the model. */
+    const val SHORTCUT = "shortcut"
 
     // ------------------------------------------------------- plain words ----
 
@@ -105,7 +108,7 @@ object AppControl {
         "No readable controls on this screen right now. Nothing was sent and nothing ran."
 
     /**
-     * A window with nothing on it Jarvis could read or act on, or no window at
+     * A window with nothing on it Atlas could read or act on, or no window at
      * all. Refused with [CODE_BLANK_TREE] instead of sending an empty screen -
      * and never "fixed" by taking a picture or tapping a guessed pixel: the
      * PC's action set has no screenshot action, and raw pixel tapping was
@@ -126,7 +129,7 @@ object AppControl {
 
     const val NO_ROUTE =
         "Your PC's Atlas does not have app control yet (its backend is older). " +
-            "Update Jarvis on the PC, then come back to this screen."
+            "Update Atlas on the PC, then come back to this screen."
 
     const val ROUTE_READY = "Your PC has app control. It still asks you before every step."
 
@@ -314,7 +317,7 @@ object AppControl {
         return AddResult(next, null)
     }
 
-    /** Taking one off is instant and needs nothing: it only ever lets Jarvis do less. */
+    /** Taking one off is instant and needs nothing: it only ever lets Atlas do less. */
     fun remove(entries: List<AppEntry>, packageName: String): List<AppEntry> =
         entries.filterNot { it.packageName == packageName.trim() }
 
@@ -445,10 +448,10 @@ object AppControl {
 
     /**
      * The blank-tree rule, in one place so a JVM test holds it: a window must be
-     * in front AND carry at least ONE node Jarvis could read or act on. True
+     * in front AND carry at least ONE node Atlas could read or act on. True
      * means the phone refuses with [CODE_BLANK_TREE] - it never sends an empty
      * screen or quietly returns nothing, because either reads as "nothing here"
-     * rather than as "Jarvis could not read it".
+     * rather than as "Atlas could not read it".
      */
     fun blankTree(hasWindow: Boolean, usableNodes: Int): Boolean =
         !hasWindow || usableNodes <= 0
@@ -640,12 +643,23 @@ object AppControl {
     }
 
     /** `POST /api/app-control/run`'s body. The allow-list rides with every request. */
-    fun runBody(allowed: List<AppEntry>, app: String, appName: String, step: Step, snapshot: Snapshot): String =
+    fun runBody(
+        allowed: List<AppEntry>,
+        app: String,
+        appName: String,
+        step: Step,
+        snapshot: Snapshot,
+        why: String = "",
+    ): String =
         buildJsonObject {
             put("allowed", buildJsonArray { allowed.forEach { add(JsonPrimitive(it.packageName)) } })
             put("app", app)
             put("app_name", appName)
-            put("step", stepJson(step))
+            put(
+                "step",
+                if (why.isBlank()) stepJson(step)
+                else JsonObject(stepJson(step) + ("why" to JsonPrimitive(why))),
+            )
             put("snapshot", snapshotJson(snapshot))
         }.toString()
 

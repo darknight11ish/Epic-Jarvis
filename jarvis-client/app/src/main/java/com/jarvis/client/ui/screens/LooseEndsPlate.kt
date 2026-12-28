@@ -170,6 +170,11 @@ internal fun LooseEndsSection(canAct: Boolean, privateHidden: Boolean) {
             action(if (v.on) "Turn the list off" else "Turn the list on") {
                 change(LooseEnds.setBody("on", kotlinx.serialization.json.JsonPrimitive(!v.on)))
             }
+            v.catchUp?.let { catchUp ->
+                action("${LooseEnds.CATCH_UP}: ${if (catchUp) "on" else "off"}") {
+                    change(LooseEnds.setBody("catch_up", kotlinx.serialization.json.JsonPrimitive(!catchUp)))
+                }
+            }
             choices("What Loose ends shows", "show", v.show)
             Text(v.guessWarning, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
             choices("Fade after", "fade_days", v.fade)

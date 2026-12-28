@@ -379,7 +379,7 @@ export function createAnswerMemory({ box, lineButton, list, note, invoke, isStal
       : chat ? window.confirm(eraseAlsoChatNamedConfirm(chat, whenLine(chat.updated), others))
         : false;
     await sendWrite(button, "brain_memory_erase",
-      { id: Number(f.id), also_delete_conversation: alsoChat },
+      { id: Number(f.id), alsoDeleteConversation: alsoChat },
       (out) => {
         // The chat this bar is in, deleted: its turns must stop being sent.
         if (out && out.chat_deleted && chat && typeof onChatDeleted === "function") {

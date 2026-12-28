@@ -57,8 +57,7 @@ pub(crate) const MONEY_PATH: &str = "/api/chatbot/money";
 pub(crate) const CHATBOT_MONEY_MISSING: &str =
     "Your PC's Atlas cannot set chatbot money limits yet - run apply-patches.ps1 on the PC.";
 
-const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";

@@ -87,6 +87,20 @@ class HandoffTest {
     }
 
     @Test
+    fun `the alert's picture - a captcha only, never while the words are hidden`() {
+        val captcha = Handoff.Offer("browser", "br_0a1b2c3d", "captcha", "shop.example", "")
+        assertTrue(Handoff.wantsPreview(captcha, hidden = false))
+        assertTrue(!Handoff.wantsPreview(captcha, hidden = true))
+        assertTrue(!Handoff.wantsPreview(captcha.copy(reason = "login"), hidden = false))
+        assertEquals("kind=browser&id=br_0a1b2c3d", Handoff.previewQuery(captcha))
+        assertNull(Handoff.previewQuery(captcha.copy(id = "br_1&x=y")))
+        val picture = JsonObject(mapOf("jpeg" to JsonPrimitive("abcd")))
+        assertEquals("abcd", Handoff.previewJpeg(200, picture))
+        assertNull(Handoff.previewJpeg(409, picture))
+        assertNull(Handoff.previewJpeg(200, null))
+    }
+
+    @Test
     fun `what is sent - the PC's shapes, nothing else`() {
         val o = requireNotNull(Handoff.offer(obj("offer_captcha")))
         assertEquals("{\"kind\":\"chatbot\",\"id\":\"chat_000000000001\"}", Handoff.startBody(o))

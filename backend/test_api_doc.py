@@ -174,7 +174,10 @@ WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
          "twenty-nine", "thirty", "thirty-one", "thirty-two", "thirty-three",
          "thirty-four", "thirty-five", "thirty-six", "thirty-seven", "thirty-eight",
          "thirty-nine", "forty", "forty-one", "forty-two", "forty-three", "forty-four",
-         "forty-five", "forty-six", "forty-seven", "forty-eight", "forty-nine", "fifty")
+         "forty-five", "forty-six", "forty-seven", "forty-eight", "forty-nine", "fifty",
+         "fifty-one", "fifty-two", "fifty-three", "fifty-four", "fifty-five", "fifty-six",
+         "fifty-seven", "fifty-eight", "fifty-nine", "sixty", "sixty-one", "sixty-two",
+         "sixty-three", "sixty-four", "sixty-five")
 
 
 def word(n: int) -> str:
@@ -823,7 +826,7 @@ def t_the_pm4_parity_classification_is_frozen():
 #: heading on purpose - a moved or renamed frozen contract is a contract change,
 #: and this check names it instead of quietly comparing nothing to nothing.
 PROOF_HEADING = "### 184.12 The Updates card's PROOF: contract (FROZEN, 2026-11-21)"
-PROOF_END = "## 185. Jarvis measures its own token speed"
+PROOF_END = "## 185. Atlas measures its own token speed"
 
 
 def bounded_proof_phase_names() -> list:

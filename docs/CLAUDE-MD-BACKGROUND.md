@@ -38,7 +38,7 @@ Bad:
 
 Good:
 
-> Jarvis can squeeze more conversation into the graphics card's memory by
+> Atlas can squeeze more conversation into the graphics card's memory by
 > storing it in a smaller format. Slight risk it is not supported on your
 > card, in which case things get much slower and nothing warns you.
 >
@@ -75,7 +75,7 @@ reading and the numbers).
   the backend, over the real API (`docs/`'s `JARVIS-API.md`).
 - `jarvis-android/` - an older Android app, kept for reference. It speaks a
   WebSocket protocol invented before `JARVIS-API.md` existed, and its one
-  endpoint is not wired into the backend, so it cannot talk to Jarvis at all.
+  endpoint is not wired into the backend, so it cannot talk to Atlas at all.
   Its safe, self-contained parts (the approval widget, a quick-link widget)
   have already been adapted into `jarvis-client`; its duplex audio streaming
   was deliberately **not** ported, because `jarvis-client`'s own voice-print
@@ -109,7 +109,7 @@ name is a wording change; a renamed module is a refactor.
 **The spoken name landed on 2026-11-25.** The paragraph that used to stand here
 said the model was still being trained and that the owner's recording measured a
 **peak of 0.1744 with zero frames at the 0.5 threshold**, so the copy must keep
-saying "Hey Jarvis". That model now ships: `backend/wakeword/hey_atlas.onnx`
+saying "Hey Atlas". That model now ships: `backend/wakeword/hey_atlas.onnx`
 (215,964 bytes, SHA-256 `0DBE0AA5…`) is in this repository, `PHRASE_MODELS`
 maps `"hey_atlas"` to it, and on the same recording it measures **0.925805 with
 63 frames at or above 0.5**, with 0 of 2,000 held-out negative clips firing.

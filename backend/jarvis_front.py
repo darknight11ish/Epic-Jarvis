@@ -38,7 +38,7 @@ from typing import Optional
 #: Web browsers: exe -> the kind of address box they have.
 BROWSERS = {"chrome.exe": "chromium", "msedge.exe": "chromium", "brave.exe": "chromium",
             "vivaldi.exe": "chromium", "opera.exe": "chromium", "firefox.exe": "firefox"}
-#: Jarvis's own programs: home base. Tauri names the file after the Cargo
+#: Atlas's own programs: home base. Tauri names the file after the Cargo
 #: package or the product name, so both.
 JARVIS_EXES = ("jarvis-desktop.exe", "jarvis desktop.exe", "jarvis_desktop.exe")
 #: Windows' own surfaces that are nowhere in particular: the desktop, the
@@ -213,7 +213,7 @@ def _address_box_value(hwnd, family: str) -> str:
 
 def windows_probe() -> Optional[dict]:
     """The real reading, on Windows: the program in front, its title (only
-    to tell Jarvis's own windows apart - dropped at once), its class, and
+    to tell Atlas's own windows apart - dropped at once), its class, and
     for a browser the HOST of the front tab (the address is cut down to the
     host inside this function)."""
     front = _windows_front()

@@ -70,14 +70,14 @@
     "waiting": false,
     "words": {
       "bring_to_front": "Bring it to the front",
-      "bring_to_front_detail": "That one window is raised and activated the moment Jarvis is stuck, so it is in front and ready to type into. It takes your screen and your keyboard away from whatever you were doing, so turning this on asks for your approval.",
+      "bring_to_front_detail": "That one window is raised and activated the moment Atlas is stuck, so it is in front and ready to type into. It takes your screen and your keyboard away from whatever you were doing, so turning this on asks for your approval.",
       "damaged": "the captcha window setting is damaged, so the window stays where it is. Choose \"Bring it to the front\" again to rewrite it",
-      "detail": "When Jarvis is stuck on a captcha or a sign-in page, it can leave that browser window exactly where it is - or bring it to the front so you can type into it. Either way the PC says which window is stuck.",
+      "detail": "When Atlas is stuck on a captcha or a sign-in page, it can leave that browser window exactly where it is - or bring it to the front so you can type into it. Either way the PC says which window is stuck.",
       "leave_in_place": "Leave it where it is",
-      "leave_in_place_detail": "The window is not touched: it keeps its size, its place and whatever is in front of it. The PC says which window Jarvis is stuck on, and you solve it there when you are ready.",
+      "leave_in_place_detail": "The window is not touched: it keeps its size, its place and whatever is in front of it. The PC says which window Atlas is stuck on, and you solve it there when you are ready.",
       "off_now": "Done. The window stays where it is again.",
       "opens_windows_hello": "Turning \"Bring it to the front\" on asks for your approval on the PC.",
-      "title": "When a captcha stops Jarvis",
+      "title": "When a captcha stops Atlas",
       "waiting": "Waiting for your approval. The window stays where it is until you approve the card."
     }
   },
@@ -102,14 +102,14 @@
       "waiting": false,
       "words": {
         "bring_to_front": "Bring it to the front",
-        "bring_to_front_detail": "That one window is raised and activated the moment Jarvis is stuck, so it is in front and ready to type into. It takes your screen and your keyboard away from whatever you were doing, so turning this on asks for your approval.",
+        "bring_to_front_detail": "That one window is raised and activated the moment Atlas is stuck, so it is in front and ready to type into. It takes your screen and your keyboard away from whatever you were doing, so turning this on asks for your approval.",
         "damaged": "the captcha window setting is damaged, so the window stays where it is. Choose \"Bring it to the front\" again to rewrite it",
-        "detail": "When Jarvis is stuck on a captcha or a sign-in page, it can leave that browser window exactly where it is - or bring it to the front so you can type into it. Either way the PC says which window is stuck.",
+        "detail": "When Atlas is stuck on a captcha or a sign-in page, it can leave that browser window exactly where it is - or bring it to the front so you can type into it. Either way the PC says which window is stuck.",
         "leave_in_place": "Leave it where it is",
-        "leave_in_place_detail": "The window is not touched: it keeps its size, its place and whatever is in front of it. The PC says which window Jarvis is stuck on, and you solve it there when you are ready.",
+        "leave_in_place_detail": "The window is not touched: it keeps its size, its place and whatever is in front of it. The PC says which window Atlas is stuck on, and you solve it there when you are ready.",
         "off_now": "Done. The window stays where it is again.",
         "opens_windows_hello": "Turning \"Bring it to the front\" on asks for your approval on the PC.",
-        "title": "When a captcha stops Jarvis",
+        "title": "When a captcha stops Atlas",
         "waiting": "Waiting for your approval. The window stays where it is until you approve the card."
       }
     },
@@ -119,14 +119,14 @@
   "front_stuck_default": false,
   "front_words": {
     "bring_to_front": "Bring it to the front",
-    "bring_to_front_detail": "That one window is raised and activated the moment Jarvis is stuck, so it is in front and ready to type into. It takes your screen and your keyboard away from whatever you were doing, so turning this on asks for your approval.",
+    "bring_to_front_detail": "That one window is raised and activated the moment Atlas is stuck, so it is in front and ready to type into. It takes your screen and your keyboard away from whatever you were doing, so turning this on asks for your approval.",
     "damaged": "the captcha window setting is damaged, so the window stays where it is. Choose \"Bring it to the front\" again to rewrite it",
-    "detail": "When Jarvis is stuck on a captcha or a sign-in page, it can leave that browser window exactly where it is - or bring it to the front so you can type into it. Either way the PC says which window is stuck.",
+    "detail": "When Atlas is stuck on a captcha or a sign-in page, it can leave that browser window exactly where it is - or bring it to the front so you can type into it. Either way the PC says which window is stuck.",
     "leave_in_place": "Leave it where it is",
-    "leave_in_place_detail": "The window is not touched: it keeps its size, its place and whatever is in front of it. The PC says which window Jarvis is stuck on, and you solve it there when you are ready.",
+    "leave_in_place_detail": "The window is not touched: it keeps its size, its place and whatever is in front of it. The PC says which window Atlas is stuck on, and you solve it there when you are ready.",
     "off_now": "Done. The window stays where it is again.",
     "opens_windows_hello": "Turning \"Bring it to the front\" on asks for your approval on the PC.",
-    "title": "When a captcha stops Jarvis",
+    "title": "When a captcha stops Atlas",
     "waiting": "Waiting for your approval. The window stays where it is until you approve the card."
   },
   "input_after_resume": {
@@ -175,7 +175,7 @@
     "reason_words": "a captcha (a \"prove you are a person\" check)",
     "site": "Gemini",
     "stuck": null,
-    "text": "Jarvis paused: a captcha (a \"prove you are a person\" check). Solve it here, or in the window on the PC.",
+    "text": "Atlas paused: a captcha (a \"prove you are a person\" check). Solve it here, or in the window on the PC.",
     "title": "Gemini needs you"
   },
   "mode_default_start": {
@@ -213,10 +213,10 @@
     "reason_words": "a captcha (a \"prove you are a person\" check)",
     "site": "Gemini",
     "stuck": {
-      "text": "Jarvis is stuck on a captcha (a \"prove you are a person\" check) in that window, so the hand-off to your phone has ended. Solve it in the browser window on this PC, then press Resume. Your phone can start it again (Solve it here) if you need it.",
+      "text": "Atlas is stuck on a captcha (a \"prove you are a person\" check) in that window, so the hand-off to your phone has ended. Solve it in the browser window on this PC, then press Resume. Your phone can start it again (Solve it here) if you need it.",
       "title": "Gemini is waiting on this PC"
     },
-    "text": "Jarvis paused: a captcha (a \"prove you are a person\" check). Solve it here, or in the window on the PC.",
+    "text": "Atlas paused: a captcha (a \"prove you are a person\" check). Solve it here, or in the window on the PC.",
     "title": "Gemini needs you"
   },
   "mode_patient": "keep_offering",
@@ -237,13 +237,13 @@
       "waiting": false,
       "words": {
         "damaged": "the hand-off settings file is damaged, so the hand-off stops early when nobody is looking. Choose \"Keep offering it\" again to rewrite it",
-        "detail": "When Jarvis is stuck on a captcha or a sign-in page, your phone can show a live picture of that one window. This chooses how long Jarvis keeps offering it.",
+        "detail": "When Atlas is stuck on a captcha or a sign-in page, your phone can show a live picture of that one window. This chooses how long Atlas keeps offering it.",
         "keep_offering": "Keep offering it",
         "keep_offering_detail": "The live picture stays on offer for the full 15 minutes, so you can pick your phone up late. That is more time for that window to be seen, so turning this on asks for your approval.",
         "off_now": "Done. The hand-off stops early again when nobody is looking.",
         "opens_windows_hello": "Turning \"Keep offering it\" on asks for your approval on the PC.",
         "stop_early": "Stop early",
-        "stop_early_detail": "After about a minute with nobody looking, the hand-off ends and the PC says which window Jarvis is stuck on, so you can solve it there.",
+        "stop_early_detail": "After about a minute with nobody looking, the hand-off ends and the PC says which window Atlas is stuck on, so you can solve it there.",
         "title": "When the phone does not answer",
         "waiting": "Waiting for your approval. The hand-off keeps stopping early until you approve the card."
       }
@@ -252,13 +252,13 @@
   },
   "mode_words": {
     "damaged": "the hand-off settings file is damaged, so the hand-off stops early when nobody is looking. Choose \"Keep offering it\" again to rewrite it",
-    "detail": "When Jarvis is stuck on a captcha or a sign-in page, your phone can show a live picture of that one window. This chooses how long Jarvis keeps offering it.",
+    "detail": "When Atlas is stuck on a captcha or a sign-in page, your phone can show a live picture of that one window. This chooses how long Atlas keeps offering it.",
     "keep_offering": "Keep offering it",
     "keep_offering_detail": "The live picture stays on offer for the full 15 minutes, so you can pick your phone up late. That is more time for that window to be seen, so turning this on asks for your approval.",
     "off_now": "Done. The hand-off stops early again when nobody is looking.",
     "opens_windows_hello": "Turning \"Keep offering it\" on asks for your approval on the PC.",
     "stop_early": "Stop early",
-    "stop_early_detail": "After about a minute with nobody looking, the hand-off ends and the PC says which window Jarvis is stuck on, so you can solve it there.",
+    "stop_early_detail": "After about a minute with nobody looking, the hand-off ends and the PC says which window Atlas is stuck on, so you can solve it there.",
     "title": "When the phone does not answer",
     "waiting": "Waiting for your approval. The hand-off keeps stopping early until you approve the card."
   },
@@ -277,7 +277,7 @@
     "reason_words": "a captcha (a \"prove you are a person\" check)",
     "site": "Gemini",
     "stuck": null,
-    "text": "Jarvis paused: a captcha (a \"prove you are a person\" check). Solve it here, or in the window on the PC.",
+    "text": "Atlas paused: a captcha (a \"prove you are a person\" check). Solve it here, or in the window on the PC.",
     "title": "Gemini needs you"
   },
   "offer_after_resume": {
@@ -300,7 +300,7 @@
     "reason_words": "a captcha (a \"prove you are a person\" check)",
     "site": "Gemini",
     "stuck": null,
-    "text": "Jarvis paused: a captcha (a \"prove you are a person\" check). Solve it here, or in the window on the PC.",
+    "text": "Atlas paused: a captcha (a \"prove you are a person\" check). Solve it here, or in the window on the PC.",
     "title": "Gemini needs you"
   },
   "offer_none": {
@@ -328,7 +328,7 @@
     "reason_words": "a sign-in page",
     "site": "Groupon",
     "stuck": null,
-    "text": "Jarvis paused: a sign-in page. Solve it here, or in the window on the PC.",
+    "text": "Atlas paused: a sign-in page. Solve it here, or in the window on the PC.",
     "title": "Groupon needs you"
   },
   "owner_codes": [
@@ -366,7 +366,7 @@
     "code": 409
   },
   "stuck_words": {
-    "text": "Jarvis is stuck on {reason} in that window, so the hand-off to your phone has ended. Solve it in the browser window on this PC, then press Resume. Your phone can start it again (Solve it here) if you need it.",
+    "text": "Atlas is stuck on {reason} in that window, so the hand-off to your phone has ended. Solve it in the browser window on this PC, then press Resume. Your phone can start it again (Solve it here) if you need it.",
     "title": "{site} is waiting on this PC"
   },
   "tap": {
@@ -382,19 +382,19 @@
     "code": 200
   },
   "words": {
-    "alert_locked": "A website Jarvis is using needs you",
-    "alert_text": "Jarvis paused: {reason}. Solve it here, or in the window on the PC.",
+    "alert_locked": "A website Atlas is using needs you",
+    "alert_text": "Atlas paused: {reason}. Solve it here, or in the window on the PC.",
     "alert_title": "{site} needs you",
-    "detail": "A live picture of that one browser window on your PC, sent only to this phone and never saved. Your taps and typing go to that window only, and only while Jarvis is paused there. Jarvis never solves it for you.",
+    "detail": "A live picture of that one browser window on your PC, sent only to this phone and never saved. Your taps and typing go to that window only, and only while Atlas is paused there. Atlas never solves it for you.",
     "end": "End",
     "held_stale": "The link to your PC is catching up, so your taps and typing are held until it is back.",
     "here_button": "Solve it here",
     "keys_label": "Keys",
-    "locked": "Unlock Jarvis to see the page.",
+    "locked": "Unlock Atlas to see the page.",
     "may_refuse": "Some captchas refuse taps passed on from a phone this way. If it keeps saying no, solve it on the PC instead.",
     "new_window": "If the site opens a new window or tab, finish there on the PC - only the first window is passed on.",
     "pc_button": "Solve it on the PC instead",
-    "pc_text": "Jarvis paused: {reason}. Deal with it in the browser window, then press Resume. Your phone can do it too (Solve it here).",
+    "pc_text": "Atlas paused: {reason}. Deal with it in the browser window, then press Resume. Your phone can do it too (Solve it here).",
     "pc_title": "{site} needs you on this PC",
     "reason_captcha": "a captcha (a \"prove you are a person\" check)",
     "reason_login": "a sign-in page",
