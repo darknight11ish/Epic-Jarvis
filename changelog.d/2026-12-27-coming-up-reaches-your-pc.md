@@ -1,0 +1,1 @@
+- **"Coming up" works on the phone again.** The update never added the address the phone asks for, so the phone said the PC was too old. The update now adds it; run Update everything once to get it.

@@ -193,6 +193,15 @@ enum class Screen {
      */
     STORY,
 
+    /** "What this phone can do" (offline/PhoneCan.kt, 2026-12-27). */
+    PHONE_CAN,
+
+    /** "How you like your phone" (offline/HowYouLike.kt). */
+    HOW_YOU_LIKE,
+
+    /** The phone's own reminders, calendar, lists and briefing (offline/MyDay.kt). */
+    MY_DAY,
+
     /**
      * "Screenshots on this phone" (ui/screens/ScreenshotsScreen.kt, 2026-12-27):
      * search and sort the screenshots whose words were read on this phone.

@@ -238,6 +238,14 @@ rule here does not mean there is no decision.** A NEW decision is written as one
 file under `decisions.d/`, never as an edit to `docs/DECISIONS.md` (last section
 below, and `decisions.d/README.md`).
 
+## One session combines and merges
+
+**The owner's rule, 2026-12-27.** Other sessions may open pull requests; only
+one session at a time combines them into batches and merges. Before starting
+work, look at the open pull requests and unmerged branches, so nothing is built
+twice. Keep batches small (about five), and say what was checked and what was
+not.
+
 ## Every new feature gets its own audit, without being asked
 
 Standing instruction from the owner, 2026-09-24. Whenever features are added

@@ -87,6 +87,10 @@ class JarvisApp : Application() {
         // The same for the automations and their timers (2026-12-27).
         runCatching { com.jarvis.client.service.PhoneAutomationAlerts.registerAll(this) }
 
+        // The phone's own reminders and briefing (offline/MyDay.kt), set again
+        // at every start; a repeat only has its next few times armed at once.
+        com.jarvis.client.offline.MyDayAndroid.resync(this)
+
         val manager = ContextCompat.getSystemService(this, NotificationManager::class.java)
             ?: return
 

@@ -836,10 +836,13 @@ def _named(who: str) -> list:
             about = {}
         name = str(about.get("called") or folder.name)
         row = (D._id("p", folder.name), name, str(about.get("relation") or ""))
-        names = {_key(folder.name), _key(name)}
+        # "Test Rose (made up)" is also "Test Rose": a note in brackets is not
+        # part of the name someone says.
+        names = {_key(n) for spelt in (folder.name, name)
+                 for n in (spelt, re.sub(r"\s*\([^()]*\)\s*$", "", spelt))}
         if want in names:
             full.append(row)
-        elif want == _key(row[2]) or want in {n.split()[0] for n in names if n}:
+        elif want == _key(row[2]) or any((n + " ").startswith(want + " ") for n in names if want):
             part.append(row)
     return full or part
 
@@ -1005,7 +1008,10 @@ def _find_one(who: str) -> tuple:
     if not found and str(who or "").strip().casefold() in ("me", "my", "myself"):
         found = _named("myself")
     if not found:
-        raise D.Refused(f"There is nobody called {who} on the Story desk." if who else
+        there = ", ".join(n for _p, n, _r in
+                          [row for f in D._person_dirs()[:12] for row in _named(f.name)])
+        raise D.Refused((f"There is nobody called {who} on the Story desk."
+                         + (f" It has: {there}." if there else "")) if who else
                         "Say whose story you mean.", 404)
     if len(found) > 1:
         raise D.Refused("That could be " + " or ".join(f"{n} ({r})" if r else n for _p, n, r in found[:4])

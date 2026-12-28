@@ -190,6 +190,14 @@
 -keep class com.jarvis.client.widget.JarvisBoardWidgetFive
 -keep class com.jarvis.client.widget.JarvisBoardWidgetSix
 
+# WIDGET BUTTONS (2026-12-27): Glance makes the button's handler BY NAME, with
+# its empty constructor. R8 removed that constructor, so in the release APK every
+# widget button (a described widget's buttons, Deny on the approval widget,
+# ticking a habit) crashed with NoSuchMethodException and did nothing.
+-keep class * implements androidx.glance.appwidget.action.ActionCallback {
+    <init>();
+}
+
 # THE ON-DEVICE MODEL ENGINE - R8 MUST KEEP THESE NAMES (2026-11-13).
 #
 # `com.jarvis.client.localai.LlamaNative` is looked up from C++ BY NAME:

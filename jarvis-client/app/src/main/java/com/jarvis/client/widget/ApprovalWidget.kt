@@ -154,7 +154,7 @@ class ApprovalWidget : GlanceAppWidget() {
                 WidgetStates.Approval.CARD -> ActiveApproval(pending.first(), extra, hidden)
                 WidgetStates.Approval.EMPTY -> EmptyState()
                 else -> {
-                    val words = WidgetStates.approvalWords(state)
+                    val words = WidgetStates.approvalWords(state, com.jarvis.client.JarvisRuntime.phoneOnlyNow())
                     MessageState(words.first, words.second)
                 }
             }
