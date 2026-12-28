@@ -3565,6 +3565,9 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
       // Windows Credential Manager; the page never holds the token.
       "allow-hud-connect-account-save",
       "allow-hud-connect-account-cancel",
+      // The tick-list after Gmail connects (2026-12-28): the command Settings
+      // uses. Turning tools on raises ONE card; nothing is approved here.
+      "allow-set-tools-enabled-many",
       // The "Personalize Atlas" banner's "Not now" (Wave B, 2026-11-03):
       // ONE write and nothing else - `POST /api/setup/progress {"dismiss":
       // true}`, whose whole effect is one timestamp in setup.json, made

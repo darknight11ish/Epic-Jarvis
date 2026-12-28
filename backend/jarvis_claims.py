@@ -283,6 +283,8 @@ READ_ONLY_TOOLS = frozenset({
     # "picture_look" (2026-12-15): zooms into, finds on or compares the
     # pictures already in the chat, and changes nothing.
     "picture_look",
+    # "point_on_screen": reads one window and draws marks; changes nothing.
+    "point_on_screen",
 })
 
 #: The other half of the same classification (audit H4): every tool that can

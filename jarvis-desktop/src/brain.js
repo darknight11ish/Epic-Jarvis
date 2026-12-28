@@ -876,6 +876,7 @@ const VIEW_SECTIONS = {
   // `history` half - see brain/routes.rs's own comment on why one more GET
   // to that route is the right way to reach it.
   work: [],
+  myday: ["calendar"],
   // Read through its own command (brain/projects.rs), by projects-panel.js.
   projects: [],
   trust: ["content_risk", "ledger"],
@@ -1599,6 +1600,7 @@ function render(name) {
       renderToolHistory();
       break;
     case "myday":
+      renderMyDayCalendar();
       renderComingUp();
       void looseEnds.load();
       renderBriefing();
@@ -15855,6 +15857,37 @@ function renderBriefing() {
 
 if (dom.briefingNow) dom.briefingNow.addEventListener("click", briefNow);
 if (dom.briefingMissed) dom.briefingMissed.addEventListener("click", briefMissed);
+
+/* My day's appointments: today's and tomorrow's, from the PC's own calendar. */
+function renderMyDayCalendar() {
+  const box = $("myday-events");
+  const data = state.data.calendar;
+  if (!box || !data) return;
+  box.textContent = "";
+  const say = (words) => {
+    const p = document.createElement("p");
+    p.className = "note";
+    p.textContent = words;
+    box.appendChild(p);
+  };
+  if (data.available === false || !Array.isArray(data.events)) {
+    say("The calendar could not be read.");
+    return;
+  }
+  if (data.on === false) {
+    say("The calendar is off.");
+    return;
+  }
+  const events = data.events
+    .slice()
+    .sort((a, b) => `${a.date} ${a.time || ""}`.localeCompare(`${b.date} ${b.time || ""}`));
+  if (!events.length) say("No appointments today or tomorrow.");
+  for (const ev of events) {
+    const day = ev.date <= (data.window?.start || "") ? "Today" : "Tomorrow";
+    const when = ev.all_day || !ev.time ? "all day" : String(ev.time);
+    say(`${day}, ${when}: ${ev.title || "(hidden)"}`);
+  }
+}
 
 /* My day's "Open calendar": the calendar is the main screen's own panel, so
    this leaves a note for that page (same origin, the way the face size is

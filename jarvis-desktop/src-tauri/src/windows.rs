@@ -1015,7 +1015,8 @@ pub fn show_brain(app: &AppHandle) -> Result<(), String> {
 /// `"tasks"` (the Tasks page), and the HUD's "Coming up" card, when its panel
 /// is hidden, opens `"coming-up"` - the card on the My day page.
 /// `"modes"` (2026-12-27): the mode label on the Atlas bar.
-pub(crate) const BRAIN_PLACES: [&str; 7] = [
+pub(crate) const BRAIN_PLACES: [&str; 8] = [
+    "myday",
     "history",
     "tutorials",
     "work",

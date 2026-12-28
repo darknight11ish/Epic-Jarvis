@@ -22733,8 +22733,17 @@ _CAL_PREF_CLEAR = re.compile(
     r"calendar(?: preference)?")
 
 
+_WEEK_START = re.compile(
+    r"(?:start|begin) (?:my |the )?(?:week|calendar)s? on (?P<d>monday|sunday)"
+    r"|(?:my |the )?weeks? (?:should )?(?:start|begin)s? on (?P<e>monday|sunday)")
+
+
 def _calendar_preference_prompt(s: str) -> Optional[Intent]:
     """The calendar-preference sentences, or None."""
+    m = _WEEK_START.fullmatch(s)
+    if m:
+        return Intent("calendar_preference",
+                      {"do": "week", "day": m.group("d") or m.group("e")})
     if _CAL_PREF_ASK.fullmatch(s):
         return Intent("calendar_preference", {"do": "read"})
     if _CAL_PREF_CLEAR.fullmatch(s) and "preference" in s:
@@ -22752,6 +22761,14 @@ def _run_calendar_preference(f: dict) -> Optional[Result]:
     LC = _local_calendar_module()
     if LC is None:
         return None
+    if f.get("do") == "week":
+        try:
+            LC.set_week_start(f["day"])
+        except Exception:
+            return Result("I could not save that on this PC. Nothing was changed.",
+                          "calendar_preference")
+        return Result(f"Done. Your week now starts on {f['day'].title()}.",
+                      "calendar_preference")
     if f.get("do") == "spot":
         try:
             LC.set_spot_events(bool(f.get("on")))
@@ -27538,6 +27555,8 @@ CHANGE_BY_ASKING = frozenset({
     "hands_off_enabled",
     # Show me where to click (2026-12-13, jarvis_show_where.py).
     "show_where_enabled",
+    "point_on_screen_enabled",
+    "show_targets_enabled",
     # 2026-12-13: the shorter tool list's switch ([tools] full_list_fallback).
     # A limits row with loosening "none": instant both ways, no card, nothing
     # deleted. Its reader (`_read_notify("tools_full_list_fallback")`) reads
@@ -30810,6 +30829,35 @@ _ACCOUNTS_LIST = re.compile(
     r"|what\s+accounts?\s+do\s+(?:i|you|we)\s+have\s+(?:connected|set\s*up|linked)\s*\??"
     r"|(?:show|list|tell\s+me)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?my\s+(?:connected\s+|linked\s+)?accounts\s*\??"
     r"|(?:are|is)\s+my\s+accounts?\s+(?:all\s+)?(?:connected|set\s*up|linked)\s*\??")
+#: "what gmail account is connected" (field test, 2026-12-28). The owner's
+#: answer to it: the address and what Atlas may do with it, never the password.
+_GMAIL_WHICH = re.compile(
+    r"(?:what|which)\s+(?:gmail|e-?mail)\s+(?:account|address)\s+"
+    r"(?:is\s+(?:connected|linked|set\s*up)|(?:am\s+i|are\s+you)\s+(?:using|connected\s+to)|"
+    r"(?:do|have)\s+(?:you|i)\s+(?:use|got|have)(?:\s+connected)?)\s*\??"
+    r"|what(?:'s| is)\s+my\s+connected\s+(?:gmail|e-?mail)(?:\s+(?:account|address))?\s*\??")
+
+
+def _gmail_which() -> str:
+    try:
+        import jarvis_email
+        who = str(jarvis_email.imap_user() or "").strip()
+    except Exception:                                    # noqa: BLE001
+        return ACCOUNTS_MISSING
+    if not who:
+        return ('No email account is connected. Say "connect my gmail" on your PC '
+                "to add one.")
+    try:
+        import jarvis_asks_first
+        on = jarvis_asks_first.tools_enabled_set()
+    except Exception:                                    # noqa: BLE001
+        return f"The connected email account is {who}."
+    import jarvis_connect_account
+    may = jarvis_connect_account.email_may(on)
+    return (f"The connected email account is {who}. "
+            + (f"I may {', '.join(may)}." if may else "None of the email tools are on."))
+
+
 _ACCOUNTS_ABILITIES = re.compile(
     r"what\s+(?:abilities|permissions|rights|access)\s+(?:does|do|has|have|can)\s+"
     r"(?:my|the|your)\s+[\w -]{2,40}?(?:\s+(?:connection|account|link|token))?\s+"
@@ -31093,6 +31141,8 @@ def _self_accounts(s: str) -> Optional[Intent]:
         return None
     if _ACCOUNTS_LIST.fullmatch(s):
         return Intent("accounts_answer", {"shape": "list"})
+    if _GMAIL_WHICH.fullmatch(s):
+        return Intent("accounts_answer", {"shape": "gmail"})
     if _ACCOUNT_REMOVE_ASK.fullmatch(s):
         try:
             import jarvis_connect_account as C
@@ -47643,6 +47693,8 @@ def _run_accounts_answer(f: dict) -> Result:
     if ACC is None:
         return Result(ACCOUNTS_MISSING, "accounts_answer")
     shape = str(f.get("shape") or "")
+    if shape == "gmail":
+        return Result(_gmail_which(), "accounts_answer")
     if shape == "list":
         return Result(str(ACC.sentence() or "").strip() or ACCOUNTS_MISSING,
                       "accounts_answer")

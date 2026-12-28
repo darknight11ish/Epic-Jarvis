@@ -33,6 +33,8 @@ const UNREADABLE =
   "Atlas answered, but not in a way this app can read. Update the backend by running apply-patches.ps1.";
 
 export const SWITCH = "Show me where to click";
+export const POINT_SWITCH = "Pointing and notes on screen";
+export const TARGETS_SWITCH = "Show targets before clicking";
 
 function words(v) {
   return typeof v === "string" ? v : "";
@@ -47,7 +49,10 @@ export function readShowWhere(answer) {
   if (typeof a.enabled !== "boolean") {
     return { available: false, why: UNREADABLE, enabled: false };
   }
-  return { available: true, enabled: a.enabled, said: words(a.said) };
+  // A PC from before pointing has no `point`: that switch is then not drawn.
+  const point = typeof a.point === "boolean" ? a.point : null;
+  const targets = typeof a.targets === "boolean" ? a.targets : null;
+  return { available: true, enabled: a.enabled, point, targets, said: words(a.said) };
 }
 
 function problemWords(error) {
@@ -89,18 +94,29 @@ function paint() {
   }
   pc.state.textContent = "";
   pc.body.hidden = false;
-  // The switch is drawn here from the PC's answer, like the routines card's.
+  // The switches are drawn here from the PC's answer, like the routines card's.
+  const rows = [toggle(SWITCH, view.enabled, (on) => send({ enabled: on }))];
+  if (view.point !== null) {
+    rows.push(toggle(POINT_SWITCH, view.point, (on) => send({ point: on })));
+  }
+  if (view.targets !== null) {
+    rows.push(toggle(TARGETS_SWITCH, view.targets, (on) => send({ targets: on })));
+  }
+  pc.switchBox.replaceChildren(...rows);
+}
+
+function toggle(name, on, change) {
   const label = document.createElement("label");
   label.className = "toggle";
   const box = document.createElement("input");
   box.type = "checkbox";
-  box.checked = view.enabled;
+  box.checked = on;
   box.disabled = busy;
-  box.addEventListener("change", () => send({ enabled: box.checked }));
+  box.addEventListener("change", () => change(box.checked));
   const text = document.createElement("span");
-  text.textContent = SWITCH;
+  text.textContent = name;
   label.append(box, text);
-  pc.switchBox.replaceChildren(label);
+  return label;
 }
 
 async function load() {

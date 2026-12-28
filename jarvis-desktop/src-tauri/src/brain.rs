@@ -223,6 +223,9 @@ pub async fn brain_read(
         for (section, body) in out.iter_mut() {
             *body = crate::lock::redact_private(section, std::mem::take(body));
         }
+        if let Some(body) = out.get_mut("calendar") {
+            *body = calendar::redact_read(std::mem::take(body));
+        }
     }
     // The file guardian's history names the owner's own files, so it hides
     // under "Hide memory lists and chat history" AND while App lock is locked -

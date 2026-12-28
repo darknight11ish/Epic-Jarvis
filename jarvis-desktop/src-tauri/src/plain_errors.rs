@@ -693,6 +693,8 @@ pub async fn open_fix_place(app: AppHandle, place: String) -> Result<(), String>
         "tutorials" => crate::windows::show_brain_at(&app, "tutorials"),
         // The Brain's Work tab. Navigation only.
         "work" => crate::windows::show_brain_at(&app, "work"),
+        // The main screen's "Today" card: the day's plan. Navigation only.
+        "myday" => crate::windows::show_brain_at(&app, "myday"),
         // "Open my tasks" said in chat (2026-12-27). Navigation only.
         "tasks" => crate::windows::show_brain_at(&app, "tasks"),
         // The main screen's "Coming up" card: when the layout hides the

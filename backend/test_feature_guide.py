@@ -2214,7 +2214,9 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # 23 on 2026-12-26: the file cleaner joined. 24: screenshot search.
     # 23 on 2026-12-27: the job helper's row joined (registry row `job_helper`; turning it
     # on asks on the registry's one change_own_config card, no Settings card yet).
-    check("there are single-switch Switchable rows to check", len(single) == 25,
+    # 24: show-where's card gained the pointing and targets switches, so it
+    # left the single-switch set.
+    check("there are single-switch Switchable rows to check", len(single) == 24,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}
