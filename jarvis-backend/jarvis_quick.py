@@ -57237,6 +57237,12 @@ def answer(text, *, sched=None, now: Optional[float] = None,
               local=local, messages=messages, desktop=desktop,
               client_surface=client_surface, live=live, project=project)
     t = time.time() if now is None else now
+    # "Play this, then that, then pause" is ONE request, so it is read before
+    # the several-requests splitter can take it apart (jarvis_play_queue.py).
+    queued = _play_queue_turn(text, private=private, peer=peer, local=local,
+                              client_surface=client_surface)
+    if queued is not None:
+        return queued
     quiz = _quiz_turn(text, messages, t, conversation)
     if quiz is _MULTI_TO_MODEL:
         return None
@@ -57430,6 +57436,25 @@ def _run_missed_commands(name: str) -> "Result":
     lines = ['%d. "%s", then "%s"' % (i, a, b) for i, (a, b) in enumerate(got[-10:], 1)]
     return Result("Commands I missed, then understood:\n" + "\n".join(lines)
                   + "\nSay \"forget missed commands\" to clear them.", name, private=True)
+
+
+def _play_queue_turn(text, *, private: bool, peer, local, client_surface) -> Optional[Result]:
+    """A play-queue sentence (jarvis_play_queue.py, the owner's ask of
+    2026-12-27), or None. No card and no model, under the music-control rule:
+    only the owner's own words start one. A PRIVATE chat starts nothing."""
+    try:
+        import jarvis_play_queue as PQ
+        if PQ.control_of(text, PQ.running()) is None and PQ.parse(text) is None:
+            return None
+        off = _switched_off_addon("play_queue")
+        if off:
+            return Result(ADDON_OFF_SAID.format(name=off), "addon_off")
+        if private:                                # reads only in a private chat
+            return Result(_private_refusal(), "play_queue", private=True)
+        said = PQ.answer(text, surface=_client_surface(peer, local, client_surface))
+    except Exception:                              # noqa: BLE001 - never a failed turn
+        return None
+    return None if said is None else Result(said, "play_queue")
 
 
 _QUIZ_SKIP = re.compile(r"(?:skip(?: (?:this|it|that)(?: one| question)?)?|pass|next(?: question)?)")

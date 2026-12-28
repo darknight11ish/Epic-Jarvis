@@ -1587,6 +1587,7 @@ jobs:
             'test_mcp.py',
             'test_mcp_wiring.py',
             'test_media.py',
+            'test_play_queue.py',
             'test_memory_auto_true_from.py',
             'test_memory_entities.py',
             'test_memory_honesty.py',

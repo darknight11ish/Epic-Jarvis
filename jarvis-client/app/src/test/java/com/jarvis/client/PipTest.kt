@@ -481,8 +481,12 @@ class PipTest {
         // ELEVEN since 2026-12-27: Atlas in Android Auto's `CarMediaService`
         // ("mediaPlayback") reads a brief on the owner's press in the car. It
         // is disabled until its own switch is on.
+        //
+        // TWELVE since 2026-12-27: the play queue's `PlayQueueService`
+        // ("specialUse") runs only while a queue the owner asked for is going;
+        // its notification has Skip and Stop.
         assertEquals("a service gained or lost a foregroundServiceType",
-            11, Regex("foregroundServiceType=").findAll(manifest).count())
+            12, Regex("foregroundServiceType=").findAll(manifest).count())
         // And the sixth really is the recorder, not a second microphone for
         // the window: it is declared with the microphone type and the window
         // is not mentioned beside it.

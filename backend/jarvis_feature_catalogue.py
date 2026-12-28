@@ -3,7 +3,7 @@
 The owner's feature list, as data: 212 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 18643edda560993289ccd248cb8fc5979c6c22f8ba48a0ace1be033e6d4edd6f); the apps' Features pages read their own
+`features/features.json` (sha256 7e40f7796d23a1ab2d0e8f759181eb21eefffa78634b5cf73279e2048daabebb); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "18643edda560993289ccd248cb8fc5979c6c22f8ba48a0ace1be033e6d4edd6f"
+SOURCE_SHA256 = "7e40f7796d23a1ab2d0e8f759181eb21eefffa78634b5cf73279e2048daabebb"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -449,12 +449,12 @@ FEATURES = (
         "id": "media-transport",
         "group": "Talking",
         "title": "Play or pause what is on this PC",
-        "what": "Pause, play, skip to the next or previous song or video, and ask what is playing.",
-        "where": "Say the object with the action - \"pause the music\", \"next song\", \"what's playing\". Bare \"pause\" while a focus session is running is the focus session's; it controls the media session already playing on the PC.",
-        "asks": "No card: it controls only the player that is already playing on this PC.",
+        "what": "Pause, play, skip to the next or previous song or video, ask what is playing, and play several things in order (a play queue).",
+        "where": "Say the object with the action - \"pause the music\", \"next song\", \"what's playing\". Bare \"pause\" while a focus session is running is the focus session's; it controls the media session already playing on the PC. For a play queue, name the things in one sentence: \"play lofi beats on YouTube, then Yellow on Tidal, then pause for 5 minutes\". On the phone it plays on the phone; add \"on my PC\" for the PC.",
+        "asks": "No card: your own sentence is the yes. A play queue ends with \"stop the queue\", and by itself after 6 hours.",
         "limit": "It can only control a media session Windows reports; a player Windows does not expose, or a hidden tab, is not touched.",
         "surface": "both",
-        "aliases": ["music", "pause the music", "what's playing"],
+        "aliases": ["play queue", "queue songs", "music", "pause the music", "what's playing"],
         "covers": ["media-transport"],
     },
     {
