@@ -46,18 +46,19 @@ class MyDayBook(
             }
             is MyDayWords.Command.AddEvent -> {
                 if (d.events.size >= MyDay.MAX_EACH) return FULL
+                // A timed entry rings half an hour before, which My day can change.
+                val remind = command.time?.let { MyDay.remindFor(command.date, it, command.repeat, now) }
                 val e = MyDay.Event(
                     MyDay.newId(), command.title.take(MAX_TEXT), command.date.toString(),
                     command.time?.toString().orEmpty(), command.repeat,
-                    // A timed entry rings half an hour before, which My day can change.
-                    remind = if (command.time != null) 30 else null,
+                    remind = remind,
                 )
                 update { it.copy(events = it.events + e) }
                 val at = command.time?.let { " at ${MyDay.clock(it)}" } ?: " (all day)"
                 val repeat = MyDay.repeatWords(e.repeat, command.date)
                 "Added to your calendar: ${e.title}, ${MyDay.dayWords(command.date, today)}$at" +
                     (if (repeat.isEmpty()) "" else ", $repeat") +
-                    (if (e.remind != null) ". I'll remind you 30 minutes before." else ".")
+                    "." + remindWords(command.date, command.time, command.repeat, remind, now)
             }
             is MyDayWords.Command.AddItems -> {
                 if (d.items.size + command.items.size > MyDay.MAX_EACH) return FULL
@@ -92,6 +93,23 @@ class MyDayBook(
                 if (command.on) "Your morning briefing is on, at ${MyDay.clock(time)} every day."
                 else "Your morning briefing is off."
             }
+        }
+    }
+
+    private fun remindWords(
+        date: LocalDate,
+        time: LocalTime?,
+        repeat: MyDay.Repeat,
+        remind: Int?,
+        now: LocalDateTime,
+    ): String {
+        if (time == null) return ""
+        val soon = LocalDateTime.of(date, time).minusMinutes(MyDay.REMIND_BEFORE.toLong()) <= now
+        return when {
+            remind == null -> " That time has already passed, so there's no reminder."
+            remind == 0 -> " It starts in less than 30 minutes, so I'll remind you when it starts."
+            repeat != MyDay.Repeat.NONE && soon -> " I'll remind you 30 minutes before, from the next one on."
+            else -> " I'll remind you 30 minutes before."
         }
     }
 

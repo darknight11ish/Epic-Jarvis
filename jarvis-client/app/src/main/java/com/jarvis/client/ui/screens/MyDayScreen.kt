@@ -65,7 +65,8 @@ fun MyDayScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             Secondary("Add", modifier = Modifier.fillMaxWidth(), enabled = typed.isNotBlank()) {
                 val command = MyDayWords.parse(typed, LocalDateTime.now())
                 if (command == null) {
-                    answer = MyDayWords.WHEN_EXAMPLE
+                    answer = if (MyDayWords.isPlaceReminder(typed, LocalDateTime.now())) MyDayWords.NO_PLACE
+                    else MyDayWords.WHEN_EXAMPLE
                 } else {
                     answer = book.run(command, LocalDateTime.now())
                     if (command !is MyDayWords.Command.Refuse) typed = ""
@@ -119,11 +120,27 @@ fun MyDayScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 Plate {
                     Text(MyDay.eventLine(e, day, today), style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
                     if (e.time.isNotEmpty()) {
-                        Quiet(if (e.remind != null) "Reminds 30 minutes before: turn off" else "Remind me 30 minutes before") {
-                            book.update { d ->
-                                d.copy(events = d.events.map {
-                                    if (it.id == e.id) it.copy(remind = if (it.remind == null) 30 else null) else it
-                                })
+                        val words = when (e.remind) {
+                            null -> "Remind me 30 minutes before"
+                            0 -> "Reminds when it starts: turn off"
+                            else -> "Reminds 30 minutes before: turn off"
+                        }
+                        Quiet(words) {
+                            // Never a reminder that cannot ring.
+                            val remind = if (e.remind != null) null else runCatching {
+                                MyDay.remindFor(
+                                    LocalDate.parse(e.date), java.time.LocalTime.parse(e.time),
+                                    e.repeat, LocalDateTime.now(),
+                                )
+                            }.getOrNull()
+                            if (e.remind == null && remind == null) {
+                                answer = "That has already started, so there is nothing to remind you of."
+                            } else {
+                                book.update { d ->
+                                    d.copy(events = d.events.map {
+                                        if (it.id == e.id) it.copy(remind = remind) else it
+                                    })
+                                }
                             }
                         }
                     }

@@ -51,6 +51,8 @@ object PhoneAlarms {
      * even when my PC is off" switch and unpairing never touch them.
      */
     private const val OWN_ENTRIES = "own_entries"
+    private const val OWN_ZONE = "own_zone"
+    private const val OWN_RUNG = "own_rung"
     private const val OWN_WORDS = "own_words"
 
     const val ACTION_RING = "com.jarvis.client.PHONE_RING"
@@ -129,6 +131,22 @@ object PhoneAlarms {
         val now = System.currentTimeMillis()
         val zone = java.time.ZoneId.systemDefault()
         val before = ownEntries(context)
+        // Alarms are moments, reminders are clock readings. After a time zone
+        // change, one whose clock time has already gone by here rings now (as
+        // missed) instead of being dropped; the rest are set again below.
+        val was = times(context).getString(OWN_ZONE, null)
+            ?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
+        val gone = if (was == null || was == zone) {
+            emptyList()
+        } else {
+            before.filter { !it.here && it.atMs > now && it.jobId in known }
+                .map {
+                    val ms = com.jarvis.client.offline.MyDay.sameClock(it.atMs, was, zone)
+                    PhoneRing.Entry(it.jobId, it.kind, ms / 1000.0, ms)
+                }
+                .filter { it.atMs <= now && it.atMs > now - 24L * 60L * 60L * 1000L }
+        }
+        val rung = rung(context)
         val kept = before.filter {
             com.jarvis.client.offline.MyDay.stillPending(it.jobId, it.atMs, it.here, known, now)
         }
@@ -138,16 +156,29 @@ object PhoneAlarms {
                     val ms = com.jarvis.client.offline.MyDay.toEpochMillis(at, zone)
                     PhoneRing.Entry(ring.id, "reminder", ms / 1000.0, ms)
                 }
-            }.filter { it.atMs > now } + kept.filter { it.atMs > now }
+            }.filter {
+                // Not a second time for the same clock time, after flying west.
+                it.atMs > now && rungKey(it.jobId, it.atMs, zone) !in rung
+            } + kept.filter { it.atMs > now }
             ).distinctBy { it.jobId to it.atMs }.sortedBy { it.atMs }.take(PhoneRing.MAX_ARMED)
         before.filter { it.atMs > now && it !in plan }.forEach { cancel(context, it) }
-        plan.forEach { arm(context, it) }
+        (gone + plan).forEach { arm(context, it) }
         val said = ownWords(context).filterKeys { it in known } +
             rings.associate { it.id to PhoneRing.Words(kind = "reminder", text = it.text) }
         words(context)?.edit { putString(OWN_WORDS, PhoneRing.encodeWords(said)) }
-        val stored = kept.filter { it.atMs <= now } + plan
-        times(context).edit { putString(OWN_ENTRIES, PhoneRing.encodeEntries(stored)) }
+        val stored = kept.filter { it.atMs <= now } + gone + plan
+        times(context).edit {
+            putString(OWN_ENTRIES, PhoneRing.encodeEntries(stored))
+            putString(OWN_ZONE, zone.id)
+        }
     }
+
+    private fun rungKey(jobId: String, atMs: Long, zone: java.time.ZoneId) =
+        "$jobId@${com.jarvis.client.offline.MyDay.localAt(atMs, zone)}"
+
+    /** The job and clock time of the own reminders that have rung, newest last. */
+    private fun rung(context: Context): List<String> =
+        times(context).getString(OWN_RUNG, null)?.lines()?.filter { it.isNotEmpty() }.orEmpty()
 
     /** After a restart or an app update Android has forgotten the alarms. */
     @Synchronized
@@ -249,7 +280,11 @@ object PhoneAlarms {
     /** One of the phone's own reminders, or its morning briefing, is due. */
     private fun ringOwn(context: Context, jobId: String, due: Double, atMs: Long) {
         val left = ownEntries(context).filterNot { it.jobId == jobId && it.due == due }
-        times(context).edit { putString(OWN_ENTRIES, PhoneRing.encodeEntries(left)) }
+        val told = (rung(context) + rungKey(jobId, atMs, java.time.ZoneId.systemDefault())).takeLast(100)
+        times(context).edit {
+            putString(OWN_ENTRIES, PhoneRing.encodeEntries(left))
+            putString(OWN_RUNG, told.joinToString("\n"))
+        }
         val late = System.currentTimeMillis() - atMs > PhoneRing.LATE_MS
         if (!unlocked(context)) {
             postBeforeUnlock(context, jobId, "reminder", late)

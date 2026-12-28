@@ -37,6 +37,35 @@ object MyDayWords {
     const val PASSED = "That time has already passed, so nothing was set. $WHEN_EXAMPLE"
     const val NOTHING_TO_DO = "What should I remind you about? $WHEN_EXAMPLE"
 
+    const val TWELVE =
+        "12 at night can mean the start or the end of a day, and so can the small hours after \"tonight\", " +
+            "so nothing was set. Say for example \"remind me on Friday at 11:59 pm to call Sam\"."
+
+    const val NO_PLACE =
+        "I can't set a reminder for a place on a phone with no PC yet, so nothing was set. " +
+            "I can do it by time, like \"remind me at 5 pm to buy milk\"."
+
+    /** "when I get to the shop": a place, not a time. */
+    private val PLACE = Regex(
+        "\\b(when|whenever|next time|once|as soon as) i(?:'m| am)? ?" +
+            "(get|got|arrive|reach|leave|come back|come home|at|near)\\b",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * Whether [text] is a reminder for a place with no day or time. [parse]
+     * leaves it alone, so that anything which can watch a place gets it; when
+     * nothing does, the caller says [NO_PLACE].
+     */
+    fun isPlaceReminder(text: String?, now: LocalDateTime): Boolean {
+        val said = text.orEmpty().trim().replace(Regex("\\s+"), " ")
+            .replace(POLITE, "").trimEnd('.', '!', ' ')
+        val body = REMIND.matchEntire(said)?.groupValues?.get(1)?.trim() ?: return false
+        return PLACE.containsMatchIn(body) && readWhen(body, now).let {
+            !it.unsure && it.date == null && it.time == null && it.inSeconds == null
+        }
+    }
+
     private val POLITE = Regex("^(hey atlas[,!]? )?(please |can you |could you |would you )?", RegexOption.IGNORE_CASE)
 
     /** What [text] asks for, or null when it asks for nothing of this kind. */
@@ -168,8 +197,9 @@ object MyDayWords {
 
     private fun reminder(said: String, now: LocalDateTime): Command? {
         val body = REMIND.matchEntire(said)?.groupValues?.get(1)?.trim() ?: return null
+        if (isPlaceReminder(said, now)) return null
         val found = readWhen(body, now)
-        if (found.unsure) return Command.Refuse(UNSURE)
+        if (found.unsure) return Command.Refuse(found.why)
         val text = tidy(found.rest)
         if (found.date == null && found.time == null && found.inSeconds == null) return Command.Refuse(NO_TIME)
         if (text.isEmpty()) return Command.Refuse(NOTHING_TO_DO)
@@ -187,7 +217,7 @@ object MyDayWords {
             ?: SCHEDULE.matchEntire(said)?.groupValues?.get(1)?.trim()
             ?: return null
         val found = readWhen(body, now)
-        if (found.unsure) return Command.Refuse(UNSURE)
+        if (found.unsure) return Command.Refuse(found.why)
         val title = tidy(found.rest)
         if (found.date == null && found.time == null) return Command.Refuse(NO_TIME)
         if (title.isEmpty()) return Command.Refuse(NOTHING_TO_DO)
@@ -233,6 +263,8 @@ object MyDayWords {
         val repeat: MyDay.Repeat,
         val rest: String,
         val unsure: Boolean,
+        /** What to say when [unsure]. */
+        val why: String = UNSURE,
     ) {
         /** The moment a reminder is due, or null when it has passed. A day with no time is 9 in the morning. */
         fun moment(now: LocalDateTime): LocalDateTime? {
@@ -318,6 +350,7 @@ object MyDayWords {
         var repeat = MyDay.Repeat.NONE
         var unsure = false
         var partOfDay: Int? = null
+        var why = UNSURE
         val today = now.toLocalDate()
 
         fun take(pattern: String, use: (MatchResult) -> Boolean) {
@@ -459,6 +492,15 @@ object MyDayWords {
         val part = partOfDay
         if (part != null) {
             val t = time
+            // "Tonight at 12" (or at 1) is not noon or 1 pm, and which day's
+            // midnight is meant is not clear: refused, never guessed.
+            val twelve = t != null && t.hour == 12 && part != 15
+            val midnight = t != null && t.hour == 0 && part >= 18
+            val smallHours = t != null && t.half.isEmpty() && t.hour in 1..4 && part >= 20
+            if (twelve || midnight || smallHours) {
+                unsure = true
+                why = TWELVE
+            }
             time = when {
                 t == null -> SaidTime(part, 0, if (part >= 12) "pm" else "am")
                 t.half.isNotEmpty() || t.hour !in 1..12 -> t
@@ -467,7 +509,7 @@ object MyDayWords {
         }
         // "in 20 minutes" and a day or clock time at once is not clear.
         if (inSeconds != null && (date != null || time != null || repeat != MyDay.Repeat.NONE)) unsure = true
-        return Found(date, time, inSeconds, repeat, rest.replace(Regex("\\s+"), " ").trim(), unsure)
+        return Found(date, time, inSeconds, repeat, rest.replace(Regex("\\s+"), " ").trim(), unsure, why)
     }
 
     private fun partHour(word: String): Int = when (word.lowercase()) {

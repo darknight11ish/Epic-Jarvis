@@ -1691,6 +1691,10 @@ object JarvisRuntime {
                 })
                 ?: phoneLocalCommand(text, spoken = true)
                     ?.let { if (phoneOnlyNow()) com.jarvis.client.offline.PhoneOnlyWords.withoutPc(it) else it }
+                ?: com.jarvis.client.offline.MyDayWords.NO_PLACE.takeIf {
+                    phoneOnlyNow() &&
+                        com.jarvis.client.offline.MyDayWords.isPlaceReminder(text, java.time.LocalDateTime.now())
+                }
                 ?: phoneToolAnswer(text, spoken = true)
                 ?: run {
                     val on = com.jarvis.client.localai.LocalAiSettings(
@@ -1815,6 +1819,12 @@ object JarvisRuntime {
             val said = com.jarvis.client.offline.PhoneOnlyWords.withoutPc(line)
             chat.showPhoneAnswer(message, said)
             return said
+        }
+        // Nothing above can watch a place, so say so here: a model might
+        // otherwise say it had set the reminder.
+        if (com.jarvis.client.offline.MyDayWords.isPlaceReminder(message, java.time.LocalDateTime.now())) {
+            chat.showPhoneAnswer(message, com.jarvis.client.offline.MyDayWords.NO_PLACE)
+            return com.jarvis.client.offline.MyDayWords.NO_PLACE
         }
         val app = appContext
         // Words the person typed, with no picture or file, are all that may ever go to a cloud.

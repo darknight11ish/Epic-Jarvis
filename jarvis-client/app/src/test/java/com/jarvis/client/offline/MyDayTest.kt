@@ -152,4 +152,59 @@ class MyDayTest {
         file = "not json"
         assertEquals(MyDay.Data(), book.data())
     }
+
+    @Test
+    fun `12 at night and the small hours after tonight are refused, not read as noon`() {
+        for (unclear in listOf(
+            "remind me tonight at 12 to lock up",
+            "remind me at 12 tonight to lock up",
+            "remind me tonight at 1 to lock up",
+            "remind me on Friday night at 12 to call Sam",
+            "remind me tonight at midnight to lock up",
+        )) {
+            assertEquals(unclear, MyDayWords.Command.Refuse(MyDayWords.TWELVE), MyDayWords.parse(unclear, now))
+        }
+        assertEquals(at(12, 28, 0), reminder("remind me at midnight to lock up").at)
+        assertEquals(at(12, 28, 12), reminder("remind me tomorrow at 12 to eat").at)
+        assertEquals(at(12, 27, 17), reminder("remind me tonight at 5 to cook").at)
+    }
+
+    @Test
+    fun `never promises a reminder that cannot ring`() {
+        val soon = say("add dentist to my calendar today at 2:10 pm")
+        assertTrue(soon, soon.contains("when it starts"))
+        assertEquals(0, book.data().events.last().remind)
+        assertEquals(at(12, 27, 14, 10), MyDay.rings(book.data(), now).single().times.single())
+
+        val gone = say("add breakfast to my calendar today at 9 am")
+        assertTrue(gone, gone.contains("already passed"))
+        assertNull(book.data().events.last().remind)
+
+        val later = say("add lunch to my calendar tomorrow at 12:30 pm")
+        assertTrue(later, later.contains("30 minutes before."))
+    }
+
+    @Test
+    fun `a reminder for a place is left for whatever can watch places`() {
+        for (place in listOf(
+            "remind me to buy milk when I get to the shop",
+            "remind me when I leave work to call mum",
+            "remind me next time I'm at the library to return the book",
+        )) {
+            assertNull(place, MyDayWords.parse(place, now))
+            assertTrue(place, MyDayWords.isPlaceReminder(place, now))
+        }
+        // With a day or time it is still an ordinary reminder.
+        assertEquals(at(12, 28, 9), reminder("remind me tomorrow to stretch when I get home").at)
+        assertTrue(!MyDayWords.isPlaceReminder("remind me to call Sam", now))
+    }
+
+    @Test
+    fun `the same clock time in another time zone`() {
+        val ny = java.time.ZoneId.of("America/New_York")
+        val la = java.time.ZoneId.of("America/Los_Angeles")
+        val nine = MyDay.toEpochMillis(at(12, 28, 9), ny)
+        assertEquals(MyDay.toEpochMillis(at(12, 28, 9), la), MyDay.sameClock(nine, ny, la))
+        assertEquals(at(12, 28, 9), MyDay.localAt(MyDay.sameClock(nine, ny, la), la))
+    }
 }

@@ -137,6 +137,33 @@ object MyDay {
 
     fun toEpochMillis(at: LocalDateTime, zone: ZoneId): Long = at.atZone(zone).toInstant().toEpochMilli()
 
+    /** How long before a timed calendar entry it rings, unless that is too late. */
+    const val REMIND_BEFORE = 30
+
+    /**
+     * The "remind me before" for a calendar entry: [REMIND_BEFORE] minutes when
+     * such a time is still to come, 0 (when it starts) when it starts sooner
+     * than that, and null when it has already started and does not repeat.
+     * Never a promise of a ring that cannot happen.
+     */
+    fun remindFor(date: LocalDate, time: LocalTime, repeat: Repeat, now: LocalDateTime): Int? {
+        if (repeat != Repeat.NONE) return REMIND_BEFORE
+        val start = LocalDateTime.of(date, time)
+        return when {
+            start.minusMinutes(REMIND_BEFORE.toLong()) > now -> REMIND_BEFORE
+            start > now -> 0
+            else -> null
+        }
+    }
+
+    /** The same clock reading in another time zone, as a moment. */
+    fun sameClock(atMs: Long, from: ZoneId, to: ZoneId): Long =
+        toEpochMillis(localAt(atMs, from), to)
+
+    /** What the clock in [zone] shows at [atMs]. */
+    fun localAt(atMs: Long, zone: ZoneId): LocalDateTime =
+        LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(atMs), zone)
+
     /** One thing to ring: a reminder, or an event's "remind me before". */
     data class Ring(val id: String, val text: String, val times: List<LocalDateTime>, val repeats: Boolean)
 

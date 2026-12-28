@@ -20,6 +20,9 @@ notifications or the screens on a phone.
 | D10 | Read the first screen (fresh install) and "What this phone can do". | Nothing it says works fails to work. | NOT RUN |
 | D11 | With App lock or "Hide memory lists" on, let a reminder come while locked. | The lock screen shows no words. | NOT RUN |
 | D12 | Pair a PC afterwards. | The phone's reminders still ring, and My day is still in Settings. | NOT RUN |
+| D13 | Set a reminder for later today, then change the phone's time zone in Android settings. | It rings at that clock time in the new zone; one already gone by shows at once as missed. | NOT RUN |
+| D14 | Add a calendar entry that starts in 10 minutes. | The answer says it will remind you when it starts, and it does. | NOT RUN |
+| D15 | Say "remind me tonight at 12", then "remind me to buy milk when I get to the shop". | Both are refused with an example; nothing is set. | NOT RUN |
 
 ## The cloud choice (needs a free key; not in airplane mode)
 
