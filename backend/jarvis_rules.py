@@ -213,7 +213,7 @@ RULES = (
        "picked a switch that lets reworded facts save by themselves.",
        "The switch is in Settings, Learning: \"Save facts even when Atlas had to reword "
        "them\". Turning it on asks for your yes.",
-       ("docs/DECISIONS.md", "One memory switch that trusts Atlas's rewording, and nothing else"),
+       ("docs/DECISIONS.md", "One memory switch that trusts Jarvis's rewording, and nothing else"),  # Atlas: a dated title keeps the old name
        r"reword(?:ed|ing)?(?: facts?)?|exact words|paraphras\w+",
        now=("Saving reworded facts without asking", _learning("auto_paraphrase")),
        changed=(("2026-11-02", "You picked a switch that lets reworded facts save."),)),

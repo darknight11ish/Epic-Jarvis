@@ -775,7 +775,7 @@ def test_feature_facts_name_the_configured_phrase():
             G.wake_phrase_now = lambda configured=configured: (configured, "")
             for key in ("wake-word", "live"):
                 facts = G._feature_facts(G.row_by_id(key))
-                assert "Hey Jarvis" not in str(facts), facts
+                assert "Hey Jarvis" not in str(facts), "only Hey Atlas: %s" % facts
             assert "Hey Atlas" in G._feature_facts(G.row_by_id("wake-word"))["title"]
     finally:
         G.wake_phrase_now = saved

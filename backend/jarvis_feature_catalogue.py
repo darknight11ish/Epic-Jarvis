@@ -3,7 +3,7 @@
 The owner's feature list, as data: 211 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 7635e47fdc5703f0834f3c3739e9316bee38cd6e0505ca2634d1355f7924a5d1); the apps' Features pages read their own
+`features/features.json` (sha256 06acec326e0bcdf1499d5798e01d57367024e7da034dba43a81b3c8be713b4d6); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "7635e47fdc5703f0834f3c3739e9316bee38cd6e0505ca2634d1355f7924a5d1"
+SOURCE_SHA256 = "06acec326e0bcdf1499d5798e01d57367024e7da034dba43a81b3c8be713b4d6"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -38,7 +38,7 @@ FEATURES = (
         "group": "Talking",
         "title": "Ask again, reply, or start a side chat from an answer",
         "what": "From an answer's menu: Try again, Shorter, Simpler, More detail, Reply, and Side chat from here, which copies the chat up to that answer into a new one and leaves the original as it was. An optional small row under the newest answer offers the same four ways of asking again.",
-        "where": "On the PC's main window, the small arrow under an answer; on the phone, the arrow beside Atlas on an answer. The switches are in Settings, How Jarvis talks, Answer buttons, or say for example turn on the follow up buttons.",
+        "where": "On the PC's main window, the small arrow under an answer; on the phone, the arrow beside Atlas on an answer. The switches are in Settings, How Atlas talks, Answer buttons, or say for example turn on the follow up buttons.",
         "asks": "Nothing. A button only types words or copies your own chat.",
         "limit": "A side chat needs chat history on, because it is made from the kept chat. The Atlas bar does not have these yet.",
         "surface": "both",
