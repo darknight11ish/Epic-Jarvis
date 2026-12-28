@@ -96,6 +96,7 @@ SCREENS = (
     ('Floating face', 'desktop'),
     ('Chat', 'desktop'),
     ('HUD', 'desktop'),
+    ('Atlas Lab', 'desktop'),
     ('Live badge', 'desktop'),
     ('Make', 'desktop'),
     ('Welcome', 'desktop'),
