@@ -295,7 +295,7 @@ await check("CONTROL: only the button's own window may open it, and the window h
       `the window is granted ${p}, which is not a core call`);
   }
   assert.match(surfaces,
-    /identifier = "atlas-lab"[\s\S]*?permissions = \["allow-lab-results", "allow-lab-set-result"\]/,
+    /identifier = "atlas-lab"[\s\S]*?permissions = \[\s*"allow-lab-results",\s*"allow-lab-set-result",\s*(?:#[^\n]*\n\s*)*"allow-get-asks-first",\s*"allow-set-tool-enabled",\s*\]/,
     "the Lab's permission set grew");
   assert.ok(!cap.permissions.includes("core:event:allow-listen"),
     "the window can listen to every event, including the approval queue");

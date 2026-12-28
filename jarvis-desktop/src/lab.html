@@ -16,7 +16,7 @@
     <script type="module" src="motion-on.js"></script>
     <style>
       .lab-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
-      .lab-row input { flex: 1 1 240px; }
+      .lab-row input[type="text"] { flex: 1 1 240px; }
       .lab-item > summary { cursor: pointer; padding: 6px 0; }
       .lab-mark { color: var(--text-muted); font-size: var(--text-xs); margin-left: 8px; }
     </style>
@@ -56,10 +56,18 @@
       </section>
 
       <section id="lab-market" hidden>
+        <h2>Atlas's tools</h2>
+        <p class="note">
+          What Atlas may use. Turning a tool on shows an approval card first;
+          turning it off is at once. Nothing here downloads or installs
+          anything.
+        </p>
+        <div id="lab-tools"></div>
+        <h2>From GitHub</h2>
         <p class="note">
           The GitHub projects Atlas has borrowed from, as credited in its
-          notices. Nothing here downloads or installs anything. The on/off
-          switches for what Atlas may use are in Settings.
+          notices. Most are code inside a feature, so they have no switch of
+          their own.
         </p>
         <ul id="lab-projects"></ul>
       </section>
