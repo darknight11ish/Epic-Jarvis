@@ -204,6 +204,17 @@ def chats(ctx: R.Context, *, log=None, now=None) -> list:
                                   f"out of {found['chats']} from the last {CHAT_DAYS} days.",
                         "suggestion": "Say \"review today's chat\" (or a date) to see what went "
                                       "wrong in one of them."})
+    try:
+        import jarvis_quick
+        missed = len(jarvis_quick.missed_commands())
+    except Exception:                                   # noqa: BLE001 - no list, no line
+        missed = 0
+    if missed:
+        out.append({"key": "missed-commands",
+                    "title": f"Atlas missed {missed} command{'s' if missed != 1 else ''} "
+                             "you then reworded",
+                    "detail": "Noted in memory since Atlas last started.",
+                    "suggestion": "Say \"what commands did you miss\" to see them."})
     times, in_chats = found["corrections"]
     if times >= CHAT_MIN:
         out.append({"key": "corrections",

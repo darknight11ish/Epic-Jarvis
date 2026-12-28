@@ -1955,7 +1955,7 @@ object JarvisRuntime {
         }
         val app = appContext
         // Words the person typed, with no picture or file, are all that may ever go to a cloud.
-        val typed = app != null && !hasPicture && !hasFile &&
+        val typed = app != null && picture == null && !hasFile &&
             provenance == com.jarvis.client.net.Provenance.TYPED
         if (app != null && typed) {
             if (com.jarvis.client.cloud.PhoneOnlyCloud.command(message) == com.jarvis.client.cloud.PhoneOnlyCloud.Command.ASK_CLOUD) {

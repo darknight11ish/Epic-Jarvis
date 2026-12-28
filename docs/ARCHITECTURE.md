@@ -7532,6 +7532,13 @@ the package, though Kokoro the model is adopted via sherpa-onnx.
 
 ## 12. Before you add anything
 
+**The growth principle** (the owner's pick, 2026-12-27): Atlas takes chores off
+you, not your choices. It offers and you decide. It teaches when you want to
+learn, stays honest, never guilts you or acts like a person who needs you, and
+its offers can be switched off. Weigh every new feature against it: could it
+leave the owner less able, more dependent, or believing it is more than a
+program? If so, add a way to learn the task or to turn the feature off.
+
 1. Does an existing mechanism already do this? The gate, the proposals queue
    and the event bus each get reinvented by roughly every external proposal
    that arrives. Connect to them.
