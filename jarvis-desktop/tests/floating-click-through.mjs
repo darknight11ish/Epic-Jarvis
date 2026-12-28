@@ -66,7 +66,8 @@ await check("the switch is declared in the one settings table, not written into 
   assert.ok(row, "no `floating-click-through` row in the generated contract");
   assert.equal(row.owner, "desktop", "the phone has no floating window to pass clicks through");
   assert.equal(row.section, "appearance-card", "it belongs with the floating face's own row");
-  assert.equal(row.order, 3, "directly under 'Floating face'");
+  assert.equal(row.order, FIX.rows.find((r) => r.id === "floating-enabled").order + 1,
+    "directly under 'Floating face'");
   assert.equal(row.setting, null, "a cosmetic switch: no spoken 'adjust' to dispatch");
   assert.equal(row.checked, false, "OFF by default - the owner's call");
   assert.equal(row.fallback, false, "its words are the page's own, not sent by the PC");
