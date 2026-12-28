@@ -225,14 +225,6 @@ Atlas answers "what are your rules?" from `backend/jarvis_rules.py`, never from
 the model's memory. A change to a rule changes that file too
 (`decisions.d/README.md`; `backend/test_rules.py` enforces it).
 
-## One session combines and merges
-
-**The owner's rule, 2026-12-27.** Other sessions may open pull requests; only
-one session at a time combines them into batches and merges. Before starting
-work, look at the open pull requests and unmerged branches, so nothing is built
-twice. Keep batches small (about five), and say what was checked and what was
-not.
-
 ## The dated decision log lives in `docs/DECISIONS.md`
 
 `docs/DECISIONS.md` is **the record**: what was decided, when, in the owner's
@@ -245,6 +237,14 @@ otter's voice is not a matter of taste, and the record says why. **Not finding a
 rule here does not mean there is no decision.** A NEW decision is written as one
 file under `decisions.d/`, never as an edit to `docs/DECISIONS.md` (last section
 below, and `decisions.d/README.md`).
+
+## One session combines and merges
+
+**The owner's rule, 2026-12-27.** Other sessions may open pull requests; only
+one session at a time combines them into batches and merges. Before starting
+work, look at the open pull requests and unmerged branches, so nothing is built
+twice. Keep batches small (about five), and say what was checked and what was
+not.
 
 ## Every new feature gets its own audit, without being asked
 

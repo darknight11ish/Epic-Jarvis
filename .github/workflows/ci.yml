@@ -733,7 +733,7 @@ jobs:
         # did.
         run: |
           set +e
-          python backend/run_suites.py --shard "${SHARD}/${SHARDS}" --jobs 4 2>&1 | tee "$RUNNER_TEMP/backend-suites.txt"
+          python backend/run_suites.py --shard "${SHARD}/${SHARDS}" 2>&1 | tee "$RUNNER_TEMP/backend-suites.txt"
           status=${PIPESTATUS[0]}
           set -e
           fails=$(grep -E '^FAIL ' "$RUNNER_TEMP/backend-suites.txt" || true)
