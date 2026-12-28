@@ -88,7 +88,7 @@ private object Shapes {
             "A1.5 1.5 0 0 1 4.5 20V12.5A1.5 1.5 0 0 1 6 11Z",
     )
     val keyhole = path("M12 15V17.5")
-    val water = path("M-9 3Q-4.5 1 0 3T9 3T18 3T27 3T36 3V30H-9Z")
+    val water = path("M-9 3Q-4.5 1 0 3T9 3T18 3T27 3T36 3T45 3V30H-9Z")
     val orbClip = path("M12 3.4A8.6 8.6 0 1 1 11.99 3.4Z")
     val orb = path("M12 2.5A9.5 9.5 0 1 1 11.99 2.5Z")
     val moon = path("M13 3A9.2 9.2 0 1 0 21 15.5A7.4 7.4 0 0 1 13 3Z")
