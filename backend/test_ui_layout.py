@@ -358,7 +358,8 @@ check("the layout names are the ones the menu draws",
           .read_text(encoding="utf-8") for n, _ in U.LAYOUTS.values()))
 for sentence, want in (("switch to the Simple layout", "simple"), ("use the studio layout", "studio"),
                        ("go back to Just Talk", "cockpit"), ("switch to custom grid layout", "studio"),
-                       ("Load my face only layout", "ambient"), ("use the one box layout", "onebox")):
+                       ("Load my face only layout", "ambient"), ("use the one box layout", "onebox"),
+                       ("use face only", "ambient"), ("switch to just the face", "ambient")):
     got = P(sentence)
     check(f"'{sentence}' is a layout switch to {want}, desktop only",
           got is not None and got["verb"] == "layout" and got["layout"] == want
@@ -411,6 +412,11 @@ check("an undo the desktop had nothing for is not 'said no', and offers redo",
       "said no" not in w and "stayed as it is" in w and "redo that layout change" in w
       and "to put it back" not in w)
 check("'show the calendar' still belongs to the calendar", P("show the calendar") is None)
+w2 = U.words_for({"verb": "undo", "devices": ["desktop", "phone"],
+                  "results": {"desktop": {"ok": True, "said": ""},
+                              "phone": {"ok": False, "said": "There is nothing of mine to undo."}}})
+check("the phone's own 'nothing to undo' is not 'said no' either (field test)",
+      "said no" not in w2 and "no change of mine to put back" in w2)
 
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)

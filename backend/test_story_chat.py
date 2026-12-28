@@ -142,6 +142,10 @@ def main():
         P.chat_run(P.chat_plan({"add": "person", "words": "Test Rose (made up)"})[0])
         check("a note in brackets is not part of the name",
               P.chat_sheet("Test Rose")["ok"] is True)
+        P.chat_run(P.chat_plan({"add": "person", "words": "Grandma Rose Smith"})[0])
+        check("the first words of a longer name find them", P.chat_sheet("Grandma Rose")["ok"] is True)
+        got = P.chat_sheet("Harry")
+        check("a miss names who is there", "Grandma Rose Smith" in got["error"])
 
         for bad, why in (({"add": "page", "words": "x"}, "no page can be written"),
                          ({"add": "consent", "words": "yes", "name": "Nana"}, "consent cannot be set"),
