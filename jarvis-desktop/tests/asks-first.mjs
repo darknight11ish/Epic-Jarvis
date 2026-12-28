@@ -709,7 +709,13 @@ await check("CONTROL: Settings only; Rust refuses an action off the list; no app
   for (const p of ["allow-get-asks-first", "allow-set-asks-first", "allow-set-lights-without-card",
     "allow-set-tool-enabled", "allow-set-browser-trust", "allow-set-app-notes"]) {
     assert.ok(settingsSet.includes(`"${p}"`), p);
-    assert.equal(sets.filter((s) => s.includes(`"${p}"`)).length, 1, `${p} in one set only`);
+    // Settings only, with one exception the owner chose ("show and switch",
+    // 2026-12-27): Atlas Lab holds the tool switches too. Exactly those two.
+    const holders = sets.filter((s) => s.includes(`"${p}"`))
+      .map((s) => s.match(/identifier = "([^"]+)"/)[1]).sort();
+    assert.deepEqual(holders,
+      p === "allow-get-asks-first" || p === "allow-set-tool-enabled"
+        ? ["atlas-lab", "settings-surface"] : ["settings-surface"], `${p} is held by ${holders}`);
   }
   const build = read("src-tauri/build.rs");
   for (const c of ["get_asks_first", "set_asks_first", "set_lights_without_card",

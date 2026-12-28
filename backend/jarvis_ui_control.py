@@ -1553,6 +1553,9 @@ JARVIS_WINDOWS = (
     # The Story desk (2026-12-25): family recordings and notes. Its title does
     # not start with "Atlas", so only this list keeps Jarvis out of it.
     "Story desk",
+    # "What's new" after an update: the same, its title does not start with
+    # "Atlas".
+    "What's new in Atlas",
 )
 
 
