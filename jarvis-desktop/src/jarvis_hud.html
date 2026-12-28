@@ -16202,7 +16202,8 @@ subscribe();
       return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]),
         Math.floor(mins / 60), mins % 60, 0).getTime();
     }
-    function startOfWeek(iso) { return addDays(iso, -dayOfWeek(iso)); }
+    // Monday first, as the phone does (the owner's choice, 2026-12-28).
+    function startOfWeek(iso) { return addDays(iso, -((dayOfWeek(iso) + 6) % 7)); }
     function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
     function monthOf(iso) { return Number(iso.slice(5, 7)); }
     function yearOf(iso) { return Number(iso.slice(0, 4)); }

@@ -23,7 +23,7 @@
  *   1. EVERY STATE IS SAID IN WORDS, never a blank: the feature switched off,
  *      an empty week, a day with nothing on it, a read that failed, and the
  *      locked read. There is no countdown anywhere - a time is a time.
- *   2. the three views really draw: a six-week month grid (Sunday first), the
+ *   2. the three views really draw: a six-week month grid (Monday first), the
  *      week's seven columns, and the day's own list; a multi-day event is ONE
  *      bar across the days it covers, with a lane so two never overlap.
  *   3. the ONE form's values become the EXACT argument objects the two Rust
@@ -528,15 +528,15 @@ await check("a write the PC did not confirm is never called a save", () => {
 
 /* ── 2. the three views really draw ─────────────────────────────────────── */
 
-await check("the month grid is six full weeks and always starts on a Sunday", () => {
+await check("the month grid is six full weeks and always starts on a Monday", () => {
   const { api } = live;
   for (const [year, month] of [[2026, 11], [2026, 2], [2024, 2], [2027, 1]]) {
     const weeks = api.monthGrid(year, month);
     assert.equal(weeks.length, 6, `${year}-${month} has ${weeks.length} weeks`);
     for (const week of weeks) {
       assert.equal(week.length, 7);
-      assert.equal(new Date(`${week[0]}T12:00:00`).getDay(), 0,
-        `${year}-${month} does not start on a Sunday`);
+      assert.equal(new Date(`${week[0]}T12:00:00`).getDay(), 1,
+        `${year}-${month} does not start on a Monday`);
     }
     const firstOfNext = new Date(year, month, 1, 12, 0, 0);
     assert.ok(new Date(`${weeks[5][6]}T12:00:00`) >= firstOfNext,
@@ -544,10 +544,10 @@ await check("the month grid is six full weeks and always starts on a Sunday", ()
   }
 });
 
-await check("a week is the seven days around the chosen one, Sunday first", () => {
+await check("a week is the seven days around the chosen one, Monday first", () => {
   const week = live.api.weekOf("2026-11-03");
   assert.equal(week.length, 7);
-  assert.equal(new Date(`${week[0]}T12:00:00`).getDay(), 0);
+  assert.equal(new Date(`${week[0]}T12:00:00`).getDay(), 1);
   assert.ok(week.includes("2026-11-03"), week.join(","));
 });
 
