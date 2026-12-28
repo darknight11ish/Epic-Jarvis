@@ -1,0 +1,1 @@
+- **Your own notification rules:** say "when the model download finishes, ring me and call it Models" or "ring me if the deep research fails". Atlas's own long jobs then ring or carry your name; "tell me when …" alerts can be named too ("… and call it Rent").

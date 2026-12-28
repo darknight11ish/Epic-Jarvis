@@ -962,13 +962,14 @@ BUSY_RECENT_AFTER = 10.0
 TELL_AFTER = 60.0
 
 
-def _tell(title: str) -> None:
+def _tell(title: str, failed: bool = False) -> None:
     """Say a long job has ended, as a plain status notice on both apps.
     "Ended", not "done": a job that failed or whose card was refused ends too.
     The words are the job's fixed title, never anything it read or wrote."""
     try:
         import jarvis_schedule as S
-        S.tell(f"{title} has ended. Ask me how it went.")
+        S.tell(f"{title} did not finish. Ask me why." if failed
+               else f"{title} has ended. Ask me how it went.")
     except Exception:                                           # noqa: BLE001
         pass            # the job's own result is safe either way
 
@@ -1014,7 +1015,7 @@ class busy:
                     "seconds": int(now - run["started"]), "step": None,
                     "of": None, "steps_done": 0, "lines": []})
         if self.tell and run is not None and now - run["started"] >= TELL_AFTER:
-            _tell(run["title"])
+            _tell(run["title"], failed=exc[0] is not None)
         return False
 
 

@@ -4860,6 +4860,17 @@ def match(text, now: Optional[float] = None,
     howto = _howto_intent(text)
     if howto is not None:
         return howto
+    # The owner's notification rules are read first: "ring me if the research
+    # fails" is otherwise taken for a question about how alarms ring.
+    rule = _notice_rule(normalise(text))
+    if rule is not None:
+        if rule.f.get("title"):
+            # The name is at the END of the sentence: take that spelling, not an
+            # earlier word that happens to match ("... research ..., call it Research").
+            at = str(text).lower().rfind(rule.f["title"])
+            if at >= 0:
+                rule.f["title"] = str(text)[at:at + len(rule.f["title"])]
+        return rule
     got = _match(text, now, conversation, said)
     if got is None:
         # A trailing META-INSTRUCTION ("... One sentence.", "... in one
@@ -11295,6 +11306,10 @@ def _tellme(s: str, original, now: float) -> Optional[Intent]:
     if not m:
         return None
     what = m.group("what").strip()
+    title = ""
+    named = re.search(r",? (?:and )?call it (?P<title>[^,]{2,40})$", what)
+    if named:
+        title, what = _restore(original, named.group("title")), what[:named.start()].strip()
     urgent = bool(m.group("urg") or m.group("urg2"))
     once = not m.group("every")
     # "tell me if Alex hasn't replied by Friday" (jarvis_tellme, I69) - before
@@ -11337,6 +11352,8 @@ def _tellme(s: str, original, now: float) -> Optional[Intent]:
             continue
         break
     f = {"urgent": urgent, "once": once, "ends": ends}
+    if title:
+        f["title"] = title
     got = _tellme_watches(what, original, f)
     if got is not None:
         return got
@@ -12223,6 +12240,8 @@ def _run_tellme(intent: Intent, sched, now: float, conversation=None) -> Result:
             watch["say"] = f["say"]
         else:
             watch["states"] = f.get("states") or []
+    if f.get("title"):
+        watch["title"] = f["title"]
     try:
         j = TM.add(watch, ends=f.get("ends"), minutes=f.get("minutes"), source="quick",
                    sched=sched, forever=bool(f.get("forever")))
@@ -13481,6 +13500,73 @@ def _notice_mute(s: str) -> Optional[Intent]:
         what = m.group("what") or ""
         return Intent("notice_unmute", {"what": "" if what in ("all", "muted", "all muted") else what})
     return None
+
+
+# The owner's own notification rules (2026-12-28). Only for Atlas's jobs: the
+# thing named must say which kind of job, so a washing machine stays with
+# "tell me when".
+_JOB_WORD = (r"(?=[a-z0-9 '-]*?\b(?:task|job|download|preset|model (?:test|comparison)|"
+             r"comparison|research|agents?|recording|transcription|test)\b)")
+_RULE_THING = r"(?:the |a |my |that )?" + _JOB_WORD + r"(?P<thing>[a-z0-9 '-]{3,60}?)"
+_RULE_WHEN = re.compile(
+    r"(?:please )?(?:when|whenever|if) " + _RULE_THING +
+    r" (?P<verb>finishes|ends|is done|is finished|completes|fails)"
+    r"(?:,)? (?P<how>(?:(?:and )?(?:ring me|make it ring|call it [^,]+?)(?:,)? ?)+)")
+_RULE_RING_FIRST = re.compile(
+    r"(?:please )?ring me (?:when|whenever|if) " + _RULE_THING +
+    r" (?P<verb>finishes|ends|is done|is finished|completes|fails)"
+    r"(?:(?:,)? (?:and )?call it (?P<title>.+))?")
+_RULE_LIST = re.compile(
+    r"(?:what|which) notification rules (?:do i have|have i (?:set|made))"
+    r"|(?:show|list)(?: me)? (?:my )?notification rules")
+_RULE_REMOVE = re.compile(
+    r"(?:please )?(?:remove|delete|cancel) (?:all (?:my )?notification rules|"
+    r"(?:the |my )?(?P<thing>.+?) notification rule)")
+
+
+def _notice_rule(s: str) -> Optional[Intent]:
+    m = _RULE_WHEN.fullmatch(s)
+    if m:
+        how = m.group("how")
+        t = re.search(r"call it ([^,]+?)(?= and ring me| and make it ring|,|$)", how.strip())
+        return Intent("notice_rule", {
+            "thing": m.group("thing"), "failed": m.group("verb") == "fails",
+            "ring": bool(re.search(r"ring me|make it ring", how)),
+            "title": t.group(1) if t else ""})
+    m = _RULE_RING_FIRST.fullmatch(s)
+    if m:
+        return Intent("notice_rule", {
+            "thing": m.group("thing"), "failed": m.group("verb") == "fails",
+            "ring": True, "title": m.group("title") or ""})
+    if _RULE_LIST.fullmatch(s):
+        return Intent("notice_rules")
+    m = _RULE_REMOVE.fullmatch(s)
+    if m:
+        return Intent("notice_rule_remove", {"thing": m.group("thing") or ""})
+    return None
+
+
+def _rule_line(r: dict) -> str:
+    when = "fails" if r.get("failed_only") else "ends"
+    how = "rings until you stop it" if r.get("ring") else "an ordinary notification"
+    name = f", called \"{r['title']}\"" if r.get("title") else ""
+    return f"when {r.get('about')} {when}: {how}{name}"
+
+
+def _run_notice_rule(n: str, f: dict) -> Result:
+    import jarvis_schedule as S
+    if n == "notice_rules":
+        got = S.rules()
+        if not got:
+            return Result("You have no notification rules yet.", n)
+        return Result("Your notification rules: " + "; ".join(map(_rule_line, got)) + ".", n)
+    if n == "notice_rule_remove":
+        gone = S.remove_rules(str(f.get("thing") or ""))
+        return Result(f"Removed {gone}." if gone else "No rule matches that.", n)
+    rule = S.add_rule(f["thing"], title=f.get("title") or "", ring=f.get("ring"),
+                      failed_only=f.get("failed"))
+    return Result(f"Saved: {_rule_line(rule)}. It covers Atlas's own long jobs (over a "
+                  "minute). Say \"remove all notification rules\" to undo.", n)
 
 
 def _run_notice_mute(n: str, f: dict) -> Result:
@@ -53945,6 +54031,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
 
     # "send me the file ..." (2026-10-31): the module's OWN prepare() and ONE
     # card, raised under its own action - nothing re-implemented here.
+    if n in ("notice_rule", "notice_rules", "notice_rule_remove"):
+        return _run_notice_rule(n, f)
     if n in ("notice_mute", "notice_muted", "notice_unmute"):
         return _run_notice_mute(n, f)
     if n == "send_file":
