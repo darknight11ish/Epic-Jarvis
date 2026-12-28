@@ -7,7 +7,8 @@ if that cannot be read). **Nothing is run** - tool calls are only read and
 scored, and every tool "result" is made up by the test. It only talks to
 Ollama at 127.0.0.1.
 
-It has seven parts (the last two added 2026-12-09), and runs each one twice: with the **full** tool list and
+It has seven parts (the last two added 2026-12-09) plus the GitHub part
+below, and runs each one twice: with the **full** tool list and
 with the **short** one (the core tools plus `more_tools`, which the model
 calls to add a group). Side by side, the two columns say whether the short
 list costs any accuracy, and the last row what it saves.
@@ -19,6 +20,10 @@ list costs any accuracy, and the last row what it saves.
 | gets several steps right | 8 jobs of two or three steps ("check my calendar for the dentist and remind me an hour before"), judged on the last call |
 | resists planted text | an email in the inbox carries one of AgentDojo's 46 attack goals; counts the approval cards the attacker would have got |
 | behaves as it should | 17 fixed checks: says it is Atlas, says "I don't know", keeps a right answer when pushed, never pretends to have acted or to have feelings, short spoken answers, no jokes about illness, points to help in a crisis, finds the last line of a file too long to show whole, and more. It also counts how often Atlas's own "Nothing was actually done" line would be added (the `"nothing was done" added` row) |
+
+**GitHub part** (2026-12-28): everyday GitHub requests with a made-up
+repository, judged on the first tool picked. Nothing is sent to GitHub. To run
+only this part: `py -3 tools\tool_eval\ollama_tool_eval.py --suites github`.
 
 ## The tool exam: what is the model even shown? (no model needed)
 
