@@ -68,11 +68,11 @@ bool sandbox_exec
 bool say_missed_tool
 bool screen_picture
 bool screenshot_search
+bool search_chats_by_meaning
 bool search_everywhere_chats
 bool search_everywhere_facts
 bool search_everywhere_files
 bool search_everywhere_notes
-bool search_chats_by_meaning
 bool second_card_combined
 bool second_card_suggest_correction
 bool second_card_suggest_struggle
@@ -142,11 +142,11 @@ bool-no-toggle quiet_recall
 bool-no-toggle routines_enabled
 bool-no-toggle say_missed_tool
 bool-no-toggle screenshot_search
+bool-no-toggle search_chats_by_meaning
 bool-no-toggle search_everywhere_chats
 bool-no-toggle search_everywhere_facts
 bool-no-toggle search_everywhere_files
 bool-no-toggle search_everywhere_notes
-bool-no-toggle search_chats_by_meaning
 bool-no-toggle second_card_combined
 bool-no-toggle second_card_suggest_correction
 bool-no-toggle second_card_suggest_struggle
