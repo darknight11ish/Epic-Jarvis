@@ -778,7 +778,7 @@ pub async fn install_update(app: AppHandle) -> Result<String, String> {
     // installer starts, so there is no second chance to say it.
     crate::logfile::log(&format!("[jarvis] {INSTALL_CLOSES_AND_RESTARTS}"));
     say_in_hud(&app, "running", INSTALL_CLOSES_AND_RESTARTS);
-    let ready = prepare_desktop_half(&app, None, backend_commit).await?;
+    let ready = prepare_desktop_half(&app, None, backend_commit, None).await?;
     install_now(&app, ready).await
 }
 
@@ -1096,6 +1096,7 @@ async fn prepare_desktop_half(
     app: &AppHandle,
     backend: Option<BackendHalf>,
     backend_commit: Option<String>,
+    downloaded: Option<VerifiedDesktop>,
 ) -> Result<StoppedDesktop, String> {
     let Some(record) = pending_path(app) else {
         // No record means no honest ending: the desktop half would vanish with
@@ -1113,7 +1114,12 @@ async fn prepare_desktop_half(
         "[jarvis] desktop half order: {}",
         desktop_half_trace()
     ));
-    let verified = verify_desktop_package(app, &record).await?;
+    // `update_both` downloads before it touches the backend, so both halves come
+    // from one release; it passes that package in rather than asking again.
+    let verified = match downloaded {
+        Some(package) => package,
+        None => verify_desktop_package(app, &record).await?,
+    };
     // The download-verified point. Say it NOW: the package is known good and
     // nothing on this PC has been changed, but the backend is about to be
     // stopped and the installer will then end this process. A note sent only
@@ -1124,6 +1130,28 @@ async fn prepare_desktop_half(
     let recorded = write_desktop_record(app, &record, verified, backend, backend_commit)?;
     Ok(stop_backend_for_installer(app, recorded))
 }
+/// The release this running build came from, for the backend half.
+fn this_build_pin(app: &AppHandle) -> Option<crate::backend_update::ReleasePin> {
+    crate::backend_update::ReleasePin::new(
+        crate::backend_update::app_commit().as_deref(),
+        &version(app),
+    )
+}
+
+const BACKEND_NOT_STARTED_DETAIL: &str =
+    "The backend was not touched, because the new app could not be downloaded first.";
+
+/// The desktop step when the download fails before anything has been changed.
+fn desktop_download_failed_step(err: &str) -> Step {
+    Step::failed(
+        STEP_DESKTOP,
+        format!(
+            "Atlas Desktop could not be downloaded and checked: {err}. Nothing was \
+             changed. Press Update everything in Settings, under Updates, to try again."
+        ),
+    )
+}
+
 /// The one refusal that is not a failure: this app is already the newest.
 const NO_NEWER_VERSION: &str = "there is no newer version to install";
 
@@ -2185,13 +2213,52 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     // from one the owner turned off on purpose (never re-enabled), and to hand
     // only the former to the additive config step after the run proves itself.
     let previous_release = crate::backend_update::app_commit();
+    // THE RELEASE IS CHOSEN ONCE, BEFORE THE BACKEND IS TOUCHED. The app's
+    // package is downloaded and checked first, and the backend half is told to
+    // deploy exactly that release. Asking again after the backend run is how a
+    // release published in between left the halves apart (2026-12-27).
+    let early = match pending_path(&app) {
+        Some(record) if configured(&app) => Some(verify_desktop_package(&app, &record).await),
+        // No key or no record folder: the desktop half below refuses in its own words.
+        _ => None,
+    };
+    let (package, pin, already_newest) = match early {
+        Some(Ok(package)) => {
+            let commit = package.update.raw_json.get("commit");
+            let pin = crate::backend_update::ReleasePin::new(
+                commit.and_then(|c| c.as_str()),
+                &package.target,
+            );
+            (Some(package), pin, false)
+        }
+        // Nothing newer to install: the backend is brought to THIS build.
+        Some(Err(err)) if err == NO_NEWER_VERSION => (None, this_build_pin(&app), true),
+        Some(Err(err)) => {
+            // Both or neither: with no app package there is nothing to match.
+            for step in [
+                Step::skipped(STEP_BACKEND, BACKEND_NOT_STARTED_DETAIL),
+                desktop_download_failed_step(&err),
+            ] {
+                announce_step(&app, &step);
+                steps.push(step);
+            }
+            let outcome = BothOutcome {
+                updated_both: both_updated(&steps),
+                steps,
+                restart_needed: false,
+            };
+            update_window::ended(&app, &outcome);
+            return Ok(outcome);
+        }
+        None => (None, None, false),
+    };
     // Marked only around the BACKEND run: a read taken while it works says
     // "Finishing the backend half now" instead of drawing a mismatch that is
     // being fixed at that instant (owner's 2026-11-21 report). The mark is
     // dropped before the desktop half, which is not a backend run.
     let backend = {
         let _backend_half = claim_backend_half_running();
-        crate::backend_update::run(&app, &mode, &mode_label, previous_release.as_deref()).await
+        crate::backend_update::run(&app, &mode, &mode_label, previous_release.as_deref(), pin).await
     };
     // ONE ENDING RULE FOR BOTH DOORS (2026-11-21). `Run::ending` reads the two
     // versions re-read AFTER the attempt - the same function the automatic
@@ -2261,10 +2328,25 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     // owner is told about this half is therefore written to disk first and said
     // by the NEXT launch. The `Ok` arm below is reached only when the installer
     // was not launched (or off Windows), and it says only what that arm can know.
+    if already_newest {
+        // Not asked again: a release published during the run would be installed
+        // over a backend that was not brought to it.
+        let step = desktop_refused_step(NO_NEWER_VERSION);
+        announce_step(&app, &step);
+        steps.push(step);
+        let outcome = BothOutcome {
+            updated_both: both_updated(&steps),
+            steps,
+            restart_needed: backend_stopped,
+        };
+        update_window::ended(&app, &outcome);
+        return Ok(outcome);
+    }
     announce_step(&app, &step_starting(STEP_DESKTOP, None));
     // Read again: the backend run has just changed what the backend holds.
     let backend_commit = commit_now();
-    let ready = match prepare_desktop_half(&app, Some(backend_half), backend_commit).await {
+    let ready = match prepare_desktop_half(&app, Some(backend_half), backend_commit, package).await
+    {
         Ok(ready) => ready,
         Err(err) => {
             // Refused before anything on this PC was replaced: say so, and say
@@ -2767,8 +2849,15 @@ async fn finish_backend_half(
     // record - and falls back to this build when there was no such record.
     let previous_release = previous_desktop_build().or_else(crate::backend_update::app_commit);
     crate::backend_update::AUTOMATIC_RUN.store(true, std::sync::atomic::Ordering::SeqCst);
-    let backend =
-        crate::backend_update::run(app, "responsive", &label, previous_release.as_deref()).await;
+    // To this build, not to whatever is newest by now: the app is already installed.
+    let backend = crate::backend_update::run(
+        app,
+        "responsive",
+        &label,
+        previous_release.as_deref(),
+        this_build_pin(app),
+    )
+    .await;
     let (state, mut words) = if backend.bound.is_some() {
         // THE BOUND ENDED IT, NOT THE RUN'S OWN VERDICT (2026-11-21). What is
         // true is what the two versions read back AFTER it ended, and the one
@@ -4823,6 +4912,36 @@ mod tests {
         assert!(
             prepared < installed,
             "update_both installs before it verifies, records and stops"
+        );
+    }
+
+    /// Both halves come from ONE release: the app's package is downloaded before
+    /// the backend is touched, its commit is handed to the backend run, and the
+    /// feed is not asked a second time.
+    #[test]
+    fn the_release_is_chosen_once_before_the_backend_is_touched() {
+        let src = include_str!("update.rs");
+        let both = &src[src
+            .find("pub async fn update_both")
+            .expect("update.rs has no update_both")..];
+        let both = &both[..both.find("\n}\n").expect("it has no end")];
+        let download = both
+            .find("verify_desktop_package(")
+            .expect("update_both no longer downloads the app first");
+        let backend = both
+            .find("crate::backend_update::run(")
+            .expect("update_both never runs the backend half");
+        assert!(
+            download < backend,
+            "the backend is updated before the release is chosen"
+        );
+        assert!(
+            both.contains("raw_json.get(\"commit\")"),
+            "the release's commit is not read"
+        );
+        assert!(
+            both.contains("backend_commit, package)"),
+            "the install half does not use the package the backend was matched to"
         );
     }
 
