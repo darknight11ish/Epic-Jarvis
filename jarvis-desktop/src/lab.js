@@ -1,5 +1,6 @@
 /**
- * lab.js - Atlas Lab: the testing notes and the borrowed-from-GitHub list.
+ * lab.js - Atlas Lab: the testing notes, the tool switches and the
+ * borrowed-from-GitHub list.
  *
  * The features come from features.json (the same list the Features page
  * draws), so a new feature shows up here as "Not tested" by itself. The notes
@@ -130,7 +131,62 @@ function draw() {
   summaryLine();
 }
 
+/** One tool's switch. The PC decides: it says what is on and what is waiting. */
+function toolRow(tool) {
+  const label = make("label", "lab-row");
+  const box = make("input");
+  box.type = "checkbox";
+  box.checked = !!tool.on;
+  box.disabled = !!tool.waiting;
+  box.addEventListener("change", async () => {
+    const enabled = box.checked;
+    box.disabled = true;
+    try {
+      await invoke("set_tool_enabled", { tool: tool.id, enabled });
+      $("lab-status").textContent = enabled
+        ? `${tool.title}: approve the card to turn it on.`
+        : `${tool.title} is off.`;
+    } catch (error) {
+      $("lab-status").textContent = `Not changed: ${error}`;
+    }
+    await tools();
+  });
+  const words = tool.waiting ? `${tool.title} (waiting for your yes)` : tool.title;
+  label.append(box, make("span", "", words));
+  return label;
+}
+
+/** The switch list, read fresh from the PC. */
+async function tools() {
+  const place = $("lab-tools");
+  let items = [];
+  try {
+    const answer = await invoke("get_asks_first");
+    items = (answer && answer.tools && answer.tools.items) || [];
+  } catch (error) {
+    place.textContent = `The tools could not be read: ${error}`;
+    return;
+  }
+  place.textContent = "";
+  if (!items.length) {
+    place.textContent = "Your PC sent no tool switches. Update Atlas on the PC.";
+    return;
+  }
+  const groups = new Map();
+  for (const tool of items) {
+    if (!groups.has(tool.group)) groups.set(tool.group, []);
+    groups.get(tool.group).push(tool);
+  }
+  for (const [name, rows] of groups) {
+    const section = make("section", "card");
+    section.appendChild(make("h3", "", name));
+    for (const tool of rows) section.appendChild(toolRow(tool));
+    place.appendChild(section);
+  }
+}
+
 function tab(name) {
+  if (name === "market") tools();
   for (const id of ["testing", "market"]) {
     $(`lab-${id}`).hidden = id !== name;
     $(`lab-tab-${id}`).setAttribute("aria-pressed", String(id === name));

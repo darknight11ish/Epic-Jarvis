@@ -2667,8 +2667,15 @@ permissions = ["allow-make-in-chat"]
 # write its own test notes, nothing else.
 [[set]]
 identifier = "atlas-lab"
-description = "Read and write Atlas Lab's test notes."
-permissions = ["allow-lab-results", "allow-lab-set-result"]
+description = "Atlas Lab's test notes, and its tool switches."
+permissions = [
+  "allow-lab-results",
+  "allow-lab-set-result",
+  # The same two the Settings page uses: ON is one approval card (Windows
+  # Hello, held on a stale link in Rust), OFF is at once.
+  "allow-get-asks-first",
+  "allow-set-tool-enabled",
+]
 
 # ---------------------------------------------------------------------------
 # The first-run walkthrough: closes itself, and nothing else.
