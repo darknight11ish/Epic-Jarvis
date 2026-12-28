@@ -193,9 +193,11 @@ class TouchTargetAndInsetsTest {
         // "Train my voice" answer explained the pairing condition, 2026-10-09;
         // 454/483 -> 468/497 when About gained the "Signed by" line, 2026-10-18;
         // 468/497 -> 522/551 when Help gained the Find row, 2026-10-25;
-        // 522/551 -> 541/570 when three Help answers were corrected, 2026-11-18).
+        // 522/551 -> 541/570 when three Help answers were corrected, 2026-11-18;
+        // 541/570 -> 545/574 when About named photo questions and automations,
+        // 2026-12-27).
         val faq = repoFile("jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/FaqScreen.kt").readLines()
-        for (lineNumber in listOf(541, 570)) {
+        for (lineNumber in listOf(545, 574)) {
             val window = faq.drop(lineNumber - 1).take(12).joinToString("\n")
             assertTrue("FaqScreen.kt:$lineNumber still pressable:\n$window", window.contains(".pressable("))
             assertFalse(
