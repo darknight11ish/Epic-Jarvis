@@ -70,11 +70,6 @@
   "license": ""
  },
  {
-  "name": "esphome/micro-wake-word-models",
-  "url": "https://github.com/esphome/micro-wake-word-models",
-  "license": ""
- },
- {
   "name": "ethz-spylab/agentdojo",
   "url": "https://github.com/ethz-spylab/agentdojo",
   "license": ""
@@ -260,11 +255,6 @@
   "license": ""
  },
  {
-  "name": "OHF-Voice/pymicro-wakeword",
-  "url": "https://github.com/OHF-Voice/pymicro-wakeword",
-  "license": ""
- },
- {
   "name": "ollama/ollama",
   "url": "https://github.com/ollama/ollama",
   "license": ""
@@ -332,11 +322,6 @@
  {
   "name": "rhasspy/piper",
   "url": "https://github.com/rhasspy/piper",
-  "license": ""
- },
- {
-  "name": "rhasspy/pymicro-features",
-  "url": "https://github.com/rhasspy/pymicro-features",
   "license": ""
  },
  {
