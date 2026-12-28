@@ -13307,6 +13307,7 @@ CARD_CLAIM_NUDGE = (
     "There is no approval card: one only appears when you call the tool. Call "
     "{tool} now. It does nothing until the owner approves the card.")
 _CARD_CLAIM_TOOL_WORDS = (
+    ("send_email", ("email", "e-mail")),
     ("github_issue_state", ("close", "closing", "reopen")),
     ("github_merge_pr", ("merge", "merging")),
     ("github_edit_pr", ("rename", "renaming", "retitle")),
