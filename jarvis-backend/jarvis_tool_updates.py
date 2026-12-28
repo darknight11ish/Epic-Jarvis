@@ -1782,10 +1782,9 @@ def _preview_lines(preview: Optional[dict]) -> list:
 
 
 def _requirement_class():
-    try:
-        from packaging.requirements import Requirement
-    except ImportError:
-        from pip._vendor.packaging.requirements import Requirement
+    # Named in requirements.txt. Imported here so a PC without it only loses
+    # this one warning (the caller catches the error).
+    from packaging.requirements import Requirement
     return Requirement
 
 
