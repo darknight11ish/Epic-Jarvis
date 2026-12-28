@@ -125,7 +125,8 @@ def t_broken_reader():
 def t_tells():
     told = []
     real = TC._tell
-    TC._tell = told.append
+    broke = []
+    TC._tell = lambda title, failed=False: (broke if failed else told).append(title)
     try:
         with TC.busy("x", "Short job", tell=True):
             pass
@@ -133,9 +134,17 @@ def t_tells():
             run = TC.busy("x", "Long job" if kwargs else "Quiet job", **kwargs)
             with run:
                 TC._busy_runs[run._key]["started"] -= TC.TELL_AFTER + 1
+        try:
+            run = TC.busy("x", "Broken job", tell=True)
+            with run:
+                TC._busy_runs[run._key]["started"] -= TC.TELL_AFTER + 1
+                raise RuntimeError("no")
+        except RuntimeError:
+            pass
     finally:
         TC._tell = real
     check("only a long job that asked is announced", told == ["Long job"], told)
+    check("one that broke is said as not finished", broke == ["Broken job"], broke)
 
 
 for test in (t_tells, t_model_test, t_compare, t_deep_research, t_transcripts, t_broken_reader):

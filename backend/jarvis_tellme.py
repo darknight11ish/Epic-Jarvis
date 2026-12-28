@@ -630,7 +630,16 @@ def _clean_name(v) -> str:
 
 
 def check_watch(w) -> dict:
-    """The watch, tidied, or ValueError with a sentence."""
+    """The watch, tidied, or ValueError with a sentence. The owner's own
+    name for it (2026-12-28, "... and call it Rent") is kept as "title"."""
+    out = _check_watch(w)
+    title = " ".join(str(w.get("title") or "").split()).strip(" \"'.,;:!?")
+    if title:
+        out["title"] = title[:40]
+    return out
+
+
+def _check_watch(w) -> dict:
     if not isinstance(w, dict):
         raise ValueError("a \"tell me when\" needs what to watch")
     source = str(w.get("source") or "").strip().lower()
@@ -924,6 +933,12 @@ def _github_what(watch: dict) -> str:
 
 
 def alert_words(watch: dict, count: int = 1, st: Optional[dict] = None) -> str:
+    """The notification: the owner's own title first, when they gave one."""
+    said = _alert_words(watch, count, st)
+    return f"{watch['title']}: {said}" if watch.get("title") else said
+
+
+def _alert_words(watch: dict, count: int = 1, st: Optional[dict] = None) -> str:
     """What the notification says - from the owner's words only. `st`: what
     this module kept for the watch (a price read, a CI or pull request
     outcome - numbers and fixed words chosen by code, never a page's or
