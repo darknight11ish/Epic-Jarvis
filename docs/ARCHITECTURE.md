@@ -2783,6 +2783,9 @@ part opens the Past approvals screen; Brain keeps its plates, because their deep
 links and hidden-menu settings belong to Brain. A finished background job's own
 result is in the desktop's history report; on the phone it is read under
 Background jobs on the same screen.
+
+**Pointing and notes on screen** (Skydive part 2, 2026-12-26) is the same read with up to four marks and the model's own short notes, behind its own switch (off by default) and the model tool `point_on_screen`. The event carries an id and a count; the notes are read from `GET /api/screen-notes`. PC only on purpose: the marks are drawn on the PC's screen, so a phone request never offers the tool. **Show targets before clicking** (part 3, off by default) marks a `control_computer` plan's named targets while its card waits and runs the job with Hands off on; it adds no new way of acting.
+
 **One-sided for now: the Settings box's "Change it" row** (2026-12-22) is on the desktop only. The owner chose desktop first; the phone's bar follows (`docs/designs/settings-ask-bar/`).
 
 **One-sided for now: a scheduled search's past results** (2026-12-03) show in the desktop's Coming up only. The phone ignores the `results` field; showing it there is the next step, not a decision to leave it out.

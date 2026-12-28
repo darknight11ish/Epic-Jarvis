@@ -580,8 +580,10 @@ def _turn(question, enabled_tools=None):
 
 def _no_picture_names():
     """Every tool, as a turn with no picture has them: picture_look is added only
-    when the chat holds a picture (jarvis_agent._with_picture_look, 2026-12-15)."""
-    return [n for n in A.TOOLS if n != getattr(A, "PICTURE_LOOK_TOOL", None)]
+    when the chat holds a picture (jarvis_agent._with_picture_look, 2026-12-15),
+    and point_on_screen only when the owner asks to be shown (2026-12-26)."""
+    return [n for n in A.TOOLS
+            if n not in (getattr(A, "PICTURE_LOOK_TOOL", None), getattr(A, "POINT_TOOL", None))]
 
 
 def _offer(question, enabled_tools=None, conversation_id="router-suite-chat"):

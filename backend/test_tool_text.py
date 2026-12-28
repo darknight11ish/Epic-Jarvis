@@ -496,14 +496,16 @@ def t_the_tool_test_still_reads_the_live_list():
         check("tools/tool_eval imports", False, repr(exc))
         return
     live = {t["function"]["name"]: t["function"]["description"] for t in E.TOOLS}
-    check("it reads every tool but browser_control",
-          set(live) == set(AG.TOOLS) - {"browser_control"}, repr(sorted(live)))
+    # point_on_screen is left out too: it is offered only on words that ask to be shown.
+    check("it reads every tool but browser_control and point_on_screen",
+          set(live) == set(AG.TOOLS) - {"browser_control", "point_on_screen"}, repr(sorted(live)))
     check("with today's text, not the saved copy's",
           live.get("memory_search") == AG.TOOLS["memory_search"].schema()["function"]["description"])
     saved = json.loads((HERE.parent / "tools" / "tool_eval" / "jarvis_tools.json")
                        .read_text(encoding="utf-8"))
     check("its saved fallback copy matches the live list",
-          saved == [AG.TOOLS[n].schema() for n in AG.TOOLS if n != "browser_control"])
+          saved == [AG.TOOLS[n].schema() for n in AG.TOOLS
+                    if n not in ("browser_control", "point_on_screen")])
 
 
 if __name__ == "__main__":

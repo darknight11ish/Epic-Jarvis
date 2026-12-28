@@ -3443,7 +3443,9 @@
       "control": {
         "type": "section_switch",
         "setting_keys": [
-          "show_where_enabled"
+          "show_where_enabled",
+        "point_on_screen_enabled",
+        "show_targets_enabled"
         ],
         "turn_on": "turn on show me where to click",
         "turn_off": "turn off show me where to click",
@@ -3483,7 +3485,9 @@
         "label_source": "Switchable / Adjustable (Typed & Settings)"
       },
       "own_keys": [
-        "show_where_enabled"
+        "show_where_enabled",
+        "point_on_screen_enabled",
+        "show_targets_enabled"
       ],
       "own_intents": [],
       "own_actions": {},
@@ -12685,6 +12689,41 @@
       "desktop_row": null,
       "turn_on": "turn on show me where to click",
       "turn_off": "turn off show me where to click",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and the PC draws it in the Show me where to click card, but the card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "point_on_screen_enabled",
+      "names": [
+        "pointing and notes on screen",
+        "pointing on screen",
+        "notes on screen",
+        "pointing and notes",
+        "marking the screen"
+      ],
+      "section": "show-where",
+      "desktop_row": null,
+      "turn_on": "turn on pointing on screen",
+      "turn_off": "turn off pointing on screen",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and the PC draws it in the Show me where to click card, but the card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "show_targets_enabled",
+      "names": [
+        "show targets before clicking",
+        "showing targets before clicking",
+        "target marks",
+        "marking click targets"
+      ],
+      "section": "show-where",
+      "desktop_row": null,
+      "turn_on": "turn on show targets before clicking",
+      "turn_off": "turn off show targets before clicking",
       "resolved": true,
       "status": "planned",
       "owner": "setup-ui",
