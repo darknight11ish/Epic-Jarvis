@@ -498,7 +498,7 @@ class LimitsTest {
         // 48 since 2026-12-27: the seven headings of that day moved rows about.
         // 44, not 43, since 2026-12-26: "Reading texts" (at 21) sits above it.
         // 47 since 2026-12-28: "Car reader" sits above it.
-        assertTrue("the index map has no limits row", map.contains(\"limits\" to 48))
+        assertTrue("the index map has no limits row", map.contains("\"limits\" to 48"))
     }
 
     // ------------------------------------------- a time of day, and the PC's

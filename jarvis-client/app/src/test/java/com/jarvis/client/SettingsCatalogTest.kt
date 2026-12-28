@@ -190,11 +190,11 @@ class SettingsCatalogTest {
         val fallback = SettingsCatalog.FALLBACK_ROWS.map { it.id }
         assertEquals(
             listOf(
-                "sky-show", "voice-one-moment", "voice-heard-sound", "mn-humor",
-                "mn-match-style", "mn-read-moment", "mn-pick-up",
-                "mn-learn-corrections", "mn-follow-through",
-                "coach-enabled", "sec-app-lock", "sec-private", "cv-face-switch",
-                "ws-enabled", "ws-archive", "ws-ask", "dk-auto-box", "hf-enabled",
+                "voice-one-moment", "voice-heard-sound", "cv-face-switch", "hf-enabled",
+                "mn-humor", "mn-match-style", "mn-read-moment", "mn-pick-up",
+                "mn-learn-corrections", "mn-follow-through", "coach-enabled", "ws-enabled",
+                "ws-archive", "ws-ask", "dk-auto-box", "sky-show", "sec-app-lock",
+                "sec-private",
             ),
             fallback,
         )
