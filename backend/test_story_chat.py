@@ -139,6 +139,13 @@ def main():
         check("a person's card says consent is not marked", "does not mark" in words)
         check("the person is added, and consent stays unasked", P.chat_run(state)["ok"] is True
               and P.chat_sheet("Grandpa Joe")["agreed_to_be_recorded"] == "not asked yet")
+        P.chat_run(P.chat_plan({"add": "person", "words": "Test Rose (made up)"})[0])
+        check("a note in brackets is not part of the name",
+              P.chat_sheet("Test Rose")["ok"] is True)
+        P.chat_run(P.chat_plan({"add": "person", "words": "Grandma Rose Smith"})[0])
+        check("the first words of a longer name find them", P.chat_sheet("Grandma Rose")["ok"] is True)
+        got = P.chat_sheet("Harry")
+        check("a miss names who is there", "Grandma Rose Smith" in got["error"])
 
         for bad, why in (({"add": "page", "words": "x"}, "no page can be written"),
                          ({"add": "consent", "words": "yes", "name": "Nana"}, "consent cannot be set"),
@@ -148,6 +155,9 @@ def main():
                          ({"add": "person", "words": "Grandpa Joe"}, "already there")):
             check(why + ": no card", "problem" in P.chat_plan(bad)[0])
 
+        import jarvis_quick as Q
+        got = Q.match("turn on the story desk tool")
+        check("'story desk tool' asks which of the two", got is not None and got.name == "story_tool_which")
         check("both tools exist", "story_look" in A.TOOLS and "story_add" in A.TOOLS)
         check("adding always needs a person", A.STORY_ADD_TOOL in A.NEEDS_A_PERSON)
         for said in ("add an idea to Nana's story: the recipe tin", "how is grandma's story looking"):

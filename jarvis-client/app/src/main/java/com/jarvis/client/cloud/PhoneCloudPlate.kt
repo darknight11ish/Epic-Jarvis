@@ -31,12 +31,10 @@ fun PhoneCloudPlate() {
     val context = LocalContext.current
     val chrome = LocalChrome.current
     val changes by PhoneCloudSettings.changes.collectAsState()
-    val keysChanged by PhoneCloudAndroid.keysChanged.collectAsState()
     val settings = remember(context) { PhoneCloudAndroid.settings(context) }
     val on = remember(changes) { settings.enabled }
     val asked = remember(changes) { settings.firstAsked }
     val cloudFirst = remember(changes) { settings.cloudFirst }
-    val typed = remember { mutableStateMapOf<String, String>() }
 
     Plate {
         Column {
@@ -72,43 +70,53 @@ fun PhoneCloudPlate() {
                 Choice(CloudWords.FIRST_CLOUD, CloudWords.FIRST_CLOUD_WHY, picked = asked && cloudFirst) {
                     settings.setCloudFirst(true)
                 }
-                Gap(12)
-                Text(CloudWords.KEYS_TITLE, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
-                for (route in CloudRoutes.ALL) {
-                    val has = remember(keysChanged, route.id) { PhoneCloudAndroid.hasKey(context, route.id) }
-                    Gap(8)
-                    Text(route.name, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
-                    Text(CloudWords.keyFrom(route), style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
-                    Text(
-                        when {
-                            !has -> CloudWords.KEY_NONE
-                            PhoneCloudAndroid.keyRefused(route.id) -> CloudWords.KEY_REFUSED
-                            else -> CloudWords.KEY_SAVED
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = chrome.textMid,
-                    )
-                    Gap(4)
-                    TextInput(
-                        value = typed[route.id].orEmpty(),
-                        onValueChange = { typed[route.id] = it },
-                        placeholder = CloudWords.KEY_HINT,
-                        password = true,
-                    )
-                    Row {
-                        Secondary(
-                            CloudWords.SAVE,
-                            enabled = typed[route.id].orEmpty().isNotBlank(),
-                            onClick = {
-                                PhoneCloudAndroid.saveKey(context, route.id, typed[route.id].orEmpty())
-                                typed[route.id] = ""
-                            },
-                        )
-                        if (has) {
-                            Quiet(CloudWords.REMOVE, color = chrome.textMid) { PhoneCloudAndroid.removeKey(context, route.id) }
-                        }
-                    }
-                }
+                CloudKeyBoxes()
+            }
+        }
+    }
+}
+
+/** One masked key box per free service, on whichever cloud plate is showing. */
+@Composable
+internal fun CloudKeyBoxes() {
+    val context = LocalContext.current
+    val chrome = LocalChrome.current
+    val keysChanged by PhoneCloudAndroid.keysChanged.collectAsState()
+    val typed = remember { mutableStateMapOf<String, String>() }
+    Gap(12)
+    Text(CloudWords.KEYS_TITLE, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
+    for (route in CloudRoutes.ALL) {
+        val has = remember(keysChanged, route.id) { PhoneCloudAndroid.hasKey(context, route.id) }
+        Gap(8)
+        Text(route.name, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
+        Text(CloudWords.keyFrom(route), style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+        Text(
+            when {
+                !has -> CloudWords.KEY_NONE
+                PhoneCloudAndroid.keyRefused(route.id) -> CloudWords.KEY_REFUSED
+                else -> CloudWords.KEY_SAVED
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = chrome.textMid,
+        )
+        Gap(4)
+        TextInput(
+            value = typed[route.id].orEmpty(),
+            onValueChange = { typed[route.id] = it },
+            placeholder = CloudWords.KEY_HINT,
+            password = true,
+        )
+        Row {
+            Secondary(
+                CloudWords.SAVE,
+                enabled = typed[route.id].orEmpty().isNotBlank(),
+                onClick = {
+                    PhoneCloudAndroid.saveKey(context, route.id, typed[route.id].orEmpty())
+                    typed[route.id] = ""
+                },
+            )
+            if (has) {
+                Quiet(CloudWords.REMOVE, color = chrome.textMid) { PhoneCloudAndroid.removeKey(context, route.id) }
             }
         }
     }

@@ -98,10 +98,14 @@ import kotlinx.coroutines.launch
 @Composable
 fun LocalAiScreen(
     onBack: () -> Unit,
+    /** The fingerprint or PIN check, before the phone-alone cloud is turned up. */
+    ownerCheck: (then: () -> Unit, stopped: (String?) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
     val context = LocalContext.current
+    // With no PC at all, nothing on this screen talks about one (2026-12-27).
+    val noPc = remember { com.jarvis.client.JarvisRuntime.phoneOnlyNow() }
     val scope = rememberCoroutineScope()
     val controller = remember(context) {
         // The phone's automatic fallback may hold a model; free it first.
@@ -275,9 +279,9 @@ fun LocalAiScreen(
                             )
                             Text(
                                 if (state.switchOn) {
-                                    LocalAiWords.SWITCH_ON_DETAIL
+                                    if (noPc) com.jarvis.client.offline.PhoneOnlyWords.MODEL_ON else LocalAiWords.SWITCH_ON_DETAIL
                                 } else {
-                                    LocalAiWords.SWITCH_OFF_DETAIL
+                                    if (noPc) com.jarvis.client.offline.PhoneOnlyWords.MODEL_OFF else LocalAiWords.SWITCH_OFF_DETAIL
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = chrome.textMid,
@@ -418,7 +422,7 @@ fun LocalAiScreen(
             item(key = "connected-help") {
                 // The phone's model helping while the PC IS connected
                 // (2026-12-19): key facts and quick answers, both off by default.
-                ConnectedHelpPlate()
+                if (!noPc) ConnectedHelpPlate()
             }
 
             item(key = "phone-tools") {
@@ -439,11 +443,11 @@ fun LocalAiScreen(
                                 color = chrome.textHi,
                             )
                             Text(
-                                if (toolsOn) {
+                                (if (toolsOn) {
                                     com.jarvis.client.offline.PhoneToolsSettings.ON_DETAIL
                                 } else {
                                     com.jarvis.client.offline.PhoneToolsSettings.OFF_DETAIL
-                                },
+                                }).let { if (noPc) com.jarvis.client.offline.PhoneOnlyWords.withoutPc(it) else it },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = chrome.textMid,
                             )
@@ -481,7 +485,8 @@ fun LocalAiScreen(
                             color = chrome.textHi,
                         )
                         Text(
-                            com.jarvis.client.offline.speech.PhoneSpeechWords.detail(engine),
+                            com.jarvis.client.offline.speech.PhoneSpeechWords.detail(engine)
+                                .let { if (noPc) com.jarvis.client.offline.PhoneOnlyWords.withoutPc(it) else it },
                             style = MaterialTheme.typography.labelSmall,
                             color = chrome.textMid,
                         )
@@ -521,7 +526,7 @@ fun LocalAiScreen(
                 }
             }
 
-            item(key = "pc-wait") {
+            if (!noPc) item(key = "pc-wait") {
                 // Typed messages kept for the PC while it is off (2026-12-14,
                 // offline/PcWait.kt): keep them, and send them by themselves.
                 val waitChanges by com.jarvis.client.offline.PcWaitSettings.changes.collectAsState()
@@ -568,7 +573,13 @@ fun LocalAiScreen(
 
             // The free cloud when the PC is off (cloud/PhoneCloud.kt): off
             // until the owner turns it on, and every question asks first.
-            item(key = "cloud-backup") { com.jarvis.client.cloud.PhoneCloudPlate() }
+            item(key = "cloud-backup") {
+                if (noPc) {
+                    com.jarvis.client.cloud.PhoneOnlyCloudPlate(ownerCheck)
+                } else {
+                    com.jarvis.client.cloud.PhoneCloudPlate()
+                }
+            }
 
                 if (state.switchOn) {
                     if (state.models.isNotEmpty()) addModel()

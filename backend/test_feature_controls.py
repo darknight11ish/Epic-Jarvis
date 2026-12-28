@@ -117,6 +117,22 @@ for _k in ("OPENJARVIS_HOME", "JARVIS_HOME", "JARVIS_CONFIG_DIR", "OPENJARVIS_CO
 
 CHECKER = _load_checker()
 
+# Each bite case below changes a surface file (the contract, the settings page,
+# the directory), never the backend - so what a typed phrase resolves to is the
+# same in every case. Asking once per phrase took this suite from about 14
+# minutes on CI to a small part of that; every check still runs.
+_REAL_MATCH = CHECKER.match
+_MATCHED: dict = {}
+
+
+def _match_once(q, phrase):
+    if phrase not in _MATCHED:
+        _MATCHED[phrase] = _REAL_MATCH(q, phrase)
+    return _MATCHED[phrase]
+
+
+CHECKER.match = _match_once
+
 
 class _Result:
     def __init__(self, returncode, output):

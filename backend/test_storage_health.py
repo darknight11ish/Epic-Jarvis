@@ -365,7 +365,10 @@ def t_dry_run_is_exactly_the_allowlist():
         world = build_world(Path(raw))
         before = tree_hash(world["tmp"])
         default_plan = H.plan_cleanup(None, world["roots"], now=NOW)
-        all_plan = H.plan_cleanup(list(H.ALL_CATEGORIES), world["roots"], now=NOW)
+        # A preview (store=False) lists everything. A stored plan holds only what
+        # one card can show, so long temp paths would leave items for the next.
+        all_plan = H.plan_cleanup(list(H.ALL_CATEGORIES), world["roots"], now=NOW,
+                                  store=False)
         after = tree_hash(world["tmp"])
     check("the default plan is pycache only",
           default_plan["ok"] and default_plan["categories"] == ["pycache"],

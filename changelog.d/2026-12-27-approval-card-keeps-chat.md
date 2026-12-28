@@ -1,0 +1,1 @@
+- **A waiting approval card no longer pushes the chat off screen.** In the PC's main window, a tall card (or several) now scrolls in its own box, so Atlas's reply and the box you type in stay visible.

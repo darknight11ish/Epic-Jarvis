@@ -136,7 +136,7 @@ open class JarvisBoardWidget(private val slot: Int) : GlanceAppWidget() {
                 if (state == WidgetStates.Board.CONTENT && v != null) {
                     Board(context, if (hideWords) JarvisWidgets.hide(v) else v, security?.appLock, palette)
                 } else {
-                    val words = WidgetStates.boardWords(state)
+                    val words = WidgetStates.boardWords(state, com.jarvis.client.JarvisRuntime.phoneOnlyNow())
                     // "No widget chosen" and "was deleted" are fixed on the
                     // Widgets card, so the tap goes there.
                     val tap = if (chosen == null || read == WidgetStates.Read.GONE) {
