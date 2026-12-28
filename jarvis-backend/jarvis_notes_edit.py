@@ -5385,8 +5385,12 @@ def chat_read_note(title: str, limit: int = 0) -> tuple:
                  "outside_text": True}
 
 
-def chat_search_notes(needle: str) -> tuple:
-    """Titles whose NOTE TEXT contains `needle`; never a body, never a path."""
+def chat_search_notes(needle: str, *, every_word: bool = False) -> tuple:
+    """Titles whose NOTE TEXT contains `needle`; never a body, never a path.
+
+    `every_word=True` (search everywhere) matches the way the chat search
+    does instead: each word of two letters or more, anywhere in the title or
+    the text, in any order."""
     want = str(needle or "").strip()
     if not want:
         return 400, {"ok": True, "count": 0, "titles": [], "scanned": 0, "capped": False}
@@ -5394,13 +5398,18 @@ def chat_search_notes(needle: str) -> tuple:
     if notes is None:
         return 503, {"said": why}
     low = want.lower()
+    words = [w for w in low.split() if len(w) >= 2] if every_word else []
+    words = words or [low]
     titles, scanned = [], 0
     for note in notes[:CHAT_SEARCH_SCAN]:
         scanned += 1
         code, read = _chat_read(note.get("path", ""))
         if code != 200:
             continue
-        if low in str(read.get("text") or "").lower():
+        hay = str(read.get("text") or "").lower()
+        if every_word:
+            hay = str(note.get("title") or "").lower() + "\n" + hay
+        if all(w in hay for w in words):
             titles.append(str(note.get("title") or ""))
     return 200, {"ok": True, "count": len(titles),
                  "titles": titles[:CHAT_SEARCH_SHOWN],

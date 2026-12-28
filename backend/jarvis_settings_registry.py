@@ -3968,6 +3968,25 @@ def _set_search_everywhere(source: str, on: bool) -> Outcome:
     return _say(200, out)
 
 
+# --- old chats by meaning (jarvis_chat_meaning.py, 2026-12-27) ---------------
+
+def set_search_chats_by_meaning(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Find old chats by meaning". At once both ways, no card: nothing leaves
+    the PC either way, and OFF deletes every fingerprint
+    (`jarvis_chat_meaning.set_enabled`, the same call POST /api/find/settings
+    makes)."""
+    try:
+        import jarvis_chat_meaning as CM
+    except Exception:
+        return _missing("meaning search for old chats")
+    try:
+        out = CM.set_enabled(bool(on))
+    except Exception as exc:
+        return Outcome(False, "The meaning search setting could not be saved "
+                              f"({type(exc).__name__}).")
+    return _say(200, out)
+
+
 # --- routines you say once (jarvis_routines.py, 2026-12-13) -------------------
 
 def set_routines_enabled(on: bool, *, peer=None, local=None) -> Outcome:
@@ -4737,6 +4756,11 @@ BOOL_SETTINGS: tuple = (
                ("notes in search everywhere", "my notes in search everywhere",
                 "search everywhere notes"),
                "search-everywhere", set_search_everywhere_notes),
+    # Old chats found by meaning (2026-12-27): ON by default, at once both ways.
+    BoolSetting("search_chats_by_meaning",
+               ("meaning search for old chats", "chat meaning search",
+                "search old chats by meaning", "finding old chats by meaning"),
+               "search-everywhere", set_search_chats_by_meaning),
     # Hands off, you take over (2026-12-19): OFF by default, at once both ways.
     BoolSetting("hands_off_enabled",
                ("hands off", "hands off you take over", "you take over",

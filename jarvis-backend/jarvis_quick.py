@@ -5021,6 +5021,29 @@ def match(text, now: Optional[float] = None,
         i = flat.lower().rfind(piece)
         if i >= 0:
             got.f["tname"] = flat[i:i + len(piece)].strip(" ,.;:!?")
+    return _file_answer(got, text, conversation)
+
+
+def _file_answer(got, text, conversation):
+    """"Which file?" (the owner, 2026-12-28): the chat id rides on a file
+    request, and a sentence nothing else claims may answer the question."""
+    # A file with no name, only when nothing else claimed the sentence: "can
+    # you send a file ...?" is a question about what Atlas can do.
+    if got is None and _SEND_A_FILE.fullmatch(" ".join(str(text).split()).strip(" .!?")):
+        got = Intent("send_file", {"query": ""})
+    if not conversation:
+        return got
+    try:
+        import jarvis_send_file as SEND
+    except Exception:                                    # noqa: BLE001
+        return got
+    if got is not None and got.name == "send_file":
+        got.f["conversation"] = conversation
+    elif got is not None:
+        SEND.forget_ask(conversation)                    # the talk moved on
+    elif SEND.reply_fits(conversation, text):
+        return Intent("send_file_reply", {"conversation": conversation,
+                                          "text": str(text)})
     return got
 
 
@@ -27694,6 +27717,7 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-13: search everywhere's four places; at once either way, reads back.
     "search_everywhere_chats", "search_everywhere_facts",
     "search_everywhere_files", "search_everywhere_notes",
+    "search_chats_by_meaning",  # 2026-12-27: at once either way, reads back
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
     # Hands off, you take over (2026-12-19, jarvis_hands_off.py).
     "hands_off_enabled",
@@ -48774,6 +48798,15 @@ def _send_file_intent(q: str, *, named_folder: bool = False,
     return Intent("send_file", {"query": q})
 
 
+#: A file asked for with no name (the owner, 2026-12-28): ask which one.
+_SEND_A_FILE = re.compile(
+    r"^(?:(?:hey\s+)?atlas,?\s+)?(?:please\s+|i\s+(?:want|need)\s+(?:you\s+)?to\s+)?"
+    r"(?:(?:send|get)\s+me\s+a\s+file(?:\s+from\s+(?:my|the)\s+(?:pc|computer|desktop))?"
+    r"(?:\s+(?:on|to)\s+my\s+(?:phone|android))?"
+    r"|send\s+a\s+file(?:\s+from\s+(?:my|the)\s+(?:pc|computer|desktop))?"
+    r"\s+to\s+my\s+(?:phone|android))$", re.I)
+
+
 def _send_file(s: str) -> Optional[Intent]:
     """The chat door: a file-send sentence, or None (the model has it)."""
     m = _SEND_FILE_FIND.fullmatch(s)
@@ -48855,10 +48888,16 @@ def _run_send_file_chat(f: dict, *, prepare=None, gate=None, tier_of=None,
             "Nothing was sent.", "send_file")
     if prepare is None:
         prepare = SEND.prepare
+    conversation = (f or {}).get("conversation")
+    query = str((f or {}).get("query") or "").strip()
+    path = str((f or {}).get("path") or "")
+    if not query and not path:
+        return Result(SEND.ask(conversation), "send_file")
     try:
-        state, card = prepare({"query": str((f or {}).get("query") or "").strip()})
+        state, card = prepare({"path": path} if path else {"query": query})
     except ValueError as exc:
-        return Result(str(exc), "send_file")            # the module's own words
+        choices = None if path else SEND.offer_choices(conversation, query)
+        return Result(choices or str(exc), "send_file")   # the module's own words
     except Exception as exc:                            # noqa: BLE001
         return Result(f"Sending a file to your phone is not available right now "
                       f"({type(exc).__name__}), so nothing was sent.", "send_file")
@@ -48874,6 +48913,17 @@ def _run_send_file_chat(f: dict, *, prepare=None, gate=None, tier_of=None,
     except Exception:
         return Result(SEND_FILE_NOT_A_CARD, "send_file")
     return Result(str(card).strip() + SEND_FILE_SAID, "send_file")
+
+
+def _run_send_file_reply(f: dict) -> Result:
+    """The owner's answer to "which file?": more words, or the one card."""
+    import jarvis_send_file as SEND
+    got = SEND.reply(f.get("conversation"), f.get("text"))
+    if got is None:
+        return Result(SEND.ASK_WORDS, "send_file")
+    if got[0] == "say":
+        return Result(got[1], "send_file")
+    return _run_send_file_chat({"path": got[1], "conversation": f.get("conversation")})
 
 
 # --------------------------------------------------------------------------
@@ -54037,6 +54087,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_notice_mute(n, f)
     if n == "send_file":
         return _run_send_file_chat(f)
+    if n == "send_file_reply":
+        return _run_send_file_reply(f)
 
     # "read this link" (2026-11-03): YouTube's captions or one page's words,
     # ONE card per link, raised through the reader's own action. It adds no

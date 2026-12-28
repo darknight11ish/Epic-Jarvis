@@ -1,0 +1,1 @@
+- **The PC can now search everything Atlas keeps in one go,** old chats by meaning too, through a locked index you can switch off by asking ("stop finding old chats by meaning"). The search screen in the apps comes next.

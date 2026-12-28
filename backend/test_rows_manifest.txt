@@ -68,6 +68,7 @@ bool sandbox_exec
 bool say_missed_tool
 bool screen_picture
 bool screenshot_search
+bool search_chats_by_meaning
 bool search_everywhere_chats
 bool search_everywhere_facts
 bool search_everywhere_files
@@ -141,6 +142,7 @@ bool-no-toggle quiet_recall
 bool-no-toggle routines_enabled
 bool-no-toggle say_missed_tool
 bool-no-toggle screenshot_search
+bool-no-toggle search_chats_by_meaning
 bool-no-toggle search_everywhere_chats
 bool-no-toggle search_everywhere_facts
 bool-no-toggle search_everywhere_files

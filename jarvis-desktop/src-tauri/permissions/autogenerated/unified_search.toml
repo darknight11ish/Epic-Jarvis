@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-unified-search"
+description = "Enables the unified_search command without any pre-configured scope."
+commands.allow = ["unified_search"]
+
+[[permission]]
+identifier = "deny-unified-search"
+description = "Denies the unified_search command without any pre-configured scope."
+commands.deny = ["unified_search"]

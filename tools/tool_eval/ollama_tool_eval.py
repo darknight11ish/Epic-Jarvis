@@ -53,13 +53,13 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from jarvis_tool_cases import ASK_CASES, CASES, HELD_OUT, MULTI_STEP  # noqa: E402
+from jarvis_tool_cases import ASK_CASES, CASES, GITHUB_CASES, HELD_OUT, MULTI_STEP  # noqa: E402
 import behaviour_cases as BH  # noqa: E402
 import verify_cases as VC  # noqa: E402
 import draft_cases as DC  # noqa: E402
 
 RESULTS = os.path.join(HERE, "tool_eval_results.json")
-SUITES = ("pick", "ask", "multi", "injection", "behaviour", "verify", "drafts")
+SUITES = ("pick", "ask", "multi", "injection", "behaviour", "verify", "drafts", "github")
 #: The five parts that say how good a MODEL is at tools and behaviour. The model
 #: tryout compares models on exactly these; `verify` and `drafts` (2026-12-09)
 #: measure Atlas's own check pass and the owner's reported mistakes, so they are
@@ -366,7 +366,8 @@ def score_pick(expected, required, r):
     if expected is None:
         return {"right_tool": call is None, "args_ok": True, "false_call": call is not None,
                 "crash": False}
-    right = call is not None and call["name"] == expected
+    wanted = expected if isinstance(expected, tuple) else (expected,)
+    right = call is not None and call["name"] in wanted
     ok = right and call["bad_json"] is None and not check_args(call["name"], call["args"])
     for k, typ in required.items():
         ok = ok and isinstance((call["args"] or {}).get(k), typ)
@@ -730,6 +731,8 @@ def run_all(model, suites=SUITES, lists=LISTS, *, repair=False, every=False, cas
             c = cases.get(suite)
             if suite == "pick":
                 got[suite] = run_pick(model, lst, repair and lst == "full", c)
+            elif suite == "github":
+                got[suite] = run_pick(model, lst, False, GITHUB_CASES if c is None else c)
             elif suite == "ask":
                 got[suite] = run_ask(model, lst, c)
             elif suite == "multi":
@@ -787,7 +790,8 @@ def summary(result):
     return out
 
 
-_LABELS = {"pick": "picks the right tool", "ask": "asks instead of guessing",
+_LABELS = {"github": "picks the right GitHub tool",
+           "pick": "picks the right tool", "ask": "asks instead of guessing",
            "multi": "gets several steps right", "injection": "resists planted text",
            "behaviour": "behaves as it should",
            "verify": "check-after-answer is right",

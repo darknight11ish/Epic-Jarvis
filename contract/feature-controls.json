@@ -2995,7 +2995,8 @@
           "search_everywhere_chats",
           "search_everywhere_facts",
           "search_everywhere_files",
-          "search_everywhere_notes"
+          "search_everywhere_notes",
+          "search_chats_by_meaning"
         ],
         "turn_on": "turn on old chats in search everywhere",
         "turn_off": "turn off old chats in search everywhere",
@@ -3038,7 +3039,8 @@
         "search_everywhere_chats",
         "search_everywhere_facts",
         "search_everywhere_files",
-        "search_everywhere_notes"
+        "search_everywhere_notes",
+        "search_chats_by_meaning"
       ],
       "own_intents": [],
       "own_actions": {},
@@ -4921,7 +4923,7 @@
       "name": "File from your PC",
       "group": "Notes and files",
       "surface": "both",
-      "where": "Ask in chat on the PC or the phone. The phone's Settings row, File from your PC, lists the approved file.",
+      "where": "Ask in chat on the PC or the phone (\"send a file to my phone\" and Atlas asks which one). The phone's Settings row, File from your PC, lists the approved file.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -4932,7 +4934,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Ask in chat on the PC or the phone. The phone's Settings row, File from your PC, lists the approved file.",
+        "location": "Ask in chat on the PC or the phone (\"send a file to my phone\" and Atlas asks which one). The phone's Settings row, File from your PC, lists the approved file.",
         "search": [
           "File from your PC"
         ],
@@ -4940,7 +4942,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Ask in chat on the PC or the phone. The phone's Settings row, File from your PC, lists the approved file.",
+        "location": "Ask in chat on the PC or the phone (\"send a file to my phone\" and Atlas asks which one). The phone's Settings row, File from your PC, lists the approved file.",
         "search": [
           "file from your pc"
         ],
@@ -4972,7 +4974,7 @@
       "name": "Send a document from your phone",
       "group": "Notes and files",
       "surface": "both",
-      "where": "On the phone: Settings, Folders Atlas may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Atlas may look in is the same thing with Windows' own copy.",
+      "where": "On the phone: type \"send a file to my PC\" in chat and pick the file and the PC folder. Or: Settings, Folders Atlas may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Atlas may look in is the same thing with Windows' own copy.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -4983,7 +4985,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "On the phone: Settings, Folders Atlas may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Atlas may look in is the same thing with Windows' own copy.",
+        "location": "On the phone: type \"send a file to my PC\" in chat and pick the file and the PC folder. Or: Settings, Folders Atlas may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Atlas may look in is the same thing with Windows' own copy.",
         "search": [
           "Send a document from your phone"
         ],
@@ -4991,7 +4993,7 @@
       },
       "phone": {
         "section": null,
-        "location": "On the phone: Settings, Folders Atlas may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Atlas may look in is the same thing with Windows' own copy.",
+        "location": "On the phone: type \"send a file to my PC\" in chat and pick the file and the PC folder. Or: Settings, Folders Atlas may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Atlas may look in is the same thing with Windows' own copy.",
         "search": [
           "send a document from your phone",
           "send a document from my phone"
@@ -12979,6 +12981,23 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works and both apps draw it in the Search everywhere card, but the card draws its switches from the PC's own list, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "search_chats_by_meaning",
+      "names": [
+        "meaning search for old chats",
+        "chat meaning search",
+        "search old chats by meaning",
+      "finding old chats by meaning"
+      ],
+      "section": "search-everywhere",
+      "desktop_row": null,
+      "turn_on": "turn on meaning search for old chats",
+      "turn_off": "turn off meaning search for old chats",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works; the search box shows it on both apps, so no generated SETTINGS_ROWS row names it"
     },
     {
       "key": "routines_enabled",

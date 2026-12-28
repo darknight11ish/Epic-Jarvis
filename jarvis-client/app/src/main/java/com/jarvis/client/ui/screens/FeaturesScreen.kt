@@ -109,6 +109,9 @@ fun FeaturesScreen(
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp),
         ) {
             item(key = "top-space") { Spacer(Modifier.height(6.dp)) }
+            item(key = "intro") {
+                Text(Features.INTRO, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+            }
             // Not a menu id: nothing here to hide, it only opens the screen.
             item(key = "make") { Quiet("Make your own: build what you can imagine", onClick = onOpenMake) }
             val drawn = rows
@@ -242,16 +245,8 @@ private fun FeatureField(label: String, value: String) {
  */
 @Composable
 internal fun FeaturesEntrySection(onOpen: () -> Unit) {
-    val chrome = LocalChrome.current
-    Section(Features.HEADING) {
-        Plate {
-            Text(
-                Features.INTRO,
-                style = MaterialTheme.typography.bodySmall,
-                color = chrome.textMid,
-            )
-            Spacer(Modifier.height(4.dp))
-            Quiet(Features.OPEN, onClick = onOpen)
-        }
+    // One row (the owner, 2026-12-28); the explanation is on the page it opens.
+    Plate {
+        Quiet(Features.HEADING + " ›", onClick = onOpen)
     }
 }

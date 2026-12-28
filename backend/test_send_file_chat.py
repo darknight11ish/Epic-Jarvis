@@ -311,6 +311,40 @@ def t_answer_reaches_the_runner_and_a_private_chat_does_not():
           "send_file" not in Q.READ_ONLY_INTENTS)
 
 
+def t_it_asks_which_file_and_a_number_picks():
+    """The owner, 2026-12-28: ask for the name and place, then pick by number."""
+    hits = [{"name": n, "path": "C:/x/Downloads/" + n, "folder": "C:/x/Downloads",
+             "size": 3, "mtime": 1.0} for n in ("budget 2025.xlsx", "budget 2026.xlsx")]
+    real = SEND.candidates
+    try:
+        SEND.candidates = lambda q, **_: [h for h in hits
+                                          if all(w in h["name"] for w in q.lower().split())]
+        for words in ("send a file to my phone", "send me a file", "get me a file from my pc"):
+            got = Q.match(words, conversation="ask-1")
+            check(f"'{words}' asks which file",
+                  got is not None and got.name == "send_file" and not got.f["query"], got)
+        check("the question is asked", SEND.ask("ask-1") == SEND.ASK_WORDS)
+        got = Q.match("budget in downloads", conversation="ask-1")
+        check("the next words are read as the answer",
+              got is not None and got.name == "send_file_reply", got)
+        said = SEND.reply("ask-1", "budget in downloads")
+        check("several matches are numbered, with their folder",
+              said[0] == "say" and "1. budget 2025.xlsx (in Downloads)" in said[1], said)
+        check("a number picks that file",
+              SEND.reply("ask-1", "number 2") == ("send", hits[1]["path"]))
+        check("... and the question is over", not SEND.asking("ask-1"))
+        SEND.ask("ask-2")
+        check("another chat does not see it",
+              Q.match("budget", conversation="ask-3") is None)
+        Q.match("what time is it", conversation="ask-2")
+        check("any other command ends the question", not SEND.asking("ask-2"))
+        SEND.ask("ask-4")
+        check("a question is not taken for a file name",
+              not SEND.reply_fits("ask-4", "where did that come from?"))
+    finally:
+        SEND.candidates = real
+
+
 def main() -> int:
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

@@ -612,6 +612,11 @@ def _read_search_everywhere(source):
     import jarvis_search_everywhere as M
     return M.source_on(source)
 
+def _read_search_chats_by_meaning():
+    """Old chats found by meaning (2026-12-27). ON unless switched off."""
+    import jarvis_chat_meaning as M
+    return M.enabled()
+
 def _read_chat_topic_notes():
     """Topic notes from saved chats (2026-12-26). OFF unless switched on."""
     import jarvis_chat_notes as M
@@ -931,6 +936,7 @@ STATE_READERS = {
     "search_everywhere_facts": lambda: _read_search_everywhere("facts"),
     "search_everywhere_files": lambda: _read_search_everywhere("files"),
     "search_everywhere_notes": lambda: _read_search_everywhere("notes"),
+    "search_chats_by_meaning": _read_search_chats_by_meaning,
 
     "routines_enabled": _read_routines,
     "talk_to_type": _read_talk_to_type,
@@ -4384,6 +4390,7 @@ CARD_FREE_SWITCHES = frozenset({
     # one on-screen search reads.
     "search_everywhere_chats", "search_everywhere_facts",
     "search_everywhere_files", "search_everywhere_notes",
+    "search_chats_by_meaning",  # 2026-12-27: at once either way, reads back
 
     # "Run routines by name" (2026-12-13): at once both ways, no card - every
     # step of a routine keeps its own card when it runs, and OFF deletes nothing.

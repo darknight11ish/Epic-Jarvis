@@ -1,0 +1,1 @@
+- **Sending a file by chat now asks which one:** say "send a file to my phone" and Atlas asks its name and where it might be; if several match, pick one by number.
