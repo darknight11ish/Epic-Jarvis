@@ -38,6 +38,12 @@ object Handoff {
     const val INPUT_PATH = "/api/chatbot/handoff/input"
     const val END_PATH = "/api/chatbot/handoff/end"
 
+    /** `GET ...?kind=&id=`: ONE picture of a waiting captcha, for the alert. */
+    const val PREVIEW_PATH = "/api/chatbot/handoff/preview"
+
+    /** How often the phone looks again while its alert is up, to take it away once solved. */
+    const val ALERT_CHECK_MS = 15_000L
+
     /**
      * How long the hand-off stays on offer (the owner's decision of
      * 2026-10-08: "make this a setting for both options with 1 as the
@@ -259,6 +265,21 @@ object Handoff {
         } else {
             ALERT_TITLE.replace("{site}", o.site) to ALERT_TEXT.replace("{reason}", reasonWords(o.reason))
         }
+
+    /**
+     * Should the alert carry a picture of the check? Only a captcha (a sign-in
+     * or code page may show account details), and never while the alert hides
+     * its words ([hidden]: App lock, "Hide memory lists", no secure lock).
+     */
+    fun wantsPreview(o: Offer, hidden: Boolean): Boolean = !hidden && o.reason == "captcha"
+
+    /** `kind=..&id=..`, or null for anything that is not the PC's shape. */
+    fun previewQuery(o: Offer): String? =
+        if (validTarget(o.kind, o.id)) "kind=${o.kind}&id=${o.id}" else null
+
+    /** The base64 JPEG in the PC's preview answer, or null. */
+    fun previewJpeg(code: Int, body: JsonObject?): String? =
+        if (code in 200..299) body?.text("jpeg")?.takeIf { it.isNotBlank() } else null
 
     // ---- what goes to the PC ----------------------------------------------
 

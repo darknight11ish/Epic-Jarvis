@@ -204,6 +204,12 @@ object FindAnything {
             kind = "screen",
         ),
         Row(
+            id = "place.tasks", title = "Tasks",
+            about = "What is running, scheduled, finished and approved.",
+            screen = Screen.TASKS, section = null, words = "tasks history scheduled running",
+            menu = false, kind = "screen",
+        ),
+        Row(
             id = "place.live", title = "Atlas Live",
             about = "Talk back and forth, with no \"Hey Atlas\" needed.",
             screen = Screen.LIVE, section = null, words = "", menu = false,
@@ -219,6 +225,18 @@ object FindAnything {
             id = "place.features", title = "Everything Atlas can do",
             about = "Every feature, in plain words. This screen only reads.",
             screen = Screen.FEATURES, section = null, words = "", menu = false,
+            kind = "screen",
+        ),
+        Row(
+            id = "place.make", title = "Make your own",
+            about = "Say an idea and see how to build it with Atlas.",
+            screen = Screen.MAKE, section = null, words = "", menu = false,
+            kind = "screen",
+        ),
+        Row(
+            id = "place.screenshots", title = "Screenshots on this phone",
+            about = "Search and sort your screenshots. Read on this phone, never sent.",
+            screen = Screen.SCREENSHOTS, section = null, words = "screenshot screenshots", menu = false,
             kind = "screen",
         ),
         Row(

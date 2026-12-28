@@ -126,7 +126,10 @@ jobs:
           [ "$count" -gt 0 ] || every "no changed files were listed"
           [ "$count" -lt 3000 ] || every "3000 or more files changed (the list may be cut)"
           pick() {
-            if printf '%s\n' "$files" | grep -qE "$2"; then v=true; else v=false; fi
+            # A here-string, never a pipe: grep -q stops at its first match,
+            # the writer then dies of SIGPIPE, and pipefail turned that into
+            # "no match" - so a big pull request could skip a required job.
+            if grep -qE "$2" <<<"$files"; then v=true; else v=false; fi
             echo "$1=$v" >> "$GITHUB_OUTPUT"
             echo "$1: $v"
           }
@@ -1383,8 +1386,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: runner.environment != 'self-hosted'
         with:
           python-version: "3.12"
+      # ON THE OWNER'S PC (a self-hosted runner) setup-python is skipped: on
+      # Windows it installs Python with administrator rights, which the
+      # runner's standard account does not have. The PC's own Python 3.12
+      # (installed for all users) is used instead, in a virtual environment
+      # that is made fresh each run, so nothing carries over between runs.
+      - name: Python 3.12 from the PC (self-hosted runner only)
+        if: runner.environment == 'self-hosted'
+        shell: powershell
+        run: |
+          $venv = Join-Path $env:RUNNER_TEMP 'venv'
+          py -3.12 -m venv --clear $venv
+          if ($LASTEXITCODE -ne 0) { Write-Host '::error::Python 3.12 is not installed for all users on this PC.'; exit 1 }
+          [IO.File]::AppendAllText($env:GITHUB_PATH, "$venv\Scripts`n")
       # The four pins the Ubuntu backend job installs, for the same reason: a
       # new release must not change what CI tests overnight. Update these
       # together with requirements.lock. Nothing else from it - the memory
@@ -1824,8 +1841,22 @@ jobs:
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: runner.environment != 'self-hosted'
         with:
           python-version: "3.12"
+      # ON THE OWNER'S PC (a self-hosted runner) setup-python is skipped: on
+      # Windows it installs Python with administrator rights, which the
+      # runner's standard account does not have. The PC's own Python 3.12
+      # (installed for all users) is used instead, in a virtual environment
+      # that is made fresh each run, so nothing carries over between runs.
+      - name: Python 3.12 from the PC (self-hosted runner only)
+        if: runner.environment == 'self-hosted'
+        shell: powershell
+        run: |
+          $venv = Join-Path $env:RUNNER_TEMP 'venv'
+          py -3.12 -m venv --clear $venv
+          if ($LASTEXITCODE -ne 0) { Write-Host '::error::Python 3.12 is not installed for all users on this PC.'; exit 1 }
+          [IO.File]::AppendAllText($env:GITHUB_PATH, "$venv\Scripts`n")
       - name: Token store, live against Credential Manager
         run: python backend/test_token_store.py
       - name: Account secrets, live against Credential Manager

@@ -68,10 +68,10 @@ class VoiceDraftTest {
         assertFalse(draft.contains("SpeechRecognizer"))
         assertFalse(bar.contains("SpeechRecognizer"))
         val dictateDraft = session.substringAfter("suspend fun dictateDraft(").substringBefore("suspend fun playDraftPiece")
-        assertTrue("the draft must go through Dictation.send", dictateDraft.contains("Dictation.send(api, wav)"))
+        assertTrue("the draft must go through Dictation.send", dictateDraft.contains("Dictation.send(api, wav, tidyNow())"))
         assertTrue(File(root, "voice/Dictation.kt").readText().contains("SOURCE_DICTATE"))
         // The pieces are cleared only once the words have arrived.
-        val write = bar.substringAfter("is Dictated.Words ->").substringBefore("is Dictated.Nothing")
+        val write = bar.substringAfter("is Dictated.Words ->").substringBefore("is Dictated.Command")
         assertTrue(write.contains("onWords(got.text)") && write.contains("draft.clear()"))
     }
 }

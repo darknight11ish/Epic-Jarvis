@@ -157,9 +157,11 @@ object PhoneLocalCommands {
             // Automations are kept and run on this phone only.
             com.jarvis.client.data.PhoneAutomationCommand.command(text) != null ||
             com.jarvis.client.data.PhoneAutomations.parse(text) { "" } != null ||
+            com.jarvis.client.phonemodel.PhoneModelCommand.command(text) != null ||
             ConnectedHelpCommand.command(text) != null ||
             com.jarvis.client.voice.ReadMemoriesCommand.command(text) != null ||
             com.jarvis.client.data.NotificationDigestCommand.command(text) != null ||
+            com.jarvis.client.data.PhoneExtrasCommand.command(text) != null ||
             com.jarvis.client.offline.PhoneToolsCommand.command(text) != null ||
             com.jarvis.client.cloud.CloudBackupCommand.command(text) != null ||
             (text != null && com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(text) != null) ||

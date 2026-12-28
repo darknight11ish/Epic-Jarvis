@@ -395,6 +395,14 @@ def change(line_id: str, do: str, text: str = "", *, log=None) -> str:
     raise RL.LogError("That note is not there any more.")
 
 
+def quotes_notes(*, log=None) -> bool:
+    """Whether "what are my email notes?" would read out any note's words."""
+    try:
+        return any(not ln["held"] for g in topics(log=log) for ln in g["lines"])
+    except RL.LogError:
+        return False
+
+
 def spoken_list(*, log=None) -> str:
     """"What are my email notes?" The notes hold other people's words, so the
     turn is marked as having read outside text."""

@@ -432,6 +432,7 @@ fn main() {
             // the tray menu (2026-10-08, docs/FEATURES-LIST-DESIGN.md). The page
             // this opens holds no command of its own.
             "open_features",
+            "make_in_chat",
             // The Story desk (stories.rs): a read, one allow-listed verb, and
             // "Family is here" for its own window; open_stories opens it.
             // Share a copy (share_copy.rs): preview, the pasted replies,
@@ -642,6 +643,9 @@ fn main() {
             // either way; turning one on is held on a stale link); and, from
             // any window with jarvis-link, sending this computer's old Still
             // to the PC once, only if it was on.
+            // "Approval cards": short or full (GET/POST /api/card-prefs).
+            "get_card_prefs",
+            "set_card_prefs",
             "get_animal",
             "set_animal",
             "get_face_extras",
@@ -1057,6 +1061,10 @@ fn main() {
             // silently - the audit's check_invoke_grants caught exactly that.
             "alt_space_status",
             "reclaim_alt_space",
+            // A shortcut changed by asking (the Atlas bar), and "Check for
+            // clashes" (Settings; reads only).
+            "set_shortcut",
+            "check_shortcuts",
             "hide_widget",
             "resize_desktop_widget",
             "set_widget_always_on_top",
@@ -1550,6 +1558,10 @@ fn main() {
             "get_voice_flow",
             "voice_fixes",
             "voice_fix",
+            // "Tidy up" and "Tidy what I say" (tidy.rs).
+            "get_tidy_speech",
+            "set_tidy_speech",
+            "tidy_text",
             "get_voice_moment",
             // The HUD's mic button. Shows the quickbar with push-to-talk
             // ready; records nothing. The one command the HUD holds.

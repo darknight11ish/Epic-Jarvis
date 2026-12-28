@@ -61,6 +61,7 @@
           "available": true,
           "awake": false,
           "awake_seconds": 0.0,
+          "command": "",
           "engine": "sherpa-onnx:sense_voice",
           "ignored_unmatched_speaker": false,
           "is_owner": true,
@@ -109,6 +110,7 @@
           "available": true,
           "awake": false,
           "awake_seconds": 0.0,
+          "command": "",
           "engine": "sherpa-onnx:sense_voice",
           "ignored_unmatched_speaker": false,
           "is_owner": true,
@@ -157,6 +159,7 @@
           "available": true,
           "awake": false,
           "awake_seconds": 0.0,
+          "command": "",
           "engine": "sherpa-onnx:sense_voice",
           "ignored_unmatched_speaker": false,
           "is_owner": true,
@@ -205,6 +208,7 @@
           "available": true,
           "awake": false,
           "awake_seconds": 0.0,
+          "command": "",
           "engine": "sherpa-onnx:sense_voice",
           "ignored_unmatched_speaker": false,
           "is_owner": true,
@@ -253,6 +257,7 @@
           "available": true,
           "awake": false,
           "awake_seconds": 0.0,
+          "command": "",
           "engine": "sherpa-onnx:sense_voice",
           "ignored_unmatched_speaker": false,
           "is_owner": true,
@@ -301,6 +306,7 @@
           "available": true,
           "awake": false,
           "awake_seconds": 0.0,
+          "command": "",
           "engine": "sherpa-onnx:sense_voice",
           "ignored_unmatched_speaker": false,
           "is_owner": true,
@@ -349,6 +355,7 @@
           "available": true,
           "awake": false,
           "awake_seconds": 0.0,
+          "command": "",
           "engine": "sherpa-onnx:sense_voice",
           "ignored_unmatched_speaker": false,
           "is_owner": true,
@@ -397,6 +404,7 @@
           "available": true,
           "awake": false,
           "awake_seconds": 0.0,
+          "command": "",
           "engine": "sherpa-onnx:sense_voice",
           "ignored_unmatched_speaker": false,
           "is_owner": true,
@@ -445,6 +453,7 @@
           "available": true,
           "awake": false,
           "awake_seconds": 0.0,
+          "command": "",
           "engine": "sherpa-onnx:sense_voice",
           "ignored_unmatched_speaker": false,
           "is_owner": true,
@@ -493,6 +502,7 @@
           "available": true,
           "awake": false,
           "awake_seconds": 0.0,
+          "command": "",
           "engine": "sherpa-onnx:sense_voice",
           "ignored_unmatched_speaker": false,
           "is_owner": true,
@@ -541,6 +551,7 @@
           "available": true,
           "awake": false,
           "awake_seconds": 0.0,
+          "command": "",
           "engine": "",
           "ignored_unmatched_speaker": false,
           "is_owner": false,
@@ -589,6 +600,7 @@
           "available": true,
           "awake": false,
           "awake_seconds": 0.0,
+          "command": "",
           "engine": "sherpa-onnx:sense_voice",
           "ignored_unmatched_speaker": false,
           "is_owner": true,
@@ -1333,7 +1345,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -2219,7 +2232,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -3077,7 +3091,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -4183,7 +4198,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -5254,7 +5270,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -6325,7 +6342,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -7376,7 +7394,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -8447,7 +8466,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -9518,7 +9538,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -10589,7 +10610,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -11660,7 +11682,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -12731,7 +12754,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -13617,7 +13641,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -14528,7 +14553,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "spectral-v1",
         "enabled": true,
@@ -15372,7 +15398,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -16240,7 +16267,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -17311,7 +17339,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -18382,7 +18411,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -19453,7 +19483,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -20464,7 +20495,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -21387,7 +21419,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -22257,7 +22290,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -23111,7 +23145,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -24004,7 +24039,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -24902,7 +24938,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -25980,7 +26017,8 @@
         },
         "dictate": {
           "available": true,
-          "source": "dictate"
+          "source": "dictate",
+          "tidy": true
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,

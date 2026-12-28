@@ -3,13 +3,15 @@ package com.jarvis.client.data
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.provider.ContactsContract
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.jarvis.client.net.SmsSend
 
 /**
- * The phone's own address book, read for ONE name and thrown away again.
+ * The phone's own address book, read for ONE name (or one caller's number) and
+ * thrown away again.
  *
  * This is the only place in the app that touches contacts, and it exists for
  * one reason: the PC names the person in the owner's words ("Alex") and the
@@ -75,6 +77,30 @@ object ContactsLookup {
             }
         }.onFailure { Log.w(TAG, "could not read contacts for a name", it) }
         return rows
+    }
+
+    /**
+     * Is this caller's [number] in the owner's contacts? For the unknown-caller
+     * check only ([com.jarvis.client.service.AtlasCallScreener]).
+     *
+     * False without `READ_CONTACTS`: Android then never hands Atlas a call from
+     * a contact. A lookup that FAILS reads as a contact, so a doubt lets the
+     * call ring rather than silencing someone the owner knows.
+     */
+    fun isContact(context: Context, number: String?): Boolean {
+        if (number.isNullOrBlank()) return false
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!granted) return false
+        return runCatching {
+            context.contentResolver.query(
+                Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number)),
+                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { it.count > 0 } ?: true
+        }.onFailure { Log.w(TAG, "could not check a caller against contacts", it) }.getOrDefault(true)
     }
 
     /**

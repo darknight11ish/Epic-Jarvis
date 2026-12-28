@@ -1458,6 +1458,8 @@ class MainActivity : FragmentActivity() {
         val quickStopOn by JarvisRuntime.settings.quickStop.collectAsState()
         val heardSoundOn by JarvisRuntime.settings.heardSound.collectAsState()
         val keepReadingOn by JarvisRuntime.settings.keepReading.collectAsState()
+        val tidySpeechOn by JarvisRuntime.settings.tidySpeech.collectAsState()
+        val tidyVoice by JarvisRuntime.voice.status.collectAsState()
         val hapticLevelNow by JarvisRuntime.settings.hapticLevel.collectAsState()
         // "Mic button while Atlas is busy" - the PC's one choice.
         val micPressNow by JarvisRuntime.settings.micPress.collectAsState()
@@ -1562,6 +1564,9 @@ class MainActivity : FragmentActivity() {
             // And whether the "I heard you" sound plays.
             heardSound = heardSoundOn,
             onHeardSound = { on -> JarvisRuntime.settings.setHeardSound(on) },
+            // Offered only when the PC can tidy.
+            tidySpeech = tidySpeechOn.takeIf { tidyVoice.dictate.tidy },
+            onTidySpeech = { on -> JarvisRuntime.settings.setTidySpeech(on) },
             keepReading = keepReadingOn,
             onKeepReading = { on -> JarvisRuntime.settings.setKeepReading(on) },
             hapticLevel = hapticLevelNow,
@@ -2276,6 +2281,7 @@ class MainActivity : FragmentActivity() {
         val deciding by JarvisRuntime.deciding.collectAsState()
         val attention by JarvisRuntime.attention.collectAsState()
         val notice by JarvisRuntime.notice.collectAsState()
+        val versionNotice by JarvisRuntime.versionNotice.collectAsState()
         // Whether the last POST of the shared face/colours landed - null until
         // one is tried. The Appearance screen's own paragraph says whether the
         // desktop has them (finding A1), and a flow rather than `.value`
@@ -2535,6 +2541,13 @@ class MainActivity : FragmentActivity() {
         }
         LaunchedEffect(openSettingsTarget) {
             val target = openSettingsTarget ?: return@LaunchedEffect
+            // "Show me Nana's story as a book": the Story desk opens on that person's book.
+            if (target.startsWith(com.jarvis.client.net.StoryDesk.BOOK_PLACE)) {
+                JarvisRuntime.story.askedBook.value = target.removePrefix(com.jarvis.client.net.StoryDesk.BOOK_PLACE)
+                nav.go(Screen.STORY)
+                chat.consumeOpenSettings()
+                return@LaunchedEffect
+            }
             when (val where = OpenPlace.whereFor(target)) {
                 is OpenPlace.Where.Go -> {
                     // A link to a menu the owner hid ("Show or hide menus") opens it for THIS visit
@@ -2548,6 +2561,12 @@ class MainActivity : FragmentActivity() {
                 is OpenPlace.Where.OnPc -> JarvisRuntime.setNotice(where.notice)
             }
             chat.consumeOpenSettings()
+        }
+        // "Search my screenshots for ..." typed or said on this phone: the
+        // screen takes the words from ScreenshotAsks itself.
+        val screenshotsAsked by com.jarvis.client.screenshots.ScreenshotAsks.pending.collectAsState()
+        LaunchedEffect(screenshotsAsked) {
+            if (screenshotsAsked != null && nav.current != Screen.SCREENSHOTS) nav.go(Screen.SCREENSHOTS)
         }
         // "Hide the finance menu" by voice or chat (X-Jarvis-Route `menu_visibility`,
         // docs/JARVIS-API.md section 109.2): per device, so the PC changed nothing and this phone
@@ -2599,6 +2618,9 @@ class MainActivity : FragmentActivity() {
                 "heard_sound" ->
                     if (settings.heardSound.value == on) JarvisRuntime.setNotice(already)
                     else settings.setHeardSound(on)
+                "tidy_speech" ->
+                    if (settings.tidySpeech.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setTidySpeech(on)
                 "keep_reading" ->
                     if (settings.keepReading.value == on) JarvisRuntime.setNotice(already)
                     else settings.setKeepReading(on)
@@ -2706,7 +2728,9 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.motionChoice == want) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(motionChoice = want))
                 }
-                "motion_faces", "motion_switches", "motion_pages", "motion_cards" -> {
+                "motion_faces", "motion_switches", "motion_pages", "motion_cards",
+                "motion_hourglass", "motion_checkmark", "motion_plane",
+                "motion_fill", "motion_padlock", "motion_moon" -> {
                     val nowLook = appearance.look.value
                     val area = com.jarvis.client.ui.theme.MotionArea.byId(change.key.removePrefix("motion_"))
                     val want = area?.let { nowLook.motionChoice.withArea(it, change.value == "on") }
@@ -2719,19 +2743,10 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.toggleStyle == want) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(toggleStyle = want))
                 }
-                "floating_bubble" -> {
-                    val now = settings.floatingAvatar.value
-                    when {
-                        on && now != FloatingAvatarMode.OFF -> JarvisRuntime.setNotice(already)
-                        on -> settings.setFloatingAvatar(FloatingAvatarMode.BUBBLE)
-                        now == FloatingAvatarMode.OFF -> JarvisRuntime.setNotice(already)
-                        else -> settings.setFloatingAvatar(FloatingAvatarMode.OFF)
-                    }
-                }
                 // The Overlay's small floating icon (2026-12-16). Turning it on
                 // needs Android's "draw over other apps" once; without it the
                 // setting is still saved, and the notice says where to allow it.
-                "floating_icon" -> {
+                "floating_bubble", "floating_icon" -> {
                     val now = settings.floatingAvatar.value
                     when {
                         on && now == FloatingAvatarMode.OVERLAY &&
@@ -4251,6 +4266,7 @@ class MainActivity : FragmentActivity() {
                             // lists and chat history" like the other history
                             // surfaces.
                             onOpenApprovals = { nav.go(Screen.APPROVALS) },
+                            onOpenTasks = { nav.go(Screen.TASKS) },
                             onOpenApproval = { id ->
                                 // Carries the id now. It used to be dropped, so a
                                 // digest row with three approvals waiting took you
@@ -4270,6 +4286,22 @@ class MainActivity : FragmentActivity() {
                             onDismissNotice = { JarvisRuntime.clearNotice() },
                             onRetry = { scope.launch { JarvisRuntime.refreshInbox() } },
                             board = look.taskBoard,
+                        )
+                    }
+
+                    Screen.TASKS -> {
+                        com.jarvis.client.ui.screens.TasksScreen(
+                            link = link,
+                            stale = stale,
+                            activity = activity,
+                            notice = notice,
+                            onDismissNotice = { JarvisRuntime.clearNotice() },
+                            onOpenApprovals = { nav.go(Screen.APPROVALS) },
+                            onBack = { nav.back() },
+                            modifier = root,
+                            privateHidden = privateHidden,
+                            onShowPrivate = ::showPrivateLists,
+                            showPrivateBusy = ownerCheckBusy.value,
                         )
                     }
 
@@ -4674,6 +4706,14 @@ class MainActivity : FragmentActivity() {
                     // Read-only apart from Unpin, which is a local edit; "Open
                     // chat" goes through History's own read. "Hide memory lists
                     // and chat history" is the same guard History uses.
+                    Screen.SCREENSHOTS -> com.jarvis.client.ui.screens.ScreenshotsScreen(
+                        onBack = { nav.back() },
+                        modifier = root,
+                        privateHidden = privateHidden,
+                        onShowPrivate = ::showPrivateLists,
+                        showPrivateBusy = ownerCheckBusy.value,
+                    )
+
                     Screen.PINS -> com.jarvis.client.ui.screens.PinnedScreen(
                         pins = pinnedMessages.value,
                         pcPins = pcPins.value,
@@ -4750,6 +4790,9 @@ class MainActivity : FragmentActivity() {
                             draft = words
                             nav.resetTo(Screen.HOME)
                         },
+                        onOpenCalendar = { nav.go(Screen.CALENDAR) },
+                        askedTab = sectionFor(Screen.REMINDERS),
+                        onAskedTabShown = sectionConsumed,
                         modifier = root,
                     )
 
@@ -4884,6 +4927,16 @@ class MainActivity : FragmentActivity() {
                     // the PC.
                     Screen.FEATURES -> FeaturesScreen(
                         onBack = { nav.back() },
+                        onOpenMake = { nav.go(Screen.MAKE) },
+                        modifier = root,
+                    )
+
+                    // "Make your own" (the owner's ask, 2026-12-27). Its one
+                    // button puts a sentence in the chat box, unsent, the same
+                    // way "Ask Atlas about this" does.
+                    Screen.MAKE -> com.jarvis.client.ui.screens.MakeScreen(
+                        onBack = { nav.back() },
+                        onUse = { JarvisRuntime.askInChat.value = it },
                         modifier = root,
                     )
 
@@ -5049,6 +5102,7 @@ class MainActivity : FragmentActivity() {
                         },
                         securitySummary = SecurityRules.summary(security),
                         onOpenSecurity = { nav.go(Screen.SECURITY) },
+                        onOpenScreenshots = { nav.go(Screen.SCREENSHOTS) },
                         onOpenFaceStudio = { nav.go(Screen.FACE_STUDIO) },
                         onOpenAppearance = if (paired) {
                             { nav.go(Screen.APPEARANCE) }
@@ -5096,7 +5150,6 @@ class MainActivity : FragmentActivity() {
                             Settings.canDrawOverlays(this@MainActivity)
                         },
                         onRequestOverlay = ::requestOverlayPermission,
-                        onOpenBubbleSettings = ::openBubbleSettings,
                         notificationAccessGranted = remember(tick) {
                             NotificationManagerCompat.getEnabledListenerPackages(this@MainActivity)
                                 .contains(packageName)
@@ -5334,6 +5387,7 @@ class MainActivity : FragmentActivity() {
                             pending = pending,
                             attention = attention,
                             notice = notice,
+                            versionNotice = versionNotice,
                             streaming = streaming,
                             followUps = followUps,
                             pcWait = pcWait,
@@ -5649,6 +5703,16 @@ class MainActivity : FragmentActivity() {
                                                 draftCoached = false
                                             }
                                         }
+                                    } else if (pic == null && doc == null && shared == null &&
+                                        JarvisRuntime.phoneModelTyped(text)
+                                    ) {
+                                        // "Help me choose a model for my phone",
+                                        // "test my phone model": answered in the
+                                        // chat by this phone, never sent to the
+                                        // PC (phonemodel/PhoneModelChat.kt).
+                                        draft = ""
+                                        draftPasted = false
+                                        draftCoached = false
                                     } else if (pic == null) {
                                         draft = ""
                                         draftPasted = false
@@ -5715,7 +5779,11 @@ class MainActivity : FragmentActivity() {
                                     // never cut off (net/SideQuestions.kt). With no task
                                     // running, or one side question already out, they
                                     // wait in line as before.
-                                    val aside = plain &&
+                                    // A sentence about this phone's model is
+                                    // answered here at once, never queued for
+                                    // the PC (phonemodel/PhoneModelChat.kt).
+                                    val mine = plain && JarvisRuntime.phoneModelTyped(text)
+                                    val aside = !mine && plain &&
                                         text.trim().length <= com.jarvis.client.net.FollowUpQueue.MAX_CHARS &&
                                         com.jarvis.client.net.SideQuestions.shouldAskOnTheSide(
                                             streaming = JarvisRuntime.chat.streaming.value,
@@ -5723,7 +5791,7 @@ class MainActivity : FragmentActivity() {
                                             sideInFlight = JarvisRuntime.sideQuestions.inFlight(),
                                         ) &&
                                         JarvisRuntime.askOnTheSide(text, Provenance.forComposer(draftPasted, draftCoached))
-                                    if (aside) {
+                                    if (mine || aside) {
                                         draft = ""
                                         draftPasted = false
                                         draftCoached = false
@@ -5942,6 +6010,7 @@ class MainActivity : FragmentActivity() {
                                     scope.launch { JarvisRuntime.refreshAll() }
                                 },
                                 onDismissNotice = { JarvisRuntime.clearNotice() },
+                                onDismissVersionNotice = { JarvisRuntime.dismissVersionNotice() },
                                 onOpenChecks = { nav.go(Screen.CHECKS) },
                                 onOpenInbox = { nav.go(Screen.INBOX) },
                                 onOpenBrain = { nav.go(Screen.BRAIN) },
@@ -6303,6 +6372,9 @@ class MainActivity : FragmentActivity() {
             com.jarvis.client.ui.screens.ConnectAccountHost(
                 save = { card, typed -> signedConnectSave(card, typed) },
             )
+            // The paper plane and the opening padlock, over whatever is shown;
+            // it takes no touches (ui/parts/StatusArt.kt).
+            if (!pipNow.value) com.jarvis.client.ui.parts.StatusMomentHost()
         }
     }
 
@@ -6952,6 +7024,7 @@ class MainActivity : FragmentActivity() {
         if (JarvisRuntime.isPaired()) {
             // Cheap, and safe to call on resume — the doc says so explicitly.
             lifecycleScope.launch { JarvisRuntime.refreshStatus() }
+            JarvisRuntime.resumeHandsfree()
             // Battery both ways: tell the PC how full this phone is. A number
             // and charging or not; quiet if the PC says no.
             lifecycleScope.launch { JarvisRuntime.reportBattery(this@MainActivity) }
@@ -7176,24 +7249,6 @@ class MainActivity : FragmentActivity() {
         )
         runCatching { startActivity(intent) }.onFailure {
             runCatching { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)) }
-        }
-    }
-
-    /**
-     * Android's own per-app "Allow bubbles" screen, for the Bubble path of
-     * "Floating Jarvis". This app has no other way to change that switch -
-     * only the owner, in Android's own settings, can.
-     */
-    private fun openBubbleSettings() {
-        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS)
-            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-        runCatching { startActivity(intent) }.onFailure {
-            runCatching {
-                startActivity(
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
-                )
-            }
         }
     }
 

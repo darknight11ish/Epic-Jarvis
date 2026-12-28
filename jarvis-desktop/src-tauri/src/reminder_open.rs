@@ -169,6 +169,10 @@ const NEVER_SCHEDULED: &[&str] = &[
     "wsl",
     "wsl.exe",
     "git bash",
+    "windows powershell ise",
+    "powershell_ise",
+    "cmder",
+    "conemu",
 ];
 
 /// `""` when this may be opened on a schedule, else the sentence to show.

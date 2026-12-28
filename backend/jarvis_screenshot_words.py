@@ -258,6 +258,93 @@ def format_hits(query: str, hits: list, total: int) -> str:
 
 
 # --------------------------------------------------------------------------
+#   Sorting by kind (2026-12-27, the same plain word rules the phone uses:
+#   jarvis-client/.../screenshots/ScreenshotBook.kt)
+# --------------------------------------------------------------------------
+
+KINDS = ("receipt", "code", "date", "place", "link")
+KIND_WORDS = {"receipt": "Receipts", "code": "Codes", "date": "Dates", "place": "Places", "link": "Links"}
+
+_MONEY = re.compile(r"[$€£]\s?\d|\d[.,]\d{2}\s?(?:usd|eur|gbp)\b", re.I)
+_RECEIPT = frozenset("total subtotal receipt paid order tax invoice payment".split())
+_CODE_WORDS = re.compile(r"\b(?:code|confirmation|booking|reference|tracking|order number|order no|pin|ref)\b", re.I)
+_LONGISH = re.compile(r"\b(?=\w*\d)[A-Z0-9]{4,}\b")
+_MONTHS = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|"
+           r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)")
+_DATE = re.compile(rf"\b{_MONTHS}\.?\s+\d{{1,2}}(?:st|nd|rd|th)?\b|\b\d{{1,2}}(?:st|nd|rd|th)?\s+{_MONTHS}\b"
+                   r"|\b20\d\d-\d\d-\d\d\b|\b\d{1,2}/\d{1,2}/(?:20)?\d\d\b", re.I)
+_STREET = re.compile(r"\b\d{1,5}\s+[A-Z][\w']*(?:\s+[A-Z][\w']*){0,3}\s+(?:Street|St|Avenue|Ave|Road|Rd|"
+                     r"Boulevard|Blvd|Drive|Dr|Lane|Ln|Way|Court|Ct|Place|Pl|Highway|Hwy)\b\.?")
+_LINK = re.compile(r"\b(?:https?://|www\.)\S+", re.I)
+
+
+def kinds(text: str) -> set:
+    """What a screenshot looks like it is about."""
+    text = str(text or "")
+    out = set()
+    if _MONEY.search(text) and _RECEIPT & set(_tokens(text)):
+        out.add("receipt")
+    if _LONGISH.search(text) and _CODE_WORDS.search(text):
+        out.add("code")
+    if _DATE.search(text):
+        out.add("date")
+    if _STREET.search(text):
+        out.add("place")
+    if _LINK.search(text):
+        out.add("link")
+    return out
+
+
+def _heading(e) -> str:
+    """The first line that reads like a heading, else the file name."""
+    for line in str(e.text or "").splitlines():
+        line = _no_links(" ".join(line.split()))
+        if len(line) >= 4 and sum(c.isalpha() for c in line) * 2 >= len(line):
+            return line if len(line) <= 60 else line[:57].rstrip() + "..."
+    return e.item
+
+
+def _newest(entries: list) -> list:
+    return sorted(entries, key=lambda e: -float(e.extra.get("taken") or 0))
+
+
+def _when(e) -> str:
+    taken = e.extra.get("taken") or 0
+    return time.strftime("%d %b %Y", time.localtime(taken)) if taken else "date unknown"
+
+
+def format_sorted(entries: list, kind: str = "") -> tuple:
+    """(words, whether they quote a picture): counts by kind, or one kind's newest."""
+    if not entries:
+        return NOT_READ, False
+    if kind in KINDS:
+        got = [e for e in _newest(entries) if kind in kinds(e.text)]
+        name = KIND_WORDS[kind].lower()
+        if not got:
+            return f"I found no {name} among your {len(entries)} screenshots. {CAN_BE_WRONG}", False
+        lines = [f"Your newest {name} screenshots ({len(got)} in all):"]
+        for i, e in enumerate(got[:MAX_RESULTS], 1):
+            lines.append(f"{i}. {e.item} ({_when(e)}): {_heading(e)}")
+        return "\n".join(lines + ["", CAN_BE_WRONG]), True
+    lines = [f"Your {len(entries)} screenshots, sorted by what is written in them:"]
+    other = 0
+    found = {k: [] for k in KINDS}
+    for e in _newest(entries):
+        has = kinds(e.text)
+        if not has:
+            other += 1
+        for k in has:
+            found[k].append(e)
+    for k in KINDS:
+        if found[k]:
+            lines.append(f"- {KIND_WORDS[k]}: {len(found[k])}, newest {found[k][0].item} ({_when(found[k][0])})")
+    if other:
+        lines.append(f"- Other: {other}")
+    lines += ["", "Say \"show my receipt screenshots\" (or code, date, place, link) to see one kind."]
+    return "\n".join(lines), False
+
+
+# --------------------------------------------------------------------------
 #   The chat door
 # --------------------------------------------------------------------------
 
@@ -293,9 +380,9 @@ def forget(log=None) -> str:
 
 
 def chat(do: str, query: str = "", *, framework: Optional[dict] = None, spawn: bool = True,
-         **deps) -> tuple:
+         since_days: int = 0, kind: str = "", **deps) -> tuple:
     """(what to say, whether it quotes words from a picture). do: read, stop,
-    status, find, forget."""
+    status, find, forget, sort. since_days keeps only newer screenshots."""
     log = deps.get("log")
     if do == "forget":
         return forget(log), False
@@ -304,12 +391,21 @@ def chat(do: str, query: str = "", *, framework: Optional[dict] = None, spawn: b
     root = folder(framework)
     if root is None:
         return no_folder_words(framework), False
-    if do == "find":
+    if do in ("find", "sort"):
         try:
             entries = [e for e in (log or RL.get_log()).entries(SOURCE)
                        if e.extra.get("folder") == str(root)]
         except RL.LogError as exc:
             return str(exc), False
+        total = len(entries)
+        if since_days:
+            floor = time.time() - since_days * 86400
+            entries = [e for e in entries if float(e.extra.get("taken") or 0) >= floor]
+            if total and not entries:
+                return f"You have no screenshots from the last {since_days} days.", False
+        if do == "sort":
+            skip = RL.load(deps.get("settings"))
+            return format_sorted([e for e in entries if not RL.left_out(SOURCE, e.item, doc=skip)], kind)
         hits = search(query, entries)
         return format_hits(query, hits, len(entries)), any(h["line"] for h in hits)
     if do == "stop":

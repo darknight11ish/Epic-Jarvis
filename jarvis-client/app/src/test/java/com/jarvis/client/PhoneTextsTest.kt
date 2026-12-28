@@ -82,4 +82,18 @@ class PhoneTextsTest {
         val state = PhoneTexts.stateOf(obj("""{"ok":true,"skip":["Mom"],"paused":false,"schedule":"every 3 hours"}"""))
         assertEquals(listOf("Checked every 3 hours.", "Left out: Mom."), PhoneTexts.pcLines(state))
     }
+
+    @Test fun aTopicSearchKeepsOnlyTextsThatHoldEveryTopicWord() {
+        assertTrue(PhoneTexts.mentions("Your appointments moved", "the appointment"))
+        assertFalse(PhoneTexts.mentions("caterpillar", "cat"))
+        assertFalse(PhoneTexts.mentions("anything", "the"))
+        val request = PhoneTexts.Request("r", 0.0, 30, "", emptyList(), 0.0, "dentist")
+        val rows = listOf(
+            PhoneTexts.Row("Mom", "5550100", "Dentist is Tuesday", 10.0, false),
+            PhoneTexts.Row("Sam", "5550101", "running late", 20.0, false),
+        )
+        assertEquals(listOf("Mom"), PhoneTexts.pick(rows, request).map { it.from })
+        assertTrue(PhoneTexts.answerBody("r", true, "", rows, searched = true).contains("searched"))
+        assertFalse(PhoneTexts.answerBody("r", true, "", rows).contains("searched"))
+    }
 }

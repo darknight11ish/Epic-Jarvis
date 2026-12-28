@@ -26,6 +26,8 @@
 const TAURI = globalThis.__TAURI__;
 const THEMES = ["deep-space", "paper", "high-contrast"];
 
+import { setFill, statusArt } from "./status-art.js";
+
 const el = {
   root: document.getElementById("uw"),
   headline: document.getElementById("uw-headline"),
@@ -322,11 +324,27 @@ function viewFor(state) {
   );
 }
 
+/** The picture above the line (status-art.js): an hourglass until a real
+ *  number arrives, the orb filling to the bar's own number, a tick at the end.
+ *  A failed run has none. */
+let art = { kind: "", svg: null };
+function paintArt(view) {
+  const kind = view.tone === "bad" ? "" : view.tone === "ok" ? "done"
+    : Number.isFinite(view.bar) ? "fill" : "wait";
+  if (kind !== art.kind) {
+    art.svg?.remove();
+    art = { kind, svg: kind ? statusArt(kind, { size: 56 }) : null };
+    if (art.svg) el.headline.before(art.svg);
+  }
+  if (kind === "fill") setFill(art.svg, view.bar / 100);
+}
+
 /** Paint the one line, the bar and the tool's failing checks. */
 function paint() {
   const view = viewFor(state);
   if (!el.root) return;
   el.root.dataset.tone = view.tone;
+  paintArt(view);
   el.headline.textContent = view.headline;
   el.detail.textContent = view.detail;
   const hasBar = Number.isFinite(view.bar);

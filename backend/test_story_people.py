@@ -307,6 +307,33 @@ style = zipfile.ZipFile(made[0]).read("word/styles.xml").decode("utf-8") if made
 check("one finished copy, in the owner's order, in big type for reading aloud", code == 200 and len(made) == 1
       and xml.index("bicycle") < xml.index("warm") and 'w:val="36"' in style and "sent it nowhere" in out["said"], out)
 check("the finished copy makes a grown tree, and it stays grown", me()["tree"]["stage"] == 7 and me()["tree"]["next"] == "")
+short = me()["tree"]
+check("a short finished story is a small grown tree", short["words"] < 100 and short["fullness"] < 0.2, short)
+put(g2, "# Two\n\n" + "The bread was warm. " * 400)
+longer = me()["tree"]
+check("a longer story makes a fuller tree", longer["words"] > 1500 and longer["fullness"] > 0.3, longer)
+do("checkin", person=P, done=True)
+put(g2, "# Two\n\nThe bread was warm.")
+check("once noted, the tree's size never shrinks", me()["tree"]["fullness"] == longer["fullness"], me()["tree"])
+check("Atlas chooses the tree unless someone picks one", me()["tree"]["kind"] == "atlas")
+do("person_set", person=P, tree_kind="willow")
+check("a chosen tree is kept and sent with the drawing", me()["tree"]["kind"] == "willow"
+      and me()["tree"]["picked"] == "willow", me()["tree"])
+got = W.choices()
+check("the choices come grouped: fruit, leafy, or Atlas's own",
+      [k["id"] for k in got["tree_kinds"]] == ["atlas", "fruit", "leafy"]
+      and [k["id"] for k in got["fruit_trees"]] == ["fruit", "orange", "avocado", "coffee", "blossom"]
+      and [k["id"] for k in got["leafy_trees"]] == ["leafy", "oak", "willow", "maple"], got["fruit_trees"])
+do("person_set", person=P, tree_kind="fruit")
+drawn = me()["tree"]
+check("any fruit tree draws one fruit tree, the same every time", drawn["picked"] == "fruit"
+      and drawn["kind"] in W.FRUIT_TREES and me()["tree"]["kind"] == drawn["kind"], drawn)
+check("any leafy tree stays leafy", all(W.drawn_kind("leafy", s) in W.LEAFY_TREES for s in range(9))
+      and {W.drawn_kind("fruit", s) for s in range(9)} == set(W.FRUIT_TREES))
+do("person_set", person=P, tree_kind="willow")
+check("a tree that is not on the list is refused", do("person_set", person=P, tree_kind="pine")[0] != 200
+      and me()["tree"]["kind"] == "willow")
+check("a full book is full size and no more", W.fullness(12000) == W.fullness(10 ** 7) == 1.0 and W.fullness(0) == 0)
 check("the editor's advice follows the page's stage", D.view({"what": "page", "person": P, "page": G})[1]
       ["editor"]["stage"] == "Done")
 k = do("note", person=P, words="Ask about the radio", mine=True)[1]["note"]
@@ -315,6 +342,45 @@ check("a note is changed in place and stays just for you", me()["notes"][0]["wor
       and me()["notes"][0]["mine"] is True and len(me()["notes"]) == 1)
 check("a second person's board is their own", D.view({"what": "person", "person": do(
     "person_add", name="Ben")[1]["person"]})[1]["board"] == [])
+# --- starting from recordings: ask, never guess ---------------------------------------
+Z = do("person_add", name="Nia")[1]["person"]
+NIA = BOX / "Family stories" / "Nia"
+
+
+def asks():
+    return D.view({"what": "person", "person": Z})[1]["unsure"]
+
+
+check("a new person is asked for consent first, nothing is assumed", asks()[0]["id"] == "consent", asks()[:2])
+(NIA / "recordings" / "Tape.wav").write_bytes(b"RIFF")
+check("an untyped recording is offered for typing up",
+      [q["id"] for q in asks()][:2] == ["consent", "transcribe"] and "1 recording of Nia has not" in asks()[1]["question"],
+      asks()[:2])
+(NIA / "recordings" / "Tape - transcript.md").write_text(T.render(
+    recording="Tape.wav", seconds=30, speakers=["You", "Speaker 1", "Speaker 2"], gaps=[], lines=[
+        {"start": 1, "speaker": "You", "text": "Tell me about the farm we had."},
+        {"start": 5, "speaker": "Speaker 1", "text": "My father cried about the money that night."},
+        {"start": 9, "speaker": "Speaker 1", "text": "We lived by the river until I was twelve."},
+        {"start": 14, "speaker": "Speaker 2", "text": "Yes."}]), encoding="utf-8")
+do("care", person=Z, kind="avoid", words="the money")
+voices = [q for q in asks() if q["kind"] == "speaker"]
+check("each unnamed voice is asked about, and only those",
+      [q["speaker"] for q in voices] == ["Speaker 1", "Speaker 2"], voices)
+check("the line to recognise them by skips what you said to leave alone",
+      voices[0]["sample"] == "We lived by the river until I was twelve." and voices[0]["at"] == 9, voices[0])
+check("a voice with no full line gets no sample", voices[1]["sample"] == "", voices[1])
+check("the name is offered, not filled in", voices[0]["choices"] == ["Nia"] and "Speaker 1" in (
+    NIA / "recordings" / "Tape - transcript.md").read_text(encoding="utf-8"))
+rid = voices[0]["rec"]
+do("mark", person=Z, rec=rid, at=10, out=True)
+check("a kept-out line is never the sample",
+      [q for q in asks() if q["kind"] == "speaker"][0]["sample"] == "")
+check("setting a question aside works", do("skip_question", person=Z, id=voices[1]["id"])[0] == 200
+      and voices[1]["id"] not in [q["id"] for q in asks()])
+check("an unknown question is refused", do("skip_question", person=Z, id="speaker:x:Speaker 9")[0] == 404)
+do("person_set", person=Z, consent="yes")
+check("an answered question goes away", "consent" not in [q["id"] for q in asks()])
+
 for q in W.OPENERS + W.CLOSERS:
     check(f"a clean, short question: {q[:30]}", q.endswith("?") and len(q.split()) <= 16)
 check("nothing here calls the assistant by its old name", "Jarvis" not in str(W.choices()) + str(D.desk()))

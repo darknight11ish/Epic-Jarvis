@@ -1032,7 +1032,7 @@ def _do_sign_in(d: str, page: str, *, store_factory, hooks: dict) -> str:
             return (f"The sign-in page is not on {d} itself, so nothing was typed there. "
                     + finish)
         if B._owner_challenge(look) in ("captcha", "unusual"):
-            B._mark_waiting(SIGNIN_SESSION, B._owner_challenge(look), url)
+            B._mark_waiting(SIGNIN_SESSION, B._owner_challenge(look), url, look)
             return f"{d} is asking for a check only you can pass. " + finish
         users, pw, buttons = _sign_in_boxes(look)
         if not users and not pw:

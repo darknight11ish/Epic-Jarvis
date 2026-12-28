@@ -233,6 +233,8 @@ fun SettingsScreen(
     /** The same sentence "Platform checks" shows above its own Security card. */
     securitySummary: String,
     onOpenSecurity: () -> Unit,
+    /** "Screenshots on this phone" (2026-12-27), drawn with the Security row. */
+    onOpenScreenshots: () -> Unit = {},
     /**
      * Null until a desktop is paired - Appearance can push the shared face
      * and colours to it, and (like the app's own pairing gate) is not shown
@@ -316,7 +318,6 @@ fun SettingsScreen(
     onPipModeChange: (PipMode) -> Unit = {},
     overlayGranted: Boolean = false,
     onRequestOverlay: () -> Unit = {},
-    onOpenBubbleSettings: () -> Unit = {},
     /** "Quick Settings tiles" - saved on this phone only, like Floating Jarvis. */
     quickTiles: List<TileAction?> = List(QuickTiles.SLOTS) { null },
     onQuickTileChange: (slot: Int, action: TileAction?) -> Unit = { _, _ -> },
@@ -955,6 +956,13 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             onClick = onOpenSecurity,
                         )
+                        Gap(8)
+                        // Read on this phone only; no cloud model sees them.
+                        Secondary(
+                            com.jarvis.client.screenshots.ScreenshotWords.TITLE,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onOpenScreenshots,
+                        )
                     }
                 }
             }
@@ -1185,7 +1193,6 @@ fun SettingsScreen(
                         onModeChange = onFloatingAvatarChange,
                         overlayGranted = overlayGranted,
                         onRequestOverlay = onRequestOverlay,
-                        onOpenBubbleSettings = onOpenBubbleSettings,
                     )
                 }
             }

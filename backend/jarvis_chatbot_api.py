@@ -1470,6 +1470,7 @@ def cloud_request_body(body: dict, state: Optional[dict] = None, *,
     the bound.
     """
     out = dict(body or {})
+    _asked.question = ""
     try:
         lane = dict(state if state is not None else last_lane_state() or {})
     except Exception:
@@ -1481,6 +1482,8 @@ def cloud_request_body(body: dict, state: Optional[dict] = None, *,
               if isinstance(m, dict) and m.get("role") == "user"]
              if isinstance(messages, list) else [])
     text = str(users[-1].get("content") or "") if users else ""
+    if users and isinstance(users[-1].get("content"), str):
+        _asked.question = text
     deep = cloud_deep_turn(text, complexity=complexity)
     try:
         asked = int(out.get("max_tokens") or 0)
@@ -2309,6 +2312,17 @@ CLOUD_KEEPALIVE = b": keepalive\n\n"
 CLOUD_KEEPALIVE_SECONDS = 10.0
 
 
+#: The question this thread's cloud request is carrying, so the answer that
+#: comes back can be saved with it (jarvis_cloud_lessons, 2026-12-27). One
+#: request per thread: set when the request is composed, taken by the reader.
+_asked = threading.local()
+
+
+def _take_question() -> str:
+    q, _asked.question = getattr(_asked, "question", ""), ""
+    return q
+
+
 class CloudAnswer:
     """Reads a cloud service's reply and makes sure a blank one is not what
     the owner sees when the model wrote its working-out instead.
@@ -2358,6 +2372,9 @@ class CloudAnswer:
     def __init__(self, streamed: bool, *, auto: bool = False,
                  fallback: Optional[Callable[[], str]] = None) -> None:
         self.streamed = bool(streamed)
+        #: What was asked, and why the service stopped ("length" = cut off).
+        self.question = _take_question()
+        self._finish = ""
         #: True once the working-out has been shown as the answer. Read by
         #: whoever wants to say so somewhere else too; never set otherwise.
         self.used_reasoning = False
@@ -2496,9 +2513,24 @@ class CloudAnswer:
         on this PC never comes through here."""
         if not text.strip():
             return
+        self._keep_lesson(text, lines)
         remember_cloud_answer(text)
         if lines:
             remember_cloud_answer(text + "".join("\n\n" + line for line in lines))
+
+    def _keep_lesson(self, text: str, lines) -> None:
+        """Hand a finished cloud answer to jarvis_cloud_lessons, which keeps it
+        only while its own switch is on and only when every rule allows it. An
+        answer that was cut off, or needed a correction line, is not kept."""
+        if not self.question or lines or self._finish == "length":
+            return
+        if self.streamed and not self._ended:
+            return
+        try:
+            import jarvis_cloud_lessons
+            jarvis_cloud_lessons.record(self.question, text)
+        except Exception:
+            pass
 
     def _tail_chunk(self, lines) -> list:
         """The caller's own lines as ONE chunk in the service's own shape."""
@@ -2539,6 +2571,7 @@ class CloudAnswer:
             if (_finish_reason(got) or got.get("done") is True
                     or got.get("finished") is True):
                 self._ended = True
+                self._finish = str(_finish_reason(got) or self._finish)
 
     def _added(self) -> bytes:
         """The chunk that stands in for an answer that was never written."""
@@ -2594,6 +2627,7 @@ class CloudAnswer:
         if not _is_reply(got):
             return raw
         text, reasoning = visible_and_reasoning(got)
+        self._finish = str(_finish_reason(got) or self._finish)
         extra = "".join("\n\n" + line for line in (lines or ()))
         if text.strip() or tool_calls(got):
             if not tool_calls(got):

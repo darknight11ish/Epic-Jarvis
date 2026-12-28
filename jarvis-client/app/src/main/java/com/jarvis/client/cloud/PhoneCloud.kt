@@ -133,6 +133,7 @@ object CloudPrivacy {
         "your notes" to listOf("my note", "my notes", "my list", "my lists", "journal", "diary"),
         "money" to listOf("bank", "account number", "card number", "credit card", "debit card", "salary", "ssn", "social security"),
         "where you live" to listOf("my address", "home address", "where i live"),
+        "your screenshots" to listOf("screenshot", "screenshots", "screen shot", "screen shots"),
         "health" to listOf("diagnosis", "prescription", "medication", "my doctor", "my therapist", "symptom", "symptoms"),
     )
 

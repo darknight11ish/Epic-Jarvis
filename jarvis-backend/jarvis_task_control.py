@@ -56,18 +56,23 @@ route - the request handler and the thread running a plan - are the SAME
 process (jarvis_hud.py is the HTTP server; run() executes on a thread
 that server starts), so nothing here needs to survive a restart. A task
 that was mid-run when the server restarted is not resumable anyway - the
-client watching it would see the connection drop first.
+client watching it would see the connection drop first. The one thing that
+does outlive a restart is the Recent list of finished runs (the Tasks page,
+2026-12-27): fixed words and numbers, in `task_history.json`.
 """
 from __future__ import annotations
 
 import collections
 import dataclasses
 import importlib
+import json
+import os
 import re
 import secrets
 import threading
 import sys
 import time
+from pathlib import Path
 from typing import Callable, Optional
 
 _lock = threading.Lock()
@@ -281,7 +286,7 @@ def end(task_id: str) -> None:
         run = _running.pop(task_id, None)
         _signals.pop(task_id, None)
         if run is not None:
-            _history.append(_finished(task_id, run, now))
+            _remember(_finished(task_id, run, now))
 
 
 def running() -> list:
@@ -304,9 +309,11 @@ def running() -> list:
 #     already says before each step (`observe`, wrapped around `announce`);
 #   * how the run ended (`record_result`, from the result dict run() returns).
 #
-# Kept in memory only, like the rest of this module (see the module doc): a
-# restart forgets the Recent list. Background jobs, which do keep a record on
-# disk, are read from the job queue at answer time instead.
+# The Recent list is also written to a small file in the config folder
+# (2026-12-27, the Tasks page: history that survives a restart). Only the PC's
+# own server writes it (`_history_file`); everything else keeps it in memory, so
+# a test run never adds rows to the owner's history. Background jobs keep their
+# own record on disk and are read from the job queue at answer time instead.
 #
 # What a Recent entry may hold is the same as what the progress box may show:
 # fixed words and numbers. The step line is kept only when it matches the
@@ -322,6 +329,85 @@ RECENT_TASKS = 30
 MAX_STEP_LINES = 40
 
 _history: "collections.deque" = collections.deque(maxlen=RECENT_TASKS)
+_history_loaded = [False]
+
+#: Where the server keeps the Recent list, in the config folder.
+HISTORY_NAME = "task_history.json"
+
+
+def _history_file() -> Optional[Path]:
+    """The file the Recent list is kept in, or None to keep it in memory only.
+
+    The server (jarvis_hud.py run as the program) keeps it; a test or a tool
+    that imports this module does not. `JARVIS_TASK_HISTORY_FILE` names a file
+    for the tests of this very behaviour."""
+    env = os.environ.get("JARVIS_TASK_HISTORY_FILE")
+    if env:
+        return Path(os.path.expanduser(env))
+    main = getattr(sys.modules.get("__main__"), "__file__", "") or ""
+    if os.path.basename(main) != "jarvis_hud.py":
+        return None
+    fw = sys.modules.get("jarvis_framework")
+    base = getattr(fw, "CONFIG_DIR", None)
+    if not base:
+        base = (os.environ.get("OPENJARVIS_CONFIG_DIR") or os.environ.get("JARVIS_CONFIG_DIR")
+                or os.path.join("~", ".openjarvis"))
+    return Path(os.path.expanduser(str(base))) / HISTORY_NAME
+
+
+def _load_history() -> None:
+    """Read the kept rows once. Call with `_lock` held. A missing or damaged
+    file reads as an empty list: history is never worth failing a run over."""
+    if _history_loaded[0]:
+        return
+    path = _history_file()
+    if path is None:
+        return
+    _history_loaded[0] = True
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        kept = [r for r in rows if isinstance(r, dict) and r.get("id")
+                and isinstance(r.get("lines"), list)]
+    except Exception:                                           # noqa: BLE001
+        return
+    now_rows = list(_history)
+    _history.clear()
+    _history.extend(kept + now_rows)
+
+
+def _save_history() -> None:
+    """Write the list. Call with `_lock` held. Fixed words and numbers only:
+    what `history()` already shows."""
+    path = _history_file()
+    if path is None:
+        return
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(list(_history)), encoding="utf-8")
+        os.replace(tmp, path)
+    except Exception:                                           # noqa: BLE001
+        pass
+
+
+def _remember(entry: dict) -> None:
+    """Add one finished run to the Recent list and keep it. Call with `_lock` held."""
+    _load_history()
+    _history.append(entry)
+    _save_history()
+
+
+def record_scheduled(job_id: str, ok: bool, started: float, finished: float) -> None:
+    """A scheduled job ran (jarvis_ai_jobs, 2026-12-27). The row says only that
+    it did and how it went; the page finds the job's own words by `job` in the
+    schedule it already reads, so hiding private lists hides them too."""
+    entry = {"id": f"sched_{job_id}_{int(finished)}", "kind": "scheduled", "tool": None,
+             "job": str(job_id), "title": "A scheduled job",
+             "outcome": "done" if ok else "failed", "started": started,
+             "finished": finished, "seconds": int(max(0.0, finished - started)),
+             "step": None, "of": None, "steps_done": 0, "lines": []}
+    with _lock:
+        _remember(entry)
 
 #: Every word a task module may put after "Step i/n: " - the values of the
 #: `_STEP_WORD` lists in jarvis_ui_control, jarvis_android_control and
@@ -921,8 +1007,8 @@ class busy:
             # Its title is the same fixed phrase the box showed.
             if run is not None and now - run["started"] >= max(run["after"],
                                                                BUSY_RECENT_AFTER):
-                _history.append({
-                    "id": f"busy_{self._key}", "kind": run["kind"], "tool": None,
+                _remember({
+                    "id": f"busy_{int(run['started'])}_{self._key}", "kind": run["kind"], "tool": None,
                     "title": run["title"], "outcome": "ended",
                     "started": run["started"], "finished": now,
                     "seconds": int(now - run["started"]), "step": None,
@@ -1215,6 +1301,7 @@ def history(limit: int = 20) -> list:
     except (TypeError, ValueError):
         limit = 20
     with _lock:
+        _load_history()
         mine = [dict(h, lines=[dict(x) for x in h["lines"]]) for h in _history]
     try:
         mine += _job_history(limit)

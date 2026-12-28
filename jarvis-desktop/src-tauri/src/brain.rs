@@ -174,7 +174,7 @@ pub async fn brain_read(
     let hide_guardian = guardian::words_hidden(&app);
     let mut set = tokio::task::JoinSet::new();
     for (section, path) in wanted {
-        if hide_guardian && section == "guardian_history" {
+        if hide_guardian && (section == "guardian_history" || section == "tool_history") {
             continue;
         }
         let base = base.clone();
@@ -232,6 +232,17 @@ pub async fn brain_read(
         out.insert(
             "guardian_history".to_owned(),
             guardian::hidden_answer(guardian::HIDDEN_WORDS),
+        );
+        // The same switch hides which tools were used and when.
+        out.insert(
+            "tool_history".to_owned(),
+            serde_json::json!({
+                "ok": false,
+                "withheld": true,
+                "why": "Turn off Hide memory lists and chat history to see the tool history.",
+                "tools": [],
+                "changes": [],
+            }),
         );
     }
     Ok(serde_json::Value::Object(out))

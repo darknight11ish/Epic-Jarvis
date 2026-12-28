@@ -51,6 +51,11 @@ class ClientSettings(context: Context) : HostSource {
         get() = prefs.getString(KEY_PC_BOOT, null)
         set(value) = prefs.edit { putString(KEY_PC_BOOT, value) }
 
+    /** The phone/PC version notice the owner dismissed (net/VersionMatch.kt). */
+    var dismissedVersionNotice: String?
+        get() = prefs.getString(KEY_VERSION_NOTICE, null)
+        set(value) = prefs.edit { putString(KEY_VERSION_NOTICE, value) }
+
     /** Forgotten deliberately on a stale resume, so a replay cannot be attempted. */
     fun clearResumePoint() = prefs.edit { remove(KEY_LAST_EVENT) }
 
@@ -251,6 +256,19 @@ class ClientSettings(context: Context) : HostSource {
         _heardSound.value = value
     }
 
+    private val _tidySpeech = MutableStateFlow(prefs.getBoolean(KEY_TIDY_SPEECH, false))
+
+    /**
+     * "Tidy what I say" on this phone, OFF by default: Dictate and voice
+     * drafts arrive tidied by the PC's model. The desktop keeps its own.
+     */
+    val tidySpeech: StateFlow<Boolean> = _tidySpeech.asStateFlow()
+
+    fun setTidySpeech(value: Boolean) {
+        prefs.edit { putBoolean(KEY_TIDY_SPEECH, value) }
+        _tidySpeech.value = value
+    }
+
     private val _keepReading = MutableStateFlow(prefs.getBoolean(KEY_KEEP_READING, false))
 
     /**
@@ -379,8 +397,8 @@ class ClientSettings(context: Context) : HostSource {
     )
 
     /**
-     * "Floating Jarvis" (Settings -> This app, [FloatingAvatarMode]): off,
-     * Bubble or Overlay. Off by default, like every new setting. Saved on
+     * "Floating Jarvis" (Settings -> This app, [FloatingAvatarMode]): off or
+     * Overlay. Off by default, like every new setting. Saved on
      * this phone only - nothing about it reaches the PC.
      */
     val floatingAvatar: StateFlow<FloatingAvatarMode> = _floatingAvatar.asStateFlow()
@@ -389,6 +407,47 @@ class ClientSettings(context: Context) : HostSource {
         prefs.edit { putString(KEY_FLOATING_AVATAR, mode.wire) }
         _floatingAvatar.value = mode
     }
+
+    private val _extras = MutableStateFlow(
+        PhoneExtras.Switch.entries.filter { prefs.getBoolean(it.key, false) }.toSet(),
+    )
+
+    /**
+     * The [PhoneExtras] switches that are on (the owner's pick of 2026-12-27).
+     * All off by default. Saved on this phone only.
+     */
+    val extras: StateFlow<Set<PhoneExtras.Switch>> = _extras.asStateFlow()
+
+    private val _triggerCar = MutableStateFlow(prefs.getString("trigger_car_device", null))
+
+    /** The name of the Bluetooth device the owner said is their car ([PhoneTriggers]). */
+    val triggerCar: StateFlow<String?> = _triggerCar.asStateFlow()
+
+    fun setTriggerCar(name: String?) {
+        prefs.edit { putString("trigger_car_device", name) }
+        _triggerCar.value = name
+    }
+
+    private val _triggerHeadphones = MutableStateFlow(prefs.getString("trigger_headphones_device", null))
+
+    /** The name of the Bluetooth device the owner said is their headphones. */
+    val triggerHeadphones: StateFlow<String?> = _triggerHeadphones.asStateFlow()
+
+    fun setTriggerHeadphones(name: String?) {
+        prefs.edit { putString("trigger_headphones_device", name) }
+        _triggerHeadphones.value = name
+    }
+
+    fun extraOn(switch: PhoneExtras.Switch): Boolean = switch in _extras.value
+
+    fun setExtra(switch: PhoneExtras.Switch, on: Boolean) {
+        prefs.edit { putBoolean(switch.key, on) }
+        _extras.value = if (on) _extras.value + switch else _extras.value - switch
+        onExtraChanged?.invoke(switch, on)
+    }
+
+    /** Told after a switch changes, so Android's side can follow (Atlas in the car). */
+    var onExtraChanged: ((PhoneExtras.Switch, Boolean) -> Unit)? = null
 
     private val _floatingIconSize = MutableStateFlow(
         FloatingIconSize.fromWire(prefs.getString(KEY_FLOATING_ICON_SIZE, null)),
@@ -760,10 +819,12 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_HOST = "host"
         const val KEY_LAST_EVENT = "last_event_id"
         const val KEY_PC_BOOT = "pc_boot"
+        const val KEY_VERSION_NOTICE = "version_notice_dismissed"
         const val KEY_BARGE_IN = "barge_in"
         const val KEY_ONE_MOMENT = "one_moment"
         const val KEY_HEARD_SOUND = "heard_sound"
         const val KEY_KEEP_READING = "keep_reading"
+        const val KEY_TIDY_SPEECH = "tidy_speech"
         const val KEY_HAPTIC_LEVEL = "haptic_level"
 
         /** The last "Mic button while Atlas is busy" choice the PC told us. */

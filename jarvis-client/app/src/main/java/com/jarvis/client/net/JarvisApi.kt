@@ -1,5 +1,6 @@
 package com.jarvis.client.net
 
+import com.jarvis.client.BuildConfig
 import android.util.Log
 import com.jarvis.client.call.CallRecordRules
 import com.jarvis.client.data.AppControl
@@ -467,6 +468,14 @@ class JarvisApi(
 
     suspend fun version(): ApiResult<VersionInfo> =
         get("/api/version", VersionInfo.serializer())
+
+    /**
+     * `POST /api/match` ([VersionMatch]): which of this phone's addresses the PC
+     * does not serve. A PC too old to know the route answers
+     * [ApiError.NotFound], which also means older.
+     */
+    suspend fun versionMatch(phoneOlder: Boolean): ApiResult<JsonObject> =
+        postForJob(VersionMatch.PATH, VersionMatch.body(BuildConfig.PHONE_ROUTES.toList(), phoneOlder))
 
     suspend fun status(): ApiResult<StatusInfo> =
         get("/api/status", StatusInfo.serializer())
@@ -1740,6 +1749,10 @@ class JarvisApi(
      * status alone) says what went wrong. The pasted text and the answers are
      * in the request body only - never in a URL, never logged.
      */
+    /** `POST /api/phone-sync`: what the phone did while the PC was away (offline/PhoneSync.kt). */
+    suspend fun phoneSync(json: String): ApiResult<Quiz.Reply> =
+        quizCall(com.jarvis.client.offline.PhoneSyncRules.PATH, json)
+
     suspend fun quizCall(path: String, json: String?): ApiResult<Quiz.Reply> =
         withContext(Dispatchers.IO) {
             val target = url(path) ?: return@withContext ApiResult.Failed(noAddress())
@@ -3708,6 +3721,31 @@ class JarvisApi(
     }
 
     /**
+     * `GET /api/chatbot/handoff/preview` - ONE picture of a waiting captcha,
+     * for the "a website needs you" alert. Never written anywhere.
+     */
+    suspend fun handoffPreview(o: Handoff.Offer): ApiResult<Chatbot.Reply> =
+        withContext(Dispatchers.IO) {
+            val query = Handoff.previewQuery(o)
+                ?: return@withContext ApiResult.Failed(ApiError.Malformed("not a hand-off"))
+            val target = url("${Handoff.PREVIEW_PATH}?$query")
+                ?: return@withContext ApiResult.Failed(noAddress())
+            val req = Request.Builder().url(target).get().authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    when (resp.code) {
+                        401, 403 -> ApiResult.Failed(ApiError.BadToken)
+                        404 -> ApiResult.Failed(ApiError.NotFound)
+                        else -> ApiResult.Ok(Chatbot.Reply(resp.code, obj))
+                    }
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
+    /**
      * `GET /api/chatbot/handoff/frame?h=` - ONE picture of the paused browser
      * window, as the PC's JSON (a base64 JPEG). Held in memory by the screen
      * that asked, never written anywhere. The status and body come back whole
@@ -5005,6 +5043,10 @@ class JarvisApi(
      * answer leaves the button hidden rather than showing one that posts audio
      * into a 404.
      */
+    /** "Tidy up" one box's words ([TidyText]). Changes nothing on the PC. */
+    suspend fun tidy(text: String, how: String?): ApiResult<Pair<Int, JsonObject?>> =
+        postTold("/api/tidy", TidyText.body(text, how))
+
     /** Tap-to-fix's list, kept on the PC (docs/JARVIS-API.md). */
     suspend fun voiceFixes(): ApiResult<JsonObject> = probe("/api/voice/fixes")
 
@@ -5743,6 +5785,8 @@ class JarvisApi(
 
         /** Dictation into a text box (2026-12-10): words only, never a chat turn. */
         const val SOURCE_DICTATE = "dictate"
+        /** Dictation with "Tidy what I say" on. Sent only when the PC says `dictate.tidy`. */
+        const val SOURCE_DICTATE_POLISHED = "dictate_polished"
         const val SOURCE_WAKE_WORD = "wake_word"
 
         /** A Jarvis Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */

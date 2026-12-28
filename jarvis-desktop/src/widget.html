@@ -44,6 +44,7 @@
     <link rel="stylesheet" href="widget.css" />
     <link rel="stylesheet" href="glass.css" />
     <script type="module" src="glass-follow.js"></script>
+    <link rel="stylesheet" href="status-art.css" />
     <link rel="stylesheet" href="motion.css" />
     <script type="module" src="motion-on.js"></script>
     <link rel="stylesheet" href="font-choice.css" />
@@ -65,6 +66,8 @@
         <div class="status-indicator" data-tauri-drag-region>
           <span class="dot" id="net-dot" title="Core connection"></span>
           <span class="val mono" id="gpu-temp-compact" title="GPU temperature">--°</span>
+          <!-- A moon while quiet hours are on (widget-quiet.js). -->
+          <span id="quiet-moon" class="status-art-slot" role="img" aria-label="Quiet hours" title="Quiet hours" hidden></span>
         </div>
 
         <div class="route-pill mono" id="route-pill" title="Active model route">LOCAL</div>
@@ -73,13 +76,13 @@
           <!-- Shown only for the note apps the PC says are set up
                (widget.js syncNoteTargets). -->
           <button class="icon-btn" id="btn-quick-log" title="Capture to the Logseq journal — press N for the field" hidden>
-            #log
+            Logseq
           </button>
           <button class="icon-btn" id="btn-quick-joplin" title="Capture a new Joplin note" hidden>
-            #jop
+            Joplin
           </button>
           <button class="icon-btn" id="btn-quick-obs" title="Capture to today's Obsidian daily note" hidden>
-            #obs
+            Obsidian
           </button>
           <button
             class="icon-btn pin-btn"
@@ -448,7 +451,7 @@
               id="capture-target"
               data-target="logseq"
               aria-label="Capture target: Logseq journal. Activate to switch to the next note app."
-            >#log</button>
+            >Logseq</button>
             <input
               id="capture-input"
               class="capture-input"
@@ -471,5 +474,6 @@
     </div>
 
     <script type="module" src="widget.js"></script>
+    <script type="module" src="widget-quiet.js"></script>
   </body>
 </html>

@@ -93,6 +93,12 @@ const el = {
   editSave: $("sk-edit-save"),
   editCancel: $("sk-edit-cancel"),
   status: $("sk-status"),
+  checkSource: $("sk-check-source"),
+  checkGo: $("sk-check"),
+  checkFolder: $("sk-check-folder"),
+  checkZip: $("sk-check-zip"),
+  checkWords: $("sk-check-words"),
+  checkAdd: $("sk-check-add"),
 };
 
 let view = null;
@@ -638,7 +644,62 @@ async function importOne(found) {
   await load();
 }
 
+/* ── Check an add-on (2026-12-26, `jarvis_addon_check.py`) ─────────────── */
+
+let checked = null; // the market name the last check says can be added
+
+function showCheck(out) {
+  checked = out.can_add === true ? out.source : null;
+  const words = String(out.words || out.why || "No answer came back.");
+  el.checkWords.replaceChildren(
+    ...words.split("\n").filter(Boolean).map((row) => node("p", "note", row)),
+  );
+  el.checkAdd.hidden = !checked;
+}
+
+/** Start a check or an add, then wait while its card is being answered. */
+async function runCheck(action, source) {
+  if (!live()) {
+    say(WAITING_LINK, "bad");
+    return;
+  }
+  if (!source) {
+    say("Type the add-on's name, or choose a folder or .zip.", "bad");
+    return;
+  }
+  el.checkAdd.hidden = true;
+  el.checkWords.replaceChildren();
+  const out = await working("Checking. If a card appears, answer it.", async () => {
+    let answer = await ask(action, { text: source });
+    // A card waits up to 900 s on the PC (jarvis_gate.APPROVAL_TIMEOUT).
+    for (let i = 0; answer.state === "working" && i < 460; i += 1) {
+      await new Promise((done) => setTimeout(done, 2000));
+      answer = await ask("check_status");
+    }
+    return answer;
+  });
+  if (!out) return;
+  showCheck(out);
+  say("");
+  if (out.headline || out.words) announce(String(out.headline || out.words));
+  if (action === "check_add") await load();
+}
+
+async function checkPicked(pick) {
+  const chosen = await working("Choose what to check…", () => ask(pick));
+  if (!chosen || chosen.cancelled) {
+    say("");
+    return;
+  }
+  el.checkSource.value = chosen.path;
+  await runCheck("check", chosen.path);
+}
+
 if (el.section) {
+  el.checkGo?.addEventListener("click", () => runCheck("check", el.checkSource.value.trim()));
+  el.checkFolder?.addEventListener("click", () => checkPicked("pick_folder"));
+  el.checkZip?.addEventListener("click", () => checkPicked("pick_zip"));
+  el.checkAdd?.addEventListener("click", () => runCheck("check_add", checked));
   el.installFolder?.addEventListener("click", () => pickAndScan("pick_folder"));
   el.installZip?.addEventListener("click", () => pickAndScan("pick_zip"));
   el.hermes?.addEventListener("click", importScan);

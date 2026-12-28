@@ -184,6 +184,8 @@ internal object MoreMenuWords {
 
     /** "Quick note" - opens the note plate in the conversation. */
     const val QUICK_NOTE = "Quick note"
+    const val HELP = "Help"
+    const val HELP_DETAIL = "Answers, tutorials, and Find anything"
 
     /** The dialog's own close, the app's word for it everywhere. */
     const val CLOSE = "Close"

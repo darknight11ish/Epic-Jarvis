@@ -225,6 +225,7 @@ class CallRecordService : Service() {
                 // started service is enough - the app is in front on the plate.
                 scope.launch {
                     val gone = store?.discardUnsent() ?: 0
+                    if (store?.unsent().isNullOrEmpty()) clearWaiting(this@CallRecordService)
                     stopWords = CallRecordRules.deleted(gone)
                     publish()
                     if (state.phase == CallRecordRules.Phase.OFF) stopSelf()
@@ -612,6 +613,7 @@ class CallRecordService : Service() {
         for (each in s.unsent()) {
             if (!send(each, attempts.coerceAtLeast(1), complete = each !== live)) return@withLock false
         }
+        if (finish) clearWaiting(this@CallRecordService)
         true
     }
 
@@ -940,12 +942,20 @@ class CallRecordService : Service() {
                         .setContentTitle(words[0])
                         .setContentText(words[1])
                         .setAutoCancel(true)
+                        // A failed retry says the same thing without a sound.
+                        .setOnlyAlertOnce(true)
                         .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                         .setCategory(NotificationCompat.CATEGORY_STATUS)
                         .setContentIntent(open)
                         .build(),
                 )
             }
+        }
+
+        /** Take "recording kept on this phone" down: it was sent, or deleted. */
+        fun clearWaiting(context: Context) {
+            val manager = ContextCompat.getSystemService(context, NotificationManager::class.java) ?: return
+            runCatching { manager.cancel(NotificationIds.CALL_RECORD_WAITING) }
         }
 
         /** "The conversation may be done": three quiet minutes into a call. */

@@ -1164,11 +1164,19 @@ private fun ThisAppCard(
             if (newer != null) {
                 Gap(8)
                 when (download) {
-                    is UpdateCheck.Download.Fetching -> Text(
-                        "Downloading… " + UpdateCheck.progress(download.bytes, download.total),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = chrome.textMid,
-                    )
+                    is UpdateCheck.Download.Fetching -> {
+                        com.jarvis.client.ui.parts.StatusArt(
+                            com.jarvis.client.ui.theme.MotionArea.FILL,
+                            size = 32.dp,
+                            progress = if (download.total > 0) download.bytes.toFloat() / download.total else null,
+                        )
+                        Gap(4)
+                        Text(
+                            "Downloading… " + UpdateCheck.progress(download.bytes, download.total),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textMid,
+                        )
+                    }
                     is UpdateCheck.Download.Ready -> {
                         // Only a file that matched the published SHA-256/size
                         // AND carried Jarvis's signing certificate gets here.

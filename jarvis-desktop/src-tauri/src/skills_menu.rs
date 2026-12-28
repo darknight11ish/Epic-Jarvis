@@ -70,6 +70,10 @@ const EDIT_PATH: &str = "/api/skills/edit";
 /// alone - `jarvis_creator` refuses any other device with its own words.
 const CREATOR_INCOMING_PATH: &str = "/api/creator/incoming";
 const CREATOR_INSTALL_PATH: &str = "/api/creator/install";
+/// "Is this add-on safe, and will it work here?" (2026-12-26,
+/// `jarvis_addon_check.py`): POST starts a check or adds a checked market
+/// skill, GET reads how it went - a card can take a long time to answer.
+const CHECK_PATH: &str = "/api/skills/check";
 
 /// What a backend without `jarvis_skill_menu.py` is told. The same sentence the
 /// Settings card shows, so the window and the page cannot drift.
@@ -114,7 +118,10 @@ pub(crate) enum Plan {
 
 /// Is this action one that raises a card? Only those wait for a live stream.
 pub(crate) fn held(action: &str) -> bool {
-    matches!(action, "install" | "enable" | "edit" | "creator_install")
+    matches!(
+        action,
+        "install" | "enable" | "edit" | "creator_install" | "check" | "check_add"
+    )
 }
 
 fn text(value: &Option<String>) -> String {
@@ -251,6 +258,21 @@ pub(crate) fn plan(
                 CARD_WAIT,
             ))
         }
+        "check" | "check_add" => {
+            // One add-on, named by the owner: a market name typed into the box,
+            // or the path of the folder or .zip they picked.
+            let typed = text(body);
+            let source = if typed.is_empty() { text(path) } else { typed };
+            if source.is_empty() {
+                return Err("Name one add-on to check.".to_string());
+            }
+            let mut body_out = serde_json::json!({ "source": source });
+            if action == "check_add" {
+                body_out["add"] = serde_json::Value::Bool(true);
+            }
+            Ok(Plan::Post(CHECK_PATH, body_out, SCAN_TIMEOUT))
+        }
+        "check_status" => Ok(Plan::Get(CHECK_PATH.to_string(), READ_TIMEOUT)),
         other => Err(format!("There is no such skills action ({other}).")),
     }
 }
@@ -352,7 +374,7 @@ fn stale(app: &AppHandle) -> bool {
     app.state::<crate::stream::StreamState>().link().stale
 }
 
-/// The skills menu and Creator mode: one command, twelve actions, all of them
+/// The skills menu and Creator mode: one command, fifteen actions, all of them
 /// the PC's.
 #[tauri::command]
 pub async fn skills_menu(
@@ -403,6 +425,8 @@ pub async fn skills_menu(
             let body = response.text().await.unwrap_or_default();
             if action.starts_with("creator_") {
                 creator_answer(status, &body)
+            } else if action == "check_status" {
+                change_answer(status, &body)
             } else {
                 menu_answer(status, &body)
             }
@@ -453,6 +477,9 @@ mod tests {
             "edit",
             "creator_read",
             "creator_install",
+            "check",
+            "check_add",
+            "check_status",
         ] {
             assert!(
                 plan(

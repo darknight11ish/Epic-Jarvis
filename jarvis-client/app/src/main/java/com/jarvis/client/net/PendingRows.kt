@@ -208,6 +208,11 @@ internal fun normalisePendingRow(row: JsonElement, nowMs: Long): JsonObject? {
     // wire detail, before it is rewritten below. Always set here, so a row
     // that carries a "sign_text" of its own is overwritten.
     out["sign_text"] = JsonPrimitive(SignedApproval.wordsTextOf(rawDetail))
+    // Parts of this card this app cannot show (VersionMatch): the PC is newer.
+    // Always set or removed here, so a row cannot bring its own.
+    val unknown = VersionMatch.unknownCardFields(obj)
+    if (unknown.isEmpty()) out.remove("unknown_fields")
+    else out["unknown_fields"] = JsonArray(unknown.map { JsonPrimitive(it) })
     // The picture of a filled-in form, from the raw detail (FormReview). Always
     // set or removed here, so a row cannot bring its own "form_picture".
     val formPicture = FormReview.pictureIdOf(rawDetail)

@@ -712,7 +712,9 @@ import {
 
   /** The one line, in plain words. */
   function pickUpWords(title) {
-    return "Pick up where we left off: “" + text(title) + "”?";
+    const t = text(title);
+    // A title that already ends a sentence needs no second mark.
+    return "Pick up where we left off: “" + t + "”" + (/[?.!]$/.test(t) ? "" : "?");
   }
 
   /**

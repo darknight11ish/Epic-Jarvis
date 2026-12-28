@@ -1,0 +1,1 @@
+- **Lists and day plans as tappable cards (2026-12-26).** Ask Atlas for a checklist or a plan for the day and it draws it under the answer, on the PC and the phone. Tap an item to tick it off, or save or share the card. Ticks stay on that screen only, and a plan is not added to your calendar.

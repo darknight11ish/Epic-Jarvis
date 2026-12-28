@@ -153,6 +153,7 @@ class HandsfreeService : Service() {
         MicNow.closed(MicOwner.Use.HANDSFREE)
         flow.reset()
         JarvisRuntime.publishHandsfree(line = null, listening = false)
+        JarvisRuntime.handsfreeServiceEnded()
         scope.cancel()
         super.onDestroy()
     }
@@ -185,9 +186,16 @@ class HandsfreeService : Service() {
         }
         lastCard = card.cardId
         notifyCard(card)
+        var outcomeShown = false
         try {
-            readOutAndListen(card)
+            outcomeShown = readOutAndListen(card)
         } finally {
+            // Without an outcome to show, this notification is a second copy of
+            // the approval's own, saying "waiting" with nothing to take it down:
+            // it goes, and the approval notification stays.
+            if (!outcomeShown) {
+                NotificationManagerCompat.from(this).cancel(NotificationIds.HANDSFREE_CARD)
+            }
             // Whatever happened, the microphone is not this service's any more.
             MicNow.closed(MicOwner.Use.HANDSFREE)
             JarvisRuntime.clearHandsfreeCard()
@@ -201,27 +209,29 @@ class HandsfreeService : Service() {
         }
     }
 
-    private suspend fun readOutAndListen(card: Handsfree.Card) {
+    /** True when the PC's answer replaced the "waiting" notification. */
+    private suspend fun readOutAndListen(card: Handsfree.Card): Boolean {
         try {
             if (inCall()) {
                 // Never spoken over a phone call: the other person would hear
                 // Jarvis read out the owner's business. The card is left in the
-                // notification, and the flow is freed for the next one.
+                // approval's own notification, and the flow is freed for the
+                // next one.
                 flow.fail(Handsfree.IN_CALL)
                 JarvisRuntime.publishHandsfree(Handsfree.IN_CALL, listening = false)
-                return
+                return false
             }
             JarvisRuntime.publishHandsfree(Handsfree.READING, listening = false)
             if (!speak(card.say)) {
                 // The card could not be said, so the window is NOT opened: a
                 // microphone opened for a card the owner never heard is the one
-                // thing the mode must not do. The notification stays, and the
-                // flow is freed rather than left in Reading.
+                // thing the mode must not do. The approval's own notification
+                // stays, and the flow is freed rather than left in Reading.
                 flow.fail(Handsfree.NO_VOICE)
                 JarvisRuntime.publishHandsfree(Handsfree.NO_VOICE, listening = false)
-                return
+                return false
             }
-            var answer = answerOnce(card) ?: return
+            var answer = answerOnce(card) ?: return false
             if (isAgain(answer)) {
                 // The PC heard an unclear answer and asks ONCE more (section
                 // 191.5). Say its own question, then listen again inside the
@@ -232,9 +242,9 @@ class HandsfreeService : Service() {
                 val asked = Handsfree.answerWords(answer)
                 if (!speak(asked)) {
                     JarvisRuntime.publishHandsfree(asked, listening = false)
-                    return
+                    return false
                 }
-                answer = answerOnce(card) ?: return
+                answer = answerOnce(card) ?: return false
                 if (isAgain(answer)) {
                     flow.fail(Handsfree.answerWords(answer))
                 }
@@ -247,6 +257,7 @@ class HandsfreeService : Service() {
             val line = flow.line()
             JarvisRuntime.publishHandsfree(line, listening = false)
             notifyCard(card, line ?: Handsfree.SENDING, done = true)
+            return true
         } finally {
             // Unconditional: a service torn down inside a window must not leave
             // Live and "hey Jarvis" paused for a window that no longer exists.
@@ -443,6 +454,7 @@ class HandsfreeService : Service() {
     private suspend fun onCommand(command: Handsfree.Command) {
         if (command.id == lastCommand) return
         lastCommand = command.id
+        JarvisRuntime.takeHandsfreeCommand(command)
         val connected = JarvisRuntime.link.value == com.jarvis.client.LinkState.CONNECTED &&
             !JarvisRuntime.stale.value
         val wantsContacts = SmsSend.needsContacts(command.contact)
@@ -500,7 +512,8 @@ class HandsfreeService : Service() {
                 notifySms(SmsSend.failedLine(command.contact, why))
             }
         }
-        lastCommand = null
+        // [lastCommand] stays: the PC sends each id once, so the same id again
+        // is the same text delivered twice, never a new one to send.
     }
 
     private suspend fun report(
@@ -552,7 +565,8 @@ class HandsfreeService : Service() {
             line = line,
             waiting = getString(R.string.handsfree_card_waiting),
         )
-        post(NotificationIds.HANDSFREE_CARD, words, ongoing = !done)
+        // The outcome updates the same notification without a second sound.
+        post(NotificationIds.HANDSFREE_CARD, words, ongoing = !done, onlyAlertOnce = done)
     }
 
     /**
@@ -716,14 +730,13 @@ class HandsfreeService : Service() {
          * when the PC says the mode is armed). Refused-by-Android is a
          * possibility and is not swallowed: the caller logs it.
          */
-        fun start(context: Context) {
+        fun start(context: Context): Boolean =
             runCatching {
                 ContextCompat.startForegroundService(
                     context,
                     Intent(context, HandsfreeService::class.java),
                 )
-            }.onFailure { Log.w(TAG, "could not start hands-free", it) }
-        }
+            }.onFailure { Log.w(TAG, "could not start hands-free", it) }.isSuccess
 
         /** Stops it. Idempotent, and safe when it was never started. */
         fun stop(context: Context) {

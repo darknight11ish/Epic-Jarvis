@@ -201,10 +201,10 @@ export const HOME_STAGE_PANEL = Object.freeze({
   today: Object.freeze(["rail-waiting", "rail-reminders"]),
 });
 
-/** Where Open goes instead when the layout hides that panel: the Brain's
- *  Work view carries the same Coming up list, with the same controls. */
+/** Where Open goes instead when the layout hides that panel: the Tasks page
+ *  carries the same Coming up list, with the same controls. */
 export const HOME_FALLBACK_PLACE = Object.freeze({
-  reminders: "work",
+  reminders: "coming-up",
 });
 
 export const HOME_CARDS = Object.freeze([

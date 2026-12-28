@@ -259,7 +259,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_on": {
@@ -360,7 +362,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_24_min": {
@@ -461,7 +465,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_card": {
@@ -562,7 +568,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_hint": {
@@ -663,7 +671,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_other_voices": {
@@ -764,7 +774,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_voice_trouble": {
@@ -865,7 +877,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_muted": {
@@ -966,7 +980,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_call": {
@@ -1067,7 +1083,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_quiet_warn": {
@@ -1168,7 +1186,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_before_warn": {
@@ -1269,7 +1289,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_ending_soon": {
@@ -1370,7 +1392,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_time_up": {
@@ -1471,7 +1495,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_fresh": {
@@ -1572,7 +1598,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_quiet": {
@@ -1673,7 +1701,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_quiet_long_ago": {
@@ -1774,7 +1804,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "desktop_on": {
@@ -1875,7 +1907,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "desktop_4_min": {
@@ -1976,7 +2010,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "desktop_mic_in_use": {
@@ -2077,7 +2113,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "desktop_stopped": {
@@ -2178,7 +2216,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "desktop_stopped_long_ago": {
@@ -2279,7 +2319,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "desktop_cards_unknown": {
@@ -2380,7 +2422,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_app_lock": {
@@ -2481,7 +2525,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_before_crisis": {
@@ -2582,7 +2628,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_crisis_near_end": {
@@ -2683,7 +2731,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "phone_camera_ready": {
@@ -2784,7 +2834,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "desktop_camera_ready": {
@@ -2885,7 +2937,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     },
     "desktop_starting": {
@@ -2986,7 +3040,9 @@
         "waiting": 0,
         "ready": 0,
         "items": [],
-        "max": 2
+        "max": 2,
+        "slow": "ask",
+        "slow_s": 10
       }
     }
   },

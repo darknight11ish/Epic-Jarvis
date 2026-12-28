@@ -105,6 +105,13 @@ enum class Screen {
     FEATURES,
 
     /**
+     * "Make your own" (ui/screens/MakeScreen.kt, the owner's ask of
+     * 2026-12-27): say an idea, see how to build it. Opened from "Everything
+     * Atlas can do" and from Find.
+     */
+    MAKE,
+
+    /**
      * "Find anything" (ui/screens/FindScreen.kt, ui/FindAnything.kt): the typed
      * search over every place in the app - the phone's half of the desktop's
      * command palette (Alt+Space), built for the last of the parity audit's
@@ -187,6 +194,14 @@ enum class Screen {
     STORY,
 
     /**
+     * "Screenshots on this phone" (ui/screens/ScreenshotsScreen.kt, 2026-12-27):
+     * search and sort the screenshots whose words were read on this phone.
+     * Opened from Settings, from Find and by "open my screenshots". Works
+     * with no PC.
+     */
+    SCREENSHOTS,
+
+    /**
      * "Face studio" (ui/screens/FaceStudioScreen.kt, the owner's ask of
      * 2026-12-22): what the face wears, its place, the holidays, hanging out on
      * the screen and the little helpers, with the face itself at the top.
@@ -194,6 +209,14 @@ enum class Screen {
      * studio". Last, for the same reason as every entry above it.
      */
     FACE_STUDIO,
+
+    /**
+     * "Tasks" (ui/screens/TasksScreen.kt, 2026-12-27): what is running, what
+     * is scheduled, what finished and what was approved, in one place. Opened
+     * from Jobs and approvals, Find, and "open my tasks". Last, for the same
+     * reason as every entry above it.
+     */
+    TASKS,
 }
 
 /**

@@ -1,6 +1,7 @@
 package com.jarvis.client.ui.screens
 
 import android.Manifest
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -71,6 +72,12 @@ internal fun StoryScreen(
     LaunchedEffect(privateHidden) {
         if (privateHidden) story.forget() else story.loadDesk()
     }
+    // A chat answer asked for one person's book: open them (StoryPersonScreen turns to the book).
+    val asked by story.askedBook.collectAsState()
+    LaunchedEffect(asked) {
+        // While family is here, another person's page stays shut.
+        asked?.let { if (!family || it == personId) personId = it else story.askedBook.value = null }
+    }
     // A recording in progress is always what is on screen when the desk is opened.
     LaunchedEffect(recording.active) { if (recording.active) personId = recording.person }
 
@@ -122,6 +129,7 @@ private fun DeskBody(story: StoryController, desk: StoryDesk.Desk?, onOpen: (Str
     val chrome = LocalChrome.current
     val scope = rememberCoroutineScope()
     var adding by remember { mutableStateOf(false) }
+    var starting by remember { mutableStateOf(false) }
     when {
         desk == null -> {
             Text("Reading…", style = MaterialTheme.typography.bodyMedium, color = chrome.textMid)
@@ -139,7 +147,14 @@ private fun DeskBody(story: StoryController, desk: StoryDesk.Desk?, onOpen: (Str
             Text(desk.intro, style = MaterialTheme.typography.bodyMedium, color = chrome.textMid)
             desk.people.forEach { p -> GardenRow(p, onOpen) }
             Primary("Add a person", modifier = Modifier.fillMaxWidth()) { adding = true }
+            Secondary("Start from recordings", modifier = Modifier.fillMaxWidth()) { starting = true }
         }
+    }
+    if (starting && desk != null) {
+        StartFromRecordingsSheet(story, desk, onClose = { starting = false }, onStarted = {
+            starting = false
+            onOpen(it)
+        })
     }
     if (adding && desk != null) {
         AddPersonSheet(story, desk, onClose = { adding = false }, onAdded = {
@@ -183,6 +198,7 @@ private fun AddPersonSheet(
     var name by rememberSaveable { mutableStateOf("") }
     var form by rememberSaveable { mutableStateOf("other") }
     var consent by rememberSaveable { mutableStateOf("unasked") }
+    var treeKind by rememberSaveable { mutableStateOf("atlas") }
     StorySheet("Add a person", onClose) {
         StoryMessage(story)
         StoryBox(story, "new-person", name, { name = it }, label = "Their name")
@@ -193,9 +209,10 @@ private fun AddPersonSheet(
         }
         Text("Are they happy to be recorded?", style = MaterialTheme.typography.labelLarge)
         StoryChips(desk.consents, consent) { consent = it }
+        TreeChoice("Their story tree", desk, treeKind) { treeKind = it }
         Primary("Add", modifier = Modifier.fillMaxWidth(), enabled = name.isNotBlank()) {
             scope.launch {
-                val a = story.addPerson(name.trim(), form, consent = consent)
+                val a = story.addPerson(name.trim(), form, consent = consent, treeKind = treeKind)
                 val id = StoryDesk.madeId(a.body, "person")
                 if (a.ok && id.isNotEmpty()) onAdded(id)
             }
@@ -203,7 +220,67 @@ private fun AddPersonSheet(
     }
 }
 
+/**
+ * Name, consent and the sound files. Nothing about the person is guessed from them: what
+ * Atlas cannot know it asks afterwards, under "Atlas needs to know".
+ */
+@Composable
+private fun StartFromRecordingsSheet(
+    story: StoryController,
+    desk: StoryDesk.Desk,
+    onClose: () -> Unit,
+    onStarted: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var name by rememberSaveable { mutableStateOf("") }
+    var consent by rememberSaveable { mutableStateOf("unasked") }
+    var chosen by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        chosen = uris
+    }
+    StorySheet("Start from recordings", onClose) {
+        StoryMessage(story)
+        StoryBox(story, "start-person", name, { name = it }, label = "Whose story is it?")
+        Text("Are they happy to be recorded?", style = MaterialTheme.typography.labelLarge)
+        StoryChips(desk.consents, consent) { consent = it }
+        Secondary("Choose recordings", modifier = Modifier.fillMaxWidth()) {
+            pick.launch(arrayOf("audio/*", "video/*"))
+        }
+        if (chosen.isNotEmpty()) {
+            Text(
+                if (chosen.size == 1) "1 recording chosen" else "${chosen.size} recordings chosen",
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalChrome.current.textMid,
+            )
+        }
+        Primary(
+            if (busy) "Sending…" else "Start",
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy && name.isNotBlank() && chosen.isNotEmpty(),
+        ) {
+            busy = true
+            scope.launch {
+                val id = story.startFromRecordings(name.trim(), consent, chosen)
+                busy = false
+                if (id.isNotEmpty()) onStarted(id)
+            }
+        }
+    }
+}
+
 // ----------------------------------------------------------- shared parts ----
+
+/** Which story tree: a group first, then one of its trees. Nothing is shown for an older PC. */
+@Composable
+internal fun TreeChoice(title: String, desk: StoryDesk.Desk, picked: String, onPick: (String) -> Unit) {
+    if (desk.treeKinds.isEmpty()) return
+    val trees = listOf(desk.fruitTrees, desk.leafyTrees).firstOrNull { list -> list.any { it.id == picked } }
+    Text(title, style = MaterialTheme.typography.labelLarge)
+    // a group's own id ("fruit") means "any of these", and is the first chip of its row
+    StoryChips(desk.treeKinds, trees?.firstOrNull()?.id ?: picked, onPick)
+    if (trees != null) StoryChips(trees, picked, onPick)
+}
 
 /** The PC's last sentence, as it came. */
 @Composable

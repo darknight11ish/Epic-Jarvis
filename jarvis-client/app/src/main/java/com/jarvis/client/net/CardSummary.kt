@@ -78,11 +78,53 @@ object CardSummary {
         val lessLabel: String = LESS_LABEL,
         /** The PC says a real choice is saved, rather than the default in use. */
         val stored: Boolean = false,
+        /** The other card settings (2026-12-27): empty from an older PC. */
+        val options: List<Option> = emptyList(),
+        val essentials: String = "",
+        val resetLabel: String = RESET_LABEL,
     ) {
         val folded: Boolean get() = mode != ALWAYS_FULL
     }
 
     data class Choice(val id: String, val label: String, val detail: String, val default: Boolean)
+
+    /** One other card setting, in the PC's words: the value and its choices. */
+    data class Option(
+        val id: String,
+        val title: String,
+        val value: String,
+        val choices: List<Pair<String, String>>,
+    )
+
+    /** What a card reads from those settings. None of them can hide anything essential. */
+    data class Look(
+        val ratingAtBottom: Boolean = false,
+        val reasonsOnCard: Boolean = true,
+        val largeText: Boolean = false,
+    )
+
+    const val RESET_LABEL = "Reset card settings"
+
+    fun look(view: View): Look {
+        val value = view.options.associate { it.id to it.value }
+        return Look(
+            ratingAtBottom = value["rating_place"] == "bottom",
+            reasonsOnCard = value["reasons"] != "tap",
+            largeText = value["text_size"] == "large",
+        )
+    }
+
+    private fun options(body: JsonObject): List<Option> =
+        (body["options"] as? kotlinx.serialization.json.JsonArray).orEmpty()
+            .mapNotNull { it as? JsonObject }
+            .mapNotNull { o ->
+                val id = o.text("id") ?: return@mapNotNull null
+                val choices = (o["choices"] as? kotlinx.serialization.json.JsonArray).orEmpty()
+                    .mapNotNull { it as? JsonObject }
+                    .mapNotNull { c -> c.text("id")?.let { it to (c.text("label") ?: it) } }
+                if (choices.isEmpty()) return@mapNotNull null
+                Option(id, o.text("title") ?: id, o.text("value") ?: choices.first().first, choices)
+            }
 
     private fun JsonObject.text(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotBlank() }
@@ -113,6 +155,9 @@ object CardSummary {
             moreLabel = body.text("more_label") ?: MORE_LABEL,
             lessLabel = body.text("less_label") ?: LESS_LABEL,
             stored = body.flag("stored") ?: false,
+            options = options(body),
+            essentials = body.text("essentials").orEmpty(),
+            resetLabel = body.text("reset_label") ?: RESET_LABEL,
         )
     }
 
@@ -124,6 +169,15 @@ object CardSummary {
     /** The one change this phone may send. Null for anything but the two choices. */
     fun modeBody(mode: String): String? =
         if (mode in MODES) JsonObject(mapOf("mode" to JsonPrimitive(mode))).toString() else null
+
+    /** One of the PC's own option values, or a reset. Null for anything the PC did not offer. */
+    fun optionBody(view: View, id: String, value: String): String? {
+        val row = view.options.firstOrNull { it.id == id } ?: return null
+        if (row.choices.none { it.first == value }) return null
+        return JsonObject(mapOf(id to JsonPrimitive(value))).toString()
+    }
+
+    fun resetBody(): String = JsonObject(mapOf("reset" to JsonPrimitive(true))).toString()
 
     /** What to say after a change: the PC's own sentence, or the plain words of a failure. */
     fun said(result: ApiResult<JsonObject>): String = when (result) {

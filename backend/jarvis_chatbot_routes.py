@@ -88,6 +88,8 @@ driver, reached through the same routes file:
                                       picture.
     POST /api/chatbot/handoff/start   {"kind", "id"}: start passing that one
                                       window on. No card.
+    GET  /api/chatbot/handoff/preview ?kind=&id=: ONE picture for the phone's
+                                      alert, captcha only, not kept
     GET  /api/chatbot/handoff/frame   ?h=: ONE picture of that window, not
                                       kept. 410 once the hand-off has ended.
     POST /api/chatbot/handoff/input   {"h", "type": tap|text|key|scroll}:
@@ -156,6 +158,7 @@ HANDOFF_START_ROUTE = "/api/chatbot/handoff/start"
 HANDOFF_FRAME_ROUTE = "/api/chatbot/handoff/frame"
 HANDOFF_INPUT_ROUTE = "/api/chatbot/handoff/input"
 HANDOFF_END_ROUTE = "/api/chatbot/handoff/end"
+HANDOFF_PREVIEW_ROUTE = "/api/chatbot/handoff/preview"
 #: How long the hand-off stays on offer (backend/jarvis_handoff_mode.py; the
 #: owner's decision of 2026-10-08): the setting BOTH apps show. Deliberately
 #: NOT under "/api/chatbot/handoff/" - the desktop names none of the hand-off's
@@ -175,7 +178,7 @@ POST_ROUTES = (START_ROUTE, STOP_ROUTE, LIMITS_ROUTE, COMPARE_START_ROUTE, COMPA
                SUPPORT_ANSWER_ROUTE, HANDOFF_MODE_ROUTE,
                HANDOFF_FRONT_ROUTE) + HANDOFF_POST_ROUTES
 GET_ROUTES = (STATUS_ROUTE, SUPPORT_EXPORT_ROUTE, HANDOFF_FRAME_ROUTE, HANDOFF_MODE_ROUTE,
-              HANDOFF_FRONT_ROUTE)
+              HANDOFF_FRONT_ROUTE, HANDOFF_PREVIEW_ROUTE)
 SUPPORT_BUSY = "A customer-support chat is still going - stop it or let it finish first."
 
 #: What a conversation id looks like (jarvis_chatbot._new_id).
@@ -630,6 +633,12 @@ def handle_frame(query: str = "") -> tuple:
     return HO.frame((q.get("h") or [""])[0])
 
 
+def handle_preview(query: str = "") -> tuple:
+    """GET /api/chatbot/handoff/preview?kind=&id= - one picture for the alert."""
+    q = parse_qs(str(query or ""))
+    return HO.preview((q.get("kind") or [""])[0], (q.get("id") or [""])[0])
+
+
 def handle_handoff_mode(body, *, spawn: Optional[Callable] = None) -> tuple:
     """POST /api/chatbot/handoff_mode {"mode"} - the owner's choice of how long
     the hand-off stays on offer (jarvis_handoff_mode.py). "Stop early" is at
@@ -763,6 +772,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                 code, out = handle_export(parsed.query)
             elif route == HANDOFF_FRAME_ROUTE:
                 code, out = handle_frame(parsed.query)
+            elif route == HANDOFF_PREVIEW_ROUTE:
+                code, out = handle_preview(parsed.query)
             elif route == HANDOFF_MODE_ROUTE:
                 code, out = handle_handoff_mode_get()
             elif route == HANDOFF_FRONT_ROUTE:

@@ -1,5 +1,7 @@
 package com.jarvis.client.ui
 
+import com.jarvis.client.net.Reminders
+
 /**
  * Where "open <a settings section>" goes ON THE PHONE.
  *
@@ -402,7 +404,8 @@ object OpenPlace {
         "mind" to Where.Go(Screen.BRAIN, null),
         "inbox" to Where.Go(Screen.INBOX, null),
         "settings" to Where.Go(Screen.SETTINGS, null),
-        "reminders" to Where.Go(Screen.REMINDERS, null),
+        // "Open reminders" lands on that tab of My day.
+        "reminders" to Where.Go(Screen.REMINDERS, Reminders.TAB_JOBS),
         "stories" to Where.Go(Screen.STORY, null),
         "story-desk" to Where.Go(Screen.STORY, null),
         "approvals" to Where.Go(Screen.APPROVALS, null),
@@ -423,6 +426,8 @@ object OpenPlace {
         "platform-checks" to Where.Go(Screen.CHECKS, null),
         "appearance" to Where.Go(Screen.APPEARANCE, null),
         "face-studio" to Where.Go(Screen.FACE_STUDIO, null),
+        // "Open my tasks" (X-Jarvis-Route open_brain: "tasks", 2026-12-27).
+        "tasks" to Where.Go(Screen.TASKS, null),
         "faces" to Where.Go(Screen.FACE_STUDIO, null),
         "voice-check" to Where.Go(Screen.VOICE_CHECK, null),
         "train-voice" to Where.Go(Screen.VOICE, null),

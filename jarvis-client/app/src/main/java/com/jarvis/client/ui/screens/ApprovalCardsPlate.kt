@@ -63,6 +63,19 @@ internal fun ApprovalCardsSection() {
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
 
+    fun send(json: String) {
+        busy = true
+        said = null
+        scope.launch {
+            try {
+                said = JarvisRuntime.setCardSetting(json)
+            } finally {
+                busy = false
+                reads += 1
+            }
+        }
+    }
+
     LaunchedEffect(reads) {
         when (val r = JarvisRuntime.cardPrefsRead()) {
             is ApiResult.Ok -> {
@@ -76,8 +89,8 @@ internal fun ApprovalCardsSection() {
     Section(CardSummary.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
             Text(
-                "Cards that ask for your OK. This only changes how much of a card is shown at " +
-                    "first - the same card, the same words underneath, the same buttons.",
+                "Cards that ask for your OK. These change how a card looks, never what it " +
+                    "asks, its risk rating or its buttons.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,
             )
@@ -134,6 +147,43 @@ internal fun ApprovalCardsSection() {
                             style = MaterialTheme.typography.bodySmall,
                             color = chrome.textMid,
                         )
+                    }
+                    p.options.forEach { option ->
+                        Gap(10)
+                        Text(
+                            option.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = chrome.textHi,
+                        )
+                        option.choices.forEach { (value, label) ->
+                            val chosen = value == option.value
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    if (chosen) "$label (in use)" else label,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (chosen) chrome.okInk else chrome.textMid,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (!chosen) {
+                                    Quiet(
+                                        "Use this",
+                                        enabled = !busy,
+                                        onClick = {
+                                            CardSummary.optionBody(p, option.id, value)?.let(::send)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (p.options.isNotEmpty()) {
+                        Gap(8)
+                        Text(
+                            p.essentials,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo,
+                        )
+                        Quiet(p.resetLabel, enabled = !busy, onClick = { send(CardSummary.resetBody()) })
                     }
                     Gap(6)
                     // What the PC really holds, in its own words: a real choice,

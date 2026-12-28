@@ -15,11 +15,18 @@ import org.junit.Test
 class NavTabsTest {
 
     @Test
-    fun `nothing saved means the usual six in the usual order`() {
+    fun `nothing saved means the usual five, My day first`() {
         assertEquals(
-            listOf("brain", "jobs", "live", "reminders", "settings", "help"),
+            listOf("reminders", "jobs", "brain", "live", "settings"),
             NavTabs.parse(null),
         )
+        // Help left the row but can still be put back.
+        assertEquals(listOf(NavTabs.HELP), NavTabs.hidden(NavTabs.DEFAULT))
+        assertEquals(NavTabs.DEFAULT + NavTabs.HELP, NavTabs.toggle(NavTabs.DEFAULT, NavTabs.HELP))
+        // A row saved before 2026-12-27 keeps every button it had.
+        val old = "brain,jobs,live,reminders,settings,help"
+        assertEquals(old.split(","), NavTabs.parse(old))
+        assertEquals("My day", NavTabs.label(NavTabs.REMINDERS))
         assertEquals(NavTabs.DEFAULT, NavTabs.parse(NavTabs.encode(NavTabs.DEFAULT)))
     }
 
@@ -35,23 +42,23 @@ class NavTabsTest {
     fun `Settings can be moved but never hidden`() {
         assertEquals(NavTabs.DEFAULT, NavTabs.toggle(NavTabs.DEFAULT, NavTabs.SETTINGS))
         val moved = NavTabs.move(NavTabs.DEFAULT, NavTabs.SETTINGS, earlier = true)
-        assertEquals(listOf("brain", "jobs", "live", "settings", "reminders", "help"), moved)
+        assertEquals(listOf("reminders", "jobs", "brain", "settings", "live"), moved)
     }
 
     @Test
     fun `hiding and showing a tab`() {
-        val noHelp = NavTabs.toggle(NavTabs.DEFAULT, NavTabs.HELP)
-        assertFalse(NavTabs.HELP in noHelp)
-        assertEquals(listOf(NavTabs.HELP), NavTabs.hidden(noHelp))
+        val noLive = NavTabs.toggle(NavTabs.DEFAULT, NavTabs.LIVE)
+        assertFalse(NavTabs.LIVE in noLive)
+        assertEquals(listOf(NavTabs.LIVE, NavTabs.HELP), NavTabs.hidden(noLive))
         // Shown again, it goes at the end of the row.
         val back = NavTabs.toggle(NavTabs.toggle(NavTabs.DEFAULT, NavTabs.BRAIN), NavTabs.BRAIN)
-        assertEquals(listOf("jobs", "live", "reminders", "settings", "help", "brain"), back)
+        assertEquals(listOf("reminders", "jobs", "live", "settings", "brain"), back)
     }
 
     @Test
     fun `moving past an end changes nothing`() {
-        assertEquals(NavTabs.DEFAULT, NavTabs.move(NavTabs.DEFAULT, NavTabs.BRAIN, earlier = true))
-        assertEquals(NavTabs.DEFAULT, NavTabs.move(NavTabs.DEFAULT, NavTabs.HELP, earlier = false))
+        assertEquals(NavTabs.DEFAULT, NavTabs.move(NavTabs.DEFAULT, NavTabs.REMINDERS, earlier = true))
+        assertEquals(NavTabs.DEFAULT, NavTabs.move(NavTabs.DEFAULT, NavTabs.SETTINGS, earlier = false))
         assertEquals(NavTabs.DEFAULT, NavTabs.move(NavTabs.DEFAULT, "nope", earlier = false))
     }
 

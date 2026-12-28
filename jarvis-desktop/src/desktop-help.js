@@ -167,7 +167,7 @@ export const DESKTOP_FAQ = Object.freeze([
       "graphics card, so the model reloads when you wake it. Right-click the tray " +
       "icon and choose Change power mode. For a nightly schedule: Brain, Work, " +
       "Coming up.",
-    where: "The tray icon, or Brain → Work → Coming up",
+    where: "The tray icon, or Brain → My day → Coming up",
   },
   {
     id: "updates-itself",

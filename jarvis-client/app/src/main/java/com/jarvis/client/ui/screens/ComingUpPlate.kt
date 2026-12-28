@@ -6,6 +6,7 @@ import android.content.Intent
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -186,6 +189,20 @@ internal fun ComingUpSection(
         }
     }
 
+    /** One allowance of one approved-ahead job (2026-12-27). */
+    fun allow(job: Schedule.Job, key: String, on: Boolean?, minutes: Int?) {
+        busyId = job.id
+        said = null
+        scope.launch {
+            try {
+                val (_, sentence) = JarvisRuntime.scheduleAllow(job.id, key, on, minutes)
+                said = sentence
+            } finally {
+                busyId = null
+            }
+        }
+    }
+
     // "Why is this on the list?" (2026-12-15): ONE item's reason, saved as
     // the same ONE edit the desktop sends. An emptied box clears it.
     noteFor?.let { job ->
@@ -289,7 +306,8 @@ internal fun ComingUpSection(
                     shown.jobs.forEach {
                         ScheduleRow(it, now - readAt, canAct && busyId == null,
                             onSaid = { s -> said = s },
-                            onAnswer = { p, b -> answer(it, p, b) }) { a -> act(it, a) }
+                            onAnswer = { p, b -> answer(it, p, b) },
+                            onAllow = { k, on, m -> allow(it, k, on, m) }) { a -> act(it, a) }
                     }
                     // "Also on my phone": the one line that says what it does and
                     // warns about two alarms and Google, once, while a row offers it.
@@ -606,6 +624,9 @@ internal fun ScheduleRow(
     // "Edit" (2026-12-23): opens the box that changes this row. Null where the
     // surface does not offer it.
     onEdit: ((Schedule.Job) -> Unit)? = null,
+    // What may differ from what was approved (2026-12-27): one allowance of
+    // one job. Null where the surface does not offer it (the words still show).
+    onAllow: ((key: String, on: Boolean?, minutes: Int?) -> Unit)? = null,
     onAct: (String) -> Unit,
 ) {
     val chrome = LocalChrome.current
@@ -627,6 +648,7 @@ internal fun ScheduleRow(
         if (job.steps.isNotEmpty() || job.stepsUnreadable) {
             PartsBlock(job, enabled, onAnswer)
         }
+        job.approval?.let { ApprovalBlock(it, enabled, onAllow) }
         if (offer is AlsoOnPhone.Offer.Later) {
             Text(offer.why, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
         }
@@ -657,6 +679,49 @@ internal fun ScheduleRow(
                 offer?.takeIf { it is AlsoOnPhone.Offer.ToClock || it is AlsoOnPhone.Offer.ToCalendar }
             if (handOver != null) {
                 Quiet(AlsoOnPhone.LABEL, onClick = { handToPhone(context, handOver)?.let(onSaid) })
+            }
+        }
+    }
+}
+
+/**
+ * What was approved when this was scheduled, and what may differ (2026-12-27).
+ * The PC's own lines, a switch per yes-or-no allowance and a list for how late
+ * it may run. Making one looser raises a card on the PC; stricter is instant.
+ */
+@Composable
+internal fun ApprovalBlock(
+    approval: Schedule.Approval,
+    enabled: Boolean,
+    onAllow: ((key: String, on: Boolean?, minutes: Int?) -> Unit)?,
+) {
+    val chrome = LocalChrome.current
+    val canPress = enabled && onAllow != null
+    approval.lines.forEach {
+        Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+    }
+    approval.options.forEach { option ->
+        val on = option.on
+        if (on != null) {
+            Quiet("${option.label}: ${if (on) "on" else "off"}", enabled = canPress) {
+                onAllow?.invoke(option.key, !on, null)
+            }
+        } else {
+            var open by remember(option.key) { mutableStateOf(false) }
+            val picked = option.choices.firstOrNull { it.value == option.minutes }?.label.orEmpty()
+            Box {
+                Quiet("${option.label}: $picked", enabled = canPress) { open = true }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    option.choices.forEach { choice ->
+                        DropdownMenuItem(
+                            text = { Text(choice.label) },
+                            onClick = {
+                                open = false
+                                if (choice.value != option.minutes) onAllow?.invoke(option.key, null, choice.value)
+                            },
+                        )
+                    }
+                }
             }
         }
     }

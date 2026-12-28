@@ -1360,7 +1360,7 @@
   "type": "function",
   "function": {
    "name": "calendar_write",
-   "description": "Add, change or remove ONE event on the owner's Atlas calendar. The owner approves it on a card first. Not Google Calendar. For a reminder or alarm, use set_reminder.",
+   "description": "Add, change or remove ONE event (Atlas or Google calendar). The owner approves a card first. For a reminder or alarm, use set_reminder.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1372,9 +1372,17 @@
        "remove"
       ]
      },
+     "calendar": {
+      "type": "string",
+      "enum": [
+       "atlas",
+       "google"
+      ],
+      "description": "only if they say which"
+     },
      "title": {
       "type": "string",
-      "description": "add: the event's name. change/remove: words from the name of the event meant"
+      "description": "add: the name. Else words from the event's name"
      },
      "date": {
       "type": "string",
@@ -1382,11 +1390,11 @@
      },
      "time": {
       "type": "string",
-      "description": "HH:MM, 24-hour (the new start); leave out for all day"
+      "description": "new start, HH:MM; none = all day"
      },
      "when": {
       "type": "string",
-      "description": "instead of date and time: their words, e.g. \"Friday at 3pm\""
+      "description": "their words instead of date/time: \"Friday 3pm\""
      },
      "end_time": {
       "type": "string",
@@ -1428,11 +1436,15 @@
      },
      "on": {
       "type": "string",
-      "description": "change/remove: the day the event is on now, when several share a name"
+      "description": "day it is on now, if names clash"
      },
      "at": {
       "type": "string",
-      "description": "change/remove: its start time now, HH:MM, likewise"
+      "description": "its start now, HH:MM, likewise"
+     },
+     "just_date": {
+      "type": "string",
+      "description": "one date of a repeat, YYYY-MM-DD"
      }
     },
     "required": [
@@ -1462,7 +1474,7 @@
   "type": "function",
   "function": {
    "name": "story_add",
-   "description": "Add a person, an idea card or a note to the Story desk, using only words the owner said. The owner approves it on a card first. Never write the story, invent a name, date or fact, or say someone agreed to be recorded.",
+   "description": "Add a person, idea or note to the Story desk, in the owner's words only. A card asks first. Never write the story, invent facts, or say someone agreed to be recorded.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1480,7 +1492,7 @@
      },
      "words": {
       "type": "string",
-      "description": "the new person's name, or the idea or note in the owner's words"
+      "description": "new person's name, or the idea or note"
      },
      "relation": {
       "type": "string",
@@ -1488,7 +1500,23 @@
      },
      "theirs": {
       "type": "boolean",
-      "description": "idea: it was their idea, not the owner's"
+      "description": "idea: theirs, not the owner's"
+     },
+     "tree": {
+      "type": "string",
+      "enum": [
+       "atlas",
+       "fruit",
+       "orange",
+       "avocado",
+       "coffee",
+       "blossom",
+       "leafy",
+       "oak",
+       "willow",
+       "maple"
+      ],
+      "description": "person: only a tree the owner named"
      }
     },
     "required": [
@@ -3124,7 +3152,7 @@
   "type": "function",
   "function": {
    "name": "show_visual",
-   "description": "Draws a savable card. flashcards: cards {front,back}. chart: kind bar/line, unit, points {label,value}. flowchart: nodes {id,text,shape start/step/decision/end}, edges {from,to,label}. quiz: questions {question,choices,answer (0=first),explain}. steps: steps {text,detail}. No links or code. Real numbers only. To make study cards they keep, or to quiz them by talking, use quiz_me.",
+   "description": "Draws a card. flashcards: cards{front,back}. chart: kind bar/line, unit, points{label,value}. flowchart: nodes{id,text,shape start/step/decision/end}, edges{from,to,label}. quiz: questions{question,choices,answer(0=first),explain}. steps: steps{text,detail}. checklist, plan: items{text,detail; plan: when}. Real numbers only. Study cards they keep, or a spoken quiz: quiz_me.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -3135,18 +3163,16 @@
        "chart",
        "flowchart",
        "quiz",
-       "steps"
+       "steps",
+       "checklist",
+       "plan"
       ]
      },
      "title": {
       "type": "string"
      },
-     "kind": {
-      "type": "string"
-     },
-     "unit": {
-      "type": "string"
-     },
+     "kind": {},
+     "unit": {},
      "cards": {
       "type": "array"
      },
@@ -3163,6 +3189,9 @@
       "type": "array"
      },
      "steps": {
+      "type": "array"
+     },
+     "items": {
       "type": "array"
      }
     },

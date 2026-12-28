@@ -1043,7 +1043,8 @@ def _infer_kind(content: str) -> str:
     low = text.lower()
     if re.search(r"<(?:!doctype\s+html|html|head|body|div|span|button|a\s+href|section)\b", low):
         return "html"
-    if re.search(r"(?m)^\s*[.#@][\w-]+[^{}]*\{|(?m)^\s*[\w-]+\s*:\s*[^;{}]+;\s*$", text):
+    # One re.M flag for both halves: "(?m)" in the middle of a pattern is an error from Python 3.11.
+    if re.search(r"^\s*[.#@][\w-]+[^{}]*\{|^\s*[\w-]+\s*:\s*[^;{}]+;\s*$", text, re.M):
         return "css"
     if re.search(r"\b(?:def|class|function|const|let|var|import|from|fn|fun|public|private)\b", text):
         return "code"

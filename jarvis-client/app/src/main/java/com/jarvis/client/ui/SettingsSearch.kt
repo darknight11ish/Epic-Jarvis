@@ -382,7 +382,8 @@ object SettingsSearch {
         ),
         Row(
             key = "browser-engine", title = "Browser without a window",
-            label = "Headless browser; Obscura; read a page; no window",
+            label = "Headless browser; Obscura; read a page; no window; " +
+                "ad blocker; ads and trackers; Block ads and trackers",
             quotes = listOf("Browser without a window (Obscura)"),
             // The section's heading is the words module's own constant, so
             // the quote is looked for there rather than in the plate.
@@ -488,7 +489,8 @@ object SettingsSearch {
             key = "security", title = "Security",
             label = "password; fingerprint; face unlock; PIN; pattern; Atlas PIN; Atlas pattern; unlock; " +
                 "privacy; screenshots; screen capture; swipe; " +
-                "Lock and fingerprint settings; App lock; screen lock; approvals",
+                "Lock and fingerprint settings; App lock; screen lock; approvals; " +
+                "offline; no internet; stop using the internet",
             // The names the Security screen prints, in the order it draws them
             // (SecurityScreen.kt: app-lock, live-end, approvals, private,
             // method). "Hide memory lists and chat history" is the switch the
@@ -505,12 +507,13 @@ object SettingsSearch {
                 "Hide memory lists and chat history",
                 "What counts as you",
                 "Fingerprint also works",
+                "Offline: Atlas uses no internet from this phone",
             ),
             quotes = listOf("Lock and fingerprint settings"),
             // The switches are DRAWN in SecurityScreen.kt, which is the file
             // their `title = "..."` literals live in - the same reason the
             // browser row names net/BrowserEngine.kt for its heading.
-            source = SCREEN + listOf(PLATES + "SecurityScreen.kt"),
+            source = SCREEN + listOf(PLATES + "SecurityScreen.kt", "offline/PhoneOffline.kt"),
         ),
         Row(
             key = "devices", title = "Devices",
@@ -587,7 +590,8 @@ object SettingsSearch {
         Row(
             key = "appearance", title = "Appearance",
             label = "dark mode; light mode; font; text size; colors; background; glow; corners; spacing; thumbs under answers; tabs row; face colours; face editor; animations; frame rate; battery; sharpness; pet; screen transitions; needs you card; " +
-                "Theme; colours; face; face studio; animal options; sharpness; frame rate",
+                "Theme; colours; face; face studio; animal options; sharpness; frame rate; " +
+                "simple home; a simpler home screen",
             // The screen's own "More options" fold (AppearanceScreen.kt) plus
             // the face editor it draws (FaceEditor.kt). The device cards these
             // switches belong to are what makes "Follow the system" and
@@ -604,12 +608,15 @@ object SettingsSearch {
                 "Rest to save battery",
                 // The button on this card ("face studio" found nothing).
                 "Face studio",
+                "Simple Home",
             ),
             quotes = listOf(
                 "Theme, the reactor's face, the animal options, and how it all looks.",
                 "Pair with your desktop first - Appearance shares the face and ",
             ),
-            source = SCREEN + listOf(PLATES + "AppearanceScreen.kt", PLATES + "FaceEditor.kt"),
+            source = SCREEN + listOf(
+                PLATES + "AppearanceScreen.kt", PLATES + "FaceEditor.kt", PLATES + "SimpleHome.kt",
+            ),
         ),
         Row(
             // "Approval cards" (the owner's request of 2026-10-09: "a more simple
@@ -659,9 +666,16 @@ object SettingsSearch {
         Row(
             key = "reach-atlas", title = "Reach Atlas from anywhere",
             label = "shortcuts to Atlas; open Atlas from another app; assistant; " +
-                "home button; hold the home button; share; share sheet; highlight text; " +
+                "home button; hold the home button; power button; small panel; pop-up; " +
+                "read to me; car; bluetooth; headphones; plug in at night; brief aloud; " +
+                "android auto; lock screen; counts widget; " +
+                "share; share sheet; highlight text; " +
                 "select text; Ask Atlas; tile; widget; app icon",
-            quotes = listOf("Hold the home button", "Share from any app", "Highlight words"),
+            quotes = listOf(
+                "Hold the home or power button", "Small panel over other apps", "Atlas reads to you",
+                "Atlas in Android Auto", "Lock screen",
+                "Share from any app", "Highlight words",
+            ),
             source = JUMP + listOf("net/ReachWords.kt", PLATES + "ReachAtlasPlate.kt"),
         ),
         Row(
@@ -759,7 +773,8 @@ object SettingsSearch {
                 "carry on a dropped file send from your phone; " +
                 "carry on a dropped file send from your phone; " +
                 "clear old screenshots, keeping the details; only clear pictures older than; " +
-                "search the words in my screenshots",
+                "search the words in my screenshots; " +
+                "steadier tool picking; say when a switched-off tool might have helped",
             // The heading and both sentences are `net/Limits.kt`'s own
             // constants - the plate draws them rather than writing its own -
             // so the quotes are looked for there, like the browser heading.

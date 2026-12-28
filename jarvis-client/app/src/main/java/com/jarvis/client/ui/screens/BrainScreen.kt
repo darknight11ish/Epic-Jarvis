@@ -1939,6 +1939,15 @@ private fun ModelsPlate(
         }
         val download by com.jarvis.client.JarvisRuntime.modelDownload.collectAsState()
         download?.let { line ->
+            // The orb fills with the line's own percentage.
+            if (line.text.startsWith("Downloading ")) {
+                com.jarvis.client.ui.parts.StatusArt(
+                    com.jarvis.client.ui.theme.MotionArea.FILL,
+                    size = 32.dp,
+                    progress = Regex("(\\d+)%").find(line.text)?.groupValues?.get(1)?.toIntOrNull()?.div(100f),
+                )
+                Gap(4)
+            }
             Text(line.text, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
             if (line.canContinue) {
                 Gap(6)

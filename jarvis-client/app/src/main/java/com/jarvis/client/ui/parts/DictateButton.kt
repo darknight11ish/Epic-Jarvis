@@ -28,6 +28,8 @@ fun DictateButton(
     modifier: Modifier = Modifier,
     /** The same words with the PC's per-word rows, for [HeardWordsStrip]. */
     onHeard: (Dictated.Words) -> Unit = {},
+    /** The whole clip was an edit command ("shorter", "undo"), for a [TidyBar]. */
+    onCommand: (String) -> Unit = {},
 ) {
     val voice = JarvisRuntime.voice
     val status by voice.status.collectAsState()
@@ -66,6 +68,7 @@ fun DictateButton(
                         onWords(got.text)
                         onHeard(got)
                     }
+                    is Dictated.Command -> onCommand(got.how)
                     is Dictated.Nothing -> said = got.why
                 }
             }

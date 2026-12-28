@@ -1223,9 +1223,9 @@ pub(crate) fn job_done_words(label: &str, state: &str, locked: bool) -> (String,
         label.to_string()
     };
     let body = if finished {
-        "Finished. Open Work to see what it found."
+        "Finished. Open Tasks to see what it found."
     } else {
-        "Stopped. Open Work to see what went wrong."
+        "Stopped. Open Tasks to see what went wrong."
     };
     (title, body.to_string())
 }
@@ -2558,14 +2558,14 @@ mod hud_raise_tests {
             super::job_done_words("read the repo", "done", false),
             (
                 "read the repo".to_string(),
-                "Finished. Open Work to see what it found.".to_string()
+                "Finished. Open Tasks to see what it found.".to_string()
             )
         );
         assert_eq!(
             super::job_done_words("read the repo", "failed", false),
             (
                 "read the repo".to_string(),
-                "Stopped. Open Work to see what went wrong.".to_string()
+                "Stopped. Open Tasks to see what went wrong.".to_string()
             )
         );
         // No label on the row (an older PC, or a bare job): still says what ended.

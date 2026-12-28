@@ -603,7 +603,7 @@ def _draft_prompt(brief: str) -> str:
         '  "example_jarvis": that same thing answered in this personality\'s '
         "voice, at most 90 characters.\n"
         '  "base_preset": one of these ids, whichever is closest: '
-        "warm_peer (Warm Collaborator), classic_butler (Classic British "
+        "warm_peer (The Keeper), classic_butler (Classic British "
         "Butler), tactical_ops (Tactical Mission Control), dry_wit (Dry and "
         "Deadpan), friday_partner (Sharp Tech Partner), socratic_mentor "
         "(Socratic Coach), devils_advocate (No-Nonsense Critic), calm_stoic "
