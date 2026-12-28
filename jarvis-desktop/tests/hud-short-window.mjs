@@ -45,6 +45,25 @@ try {
       failed += 1;
       console.log(`FAIL ${width}x${height}: ${error.message}`);
     }
+    // A tall waiting card must not push the ask box away or squeeze the reply
+    // to nothing (field test, 2026-12-27). Only the two sizes checked by hand.
+    if (width === 1280 || width === 1024) {
+      const carded = await page.evaluate(() => {
+        const a = document.getElementById("approvals");
+        a.hidden = false;
+        a.innerHTML = ('<div class="appr"><div class="det">' + "line<br>".repeat(14) + "</div></div>").repeat(3);
+        const rect = (q) => document.querySelector(q).getBoundingClientRect();
+        return { window: innerHeight, input: rect("#input").bottom, log: rect("#log").height };
+      });
+      try {
+        assert.ok(carded.input <= carded.window, `with cards the ask box ends at ${carded.input}`);
+        assert.ok(carded.log >= 40, `with cards the log is only ${carded.log}px tall`);
+        console.log(`ok   ${width}x${height}: still on screen with three cards waiting`);
+      } catch (error) {
+        failed += 1;
+        console.log(`FAIL ${width}x${height} with cards: ${error.message}`);
+      }
+    }
     await page.close();
   }
 } finally {

@@ -1313,6 +1313,13 @@ html.hud-window-hidden *::after{
 
 /* ---- approval queue -------------------------------------------------- */
 #approvals{ display:flex; flex-direction:column; gap:10px; margin:0 0 14px; }
+/* A waiting card never takes the chat away (2026-12-27): the cards scroll in
+ * their own area, and the reply and the ask box keep their room. */
+#stage:has(#approvals .appr) > .hud-region-stage-top{flex:0 1 auto; min-height:0; max-height:40vh; overflow-y:auto;}
+#stage:has(#approvals .appr) > #hud-home-cards{display:none;}
+#stage:has(#approvals .appr) > #talk{flex:1 0 240px; min-height:240px;}
+#stage:has(#approvals .appr) #talk .reactor-wrap{flex-shrink:1; min-height:0; overflow:hidden;}
+#stage:has(#approvals .appr) #talk #log{min-height:100px;}
 .appr{
   border:1px solid rgb(var(--warn-rgb) / .55); border-left:3px solid var(--warn);
   background:linear-gradient(180deg, rgb(var(--warn-rgb) / .10), rgb(var(--warn-rgb) / .03));
