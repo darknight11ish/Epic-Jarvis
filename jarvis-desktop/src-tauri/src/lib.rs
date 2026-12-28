@@ -131,6 +131,7 @@ pub mod hud_secret_handoff;
 #[cfg(windows)]
 pub mod instance_guard;
 pub mod keep_awake;
+pub mod lab;
 pub mod limits;
 pub mod live;
 pub mod lock;
@@ -1737,6 +1738,8 @@ pub fn run() {
             // read-only, opened from Settings and the tray.
             commands::open_features,
             commands::make_in_chat,
+            lab::lab_results,
+            lab::lab_set_result,
             // The Story desk (stories.rs): one window for a family's recordings
             // and pages. Only that window holds the first three.
             share_copy::share_copy_preview,

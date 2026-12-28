@@ -433,6 +433,10 @@ fn main() {
             // this opens holds no command of its own.
             "open_features",
             "make_in_chat",
+            // Atlas Lab's test notes (lab.rs): one file of the owner's own
+            // words about testing. Nothing acts on it.
+            "lab_results",
+            "lab_set_result",
             // The Story desk (stories.rs): a read, one allow-listed verb, and
             // "Family is here" for its own window; open_stories opens it.
             // Share a copy (share_copy.rs): preview, the pasted replies,

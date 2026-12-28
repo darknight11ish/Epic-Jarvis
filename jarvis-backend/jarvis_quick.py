@@ -6166,6 +6166,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "what has not been tested?" (Atlas Lab). Whole sentences, read only.
+    got = _atlas_lab(s)
+    if got is not None:
+        return got
+
     # --- "start study mode", "what would travel mode change?", "undo that mode"
     # (2026-12-08, modes). Same place and for the same reason as the layout
     # sentences: its undo must not be read as "cancel that" for a reminder.
@@ -28847,6 +28852,65 @@ def _run_site_logins(intent: Intent) -> Result:
         said = None
     return Result(said or "I could not reach your website logins just now. Nothing was "
                           "changed.", intent.name)
+
+
+# --- Atlas Lab (2026-12-27): "what has not been tested?" ---------------------
+#
+# The desktop's Atlas Lab page keeps the owner's testing notes in
+# atlas-lab.json beside the other data (src-tauri/src/lab.rs). Read only here:
+# nothing in chat writes it.
+
+_LAB_ASK = re.compile(
+    r"(?:what\s+(?:has\s*n[o']?t|has\s+not|hasn't)\s+been\s+tested(?:\s+yet)?"
+    r"|what(?:'s| is)?\s+(?:still\s+)?(?:untested|not\s+tested(?:\s+yet)?)"
+    r"|what\s+(?P<bad>failed|is\s+broken\s+in)\s+(?:in\s+)?(?:testing|the\s+lab)"
+    r"|(?P<sum>how(?:'s| is)\s+(?:the\s+)?testing\s+going))")
+
+
+def _atlas_lab(s: str) -> Optional[Intent]:
+    """Whole sentences only, about the Lab's own testing notes."""
+    m = _LAB_ASK.fullmatch(" ".join(str(s or "").lower().replace("?", " ").split()).strip(" .!"))
+    if m is None:
+        return None
+    ask = "problems" if m.group("bad") else "summary" if m.group("sum") else "untested"
+    return Intent("atlas_lab", {"ask": ask})
+
+
+def _run_atlas_lab(intent: Intent) -> Result:
+    n = "atlas_lab"
+    try:
+        import jarvis_feature_catalogue as F
+        import jarvis_framework as fw
+        features = list(F.FEATURES)
+        try:
+            text = (Path(fw.CONFIG_DIR) / "atlas-lab.json").read_text(encoding="utf-8")
+        except FileNotFoundError:
+            text = '{"rows": {}}'
+        rows = json.loads(text)["rows"]
+        done = {f["id"]: rows[f["id"]] for f in features
+                if str((rows.get(f["id"]) or {}).get("status") or "")}
+    except Exception:                       # noqa: BLE001 - said, not guessed
+        return Result("I could not read the Atlas Lab's testing notes just now.", n)
+    left = [f for f in features if f["id"] not in done]
+    bad = [f for f in features
+           if f["id"] in done and done[f["id"]]["status"] != "passed"]
+    head = (f"{len(done)} of {len(features)} features have a test result: "
+            f"{len(done) - len(bad)} passed, {len(bad)} partly, failed or blocked, "
+            f"{len(left)} not tested.")
+    ask = intent.f.get("ask")
+    if ask == "summary":
+        return Result(head, n)
+    if ask == "problems":
+        lines = [f"- {f['title']}: {done[f['id']]['status']}"
+                 + (f" ({done[f['id']]['note']})" if done[f["id"]].get("note") else "")
+                 for f in bad[:10]]
+        more = f"\nAnd {len(bad) - 10} more in Atlas Lab." if len(bad) > 10 else ""
+        return Result(head + ("\n" + "\n".join(lines) + more if lines else ""), n)
+    groups: dict = {}
+    for f in left:
+        groups[f["group"]] = groups.get(f["group"], 0) + 1
+    lines = [f"- {g}: {c}" for g, c in groups.items()]
+    return Result(head + ("\nNot tested, by group:\n" + "\n".join(lines) if lines else ""), n)
 
 
 def _ad_blocking(s: str) -> Optional[Intent]:
@@ -54358,6 +54422,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_site_logins(intent)
     if n == "ad_blocking":
         return _run_ad_blocking(intent)
+    if n == "atlas_lab":
+        return _run_atlas_lab(intent)
     if n == "modes":
         return _run_modes(intent)
     if n == "standing_rules":
