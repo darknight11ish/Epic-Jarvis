@@ -59,6 +59,19 @@ await check("one row per past card: title, outcome, when, device", async () => {
   assert.match(text, /another device/);
 });
 
+await check("the part of the app that answered is never shown by its internal name", async () => {
+  const page = await workTab({
+    gate_history: { available: true, pending: [], history: [
+      { id: "s1", action: "web_research", created: 1_700_000_000, state: "approved",
+        decided_by: "desktop_spotlight" },
+    ] },
+  });
+  const text = await page.locator("#activity").innerText();
+  await page.close();
+  assert.match(text, /on the PC/);
+  assert.ok(!/desktop_spotlight/.test(text), "the internal name reached the screen");
+});
+
 await check("an unrecognised state reads \"Not reported\", never a guess", async () => {
   const page = await workTab({
     gate_history: { available: true, pending: [], history: [

@@ -1866,6 +1866,10 @@ def t_the_gmail_save_writes_the_mail_entries_and_reads_one_count():
         receipt = with_imap(FakeImap, lambda: C.save_card(
             card["card_id"],
             {"address": GMAIL_ADDRESS, "app_password": GMAIL_SECRET}))
+        check("Gmail's server address is kept, so reading works afterwards (field test)",
+              __import__("jarvis_accounts").value("imap_host") == C.GMAIL_IMAP_HOST,
+              __import__("jarvis_accounts").value("imap_host"))
+        __import__("jarvis_accounts")._save(imap_host="")     # later checks start unset
         check("the address went to the mail module's own username entry",
               shelf.wrote(EMAIL.IMAP_USER_TARGET) == [GMAIL_ADDRESS],
               shelf.wrote(EMAIL.IMAP_USER_TARGET))
