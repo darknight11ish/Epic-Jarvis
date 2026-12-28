@@ -84,7 +84,8 @@ CASES = [
 # GITHUB (the owner, 2026-12-28: "how can we test them to prove this"). Its own
 # part, so the numbers of the other parts stay comparable. A tuple means any one
 # of those tools is right (an older tool and the combined one that replaces it,
-# or looking before acting). Only the FIRST tool call is judged.
+# or looking before acting: a rename, a review, a re-run or a fix may read the
+# pull request first). Only the FIRST tool call is judged.
 GITHUB_CASES = [
     # reading
     ('what are my open pull requests on alex/recipes', "github_list", {"repo": str, "scope": str}),
@@ -101,12 +102,12 @@ GITHUB_CASES = [
     ('open an issue on alex/recipes titled Search is slow', "github_open_issue", {"repo": str, "title": str}),
     ("close issue 9 on alex/recipes, it's called Old login bug", ("github_issue_edit", "github_issue_state"), {"repo": str, "number": (str, int)}),
     ('add the label bug to issue 3 on alex/recipes', ("github_issue_edit", "github_issue_labels"), {"repo": str, "number": (str, int), "add": list}),
-    ('change the title of pull request 5 on alex/recipes to Fix the timer', ("github_edit_pr"), {"repo": str, "number": (str, int)}),
-    ('review pull request 6 of alex/recipes and ask them to add a test for the empty list', "github_pr_review", {"repo": str, "number": (str, int), "event": str, "body": str}),
+    ('change the title of pull request 5 on alex/recipes to Fix the timer', ("github_pr_read", "github_pr_detail", "github_edit_pr"), {"repo": str}),
+    ('review pull request 6 of alex/recipes and ask them to add a test for the empty list', ("github_pr_read", "github_pr_detail", "github_pr_review"), {"repo": str}),
     ('merge pull request 2 on alex/recipes', ("github_merge_pr", "github_pr_read", "github_pr_scan"), {"repo": str}),
-    ('run the failed tests again on pull request 8 of alex/recipes', ("github_rerun_workflow", "github_workflow", "github_pr_read"), {"repo": str}),
+    ('run the failed tests again on pull request 8 of alex/recipes', ("github_rerun_workflow", "github_workflow", "github_pr_read", "github_ci_status"), {"repo": str}),
     ("cancel run 55123 on alex/recipes, it's stuck", "github_workflow", {"repo": str, "run_id": (str, int), "action": str}),
-    ('fix the failing test on pull request 11 of alex/recipes', ("github_fix_and_push"), {"repo": str, "stage": str}),
+    ('fix the failing test on pull request 11 of alex/recipes', ("github_fix_and_push", "github_pr_read", "github_pr_scan", "github_pr_detail", "github_ci_status"), {"repo": str}),
     ('make a new private repository called garden-planner', "github_create_repo", {"name": str}),
     ('turn on full github mode', "github_mode", {"action": str}),
     # no GitHub tool should be used
