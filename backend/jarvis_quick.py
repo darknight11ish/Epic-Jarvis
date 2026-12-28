@@ -51939,7 +51939,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "stop_all":
         return _run_stop_everything()
     if n in ("missed_commands", "missed_forget"):
-        return _run_missed(n)
+        return _run_missed_commands(n)
     if n == "went_wrong":
         return _run_went_wrong(temporary, today=bool(f.get("today")))
     if n == "card_diagnosis":
@@ -55637,7 +55637,7 @@ def missed_commands() -> list:
         return [(a, b) for a, b, _at in _MISSED]
 
 
-def _run_missed(name: str) -> "Result":
+def _run_missed_commands(name: str) -> "Result":
     if name == "missed_forget":
         with _MISS_LOCK:
             n = len(_MISSED)
