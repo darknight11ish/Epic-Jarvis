@@ -77,3 +77,4 @@ python-dateutil==2.9.0.post0           # notes: reading a date the owner says ou
 #                FLAC files on this PC (`py -3 jarvis_voice.py --build-cohort
 #                <folder>`, rebuilt jarvis_voice.py). Nothing else reads FLAC;
 #                backend\README.md "The stricter voice check" has the line.
+packaging                              # tool updates: reading what each installed package asks of the others, so the card can warn when an update would break one (jarvis_tool_updates.py). Apache-2.0 or BSD-2-Clause. Already in requirements.lock.

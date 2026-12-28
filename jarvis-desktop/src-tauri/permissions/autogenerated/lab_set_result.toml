@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lab-set-result"
+description = "Enables the lab_set_result command without any pre-configured scope."
+commands.allow = ["lab_set_result"]
+
+[[permission]]
+identifier = "deny-lab-set-result"
+description = "Denies the lab_set_result command without any pre-configured scope."
+commands.deny = ["lab_set_result"]

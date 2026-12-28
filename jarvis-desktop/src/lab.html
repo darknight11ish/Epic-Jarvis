@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atlas Desktop — Atlas Lab</title>
+    <!--
+      Atlas Lab (the owner's ask, 2026-12-27). Opens in the "Everything Atlas
+      can do" window, only from the link that page shows once the Lab is turned
+      on. No inline script and no style="..." (the packaged CSP); lab.js does
+      the work.
+    -->
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="settings.css" />
+    <link rel="stylesheet" href="motion.css" />
+    <script type="module" src="motion-on.js"></script>
+    <style>
+      .lab-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+      .lab-row input { flex: 1 1 240px; }
+      .lab-item > summary { cursor: pointer; padding: 6px 0; }
+      .lab-mark { color: var(--text-muted); font-size: var(--text-xs); margin-left: 8px; }
+    </style>
+    <link rel="stylesheet" href="font-choice.css" />
+    <script type="module" src="font-choice.js"></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-head">
+        <h1>Atlas Lab</h1>
+        <p class="sub" id="lab-sub">Reading…</p>
+      </header>
+
+      <p class="note"><a class="btn" href="features.html">Back to everything Atlas can do</a></p>
+
+      <div class="lab-row" role="group" aria-label="Atlas Lab pages">
+        <button type="button" class="btn" id="lab-tab-testing" aria-pressed="true">Testing</button>
+        <button type="button" class="btn" id="lab-tab-market" aria-pressed="false">Atlas marketplace</button>
+      </div>
+
+      <section id="lab-testing">
+        <p class="note">
+          Note how each feature did when you tried it. The notes stay on this PC.
+          "Already known" is what earlier tests saw. It is not your result, and
+          may have been fixed since.
+          You can ask Atlas "what has not been tested?" in chat.
+        </p>
+        <label class="lab-row">Show
+          <select id="lab-filter">
+            <option value="all">Everything</option>
+            <option value="untested">Not tested</option>
+            <option value="known">Something already known</option>
+            <option value="problems">Partly, failed or blocked</option>
+          </select>
+        </label>
+        <div id="lab-list"></div>
+      </section>
+
+      <section id="lab-market" hidden>
+        <p class="note">
+          The GitHub projects Atlas has borrowed from, as credited in its
+          notices. Nothing here downloads or installs anything. The on/off
+          switches for what Atlas may use are in Settings.
+        </p>
+        <ul id="lab-projects"></ul>
+      </section>
+
+      <p class="note" id="lab-status" role="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="lab.js"></script>
+  </body>
+</html>
