@@ -42,8 +42,8 @@ object MyDayWords {
             "so nothing was set. Say for example \"remind me on Friday at 11:59 pm to call Sam\"."
 
     const val NO_PLACE =
-        "I can't set a reminder for a place on a phone with no PC yet, so nothing was set. " +
-            "I can do it by time, like \"remind me at 5 pm to buy milk\"."
+        "I couldn't read that place reminder, so nothing was set. Say it like " +
+            "\"when I get to the shop, remind me to buy milk\"."
 
     /** "when I get to the shop": a place, not a time. */
     private val PLACE = Regex(

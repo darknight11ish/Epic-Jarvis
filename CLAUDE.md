@@ -98,9 +98,9 @@ change; a renamed module is a refactor.
   `jarvis-desktop/tests/wake-copy.mjs` and `WakePhraseCopyTest`.
 - The model ships in both places (`backend/wakeword/hey_atlas.onnx` and the
   APK's copy), and `[voice] wake_phrase` is `"hey_atlas"` in the shipped
-  `jarvis-framework.toml`. `hey_jarvis` is still a known phrase, and **an
-  existing PC is never re-pointed** (the installer does not overwrite that
-  file).
+  `jarvis-framework.toml`. It is the only wake phrase (the owner, 2026-12-20:
+  the old name must not still work): a PC whose file still says `hey_jarvis`
+  is read as `hey_atlas`.
 - **Desktop copy follows the PC**: Settings -> Voice reads the phrase from
   `/api/voice/status` (`wake.title`, else `wake.phrase`), with ONE
   `DEFAULT_WAKE_PHRASE` only before the first answer. Product labels and the
