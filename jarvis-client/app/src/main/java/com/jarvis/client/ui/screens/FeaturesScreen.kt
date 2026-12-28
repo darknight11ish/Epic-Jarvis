@@ -58,7 +58,7 @@ import kotlinx.coroutines.withContext
  * READ-ONLY, AND NO CARD. There is nothing to press: no switch, no approval,
  * no request to the PC, and no stale-link hold. Deep config editing stays off
  * the phone (the standing rule), which is exactly why this screen is the
- * phone's honest answer to "what can Jarvis do" rather than a settings page.
+ * phone's honest answer to "what can Atlas do" rather than a settings page.
  *
  * The rows use this app's own expander idiom, the same one [FaqScreen] uses:
  * a card that opens in place with the chevron turning over, a screen reader
@@ -67,6 +67,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun FeaturesScreen(
     onBack: () -> Unit,
+    onOpenMake: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
@@ -108,6 +109,8 @@ fun FeaturesScreen(
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp),
         ) {
             item(key = "top-space") { Spacer(Modifier.height(6.dp)) }
+            // Not a menu id: nothing here to hide, it only opens the screen.
+            item(key = "make") { Quiet("Make your own: build what you can imagine", onClick = onOpenMake) }
             val drawn = rows
             if (failed) {
                 item(key = "failed") {

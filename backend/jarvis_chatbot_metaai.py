@@ -1,5 +1,5 @@
 """jarvis_chatbot_metaai.py - the Meta AI adapter for the chatbot driver:
-Jarvis types into www.meta.ai in a browser window the owner can see.
+Atlas types into www.meta.ai in a browser window the owner can see.
 
 NEW MODULE, shipped whole. A THIN SITE FILE: everything every chatbot
 website shares - the browser thread, the visible window, the typing, the
@@ -13,7 +13,7 @@ NOT yet tried against the real site.
 
 THE OWNER'S DECISION (CLAUDE.md, 2026-09-28, "The chatbot driver becomes
 versatile"): more chatbot websites, driven in a visible window like Gemini, each with its
-own SPARE account used only by Jarvis.
+own SPARE account used only by Atlas.
   * Meta's terms restrict automated access (not read word for word for
     this file). Not checked either: whether Meta allows a second
     account kept only for this.
@@ -30,7 +30,7 @@ WHAT IT OPENS: only a new chat at www.meta.ai/ (it becomes .../c/<id> or
 .../prompt/<id>). Any other host is refused. A sign-in page is reached only
 by the OWNER clicking "Sign in" in the window.
 
-ONE-TIME SET-UP ON THE PC (PowerShell, in Jarvis's folder)
+ONE-TIME SET-UP ON THE PC (PowerShell, in Atlas's folder)
     py -3 jarvis_chatbot_metaai.py sign-in
         sign in once, by hand, to the spare Meta account; its own
         profile folder is <config>/chatbot/metaai-profile
@@ -84,7 +84,7 @@ SIGN_IN_HOSTS = (
 #   stop         the stop control, shown while it writes
 #   reply        ONE reply (the newest is last)
 #   reply_text   the words inside one reply (none found: the whole reply)
-#   own          one of Jarvis's own messages (skipped by the warning check)
+#   own          one of Atlas's own messages (skipped by the warning check)
 #   signed_out   a "Sign in" / "Log in" button: nobody is signed in
 #   sign_in_form, captcha, warning, notice: the shared lists in
 #                jarvis_chatbot_web.py, the same for every site
@@ -144,7 +144,7 @@ NOT_SIGNED_IN = SITE.not_signed_in
 
 
 def profile_dir() -> Path:
-    """The browser profile used ONLY for Jarvis's Meta AI window."""
+    """The browser profile used ONLY for Atlas's Meta AI window."""
     return W.profile_dir(SITE)
 
 

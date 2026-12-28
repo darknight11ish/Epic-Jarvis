@@ -16,7 +16,7 @@ that necessary? can it be done behind the scenes"*. Measured on his PC that day:
     own record for `Jarvis Ollama - Everyday model (RTX 2060)` names exactly
     that command line, with `LogonType=Interactive`. An interactive task's
     console program is drawn in his session, so it is a visible window - at
-    every logon, and every time Jarvis restarts a lane (`schtasks /run`, from
+    every logon, and every time Atlas restarts a lane (`schtasks /run`, from
     `backend/jarvis_model_lanes.py`).
 
 The task lives in Windows, not in this repository, and this repository may not

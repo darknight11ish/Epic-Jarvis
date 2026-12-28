@@ -332,7 +332,7 @@ data class ModelSpeed(
 
 /**
  * What happens if the human answers *wrongly* — a different question from
- * whether Jarvis had to ask at all (§4).
+ * whether Atlas had to ask at all (§4).
  */
 @Serializable
 data class Risk(
@@ -473,7 +473,7 @@ object PcOnlyActions {
         "handoff_bring_to_front",
         "github_trusted_mode",
         // `desktop_update` was here from 2026-10-26 to 2026-11-18: "the update
-        // card replaces this PC's own executable and patches the folder Jarvis
+        // card replaces this PC's own executable and patches the folder Atlas
         // runs from, so only the PC can approve it". The owner took it out on
         // 2026-11-18 - "the phone should be able to ask for that same update,
         // with the phone's own fingerprint" - exactly as `raise_api_limit` left
@@ -487,7 +487,7 @@ object PcOnlyActions {
         // 2026-11-04: the product check opens one Amazon product page in the
         // owner's own signed-in browser window on the PC.
         "product_check",
-        // 2026-11-05: the ONE card that makes Jarvis ask LESS about one thing -
+        // 2026-11-05: the ONE card that makes Atlas ask LESS about one thing -
         // what needs a card, a second yes, or Windows Hello.
         "change_approval_policy",
         // 2026-11-25: full GitHub mode's card. ASKING to turn the mode on is
@@ -577,7 +577,7 @@ data class PendingItem(
     @SerialName("expires_at_ms") val expiresAtMs: Long? = null,
     /**
      * When the PC raised the card, in seconds by the PC's clock (the gate's
-     * `created`); null from a PC that does not say. Jarvis Live reads it:
+     * `created`); null from a PC that does not say. Atlas Live reads it:
      * only a card raised in THIS Live session holds Live
      * (voice.LiveRules.cardInSession; unknown counts - fail closed). Kept
      * as the raw JSON so a PC that sends it in another shape can never make
@@ -597,6 +597,12 @@ data class PendingItem(
      * cannot bring its own. Empty for anything not read from the PC's list.
      */
     @SerialName("sign_text") val signText: String = "",
+    /**
+     * Fields on this card that this app does not know ([VersionMatch]), worked
+     * out by [normalisePendingRow]. Not empty means the PC is newer and Approve
+     * is paused here; Deny is not.
+     */
+    @SerialName("unknown_fields") val unknownFields: List<String> = emptyList(),
     /**
      * Only on a "Suggested tag for a chat" card ([TagSuggest.CARD_ACTION]): the
      * PC's `text_hidden`, the card with the chat's title taken out. Set by
@@ -638,6 +644,12 @@ data class PendingItem(
      * borrow #7). Null on every other card.
      */
     val cost: CardCost? = null,
+    /**
+     * The PC's risk rating (`jarvis_card_risk.py`, 2026-12-27), read by
+     * [CardRisk.read]. Kept as raw JSON so a shape this app does not know can
+     * never make the whole card fail to read. Null from an older PC.
+     */
+    val rating: kotlinx.serialization.json.JsonElement? = null,
 ) {
     /**
      * The text under the card's title. A tag-suggestion card carries a chat's
@@ -709,7 +721,7 @@ data class PendingItem(
      * outside text tried to rush the reader.
      *
      * The reason for the exception is that the first two are facts about what
-     * Jarvis is about to do and the third is a property of words a stranger
+     * Atlas is about to do and the third is a property of words a stranger
      * wrote. Honouring the third would let anyone who puts "URGENT" in an
      * email decide whether this phone interrupts its owner, and doing it
      * repeatedly is how an alert becomes background noise. A raise still

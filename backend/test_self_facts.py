@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test_self_facts.py - Jarvis's own measured facts, and its hard safety rules.
+"""test_self_facts.py - Atlas's own measured facts, and its hard safety rules.
 
     python3 backend/test_self_facts.py
 
@@ -168,7 +168,7 @@ GROUND_TRUTH = {
                                 "refresh_abilities", "self_portrait", "web_search"],
               "why": ""},
     "stores": [
-        {"id": "memory", "label": "What Jarvis learned", "available": True,
+        {"id": "memory", "label": "What Atlas learned", "available": True,
          "count": 3, "counts": {"facts": 3, "current": 3, "retired": 0,
                                 "entities": 1}},
         {"id": "conversations", "label": "Chat history", "available": True,
@@ -584,7 +584,7 @@ def the_live_readers_are_the_source():
 # ---------------------------------------------------------------------------
 
 def main() -> int:
-    print("test_self_facts.py - Jarvis's own measured facts, and its hard safety rules")
+    print("test_self_facts.py - Atlas's own measured facts, and its hard safety rules")
     print("=" * 82)
     for fn in (the_measured_sentences_are_recognised,
                the_answers_quote_the_measured_values,

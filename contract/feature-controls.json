@@ -19,14 +19,14 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 208,
+  "feature_count": 212,
   "features": [
     {
       "id": "typing",
       "name": "Type a message and read the answer",
       "group": "Talking",
       "surface": "both",
-      "where": "Press Alt+Space for the Jarvis bar (or click the tray icon), type in the box, press Enter.",
+      "where": "Press Alt+Space for the Atlas bar (or click the tray icon), type in the box, press Enter.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -37,7 +37,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Press Alt+Space for the Jarvis bar (or click the tray icon), type in the box, press Enter.",
+        "location": "Press Alt+Space for the Atlas bar (or click the tray icon), type in the box, press Enter.",
         "search": [
           "Type a message and read the answer"
         ],
@@ -45,7 +45,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Press Alt+Space for the Jarvis bar (or click the tray icon), type in the box, press Enter.",
+        "location": "Press Alt+Space for the Atlas bar (or click the tray icon), type in the box, press Enter.",
         "search": [
           "type a message and read the answer"
         ],
@@ -73,11 +73,62 @@
       "label_note": ""
     },
     {
+      "id": "modes",
+      "name": "Modes",
+      "group": "Talking",
+      "surface": "both",
+      "where": "PC: the Modes tab in the Brain window. Phone: the mode label on Home. Or say \"start study mode\", or \"make a mode called gym with short answers\".",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Modes",
+        "turn_off": "turn off Modes",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "Brain, Modes.",
+        "search": [
+          "Modes"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Home, the mode label.",
+        "search": [
+          "modes"
+        ],
+        "found": true
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "start study mode",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
       "id": "chat-tools",
       "name": "Ask again, reply, or start a side chat from an answer",
       "group": "Talking",
       "surface": "both",
-      "where": "On the PC's main window, the small arrow under an answer; on the phone, the arrow beside Atlas on an answer. The switches are in Settings, How Jarvis talks, Answer buttons, or say for example turn on the follow up buttons.",
+      "where": "On the PC's main window, the small arrow under an answer; on the phone, the arrow beside Atlas on an answer. The switches are in Settings, How Atlas talks, Answer buttons, or say for example turn on the follow up buttons.",
       "control": {
         "type": "choice",
         "setting_keys": [
@@ -93,7 +144,7 @@
       },
       "desktop": {
         "section": "manner",
-        "location": "Settings > How Jarvis talks > Answer buttons",
+        "location": "Settings > How Atlas talks > Answer buttons",
         "search": [
           "answer buttons",
           "ask again, reply, or start a side chat from an answer"
@@ -102,7 +153,7 @@
       },
       "phone": {
         "section": "manner",
-        "location": "Settings > How Jarvis talks > Answer buttons",
+        "location": "Settings > How Atlas talks > Answer buttons",
         "search": [
           "answer buttons",
           "ask again, reply, or start a side chat from an answer"
@@ -142,7 +193,7 @@
       "name": "Check a prompt before you send it",
       "group": "Talking",
       "surface": "both",
-      "where": "Settings, Prompt coach, to turn it on. Then the Coach this button appears in the Jarvis bar on the PC and on the phone. Read the advice, then press Send mine, Send the suggestion, or Add this beside one fix to put that one clarification after your own words.",
+      "where": "Settings, Prompt coach, to turn it on. Then the Coach this button appears in the Atlas bar on the PC and on the phone. Read the advice, then press Send mine, Send the suggestion, or Add this beside one fix to put that one clarification after your own words.",
       "control": {
         "type": "title",
         "setting_keys": [
@@ -199,7 +250,7 @@
       "name": "The talk button",
       "group": "Talking",
       "surface": "both",
-      "where": "On the PC, hold the talk button in the Jarvis bar. On the phone, the talk button on Home - hold it, or tap it to talk and stop at a pause.",
+      "where": "On the PC, hold the talk button in the Atlas bar. On the phone, the talk button on Home - hold it, or tap it to talk and stop at a pause.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -210,7 +261,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "On the PC, hold the talk button in the Jarvis bar.",
+        "location": "On the PC, hold the talk button in the Atlas bar.",
         "search": [
           "The talk button"
         ],
@@ -218,7 +269,7 @@
       },
       "phone": {
         "section": null,
-        "location": "On the PC, hold the talk button in the Jarvis bar.",
+        "location": "On the PC, hold the talk button in the Atlas bar.",
         "search": [
           "the talk button"
         ],
@@ -247,7 +298,7 @@
     },
     {
       "id": "wake-word",
-      "name": "Say \"Hey Jarvis\"",
+      "name": "Say \"Hey Atlas\"",
       "group": "Talking",
       "surface": "both",
       "where": "Turn it on in Settings, Voice, then tap Listen on the phone.",
@@ -264,7 +315,7 @@
         "location": "Settings > voice",
         "search": [
           "voice",
-          "Say \"Hey Jarvis\""
+          "Say \"Hey Atlas\""
         ],
         "found": true
       },
@@ -273,7 +324,7 @@
         "location": "Settings > voice",
         "search": [
           "voice",
-          "say \"hey jarvis\""
+          "say \"hey atlas\""
         ],
         "found": true
       },
@@ -298,19 +349,19 @@
         "settings_wake_word"
       ],
       "own_actions": {},
-      "label_note": "Two switches: the PC's wake-word switch in Settings, Voice (one approval card to turn on, instant to turn off, and it decides whether Jarvis takes wake-word clips at all), then Listen on the phone (the handset's microphone, never on by default or after a restart). Saying \"Hey Jarvis\" out loud does not switch either on."
+      "label_note": "Two switches: the PC's wake-word switch in Settings, Voice (one approval card to turn on, instant to turn off, and it decides whether Atlas takes wake-word clips at all), then Listen on the phone (the handset's microphone, never on by default or after a restart). Saying \"Hey Atlas\" out loud does not switch either on."
     },
     {
       "id": "read-aloud",
-      "name": "Jarvis reads its answers aloud",
+      "name": "Atlas reads its answers aloud",
       "group": "Talking",
       "surface": "both",
-      "where": "On by default: a question asked by voice, or in Jarvis Live, gets a spoken answer; an answer to a typed question stays silent. PC: Settings, The big HUD window, \"Read replies out loud\" turns the automatic reading off and back on. Phone: there is no Settings row for it - the phone reads an answer aloud when you tap Read out loud on it, and its own setting for reading remembered answers aloud is changed by chat: say \"stop reading remembered answers out loud\", and \"read everything out loud\" turns it back on. The speaker beside a finished answer, and Read out loud in its menu, read that one answer again; the same card's \"Read-aloud buttons on answers\" adds those speakers on the PC. An answer that used a sensitive saved fact stays on screen. No card is raised, and no model can change this switch.",
+      "where": "On by default: a question asked by voice, or in Atlas Live, gets a spoken answer; an answer to a typed question stays silent. PC: Settings, The big HUD window, \"Read replies out loud\" turns the automatic reading off and back on. Phone: there is no Settings row for it - the phone reads an answer aloud when you tap Read out loud on it, and its own setting for reading remembered answers aloud is changed by chat: say \"stop reading remembered answers out loud\", and \"read everything out loud\" turns it back on. The speaker beside a finished answer, and Read out loud in its menu, read that one answer again; the same card's \"Read-aloud buttons on answers\" adds those speakers on the PC. An answer that used a sensitive saved fact stays on screen. No card is raised, and no model can change this switch.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Jarvis reads its answers aloud",
-        "turn_off": "turn off Jarvis reads its answers aloud",
+        "turn_on": "turn on Atlas reads its answers aloud",
+        "turn_off": "turn off Atlas reads its answers aloud",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
@@ -319,7 +370,7 @@
         "location": "Settings > voice",
         "search": [
           "voice",
-          "Jarvis reads its answers aloud"
+          "Atlas reads its answers aloud"
         ],
         "found": true
       },
@@ -328,7 +379,7 @@
         "location": "Settings > voice",
         "search": [
           "voice",
-          "jarvis reads its answers aloud"
+          "atlas reads its answers aloud"
         ],
         "found": true
       },
@@ -337,7 +388,7 @@
       "reason": "The read-aloud switch, its chat and Live words and the speaker on each answer ship. This row is still marked planned only because the switch is its own saved setting rather than one of the registry switches, so the guide has no registry phrase to pin.",
       "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
-        "example_phrase": "turn on Jarvis reads its answers aloud",
+        "example_phrase": "turn on Atlas reads its answers aloud",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -408,15 +459,15 @@
     },
     {
       "id": "voice-training",
-      "name": "Teach Jarvis your voice",
+      "name": "Teach Atlas your voice",
       "group": "Talking",
       "surface": "both",
       "where": "Phone: Platform checks, Train my voice. Read the twelve short sentences and send them.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Teach Jarvis your voice",
-        "turn_off": "turn off Teach Jarvis your voice",
+        "turn_on": "turn on Teach Atlas your voice",
+        "turn_off": "turn off Teach Atlas your voice",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
@@ -425,7 +476,7 @@
         "location": "Settings > voice",
         "search": [
           "voice",
-          "Teach Jarvis your voice"
+          "Teach Atlas your voice"
         ],
         "found": true
       },
@@ -434,7 +485,7 @@
         "location": "Settings > voice",
         "search": [
           "voice",
-          "teach jarvis your voice"
+          "teach atlas your voice"
         ],
         "found": true
       },
@@ -443,7 +494,7 @@
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on Teach Jarvis your voice",
+        "example_phrase": "turn on Teach Atlas your voice",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -514,10 +565,10 @@
     },
     {
       "id": "custom-voices",
-      "name": "The voice Jarvis speaks with",
+      "name": "The voice Atlas speaks with",
       "group": "Talking",
       "surface": "both",
-      "where": "Settings, Jarvis's voice. On the phone, Voice, then the Jarvis's voice row.",
+      "where": "Settings, Atlas's voice. On the phone, Voice, then the Atlas's voice row.",
       "control": {
         "type": "section_switch",
         "setting_keys": [
@@ -540,19 +591,19 @@
       },
       "desktop": {
         "section": "voices",
-        "location": "Settings > jarvis's voice",
+        "location": "Settings > atlas's voice",
         "search": [
-          "jarvis's voice",
-          "The voice Jarvis speaks with"
+          "atlas's voice",
+          "The voice Atlas speaks with"
         ],
         "found": true
       },
       "phone": {
         "section": "voices",
-        "location": "Settings > jarvis's voice",
+        "location": "Settings > atlas's voice",
         "search": [
-          "jarvis's voice",
-          "the voice jarvis speaks with"
+          "atlas's voice",
+          "the voice atlas speaks with"
         ],
         "found": true
       },
@@ -586,10 +637,10 @@
     },
     {
       "id": "manner",
-      "name": "How Jarvis talks",
+      "name": "How Atlas talks",
       "group": "Talking",
       "surface": "both",
-      "where": "Settings, How Jarvis talks.",
+      "where": "Settings, How Atlas talks.",
       "control": {
         "type": "section_switch",
         "setting_keys": [
@@ -614,19 +665,19 @@
       },
       "desktop": {
         "section": "manner",
-        "location": "Settings > how jarvis talks",
+        "location": "Settings > how atlas talks",
         "search": [
-          "how jarvis talks",
-          "How Jarvis talks"
+          "how atlas talks",
+          "How Atlas talks"
         ],
         "found": true
       },
       "phone": {
         "section": "manner",
-        "location": "Settings > how jarvis talks",
+        "location": "Settings > how atlas talks",
         "search": [
-          "how jarvis talks",
-          "how jarvis talks"
+          "how atlas talks",
+          "how atlas talks"
         ],
         "found": true
       },
@@ -665,7 +716,7 @@
       "name": "Write like me",
       "group": "Talking",
       "surface": "both",
-      "where": "Settings, How Jarvis talks, Write like me - answer the short writing prompts, paste a sample of your own writing, or edit a draft Jarvis wrote.",
+      "where": "Settings, How Atlas talks, Write like me - answer the short writing prompts, paste a sample of your own writing, or edit a draft Atlas wrote.",
       "control": {
         "type": "title",
         "setting_keys": [
@@ -678,18 +729,18 @@
       },
       "desktop": {
         "section": "manner",
-        "location": "Settings > how jarvis talks",
+        "location": "Settings > how atlas talks",
         "search": [
-          "how jarvis talks",
+          "how atlas talks",
           "Write like me"
         ],
         "found": true
       },
       "phone": {
         "section": "manner",
-        "location": "Settings > how jarvis talks",
+        "location": "Settings > how atlas talks",
         "search": [
-          "how jarvis talks",
+          "how atlas talks",
           "write like me"
         ],
         "found": true
@@ -724,7 +775,7 @@
       "name": "Anti-Slop filter",
       "group": "Talking",
       "surface": "both",
-      "where": "Settings, How Jarvis talks, Anti-Slop filter. On the phone, Settings, How Jarvis talks, which has the switch, the em-dash exemption and the During/After mode.",
+      "where": "Settings, How Atlas talks, Anti-Slop filter. On the phone, Settings, How Atlas talks, which has the switch, the em-dash exemption and the During/After mode.",
       "control": {
         "type": "title",
         "setting_keys": [
@@ -746,9 +797,9 @@
       },
       "desktop": {
         "section": "manner",
-        "location": "Settings > how jarvis talks > Anti-Slop filter",
+        "location": "Settings > how atlas talks > Anti-Slop filter",
         "search": [
-          "how jarvis talks",
+          "how atlas talks",
           "anti-slop",
           "slop filter"
         ],
@@ -756,9 +807,9 @@
       },
       "phone": {
         "section": "manner",
-        "location": "Settings > how jarvis talks > Anti-Slop filter",
+        "location": "Settings > how atlas talks > Anti-Slop filter",
         "search": [
-          "how jarvis talks",
+          "how atlas talks",
           "anti-slop"
         ],
         "found": true
@@ -769,7 +820,7 @@
       "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
         "example_phrase": "turn on anti-slop",
-        "screen_path": "desktop Settings: How Jarvis talks, Anti-Slop filter; phone: Settings, How Jarvis talks (the switch, the em-dash exemption and the mode)"
+        "screen_path": "desktop Settings: How Atlas talks, Anti-Slop filter; phone: Settings, How Atlas talks (the switch, the em-dash exemption and the mode)"
       },
       "command": {
         "status": "switch",
@@ -792,7 +843,7 @@
     },
     {
       "id": "interrupt",
-      "name": "Interrupt Jarvis while it talks",
+      "name": "Interrupt Atlas while it talks",
       "group": "Talking",
       "surface": "both",
       "where": "Settings, Voice - the one interrupt setting: by voice, by tap only, or not at all.",
@@ -816,7 +867,7 @@
         "location": "Settings > voice",
         "search": [
           "voice",
-          "Interrupt Jarvis while it talks"
+          "Interrupt Atlas while it talks"
         ],
         "found": true
       },
@@ -825,7 +876,7 @@
         "location": "Settings > voice",
         "search": [
           "voice",
-          "interrupt jarvis while it talks"
+          "interrupt atlas while it talks"
         ],
         "found": true
       },
@@ -854,40 +905,40 @@
     },
     {
       "id": "live",
-      "name": "Jarvis Live",
+      "name": "Atlas Live",
       "group": "Talking",
       "surface": "both",
-      "where": "Press Start Live in the Jarvis bar, or say \"Hey Jarvis, let's talk\". On the phone, Live on Home or the Quick Settings tile. A PC hotkey can start and end it (asked for once, off until you pick one).",
+      "where": "Press Start Live in the Atlas bar, or say \"Hey Atlas, let's talk\". On the phone, Live on Home or the Quick Settings tile. A PC hotkey can start and end it (asked for once, off until you pick one).",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Jarvis Live",
-        "turn_off": "turn off Jarvis Live",
+        "turn_on": "turn on Atlas Live",
+        "turn_off": "turn off Atlas Live",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
       "desktop": {
         "section": null,
-        "location": "Press Start Live in the Jarvis bar, or say \"Hey Jarvis, let's talk\".",
+        "location": "Press Start Live in the Atlas bar, or say \"Hey Atlas, let's talk\".",
         "search": [
-          "Jarvis Live"
+          "Atlas Live"
         ],
         "found": true
       },
       "phone": {
         "section": null,
-        "location": "Press Start Live in the Jarvis bar, or say \"Hey Jarvis, let's talk\".",
+        "location": "Press Start Live in the Atlas bar, or say \"Hey Atlas, let's talk\".",
         "search": [
-          "jarvis live"
+          "atlas live"
         ],
-        "found": false
+        "found": true
       },
       "status": "not-a-setting",
       "owner": "none-needed",
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on Jarvis Live",
+        "example_phrase": "turn on Atlas Live",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -908,7 +959,7 @@
       "name": "The extras around Live",
       "group": "Talking",
       "surface": "both",
-      "where": "Phone: the Quick Settings tile, or a headset button - press stops Jarvis talking, a long press mutes the microphone. Holding the headset's voice button opens Live; Settings, Security can let it start Live with no tap (off by default).",
+      "where": "Phone: the Quick Settings tile, or a headset button - press stops Atlas talking, a long press mutes the microphone. Holding the headset's voice button opens Live; Settings, Security can let it start Live with no tap (off by default).",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -919,7 +970,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Phone: the Quick Settings tile, or a headset button - press stops Jarvis talking, a long press mutes the microphone.",
+        "location": "Phone: the Quick Settings tile, or a headset button - press stops Atlas talking, a long press mutes the microphone.",
         "search": [
           "The extras around Live"
         ],
@@ -927,7 +978,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Phone: the Quick Settings tile, or a headset button - press stops Jarvis talking, a long press mutes the microphone.",
+        "location": "Phone: the Quick Settings tile, or a headset button - press stops Atlas talking, a long press mutes the microphone.",
         "search": [
           "the extras around live"
         ],
@@ -1018,7 +1069,7 @@
       "name": "The whole conversation, and carrying it on",
       "group": "Talking",
       "surface": "both",
-      "where": "Scroll the Jarvis bar (or Home on the phone). History has \"Continue this chat\" and an \"Earlier chats\" link. How long a chat can sit before the next message starts a new one is in Settings, A new conversation starts after.",
+      "where": "Scroll the Atlas bar (or Home on the phone). History has \"Continue this chat\" and an \"Earlier chats\" link. How long a chat can sit before the next message starts a new one is in Settings, A new conversation starts after.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1126,7 +1177,7 @@
       "name": "Incognito chat",
       "group": "Talking",
       "surface": "both",
-      "where": "Incognito chat in the Jarvis bar. Games and role-play use it automatically.",
+      "where": "Incognito chat in the Atlas bar. Games and role-play use it automatically.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1137,7 +1188,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Incognito chat in the Jarvis bar.",
+        "location": "Incognito chat in the Atlas bar.",
         "search": [
           "Incognito chat"
         ],
@@ -1145,7 +1196,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Incognito chat in the Jarvis bar.",
+        "location": "Incognito chat in the Atlas bar.",
         "search": [
           "incognito chat"
         ],
@@ -1177,7 +1228,7 @@
       "name": "Private chat",
       "group": "Talking",
       "surface": "desktop",
-      "where": "The Private chip beside Incognito in the Jarvis bar. Turning it on or off starts a new conversation, so a private chat and a normal one never mix.",
+      "where": "The Private chip beside Incognito in the Atlas bar. Turning it on or off starts a new conversation, so a private chat and a normal one never mix.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1188,7 +1239,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "The Private chip beside Incognito in the Jarvis bar.",
+        "location": "The Private chip beside Incognito in the Atlas bar.",
         "search": [
           "Private chat"
         ],
@@ -1279,7 +1330,7 @@
       "name": "The morning briefing",
       "group": "Talking",
       "surface": "both",
-      "where": "PC: Settings, Morning briefing, to set it up; the latest one is in Brain, Work, Morning briefing. Phone: Brain, Money and time, Morning briefing.",
+      "where": "PC: Settings, Morning briefing, to set it up; the latest one is in Brain, My day, Morning briefing. Phone: Brain, Money and time, Morning briefing.",
       "control": {
         "type": "title",
         "setting_keys": [
@@ -1336,7 +1387,7 @@
       "name": "Timers, alarms, reminders and lists",
       "group": "Talking",
       "surface": "both",
-      "where": "Just ask - \"remind me at six\", \"remind me in 30 minutes to check my phone\", \"make a reminder for 30 minutes from now\", \"set a timer for 10 minutes\", \"add milk to my to-do list\" or \"what's on my to-do list\" - or see them in Brain, Work, Coming up and the HUD's Reminders panel (#rail-reminders).",
+      "where": "Just ask - \"remind me at six\", \"remind me in 30 minutes to check my phone\", \"make a reminder for 30 minutes from now\", \"set a timer for 10 minutes\", \"add milk to my to-do list\" or \"what's on my to-do list\" - or see them in Brain, My day, Coming up and the HUD's Reminders panel (#rail-reminders).",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1347,7 +1398,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Just ask (\"remind me at six\"), or see them in Brain, Work, Coming up.",
+        "location": "Just ask (\"remind me at six\"), or see them in Brain, My day, Coming up.",
         "search": [
           "Timers, alarms, reminders and lists"
         ],
@@ -1355,7 +1406,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Just ask (\"remind me at six\"), or see them in Brain, Work, Coming up.",
+        "location": "Just ask (\"remind me at six\"), or see them in Brain, My day, Coming up.",
         "search": [
           "timers, alarms, reminders and lists"
         ],
@@ -1387,7 +1438,7 @@
       "name": "A reminder that asks you a question",
       "group": "Talking",
       "surface": "both",
-      "where": "HUD, Reminders (or Brain, Work, Coming up), the Add form's \"Then: Ask me a question\"; the question and its buttons are answered on the HUD's \"Just went off\" row and on the phone's notification.",
+      "where": "HUD, Reminders (or Brain, My day, Coming up), the Add form's \"Then: Ask me a question\"; the question and its buttons are answered on the HUD's \"Just went off\" row and on the phone's notification.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1489,11 +1540,62 @@
       "label_note": ""
     },
     {
+      "id": "bedtime-work",
+      "name": "Work while you sleep",
+      "group": "Talking",
+      "surface": "both",
+      "where": "Type or say it in chat or Atlas Live. \"What did you get done\" shows the results, \"read bedtime item 1\" reads one and \"stop the bedtime work\" stops it. Settings, Limits and frequency, \"When you say you're going to bed\", on the PC and the phone.",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Work while you sleep",
+        "turn_off": "turn off Work while you sleep",
+        "adjust": [],
+        "intent": "bedtime"
+      },
+      "desktop": {
+        "section": null,
+        "location": "Type or say it in chat or Atlas Live. \"What did you get done\" shows the results, \"read bedtime item 1\" reads one and \"stop the bedtime work\" stops it. Settings, Limits and frequency, \"When you say you're going to bed\", on the PC and the phone.",
+        "search": [
+          "Work while you sleep"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Type or say it in chat or Atlas Live. \"What did you get done\" shows the results, \"read bedtime item 1\" reads one and \"stop the bedtime work\" stops it. Settings, Limits and frequency, \"When you say you're going to bed\", on the PC and the phone.",
+        "search": [
+          "work while you sleep"
+        ],
+        "found": false
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "Started by saying you're going to bed. How far it goes is one named choice on both apps' Limits screen (the Limits row has it), changed by asking too; each night's work asks its own card.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Work while you sleep",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "Started by saying you're going to bed. How far it goes is one named choice on both apps' Limits screen (the Limits row has it), changed by asking too; each night's work asks its own card.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
       "id": "today",
       "name": "Today",
       "group": "Talking",
       "surface": "both",
-      "where": "PC: Brain, Work, Today. Phone: Brain, Money and time, Today.",
+      "where": "PC: Brain, My day, Today. Phone: Brain, Money and time, Today.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1504,7 +1606,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Brain, Work, Today.",
+        "location": "Brain, My day, Today.",
         "search": [
           "Today"
         ],
@@ -1512,7 +1614,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Brain, Work, Today.",
+        "location": "Brain, My day, Today.",
         "search": [
           "today"
         ],
@@ -1531,6 +1633,57 @@
         "reason_code": "not-a-setting",
         "owner": "none-needed",
         "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "make-your-own",
+      "name": "Make your own",
+      "group": "Talking",
+      "surface": "both",
+      "where": "On the PC, Everything Atlas can do, then Make your own. On the phone, the first screen, Everything Atlas can do, or Find. Or ask \"what can I build?\"",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Make your own",
+        "turn_off": "turn off Make your own",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "Everything Atlas can do, then Make your own.",
+        "search": [
+          "Make your own"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Everything Atlas can do, Find, or the first screen.",
+        "search": [
+          "make your own"
+        ],
+        "found": false
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "An information or navigation page - it shows facts or opens a place. There is no setting here to change.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Make your own",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "read-only",
+        "owner": "none-needed",
+        "reason": "An information or navigation page - it shows facts or opens a place. There is no setting here to change.",
         "settings_gap": null,
         "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
       },
@@ -1595,7 +1748,7 @@
       "name": "Background jobs",
       "group": "Talking",
       "surface": "both",
-      "where": "PC: Brain, Work, Background jobs. Phone: Brain, What Atlas is doing, Background jobs.",
+      "where": "PC: Brain, Tasks, Background jobs. Phone: Brain, What Atlas is doing, Background jobs.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1606,7 +1759,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Brain, Work, Background jobs.",
+        "location": "Brain, Tasks, Background jobs.",
         "search": [
           "Background jobs"
         ],
@@ -1614,7 +1767,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Brain, Work, Background jobs.",
+        "location": "Brain, Tasks, Background jobs.",
         "search": [
           "background jobs"
         ],
@@ -1667,7 +1820,7 @@
         "section": null,
         "location": "Brain, Now.",
         "search": [
-          "what jarvis is doing right now"
+          "what atlas is doing right now"
         ],
         "found": false
       },
@@ -1694,10 +1847,10 @@
     },
     {
       "id": "attention-budget",
-      "name": "How much Jarvis may interrupt you",
+      "name": "How much Atlas may interrupt you",
       "group": "Talking",
       "surface": "both",
-      "where": "PC: Brain, Now, Attention budget. The brief appears in the Jarvis bar. Phone: Brain, the Attention budget line below the headings.",
+      "where": "PC: Brain, Now, Attention budget. The brief appears in the Atlas bar. Phone: Brain, the Attention budget line below the headings.",
       "control": {
         "type": "adjust",
         "setting_keys": [],
@@ -1723,7 +1876,7 @@
         "section": null,
         "location": "Brain, Now, Attention budget.",
         "search": [
-          "How much Jarvis may interrupt you"
+          "How much Atlas may interrupt you"
         ],
         "found": true
       },
@@ -1731,7 +1884,7 @@
         "section": null,
         "location": "Brain, Now, Attention budget.",
         "search": [
-          "how much jarvis may interrupt you"
+          "how much atlas may interrupt you"
         ],
         "found": false
       },
@@ -1763,7 +1916,7 @@
       "name": "When Atlas speaks up",
       "group": "Talking",
       "surface": "both",
-      "where": "Settings, How Jarvis talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
+      "where": "Settings, How Atlas talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
       "control": {
         "type": "section_switch",
         "setting_keys": [
@@ -1797,7 +1950,7 @@
       "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
         "example_phrase": "turn on questions about new features",
-        "screen_path": "desktop Settings: how jarvis talks; phone: how jarvis talks"
+        "screen_path": "desktop Settings: how atlas talks; phone: how atlas talks"
       },
       "command": {
         "status": "switch",
@@ -1924,7 +2077,7 @@
       "name": "The Memory tab",
       "group": "Memory",
       "surface": "both",
-      "where": "PC: Brain, Memory. Phone: Brain, What Jarvis knows about you, plus Waiting for you.",
+      "where": "PC: Brain, Memory. Phone: Brain, What Atlas knows about you, plus Waiting for you.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1972,10 +2125,10 @@
     },
     {
       "id": "memory-saved",
-      "name": "Facts Jarvis saved by itself",
+      "name": "Facts Atlas saved by itself",
       "group": "Memory",
       "surface": "both",
-      "where": "PC: Brain, Memory, Saved automatically. Phone: Brain, What Jarvis knows about you, Saved automatically. The switch that governs it is also in Settings, Learning.",
+      "where": "PC: Brain, Memory, Saved automatically. Phone: Brain, What Atlas knows about you, Saved automatically. The switch that governs it is also in Settings, Learning.",
       "control": {
         "type": "section_switch",
         "setting_keys": [
@@ -1991,7 +2144,7 @@
         "section": "learning",
         "location": "Brain, Memory, Saved automatically. The switch that governs it is also in Settings, Learning.",
         "search": [
-          "Facts Jarvis saved by itself"
+          "Facts Atlas saved by itself"
         ],
         "found": true
       },
@@ -1999,7 +2152,7 @@
         "section": "learning",
         "location": "Brain, Memory, Saved automatically. The switch that governs it is also in Settings, Learning.",
         "search": [
-          "facts jarvis saved by itself"
+          "facts atlas saved by itself"
         ],
         "found": true
       },
@@ -2081,33 +2234,33 @@
     },
     {
       "id": "memory-known",
-      "name": "What Jarvis knows about you",
+      "name": "What Atlas knows about you",
       "group": "Memory",
       "surface": "desktop",
-      "where": "PC: Brain, Memory, What Jarvis knows about you - the full list, every fact by topic, each with Forget and Erase the words. Phone: Brain, What Jarvis knows about you - the saved facts in the lists under that heading; this one full list is the PC's.",
+      "where": "PC: Brain, Memory, What Atlas knows about you - the full list, every fact by topic, each with Forget and Erase the words. Phone: Brain, What Atlas knows about you - the saved facts in the lists under that heading; this one full list is the PC's.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on What Jarvis knows about you",
-        "turn_off": "turn off What Jarvis knows about you",
+        "turn_on": "turn on What Atlas knows about you",
+        "turn_off": "turn off What Atlas knows about you",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
       "desktop": {
         "section": "about",
-        "location": "Settings > about jarvis",
+        "location": "Settings > about atlas",
         "search": [
-          "about jarvis",
-          "What Jarvis knows about you"
+          "about atlas",
+          "What Atlas knows about you"
         ],
         "found": true
       },
       "phone": {
         "section": "about",
-        "location": "Settings > about jarvis",
+        "location": "Settings > about atlas",
         "search": [
-          "about jarvis",
-          "what jarvis knows about you"
+          "about atlas",
+          "what atlas knows about you"
         ],
         "found": false
       },
@@ -2116,7 +2269,7 @@
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on What Jarvis knows about you",
+        "example_phrase": "turn on What Atlas knows about you",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -2188,7 +2341,7 @@
       "name": "Person dossier",
       "group": "Memory",
       "surface": "both",
-      "where": "PC: Brain, Memory, People and things - click a person's name. Phone: Brain, What Jarvis knows about you, People and things - tap a person's name.",
+      "where": "PC: Brain, Memory, People and things - click a person's name. Phone: Brain, What Atlas knows about you, People and things - tap a person's name.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -2239,7 +2392,7 @@
       "name": "Always keep in mind",
       "group": "Memory",
       "surface": "both",
-      "where": "PC: Brain, Memory, Always keep in mind. Phone: Brain, What Jarvis knows about you, Always keep in mind.",
+      "where": "PC: Brain, Memory, Always keep in mind. Phone: Brain, What Atlas knows about you, Always keep in mind.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -2290,7 +2443,7 @@
       "name": "Between us",
       "group": "Memory",
       "surface": "both",
-      "where": "PC: Brain, Memory, Between us. Phone: Brain, What Jarvis knows about you, Between us.",
+      "where": "PC: Brain, Memory, Between us. Phone: Brain, What Atlas knows about you, Between us.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -2341,7 +2494,7 @@
       "name": "Topics",
       "group": "Memory",
       "surface": "both",
-      "where": "PC: Brain, Memory, Topics. Phone: Brain, What Jarvis knows about you, Topics.",
+      "where": "PC: Brain, Memory, Topics. Phone: Brain, What Atlas knows about you, Topics.",
       "control": {
         "type": "adjust",
         "setting_keys": [],
@@ -2401,7 +2554,7 @@
       "name": "The learning switches",
       "group": "Memory",
       "surface": "both",
-      "where": "PC: Brain, Memory, Learning. The two switches are also in Settings, Learning. Phone: Brain, What Jarvis knows about you, What Jarvis remembers; the two switches are also in the phone's Settings, Learning.",
+      "where": "PC: Brain, Memory, Learning. The two switches are also in Settings, Learning. Phone: Brain, What Atlas knows about you, What Atlas remembers; the two switches are also in the phone's Settings, Learning.",
       "control": {
         "type": "section_switch",
         "setting_keys": [
@@ -2525,7 +2678,7 @@
       "name": "The wiki Atlas builds",
       "group": "Memory",
       "surface": "both",
-      "where": "PC: Brain, Memory, Wiki. Phone: Brain, What Jarvis knows about you, Wiki.",
+      "where": "PC: Brain, Memory, Wiki. Phone: Brain, What Atlas knows about you, Wiki.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -2546,7 +2699,7 @@
         "section": null,
         "location": "Brain, Memory, Wiki.",
         "search": [
-          "the wiki jarvis builds"
+          "the wiki atlas builds"
         ],
         "found": false
       },
@@ -2627,7 +2780,7 @@
       "name": "What did I believe on this date?",
       "group": "Memory",
       "surface": "both",
-      "where": "PC: Brain, Memory, What did I believe on this date? Phone: Brain, What Jarvis knows about you, What did I believe on this date?",
+      "where": "PC: Brain, Memory, What did I believe on this date? Phone: Brain, What Atlas knows about you, What did I believe on this date?",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -3017,7 +3170,7 @@
       "name": "Forget a time frame",
       "group": "Memory",
       "surface": "both",
-      "where": "PC: Brain, History, Forget a time frame. Phone: Brain, What Jarvis knows about you, Forget a time frame.",
+      "where": "PC: Brain, History, Forget a time frame. Phone: Brain, What Atlas knows about you, Forget a time frame.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -3176,7 +3329,7 @@
       "name": "Where did I put things",
       "group": "Memory",
       "surface": "both",
-      "where": "Just tell Jarvis where something is, then ask where you put it; both are your own words.",
+      "where": "Just tell Atlas where something is, then ask where you put it; both are your own words.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -3187,7 +3340,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Just tell Jarvis where something is, then ask where you put it; both are your own words.",
+        "location": "Just tell Atlas where something is, then ask where you put it; both are your own words.",
         "search": [
           "Where did I put things"
         ],
@@ -3195,7 +3348,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Just tell Jarvis where something is, then ask where you put it; both are your own words.",
+        "location": "Just tell Atlas where something is, then ask where you put it; both are your own words.",
         "search": [
           "where did i put things"
         ],
@@ -3286,7 +3439,7 @@
       "name": "Watch with me",
       "group": "Screen and pictures",
       "surface": "both",
-      "where": "Settings, Look at this and Watch with me, or the Watch button in the Jarvis bar. A key can be picked for it (Alt+Shift+V is free).",
+      "where": "Settings, Look at this and Watch with me, or the Watch button in the Atlas bar. A key can be picked for it (Alt+Shift+V is free).",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -3343,7 +3496,9 @@
       "control": {
         "type": "section_switch",
         "setting_keys": [
-          "show_where_enabled"
+          "show_where_enabled",
+        "point_on_screen_enabled",
+        "show_targets_enabled"
         ],
         "turn_on": "turn on show me where to click",
         "turn_off": "turn off show me where to click",
@@ -3383,7 +3538,9 @@
         "label_source": "Switchable / Adjustable (Typed & Settings)"
       },
       "own_keys": [
-        "show_where_enabled"
+        "show_where_enabled",
+        "point_on_screen_enabled",
+        "show_targets_enabled"
       ],
       "own_intents": [],
       "own_actions": {},
@@ -3453,7 +3610,7 @@
       "name": "Photo to reminder",
       "group": "Screen and pictures",
       "surface": "both",
-      "where": "Share the picture into Jarvis from the phone, or paste it in the Jarvis bar.",
+      "where": "Share the picture into Atlas from the phone, or paste it in the Atlas bar.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -3464,7 +3621,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Share the picture into Jarvis from the phone, or paste it in the Jarvis bar.",
+        "location": "Share the picture into Atlas from the phone, or paste it in the Atlas bar.",
         "search": [
           "Photo to reminder"
         ],
@@ -3472,7 +3629,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Share the picture into Jarvis from the phone, or paste it in the Jarvis bar.",
+        "location": "Share the picture into Atlas from the phone, or paste it in the Atlas bar.",
         "search": [
           "photo to reminder"
         ],
@@ -3501,31 +3658,31 @@
     },
     {
       "id": "live-camera",
-      "name": "Show Jarvis the camera in Live",
+      "name": "Show Atlas the camera in Live",
       "group": "Screen and pictures",
       "surface": "phone",
-      "where": "Nothing to press yet - inside Jarvis Live the phone says showing it from the phone comes in a later update.",
+      "where": "Nothing to press yet - inside Atlas Live the phone says showing it from the phone comes in a later update.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Show Jarvis the camera in Live",
-        "turn_off": "turn off Show Jarvis the camera in Live",
+        "turn_on": "turn on Show Atlas the camera in Live",
+        "turn_off": "turn off Show Atlas the camera in Live",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
       "desktop": {
         "section": null,
-        "location": "Nothing to press yet - inside Jarvis Live the phone says showing it from the phone comes in a later update.",
+        "location": "Nothing to press yet - inside Atlas Live the phone says showing it from the phone comes in a later update.",
         "search": [
-          "Show Jarvis the camera in Live"
+          "Show Atlas the camera in Live"
         ],
         "found": true
       },
       "phone": {
         "section": null,
-        "location": "Nothing to press yet - inside Jarvis Live the phone says showing it from the phone comes in a later update.",
+        "location": "Nothing to press yet - inside Atlas Live the phone says showing it from the phone comes in a later update.",
         "search": [
-          "show jarvis the camera in live"
+          "show atlas the camera in live"
         ],
         "found": false
       },
@@ -3534,7 +3691,7 @@
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on Show Jarvis the camera in Live",
+        "example_phrase": "turn on Show Atlas the camera in Live",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -3714,7 +3871,7 @@
       "name": "Search what was said in audio and video",
       "group": "Screen and pictures",
       "surface": "desktop",
-      "where": "Settings, Searchable recordings and videos (the media index); it only looks inside folders already listed for Jarvis.",
+      "where": "Settings, Searchable recordings and videos (the media index); it only looks inside folders already listed for Atlas.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -3725,7 +3882,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Settings, Searchable recordings and videos (the media index); it only looks inside folders already listed for Jarvis.",
+        "location": "Settings, Searchable recordings and videos (the media index); it only looks inside folders already listed for Atlas.",
         "search": [
           "Search what was said in audio and video"
         ],
@@ -3733,7 +3890,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Settings, Searchable recordings and videos (the media index); it only looks inside folders already listed for Jarvis.",
+        "location": "Settings, Searchable recordings and videos (the media index); it only looks inside folders already listed for Atlas.",
         "search": [
           "search what was said in audio and video"
         ],
@@ -3867,7 +4024,7 @@
       "name": "Create and customize your notes",
       "group": "Notes and files",
       "surface": "both",
-      "where": "The PC's Brain → Memory → Notes; the phone's Brain → What Jarvis knows about you → Notes. The create, customize, rename, move, delete and duplicate-finding sentences work in chat on either app.",
+      "where": "The PC's Brain → Memory → Notes; the phone's Brain → What Atlas knows about you → Notes. The create, customize, rename, move, delete and duplicate-finding sentences work in chat on either app.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -3915,33 +4072,33 @@
     },
     {
       "id": "folders",
-      "name": "Folders Jarvis may look in",
+      "name": "Folders Atlas may look in",
       "group": "Notes and files",
       "surface": "both",
-      "where": "Settings, Folders Jarvis may look in.",
+      "where": "Settings, Folders Atlas may look in.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Folders Jarvis may look in",
-        "turn_off": "turn off Folders Jarvis may look in",
+        "turn_on": "turn on Folders Atlas may look in",
+        "turn_off": "turn off Folders Atlas may look in",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
       "desktop": {
         "section": "folders",
-        "location": "Settings > folders jarvis may look in",
+        "location": "Settings > folders atlas may look in",
         "search": [
-          "folders jarvis may look in",
-          "Folders Jarvis may look in"
+          "folders atlas may look in",
+          "Folders Atlas may look in"
         ],
         "found": true
       },
       "phone": {
         "section": "folders",
-        "location": "Settings > folders jarvis may look in",
+        "location": "Settings > folders atlas may look in",
         "search": [
-          "folders jarvis may look in",
-          "folders jarvis may look in"
+          "folders atlas may look in",
+          "folders atlas may look in"
         ],
         "found": true
       },
@@ -3950,8 +4107,8 @@
       "reason": "Real switch/choice; multi-field typed path is planned and its setter proof is pending",
       "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
-        "example_phrase": "turn on Folders Jarvis may look in",
-        "screen_path": "desktop Settings: folders; phone: Settings, Folders Jarvis may look in"
+        "example_phrase": "turn on Folders Atlas may look in",
+        "screen_path": "desktop Settings: folders; phone: Settings, Folders Atlas may look in"
       },
       "command": {
         "status": "open-only",
@@ -4022,7 +4179,7 @@
       "name": "Ask about a PDF, a Word file or a Notion page",
       "group": "Notes and files",
       "surface": "both",
-      "where": "Put the file in a folder Jarvis may look in, or attach it to the question in chat, then ask about it.",
+      "where": "Put the file in a folder Atlas may look in, or attach it to the question in chat, then ask about it.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -4033,18 +4190,18 @@
       },
       "desktop": {
         "section": "about",
-        "location": "Settings > about jarvis",
+        "location": "Settings > about atlas",
         "search": [
-          "about jarvis",
+          "about atlas",
           "Ask about a PDF, a Word file or a Notion page"
         ],
         "found": true
       },
       "phone": {
         "section": "about",
-        "location": "Settings > about jarvis",
+        "location": "Settings > about atlas",
         "search": [
-          "about jarvis",
+          "about atlas",
           "ask about a pdf, a word file or a notion page"
         ],
         "found": true
@@ -4086,18 +4243,18 @@
       },
       "desktop": {
         "section": "about",
-        "location": "Settings > about jarvis",
+        "location": "Settings > about atlas",
         "search": [
-          "about jarvis",
+          "about atlas",
           "Make a PDF from pictures, or change a picture's format"
         ],
         "found": true
       },
       "phone": {
         "section": "about",
-        "location": "Settings > about jarvis",
+        "location": "Settings > about atlas",
         "search": [
-          "about jarvis",
+          "about atlas",
           "make a pdf from pictures, or change a picture's format"
         ],
         "found": true
@@ -4460,7 +4617,7 @@
       "name": "Read and act on your own GitHub",
       "group": "Notes and files",
       "surface": "both",
-      "where": "Say \"connect my GitHub\" for the token card. Then switch each tool on in Settings, What asks first, under \"Let the AI use this\" (group \"Jarvis's own tools\"): github_list, github_read_file, github_ci_status, github_pr_scan, github_pr_detail, github_comment, github_open_issue, github_rerun_workflow, github_create_repo, github_merge_pr, github_fix_and_push, github_open_pr, github_workflow, github_issue_labels, github_edit_pr, github_pr_review and github_issue_state. All seventeen ship off, and ONE master switch in that group, \"Offer GitHub tools to the AI model\", offers all twenty (the eighteen GitHub tools and both local review gates) together on one card plus Windows Hello (off is instant, from either app) - every use is still decided by \"Ask me first\". The reads also have their own switch there (\"Read your GitHub\"): they are card-free by default, and that switch puts their card back (ONE card plus Windows Hello) or takes it off again instantly. github_search is in this group too; the scheduled watch_github job is a separate switch. The review packet and the record check (review_changes and check_records) are in the same group, ship ON by default (card-free: they read a folder on this PC and write nothing), and each can be switched off from its own row.",
+      "where": "Say \"connect my GitHub\" for the token card. Then switch each tool on in Settings, What asks first, under \"Let the AI use this\" (group \"Atlas's own tools\"): github_list, github_read_file, github_ci_status, github_pr_scan, github_pr_detail, github_comment, github_open_issue, github_rerun_workflow, github_create_repo, github_merge_pr, github_fix_and_push, github_open_pr, github_workflow, github_issue_labels, github_edit_pr, github_pr_review and github_issue_state. All seventeen ship off, and ONE master switch in that group, \"Offer GitHub tools to the AI model\", offers all twenty (the eighteen GitHub tools and both local review gates) together on one card plus Windows Hello (off is instant, from either app) - every use is still decided by \"Ask me first\". The reads also have their own switch there (\"Read your GitHub\"): they are card-free by default, and that switch puts their card back (ONE card plus Windows Hello) or takes it off again instantly. github_search is in this group too; the scheduled watch_github job is a separate switch. The review packet and the record check (review_changes and check_records) are in the same group, ship ON by default (card-free: they read a folder on this PC and write nothing), and each can be switched off from its own row.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -4471,7 +4628,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Say \"connect my GitHub\" for the token card. Then switch each tool on in Settings, What asks first, under \"Let the AI use this\" (group \"Jarvis's own tools\"): github_list, github_read_file, github_ci_status, github_pr_scan, github_pr_detail, github_comment, github_open_issue, github_rerun_workflow, github_create_repo, github_merge_pr, github_fix_and_push, github_open_pr, github_workflow, github_issue_labels, github_edit_pr, github_pr_review and github_issue_state. All seventeen ship off, and ONE master switch in that group, \"Offer GitHub tools to the AI model\", offers all twenty (the eighteen GitHub tools and both local review gates) together on one card plus Windows Hello (off is instant, from either app) - every use is still decided by \"Ask me first\". The reads also have their own switch there (\"Read your GitHub\"): they are card-free by default, and that switch puts their card back (ONE card plus Windows Hello) or takes it off again instantly. github_search is in this group too; the scheduled watch_github job is a separate switch. The review packet and the record check (review_changes and check_records) are in the same group, ship ON by default (card-free: they read a folder on this PC and write nothing), and each can be switched off from its own row.",
+        "location": "Say \"connect my GitHub\" for the token card. Then switch each tool on in Settings, What asks first, under \"Let the AI use this\" (group \"Atlas's own tools\"): github_list, github_read_file, github_ci_status, github_pr_scan, github_pr_detail, github_comment, github_open_issue, github_rerun_workflow, github_create_repo, github_merge_pr, github_fix_and_push, github_open_pr, github_workflow, github_issue_labels, github_edit_pr, github_pr_review and github_issue_state. All seventeen ship off, and ONE master switch in that group, \"Offer GitHub tools to the AI model\", offers all twenty (the eighteen GitHub tools and both local review gates) together on one card plus Windows Hello (off is instant, from either app) - every use is still decided by \"Ask me first\". The reads also have their own switch there (\"Read your GitHub\"): they are card-free by default, and that switch puts their card back (ONE card plus Windows Hello) or takes it off again instantly. github_search is in this group too; the scheduled watch_github job is a separate switch. The review packet and the record check (review_changes and check_records) are in the same group, ship ON by default (card-free: they read a folder on this PC and write nothing), and each can be switched off from its own row.",
         "search": [
           "Read and act on your own GitHub"
         ],
@@ -4479,7 +4636,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Say \"connect my GitHub\" for the token card. Then switch each tool on in Settings, What asks first, under \"Let the AI use this\" (group \"Jarvis's own tools\"): github_list, github_read_file, github_ci_status, github_pr_scan, github_pr_detail, github_comment, github_open_issue, github_rerun_workflow, github_create_repo, github_merge_pr, github_fix_and_push, github_open_pr, github_workflow, github_issue_labels, github_edit_pr, github_pr_review and github_issue_state. All seventeen ship off, and ONE master switch in that group, \"Offer GitHub tools to the AI model\", offers all twenty (the eighteen GitHub tools and both local review gates) together on one card plus Windows Hello (off is instant, from either app) - every use is still decided by \"Ask me first\". The reads also have their own switch there (\"Read your GitHub\"): they are card-free by default, and that switch puts their card back (ONE card plus Windows Hello) or takes it off again instantly. github_search is in this group too; the scheduled watch_github job is a separate switch. The review packet and the record check (review_changes and check_records) are in the same group, ship ON by default (card-free: they read a folder on this PC and write nothing), and each can be switched off from its own row.",
+        "location": "Say \"connect my GitHub\" for the token card. Then switch each tool on in Settings, What asks first, under \"Let the AI use this\" (group \"Atlas's own tools\"): github_list, github_read_file, github_ci_status, github_pr_scan, github_pr_detail, github_comment, github_open_issue, github_rerun_workflow, github_create_repo, github_merge_pr, github_fix_and_push, github_open_pr, github_workflow, github_issue_labels, github_edit_pr, github_pr_review and github_issue_state. All seventeen ship off, and ONE master switch in that group, \"Offer GitHub tools to the AI model\", offers all twenty (the eighteen GitHub tools and both local review gates) together on one card plus Windows Hello (off is instant, from either app) - every use is still decided by \"Ask me first\". The reads also have their own switch there (\"Read your GitHub\"): they are card-free by default, and that switch puts their card back (ONE card plus Windows Hello) or takes it off again instantly. github_search is in this group too; the scheduled watch_github job is a separate switch. The review packet and the record check (review_changes and check_records) are in the same group, ship ON by default (card-free: they read a folder on this PC and write nothing), and each can be switched off from its own row.",
         "search": [
           "read and act on your own github"
         ],
@@ -4541,7 +4698,7 @@
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "Jarvis, what is Talk to a chatbot for me",
+        "example_phrase": "Atlas, what is Talk to a chatbot for me",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -4592,7 +4749,7 @@
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "Jarvis, what is Deal with customer support for me",
+        "example_phrase": "Atlas, what is Deal with customer support for me",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -4817,7 +4974,7 @@
       "name": "Send a document from your phone",
       "group": "Notes and files",
       "surface": "both",
-      "where": "On the phone: Settings, Folders Jarvis may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Jarvis may look in is the same thing with Windows' own copy.",
+      "where": "On the phone: Settings, Folders Atlas may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Atlas may look in is the same thing with Windows' own copy.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -4828,7 +4985,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "On the phone: Settings, Folders Jarvis may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Jarvis may look in is the same thing with Windows' own copy.",
+        "location": "On the phone: Settings, Folders Atlas may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Atlas may look in is the same thing with Windows' own copy.",
         "search": [
           "Send a document from your phone"
         ],
@@ -4836,7 +4993,7 @@
       },
       "phone": {
         "section": null,
-        "location": "On the phone: Settings, Folders Jarvis may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Jarvis may look in is the same thing with Windows' own copy.",
+        "location": "On the phone: Settings, Folders Atlas may look in, then Send a file from your phone. Pick any file - a PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, a photo, an archive, a program or anything else - then pick one of the folders this PC already lists; it goes into a new folder called \"From my phone\" inside it, unchanged byte for byte. On the PC there is nothing to set up - putting a file into a folder Atlas may look in is the same thing with Windows' own copy.",
         "search": [
           "send a document from your phone",
           "send a document from my phone"
@@ -4849,7 +5006,7 @@
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
         "example_phrase": "turn on Send a document from your phone",
-        "screen_path": "desktop Settings: All features and abilities; phone: Settings, Folders Jarvis may look in, then Send a file from your phone"
+        "screen_path": "desktop Settings: All features and abilities; phone: Settings, Folders Atlas may look in, then Send a file from your phone"
       },
       "command": {
         "status": "not-a-setting",
@@ -4924,7 +5081,7 @@
       "name": "Screenshot search",
       "group": "Notes and files",
       "surface": "both",
-      "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"read my screenshots\", and \"search my screenshots for the parking code\". The folder is one called Screenshots that is on the Folders list on the PC, or directly inside one that is. The Reading new things card can pause it or leave a folder out.",
+      "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"read my screenshots\", and \"search my screenshots for the parking code\". Say \"sort my screenshots\" or \"show my receipt screenshots\" to see them by kind, and add \"from last week\" to narrow a search. The folder is one called Screenshots that is on the Folders list on the PC, or directly inside one that is. The Reading new things card can pause it or leave a folder out.",
       "control": {
         "type": "section_switch",
         "setting_keys": [
@@ -4975,11 +5132,62 @@
       "label_note": ""
     },
     {
+      "id": "screenshots-phone",
+      "name": "Screenshots on this phone",
+      "group": "Notes and files",
+      "surface": "phone",
+      "where": "On the phone: tap Screenshots on this phone in Settings under Security (or find it by name), then Turn on. Or say \"search my screenshots for the parking code\" or \"show my receipt screenshots\". It works with no PC.",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Screenshots on this phone",
+        "turn_off": "turn off Screenshots on this phone",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "No desktop screen: the PC searches its own folder by chat.",
+        "search": [
+          "screenshots on this phone"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Settings, Screenshots on this phone.",
+        "search": [
+          "screenshots on this phone"
+        ],
+        "found": true
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "Turned on with the phone's own Turn on button, because Android asks for the photo permission there. Searching, showing a kind, reading new ones, forgetting and turning off are asked for in chat on the phone.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Screenshots on this phone",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "Turned on with the phone's own Turn on button, because Android asks for the photo permission there. Searching, showing a kind, reading new ones, forgetting and turning off are asked for in chat on the phone.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
       "id": "notion-import",
       "name": "Import a Notion export into an Obsidian vault",
       "group": "Notes and files",
       "surface": "both",
-      "where": "In Notion: Settings > Export all workspace content, as Markdown & CSV, then save the .zip it makes. On the phone: Settings, Folders Jarvis may look in, then Bring in a Notion export - pick one of the vaults this PC has already checked, pick the .zip, read the free preview, then press Bring it in. On the PC: the Notion import plugin's own preview and import, which write into the vault after the same one card. The phone only ever picks a vault from that checked list; it cannot type a path.",
+      "where": "In Notion: Settings > Export all workspace content, as Markdown & CSV, then save the .zip it makes. On the phone: Settings, Folders Atlas may look in, then Bring in a Notion export - pick one of the vaults this PC has already checked, pick the .zip, read the free preview, then press Bring it in. On the PC: the Notion import plugin's own preview and import, which write into the vault after the same one card. The phone only ever picks a vault from that checked list; it cannot type a path.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -4998,7 +5206,7 @@
       },
       "phone": {
         "section": "folders",
-        "location": "Settings, Folders Jarvis may look in, then Bring in a Notion export",
+        "location": "Settings, Folders Atlas may look in, then Bring in a Notion export",
         "search": [
           "bring in a notion export",
           "notion export",
@@ -5012,7 +5220,7 @@
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
         "example_phrase": "turn on Import a Notion export into an Obsidian vault",
-        "screen_path": "desktop Settings: All features and abilities; phone: Settings, Folders Jarvis may look in, then Bring in a Notion export"
+        "screen_path": "desktop Settings: All features and abilities; phone: Settings, Folders Atlas may look in, then Bring in a Notion export"
       },
       "command": {
         "status": "not-a-setting",
@@ -5105,18 +5313,18 @@
       },
       "desktop": {
         "section": "about",
-        "location": "Settings > about jarvis",
+        "location": "Settings > about atlas",
         "search": [
-          "about jarvis",
+          "about atlas",
           "Facebook posts kept ready"
         ],
         "found": true
       },
       "phone": {
         "section": "about",
-        "location": "Settings > about jarvis",
+        "location": "Settings > about atlas",
         "search": [
-          "about jarvis",
+          "about atlas",
           "facebook posts kept ready"
         ],
         "found": true
@@ -5262,18 +5470,18 @@
       },
       "desktop": {
         "section": "about",
-        "location": "Settings > about jarvis",
+        "location": "Settings > about atlas",
         "search": [
-          "about jarvis",
+          "about atlas",
           "Your subscription list"
         ],
         "found": true
       },
       "phone": {
         "section": "about",
-        "location": "Settings > about jarvis",
+        "location": "Settings > about atlas",
         "search": [
-          "about jarvis",
+          "about atlas",
           "your subscription list"
         ],
         "found": true
@@ -5750,7 +5958,7 @@
         "search": [
           "trackers"
         ],
-        "found": false
+        "found": true
       },
       "status": "not-a-setting",
       "owner": "none-needed",
@@ -6075,7 +6283,7 @@
         "section": "calendar",
         "location": "Settings > Atlas Calendar",
         "search": [
-          "jarvis calendar",
+          "atlas calendar",
           "Atlas Calendar"
         ],
         "found": true
@@ -6084,7 +6292,7 @@
         "section": "calendar",
         "location": "Settings > Atlas Calendar",
         "search": [
-          "jarvis calendar",
+          "atlas calendar",
           "Atlas Calendar"
         ],
         "found": true
@@ -6192,7 +6400,7 @@
     },
     {
       "id": "email-read",
-      "name": "Jarvis reads your email",
+      "name": "Atlas reads your email",
       "group": "Home",
       "surface": "both",
       "where": "Ask (\"any mail from Sam?\"), once the mail server is filled in at Settings, Accounts.",
@@ -6215,7 +6423,7 @@
         "section": "account-secrets",
         "location": "Ask (\"any mail from Sam?\"), once the mail server is filled in at Settings, Accounts.",
         "search": [
-          "Jarvis reads your email"
+          "Atlas reads your email"
         ],
         "found": true
       },
@@ -6223,7 +6431,7 @@
         "section": "account-secrets",
         "location": "Ask (\"any mail from Sam?\"), once the mail server is filled in at Settings, Accounts.",
         "search": [
-          "jarvis reads your email"
+          "atlas reads your email"
         ],
         "found": false
       },
@@ -6312,7 +6520,7 @@
       "name": "Save a draft to your Drafts folder",
       "group": "Home",
       "surface": "both",
-      "where": "Ask Jarvis to draft it in either app, then answer the card; the PC puts it in your Drafts folder.",
+      "where": "Ask Atlas to draft it in either app, then answer the card; the PC puts it in your Drafts folder.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -6323,7 +6531,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Ask Jarvis to draft it, then answer the card.",
+        "location": "Ask Atlas to draft it, then answer the card.",
         "search": [
           "Save a draft to your Drafts folder"
         ],
@@ -6331,7 +6539,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Ask Jarvis to draft it, then answer the card.",
+        "location": "Ask Atlas to draft it, then answer the card.",
         "search": [
           "save a draft to your drafts folder"
         ],
@@ -6363,7 +6571,7 @@
       "name": "Tidy the inbox by voice",
       "group": "Home",
       "surface": "both",
-      "where": "Say what to tidy. The Undo strip sits under the Jarvis bar's input.",
+      "where": "Say what to tidy. The Undo strip sits under the Atlas bar's input.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -6414,7 +6622,7 @@
       "name": "News headlines, and pages that change",
       "group": "Home",
       "surface": "both",
-      "where": "Say \"add this feed:\" and the address, or \"tell me when this page changes\" and the address. The news shows in your morning briefing; a watched page shows in Brain, Work, Coming up, and tells you on the PC and the phone.",
+      "where": "Say \"add this feed:\" and the address, or \"tell me when this page changes\" and the address. The news shows in your morning briefing; a watched page shows in Brain, My day, Coming up, and tells you on the PC and the phone.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -6620,7 +6828,7 @@
     },
     {
       "id": "phone-notifications",
-      "name": "Let Jarvis read phone notifications",
+      "name": "Let Atlas read phone notifications",
       "group": "Phone",
       "surface": "phone",
       "where": "Settings, Phone notifications. The digest is in the same card, under Notification digest.",
@@ -6629,8 +6837,8 @@
         "setting_keys": [
           "phone_notifications"
         ],
-        "turn_on": "turn on Let Jarvis read phone notifications",
-        "turn_off": "turn off Let Jarvis read phone notifications",
+        "turn_on": "turn on Let Atlas read phone notifications",
+        "turn_off": "turn off Let Atlas read phone notifications",
         "adjust": [],
         "intent": "feature_switch"
       },
@@ -6639,7 +6847,7 @@
         "location": "Settings > phone notifications",
         "search": [
           "phone notifications",
-          "Let Jarvis read phone notifications"
+          "Let Atlas read phone notifications"
         ],
         "found": false
       },
@@ -6648,7 +6856,7 @@
         "location": "Settings > phone notifications",
         "search": [
           "phone notifications",
-          "let jarvis read phone notifications"
+          "let atlas read phone notifications"
         ],
         "found": true
       },
@@ -6657,7 +6865,7 @@
       "reason": "PC-only / app-local ability: the phone has no control",
       "label": "PC-Only Setting (Honest Refusal on Phone)",
       "label_evidence": {
-        "example_phrase": "turn on Let Jarvis read phone notifications",
+        "example_phrase": "turn on Let Atlas read phone notifications",
         "screen_path": "desktop Settings: phone-notify; phone: All features and abilities"
       },
       "command": {
@@ -6734,10 +6942,10 @@
     },
     {
       "id": "phone-floating",
-      "name": "Floating Jarvis",
+      "name": "Floating Atlas",
       "group": "Phone",
       "surface": "both",
-      "where": "Settings, Floating Jarvis on the phone; Settings, Appearance, Floating face on the PC.",
+      "where": "Settings, Floating Atlas on the phone; Settings, Appearance, Floating face on the PC.",
       "control": {
         "type": "adjust",
         "setting_keys": [],
@@ -6757,17 +6965,17 @@
         "section": "floating-avatar",
         "location": "Settings > appearance, floating face",
         "search": [
-          "floating jarvis",
-          "Floating Jarvis"
+          "floating atlas",
+          "Floating Atlas"
         ],
         "found": true
       },
       "phone": {
         "section": "floating-avatar",
-        "location": "Settings > floating jarvis",
+        "location": "Settings > floating atlas",
         "search": [
-          "floating jarvis",
-          "floating jarvis"
+          "floating atlas",
+          "floating atlas"
         ],
         "found": true
       },
@@ -7026,7 +7234,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Say \"ring my phone\" to Jarvis on the PC.",
+        "location": "Say \"ring my phone\" to Atlas on the PC.",
         "search": [
           "Ring my phone"
         ],
@@ -7034,7 +7242,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Say \"ring my phone\" to Jarvis on the PC.",
+        "location": "Say \"ring my phone\" to Atlas on the PC.",
         "search": [
           "ring my phone"
         ],
@@ -7236,7 +7444,7 @@
       "name": "Appearance",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Settings, Appearance. On the phone it is Settings, Appearance - it is not a Home button any more (a Reminders button took its place there on 2026-11-02).",
+      "where": "Settings, Appearance. On the phone it is Settings, Appearance - it is not a Home button any more (a button took its place there on 2026-11-02, called My day since 2026-12-27).",
       "control": {
         "type": "adjust",
         "setting_keys": [],
@@ -7348,7 +7556,7 @@
     },
     {
       "id": "faces",
-      "name": "Choose Jarvis's face",
+      "name": "Choose Atlas's face",
       "group": "The PC itself",
       "surface": "both",
       "where": "Settings, Appearance, then Open Faces on the PC. On the phone, Appearance. The HUD's face page also shows in a browser on the PC. Or just ask - \"change your face to Spiral\", \"use the Orbit face\".",
@@ -7392,7 +7600,7 @@
         "location": "Settings > appearance",
         "search": [
           "appearance",
-          "Choose Jarvis's face"
+          "Choose Atlas's face"
         ],
         "found": true
       },
@@ -7401,7 +7609,7 @@
         "location": "Settings > appearance",
         "search": [
           "appearance",
-          "choose jarvis's face"
+          "choose atlas's face"
         ],
         "found": true
       },
@@ -7436,7 +7644,7 @@
       "name": "Animal options",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Settings, Animal options. On the phone it is inside Appearance. Asking Jarvis to change one works the same as the switch.",
+      "where": "Settings, Animal options. On the phone it is inside Appearance. Asking Atlas to change one works the same as the switch.",
       "control": {
         "type": "adjust",
         "setting_keys": [],
@@ -7589,33 +7797,33 @@
     },
     {
       "id": "first-run",
-      "name": "Set up Jarvis",
+      "name": "Set up Atlas",
       "group": "The PC itself",
       "surface": "desktop",
-      "where": "Settings, Set up Jarvis - the first card on the page.",
+      "where": "Settings, Set up Atlas - the first card on the page.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Set up Jarvis",
-        "turn_off": "turn off Set up Jarvis",
+        "turn_on": "turn on Set up Atlas",
+        "turn_off": "turn off Set up Atlas",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
       "desktop": {
         "section": "first-run",
-        "location": "Settings > set up jarvis",
+        "location": "Settings > set up atlas",
         "search": [
-          "set up jarvis",
-          "Set up Jarvis"
+          "set up atlas",
+          "Set up Atlas"
         ],
         "found": true
       },
       "phone": {
         "section": "first-run",
-        "location": "Settings > set up jarvis",
+        "location": "Settings > set up atlas",
         "search": [
-          "set up jarvis",
-          "set up jarvis"
+          "set up atlas",
+          "set up atlas"
         ],
         "found": false
       },
@@ -7624,7 +7832,7 @@
       "reason": "An information or navigation page - it shows facts or opens a place. There is no setting here to change.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on Set up Jarvis",
+        "example_phrase": "turn on Set up Atlas",
         "screen_path": "desktop Settings: first-run; phone: All features and abilities"
       },
       "command": {
@@ -7645,7 +7853,7 @@
       "name": "First-time setup questionnaire",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Desktop: Settings, Personalize Jarvis. Phone: Settings, Personalize Jarvis. Both show the same questions and the same read-only plan; the changes are made on the PC.",
+      "where": "Desktop: Settings, Personalize Atlas. Phone: Settings, Personalize Atlas. Both show the same questions and the same read-only plan; the changes are made on the PC.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -7698,7 +7906,7 @@
       "name": "Show or hide menus",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Settings, Show or hide menus. Asking Jarvis to hide or show a menu changes every device that hears it.",
+      "where": "Settings, Show or hide menus. Asking Atlas to hide or show a menu changes every device that hears it.",
       "control": {
         "type": "adjust",
         "setting_keys": [],
@@ -7760,7 +7968,7 @@
       "name": "Keyboard shortcuts",
       "group": "The PC itself",
       "surface": "desktop",
-      "where": "PC: Settings, Shortcuts has the global keys and lets you change each one. The notes editor's Ctrl+B bold, Ctrl+I italic, Ctrl+K wikilink, Ctrl+E code, Ctrl+Shift+X strikethrough, Ctrl+Shift+Q quote, Ctrl+2/3 headings and Ctrl+Shift+7/8/9 lists work inside the Notes plate only.",
+      "where": "PC: Settings, Shortcuts has the global keys and lets you change each one. The notes editor's Ctrl+B bold, Ctrl+I italic, Ctrl+K wikilink, Ctrl+E code, Ctrl+Shift+X strikethrough, Ctrl+Shift+Q quote, Ctrl+2/3 headings and Ctrl+Shift+7/8/9 lists work inside the Notes plate only. Any global key but Stop everything can be turned off there or by asking, and Check for clashes shows what else on the PC may use one.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -8019,7 +8227,7 @@
       "name": "Notifications",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Settings, Notifications. On the phone, Settings, Notifications from Jarvis.",
+      "where": "Settings, Notifications. On the phone, Settings, Notifications from Atlas.",
       "control": {
         "type": "section_switch",
         "setting_keys": [
@@ -8046,7 +8254,7 @@
       },
       "phone": {
         "section": "notifications",
-        "location": "Settings > notifications from jarvis",
+        "location": "Settings > notifications from atlas",
         "search": [
           "notifications",
           "notifications"
@@ -8059,7 +8267,7 @@
       "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
         "example_phrase": "turn on alarm sounds",
-        "screen_path": "desktop Settings: notifications; phone: Notifications from Jarvis (the PC's kinds)"
+        "screen_path": "desktop Settings: notifications; phone: Notifications from Atlas (the PC's kinds)"
       },
       "command": {
         "status": "switch",
@@ -8082,10 +8290,10 @@
     },
     {
       "id": "start-jarvis",
-      "name": "Starting Jarvis for you",
+      "name": "Starting Atlas for you",
       "group": "The PC itself",
       "surface": "desktop",
-      "where": "Settings, More options, Starting Jarvis for you.",
+      "where": "Settings, More options, Starting Atlas for you.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -8096,19 +8304,19 @@
       },
       "desktop": {
         "section": "start-jarvis",
-        "location": "Settings > starting jarvis for you",
+        "location": "Settings > starting atlas for you",
         "search": [
-          "starting jarvis for you",
-          "Starting Jarvis for you"
+          "starting atlas for you",
+          "Starting Atlas for you"
         ],
         "found": true
       },
       "phone": {
         "section": "start-jarvis",
-        "location": "Settings > starting jarvis for you",
+        "location": "Settings > starting atlas for you",
         "search": [
-          "starting jarvis for you",
-          "starting jarvis for you"
+          "starting atlas for you",
+          "starting atlas for you"
         ],
         "found": false
       },
@@ -8138,7 +8346,7 @@
       "name": "The Work tab",
       "group": "The PC itself",
       "surface": "both",
-      "where": "PC: Brain, Work. The phone has no Work tab: the same plates sit under Brain's own headings - Focus session and Background jobs under What Atlas is doing; Today, Morning briefing and Coming up under Money and time; Quiz me on a text and My study decks under Your learning.",
+      "where": "PC: Brain, Work. The phone has no Work tab: the same plates sit under Brain's own headings - Focus session and Background jobs under What Atlas is doing; Quiz me on a text and My study decks under Your learning.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -8189,7 +8397,7 @@
       "name": "Jobs that keep going after the chat ends",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Brain, Work, under \"Background jobs\" - on the PC and on the phone. Each job has Pause, Resume, Cancel or Retry, and a job that stopped to ask something gets a box to answer it in.",
+      "where": "PC: Brain, Tasks, under \"Background jobs\". Phone: Brain, What Atlas is doing, Background jobs, or Tasks from Jobs and approvals, which also shows what is scheduled, finished and approved. Each job has Pause, Resume, Cancel or Retry, and a job that stopped to ask something gets a box to answer it in.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -8200,7 +8408,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Brain, Work, under \"Background jobs\" - on the PC and on the phone.",
+        "location": "Brain, Tasks, under \"Background jobs\" - on the PC and on the phone.",
         "search": [
           "Jobs that keep going after the chat ends"
         ],
@@ -8208,7 +8416,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Brain, Work, under \"Background jobs\" - on the PC and on the phone.",
+        "location": "Brain, Tasks, under \"Background jobs\" - on the PC and on the phone.",
         "search": [
           "jobs that keep going after the chat ends"
         ],
@@ -8293,7 +8501,7 @@
       "name": "Focus presets",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Settings, Focus presets, or the preset chip in the Jarvis bar on the PC; inside the Hardware plate on the phone.",
+      "where": "Settings, Focus presets, or the preset chip in the Atlas bar on the PC; inside the Hardware plate on the phone.",
       "control": {
         "type": "adjust",
         "setting_keys": [],
@@ -8741,33 +8949,33 @@
     },
     {
       "id": "about",
-      "name": "About Jarvis",
+      "name": "About Atlas",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Settings, About Jarvis. On the phone it is the end of Help.",
+      "where": "Settings, About Atlas. On the phone it is the end of Help.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on About Jarvis",
-        "turn_off": "turn off About Jarvis",
+        "turn_on": "turn on About Atlas",
+        "turn_off": "turn off About Atlas",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
       "desktop": {
         "section": "about",
-        "location": "Settings > about jarvis",
+        "location": "Settings > about atlas",
         "search": [
-          "about jarvis",
-          "About Jarvis"
+          "about atlas",
+          "About Atlas"
         ],
         "found": true
       },
       "phone": {
         "section": "about",
-        "location": "Settings > about jarvis",
+        "location": "Settings > about atlas",
         "search": [
-          "about jarvis",
-          "about jarvis"
+          "about atlas",
+          "about atlas"
         ],
         "found": true
       },
@@ -8776,7 +8984,7 @@
       "reason": "An information or navigation page - it shows facts or opens a place. There is no setting here to change.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on About Jarvis",
+        "example_phrase": "turn on About Atlas",
         "screen_path": "desktop Settings: about; phone: All features and abilities"
       },
       "command": {
@@ -8797,7 +9005,7 @@
       "name": "The big HUD window",
       "group": "The PC itself",
       "surface": "desktop",
-      "where": "Tray menu, Show the HUD window. Its box opens the Jarvis bar for anything more.",
+      "where": "Tray menu, Show the HUD window. Its box opens the Atlas bar for anything more.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -8953,10 +9161,10 @@
     },
     {
       "id": "reach",
-      "name": "What Jarvis can reach",
+      "name": "What Atlas can reach",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Settings, What Jarvis can reach.",
+      "where": "Settings, What Atlas can reach.",
       "control": {
         "type": "adjust",
         "setting_keys": [],
@@ -8974,19 +9182,19 @@
       },
       "desktop": {
         "section": "reach",
-        "location": "Settings > what jarvis can reach",
+        "location": "Settings > what atlas can reach",
         "search": [
-          "what jarvis can reach",
-          "What Jarvis can reach"
+          "what atlas can reach",
+          "What Atlas can reach"
         ],
         "found": true
       },
       "phone": {
         "section": "reach",
-        "location": "Settings > what jarvis can reach",
+        "location": "Settings > what atlas can reach",
         "search": [
-          "what jarvis can reach",
-          "what jarvis can reach"
+          "what atlas can reach",
+          "what atlas can reach"
         ],
         "found": true
       },
@@ -9018,7 +9226,7 @@
       "name": "Undo",
       "group": "The PC itself",
       "surface": "both",
-      "where": "In the Jarvis bar on the desktop and in the chat on the phone, under the answer that changed something: one Undo button for each change that can still be put back.",
+      "where": "In the Atlas bar on the desktop and in the chat on the phone, under the answer that changed something: one Undo button for each change that can still be put back.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -9029,7 +9237,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Under the answer that changed something, in the Jarvis bar.",
+        "location": "Under the answer that changed something, in the Atlas bar.",
         "search": [
           "Undo"
         ],
@@ -9069,7 +9277,7 @@
       "name": "Activity: cards you already decided",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Brain, Work, Activity. On the phone it is its own Past approvals screen, opened from Jobs and approvals.",
+      "where": "Brain, Tasks, Activity. On the phone it is its own Past approvals screen, opened from Jobs and approvals.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -9080,7 +9288,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Brain, Work, Activity.",
+        "location": "Brain, Tasks, Activity.",
         "search": [
           "Activity: cards you already decided"
         ],
@@ -9088,7 +9296,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Brain, Work, Activity.",
+        "location": "Brain, Tasks, Activity.",
         "search": [
           "activity: cards you already decided"
         ],
@@ -9188,7 +9396,7 @@
       "name": "Change a setting by asking, in any words",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Ask in the Jarvis bar on the PC, or by voice or by typing on the phone. Ask \"what can I change?\" and Jarvis lists every switch it can reach this way.",
+      "where": "Ask in the Atlas bar on the PC, or by voice or by typing on the phone. Ask \"what can I change?\" and Atlas lists every switch it can reach this way.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -9241,7 +9449,7 @@
       "name": "Start the local model when it is not running",
       "group": "The PC itself",
       "surface": "both",
-      "where": "PC: the Jarvis bar's notice under the input, and the widget's model row. Phone: the status line at the top of Home. Both show the button only while the lane is down AND the PC says a press would really start something.",
+      "where": "PC: the Atlas bar's notice under the input, and the widget's model row. Phone: the status line at the top of Home. Both show the button only while the lane is down AND the PC says a press would really start something.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -9252,7 +9460,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "PC: the Jarvis bar's notice under the input, and the widget's model row.",
+        "location": "PC: the Atlas bar's notice under the input, and the widget's model row.",
         "search": [
           "Start the local model when it is not running"
         ],
@@ -9260,7 +9468,7 @@
       },
       "phone": {
         "section": null,
-        "location": "PC: the Jarvis bar's notice under the input, and the widget's model row.",
+        "location": "PC: the Atlas bar's notice under the input, and the widget's model row.",
         "search": [
           "start the local model when it is not running"
         ],
@@ -9289,31 +9497,31 @@
     },
     {
       "id": "restart-the-model-lane",
-      "name": "Jarvis starts the local model again by itself when it dies",
+      "name": "Atlas starts the local model again by itself when it dies",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Nothing to press: the line appears by itself in the Jarvis bar and the widget on the PC, and on Home's status line on the phone. It carries one button, \"Don't restart it for me\", which turns the automatic restarting off at once - and \"Restart it automatically again\" while it is off.",
+      "where": "Nothing to press: the line appears by itself in the Atlas bar and the widget on the PC, and on Home's status line on the phone. It carries one button, \"Don't restart it for me\", which turns the automatic restarting off at once - and \"Restart it automatically again\" while it is off.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Jarvis starts the local model again by itself when it dies",
-        "turn_off": "turn off Jarvis starts the local model again by itself when it dies",
+        "turn_on": "turn on Atlas starts the local model again by itself when it dies",
+        "turn_off": "turn off Atlas starts the local model again by itself when it dies",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
       "desktop": {
         "section": null,
-        "location": "Nothing to press: the line appears by itself in the Jarvis bar and the widget on the PC, and on Home's status line on the phone.",
+        "location": "Nothing to press: the line appears by itself in the Atlas bar and the widget on the PC, and on Home's status line on the phone.",
         "search": [
-          "Jarvis starts the local model again by itself when it dies"
+          "Atlas starts the local model again by itself when it dies"
         ],
         "found": true
       },
       "phone": {
         "section": null,
-        "location": "Nothing to press: the line appears by itself in the Jarvis bar and the widget on the PC, and on Home's status line on the phone.",
+        "location": "Nothing to press: the line appears by itself in the Atlas bar and the widget on the PC, and on Home's status line on the phone.",
         "search": [
-          "jarvis starts the local model again by itself when it dies"
+          "atlas starts the local model again by itself when it dies"
         ],
         "found": false
       },
@@ -9322,7 +9530,7 @@
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on Jarvis starts the local model again by itself when it dies",
+        "example_phrase": "turn on Atlas starts the local model again by itself when it dies",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -9498,7 +9706,7 @@
       "name": "Thinking levels",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Settings, How Jarvis talks, the Thinking levels rows; or say \"think deeply\", \"quick answer\" or \"what thinking level is on?\".",
+      "where": "Settings, How Atlas talks, the Thinking levels rows; or say \"think deeply\", \"quick answer\" or \"what thinking level is on?\".",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -10113,15 +10321,15 @@
     },
     {
       "id": "docker-containers",
-      "name": "Docker containers Jarvis ships",
+      "name": "Docker containers Atlas ships",
       "group": "The PC itself",
       "surface": "both",
       "where": "Settings, Docker (in both apps): a list with Start and Stop, and a switch to start web search by itself.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Docker containers Jarvis ships",
-        "turn_off": "turn off Docker containers Jarvis ships",
+        "turn_on": "turn on Docker containers Atlas ships",
+        "turn_off": "turn off Docker containers Atlas ships",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
@@ -10130,7 +10338,7 @@
         "location": "Settings > docker",
         "search": [
           "docker",
-          "Docker containers Jarvis ships"
+          "Docker containers Atlas ships"
         ],
         "found": true
       },
@@ -10139,7 +10347,7 @@
         "location": "Settings > docker",
         "search": [
           "docker",
-          "Docker containers Jarvis ships"
+          "Docker containers Atlas ships"
         ],
         "found": true
       },
@@ -10148,7 +10356,7 @@
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask \u2014 No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on Docker containers Jarvis ships",
+        "example_phrase": "turn on Docker containers Atlas ships",
         "screen_path": "desktop Settings: docker; phone Settings: docker"
       },
       "command": {
@@ -10220,7 +10428,7 @@
       "name": "Approval cards",
       "group": "Safety",
       "surface": "both",
-      "where": "The card appears in the Jarvis bar, the widget, the HUD, or on the phone's Home.",
+      "where": "The card appears in the Atlas bar, the widget, the HUD, or on the phone's Home.",
       "control": {
         "type": "adjust",
         "setting_keys": [],
@@ -10346,15 +10554,15 @@
     },
     {
       "id": "app-lock",
-      "name": "Lock Jarvis, and hide what it remembers",
+      "name": "Lock Atlas, and hide what it remembers",
       "group": "Safety",
       "surface": "both",
       "where": "Settings, Security.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Lock Jarvis, and hide what it remembers",
-        "turn_off": "turn off Lock Jarvis, and hide what it remembers",
+        "turn_on": "turn on Lock Atlas, and hide what it remembers",
+        "turn_off": "turn off Lock Atlas, and hide what it remembers",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
@@ -10363,7 +10571,7 @@
         "location": "Settings > security",
         "search": [
           "security",
-          "Lock Jarvis, and hide what it remembers"
+          "Lock Atlas, and hide what it remembers"
         ],
         "found": true
       },
@@ -10372,7 +10580,7 @@
         "location": "Settings > security",
         "search": [
           "security",
-          "lock jarvis, and hide what it remembers"
+          "lock atlas, and hide what it remembers"
         ],
         "found": true
       },
@@ -10381,7 +10589,7 @@
       "reason": "Always on by design: canonical safety allowlist (owner + Gemini Q8), no off switch",
       "label": "Always On (Core Safety Rule — Cannot Be Turned Off)",
       "label_evidence": {
-        "example_phrase": "turn on Lock Jarvis, and hide what it remembers",
+        "example_phrase": "turn on Lock Atlas, and hide what it remembers",
         "screen_path": "desktop Settings: security; phone: read-only (PC-only setting)",
         "reason": "Always on by design: canonical safety allowlist (owner + Gemini Q8), no off switch"
       },
@@ -10403,7 +10611,7 @@
       "name": "Hand a captcha to your phone (\"Solve it here\")",
       "group": "Safety",
       "surface": "both",
-      "where": "The phone's alert, then \"Solve it here\". The settings are in Settings, When the phone does not answer and When a captcha stops Jarvis - in both apps.",
+      "where": "The phone's alert, then \"Solve it here\". The settings are in Settings, When the phone does not answer and When a captcha stops Atlas - in both apps.",
       "control": {
         "type": "adjust",
         "setting_keys": [],
@@ -10539,7 +10747,7 @@
       "name": "Stop everything",
       "group": "Safety",
       "surface": "both",
-      "where": "Press Alt+Shift+X on the PC. On the phone, the Stop button in Jarvis Live.",
+      "where": "Press Alt+Shift+X on the PC. On the phone, the Stop button in Atlas Live.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -10692,15 +10900,15 @@
     },
     {
       "id": "outside-text",
-      "name": "Jarvis marks what it read from outside",
+      "name": "Atlas marks what it read from outside",
       "group": "Safety",
       "surface": "both",
       "where": "A line on the answer, and a line on the card that follows.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Jarvis marks what it read from outside",
-        "turn_off": "turn off Jarvis marks what it read from outside",
+        "turn_on": "turn on Atlas marks what it read from outside",
+        "turn_off": "turn off Atlas marks what it read from outside",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
@@ -10708,7 +10916,7 @@
         "section": null,
         "location": "A line on the answer, and a line on the card that follows.",
         "search": [
-          "Jarvis marks what it read from outside"
+          "Atlas marks what it read from outside"
         ],
         "found": true
       },
@@ -10716,7 +10924,7 @@
         "section": null,
         "location": "A line on the answer, and a line on the card that follows.",
         "search": [
-          "jarvis marks what it read from outside"
+          "atlas marks what it read from outside"
         ],
         "found": false
       },
@@ -10725,7 +10933,7 @@
       "reason": "Always on by design: canonical safety allowlist (owner + Gemini Q8), no off switch",
       "label": "Always On (Core Safety Rule — Cannot Be Turned Off)",
       "label_evidence": {
-        "example_phrase": "turn on Jarvis marks what it read from outside",
+        "example_phrase": "turn on Atlas marks what it read from outside",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities",
         "reason": "Always on by design: canonical safety allowlist (owner + Gemini Q8), no off switch"
       },
@@ -10855,31 +11063,31 @@
     },
     {
       "id": "protected-items",
-      "name": "Protected from Jarvis",
+      "name": "Protected from Atlas",
       "group": "Safety",
       "surface": "both",
-      "where": "Settings, Protected from Jarvis - in both apps.",
+      "where": "Settings, Protected from Atlas - in both apps.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Protected from Jarvis",
-        "turn_off": "turn off Protected from Jarvis",
+        "turn_on": "turn on Protected from Atlas",
+        "turn_off": "turn off Protected from Atlas",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
       "desktop": {
         "section": null,
-        "location": "Settings, Protected from Jarvis - in both apps.",
+        "location": "Settings, Protected from Atlas - in both apps.",
         "search": [
-          "Protected from Jarvis"
+          "Protected from Atlas"
         ],
         "found": true
       },
       "phone": {
         "section": null,
-        "location": "Settings, Protected from Jarvis - in both apps.",
+        "location": "Settings, Protected from Atlas - in both apps.",
         "search": [
-          "protected from jarvis"
+          "protected from atlas"
         ],
         "found": true
       },
@@ -10888,7 +11096,7 @@
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on Protected from Jarvis",
+        "example_phrase": "turn on Protected from Atlas",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -10960,7 +11168,7 @@
       "name": "A short card, then Explain more",
       "group": "Safety",
       "surface": "both",
-      "where": "Settings, Approval cards, on the phone. That is the only place it can be changed today; the desktop draws the whole card and has no fold or Explain more button yet.",
+      "where": "Settings, Approval cards, on either app, or just ask Atlas in chat, for example: turn off Explain more.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -11011,7 +11219,7 @@
       "name": "A receipt for every change",
       "group": "Safety",
       "surface": "both",
-      "where": "In the Jarvis bar on the desktop and in the chat on the phone, under the answer that made the change: its Undo button reads the receipt (GET /api/receipts?ids=) and asks for it to be put back (POST /api/receipts/<receipt_id>/undo). There is no list screen.",
+      "where": "In the Atlas bar on the desktop and in the chat on the phone, under the answer that made the change: its Undo button reads the receipt (GET /api/receipts?ids=) and asks for it to be put back (POST /api/receipts/<receipt_id>/undo). There is no list screen.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -11022,7 +11230,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "In the Jarvis bar on the desktop and in the chat on the phone, under the answer that made the change: its Undo button reads the receipt (GET /api/receipts?ids=) and asks for it to be put back (POST /api/receipts/<receipt_id>/undo). There is no list screen.",
+        "location": "In the Atlas bar on the desktop and in the chat on the phone, under the answer that made the change: its Undo button reads the receipt (GET /api/receipts?ids=) and asks for it to be put back (POST /api/receipts/<receipt_id>/undo). There is no list screen.",
         "search": [
           "A receipt for every change"
         ],
@@ -11030,7 +11238,7 @@
       },
       "phone": {
         "section": null,
-        "location": "In the Jarvis bar on the desktop and in the chat on the phone, under the answer that made the change: its Undo button reads the receipt (GET /api/receipts?ids=) and asks for it to be put back (POST /api/receipts/<receipt_id>/undo). There is no list screen.",
+        "location": "In the Atlas bar on the desktop and in the chat on the phone, under the answer that made the change: its Undo button reads the receipt (GET /api/receipts?ids=) and asks for it to be put back (POST /api/receipts/<receipt_id>/undo). There is no list screen.",
         "search": [
           "a receipt for every change"
         ],
@@ -11237,7 +11445,7 @@
       "name": "A second voice program (VoiceStudio)",
       "group": "The PC itself",
       "surface": "desktop",
-      "where": "Off by default and not connected to the voice Jarvis answers in yet. There is no switch for it in Settings; say \"turn on voicestudio\" in the Jarvis bar (one approval card plus Windows Hello; turning it off is instant), or set [voicestudio] enabled in jarvis-framework.toml by hand. Settings, A second voice program (VoiceStudio), explains it. The program is started by hand with tools\\voicestudio_sidecar.ps1 -Start, and tools\\measure_voicestudio.py re-reports what it costs.",
+      "where": "Off by default and not connected to the voice Atlas answers in yet. There is no switch for it in Settings; say \"turn on voicestudio\" in the Atlas bar (one approval card plus Windows Hello; turning it off is instant), or set [voicestudio] enabled in jarvis-framework.toml by hand. Settings, A second voice program (VoiceStudio), explains it. The program is started by hand with tools\\voicestudio_sidecar.ps1 -Start, and tools\\measure_voicestudio.py re-reports what it costs.",
       "control": {
         "type": "title",
         "setting_keys": [
@@ -11250,7 +11458,7 @@
       },
       "desktop": {
         "section": "voicestudio",
-        "location": "Off by default and not connected to the voice Jarvis answers in yet. Turn it on in Settings, The PC itself (\"A second voice program (VoiceStudio)\"), or say \"turn on voicestudio\"; turning it off is instant. The program is started by hand with tools\\voicestudio_sidecar.ps1 -Start, and tools\\measure_voicestudio.py re-reports what it costs.",
+        "location": "Off by default and not connected to the voice Atlas answers in yet. Turn it on in Settings, The PC itself (\"A second voice program (VoiceStudio)\"), or say \"turn on voicestudio\"; turning it off is instant. The program is started by hand with tools\\voicestudio_sidecar.ps1 -Start, and tools\\measure_voicestudio.py re-reports what it costs.",
         "search": [
           "voicestudio",
           "A second voice program (VoiceStudio)"
@@ -11259,7 +11467,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Off by default and not connected to the voice Jarvis answers in yet. Turn it on in Settings, The PC itself (\"A second voice program (VoiceStudio)\"), or say \"turn on voicestudio\"; turning it off is instant. The program is started by hand with tools\\voicestudio_sidecar.ps1 -Start, and tools\\measure_voicestudio.py re-reports what it costs.",
+        "location": "Off by default and not connected to the voice Atlas answers in yet. Turn it on in Settings, The PC itself (\"A second voice program (VoiceStudio)\"), or say \"turn on voicestudio\"; turning it off is instant. The program is started by hand with tools\\voicestudio_sidecar.ps1 -Start, and tools\\measure_voicestudio.py re-reports what it costs.",
         "search": [
           "voicestudio",
           "a second voice program (voicestudio)"
@@ -11354,7 +11562,7 @@
       "name": "Creator mode: put a skill or a plug-in in a waiting folder",
       "group": "The PC itself",
       "surface": "desktop",
-      "where": "Settings, Skills, Creator mode, on the PC. The waiting folder is creator-incoming, beside the skills folder in Jarvis's own settings folder.",
+      "where": "Settings, Skills, Creator mode, on the PC. The waiting folder is creator-incoming, beside the skills folder in Atlas's own settings folder.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -11365,7 +11573,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Settings, Skills, Creator mode, on the PC. The waiting folder is creator-incoming, beside the skills folder in Jarvis's own settings folder.",
+        "location": "Settings, Skills, Creator mode, on the PC. The waiting folder is creator-incoming, beside the skills folder in Atlas's own settings folder.",
         "search": [
           "Creator mode: put a skill or a plug-in in a waiting folder"
         ],
@@ -11373,7 +11581,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Settings, Skills, Creator mode, on the PC. The waiting folder is creator-incoming, beside the skills folder in Jarvis's own settings folder.",
+        "location": "Settings, Skills, Creator mode, on the PC. The waiting folder is creator-incoming, beside the skills folder in Atlas's own settings folder.",
         "search": [
           "creator mode: put a skill or a plug-in in a waiting folder"
         ],
@@ -11789,15 +11997,15 @@
     {
       "key": "learn_paraphrase",
       "names": [
-        "saving facts in Jarvis's own words",
-        "saving facts even when Jarvis had to reword them",
-        "facts in Jarvis's own words",
+        "saving facts in Atlas's own words",
+        "saving facts even when Atlas had to reword them",
+        "facts in Atlas's own words",
         "reworded facts"
       ],
       "section": "learning",
       "desktop_row": "learning-paraphrase",
-      "turn_on": "turn on saving facts in Jarvis's own words",
-      "turn_off": "turn off saving facts in Jarvis's own words",
+      "turn_on": "turn on saving facts in Atlas's own words",
+      "turn_off": "turn off saving facts in Atlas's own words",
       "resolved": true,
       "status": "enforced",
       "owner": "none-needed",
@@ -11896,16 +12104,16 @@
     {
       "key": "pc_setup_notification",
       "names": [
-        "the personalize jarvis reminder",
-        "personalize jarvis reminder",
-        "the personalize jarvis notification",
+        "the personalize atlas reminder",
+        "personalize atlas reminder",
+        "the personalize atlas notification",
         "the setup reminder",
         "the setup notification"
       ],
       "section": "notifications",
       "desktop_row": "notif-setup",
-      "turn_on": "turn on the personalize jarvis reminder",
-      "turn_off": "turn off the personalize jarvis reminder",
+      "turn_on": "turn on the personalize atlas reminder",
+      "turn_off": "turn off the personalize atlas reminder",
       "resolved": true,
       "status": "enforced",
       "owner": "none-needed",
@@ -12300,13 +12508,13 @@
       "names": [
         "local calendar",
         "the local calendar",
-        "jarvis local calendar",
+        "atlas local calendar",
         "my local calendar"
       ],
       "section": null,
       "desktop_row": null,
-      "turn_on": "turn on jarvis calendar",
-      "turn_off": "turn off jarvis calendar",
+      "turn_on": "turn on atlas calendar",
+      "turn_off": "turn off atlas calendar",
       "resolved": true,
       "status": "planned",
       "owner": "setup-ui",
@@ -12534,6 +12742,41 @@
       "desktop_row": null,
       "turn_on": "turn on show me where to click",
       "turn_off": "turn off show me where to click",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and the PC draws it in the Show me where to click card, but the card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "point_on_screen_enabled",
+      "names": [
+        "pointing and notes on screen",
+        "pointing on screen",
+        "notes on screen",
+        "pointing and notes",
+        "marking the screen"
+      ],
+      "section": "show-where",
+      "desktop_row": null,
+      "turn_on": "turn on pointing on screen",
+      "turn_off": "turn off pointing on screen",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and the PC draws it in the Show me where to click card, but the card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "show_targets_enabled",
+      "names": [
+        "show targets before clicking",
+        "showing targets before clicking",
+        "target marks",
+        "marking click targets"
+      ],
+      "section": "show-where",
+      "desktop_row": null,
+      "turn_on": "turn on show targets before clicking",
+      "turn_off": "turn off show targets before clicking",
       "resolved": true,
       "status": "planned",
       "owner": "setup-ui",
@@ -12791,6 +13034,39 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works and both apps draw it in the \"A new conversation starts after\" card, but each card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "steady_tool_picking",
+      "names": [
+        "steadier tool picking",
+        "steady tool picking",
+        "steadier tools"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on steadier tool picking",
+      "turn_off": "turn off steadier tool picking",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "say_missed_tool",
+      "names": [
+        "saying when a tool would have helped",
+        "missed tool hints",
+        "switched-off tool hints",
+        "the missed tool line"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on missed tool hints",
+      "turn_off": "turn off missed tool hints",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
     },
     {
       "key": "full_tool_list",
@@ -13546,6 +13822,16 @@
       "in_phone_catalog": false
     },
     {
+      "id": "adblock-switch",
+      "label": "Block ads and trackers",
+      "section": "browser-engine",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
       "id": "supervise",
       "label": "Let Atlas Desktop start and stop Atlas",
       "section": "start-jarvis",
@@ -13630,11 +13916,10 @@
     {
       "id": "first-run",
       "names": [
-        "set up jarvis",
+        "set up atlas",
         "first run setup",
         "the setup page",
-        "getting started with jarvis",
-        "set up atlas"
+        "getting started with atlas"
       ],
       "app": "desktop",
       "where": "settings",
@@ -13647,8 +13932,8 @@
         "first time setup",
         "the setup questionnaire",
         "the setup questions",
-        "how jarvis behaves",
-        "personalize jarvis",
+        "how atlas behaves",
+        "personalize atlas",
         "customization quiz",
         "setup quiz",
         "retake setup quiz"
@@ -13677,7 +13962,7 @@
       "names": [
         "connection",
         "the connection settings",
-        "where jarvis is running"
+        "where atlas is running"
       ],
       "app": "both",
       "where": "settings",
@@ -13702,7 +13987,7 @@
       "names": [
         "appearance",
         "the theme",
-        "how jarvis looks",
+        "how atlas looks",
         "the face",
         "the face studio",
         "face studio",
@@ -13729,7 +14014,7 @@
         "cards read short",
         "the short summary"
       ],
-      "app": "phone",
+      "app": "both",
       "where": "settings",
       "in_desktop_settings": true,
       "in_phone_settings": true
@@ -13754,7 +14039,7 @@
         "voice",
         "voice settings",
         "my voice",
-        "how jarvis listens"
+        "how atlas listens"
       ],
       "app": "both",
       "where": "settings",
@@ -13764,7 +14049,7 @@
     {
       "id": "manner",
       "names": [
-        "how jarvis talks",
+        "how atlas talks",
         "manner",
         "warm and brief",
         "plain mode"
@@ -13858,7 +14143,7 @@
         "background learning",
         "automatic learning",
         "learn automatically",
-        "what jarvis learns"
+        "what atlas learns"
       ],
       "app": "both",
       "where": "settings",
@@ -13895,10 +14180,10 @@
     {
       "id": "voices",
       "names": [
-        "jarvis's voice",
-        "jarvis's voices",
+        "atlas's voice",
+        "atlas's voices",
         "custom voices",
-        "how jarvis sounds"
+        "how atlas sounds"
       ],
       "app": "both",
       "where": "settings",
@@ -13995,7 +14280,7 @@
     {
       "id": "folders",
       "names": [
-        "folders jarvis may look in",
+        "folders atlas may look in",
         "folders",
         "the notion export"
       ],
@@ -14075,8 +14360,6 @@
     {
       "id": "start-jarvis",
       "names": [
-        "starting jarvis for you",
-        "start jarvis automatically",
         "starting atlas for you",
         "start atlas automatically"
       ],
@@ -14170,8 +14453,8 @@
     {
       "id": "reach",
       "names": [
-        "what jarvis can reach",
-        "what jarvis can access"
+        "what atlas can reach",
+        "what atlas can access"
       ],
       "app": "both",
       "where": "settings",
@@ -14226,8 +14509,8 @@
         "the limits",
         "limits and frequencies",
         "limits and frequency",
-        "limits and how often jarvis does things",
-        "how often jarvis does things"
+        "limits and how often atlas does things",
+        "how often atlas does things"
       ],
       "app": "both",
       "where": "settings",
@@ -14248,7 +14531,7 @@
     {
       "id": "about",
       "names": [
-        "about jarvis",
+        "about atlas",
         "about"
       ],
       "app": "both",
@@ -14319,7 +14602,7 @@
     {
       "id": "floating-avatar",
       "names": [
-        "floating jarvis",
+        "floating atlas",
         "the floating face",
         "the floating avatar",
         "the bubble"
@@ -14385,7 +14668,6 @@
       "id": "browser-engine",
       "names": [
         "headless browser settings",
-        "which browser jarvis uses",
         "which browser atlas uses",
         "browser settings",
         "the browser settings"
@@ -14426,7 +14708,7 @@
     {
       "id": "handoff-front",
       "names": [
-        "when a captcha stops jarvis",
+        "when a captcha stops atlas",
         "the captcha window",
         "does the browser window come to the front",
         "bring the window to the front",
@@ -14458,8 +14740,8 @@
         "big hud window",
         "the hud window",
         "hud window",
-        "the big jarvis window",
-        "big jarvis window"
+        "the big atlas window",
+        "big atlas window"
       ],
       "app": "desktop",
       "where": "settings",
@@ -14506,13 +14788,7 @@
     },
     {
       "id": "calendar",
-      "names": [
-        "the calendar",
-        "atlas calendar",
-        "jarvis calendar",
-        "my calendar",
-        "appointments"
-      ],
+      "names": ["the calendar", "atlas calendar", "my calendar", "appointments"],
       "app": "both",
       "where": "settings",
       "in_desktop_settings": true,
@@ -14536,10 +14812,10 @@
     {
       "id": "protection",
       "names": [
-        "protected from jarvis",
+        "protected from atlas",
         "the protected list",
         "protected items",
-        "what jarvis may not touch"
+        "what atlas may not touch"
       ],
       "app": "both",
       "where": "settings",
@@ -14552,8 +14828,8 @@
         "file from your pc",
         "files from your pc",
         "a file from my pc",
-        "the file jarvis sent",
-        "downloads from jarvis"
+        "the file atlas sent",
+        "downloads from atlas"
       ],
       "app": "phone",
       "where": "settings",
@@ -14591,8 +14867,8 @@
       "names": [
         "startup preset",
         "the startup preset",
-        "the preset jarvis starts with",
-        "which preset jarvis starts with",
+        "the preset atlas starts with",
+        "which preset atlas starts with",
         "the start-up preset"
       ],
       "app": "desktop",
@@ -16016,13 +16292,6 @@
     },
     {
       "kind": "choice-setting",
-      "id": "wake_detectors",
-      "status": "planned",
-      "owner": "setup-ui",
-      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
-    },
-    {
-      "kind": "choice-setting",
       "id": "voice_id_model_choice",
       "status": "planned",
       "owner": "setup-ui",
@@ -16125,6 +16394,13 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it when the cloud asks and this PC runs the tool"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_slow_answers",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-26); both apps draw it under Atlas Live in Settings, and both apps' Live turns use it (live-errands.js, LiveErrands.kt)"
     },
     {
       "kind": "choice-setting",
@@ -16245,7 +16521,7 @@
     },
     {
       "id": "manner",
-      "what": "how Jarvis talks (manner)",
+      "what": "how Atlas talks (manner)",
       "features": [
         "manner"
       ],
@@ -16265,12 +16541,12 @@
       "handler": "jarvis_settings_registry.set_manner",
       "desktop": {
         "section": "manner",
-        "location": "Settings > how jarvis talks",
+        "location": "Settings > how atlas talks",
         "found": true
       },
       "phone": {
         "section": "manner",
-        "location": "Settings > how jarvis talks",
+        "location": "Settings > how atlas talks",
         "found": true
       },
       "status": "planned",
@@ -16791,13 +17067,13 @@
     },
     {
       "id": "mf-folders",
-      "what": "Folders Jarvis may look in",
+      "what": "Folders Atlas may look in",
       "features": [
         "folders"
       ],
       "phrases": [
         {
-          "text": "turn on Folders Jarvis may look in",
+          "text": "turn on Folders Atlas may look in",
           "accepted": [
             "typed value"
           ],
@@ -16942,7 +17218,7 @@
     "Switchable / Adjustable (Typed & Settings)": "A real switch or choice: type it or change it in Settings. Today what the rows below say (15 enforced); a planned row says 'Still being wired'.",
     "Settings-Only (By Design — Security Boundary)": "Changed only on the PC Settings page, never by typing (credentials, restore backup) — a security boundary by design.",
     "PC-Only Setting (Honest Refusal on Phone)": "A setting/ability that exists on one app only today; the other app honestly refuses rather than faking a control.",
-    "Command-Only (Runs When You Ask — No Switch Needed)": "No switch exists: you ask and Jarvis runs it (or it is a read-only info page).",
+    "Command-Only (Runs When You Ask — No Switch Needed)": "No switch exists: you ask and Atlas runs it (or it is a read-only info page).",
     "Always On (Core Safety Rule — Cannot Be Turned Off)": "No off switch by design: a core safety rule that always stays on."
   },
   "always_on": [
@@ -17276,8 +17552,8 @@
       "key": "voice_speed",
       "names": [
         "the voice speed",
-        "how fast jarvis speaks",
-        "jarvis's speed",
+        "how fast atlas speaks",
+        "atlas's speed",
         "the speed of the voice"
       ],
       "section": "voice",
@@ -17300,13 +17576,13 @@
       "key": "voice_speaker",
       "names": [
         "the built-in voice",
-        "which voice jarvis uses",
-        "jarvis's built-in voice",
-        "the voice jarvis speaks with",
+        "which voice atlas uses",
+        "atlas's built-in voice",
+        "the voice atlas speaks with",
         "the voice",
         "your voice",
         "his voice",
-        "jarvis's voice"
+        "atlas's voice"
       ],
       "section": "voices",
       "options": {
@@ -17337,7 +17613,7 @@
       "phone_found": true,
       "handler": "jarvis_settings_registry.set_voice_speaker",
       "status": "enforced",
-      "proof": "backend/test_settings_registry.py (t_the_natural_voice_sentences_reach_the_one_builtin_voice_setter): 'change your voice to Ashby', 'set your voice to Ashby', 'change his voice to Ashby', \"change jarvis's voice to Ashby\" and 'use the Clara voice' resolve through jarvis_quick.match() to voice_speaker with the voice pack's own blend ids (mix_ashby/mix_clara), dispatch calls jarvis_settings_registry.set_voice_speaker with that id, an unknown name is refused with the real voices, and the near misses ('change the voice on the phone', 'change the volume', 'use the passive voice') never reach this setter; backend/test_settings_tool.py (t_the_natural_words_name_the_builtin_voice_to_the_tool) proves the model's change_setting path resolves the same three aliases and refuses an unknown voice"
+      "proof": "backend/test_settings_registry.py (t_the_natural_voice_sentences_reach_the_one_builtin_voice_setter): 'change your voice to Ashby', 'set your voice to Ashby', 'change his voice to Ashby', \"change atlas's voice to Ashby\" and 'use the Clara voice' resolve through jarvis_quick.match() to voice_speaker with the voice pack's own blend ids (mix_ashby/mix_clara), dispatch calls jarvis_settings_registry.set_voice_speaker with that id, an unknown name is refused with the real voices, and the near misses ('change the voice on the phone', 'change the volume', 'use the passive voice') never reach this setter; backend/test_settings_tool.py (t_the_natural_words_name_the_builtin_voice_to_the_tool) proves the model's change_setting path resolves the same three aliases and refuses an unknown voice"
     },
     {
       "key": "voice_mine",
@@ -17364,9 +17640,9 @@
       "key": "focus_preset",
       "names": [
         "the focus preset",
-        "jarvis's preset",
+        "atlas's preset",
         "the model preset",
-        "which preset jarvis uses"
+        "which preset atlas uses"
       ],
       "section": "focus-presets",
       "options": {
@@ -17391,13 +17667,16 @@
       "names": [
         "the personality",
         "the persona",
-        "jarvis's personality",
+        "atlas's personality",
         "the character",
         "which personality"
       ],
       "section": "manner",
       "options": {
         "warm_peer": "warm_peer",
+        "The Keeper": "warm_peer",
+        "keeper": "warm_peer",
+        "the keeper": "warm_peer",
         "Warm Collaborator": "warm_peer",
         "warm": "warm_peer",
         "warm collaborator": "warm_peer",
@@ -17412,7 +17691,7 @@
         "butler": "classic_butler",
         "british butler": "classic_butler",
         "paul bettany": "classic_butler",
-        "classic jarvis": "classic_butler",
+        "classic atlas": "classic_butler",
         "iron man": "classic_butler",
         "alfred": "classic_butler",
         "proper": "classic_butler",
@@ -17488,10 +17767,10 @@
       "names": [
         "the face",
         "your face",
-        "jarvis's face",
-        "jarvis face",
-        "which face jarvis wears",
-        "the face jarvis wears"
+        "atlas's face",
+        "atlas face",
+        "which face atlas wears",
+        "the face atlas wears"
       ],
       "section": "appearance-card",
       "options": {
@@ -17701,7 +17980,7 @@
       "key": "voice_strictness",
       "names": [
         "how strict the voice check is",
-        "how strictly jarvis checks my voice",
+        "how strictly atlas checks my voice",
         "the strictness of my voice check"
       ],
       "section": "voice",
@@ -17741,7 +18020,7 @@
     {
       "key": "voice_memory_answers",
       "names": [
-        "what jarvis remembers aloud",
+        "what atlas remembers aloud",
         "remembered facts aloud",
         "memory answers by voice"
       ],
@@ -17824,7 +18103,7 @@
     {
       "key": "hands_free_live_start",
       "names": [
-        "how jarvis live starts by voice",
+        "how atlas live starts by voice",
         "hands-free live",
         "starting live by voice"
       ],
@@ -17846,9 +18125,9 @@
     {
       "key": "live_end_rule",
       "names": [
-        "when jarvis live ends",
+        "when atlas live ends",
         "when live ends",
-        "ending jarvis live"
+        "ending atlas live"
       ],
       "section": "voice",
       "options": {
@@ -17889,26 +18168,6 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work through jarvis_live.set_open_apps_on (2026-12-13, the owner's pick 5A, built to be changeable); neither app draws a card for it yet"
-    },
-    {
-      "key": "wake_detectors",
-      "names": [
-        "the wake word detectors",
-        "how many wake word detectors",
-        "wake confirmation"
-      ],
-      "section": "voice",
-      "options": {
-        "both": "both",
-        "two": "both",
-        "one": "one"
-      },
-      "desktop_found": true,
-      "phone_found": false,
-      "handler": "jarvis_settings_registry.set_voice_wake_confirm",
-      "status": "planned",
-      "owner": "setup-ui",
-      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
     },
     {
       "key": "voice_id_model_choice",
@@ -18370,12 +18629,12 @@
         "earlier questions",
         "the earlier questions",
         "earlier questions atlas re-reads",
-        "earlier questions jarvis re-reads",
+        "earlier questions atlas re-reads",
         "how many earlier questions atlas re-reads",
-        "how many earlier questions jarvis re-reads",
+        "how many earlier questions atlas re-reads",
         "how much of the chat atlas re-reads",
         "how much of a chat atlas re-reads",
-        "how much of the chat jarvis re-reads"
+        "how much of the chat atlas re-reads"
       ],
       "section": "limits",
       "options": {
@@ -18432,7 +18691,7 @@
         "most remembered text in one question",
         "the most remembered text in one question",
         "how much memory atlas uses",
-        "how much memory jarvis uses"
+        "how much memory atlas uses"
       ],
       "section": "limits",
       "options": {
@@ -18646,6 +18905,18 @@
       "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it when the cloud asks and this PC runs the tool"
     },
     {
+      "key": "live_slow_answers",
+      "names": ["slow live answers", "the slow live answers setting", "slow answers in live", "when a slow live answer moves to the background", "live errands for slow answers"],
+      "section": null,
+      "options": {"ask": "ask", "ask me": "ask", "ask first": "ask", "ask me if an answer is slow": "ask", "said": "said", "only when i say": "said", "only when i say so": "said", "only when i say in the background": "said", "never on its own": "said", "hand off": "hand_off", "hand it off": "hand_off", "on their own": "hand_off", "automatically": "hand_off", "move them to the background": "hand_off"},
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_slow_answers",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-26); both apps draw it under Atlas Live in Settings, and both apps' Live turns use it (live-errands.js, LiveErrands.kt)"
+    },
+    {
       "key": "update_check_failure",
       "names": [
         "what happens when an update check fails",
@@ -18687,7 +18958,7 @@
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
   "label_breakdown": {
     "Command-Only (Runs When You Ask — No Switch Needed)": {
-      "not-a-setting": 109
+      "not-a-setting": 110
     },
     "PC-Only Setting (Honest Refusal on Phone)": {
       "pc-only": 15
@@ -18705,11 +18976,11 @@
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 113,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 117,
     "Switchable / Adjustable (Typed & Settings)": 66,
     "PC-Only Setting (Honest Refusal on Phone)": 15,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
     "Settings-Only (By Design — Security Boundary)": 2
   },
-  "label_count_note": "Current mix after this branch adds the reminder-actions row and the 2026-10-26 face-by-asking change: 41 Switchable/Adjustable, 2 Settings-Only, 15 PC-Only, 71 Command-Only, 12 Always-On (141 total). The reminder-actions row joined as Command-Only (2026-10-27). Choose Jarvis's face moved PC-Only -> Switchable/Adjustable because it is now changeable by asking (one named choice, no card). Before those, the mix was 40/2/16/70/12: the owner-approved 2026-10-23 counts plus the desktop Private chat row added 2026-10-26, itself changed from the 2026-10-22 mix (42/2/13/70/12) by picture-mode moving to Switchable/Adjustable (ADJ-Q1), calendar, phone-notifications and phone-watch moving to PC-Only (ADJ-Q1), and private-chat added as Command-Only (2026-10-26). 2026-10-28: the anti-slop row joined as Switchable/Adjustable (41 -> 42 Switchable/Adjustable, 141 -> 142 features), because the switch, the During/After mode and the typed phrases are all real. 2026-10-31: the notes editor and Protected from Jarvis joined as Command-Only rows (71 -> 73 Command-Only, 144 -> 146 features). 2026-10-31 (send-file): the File from your PC row joined as Command-Only (73 -> 74 Command-Only, 146 -> 147 features). 2026-10-31 (feature-depth coverage): twenty built capabilities the owner can reach joined the catalogue as Command-Only rows (74 -> 94 Command-Only, 147 -> 167 features): media transport, parking, places memory, thinking levels, calculator, open-a-program, GitHub research, computer control, browser control, shell commands, read-one-page, propose-plan, REA, Android builder, Docker, card summary, receipts, recordings index, Notion import and the vault organizer. Measured from the contract, not chosen. 2026-10-31 (cloud honesty): the Cloud (DeepSeek API) row joined as Command-Only (94 -> 95 Command-Only, 167 -> 168 features). 2026-11-02 (plugins by chat): the \"Turn a drop-in module on or off by asking\" row joined as Command-Only (95 -> 96 Command-Only, 168 -> 169 features), because the two chat tools and the modify_own_code card are the feature and there is no stored setting for it. 2026-11-02 (stacked #1111 onto #1110's stacked head for the merge train): the plugin-switch row joined as Command-Only, so 43/2/16/102/12 (175 total). Measured from the contract, not chosen. The call-recording row joined as Command-Only on 2026-11-04 (the owner's 'record call' feature: the phone records, this PC transcribes and labels, and ONE new note named for the date and time is created through the notes editor's own card - there is no in-app switch, so there is no setting row). The six-PR wave of 2026-11-05 landed three Command-Only rows together - call recording, the product check and VoiceStudio - so the measured combined mix is 43 Switchable/Adjustable, 2 Settings-Only, 16 PC-Only, 105 Command-Only, 12 Always-On (178 total). Measured from the contract, not chosen. 2026-11-06 (the phone doors' catalogue fix): \"Send a document from your phone\" joined as one Command-Only row (105 -> 106 Command-Only, 178 -> 179 features), and the notion-import row's surface moved desktop -> both because the phone's \"Bring in a Notion export\" door landed on 2026-11-05. Measured from the contract, not chosen. 2026-11-08 (Wave 10, owner ruling Q4): the auto Wi-Fi reconnect switch joined as PC-Only Setting (16 -> 17 PC-Only, 180 -> 181 features). Measured from the contract, not chosen. 2026-11-13 (the copy-over wave): the phone's own settings backup joined as PC-Only Setting - a phone-only card with no backend route, saved and opened entirely on the phone - so 17 -> 18 PC-Only and 182 -> 183 features. Measured from the contract, not chosen. 2026-11-27 (the price radar's switch): the price and flight radar's row LEFT Command-Only for Switchable/Adjustable when its ONE `price_radar_enable` card landed - \"turn on the price radar\" writes the switch now, so \"no switch needed\" had become false - 44 -> 45 Switchable/Adjustable, 108 -> 107 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui), not an enforced one. Measured from the contract, not chosen. 2026-12-03 (the product check's switch): the product check's row LEFT Command-Only for Switchable/Adjustable when its ONE `product_check_enable` card landed - \"turn on the product check\" writes the switch now - 46 -> 47 Switchable/Adjustable, 106 -> 105 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui). Measured from the contract, not chosen. 2026-12-13: the smart-memory row joined as an enforced Switchable row (five switches, drawn in the Learning card on both apps): 48 + 1 -> 49 Switchable, 185 features. 2026-12-15 (trackers): the Trackers row joined as Command-Only (105 -> 106 Command-Only, 186 -> 187 features), because a tracker entry is a number the owner logs and there is no stored switch. Measured from the contract, not chosen. 2026-12-19 (hands off, you take over): its row joined as Switchable/Adjustable - one switch and one named choice on the PC's Hands off card, changed by asking: +1 Switchable, 188 features. Measured from the contract, not chosen. 2026-12-12 (call recording's switches): the call-recording row LEFT Command-Only for Switchable/Adjustable when its three switches joined the registry (ON is ONE card each): +1 Switchable/Adjustable, 106 -> 105 Command-Only, 188 features. It has no Settings card on either app yet, so it is a planned Switchable row. Measured from the contract, not chosen. 2026-12-13 (search everywhere): its row joined as an enforced Switchable row - four switches, one per place, on a Settings card on both apps: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-13 (routines you say once): its row joined as Switchable/Adjustable - one switch, Run routines by name, on a Routines card on both apps: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-13 (how full is this chat): its row joined as Switchable/Adjustable - one switch in both apps' A new conversation starts after card: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-16 (show me where to click): its row joined as Switchable/Adjustable - one switch on the PC's Show me where to click card, changed by asking: +1 Switchable, +1 feature. Measured from the contract, not chosen. 2026-12-20 (the settings review): picture in picture, Appearance (the theme), Floating Atlas and interrupting Atlas each change by asking now, applied by the app that keeps them, so they moved to Switchable/Adjustable (55 -> 59 Switchable, 18 -> 15 PC-Only, 105 -> 104 Command-Only, 192 features). Measured from the contract, not chosen. 2026-12-22 (the Face studio): its row joined as Switchable/Adjustable - every option changes by asking or on its own screen in both apps: +1 Switchable (59 -> 60), 193 features. Measured from the contract, not chosen. 2026-12-23 (watching a video together): its row joined as Command-Only - it is started one video at a time, and its three switches are on its own block in both apps: 104 -> 105 Command-Only, 194 features. Measured from the contract, not chosen. 2026-12-24 (when Atlas speaks up): its row joined as Switchable/Adjustable - both switches are on its own card in both apps and change by asking: 60 -> 61 Switchable, 195 features. Measured from the contract, not chosen. 2026-12-25 (the Story desk): its row joined as Command-Only - a place you open and work in, with no stored switch: 105 -> 106 Command-Only, 196 features. Measured from the contract, not chosen. 2026-12-26 (picture cards in chat): its row joined as Command-Only - you ask and it draws: 106 -> 107 Command-Only, 197 features. Measured from the contract, not chosen. 2026-12-26 (reading texts): its row joined as Command-Only - turned on by the phone's own switch, because Android asks for the permission there: 106 -> 107 Command-Only, 197 features. Measured from the contract, not chosen. 2026-12-26 (the file cleaner): its row joined as Switchable/Adjustable - one switch on the Limits screen of both apps, changed by asking: 61 -> 62 Switchable, 197 features. Measured from the contract, not chosen. 2026-12-26 (reading only new or changed things): its row joined as Switchable/Adjustable: 62 -> 63 Switchable, 198 features. Measured from the contract, not chosen. 2026-12-26 (screenshot search): its row joined as Switchable/Adjustable: 63 -> 64 Switchable, 199 features. Measured from the contract, not chosen. 2026-12-26 (Share a copy): its row joined as Command-Only - a button on a chat, note, project or story page, with no stored switch: 106 -> 107 Command-Only, 197 features. Measured from the contract, not chosen."
+  "label_count_note": "Current mix after this branch adds the reminder-actions row and the 2026-10-26 face-by-asking change: 41 Switchable/Adjustable, 2 Settings-Only, 15 PC-Only, 71 Command-Only, 12 Always-On (141 total). The reminder-actions row joined as Command-Only (2026-10-27). Choose Jarvis's face moved PC-Only -> Switchable/Adjustable because it is now changeable by asking (one named choice, no card). Before those, the mix was 40/2/16/70/12: the owner-approved 2026-10-23 counts plus the desktop Private chat row added 2026-10-26, itself changed from the 2026-10-22 mix (42/2/13/70/12) by picture-mode moving to Switchable/Adjustable (ADJ-Q1), calendar, phone-notifications and phone-watch moving to PC-Only (ADJ-Q1), and private-chat added as Command-Only (2026-10-26). 2026-10-28: the anti-slop row joined as Switchable/Adjustable (41 -> 42 Switchable/Adjustable, 141 -> 142 features), because the switch, the During/After mode and the typed phrases are all real. 2026-10-31: the notes editor and Protected from Jarvis joined as Command-Only rows (71 -> 73 Command-Only, 144 -> 146 features). 2026-10-31 (send-file): the File from your PC row joined as Command-Only (73 -> 74 Command-Only, 146 -> 147 features). 2026-10-31 (feature-depth coverage): twenty built capabilities the owner can reach joined the catalogue as Command-Only rows (74 -> 94 Command-Only, 147 -> 167 features): media transport, parking, places memory, thinking levels, calculator, open-a-program, GitHub research, computer control, browser control, shell commands, read-one-page, propose-plan, REA, Android builder, Docker, card summary, receipts, recordings index, Notion import and the vault organizer. Measured from the contract, not chosen. 2026-10-31 (cloud honesty): the Cloud (DeepSeek API) row joined as Command-Only (94 -> 95 Command-Only, 167 -> 168 features). 2026-11-02 (plugins by chat): the \"Turn a drop-in module on or off by asking\" row joined as Command-Only (95 -> 96 Command-Only, 168 -> 169 features), because the two chat tools and the modify_own_code card are the feature and there is no stored setting for it. 2026-11-02 (stacked #1111 onto #1110's stacked head for the merge train): the plugin-switch row joined as Command-Only, so 43/2/16/102/12 (175 total). Measured from the contract, not chosen. The call-recording row joined as Command-Only on 2026-11-04 (the owner's 'record call' feature: the phone records, this PC transcribes and labels, and ONE new note named for the date and time is created through the notes editor's own card - there is no in-app switch, so there is no setting row). The six-PR wave of 2026-11-05 landed three Command-Only rows together - call recording, the product check and VoiceStudio - so the measured combined mix is 43 Switchable/Adjustable, 2 Settings-Only, 16 PC-Only, 105 Command-Only, 12 Always-On (178 total). Measured from the contract, not chosen. 2026-11-06 (the phone doors' catalogue fix): \"Send a document from your phone\" joined as one Command-Only row (105 -> 106 Command-Only, 178 -> 179 features), and the notion-import row's surface moved desktop -> both because the phone's \"Bring in a Notion export\" door landed on 2026-11-05. Measured from the contract, not chosen. 2026-11-08 (Wave 10, owner ruling Q4): the auto Wi-Fi reconnect switch joined as PC-Only Setting (16 -> 17 PC-Only, 180 -> 181 features). Measured from the contract, not chosen. 2026-11-13 (the copy-over wave): the phone's own settings backup joined as PC-Only Setting - a phone-only card with no backend route, saved and opened entirely on the phone - so 17 -> 18 PC-Only and 182 -> 183 features. Measured from the contract, not chosen. 2026-11-27 (the price radar's switch): the price and flight radar's row LEFT Command-Only for Switchable/Adjustable when its ONE `price_radar_enable` card landed - \"turn on the price radar\" writes the switch now, so \"no switch needed\" had become false - 44 -> 45 Switchable/Adjustable, 108 -> 107 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui), not an enforced one. Measured from the contract, not chosen. 2026-12-03 (the product check's switch): the product check's row LEFT Command-Only for Switchable/Adjustable when its ONE `product_check_enable` card landed - \"turn on the product check\" writes the switch now - 46 -> 47 Switchable/Adjustable, 106 -> 105 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui). Measured from the contract, not chosen. 2026-12-13: the smart-memory row joined as an enforced Switchable row (five switches, drawn in the Learning card on both apps): 48 + 1 -> 49 Switchable, 185 features. 2026-12-15 (trackers): the Trackers row joined as Command-Only (105 -> 106 Command-Only, 186 -> 187 features), because a tracker entry is a number the owner logs and there is no stored switch. Measured from the contract, not chosen. 2026-12-19 (hands off, you take over): its row joined as Switchable/Adjustable - one switch and one named choice on the PC's Hands off card, changed by asking: +1 Switchable, 188 features. Measured from the contract, not chosen. 2026-12-12 (call recording's switches): the call-recording row LEFT Command-Only for Switchable/Adjustable when its three switches joined the registry (ON is ONE card each): +1 Switchable/Adjustable, 106 -> 105 Command-Only, 188 features. It has no Settings card on either app yet, so it is a planned Switchable row. Measured from the contract, not chosen. 2026-12-13 (search everywhere): its row joined as an enforced Switchable row - four switches, one per place, on a Settings card on both apps: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-13 (routines you say once): its row joined as Switchable/Adjustable - one switch, Run routines by name, on a Routines card on both apps: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-13 (how full is this chat): its row joined as Switchable/Adjustable - one switch in both apps' A new conversation starts after card: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-16 (show me where to click): its row joined as Switchable/Adjustable - one switch on the PC's Show me where to click card, changed by asking: +1 Switchable, +1 feature. Measured from the contract, not chosen. 2026-12-20 (the settings review): picture in picture, Appearance (the theme), Floating Atlas and interrupting Atlas each change by asking now, applied by the app that keeps them, so they moved to Switchable/Adjustable (55 -> 59 Switchable, 18 -> 15 PC-Only, 105 -> 104 Command-Only, 192 features). Measured from the contract, not chosen. 2026-12-22 (the Face studio): its row joined as Switchable/Adjustable - every option changes by asking or on its own screen in both apps: +1 Switchable (59 -> 60), 193 features. Measured from the contract, not chosen. 2026-12-23 (watching a video together): its row joined as Command-Only - it is started one video at a time, and its three switches are on its own block in both apps: 104 -> 105 Command-Only, 194 features. Measured from the contract, not chosen. 2026-12-24 (when Atlas speaks up): its row joined as Switchable/Adjustable - both switches are on its own card in both apps and change by asking: 60 -> 61 Switchable, 195 features. Measured from the contract, not chosen. 2026-12-25 (the Story desk): its row joined as Command-Only - a place you open and work in, with no stored switch: 105 -> 106 Command-Only, 196 features. Measured from the contract, not chosen. 2026-12-26 (picture cards in chat): its row joined as Command-Only - you ask and it draws: 106 -> 107 Command-Only, 197 features. Measured from the contract, not chosen. 2026-12-26 (reading texts): its row joined as Command-Only - turned on by the phone's own switch, because Android asks for the permission there: 106 -> 107 Command-Only, 197 features. Measured from the contract, not chosen. 2026-12-26 (the file cleaner): its row joined as Switchable/Adjustable - one switch on the Limits screen of both apps, changed by asking: 61 -> 62 Switchable, 197 features. Measured from the contract, not chosen. 2026-12-26 (reading only new or changed things): its row joined as Switchable/Adjustable: 62 -> 63 Switchable, 198 features. Measured from the contract, not chosen. 2026-12-26 (screenshot search): its row joined as Switchable/Adjustable: 63 -> 64 Switchable, 199 features. Measured from the contract, not chosen. 2026-12-26 (Share a copy): its row joined as Command-Only - a button on a chat, note, project or story page, with no stored switch: 106 -> 107 Command-Only, 197 features. Measured from the contract, not chosen. 2026-12-27 (work while you sleep): its row joined as Command-Only - started by saying you're going to bed; how far it goes is a Limits row: 113 -> 114 Command-Only, 209 features. Measured from the contract, not chosen."
 }

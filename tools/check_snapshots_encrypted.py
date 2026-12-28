@@ -114,7 +114,7 @@ INVALID_FILE_ATTRIBUTES = 0xFFFFFFFF
 #: The folders to check when none is named. The first is the tool's own default
 #: (`DEFAULT_DEST` in `tools/jarvis_data_backup.py`, recomputed from the home
 #: folder rather than typed, so a moved profile is still checked); the second is
-#: the folder the owner chose in Jarvis on 2026-10-14. Both are checked when
+#: the folder the owner chose in Atlas on 2026-10-14. Both are checked when
 #: both exist, because the weekly task writes to the first and the chosen folder
 #: is the one he actually looks at.
 DEFAULT_DESTS = (
@@ -276,7 +276,7 @@ def main(argv=None) -> int:
     parser.add_argument("--dest", action="append", default=None, metavar="FOLDER",
                         help="a snapshot folder to check; repeatable. "
                              "(default: the tool's own ~/jarvis-data-snapshots "
-                             "and the folder chosen in Jarvis)")
+                             "and the folder chosen in Atlas)")
     parser.add_argument("--self-test", action="store_true",
                         help="prove the attribute reader on a real temporary "
                              "folder, then exit (never skipped; off Windows it "

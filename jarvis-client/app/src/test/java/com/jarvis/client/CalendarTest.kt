@@ -15,7 +15,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 
 /**
- * Jarvis's own calendar on the phone (JARVIS-API section 163; net/Calendar.kt,
+ * Atlas's own calendar on the phone (JARVIS-API section 163; net/Calendar.kt,
  * ui/screens/CalendarPlate.kt): reading the PC's answer, the month grid, which
  * event belongs to which day, the words an event is drawn with - all-day,
  * timed, a span, a repeat - and the bodies the screen posts.

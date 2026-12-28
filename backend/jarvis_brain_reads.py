@@ -31,9 +31,16 @@ The owner's choice of 2026-09-28 (docs/RESEARCH-AUDIT-2026-09-28.md section
         meta names the conversation; jarvis_chat_log.brief() gives its
         title without opening a message. It deletes nothing.
 
+    GET /api/tools/history
+        (2026-12-27) "Which tools were on, off, used or not used?": every
+        tool with its switch, how often it ran in the last 90 days and the
+        latest on/off changes, read from the log (jarvis_skill_discovery
+        .tool_history). Names, counts and times - no words from any chat.
+        Withheld under App lock or the hidden lists, like the rest.
+
     GET /api/guardian/snapshots?limit=<n>
     GET /api/guardian/diff?path=<file>&sha_before=<sha256>
-        (2026-10-18, LM-2A; JARVIS-API section 140) "What did Jarvis change,
+        (2026-10-18, LM-2A; JARVIS-API section 140) "What did Atlas change,
         and what did this file look like before?": the file guardian's own
         journal (newest first, one bounded page) and the bounded unified diff
         jarvis_file_guardian.diff_versions() already works out. They READ the
@@ -94,7 +101,7 @@ The owner's choice of 2026-09-28 (docs/RESEARCH-AUDIT-2026-09-28.md section
     GET /api/selection
         (2026-10-18; JARVIS-API section 141, Pillar 24-B) "What did I
         highlight?": the text the owner has selected in the window in front,
-        for the Jarvis bar's own chip. jarvis_ui_control.read_selection() does
+        for the Atlas bar's own chip. jarvis_ui_control.read_selection() does
         the work and its dict is passed back UNCHANGED - text, app name,
         chars, truncated, scrubbed, or its own plain refusal. The screen's
         privacy rules are that module's, not a second copy. TWO THINGS ARE
@@ -107,7 +114,7 @@ All of them are READS for the apps' Brain screens, behind the pairing token
 and the origin check like every memory and history read. None is a tool: nomodel and no chat turn can call them (jarvis_agent.py offers nothing that
 reaches here), so what they return never reaches the AI model. None writes
 anything. The one read here that is not personal is `GET /api/recent-changes`
-(Task-50, Wave 12): the Brain's "What's new in Jarvis" pane renders the
+(Task-50, Wave 12): the Brain's "What's new in Atlas" pane renders the
 generated `jarvis_recent_changes.py` module - the same bullets the chat's
 "what changed in your last update?" answer reads - so the screen quotes the
 project's own record and never invents a change or a version.
@@ -146,15 +153,23 @@ GUARDIAN_DIFF_PATH = "/api/guardian/diff"
 #: this module is only the door the server already wraps, so it needs no
 #: patch of its own.
 COCKPIT_PATH = "/api/today/cockpit"
-#: The owner's highlighted text, read from THIS PC for the Jarvis bar's own
+#: The owner's highlighted text, read from THIS PC for the Atlas bar's own
 #: chip (Pillar 24-B). Desktop-only: a request from another device is refused
 #: before anything is read (see `handle_get`'s `peer`/`local`).
 SELECTION_PATH = "/api/selection"
+#: "Which tools were on, off, used or not used" (the owner's question of
+#: 2026-12-27): names, counts and times from the log. Never words.
+TOOL_HISTORY_PATH = "/api/tools/history"
+TOOL_HISTORY_DAYS = 90
+TOOL_CHANGES_SHOWN = 30
+TOOL_HISTORY_NOTE = ("Counts what the AI model asked for. Answers that needed no "
+                     "AI model, and changes made by editing the settings file, are "
+                     "not listed.")
 #: One person's dossier (Pillar 16's read-only builder, #540's module), opened
 #: by clicking a person in the apps' "People and things" (LM-4). A GET; the
 #: module is the authority on the answer and on its own privacy rule.
 PEOPLE_DOSSIER_PATH = "/api/people/dossier"
-#: "What's new in Jarvis" (Task-50, Wave 12): the Brain's Tutorials tab renders
+#: "What's new in Atlas" (Task-50, Wave 12): the Brain's Tutorials tab renders
 #: the generated `jarvis_recent_changes.py` module - the same bullets the chat's
 #: "what changed in your last update?" answer reads. A READ: nothing is written,
 #: no card, no model. The module is the authority on the words; this route only
@@ -173,9 +188,9 @@ PHONE_TEXTS_PATH = "/api/phone/texts"
 PATHS = (SEARCH_PATH, FACT_HISTORY_PATH, CONVERSATION_FACTS_PATH, PC_HELP_PATH,
          FACT_CHAT_PATH, COCKPIT_PATH, GUARDIAN_SNAPSHOTS_PATH,
          GUARDIAN_DIFF_PATH, SELECTION_PATH, PEOPLE_DOSSIER_PATH,
-         RECENT_CHANGES_PATH, MESSAGE_PINS_PATH, TEXTS_PATH)
+         RECENT_CHANGES_PATH, MESSAGE_PINS_PATH, TEXTS_PATH, TOOL_HISTORY_PATH)
 
-UPDATE = ("This PC's Jarvis is missing part of this feature. Run apply-patches.ps1 on the PC "
+UPDATE = ("This PC's Atlas is missing part of this feature. Run apply-patches.ps1 on the PC "
           "to update it.")
 
 #: The dossier's own refusals, in the shape `jarvis_people_crm` answers with
@@ -399,7 +414,7 @@ def _snapshot_page(query: str, read_rows, read_usage) -> tuple:
     except Exception:
         usage = {}
     if not total:
-        words = "No saved versions yet: Jarvis has not overwritten a file it keeps a copy of."
+        words = "No saved versions yet: Atlas has not overwritten a file it keeps a copy of."
     else:
         words = (f"Showing the {len(page)} most recent of {total} saved version(s). "
                  "Only this PC's own guardian store is read.")
@@ -568,7 +583,7 @@ SOURCE_NAME = "jarvis_recent_changes.py"
 
 
 def _recent_changes_answer() -> tuple:
-    """(status, answer) for "What's new in Jarvis", from the module itself.
+    """(status, answer) for "What's new in Atlas", from the module itself.
 
     Never invents a list. Three honest answers:
 
@@ -611,6 +626,68 @@ def _recent_changes_answer() -> tuple:
                  "source": SOURCE_NAME}
 
 
+def tool_history_view(params, *, history=None, enabled=None, known=None,
+                      label=None, logging=None) -> tuple:
+    """(status, reply) for GET /api/tools/history: every tool with whether it
+    is on, how often it ran in the last 90 days, and the latest on/off changes.
+    The keyword arguments are for tests."""
+    view = _lock_view(params)
+    if view.get("locked"):
+        return 200, {"ok": False, "withheld": True, "why": view.get("why") or "",
+                     "tools": [], "changes": []}
+    try:
+        import jarvis_asks_first as AF
+        if history is None:
+            import jarvis_skill_discovery as SD
+            history = SD.tool_history(TOOL_HISTORY_DAYS)
+        if enabled is None:
+            enabled = AF.tools_enabled_set()
+        if known is None:
+            import jarvis_agent as AG
+            known = [n for n in AG.TOOLS if n not in AG.COMBINED_TOOLS]
+        label = label or AF.tool_label
+        if logging is None:
+            import jarvis_framework as fw
+            logging = fw.logging_enabled() if hasattr(fw, "logging_enabled") else True
+    except Exception as exc:                                 # noqa: BLE001
+        return 503, {"ok": False, "error": f"Tool history is not available on this PC "
+                                           f"({type(exc).__name__})."}
+
+    def members(name: str) -> tuple:
+        """A group switch ("the GitHub tools") in an older log line."""
+        try:
+            if AF.real_tool(name) == AF.GITHUB_TOOLS_GROUP:
+                return tuple(AF.GITHUB_TOOLS)
+            return tuple(AF.tools_many_names(name)) or (AF.real_tool(name),)
+        except Exception:                                    # noqa: BLE001
+            return (name,)
+
+    changes: list = []
+    newest: dict = {}
+    for row in history.get("switches") or []:
+        for name in members(row["tool"]):
+            before = newest.get(name)
+            # One change can be in the log twice: its own line and the card's.
+            if before and before["on"] == row["on"] and row["t"] - before["at"] < 10:
+                continue
+            item = {"at": row["t"], "tool": name, "label": label(name), "on": row["on"]}
+            newest[name] = item
+            changes.append(item)
+    used = history.get("tools") or {}
+    names = list(known) + sorted(n for n in used if n not in set(known))
+    rows = []
+    for name in names:
+        got = used.get(name) or {}
+        rows.append({"tool": name, "label": label(name), "on": name in enabled,
+                     "used": got.get("used", 0), "failed": got.get("failed", 0),
+                     "not_run": got.get("not_run", 0), "last_used": got.get("last_used"),
+                     "changed": (newest.get(name) or {}).get("at")})
+    rows.sort(key=lambda r: (-(r["last_used"] or 0), not r["on"], r["label"].lower()))
+    return 200, {"ok": True, "withheld": False, "days": TOOL_HISTORY_DAYS,
+                 "logging": bool(logging), "note": TOOL_HISTORY_NOTE, "tools": rows,
+                 "changes": changes[::-1][:TOOL_CHANGES_SHOWN]}
+
+
 def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
     """(http status, reply) for one of PATHS. Never raises.
 
@@ -621,6 +698,8 @@ def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
     `jarvis_owner_check.from_this_pc` answers for a request with no peer the
     way it always has.
     """
+    if path == TOOL_HISTORY_PATH:
+        return tool_history_view(parse_qs(query or "", keep_blank_values=True))
     if path == TEXTS_PATH:
         # The skip list, the pause and the schedule - never a message.
         try:
@@ -629,7 +708,7 @@ def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
         except Exception:
             return 503, {"ok": False, "why": UPDATE}
     if path == RECENT_CHANGES_PATH:
-        # "What's new in Jarvis" (Task-50): the module's own bullets, or the
+        # "What's new in Atlas" (Task-50): the module's own bullets, or the
         # module's own sentence for a record that carries none. Behind the
         # token, because every read on this module is. `days` also names the
         # skills and plug-ins the owner added (jarvis_changelog.py).
@@ -840,7 +919,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
             or handler_cls.__dict__.get("_jarvis_brain_reads_on")):
         return ("  brain      Search old chats, fact history, a chat's facts, PC help, "
                 "the file guardian's history, its one gated restore, the "
-                "highlighted text, a person's dossier and what's new in Jarvis "
+                "highlighted text, a person's dossier and what's new in Atlas "
                 "(already on)" + widgets + styles)
     get0 = handler_cls.do_GET
     post0 = getattr(handler_cls, "do_POST", None)

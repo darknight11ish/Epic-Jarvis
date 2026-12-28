@@ -2,7 +2,7 @@
 """check_feature_controls.py - the machine check behind the owner's claim.
 
 The owner requirement (2026-10-22): every user-visible function/feature must be
-turnable on/off or adjustable by TYPING at Jarvis on the desktop AND the phone,
+turnable on/off or adjustable by TYPING at Atlas on the desktop AND the phone,
 and findable/adjustable in Settings - and the claim must be checkable, not
 anecdotal.
 
@@ -414,7 +414,7 @@ def main(argv=None):
         phone_sec = sections.get(phone.get("section"))
         desk_ok = bool(desk_sec and in_html(desk_sec.id, list(desk_sec.names))) or \
             bool(desk.get("section") is None and (row.get("name", "").lower() in html
-                 or "everything atlas can do" in html or "everything jarvis can do" in html))
+                 or "everything atlas can do" in html or "everything atlas can do" in html))
         phone_ok = feat.get("surface") in ("both", "phone") and (
             bool(phone_sec and in_phone(list(phone_sec.names)) and phone_sec.app in ("both", "phone")) or
             bool(phone.get("section") is None and row.get("name", "").lower() in phone_text))
@@ -664,7 +664,7 @@ def main(argv=None):
     c.need(list(labels) == approved, "the contract must define exactly the five owner-approved labels, in order: %r" % (list(labels),))
     # Owner-approved 2026-10-23 (ADJ-Q1): 40 / 2 / 16 / 69 / 12.
     # 2026-10-26: the desktop Private chat row is Command-Only, so 69 -> 70.
-    # 2026-10-26 (later): Choose Jarvis's face became changeable by asking (one
+    # 2026-10-26 (later): Choose Atlas's face became changeable by asking (one
     # named choice, no card), so it moved PC-Only -> Switchable/Adjustable:
     # 40 -> 41 and 16 -> 15. Measured from the contract, not chosen.
     # 2026-10-27: the reminder-actions row joined as Command-Only, so 70 -> 71
@@ -678,7 +678,7 @@ def main(argv=None):
     # 2026-10-30: picture-in-picture joined as PC-Only Setting (a phone-only
     # display setting saved on the phone, no backend route), so 15 -> 16 and
     # 143 -> 144 features. Measured from the contract, not chosen.
-    # 2026-10-31: the notes editor and Protected from Jarvis joined as
+    # 2026-10-31: the notes editor and Protected from Atlas joined as
     # Command-Only rows, so 71 -> 73 and 144 -> 146 features; 2026-10-31 send-file added one more Command-Only row, so 73 -> 74 and 146 -> 147. Measured
     # from the contract, not chosen.
     # 2026-10-31 (feature-depth coverage): twenty built capabilities joined
@@ -764,7 +764,7 @@ def main(argv=None):
     # settings backup" joined as PC-Only Setting - it is ONE card in the phone's
     # own Settings whose buttons seal this phone's settings into a file and read
     # one back, nothing reaches the PC, and there is no backend route for a typed
-    # phrase to reach (the same `app-local` class as Floating Jarvis, Quick
+    # phrase to reach (the same `app-local` class as Floating Atlas, Quick
     # Settings tiles, the screen rate and picture-in-picture) - so 17 + 1 -> 18
     # PC-Only, 182 + 1 -> 183 features. Measured from the contract, not chosen.
     # 2026-11-18 (the picture conversion): "Make a PDF from pictures, or change
@@ -849,9 +849,12 @@ def main(argv=None):
     # 2026-12-26: Share a copy joined as Command-Only, 106 -> 107.
     # 2026-12-27: the job helper joined as Switchable, 62 -> 63, and the stress test
     # (Decision lab) as Command-Only, 106 -> 107.
+    # 2026-12-27: Make your own joined as Command-Only, 113 -> 114; 209 features.
+    # 2026-12-27: Screenshots on this phone joined too, 115 -> 117; 211 features.
+    # 2026-12-27: Modes joined too, 116 -> 117; 212 features.
     expected_label_counts = {
         LAB_SWITCH: 66, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
-        LAB_COMMAND: 113, LAB_ALWAYS: 12,
+        LAB_COMMAND: 117, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

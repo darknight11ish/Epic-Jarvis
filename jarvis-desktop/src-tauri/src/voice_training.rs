@@ -13,7 +13,7 @@
 //! recording is dropped when it is sent and the PC answers yes, when the
 //! page discards it (Cancel, or the window closing), and after
 //! [`HELD_FOR`] whatever happens - never written to disk, never logged.
-//! Sent only to the Jarvis server this app is set to (`jarvis_base`), with
+//! Sent only to the Atlas server this app is set to (`jarvis_base`), with
 //! `X-Jarvis-Client: hud` and the token through [`jarvis_headers`], like
 //! every other request.
 //!
@@ -22,11 +22,11 @@
 //! words of a custom voice are the sentence the page showed, or what the
 //! owner typed.
 //!
-//! THE MICROPHONE IS SHARED. A Settings recording refuses while the Jarvis
+//! THE MICROPHONE IS SHARED. A Settings recording refuses while the Atlas
 //! bar's talk button is recording, and push-to-talk and "hey Atlas"
 //! listening refuse while one runs ([`MIC_IN_SETTINGS`]). "Hey Atlas"
 //! listening is stopped when a Settings recording starts - with a sentence
-//! in the Jarvis bar saying so - because half the training sentences start
+//! in the Atlas bar saying so - because half the training sentences start
 //! with "hey Atlas" and must not be taken as commands.
 //!
 //! WHAT IS HELD ON A STALE LINK (rule 4). Only what raises an approval card
@@ -38,7 +38,7 @@
 //! deleting a voice, turning the better voice off, sending a round that is
 //! only held in memory, the guided test and the "someone else" check itself
 //! (neither changes anything) always go through: each only narrows what
-//! Jarvis does, or changes nothing at all.
+//! Atlas does, or changes nothing at all.
 //!
 //! Settings window only (permissions/surfaces.toml, `settings-surface`).
 
@@ -88,26 +88,26 @@ const VOICES_TIMEOUT: Duration = Duration::from_secs(60);
 const VOICE_CLIP_MAX_BYTES: usize = 2_900_000;
 
 /// What push-to-talk and "hey Atlas" listening say while Settings records.
-/// Settings' recorder took the microphone while Jarvis Live was on.
-pub(crate) const LIVE_ENDED_FOR_SETTINGS: &str = "Jarvis Live ended because Settings is recording.";
+/// Settings' recorder took the microphone while Atlas Live was on.
+pub(crate) const LIVE_ENDED_FOR_SETTINGS: &str = "Atlas Live ended because Settings is recording.";
 pub(crate) const MIC_IN_SETTINGS: &str =
     "Settings is recording with the microphone. Finish or cancel that first.";
 /// What a backend without the training route, or too old for it, is told.
 pub(crate) const TRAINING_UPDATE: &str =
-    "This PC's Jarvis cannot train a voice yet. Update the backend by running \
+    "This PC's Atlas cannot train a voice yet. Update the backend by running \
      apply-patches.ps1, then open this again.";
 /// What a backend without `jarvis_voices.py` is told.
 pub(crate) const VOICES_UPDATE: &str =
-    "This PC's Jarvis does not have custom voices yet. Update the backend by running \
+    "This PC's Atlas does not have custom voices yet. Update the backend by running \
      apply-patches.ps1, then open this again.";
 /// "Try it" on a PC whose backend has no route for it yet. The phone says
 /// the same (CustomVoices.kt `TRY_UPDATE`; custom-voices.js too).
 pub(crate) const TRY_UPDATE: &str =
-    "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
+    "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
 /// "Try it" while the talk button records: it would be recorded with the
 /// question. The phone says the same (CustomVoices.kt `TRY_BUSY`).
 pub(crate) const TRY_BUSY: &str = "Atlas is busy talking or listening. Try it again in a moment.";
-/// "Hear it" (a voice's sample) while the talk button records or Jarvis Live
+/// "Hear it" (a voice's sample) while the talk button records or Atlas Live
 /// has the microphone. The phone says the same (CustomVoices.kt `HEAR_BUSY`).
 pub(crate) const HEAR_BUSY: &str = "Atlas is busy talking or listening. Try again in a moment.";
 /// "Hear it" while App lock would ask again. The phone says the same
@@ -116,11 +116,11 @@ pub(crate) const HEAR_LOCKED: &str = "Atlas is locked right now. Unlock it, then
 /// "Hear it" on a PC whose backend has no such route yet - the same words on
 /// the phone (CustomVoices.kt `HEAR_UPDATE`; custom-voices.js too).
 pub(crate) const HEAR_UPDATE: &str =
-    "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
+    "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
 /// Asking for a card, or loosening, while the event stream is stale.
 pub(crate) const HELD_STALE: &str =
-    "The connection to Jarvis is catching up, so this cannot be sent until it does. \
-     Anything that only makes Jarvis stricter still works.";
+    "The connection to Atlas is catching up, so this cannot be sent until it does. \
+     Anything that only makes Atlas stricter still works.";
 /// A slot the page named is not held (sent already, discarded, too old).
 pub(crate) const NOT_HELD: &str =
     "A recording is no longer held on this PC (it was sent, cancelled or over 30 \
@@ -246,7 +246,7 @@ pub fn start_voice_sample(
     if app.state::<crate::talk_type::TalkTypeState>().mic_busy() {
         return Err(crate::voice::TALK_TYPE_HAS_MIC.to_string());
     }
-    // Jarvis Live has this microphone too (even while paused): recording
+    // Atlas Live has this microphone too (even while paused): recording
     // ends Live, and the owner is told that - not that "hey Atlas" stopped.
     let why = if crate::voice::LIVE_MODE.load(std::sync::atomic::Ordering::SeqCst) {
         LIVE_ENDED_FOR_SETTINGS
@@ -794,7 +794,7 @@ pub(crate) fn voice_setting(
             Ok(("hands_free_screen", "screen_on_screen", false))
         }
         ("hands_free_screen", "screen_aloud") => Ok(("hands_free_screen", "screen_aloud", true)),
-        // Jarvis Live under "Only trust the talk button" (the owner's
+        // Atlas Live under "Only trust the talk button" (the owner's
         // answers, 2026-09-28): three choices, strictest last. The strictest
         // is never a loosening; the other two MAY be (from a stricter one) -
         // `live_trust_loosens` decides when the choice now is known.
@@ -807,7 +807,7 @@ pub(crate) fn voice_setting(
         ("hands_free_live", "live_trust_fully") => {
             Ok(("hands_free_live", "live_trust_fully", true))
         }
-        // When App lock ends Jarvis Live on this PC (the owner's decision,
+        // When App lock ends Atlas Live on this PC (the owner's decision,
         // 2026-09-28): when App lock would ask again (the default, applies
         // at once), or only when Windows itself locks (the voice card, held
         // on a stale link).
@@ -817,13 +817,9 @@ pub(crate) fn voice_setting(
         // once; ON raises the voice card and is held on a stale link.
         ("talk_to_type", "off") => Ok(("talk_to_type", "off", false)),
         ("talk_to_type", "on") => Ok(("talk_to_type", "on", true)),
-        // "Better voice" (2026-09-28, docs/JARVIS-API.md section 80). Two
-        // "hey Atlas" detectors that must agree only narrows when Jarvis
-        // wakes, so it applies at once; going back to one raises the voice
-        // card. The newer, unmeasured voice-ID model raises the card; the
-        // measured one applies at once.
-        ("wake_confirm", "both") => Ok(("wake_confirm", "both", false)),
-        ("wake_confirm", "one") => Ok(("wake_confirm", "one", true)),
+        // "Better voice" (2026-09-28, docs/JARVIS-API.md section 80). The
+        // newer, unmeasured voice-ID model raises the card; the measured one
+        // applies at once.
         ("voice_id_model", "titanet") => Ok(("voice_id_model", "titanet", false)),
         ("voice_id_model", "resnet221") => Ok(("voice_id_model", "resnet221", true)),
         // How easily "Hey Atlas" wakes (2026-12-12). "Fewer false wakes" and
@@ -1011,7 +1007,7 @@ pub(crate) fn voice_id(v: &str) -> Result<&str, String> {
     if ok {
         Ok(v)
     } else {
-        Err("That is not one of Jarvis's voices.".to_string())
+        Err("That is not one of Atlas's voices.".to_string())
     }
 }
 
@@ -1037,7 +1033,7 @@ pub(crate) fn chosen_wav(file: &str) -> Result<String, String> {
     Ok(BASE64.encode(raw))
 }
 
-/// The voices kept on this PC, which one Jarvis speaks in and why the
+/// The voices kept on this PC, which one Atlas speaks in and why the
 /// built-in one is used instead, the better voice, a waiting card and the
 /// last few timings: `GET /api/voice/voices`. A read.
 #[tauri::command]
@@ -1103,7 +1099,7 @@ pub async fn create_custom_voice(
     Ok(answer)
 }
 
-/// Which voice Jarvis speaks in. `builtin` is immediate and never held (it
+/// Which voice Atlas speaks in. `builtin` is immediate and never held (it
 /// also withdraws a waiting switch card); a custom voice raises ONE card
 /// and is held on a stale link.
 #[tauri::command]
@@ -1417,14 +1413,14 @@ pub async fn try_voice_animal(
 }
 
 /// "Hear it" (2026-09-29): the PC says one fixed line in one built-in voice, by
-/// NAME, without changing the voice Jarvis uses - `POST
+/// NAME, without changing the voice Atlas uses - `POST
 /// /api/voice/voices/sample {"voice": "bm_george"}` - and it comes back like
 /// "Try it": `{"ok": true, "audio": "data:audio/wav;..."}` for the page to play.
 /// No card, nothing saved, not held on a stale link (it changes nothing). Never
 /// a voice you recorded: the PC only takes a name from its own list. Refused
-/// here while the talk button records or Jarvis Live has the microphone
+/// here while the talk button records or Atlas Live has the microphone
 /// ([`HEAR_BUSY`]) - the sound would go into the question - and while App lock
-/// would ask again ([`HEAR_LOCKED`]). Settings also refuses while Jarvis is
+/// would ask again ([`HEAR_LOCKED`]). Settings also refuses while Atlas is
 /// speaking or listening, from the events it hears (voice-panel.js
 /// `jarvisBusy`).
 ///
@@ -1775,7 +1771,7 @@ mod tests {
         assert_eq!(
             &ids[..2],
             ["mix_ashby", "mix_clara"],
-            "made for Jarvis, first"
+            "made for Atlas, first"
         );
         for id in &ids {
             assert_eq!(
@@ -2047,13 +2043,13 @@ mod tests {
         assert!(voice_setting("hands_free_screen", "same_as_button").is_err());
         assert!(voice_setting("hands_free", "screen_aloud").is_err());
         assert!(voice_setting("mode", "broad").is_err());
-        // Jarvis Live's three choices: the strictest never loosens.
+        // Atlas Live's three choices: the strictest never loosens.
         assert_eq!(
             voice_setting("hands_free_live", "live_like_hey_jarvis"),
             Ok(("hands_free_live", "live_like_hey_jarvis", false))
         );
         assert!(voice_setting("hands_free_live", "screen_aloud").is_err());
-        // When App lock ends Jarvis Live on this PC: only when Windows locks
+        // When App lock ends Atlas Live on this PC: only when Windows locks
         // is the looser choice (a card).
         assert_eq!(
             voice_setting("live_end", "live_end_windows_lock"),
@@ -2100,16 +2096,9 @@ mod tests {
             Ok(("talk_to_type", "off", false))
         );
         assert!(voice_setting("talk_to_type", "yes").is_err());
-        // "Better voice" (2026-09-28): both detectors and the measured model
-        // at once; one detector and the unmeasured model are the card.
-        assert_eq!(
-            voice_setting("wake_confirm", "both"),
-            Ok(("wake_confirm", "both", false))
-        );
-        assert_eq!(
-            voice_setting("wake_confirm", "one"),
-            Ok(("wake_confirm", "one", true))
-        );
+        // "Better voice" (2026-09-28): the measured model at once; the
+        // unmeasured model is the card. The second wake detector is gone
+        // (2026-12-20), so its setting is refused.
         assert_eq!(
             voice_setting("voice_id_model", "titanet"),
             Ok(("voice_id_model", "titanet", false))
@@ -2119,7 +2108,8 @@ mod tests {
             Ok(("voice_id_model", "resnet221", true))
         );
         assert!(voice_setting("voice_id_model", "resnet293").is_err());
-        assert!(voice_setting("wake_confirm", "on").is_err());
+        assert!(voice_setting("wake_confirm", "both").is_err());
+        assert!(voice_setting("wake_confirm", "one").is_err());
         // Wake sensitivity (2026-12-12): only "more sensitive" is the card.
         assert_eq!(
             voice_setting("wake_sensitivity", "more_sensitive"),

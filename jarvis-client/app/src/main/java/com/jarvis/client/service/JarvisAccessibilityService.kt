@@ -63,7 +63,7 @@ class JarvisAccessibilityService : AccessibilityService() {
      * What one screen read found: the masked screen, or an honest refusal.
      *
      * A refusal is a VALUE, never a null and never an empty snapshot - both of
-     * those read as "nothing here" instead of "Jarvis could not read it".
+     * those read as "nothing here" instead of "Atlas could not read it".
      */
     sealed interface Read {
         /** The screen Android gave, masked and bounded. */

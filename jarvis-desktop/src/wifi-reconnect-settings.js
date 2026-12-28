@@ -10,7 +10,7 @@
  *    automatic attempt that the shipped default the owner asked for restores.
  *
  * THE VALUE IS THE PC'S, NOT THIS WINDOW'S. It is not in localStorage and there
- * is no second copy: a chat or Jarvis Live sentence ("turn off the auto Wi-Fi
+ * is no second copy: a chat or Atlas Live sentence ("turn off the auto Wi-Fi
  * reconnect") changes the SAME value this switch shows. The state is painted
  * from the PC's answer, never from the click - a save that did not happen reads
  * as not saved.
@@ -153,7 +153,7 @@ export function describe(view) {
 
 let view = readWifi(null);
 let busy = false;
-/** A carded ON may still be waiting in the Jarvis bar. While this is true the
+/** A carded ON may still be waiting in the Atlas bar. While this is true the
  *  tick is drawn UNCONFIRMED and the line says so; `live` re-reads every 3 s. */
 let awaiting = false;
 /** The ONE refresh rule (`settings-live.js`); it owns when to ask again. */

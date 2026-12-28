@@ -11,7 +11,7 @@ WHY THIS ONE EXISTS (2026-11-01)
 
 That is fail-SAFE - the name takes `unknown_action_tier`, which is "ask" as
 shipped, so nothing ran unattended - and it is still wrong: the card the owner
-was shown was never the one the tool raises, `jarvis_reach`'s "What can Jarvis
+was shown was never the one the tool raises, `jarvis_reach`'s "What can Atlas
 reach" page listed each of them as unclassified, and a card nobody can act on
 is how a real card gets ignored. No patch in `backend/` named any of the four,
 so no run of `apply-patches.ps1` could ever have added them.
@@ -142,10 +142,13 @@ FIXED = {
 #: on, because it only READS the picture the owner attached to this chat - the
 #: same read `with_picture_text` makes on every picture turn with no card - and
 #: acts on nothing. A gate row would describe a card that is never raised.
+#: `point_on_screen` (2026-12-26) joins it for the same reason: `_one_call`
+#: hands it to `_point_call`, which reads one window's button names and draws
+#: marks, and never clicks.
 NOT_VIA_THE_TABLE = {"web_search", "approval_policy", "skills_and_plugins",
                      "github_pr_read", "github_issue_edit", "goal_change",
                      "notes_app_add", "read_web", "atlas_abilities",
-                     "project_plan", "work_items", "picture_look"}
+                     "project_plan", "work_items", "picture_look", "point_on_screen"}
 
 TIER_WORDS = frozenset({"auto", "notify", "ask", "never"})
 

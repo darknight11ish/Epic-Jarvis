@@ -260,6 +260,80 @@ def t_switch():
     reset()
 
 
+def t_pointing():
+    reset()
+    marks = [{"what": "save", "note": "press\nthis first", "shape": "circle"},
+             {"what": "print", "shape": "star"}, {"what": "nothing like it"}]
+    w = dict(window=lambda: dict(WINDOW), tree=lambda s: list(TREE), refusal=lambda s: None)
+    sent = Sent()
+    out = SW.point(marks, publish=sent, on=None, **w)
+    check("pointing is off until switched on", out["why"] == "off" and not sent.events, str(out))
+    SW.set_point_enabled(True)
+    out = SW.point(marks, publish=sent, clock=lambda: 100.0, **w)
+    check("two found, one reported missing", out["marked"] == 2 and out["missing"] == ["nothing like it"],
+          str(out))
+    kind, data = sent.events[0]
+    check("the event has an id, a count and seconds, never a word",
+          kind == SW.NOTES_EVENT and set(data) == {"state", "id", "count", "seconds"}, str(data))
+    view = SW.notes_view(clock=lambda: 101.0)
+    first = view["marks"][0]
+    check("the notes are numbered, one line, and carry no screen words",
+          first["n"] == 1 and first["note"] == "press this first" and first["shape"] == "circle"
+          and "what" not in first and "name" not in first, str(view))
+    check("an unknown shape is a box", view["marks"][1]["shape"] == "box")
+    check("they expire", SW.notes_view(clock=lambda: 100.0 + SW.NOTES_SECONDS)["marks"] == [])
+    check("at most four marks",
+          len(SW.clean_marks([{"what": "save"}] * 9)) == SW.MAX_MARKS)
+    SW.point(marks, publish=sent, **w)
+    SW.set_point_enabled(False, publish=sent)
+    check("switching it off takes the marks away",
+          SW.notes_view()["marks"] == [] and sent.events[-1][1] == {"state": "clear"})
+    check("the other switch is untouched", SW.enabled() is True)
+    code, out = SW.handle_post(SW.PATH, {"point": True})
+    check("the route turns pointing on", code == 200 and out["point"] is True)
+    check("the route refuses both at once",
+          SW.handle_post(SW.PATH, {"point": True, "enabled": True})[0] == 400)
+    check("the route reads the notes", SW.handle_get(SW.NOTES_PATH)[0] == 200)
+    reset()
+
+
+def t_targets():
+    reset()
+    class Step:
+        def __init__(self, c, a="click"): self.control, self.action = c, a
+    class Plan:
+        window = "notes.txt - Notepad"
+        steps = [Step("Save"), Step("no such thing"), Step("Print")]
+    w = dict(window=lambda: dict(WINDOW), tree=lambda s: list(TREE), refusal=lambda s: None)
+    sent = Sent()
+    check("targets are off until switched on", SW.mark_targets(Plan(), publish=sent, **w) == 0)
+    SW.set_targets_enabled(True)
+    check("two targets marked", SW.mark_targets(Plan(), publish=sent, **w) == 2)
+    marks = SW.notes_view()["marks"]
+    check("numbered like the card's steps", [m["n"] for m in marks] == [1, 3], str(marks))
+    other = Plan()
+    other.window = "Some other window"
+    check("a different window marks nothing", SW.mark_targets(other, publish=sent, **w) == 0)
+    other.window = "Notepad"
+    check("part of a title is not the window", SW.mark_targets(other, publish=sent, **w) == 0)
+    twice = Plan()
+    twice.steps = [Step("Save"), Step("Save", "type")]
+    check("two steps on one button share a mark",
+          SW.mark_targets(twice, publish=sent, **w) == 1)
+    note = SW.notes_view()["marks"][0]["note"]
+    check("the shared mark names both steps", note == "click, then 2: type", note)
+    save = next(c for c in TREE if c["name"] == "Save")
+    doubled = dict(w, tree=lambda s: list(TREE) + [dict(save)])
+    only_save = Plan()
+    only_save.steps = [Step("Save")]
+    check("two buttons with one name are not marked",
+          SW.mark_targets(only_save, publish=sent, **doubled) == 0)
+    code, out = SW.handle_post(SW.PATH, {"targets": False}, )
+    check("the route turns it off and takes marks away",
+          code == 200 and out["targets"] is False and SW.notes_view()["marks"] == [])
+    reset()
+
+
 def t_module():
     src = (HERE / "jarvis_show_where.py").read_text(encoding="utf-8")
     check("it is ASCII only", all(ord(c) < 128 for c in src))
@@ -288,7 +362,7 @@ def t_module():
 
 def main() -> int:
     for t in (t_matching, t_never_outlined, t_outline_and_answer, t_refusals_before_reading,
-              t_real_refusal_rules, t_chat, t_switch, t_module):
+              t_real_refusal_rules, t_chat, t_switch, t_pointing, t_targets, t_module):
         try:
             t()
         except Exception:

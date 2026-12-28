@@ -88,7 +88,7 @@ async function main() {
       id: "1", action: "edit_joplin_note", replaces: true,
       replacesKind: "overwrites_note",
       replacesHeading: "OVERWRITES EXISTING NOTE",
-      replacesNote: "replaces the note's current text; Jarvis keeps no copy of the old version",
+      replacesNote: "replaces the note's current text; Atlas keeps no copy of the old version",
     };
     assert.equal(replacesHeading(card), "OVERWRITES EXISTING NOTE");
     assert.match(replacesNote(card), /keeps no copy/);

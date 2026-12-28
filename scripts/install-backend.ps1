@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Tell this PC where your Jarvis backend folder is, so the live check finds it
+  Tell this PC where your Atlas backend folder is, so the live check finds it
   and the test suites stop being pointed at the wrong folder.
 
 .DESCRIPTION
@@ -38,7 +38,7 @@
 
   Safe to run twice: a second run finds the variable already right and
   changes nothing (it says so, and exits 0). Run it again after moving the
-  backend folder, or when a different copy of Jarvis should be the one the
+  backend folder, or when a different copy of Atlas should be the one the
   checks look at.
 
 .PARAMETER BackendPath
@@ -121,7 +121,7 @@ function Finish {
         } elseif ($script:Changed) {
             Write-Host "What changed: JARVIS_BACKEND, for your Windows account, now holds:" -ForegroundColor Cyan
             Write-Host "    $Backend" -ForegroundColor Cyan
-            Write-Host "Programs started from now on (a NEW PowerShell window, Jarvis itself," -ForegroundColor Gray
+            Write-Host "Programs started from now on (a NEW PowerShell window, Atlas itself," -ForegroundColor Gray
             Write-Host "the test suites) inherit it. A window that is already open does not." -ForegroundColor Gray
         } else {
             Write-Host "Nothing changed. JARVIS_BACKEND already holds:" -ForegroundColor Cyan
@@ -172,7 +172,7 @@ $NICE     = @('jarvis_gate.py', 'jarvis_framework.py', 'jarvis_memory.py',
               'jarvis_agent.py', 'jarvis_intake.py', 'jarvis-framework.toml')
 
 Say ""
-Say "Jarvis backend folder"
+Say "Atlas backend folder"
 Say ""
 
 # --- 1. the folder exists, and is a folder ------------------------------------
@@ -180,7 +180,7 @@ if (-not (Test-Path -LiteralPath $BackendPath)) {
     Write-Host "  FAIL  There is no folder at:" -ForegroundColor Red
     Say   "            $BackendPath" Red
     Say ""
-    Say   "  Nothing was changed. Point -BackendPath at your Jarvis backend folder -" Cyan
+    Say   "  Nothing was changed. Point -BackendPath at your Atlas backend folder -" Cyan
     Say   "  the one holding jarvis_hud.py:" Cyan
     Say   '      powershell -ExecutionPolicy Bypass -File .\scripts\install-backend.ps1 -BackendPath "D:\your\backend\folder"' Cyan
     Finish 1 'failed'
@@ -205,7 +205,7 @@ Say "  ok    Folder: $Resolved" Green
 # suites, not the program. It has a backend\selftest.py and a backend\_where.py
 # and looks plausible from a directory listing, and the failure it causes is
 # quiet - the suites test the repository against itself and pass, while your
-# real Jarvis is never looked at. This repository is the only folder that can
+# real Atlas is never looked at. This repository is the only folder that can
 # be mistaken for a backend, so it is the one that is named here.
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $norm = { param($p) $p.TrimEnd('\', '/').ToLowerInvariant() }
@@ -215,7 +215,7 @@ foreach ($notBackend in @($RepoRoot, (Join-Path $RepoRoot 'backend'))) {
         Write-Host "  FAIL  That is not a backend folder - it is this repository:" -ForegroundColor Red
         Say   "            $Resolved" Red
         Say ""
-        Say   "  This repository holds CHANGES for Jarvis, not Jarvis. Its backend\" Cyan
+        Say   "  This repository holds CHANGES for Atlas, not Atlas. Its backend\" Cyan
         Say   "  folder is patches and tests. Point the variable at the folder that" Cyan
         Say   "  holds the real jarvis_hud.py on your PC - docs\INSTALL.md step 1.3" Cyan
         Say   "  says where that came from, and check-backend.ps1 -BackendPath finds" Cyan
@@ -268,7 +268,7 @@ if ($alreadyOk) {
     Say   "  note  JARVIS_BACKEND is set to a DIFFERENT folder right now:" Yellow
     Say   "            $stored" Yellow
     Say   "        This run replaces it with the folder checked above. If that other" Yellow
-    Say   "        folder is another copy of Jarvis you still use, stop here and run" Yellow
+    Say   "        folder is another copy of Atlas you still use, stop here and run" Yellow
     Say   "        again with that one instead - only one backend can be the one the" Yellow
     Say   "        checks look at." Yellow
 } else {

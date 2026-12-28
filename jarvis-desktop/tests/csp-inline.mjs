@@ -49,6 +49,7 @@ const ALLOWED_INLINE = {
   "onboarding.html": 2,
   "progress-box.html": 0,
   "show-where.html": 0,
+  "screen-notes.html": 0,
   "settings.html": 1,
   "watch-badge.html": 1,
   "widget.html": 1,
@@ -130,6 +131,14 @@ const SAFE_HTML_SITES = [
     why: "both fields are from the same compiled-in SPEC table, never server text.",
   },
   ...HUD_FILES.flatMap((file) => [
+    {
+      file,
+      rhs: /^apprRatingHtml\(p\.rating, APPR\.prefs/,
+      exprs: [],
+      why: "apprRatingHtml() (reviewed 2026-12-27): every PC string goes through " +
+        "apprEscape(); the level is one of three fixed words and the shape comes " +
+        "from a fixed table.",
+    },
     {
       file,
       rhs: /^Object\.entries\(GROUPS\)/,

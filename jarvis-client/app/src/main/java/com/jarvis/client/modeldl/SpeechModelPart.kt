@@ -8,6 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Primary
 import com.jarvis.client.ui.parts.Secondary
@@ -37,6 +38,12 @@ fun SpeechModelPart() {
         Gap(4)
         when {
             current is SpeechModelDownload.State.Downloading -> {
+                com.jarvis.client.ui.parts.StatusArt(
+                    com.jarvis.client.ui.theme.MotionArea.FILL,
+                    size = 32.dp,
+                    progress = current.total.takeIf { it > 0 }?.let { current.copied.toFloat() / it },
+                )
+                Gap(4)
                 Text(
                     SpeechModelWords.progress(current.copied, current.total),
                     style = MaterialTheme.typography.bodySmall,

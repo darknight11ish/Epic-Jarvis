@@ -41,14 +41,14 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * "Voice check": how strict Jarvis is about the owner's voice, whether
+ * "Voice check": how strict Atlas is about the owner's voice, whether
  * private answers, answers that use memories, and answers that use
  * sensitive saved facts may be read aloud, how far a question started with
- * "Hey Jarvis" is trusted, the guided "how often would I have to say it
+ * "Hey Atlas" is trusted, the guided "how often would I have to say it
  * twice?" test, and how often that really happened.
  *
  * The settings follow the shape of every other switch that widens what
- * Jarvis does: the LOOSER choice (balanced; voice check is enough; read
+ * Atlas does: the LOOSER choice (balanced; voice check is enough; read
  * aloud) asks -
  * one approval card on the PC, nothing changes until it is approved, and it
  * is held on a stale link. The STRICTER choice applies at once and always
@@ -342,7 +342,7 @@ private fun CheckPlates(
                         onPick = onPick,
                     )
                 }
-                // Hands-free ("Hey Jarvis") (the owner's decision, 2026-09-24) -
+                // Hands-free ("Hey Atlas") (the owner's decision, 2026-09-24) -
                 // only when the PC reports the setting. "Only trust the talk
                 // button" applies at once; going back asks, and is held on a
                 // stale link (StrictVoice.blocker).
@@ -357,7 +357,7 @@ private fun CheckPlates(
                         onPick = onPick,
                     )
                 }
-                // Answers about your screen after "Hey Jarvis" (the owner's
+                // Answers about your screen after "Hey Atlas" (the owner's
                 // decision, 2026-09-28) - only when the PC reports the setting.
                 // It matters only under "Only trust the talk button", and its
                 // note says so otherwise (StrictVoice.plateNote); "Read aloud"
@@ -373,7 +373,7 @@ private fun CheckPlates(
                         onPick = onPick,
                     )
                 }
-                // Jarvis Live under "Only trust the talk button" (the owner's
+                // Atlas Live under "Only trust the talk button" (the owner's
                 // answers, 2026-09-28) - only when the PC reports it. Three
                 // choices; a stricter one applies at once, a looser one asks,
                 // and is held on a stale link (StrictVoice.blocker).
@@ -388,26 +388,15 @@ private fun CheckPlates(
                         onPick = onPick,
                     )
                 }
-                // "Interrupting Jarvis" is this phone's own, ONE setting for
+                // "Interrupting Atlas" is this phone's own, ONE setting for
                 // Live and ordinary replies (the owner's answer of 2026-09-28):
                 // on Platform checks, beside the other listening switches -
                 // not here, above a footnote about cards that does not apply
                 // to it (the review of 2026-09-28).
-                // "Better voice" (2026-09-28) - only when the PC reports them.
+                // "Better voice" (2026-09-28) - only when the PC reports it.
                 // A choice the PC cannot make yet is greyed out with its own
-                // words (StrictVoice.blockedWhy); the looser one of each asks
-                // first and is held on a stale link (StrictVoice.blocker).
-                if (strict.wakeConfirm.isNotBlank()) {
-                    SettingPlate(
-                        title = StrictVoice.WAKE_CONFIRM_TITLE,
-                        setting = VoiceStrict.WAKE_CONFIRM,
-                        choices = StrictVoice.WAKE_CONFIRM,
-                        strict = strict,
-                        busy = busy,
-                        note = note?.takeIf { it.first == VoiceStrict.WAKE_CONFIRM }?.second,
-                        onPick = onPick,
-                    )
-                }
+                // words (StrictVoice.blockedWhy); the looser one asks first
+                // and is held on a stale link (StrictVoice.blocker).
                 // How easily "Hey Atlas" wakes (2026-12-12) - only when the PC
                 // reports it. "More sensitive" asks first and is held on a
                 // stale link (StrictVoice.blocker).

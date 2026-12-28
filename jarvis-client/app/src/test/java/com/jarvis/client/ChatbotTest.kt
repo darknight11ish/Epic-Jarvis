@@ -370,7 +370,7 @@ class ChatbotTest {
         assertEquals(listOf("jarvis" to false, "chatbot" to true, "jarvis" to false,
             "chatbot" to false), turns.map { it.who to it.cutOff })
         assertTrue(view("running").session!!.transcript.none { it.cutOff })
-        assertEquals("Jarvis asked for a short answer so it stays within your limit; the rest " +
+        assertEquals("Atlas asked for a short answer so it stays within your limit; the rest " +
             "was cut off.", Chatbot.CUT_OFF)
     }
 

@@ -2,7 +2,7 @@
 //! 2026-09-28; backend/jarvis_forget_range.py, forget-range.patch;
 //! JARVIS-API.md section 64).
 //!
-//! The owner picks some days; the PC lists what Jarvis learned and the chats
+//! The owner picks some days; the PC lists what Atlas learned and the chats
 //! from then, each ticked, and beside them the pinned chats it is KEEPING
 //! (never tickable - owner, 2026-11-04); the owner unticks any to keep and
 //! presses "Forget these"; the PC raises ONE approval card listing every
@@ -19,7 +19,7 @@
 //!   a spoken request filled in) or `.../preview` (the list, its measured
 //!   `estimate`, and the pinned chats kept). A read, never held. While
 //!   "Windows Hello for memory lists and chat history" hides the Brain's
-//!   private lists, or App lock has locked Jarvis, the list comes back here
+//!   private lists, or App lock has locked Atlas, the list comes back here
 //!   with every fact's words, every chat's title AND every pinned chat's
 //!   title taken out - only the counts and the days stay (lock.rs) -
 //!   exactly like the History list.
@@ -55,8 +55,7 @@ pub(crate) const CONFIRM_PATH: &str = "/api/memory/forget_range/confirm";
 pub(crate) const FORGET_RANGE_MISSING: &str =
     "Your PC's Atlas cannot forget a time frame yet - run apply-patches.ps1 on the PC.";
 
-const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 /// Forget these, while the list's words are hidden: the owner must be able
 /// to read what goes before a card is raised for it.
@@ -275,7 +274,7 @@ pub(crate) fn write_answer(status: u16, body: &str) -> Result<serde_json::Value,
 }
 
 /// The list with every fact's words and every chat's title - tickable AND
-/// pinned-kept - taken out, for while the private lists are hidden or Jarvis
+/// pinned-kept - taken out, for while the private lists are hidden or Atlas
 /// is locked. The days, the counts and the summary (numbers and dates only)
 /// stay.
 ///

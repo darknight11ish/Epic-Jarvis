@@ -275,8 +275,9 @@ def t_the_module_is_shipped_twinned_and_catalogued():
     # 2026-12-25: story-desk is the 80th, replacing no patch.
     # 2026-12-26: view-copy is the 81st and my-lists the 82nd, replacing no patch.
     # 2026-12-26: send-copy is the 81st, replacing no patch.
+    # 2026-12-27: modes is the 84th ready folder.
     check("the registry is not stale (the folder count rose, and more ready modules)",
-          registry.get("folder_count") == 54 and registry.get("ready_count") == 83,
+          registry.get("folder_count") == 55 and registry.get("ready_count") == 84,
           {registry.get("folder_count"), registry.get("ready_count")})
     docs = (REPO / "docs" / "JARVIS-API.md").read_text(encoding="utf-8")
     check("the docs have the section", "## 170. The Obsidian notes editor" in docs)
@@ -775,14 +776,14 @@ def t_the_size_bound_and_the_waiting_limit_refuse_before_any_card():
 
 
 # ---------------------------------------------------------------------------
-#   The "Protected from Jarvis" keep-out (2026-10-31; hooked here because this
+#   The "Protected from Atlas" keep-out (2026-10-31; hooked here because this
 #   editor merges before the list does)
 # ---------------------------------------------------------------------------
 
 
 def t_a_blocked_note_is_hidden_refused_and_never_saved():
     if PROTECTION is None:
-        skip("the vault editor asks the Protected from Jarvis list",
+        skip("the vault editor asks the Protected from Atlas list",
              "backend/jarvis_protection.py is not on this branch yet "
              "(it arrives with the protection PR this hook is cherry-picked into)")
         return
@@ -882,7 +883,7 @@ def t_the_protection_check_is_at_every_door_in_the_source():
     check("the save door asks the WRITE question before the card",
           "path_refusal(str(full), write=True)" in src)
     check("the module docstring says what a protected note means here",
-          "Protected from Jarvis" in src and "raises NO card" in src)
+          "Protected from Atlas" in src and "raises NO card" in src)
 
 
 def t_install_wraps_the_handler_like_receipts_and_vault():

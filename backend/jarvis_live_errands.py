@@ -126,6 +126,12 @@ SAY = {
     "failed": "Sorry, your errand didn't finish. Try asking again.",
     "stopped": "Okay, I stopped that errand.",
     "gone": "That errand isn't here any more.",
+    # Slow Live answers (2026-12-26, see `slow_step`).
+    "slow_ask": ("This is taking a while. Should I keep working on it in the "
+                 "background while we talk?"),
+    "slow_moved": ("This is taking a while, so I'll keep working on it in the "
+                   "background and tell you when it's done."),
+    "slow_wait": "Okay, I'll keep working on it here.",
 }
 
 #: What the apps SHOW as the status line (see `work`).
@@ -170,7 +176,7 @@ KEPT_WORDS = ("Errands are kept in the PC's memory only: a restart forgets them.
 # trailing "tell me when you're done" family counts after any words, because
 # nobody says it about a question answered at once.
 
-_FILLER = r"(?:hey|hi|ok|okay|so|alright|all right|um|uh|please|atlas|jarvis|and)"
+_FILLER = r"(?:hey|hi|ok|okay|so|alright|all right|um|uh|please|atlas|and)"
 _LEAD_FILLER = re.compile(rf"^(?:{_FILLER}\b[\s,.:;!-]*)+", re.IGNORECASE)
 
 _LEADING = re.compile(
@@ -295,6 +301,93 @@ def work(status, me: str, *, thinking: bool = False, card_shown: bool = False) -
 # --------------------------------------------------------------------------
 #   Running one errand: the PC's own chat route, over 127.0.0.1
 # --------------------------------------------------------------------------
+
+# --------------------------------------------------------------------------
+#   Slow Live answers (the owner's pick of 2026-12-26)
+# --------------------------------------------------------------------------
+#
+# "All of them should be built with ask me as the default": jarvis_live_cloud's
+# `slow` setting, changeable in Settings and by telling Atlas (the settings
+# registry's `live_slow_answers`):
+#
+#   said      only "in the background, ..." starts an errand (as before);
+#   ask       after SLOW_SECONDS with no words of the answer yet, Atlas asks
+#             SAY["slow_ask"]; a yes (`slow_reply`) moves it, a no waits on;
+#   hand_off  after SLOW_SECONDS Atlas says SAY["slow_moved"] and moves it.
+#
+# Moving it is the app's: it stops waiting for the answer it asked for (the PC
+# stops making it when the app lets go) and starts an errand with the SAME
+# question, so the answer starts again on the PC as an errand. A card waiting
+# on the owner is not slowness (the answer is waiting on them), and a full
+# errand list moves nothing. Both apps follow these two functions, held to
+# live-errand-cases.json.
+
+SLOW_SECONDS = 10
+SLOW_CHOICES = ("said", "ask", "hand_off")
+SLOW_DEFAULT = "ask"
+
+#: What `slow_step` answers.
+SLOW_NONE = "none"
+SLOW_ASK = "ask"
+SLOW_MOVE = "hand_off"
+
+_SLOW_FILLER = re.compile(rf"^(?:{_FILLER}\b[\s,.:;!-]*)+", re.IGNORECASE)
+_SLOW_YES = re.compile(
+    r"^(?:yes|yeah|yep|yup|sure|ok|okay|please|go ahead|do it|do that|"
+    r"please do|yes please|sure thing|sounds good|that's fine|that is fine|"
+    r"background|in the background|the background|keep going|carry on|"
+    r"keep working|keep working on it|move it|hand it off|do it in the background|"
+    r"yes in the background|yes do it in the background|yes keep going|"
+    r"yes please do|yeah go ahead|yes go ahead|okay go ahead|ok go ahead)$")
+_SLOW_NO = re.compile(
+    r"^(?:no|nope|nah|no thanks|no thank you|wait|i'll wait|i will wait|"
+    r"wait here|stay|stay here|keep it here|not now|no i'll wait|no wait|"
+    r"no keep it here|i can wait|no i can wait)$")
+
+
+def slow_step(choice, waited_s, *, words_came: bool = False, offered: bool = False,
+              card_shown: bool = False, working: int = 0) -> str:
+    """What to do about a Live answer still not started after `waited_s`
+    seconds: SLOW_NONE, SLOW_ASK (say SAY["slow_ask"] once) or SLOW_MOVE (say
+    SAY["slow_moved"] and move it). An unknown choice is the default."""
+    choice = choice if choice in SLOW_CHOICES else SLOW_DEFAULT
+    try:
+        waited = float(waited_s)
+    except (TypeError, ValueError):
+        return SLOW_NONE
+    if (choice == "said" or words_came or offered or card_shown
+            or waited < SLOW_SECONDS or int(working or 0) >= MAX_WORKING):
+        return SLOW_NONE
+    return SLOW_ASK if choice == "ask" else SLOW_MOVE
+
+
+def slow_reply(text) -> Optional[str]:
+    """The owner's answer to SAY["slow_ask"]: "move", "wait", or None when the
+    sentence is something else (then it is an ordinary Live sentence)."""
+    t = " ".join(str(text or "").lower().replace("\u2019", "'").split())
+    t = re.sub(r"[.!?,;:]+", " ", t)
+    t = " ".join(t.split())
+    if not t or len(t.split()) > 7:
+        return None
+    # A bare "okay" is a yes here, so the whole sentence is tried before the
+    # filler words ("okay", "so", "um", "atlas") are taken off its start.
+    for cand in (t, _SLOW_FILLER.sub("", t).strip()):
+        cand = re.sub(r"\s*\b(?:atlas|please|thanks|thank you)$", "", cand).strip()
+        if _SLOW_YES.match(cand):
+            return "move"
+        if _SLOW_NO.match(cand):
+            return "wait"
+    return None
+
+
+def _slow_choice() -> str:
+    try:
+        import jarvis_live_cloud as LC                        # noqa: PLC0415
+        got = LC.setting("slow")
+    except Exception:                                          # noqa: BLE001
+        got = SLOW_DEFAULT
+    return got if got in SLOW_CHOICES else SLOW_DEFAULT
+
 
 class _Failed(Exception):
     pass
@@ -500,6 +593,8 @@ class Errands:
             "ready": sum(1 for i in items if i["state"] == DONE and not i["heard"]),
             "items": items,
             "max": MAX_WORKING,
+            "slow": _slow_choice(),
+            "slow_s": SLOW_SECONDS,
         }
 
     # -- starting -----------------------------------------------------------
@@ -658,7 +753,8 @@ def summary() -> dict:
     try:
         return ERRANDS.summary()
     except Exception:                                        # noqa: BLE001
-        return {"working": 0, "waiting": 0, "ready": 0, "items": [], "max": MAX_WORKING}
+        return {"working": 0, "waiting": 0, "ready": 0, "items": [], "max": MAX_WORKING,
+                "slow": SLOW_DEFAULT, "slow_s": SLOW_SECONDS}
 
 
 def _reset_for_tests(**kw) -> Errands:

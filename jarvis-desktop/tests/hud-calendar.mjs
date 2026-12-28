@@ -4,7 +4,7 @@
  *   node tests/hud-calendar.mjs
  *
  * WHAT THIS IS. The owner asked for "a full fledged easy to use calendar built
- * into Jarvis", local only, drawn in the HUD, with month / week / day views, an
+ * into Atlas", local only, drawn in the HUD, with month / week / day views, an
  * add and an edit, ON by default and disableable. The store and the four
  * `/api/calendar*` routes are the backend slice's; THIS suite is the desktop
  * half: the card, the sheet, the three views, the one form, the two writes, and
@@ -23,7 +23,7 @@
  *   1. EVERY STATE IS SAID IN WORDS, never a blank: the feature switched off,
  *      an empty week, a day with nothing on it, a read that failed, and the
  *      locked read. There is no countdown anywhere - a time is a time.
- *   2. the three views really draw: a six-week month grid (Sunday first), the
+ *   2. the three views really draw: a six-week month grid (Monday first), the
  *      week's seven columns, and the day's own list; a multi-day event is ONE
  *      bar across the days it covers, with a lane so two never overlap.
  *   3. the ONE form's values become the EXACT argument objects the two Rust
@@ -334,7 +334,7 @@ await check("the switch being OFF is said in words, and nothing is deleted by it
   const card = off.card();
   assert.match(card, /The Atlas Calendar is off\./, card);
   assert.match(card, /Nothing was deleted/, card);
-  assert.match(card, /Turn it on in Jarvis Settings/, card);
+  assert.match(card, /Turn it on in Atlas Settings/, card);
   assert.equal(off.nodes.get("rail-calendar").hidden, false,
     "the card hid itself when the switch went off - a vanishing card reads as a fault");
   assert.equal(off.nodes.get("cal-card-actions").hidden, true,
@@ -381,7 +381,7 @@ await check("the locked read keeps the days and takes every word away", async ()
   }));
   const card = locked.card();
   assert.match(card, /2 events/, card);
-  assert.match(card, /Hidden - open Jarvis to see them\./, card);
+  assert.match(card, /Hidden - open Atlas to see them\./, card);
   assert.doesNotMatch(card, /Dentist|Trip/, card);
 });
 
@@ -528,15 +528,15 @@ await check("a write the PC did not confirm is never called a save", () => {
 
 /* ── 2. the three views really draw ─────────────────────────────────────── */
 
-await check("the month grid is six full weeks and always starts on a Sunday", () => {
+await check("the month grid is six full weeks and always starts on a Monday", () => {
   const { api } = live;
   for (const [year, month] of [[2026, 11], [2026, 2], [2024, 2], [2027, 1]]) {
     const weeks = api.monthGrid(year, month);
     assert.equal(weeks.length, 6, `${year}-${month} has ${weeks.length} weeks`);
     for (const week of weeks) {
       assert.equal(week.length, 7);
-      assert.equal(new Date(`${week[0]}T12:00:00`).getDay(), 0,
-        `${year}-${month} does not start on a Sunday`);
+      assert.equal(new Date(`${week[0]}T12:00:00`).getDay(), 1,
+        `${year}-${month} does not start on a Monday`);
     }
     const firstOfNext = new Date(year, month, 1, 12, 0, 0);
     assert.ok(new Date(`${weeks[5][6]}T12:00:00`) >= firstOfNext,
@@ -544,10 +544,10 @@ await check("the month grid is six full weeks and always starts on a Sunday", ()
   }
 });
 
-await check("a week is the seven days around the chosen one, Sunday first", () => {
+await check("a week is the seven days around the chosen one, Monday first", () => {
   const week = live.api.weekOf("2026-11-03");
   assert.equal(week.length, 7);
-  assert.equal(new Date(`${week[0]}T12:00:00`).getDay(), 0);
+  assert.equal(new Date(`${week[0]}T12:00:00`).getDay(), 1);
   assert.ok(week.includes("2026-11-03"), week.join(","));
 });
 
@@ -691,6 +691,30 @@ await check("a multi-day event's last day is read on that day's own clock", () =
   assert.equal(api.stateOf(ev, onDay(DST_FALL_BACK, "09:59")), "now");
   assert.equal(api.stateOf(ev, onDay(DST_FALL_BACK, "10:00")), "past",
     "the end on the last day was shifted an hour by the transition");
+});
+
+await check("the day names over the month follow the week's first day, either setting", async () => {
+  for (const [weekStart, names] of [
+    ["monday", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]],
+    ["sunday", ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]],
+  ]) {
+    const run = await settle(runCalendar({ body: { ...READ_BODY, week_start: weekStart } }));
+    run.api.state.month = { y: 2026, m: 12 };
+    run.api.state.view = "month";
+    run.api.open();
+    const heads = run.nodes.get("cal-weekdays").children.map((n) => words(n).trim());
+    assert.deepEqual(heads, names, weekStart);
+    // ... and each name is the day of the column under it.
+    const first = run.api.monthGrid(2026, 12)[0];
+    first.forEach((iso, i) => {
+      const day = new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" });
+      assert.equal(heads[i], day, `${weekStart}: column ${i} is ${iso}`);
+    });
+  }
+});
+
+await check("Week and Day view really hide the month grid", () => {
+  assert.match(PAGE, /\.cal-month\[hidden\],\.cal-week\[hidden\],\.cal-day\[hidden\]\{display:none !important;\}/);
 });
 
 await check("the three views draw their own words, and only one is open at a time", async () => {
@@ -881,12 +905,13 @@ await check("the shell holds exactly those two commands, and its own read", () =
 await check("the read is on the proxy's fixed list, with one bounded query", () => {
   // `15` with both appends in: main's `/api/self`, `/api/self/version` and
   // `/api/conversations` (2026-11-03), plus Wave B's `/api/setup` for the
-  // "Personalize Jarvis" banner (2026-11-03). The count is part of the line on
+  // "Personalize Atlas" banner (2026-11-03). The count is part of the line on
   // purpose: a wrong one is a compile error, not a route that quietly stops
   // being read.
   // 17 since "/api/manner" joined for "pick up where we left off" (2026-12-12).
   // 18 with "/api/browser/live" (watching a website job).
-  assert.match(PROXY, /pub const HUD_GET_PATHS: \[&str; 19\]/);
+  // 20 with "/api/card-prefs" (approval cards read short, 2026-12-27).
+  assert.match(PROXY, /pub const HUD_GET_PATHS: \[&str; 20\]/);
   assert.match(PROXY, /"\/api\/calendar",/);
   assert.match(PROXY, /const CALENDAR_PATH: &str = "\/api\/calendar";/);
   assert.match(PROXY, /let value = query\?\.strip_prefix\("days="\)\?;/);

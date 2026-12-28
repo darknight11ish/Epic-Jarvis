@@ -6,7 +6,8 @@ package com.jarvis.client.ui
  * The owner's ask that day: "review and streamline the phone app UI and add
  * greater flexibility". Until then the row was always the same six buttons in
  * the same order. Now the owner picks, in Appearance → Home → "Buttons on
- * the tabs row"; [DEFAULT] is exactly the old row, so nothing changes until they do.
+ * the tabs row". Since 2026-12-27 [DEFAULT] is five, My day first; a row the
+ * owner already saved is kept exactly as saved.
  *
  * Saved as one line of ids ("brain,jobs,live,..."), read back by [parse],
  * which is forgiving on purpose: an unknown id (a newer app's tab, a typo in a
@@ -28,8 +29,15 @@ object NavTabs {
     const val SETTINGS = "settings"
     const val HELP = "help"
 
-    /** Today's row, in today's order. */
-    val DEFAULT: List<String> = listOf(BRAIN, JOBS, LIVE, REMINDERS, SETTINGS, HELP)
+    /** Every button there is, in the default order. */
+    val ALL: List<String> = listOf(REMINDERS, JOBS, BRAIN, LIVE, SETTINGS, HELP)
+
+    /**
+     * The row nobody has changed: five buttons since 2026-12-27 (My day first).
+     * Help left it - Android's guide asks for three to five - and is one tap
+     * away in More. It can still be put back in Appearance.
+     */
+    val DEFAULT: List<String> = ALL - HELP
 
     /** The one tab that may never be hidden. */
     const val ALWAYS = SETTINGS
@@ -42,7 +50,7 @@ object NavTabs {
     const val RIGHT = "Move right"
     const val HIDE = "Hide"
     const val SHOW = "Show"
-    const val RESET = "Use the usual six"
+    const val RESET = "Use the usual five"
     const val ALWAYS_WORDS = "Always on"
     const val HIDDEN_WORDS = "hidden"
 
@@ -56,7 +64,7 @@ object NavTabs {
         BRAIN -> "Brain"
         JOBS -> "Jobs"
         LIVE -> "Live"
-        REMINDERS -> "Reminders"
+        REMINDERS -> "My day"
         SETTINGS -> "Settings"
         HELP -> "Help"
         else -> id
@@ -64,7 +72,7 @@ object NavTabs {
 
     /** Known ids only, each once, with Settings always in. */
     fun clean(tabs: List<String>): List<String> {
-        val kept = tabs.filter { it in DEFAULT }.distinct()
+        val kept = tabs.filter { it in ALL }.distinct()
         return if (ALWAYS in kept) kept else kept + ALWAYS
     }
 
@@ -76,7 +84,7 @@ object NavTabs {
 
     /** Show or hide one tab. A shown tab goes back at the END of the row. */
     fun toggle(tabs: List<String>, id: String): List<String> = when {
-        id !in DEFAULT || id == ALWAYS -> clean(tabs)
+        id !in ALL || id == ALWAYS -> clean(tabs)
         id in tabs -> clean(tabs - id)
         else -> clean(tabs + id)
     }
@@ -94,5 +102,5 @@ object NavTabs {
     }
 
     /** The tabs that are not on the row, in the default order. */
-    fun hidden(tabs: List<String>): List<String> = DEFAULT.filter { it !in clean(tabs) }
+    fun hidden(tabs: List<String>): List<String> = ALL.filter { it !in clean(tabs) }
 }

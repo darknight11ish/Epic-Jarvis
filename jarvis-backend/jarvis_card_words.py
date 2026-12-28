@@ -202,6 +202,7 @@ TITLES = {
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
     "overnight_research": "search the web tonight for one question",
+    "bedtime_work": "work on your tasks while you are away",
     "helpers_start": "start mini agents on one long job",
     "helpers_start_web": "start mini agents and search the web",
     "helpers_read": "read web pages for your mini agents",
@@ -623,6 +624,7 @@ SUMMARY = {
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
     "overnight_research": "search the web tonight for one question",
+    "bedtime_work": "work on your tasks while you are away",
     "helpers_start": "start mini agents on one long job",
     "helpers_start_web": "start mini agents and search the web",
     "helpers_read": "read web pages for your mini agents",
@@ -935,13 +937,13 @@ def replace_generic_note(kind: str) -> str:
 LEAD = "Atlas wants to "
 
 #: The title when the row names no action at all.
-NO_ACTION = "Jarvis is asking for your approval"
+NO_ACTION = "Atlas is asking for your approval"
 
 #: The title for an action with no phrase above: its name, in words, quoted
 #: as a name - so it reads as English ("Atlas wants your OK for "big model
 #: enable"") rather than as a broken sentence ("Atlas wants to big model
 #: enable"). `{name}` is the action with its underscores as spaces.
-FALLBACK = 'Jarvis wants your OK for "{name}"'
+FALLBACK = 'Atlas wants your OK for "{name}"'
 
 #: The plug-in programs' actions (jarvis_mcp.py): "mcp_start__<program>" and
 #: "mcp__<program>__<tool>".

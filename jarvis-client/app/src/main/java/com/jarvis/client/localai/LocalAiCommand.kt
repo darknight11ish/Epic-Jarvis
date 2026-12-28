@@ -103,7 +103,7 @@ object LocalAiCommand {
     }
 
     /** "hey atlas" or "atlas" (or the old "jarvis"), with an optional separator, at the start. */
-    private val WAKE = Regex("""^(hey\s+(atlas|jarvis)|atlas|jarvis)\s*[,:;-]?\s*""")
+    private val WAKE = Regex("""^(hey\s+(atlas)|atlas)\s*[,:;-]?\s*""")
 
     /** A polite lead a person often puts first; taken off once. */
     private val POLITE = Regex("""^(please|can you|could you|would you)\s+""")
@@ -149,10 +149,19 @@ object PhoneLocalCommands {
     /** True when the phone itself answers [text], so nothing is sent to the PC. */
     fun matches(text: String?): Boolean =
         LocalAiCommand.command(text) != null ||
+            com.jarvis.client.offline.PhoneChatsCommand.command(text)?.let {
+                // "search my chats" is the PC's to answer while there is one.
+                it !is com.jarvis.client.offline.PhoneChatsCommand.Ask.Search || it.onlyPhone
+            } == true ||
             com.jarvis.client.net.PhoneAppUpdate.matches(text) ||
+            // Automations are kept and run on this phone only.
+            com.jarvis.client.data.PhoneAutomationCommand.command(text) != null ||
+            com.jarvis.client.data.PhoneAutomations.parse(text) { "" } != null ||
+            com.jarvis.client.phonemodel.PhoneModelCommand.command(text) != null ||
             ConnectedHelpCommand.command(text) != null ||
             com.jarvis.client.voice.ReadMemoriesCommand.command(text) != null ||
             com.jarvis.client.data.NotificationDigestCommand.command(text) != null ||
+            com.jarvis.client.data.PhoneExtrasCommand.command(text) != null ||
             com.jarvis.client.offline.PhoneToolsCommand.command(text) != null ||
             com.jarvis.client.cloud.CloudBackupCommand.command(text) != null ||
             (text != null && com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(text) != null) ||

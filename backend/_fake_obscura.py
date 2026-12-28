@@ -246,10 +246,10 @@ def call(name, a):
             return text("Error: file:// navigation is disabled for MCP", True)
         if url.startswith("data:"):
             state["url"] = url
-            SITE[url] = {"title": "Jarvis check",
+            SITE[url] = {"title": "Atlas check",
                          "body": "Hello from a test page",
                          "els": [{"kind": "input[text]", "label": "Search", "name": "q"}]}
-            return text(f'Navigated to {url} — "Jarvis check"')
+            return text(f'Navigated to {url} — "Atlas check"')
         if private(url) and MODE == "visit_private":
             state["url"] = url
             SITE[url] = {"title": "x", "body": "check-page-marker", "els": []}

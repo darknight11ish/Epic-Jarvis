@@ -240,7 +240,7 @@ class _Sanitizer(HTMLParser):
                     continue
                 problem = self._image_problem(value)
                 if problem:
-                    _refuse(f"Jarvis will not build this chapter: the picture "
+                    _refuse(f"Atlas will not build this chapter: the picture "
                             f"{value[:200]!r} {problem}. A picture path can make "
                             f"the previewer read a file elsewhere on the PC, so "
                             f"nothing was built. Move the picture into the book's "
@@ -306,12 +306,12 @@ def sanitize_xhtml(xhtml: str, *, assets_dir) -> str:
     document and stylesheet.
     """
     if not isinstance(xhtml, str):
-        _refuse("Jarvis will not build this chapter: the chapter's markup is "
+        _refuse("Atlas will not build this chapter: the chapter's markup is "
                 "not text. Nothing was built.")
     try:
         assets = Path(assets_dir).expanduser().resolve()
     except (OSError, ValueError):
-        _refuse("Jarvis will not build this chapter: the folder that holds its "
+        _refuse("Atlas will not build this chapter: the folder that holds its "
                 "pictures cannot be found. Nothing was built.")
     parser = _Sanitizer(assets)
     try:
@@ -320,13 +320,13 @@ def sanitize_xhtml(xhtml: str, *, assets_dir) -> str:
     except GuardRefusal:
         raise
     except Exception:
-        _refuse("Jarvis will not build this chapter: its markup could not be "
+        _refuse("Atlas will not build this chapter: its markup could not be "
                 "read. Nothing was built.")
     cleaned = "".join(parser.out)
     try:
         ET.fromstring("<jarvis-chapter>" + cleaned + "</jarvis-chapter>")
     except ET.ParseError:
-        _refuse("Jarvis will not build this chapter: some markup in it is not "
+        _refuse("Atlas will not build this chapter: some markup in it is not "
                 "closed properly, so the book would be damaged. Nothing was built.")
     return cleaned
 

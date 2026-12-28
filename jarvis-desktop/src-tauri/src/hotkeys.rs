@@ -11,7 +11,7 @@
 //!
 //! **A global hotkey must carry a modifier.** `RegisterHotKey` will happily
 //! take a bare `S`, and then every S typed anywhere on the machine goes to
-//! Jarvis instead of to the document the person is writing. There is no undo
+//! Atlas instead of to the document the person is writing. There is no undo
 //! for that from inside the app, because the Settings window would not receive
 //! its own keystrokes either. It is rejected before it can be saved.
 //!
@@ -39,6 +39,29 @@ use crate::commands;
 /// Key in the settings store.
 const STORE_KEY: &str = "hotkeys";
 
+/// What the store holds for a shortcut the owner turned off: `off`, or
+/// `off:<the key it had>` so that turning it back on puts that key back.
+const OFF: &str = "off";
+
+/// The word that turns a shortcut back on.
+const ON: &str = "on";
+
+/// The emergency key. Never changed by asking, only in the Settings window.
+pub const STOP_ID: &str = "stop_everything";
+
+/// Sent when a shortcut was changed by asking, so an open Settings page reads
+/// the list again instead of saving its old one over the change.
+pub const HOTKEYS_EVENT: &str = "hotkeys-changed";
+
+/// `Some(the key it had)` when a stored value means "turned off".
+fn off_value(saved: &str) -> Option<&str> {
+    if saved == OFF {
+        Some("")
+    } else {
+        saved.strip_prefix("off:")
+    }
+}
+
 /// One bindable action: what it is called, what it does, and what it was.
 pub struct Action {
     /// Stable id. Persisted, so it must not change.
@@ -46,7 +69,7 @@ pub struct Action {
     /// What the Settings window calls it.
     pub label: &'static str,
     /// The shipped binding, and what Reset returns to. Empty: OFF until the
-    /// owner picks a key (the Jarvis Live key, the owner's decision of
+    /// owner picks a key (the Atlas Live key, the owner's decision of
     /// 2026-09-28) - Reset turns it off again.
     pub default: &'static str,
     /// One line of why, shown under the label.
@@ -78,7 +101,7 @@ pub const ACTIONS: &[Action] = &[
         default: "Alt+Shift+S",
         // Worth keeping on screen: it is the first thing anyone tries to set
         // this to, and the failure is silent and confusing.
-        hint: "Jarvis looks at the window in front, once, then you ask about it. Nothing is saved. Not Win+Shift+S — the Snipping Tool owns that at the shell level.",
+        hint: "Atlas looks at the window in front, once, then you ask about it. Nothing is saved. Not Win+Shift+S — the Snipping Tool owns that at the shell level.",
     },
     Action {
         id: "quick_note",
@@ -98,13 +121,13 @@ pub const ACTIONS: &[Action] = &[
     Action {
         id: "stop_everything",
         label: "Stop everything",
-        // With Jarvis's other Alt+Shift keys, and on no Windows shortcut:
+        // With Atlas's other Alt+Shift keys, and on no Windows shortcut:
         // Windows has no Alt+Shift+letter of its own, and the Escape
         // combinations are taken (Ctrl+Shift+Esc is Task Manager, Alt+Esc
         // switches windows). Word's "mark index entry" is the one program
         // shortcut it shadows. backend/README.md, "Stop everything".
         default: "Alt+Shift+X",
-        hint: "Stops Jarvis talking and anything it is doing on the screen or the phone, at once. Asks nothing first; approves nothing.",
+        hint: "Stops Atlas talking and anything it is doing on the screen or the phone, at once. Asks nothing first; approves nothing.",
     },
     Action {
         id: "toggle_floating",
@@ -113,7 +136,7 @@ pub const ACTIONS: &[Action] = &[
         // own", above) - F for "floating", and free: nothing else here
         // uses it.
         default: "Alt+Shift+F",
-        hint: "The small always-on-top window with just Jarvis's face - no chat box. Off by default.",
+        hint: "The small always-on-top window with just Atlas's face - no chat box. Off by default.",
     },
     Action {
         // talk_type.rs: the one action that also reads key-up (lib.rs).
@@ -123,7 +146,7 @@ pub const ACTIONS: &[Action] = &[
         // one, uses Alt+Shift+T to insert the time; rebind it if that
         // matters more.
         default: "Alt+Shift+T",
-        hint: "Hold it and speak, then let go: Jarvis types what you said into the program in front. A quick tap keeps it listening until you press it again. Works once talk-to-type is on (Settings, Voice).",
+        hint: "Hold it and speak, then let go: Atlas types what you said into the program in front. A quick tap keeps it listening until you press it again. Works once talk-to-type is on (Settings, Voice).",
     },
     Action {
         id: "toggle_watch",
@@ -136,9 +159,9 @@ pub const ACTIONS: &[Action] = &[
     },
     Action {
         id: "toggle_live",
-        label: "Start or end Jarvis Live",
+        label: "Start or end Atlas Live",
         // OFF until the owner picks a key (the owner's decision of
-        // 2026-09-28, the Jarvis Live extras). Alt+Shift+L is suggested in
+        // 2026-09-28, the Atlas Live extras). Alt+Shift+L is suggested in
         // the hint: the same family as the others, and nothing here uses L.
         default: "",
         hint: "Off until you pick a key - Alt+Shift+L is free for it. Starting is held while the connection is catching up or App lock would ask; ending never is.",
@@ -151,7 +174,7 @@ pub const ACTIONS: &[Action] = &[
         id: "clipboard_time_machine",
         label: "Clipboard history",
         default: "Alt+Shift+C",
-        hint: "Open the clipboard history drawer at the Jarvis bar. History is off until you turn it on there - nothing is kept before that, and it is all forgotten on the next lock.",
+        hint: "Open the clipboard history drawer at the Atlas bar. History is off until you turn it on there - nothing is kept before that, and it is all forgotten on the next lock.",
     },
 ];
 
@@ -189,6 +212,9 @@ pub struct AltSpaceStatus {
     pub attempts: u8,
     pub accelerator: String,
     pub reason: String,
+    /// The owner turned this shortcut off, so nothing is wrong and nothing
+    /// is retried.
+    pub off: bool,
 }
 
 impl Default for AltSpaceStatus {
@@ -198,6 +224,7 @@ impl Default for AltSpaceStatus {
             attempts: 0,
             accelerator: "Alt+Space".to_string(),
             reason: String::new(),
+            off: false,
         }
     }
 }
@@ -281,7 +308,7 @@ fn summon_is_registered(app: &AppHandle) -> bool {
 pub fn summon_registration_once(app: &AppHandle) -> Result<(), String> {
     let accel = summon_accelerator(app);
     if accel.trim().is_empty() {
-        return Err("no key is set for the Jarvis bar.".to_string());
+        return Err("no key is set for the Atlas bar.".to_string());
     }
     let shortcut = parse(&accel)?;
     let manager = app.global_shortcut();
@@ -295,6 +322,15 @@ pub fn summon_registration_once(app: &AppHandle) -> Result<(), String> {
 fn current_status(app: &AppHandle) -> AltSpaceStatus {
     let state = app.state::<AltSpaceState>();
     let previous = state.snapshot();
+    if turned_off(app).contains_key(SUMMON_ID) {
+        return state.replace(AltSpaceStatus {
+            registered: false,
+            attempts: previous.attempts,
+            accelerator: action_default(SUMMON_ID),
+            reason: String::new(),
+            off: true,
+        });
+    }
     let registered = summon_is_registered(app);
     let mut next = AltSpaceStatus {
         registered,
@@ -307,6 +343,7 @@ fn current_status(app: &AppHandle) -> AltSpaceStatus {
         } else {
             previous.reason
         },
+        off: false,
     };
     if next.accelerator.trim().is_empty() {
         next.accelerator = action_default(SUMMON_ID);
@@ -334,6 +371,7 @@ fn attempt_and_record(app: &AppHandle) -> AltSpaceStatus {
         attempts: previous.attempts.saturating_add(1),
         accelerator: summon_accelerator(app),
         reason,
+        off: false,
     };
     let next = state.replace(next);
     let _ = app.emit(ALT_SPACE_EVENT, &next);
@@ -347,7 +385,20 @@ fn attempt_and_record(app: &AppHandle) -> AltSpaceStatus {
 /// It never waits, never panics and never blocks setup: a refused hotkey must
 /// not stop the tray, the event stream or the windows from coming up. The tray
 /// stays the fallback, exactly as before this change.
-pub fn start_alt_space_watch(app: &AppHandle, bound: &[Bound]) {
+///
+/// `settled` runs once, when it is known whether the summon key was bound:
+/// at once, or after the last retry.
+pub fn start_alt_space_watch(
+    app: &AppHandle,
+    bound: &[Bound],
+    settled: impl FnOnce(&AppHandle, bool) + Send + 'static,
+) {
+    if turned_off(app).contains_key(SUMMON_ID) {
+        let _ = app.emit(ALT_SPACE_EVENT, &current_status(app));
+        // Turned off on purpose: nothing to warn about for this key.
+        settled(app, true);
+        return;
+    }
     let verdict = bound.iter().find(|b| b.id == SUMMON_ID);
     let state = app.state::<AltSpaceState>();
     let status = match verdict {
@@ -366,31 +417,41 @@ pub fn start_alt_space_watch(app: &AppHandle, bound: &[Bound]) {
                     .clone()
                     .unwrap_or_else(|| "another program currently owns it".to_string())
             },
+            off: false,
         },
         None => AltSpaceStatus {
             registered: false,
             attempts: 0,
             accelerator: action_default(SUMMON_ID),
             reason: "the summon action is missing from this build".to_string(),
+            off: false,
         },
     };
     // A key that already bound is finished: no retry, no second registration.
     if status.registered {
         let status = state.replace(status);
         let _ = app.emit(ALT_SPACE_EVENT, &status);
+        settled(app, true);
         return;
     }
     let status = state.replace(status);
     let _ = app.emit(ALT_SPACE_EVENT, &status);
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
+        let mut registered = false;
         for delay in RETRY_DELAYS_MS {
             tokio::time::sleep(std::time::Duration::from_millis(delay)).await;
+            if turned_off(&handle).contains_key(SUMMON_ID) {
+                registered = true; // off now: no warning about it
+                break;
+            }
             let next = attempt_and_record(&handle);
             if next.registered {
+                registered = true;
                 break;
             }
         }
+        settled(&handle, registered);
     });
 }
 
@@ -407,7 +468,7 @@ pub fn alt_space_status(app: AppHandle) -> AltSpaceStatus {
 /// the OS - the same "do not re-register an owned key" rule as the retry.
 #[tauri::command]
 pub fn reclaim_alt_space(app: AppHandle) -> AltSpaceStatus {
-    if !claim_needed(summon_is_registered(&app)) {
+    if turned_off(&app).contains_key(SUMMON_ID) || !claim_needed(summon_is_registered(&app)) {
         return current_status(&app);
     }
     attempt_and_record(&app)
@@ -518,6 +579,8 @@ pub fn configured(app: &AppHandle) -> BTreeMap<String, String> {
         // the action unbindable — a build that drops a key name should not
         // strand someone with a dead shortcut and no way to see why.
         let accel = match saved {
+            // Turned off by the owner: blank, and no default comes back.
+            Some(text) if off_value(&text).is_some() => String::new(),
             Some(text) if parse(&text).is_ok() => text,
             _ => {
                 on_default.insert(spec.id.to_string());
@@ -529,6 +592,64 @@ pub fn configured(app: &AppHandle) -> BTreeMap<String, String> {
 
     resolve_default_clashes(&mut out, &on_default);
     out
+}
+
+/// The actions the owner turned off, each with the key it had.
+pub fn turned_off(app: &AppHandle) -> BTreeMap<String, String> {
+    let stored = app
+        .store(commands::SETTINGS_STORE)
+        .ok()
+        .and_then(|store| store.get(STORE_KEY));
+    ACTIONS
+        .iter()
+        .filter_map(|spec| {
+            let saved = stored.as_ref()?.get(spec.id)?.as_str()?;
+            off_value(saved).map(|had| (spec.id.to_string(), had.to_string()))
+        })
+        .collect()
+}
+
+/// The key "on" gives an action that has none to go back to.
+fn first_key(spec: &Action) -> String {
+    match spec.id {
+        "toggle_live" => LIVE_SUGGESTED.to_string(),
+        "toggle_watch" => WATCH_SUGGESTED.to_string(),
+        _ => spec.default.to_string(),
+    }
+}
+
+/// Works a change out without touching the store or Windows. `current` is the
+/// configured set and `off` the turned-off actions. A change is a combination,
+/// `off`, `on`, or blank (which leaves a turned-off action off).
+fn plan(
+    current: &BTreeMap<String, String>,
+    off: &BTreeMap<String, String>,
+    changes: &BTreeMap<String, String>,
+) -> (BTreeMap<String, String>, BTreeMap<String, String>) {
+    let mut next = current.clone();
+    let mut off = off.clone();
+    for (id, value) in changes {
+        // Ids this build does not have are ignored.
+        let Some(spec) = action(id) else { continue };
+        let value = value.trim();
+        let held = current.get(id).filter(|key| !key.is_empty()).cloned();
+        if value.eq_ignore_ascii_case(OFF) {
+            let had = off.get(id).cloned().or(held).unwrap_or_default();
+            off.insert(id.clone(), had);
+            next.insert(id.clone(), String::new());
+        } else if value.eq_ignore_ascii_case(ON) {
+            let key = off
+                .remove(id)
+                .filter(|key| !key.is_empty())
+                .or(held)
+                .unwrap_or_else(|| first_key(spec));
+            next.insert(id.clone(), key);
+        } else if !(value.is_empty() && off.contains_key(id)) {
+            off.remove(id);
+            next.insert(id.clone(), value.to_string());
+        }
+    }
+    (next, off)
 }
 
 /// Blanks a DEFAULTED id's entry when it collides with another id's own
@@ -556,13 +677,26 @@ fn resolve_default_clashes(
 }
 
 /// Writes the bindings, having already checked they are sane.
-fn persist(app: &AppHandle, bindings: &BTreeMap<String, String>) -> Result<(), String> {
+fn persist(
+    app: &AppHandle,
+    bindings: &BTreeMap<String, String>,
+    off: &BTreeMap<String, String>,
+) -> Result<(), String> {
+    let mut saved = bindings.clone();
+    for (id, had) in off {
+        let value = if had.is_empty() {
+            OFF.to_string()
+        } else {
+            format!("{OFF}:{had}")
+        };
+        saved.insert(id.clone(), value);
+    }
     let store = app
         .store(commands::SETTINGS_STORE)
         .map_err(|e| format!("settings store unavailable: {e}"))?;
     store.set(
         STORE_KEY,
-        serde_json::to_value(bindings).map_err(|e| e.to_string())?,
+        serde_json::to_value(saved).map_err(|e| e.to_string())?,
     );
     store
         .save()
@@ -610,6 +744,7 @@ fn validate(bindings: &BTreeMap<String, String>) -> Result<(), String> {
 /// show which ones took rather than to fail.
 pub fn apply(app: &AppHandle) -> Vec<Bound> {
     let bindings = configured(app);
+    let off = turned_off(app);
     let manager = app.global_shortcut();
     // Unregister everything first. Re-registering an accelerator that is
     // already held by this process is itself an error, so a partial update
@@ -623,10 +758,24 @@ pub fn apply(app: &AppHandle) -> Vec<Bound> {
             .cloned()
             .unwrap_or_else(|| spec.default.to_string());
 
+        // Turned off by the owner: nothing to register, and nothing is wrong.
+        if off.contains_key(spec.id) {
+            out.push(Bound {
+                id: spec.id.to_string(),
+                label: spec.label.to_string(),
+                hint: spec.hint.to_string(),
+                accelerator: String::new(),
+                default: spec.default.to_string(),
+                registered: false,
+                error: None,
+            });
+            continue;
+        }
+
         // `configured` already left this one blank because its default lost
         // to another action's own saved key. Registering it anyway would
         // just be refused by the OS, and the notification in lib.rs would
-        // wrongly blame "another application" for a fight Jarvis itself
+        // wrongly blame "another application" for a fight Atlas itself
         // caused (finding #7) - so this never reaches `manager.register`.
         // Off by default and the owner has not picked a key: nothing to
         // register, and nothing is wrong (no error to show).
@@ -768,18 +917,45 @@ pub fn set_hotkeys(
     app: AppHandle,
     bindings: BTreeMap<String, String>,
 ) -> Result<Vec<Bound>, String> {
-    // Ignore ids this build does not have, and fill in any it was not sent, so
-    // an older Settings page cannot silently drop an action.
-    let mut next = configured(&app);
-    for (id, accel) in bindings {
-        if action(&id).is_some() {
-            next.insert(id, accel.trim().to_string());
-        }
-    }
+    save(&app, &bindings)
+}
+
+/// The one way a change is kept: worked out, checked whole, written, applied.
+fn save(app: &AppHandle, changes: &BTreeMap<String, String>) -> Result<Vec<Bound>, String> {
+    // Any action not sent keeps what it has, so an older Settings page cannot
+    // silently drop one.
+    let (next, off) = plan(&configured(app), &turned_off(app), changes);
     validate(&next)?;
-    persist(&app, &next)?;
-    let out = apply(&app);
-    relabel_tray(&app);
+    persist(app, &next, &off)?;
+    let out = apply(app);
+    relabel_tray(app);
+    Ok(out)
+}
+
+/// ONE shortcut, changed by asking: the Atlas bar calls this for the PC's
+/// `app_setting`. `keys` is `on`, `off` or a combination. Stop everything is
+/// never changed this way, and a combination Windows refuses is not kept.
+#[tauri::command]
+pub fn set_shortcut(app: AppHandle, id: String, keys: String) -> Result<Vec<Bound>, String> {
+    let spec = action(&id).ok_or_else(|| "There is no shortcut by that name.".to_string())?;
+    if spec.id == STOP_ID {
+        return Err("Stop everything keeps its key. Change it in Settings, Shortcuts.".to_string());
+    }
+    let before = (configured(&app), turned_off(&app));
+    let out = save(&app, &BTreeMap::from([(id.clone(), keys)]))?;
+    let refused = out
+        .iter()
+        .find(|row| row.id == id && !row.registered && !row.accelerator.is_empty())
+        .map(|row| row.accelerator.clone());
+    if let Some(wanted) = refused {
+        persist(&app, &before.0, &before.1)?;
+        apply(&app);
+        relabel_tray(&app);
+        return Err(format!(
+            "Windows would not give Atlas {wanted}: another program holds it. Nothing changed."
+        ));
+    }
+    let _ = app.emit(HOTKEYS_EVENT, ());
     Ok(out)
 }
 
@@ -790,7 +966,7 @@ pub fn reset_hotkeys(app: AppHandle) -> Result<Vec<Bound>, String> {
         .iter()
         .map(|a| (a.id.to_string(), a.default.to_string()))
         .collect();
-    persist(&app, &defaults)?;
+    persist(&app, &defaults, &BTreeMap::new())?;
     let out = apply(&app);
     relabel_tray(&app);
     Ok(out)
@@ -862,7 +1038,7 @@ mod tests {
     fn every_shipped_default_parses_and_carries_a_modifier() {
         // A default that does not parse would be unbindable on a fresh install
         // and nothing else in the build would notice. An empty default is an
-        // action that is OFF until the owner picks a key (Jarvis Live).
+        // action that is OFF until the owner picks a key (Atlas Live).
         for spec in ACTIONS.iter().filter(|a| !a.default.is_empty()) {
             parse(spec.default)
                 .unwrap_or_else(|e| panic!("default for {} does not parse: {e}", spec.id));
@@ -981,11 +1157,11 @@ mod tests {
         }
     }
 
-    /// The owner's decision of 2026-09-28: a PC hotkey to start or end Jarvis
+    /// The owner's decision of 2026-09-28: a PC hotkey to start or end Atlas
     /// Live, OFF until the owner picks one, Alt+Shift+L suggested.
     #[test]
     fn the_live_key_is_off_until_picked_and_its_suggestion_is_free() {
-        let spec = action("toggle_live").expect("the Jarvis Live hotkey exists");
+        let spec = action("toggle_live").expect("the Atlas Live hotkey exists");
         assert_eq!(spec.default, "", "the Live key must ship OFF");
         assert!(spec.hint.contains(LIVE_SUGGESTED));
         let suggested = parse(LIVE_SUGGESTED).expect("the suggestion parses");
@@ -1200,5 +1376,40 @@ mod tests {
             assert!(!spec.label.is_empty());
             assert!(!spec.hint.is_empty());
         }
+    }
+
+    fn map(rows: &[(&str, &str)]) -> BTreeMap<String, String> {
+        rows.iter()
+            .map(|(id, key)| (id.to_string(), key.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn off_keeps_the_key_and_on_puts_it_back() {
+        let current = map(&[("toggle_quickbar", "Control+Shift+Space")]);
+        let (next, off) = plan(&current, &map(&[]), &map(&[("toggle_quickbar", "off")]));
+        assert_eq!(next["toggle_quickbar"], "");
+        assert_eq!(off["toggle_quickbar"], "Control+Shift+Space");
+        // A page that sends the blank row back leaves it off.
+        let (again, still) = plan(&next, &off, &map(&[("toggle_quickbar", "")]));
+        assert_eq!(still, off);
+        assert_eq!(again["toggle_quickbar"], "");
+        let (back, none) = plan(&next, &off, &map(&[("toggle_quickbar", "on")]));
+        assert_eq!(back["toggle_quickbar"], "Control+Shift+Space");
+        assert!(none.is_empty());
+    }
+
+    #[test]
+    fn on_with_nothing_to_go_back_to_uses_the_suggested_key() {
+        let current = map(&[("toggle_live", "")]);
+        let (next, _) = plan(&current, &map(&[]), &map(&[("toggle_live", "on")]));
+        assert_eq!(next["toggle_live"], LIVE_SUGGESTED);
+    }
+
+    #[test]
+    fn a_stored_off_value_reads_back() {
+        assert_eq!(off_value("off"), Some(""));
+        assert_eq!(off_value("off:Alt+Space"), Some("Alt+Space"));
+        assert_eq!(off_value("Alt+Space"), None);
     }
 }

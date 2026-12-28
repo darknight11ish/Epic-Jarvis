@@ -1,0 +1,1 @@
+- **After Gmail connects, you choose what Atlas may do (PC).** Tick reading, sending, drafts or tidying; nothing is ticked for you, one approval card names what you ticked, and sending, drafting and tidying still ask each time. The "saved" message after any account connects is also visible now; it was drawn inside the card as it closed.

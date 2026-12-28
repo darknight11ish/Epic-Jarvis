@@ -29,7 +29,7 @@ const PAGES = [
   // whether or not the theme actually reached the window. `body` carries
   // the real, solid `var(--void)` underneath it.
   ["jarvis_hud.html", "body", 1100, 700],
-  // The Jarvis Live badge (live-badge.html): its own sign on top of every
+  // The Atlas Live badge (live-badge.html): its own sign on top of every
   // window, so it must follow the theme too (the Live review, 2026-09-28).
   ["live-badge.html", "#badge", 420, 84],
   // `faces.html` is deliberately absent. It keeps the reactor kit's own

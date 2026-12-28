@@ -13,7 +13,7 @@ and OFF until the owner turns it on.
 
 WHAT HAPPENS, IN PLAIN WORDS
     1. "Clean up my Screenshots folder." The folder must be one on the list
-       "Folders Jarvis may look in", or a folder directly inside one of those.
+       "Folders Atlas may look in", or a folder directly inside one of those.
     2. Atlas reads the words in the oldest pictures there, on this PC, with
        Windows' own text reader (jarvis_ocr). Anything that looks like a
        password, key or card number is hidden first (jarvis_secrets); a
@@ -88,7 +88,7 @@ OFF = ("The file cleaner is off. Turn it on under Settings, Limits, or say "
        "\"turn on the file cleaner\".")
 NOT_HERE = "The file cleaner only works on the Windows PC."
 NO_FOLDERS = ("There is no folder on the list yet. Add one on the PC: Settings, "
-              "Folders Jarvis may look in.")
+              "Folders Atlas may look in.")
 NOTHING_LISTED = ("There is no list to pick from. Say \"clean up my Screenshots "
                   "folder\" first (a list lasts 30 minutes).")
 BUSY = "A clean-up card is already waiting for you. Answer that one first."
@@ -243,7 +243,11 @@ def _read_words(data: bytes) -> Optional[str]:
         lines = [ln.get("text", "") for ln in got.get("lines") or []]
         text = "\n".join(lines) if lines else str(got.get("text") or "")
         cleaned = _hide_secrets(text)
-        return None if cleaned is None else cleaned.strip()
+        if cleaned is None:
+            return None
+        import jarvis_screenshot_lock
+        jarvis_screenshot_lock.remember(cleaned)    # these words never leave this PC
+        return cleaned.strip()
     except Exception:                                      # noqa: BLE001 - leave it
         return None
 

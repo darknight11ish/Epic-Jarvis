@@ -1,7 +1,7 @@
 /*
  * Tests for the plugin's pure template helpers (`src/templates.ts`).
  *
- * The rule these encode: a template name Jarvis knows but the vault folder
+ * The rule these encode: a template name Atlas knows but the vault folder
  * cannot see is shown, and is NOT offered for creation - there is no route
  * that sends template text back and the plugin never invents note bodies.
  *
@@ -50,7 +50,7 @@ describe("normalizeTemplatesFolder", () => {
 });
 
 describe("mergeTemplateChoices", () => {
-  test("a backend-only name is jarvis", () => {
+  test("a backend-only name is atlas", () => {
     assert.deepEqual(mergeTemplateChoices(["project"], []), [{ name: "project", source: "jarvis" }]);
   });
 
@@ -97,22 +97,22 @@ describe("mergeTemplateChoices", () => {
 
 describe("template source labels", () => {
   test("templateSourceLabel says where each name came from", () => {
-    assert.equal(templateSourceLabel("both"), "vault + Jarvis");
+    assert.equal(templateSourceLabel("both"), "vault + Atlas");
     assert.equal(templateSourceLabel("vault"), "vault");
-    assert.equal(templateSourceLabel("jarvis"), "Jarvis only - text not readable here");
+    assert.equal(templateSourceLabel("jarvis"), "Atlas only - text not readable here");
   });
 
   test("templateLabel includes the source marker", () => {
     assert.equal(templateLabel({ name: "project", source: "vault" }), "project (vault)");
-    assert.equal(templateLabel({ name: "project", source: "both" }), "project (vault + Jarvis)");
+    assert.equal(templateLabel({ name: "project", source: "both" }), "project (vault + Atlas)");
     const jarvisOnly = templateLabel({ name: "project", source: "jarvis" });
     assert.ok(jarvisOnly.startsWith("project ("));
-    assert.ok(jarvisOnly.includes("Jarvis only"));
+    assert.ok(jarvisOnly.includes("Atlas only"));
   });
 });
 
 describe("canCreateFromTemplate", () => {
-  test("false only for jarvis", () => {
+  test("false only for atlas", () => {
     assert.equal(canCreateFromTemplate({ name: "project", source: "jarvis" }), false);
     assert.equal(canCreateFromTemplate({ name: "project", source: "vault" }), true);
     assert.equal(canCreateFromTemplate({ name: "project", source: "both" }), true);

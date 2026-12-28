@@ -26,7 +26,7 @@ What it proves, in the order the owner's decisions were made:
      screen's words - while the card (the local approval row) does show the
      exact text so the owner can judge it;
  10. the TRUST-MODEL HARDENING (F17, the 2026-10-20 Gemini review, mandatory
-     before enabling): a hard PC-side denylist refuses Jarvis itself, Android's
+     before enabling): a hard PC-side denylist refuses Atlas itself, Android's
      system settings/permission/installer, password managers and
      banking/wallet/payment apps whatever either allow-list says; a non-empty
      PC-side allowed_packages list must ALSO allow the app; an empty one keeps
@@ -372,6 +372,53 @@ def t_one_run_at_a_time_and_stop():
     check("a body that is not an object is a plain 400", step_call("x")[0] == 400)
 
 
+def t_stop_everything_ends_a_waiting_phone_step():
+    import jarvis_stop_all as SA
+    for label, press in (("Stop everything", SA.stop_all), ("a spoken stop", SA.stop_work)):
+        for answered in (False, True):
+            fresh()
+            SA._reset_for_tests()
+            gate = HeldGate(Verdict(True, outcome="approved"))
+            code, out = stage(doc(), gate, fork=None)
+            gate.asked.wait(5)
+            rid = out["run"]
+            if answered:
+                gate.release.set()
+                wait_answered()
+            said = press("this PC")
+            check(f"{label} ends the run (card answered: {answered}) and says so",
+                  A.STOPPED_ALL_SAID in said["stopped"], said)
+            gate.release.set()      # the card approved AFTER the press
+            wait_answered()
+            got = step_call({"run": rid, "snapshot": snapshot()})[1]
+            check("...and no step is handed to the phone afterwards",
+                  got.get("status") == "stopped" and "step" not in got, got)
+    fresh()
+    SA._reset_for_tests()
+    code, out = stage(doc(), Gate(Verdict(True, outcome="approved")))
+    step_call({"run": out["run"], "snapshot": snapshot()})
+    said = SA.stop_all("this PC")
+    check("a step already sent to the phone is not reported as stopped",
+          A.STOPPED_ALL_SAID not in said["stopped"]
+          and A.state()["active"]["state"] == "delivered", (said, A.state()))
+
+    # Pressed while the local model was still planning: no card at all.
+    fresh()
+    SA._reset_for_tests()
+    gate = Gate(Verdict(True, outcome="approved"))
+
+    def slow_model(_prompt):
+        SA.stop_all("phone")
+        return proposal()
+
+    code, out = plan(gate=gate, ask_fn=slow_model)
+    check("Stop everything during planning raises no card",
+          code == 409 and out.get("status") == "stopped" and not gate.calls,
+          (code, out, gate.calls))
+    fresh()
+    SA._reset_for_tests()
+
+
 def t_changed_screen_stops():
     cases = [
         ("a different app in front", snapshot(app="com.other.app"), A.SCREEN_CHANGED),
@@ -408,7 +455,7 @@ def t_refused_categories_before_any_card():
         # even though the phone's own list allows it.
         ("a bank package", doc(allowed=[APP, "com.bank.app"], app="com.bank.app",
                                app_name="My Bank", snapshot=snapshot(app="com.bank.app")),
-         "Jarvis will never act there"),
+         "Atlas will never act there"),
         ("a payment label", doc(app_name="Checkout"), A.MONEY_APP),
         ("a send step", doc(step={"action": "tap", "target": dict(TARGET),
                                   "why": "send the message"}), A.SEND_STEP),
@@ -482,7 +529,7 @@ def t_approved_step_is_the_plan_and_typed_text_stays_off_the_audit():
 def t_the_hard_denylist_refuses_even_when_the_phone_allows_it():
     """F17 (2026-10-20): the PC's own denylist, whatever either list says."""
     cases = [
-        ("Jarvis's own app", "com.jarvis.client", "Jarvis itself"),
+        ("Atlas's own app", "com.jarvis.client", "Atlas itself"),
         ("Android Settings", "com.android.settings", "Android Settings"),
         ("the permission controller", "com.google.android.permissioncontroller",
          "permission controller"),
@@ -502,8 +549,8 @@ def t_the_hard_denylist_refuses_even_when_the_phone_allows_it():
         ("the phone dialer", "com.google.android.dialer", "dialer"),
         ("Google Messages", "com.google.android.apps.messaging", "messages"),
         ("Samsung Messages", "com.samsung.android.messaging", "messages"),
-        ("Tailscale (Jarvis's own link)", "com.tailscale.ipn", "Tailscale"),
-        ("NordVPN (Jarvis's own link)", "com.nordvpn.android", "NordVPN"),
+        ("Tailscale (Atlas's own link)", "com.tailscale.ipn", "Tailscale"),
+        ("NordVPN (Atlas's own link)", "com.nordvpn.android", "NordVPN"),
     ]
     for label, pkg, human in cases:
         fresh()
@@ -600,7 +647,7 @@ def t_the_card_names_the_human_app_and_wears_the_F17_shape():
     _action, detail, prompt = gate.calls[0] if gate.calls else ("", {}, "")
     first = prompt.split("\n")[0]
     check("card: the first line has the human app, package, phone and origin",
-          first.startswith(f"Jarvis wants to perform 1 step in {LABEL} ({APP}) on "
+          first.startswith(f"Atlas wants to perform 1 step in {LABEL} ({APP}) on "
                            "your phone (allowed on phone): type into"),
           first)
     check("card: the first line names the exact verb and target label",
@@ -647,7 +694,7 @@ def t_plan_off_and_cheap_refusals_make_no_model_call():
         # The hard denylist applies to the snapshot's app too, before the model.
         ("denylisted app", plan_doc(allowed=[APP, "com.android.settings"],
                                     snapshot=snapshot(app="com.android.settings")), 409,
-         "Jarvis will never act there"),
+         "Atlas will never act there"),
     ]
     for label, document, want_code, want in cases:
         fresh()
@@ -1166,6 +1213,7 @@ if __name__ == "__main__":
     for fn in (t_off_by_default, t_empty_allow_list_refuses_everything,
                t_unlisted_app_refuses, t_nothing_runs_before_approval,
                t_denied_and_timed_out_run_nothing, t_one_run_at_a_time_and_stop,
+               t_stop_everything_ends_a_waiting_phone_step,
                t_changed_screen_stops, t_refused_categories_before_any_card,
                t_approved_step_is_the_plan_and_typed_text_stays_off_the_audit,
                t_the_hard_denylist_refuses_even_when_the_phone_allows_it,

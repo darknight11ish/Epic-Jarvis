@@ -1,5 +1,5 @@
 /**
- * The voice flow in the Jarvis bar (docs/JARVIS-API.md section 17;
+ * The voice flow in the Atlas bar (docs/JARVIS-API.md section 17;
  * src/voice-flow.js, main.js; voice_flow.rs sends the clip).
  *
  * Interrupting by talking - pause first, decide second: half a second of
@@ -177,7 +177,7 @@ await check("the \"I heard you\" switch: off unless saved on, its own key, and i
   assert.match(F.describeHeard(false), /^Off:/);
 });
 
-/* ── The Jarvis bar ─────────────────────────────────────────────────── */
+/* ── The Atlas bar ─────────────────────────────────────────────────── */
 
 const { base, close } = await K.serve();
 const browser = await K.launch();
@@ -348,7 +348,7 @@ await check("no answer from the PC: after 4 s the reply carries on by itself", a
   await done(page);
 });
 
-await check("the first 3 s of a reply are ignored (echo), and only while Jarvis talks", async () => {
+await check("the first 3 s of a reply are ignored (echo), and only while Atlas talks", async () => {
   const page = await bar({ reply: TWO, playMs: 800 });
   await onset(page, 1); // nothing playing
   await talk(page);
@@ -447,7 +447,7 @@ await check("\"One moment.\": not once the reply has made a sound, not when swit
   await done(typed);
 });
 
-await check("\"I heard you\" switched on: on letting go of the talk button, and when the PC heard \"hey Jarvis\" from you", async () => {
+await check("\"I heard you\" switched on: on letting go of the talk button, and when the PC heard \"hey Atlas\" from you", async () => {
   const page = await bar({ reply: [delta("Hi. ")] });
   await page.evaluate(() => localStorage.setItem("jarvis.voice.heardSound", "on"));
   await talk(page);
@@ -468,7 +468,7 @@ await check("\"I heard you\" switched on: on letting go of the talk button, and 
   await done(wake);
 });
 
-await check("\"I heard you\" switched off: no sound on the talk button or for \"hey Jarvis\", and the question still goes", async () => {
+await check("\"I heard you\" switched off: no sound on the talk button or for \"hey Atlas\", and the question still goes", async () => {
   const page = await bar({ reply: [delta("Hi. ")] });
   await page.evaluate(() => localStorage.setItem("jarvis.voice.heardSound", "off"));
   await talk(page);

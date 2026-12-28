@@ -41,6 +41,12 @@ object ApprovalNotifier {
     private val assigned = LinkedHashMap<String, Int>()
     private var nextId = FIRST_ID
 
+    /** What each card's notification said when it was last posted. */
+    private val posted = HashMap<String, String>()
+
+    /** The same for the group's summary line. */
+    private var summaryMark: String? = null
+
     /**
      * Whether [restore] has already read the drawer back in this process.
      *
@@ -136,6 +142,8 @@ object ApprovalNotifier {
             // straight, so that granting it later posts a correct set rather
             // than a backlog.
             assigned.keys.retainAll(pending.map { it.id }.toSet())
+            posted.clear()
+            summaryMark = null
             silenced = pending.size
             if (pending.isNotEmpty() && !warnedSilenced) {
                 // Once per denied run, not once per emission: this is called on
@@ -160,11 +168,22 @@ object ApprovalNotifier {
         // "the card clears, the notification goes" without a phone.
         for (id in ApprovalNotificationPolicy.cleared(assigned.keys, pending)) {
             assigned.remove(id)?.let { manager.cancel(it) }
+            posted.remove(id)
         }
 
+        // Only new and changed cards are posted. This runs on every link and
+        // activity change, and re-posting an unchanged card brought back one
+        // the owner had already swiped away, with its sound.
+        var anyPosted = false
         for (item in pending) {
             val notificationId = assigned.getOrPut(item.id) { nextId++ }
+            val mark = markFor(context, item)
+            if (!ApprovalNotificationPolicy.needsPost(posted[item.id], mark)) continue
             runCatching { manager.notify(notificationId, build(context, item, notificationId)) }
+                .onSuccess {
+                    posted[item.id] = mark
+                    anyPosted = true
+                }
                 .onFailure { Log.w(TAG, "could not post approval ${item.id}", it) }
         }
 
@@ -175,10 +194,46 @@ object ApprovalNotifier {
             // drawer of approvals that were every one of them meant to be
             // quiet - undoing the whole routing one line above.
             val loud = pending.any { it.shouldInterrupt }
-            runCatching { manager.notify(SUMMARY_ID, summary(context, pending.size, loud)) }
+            val mark = "${pending.size} $loud"
+            if (anyPosted || ApprovalNotificationPolicy.needsPost(summaryMark, mark)) {
+                runCatching { manager.notify(SUMMARY_ID, summary(context, pending.size, loud)) }
+                    .onSuccess { summaryMark = mark }
+            }
         } else {
             manager.cancel(SUMMARY_ID)
+            summaryMark = null
         }
+    }
+
+    /** See [ApprovalNotificationPolicy.mark]. */
+    private fun markFor(context: Context, item: PendingItem): String {
+        val locked = lockedNow(context)
+        val (title, body) = textFor(context, item, locked)
+        return ApprovalNotificationPolicy.mark(
+            title = title,
+            body = body,
+            loud = item.shouldInterrupt,
+            deny = ApprovalNotificationPolicy.plan(item).offers(ApprovalNotificationPolicy.Action.DENY),
+            locked = locked,
+        )
+    }
+
+    // App lock/private lists, OR a phone whose OWN lock screen is not secure:
+    // Android's VISIBILITY_PRIVATE draws the body on a swipe-only lock screen,
+    // so the redacted public words are used there too (M12).
+    private fun lockedNow(context: Context): Boolean =
+        com.jarvis.client.data.SecurityRules.notificationsLocked(
+            JarvisRuntime.settings.security.value,
+            com.jarvis.client.platform.DeviceSecure.isSecure(context),
+        )
+
+    /** True when a new loud card's notification will vibrate the phone by itself. */
+    fun loudChannelVibrates(context: Context): Boolean {
+        if (!allowed(context)) return false
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return false
+        val channel = manager.getNotificationChannel(CHANNEL_ID) ?: return false
+        return channel.importance >= NotificationManager.IMPORTANCE_DEFAULT && channel.shouldVibrate()
     }
 
     /** Clears everything this object posted. Used when the link goes down. */
@@ -190,6 +245,8 @@ object ApprovalNotifier {
         restore(context)
         assigned.values.forEach { manager.cancel(it) }
         assigned.clear()
+        posted.clear()
+        summaryMark = null
         manager.cancel(SUMMARY_ID)
     }
 
@@ -205,9 +262,13 @@ object ApprovalNotifier {
         val manager = NotificationManagerCompat.from(context)
         restore(context)
         assigned.remove(approvalId)?.let { manager.cancel(it) }
+        posted.remove(approvalId)
         // Same rule sync() uses: a summary over fewer than two children is just
         // a duplicate of the child.
-        if (assigned.size < 2) manager.cancel(SUMMARY_ID)
+        if (assigned.size < 2) {
+            manager.cancel(SUMMARY_ID)
+            summaryMark = null
+        }
     }
 
     private fun allowed(context: Context): Boolean =
@@ -234,7 +295,7 @@ object ApprovalNotifier {
      * the contract), is the title - built by decodePendingRows from the action
      * name alone, never from `prompt` or `detail` - and `risk.why`. It no
      * longer includes `item.summary`: that now carries the readable part of
-     * `detail` (so the in-app card says what Jarvis wants), which is exactly
+     * `detail` (so the in-app card says what Atlas wants), which is exactly
      * the payload a notification must not show. Posting nothing would be
      * worse: an approval nobody is told about is the failure this whole file
      * exists to prevent.
@@ -260,14 +321,7 @@ object ApprovalNotifier {
     }
 
     private fun build(context: Context, item: PendingItem, notificationId: Int): Notification {
-        val sec = JarvisRuntime.settings.security.value
-        // App lock/private lists, OR a phone whose OWN lock screen is not
-        // secure: Android's VISIBILITY_PRIVATE draws the body on a swipe-only
-        // lock screen, so the redacted public words are used there too (M12).
-        val locked = com.jarvis.client.data.SecurityRules.notificationsLocked(
-            sec,
-            com.jarvis.client.platform.DeviceSecure.isSecure(context),
-        )
+        val locked = lockedNow(context)
         val (title, body) = textFor(context, item, locked)
 
         // Which channel, not which priority. On Android 8 and later the

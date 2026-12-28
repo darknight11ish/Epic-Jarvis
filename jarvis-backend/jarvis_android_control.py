@@ -1,8 +1,8 @@
-"""jarvis_android_control.py - lets Jarvis tap around on the paired phone.
+"""jarvis_android_control.py - lets Atlas tap around on the paired phone.
 
 WHAT IT IS FOR, AND WHAT IT DELIBERATELY IS NOT
 `Genymobile/scrcpy` was suggested as a way to test the Android app by having
-Jarvis drive the phone directly. scrcpy's actual value is a live, low-latency
+Atlas drive the phone directly. scrcpy's actual value is a live, low-latency
 mirrored video feed with a persistent remote-control session - built for a
 human to watch and steer in real time. That is the same shape problem as
 `microsoft/UFO` (see docs/UFO-SAFETY-DESIGN.md): a live session that keeps
@@ -30,7 +30,7 @@ THE PERMISSION MODEL
 
 WHAT ACTUALLY HAPPENS
 Every command talks to the device over `adb` - USB, or the phone's own local
-network, the same reachability Jarvis's own Android app already uses. This
+network, the same reachability Atlas's own Android app already uses. This
 is the owner's own paired phone, not a third party, so it is not treated as
 "leaving the machine" the way an outbound internet request is - but it is
 still very much acting on the world (real taps land on a real phone), so the
@@ -64,7 +64,7 @@ all of it:
   * JARVIS DOES NOT READ OR TAP INSIDE ITS OWN APP. `inspect_ui()` refuses
     when the phone says a `com.jarvis.` app is in front, or when the dump's
     own root package is one, so a node list can never be used to aim at the
-    Jarvis app's own Approve button. `run()` keeps its own check as well.
+    Atlas app's own Approve button. `run()` keeps its own check as well.
 
 OPENING ONE OF THE OWNER'S OWN APPS, AND ASKING IT TO SEARCH (2026-11-01)
 The owner asked for this in these words: "id like jarvis live to be able to open
@@ -176,7 +176,7 @@ _DESTRUCTIVE = re.compile(
     r"factory reset|transfer", re.IGNORECASE)
 
 #: The steps that send NO input to the phone at all - a read of it. The
-#: Jarvis-in-front guard exists to stop Jarvis TAPPING inside its own app, so
+#: Atlas-in-front guard exists to stop Atlas TAPPING inside its own app, so
 #: it is not applied to these, which is the rule a screenshot has always had
 #: (test_security_pc.py pins it).
 READ_ONLY_ACTIONS = ("screenshot", "ui_dump")
@@ -193,19 +193,19 @@ _HEAVY_LABEL = re.compile(
     r"uninstall)\b", re.IGNORECASE)
 
 #: The steps that ask the SYSTEM to start a package, and can never land a tap
-#: inside the Jarvis app: the package is pinned by the command itself (`-p` on
+#: inside the Atlas app: the package is pinned by the command itself (`-p` on
 #: both `monkey` and `am start`), and a `com.jarvis.` package is refused before
-#: a command exists at all. So the Jarvis-in-front guard - whose whole purpose
-#: is to stop a tap landing on Jarvis's own Approve button - has nothing to
+#: a command exists at all. So the Atlas-in-front guard - whose whole purpose
+#: is to stop a tap landing on Atlas's own Approve button - has nothing to
 #: protect against here.
 #:
 #: WHY THIS MATTERS MORE THAN IT LOOKS (2026-11-01): the owner asked for this
 #: from JARVIS LIVE ON THE PHONE. When the question is asked from the phone,
-#: the Jarvis app IS what is in front - and with the screen off, `dumpsys` says
+#: the Atlas app IS what is in front - and with the screen off, `dumpsys` says
 #: nothing at all, which the guard reads as "could not tell". Either way, an
 #: unconditional guard refuses the one request this feature exists for. Neither
 #: action taps anything: `monkey -p X` starts X, `am start -p X -d <url>` hands
-#: one intent to X, and X cannot be Jarvis.
+#: one intent to X, and X cannot be Atlas.
 PACKAGE_PINNED_ACTIONS = ("open_app", "play")
 
 
@@ -214,7 +214,7 @@ PACKAGE_PINNED_ACTIONS = ("open_app", "play")
 # --------------------------------------------------------------------------
 
 #: The one table in `jarvis-framework.toml` that says which apps on the owner's
-#: phone Jarvis may open: one line per app, `"Friendly name" = "package.name"`.
+#: phone Atlas may open: one line per app, `"Friendly name" = "package.name"`.
 #: It ships EMPTY, so a fresh install can open nothing, and a missing table
 #: reads the same as an empty one - never as permission.
 PHONE_APPS_SECTION = "phone_apps"
@@ -364,7 +364,7 @@ def _safe_package(value) -> str:
         raise ValueError(f"not a package name: {pkg!r}")
     if pkg == "com.jarvis" or pkg.startswith(JARVIS_PACKAGE_PREFIX):
         raise ValueError(
-            "Jarvis does not start its own app on the phone: a tap there "
+            "Atlas does not start its own app on the phone: a tap there "
             "could approve a card you never saw")
     return pkg
 
@@ -465,7 +465,7 @@ def _not_listed_line(named: str, table: dict) -> str:
     allowed = ", ".join(sorted(table)) if table else ""
     tail = (f" The apps you have allowed are: {allowed}." if allowed
             else " The list is empty.")
-    return (f"{named!r} is not in your phone's app list, so Jarvis did not open "
+    return (f"{named!r} is not in your phone's app list, so Atlas did not open "
             f"it.{tail} Add another under [phone_apps] in "
             f"jarvis-framework.toml.")
 
@@ -497,7 +497,7 @@ def allowed_package(request: dict, table: Optional[dict] = None) -> tuple:
         if given and given != pkg:
             raise ValueError(
                 f"the app name {named!r} and the package {given!r} do not agree, "
-                f"so Jarvis did not guess which one you meant. Nothing was sent.")
+                f"so Atlas did not guess which one you meant. Nothing was sent.")
     elif given:
         if given not in allow.values():
             raise ValueError(_not_listed_line(given, allow))
@@ -522,7 +522,7 @@ def _search_argv(device: str, name: str, package: str, words: str) -> list:
     link = SEARCH_LINKS.get(package, "")
     if not link:
         raise ValueError(
-            f"Jarvis can open {name!r} on your phone, but it does not know how to "
+            f"Atlas can open {name!r} on your phone, but it does not know how to "
             f"ask it to search, so it did not try. Ask it to open the app "
             f"instead. Nothing was sent.")
     if "{query}" not in link:
@@ -530,7 +530,7 @@ def _search_argv(device: str, name: str, package: str, words: str) -> list:
         # search for nothing and look like it worked. Refused here, where it is
         # one line of code to fix, rather than on the phone.
         raise ValueError(
-            f"the search address Jarvis has for {name!r} has no place for your "
+            f"the search address Atlas has for {name!r} has no place for your "
             f"words, so nothing was sent.")
     text = str(words or "").strip()
     if not text:
@@ -720,7 +720,7 @@ def list_apps(*, apps: Optional[dict] = None) -> dict:
     READ-ONLY, and it touches no phone: there is no adb command here at all, so
     it never lists every app installed on the device and never returns a
     package the owner did not write down. `can_play` says which of the listed
-    apps Jarvis also knows how to ask for a search, so the model can tell "open
+    apps Atlas also knows how to ask for a search, so the model can tell "open
     it" from "open it and search" without guessing.
 
     An empty list is not an error and is not silent: `note` carries the same
@@ -781,7 +781,7 @@ def resolve_device(requested, *, run_adb: Optional[Callable[[list], object]] = N
                     "Connect it (plug it in, or turn on wireless debugging) and ask "
                     "again.")
     return "", (f"more than one device is connected over adb ({', '.join(serials)}), "
-                f"so Jarvis did not guess which one. Name one.")
+                f"so Atlas did not guess which one. Name one.")
 
 
 
@@ -796,14 +796,14 @@ def resolve_device(requested, *, run_adb: Optional[Callable[[list], object]] = N
 CARD_WEIGHT_LINE = (
     "weight: heavy - any tap can send something or be impossible to undo, "
     "so the whole plan is treated that way. The steps marked below are the "
-    "ones Jarvis flagged itself; an unmarked step is not a promise that it "
+    "ones Atlas flagged itself; an unmarked step is not a promise that it "
     "is safe.")
 
 
 def describe(p: Plan) -> str:
     """The card text. Every literal command in full - this is an adb
     command line, and summarising it defeats the point of printing one."""
-    lines = [f"Jarvis would like to do this on device {p.device}: {p.goal}",
+    lines = [f"Atlas would like to do this on device {p.device}: {p.goal}",
              "",
              f"{len(p.steps)} step(s), {CARD_WEIGHT_LINE}",
              "Talks to your own paired phone over adb. Nothing goes to a "
@@ -815,7 +815,7 @@ def describe(p: Plan) -> str:
             command += (f'  <at the button reading "{s.label}", found on the screen '
                         'just before the tap; stops if it is missing or there twice>')
         lines += [f"  {i}. {s.action}" +
-                  ("  [Jarvis flagged: irreversible or leaves the machine]" if s.heavy else ""),
+                  ("  [Atlas flagged: irreversible or leaves the machine]" if s.heavy else ""),
                   f"     {command}",
                   f"     why: {s.why}", ""]
     if p.rejected:
@@ -835,7 +835,7 @@ def describe(p: Plan) -> str:
 def adb_env() -> dict:
     """What adb inherits (security audit M2): jarvis_child_env's allowlist,
     plus adb's and the Android tools' own settings - never the pairing token
-    or a service password, which Jarvis's own environment holds. adb finds
+    or a service password, which Atlas's own environment holds. adb finds
     its pairing key under the user's profile folder, which is on the list."""
     import jarvis_child_env
     return jarvis_child_env.inherited(prefixes=("ANDROID_", "ADB_"))
@@ -846,13 +846,13 @@ def _real_adb(argv: list, timeout: float = 15.0):
 
 
 # --------------------------------------------------------------------------
-#   Never the Jarvis app (security audit M3, GUARDS S4, 2026-09-25)
+#   Never the Atlas app (security audit M3, GUARDS S4, 2026-09-25)
 #
-#   A plan shaped by outside text could tap Approve in the Jarvis app on the
+#   A plan shaped by outside text could tap Approve in the Atlas app on the
 #   phone: one card would then approve another the owner never saw. So
 #   before every step that sends input (everything but a screenshot), run()
 #   asks the phone which app is in front - `adb shell dumpsys window`, its
-#   mCurrentFocus / mFocusedApp lines - and stops if it is a Jarvis app
+#   mCurrentFocus / mFocusedApp lines - and stops if it is an Atlas app
 #   (jarvis-client's com.jarvis.client, the older jarvis-android's
 #   com.jarvis.assistant, or any debug build of either: every package under
 #   com.jarvis.). If the answer cannot be read, it stops too: "I could not
@@ -870,7 +870,7 @@ def foreground_packages(text: str) -> Optional[list]:
     some other way), or only lines with no package in them
     (`mCurrentFocus=null` while a window opens or the shade is pulled down,
     a popup's window title). None is "could not tell", and nothing is
-    tapped: an empty list used to read as "Jarvis is not in front"
+    tapped: an empty list used to read as "Atlas is not in front"
     (2026-09-26, outside audit finding 5)."""
     lines = _FOCUS_LINE.findall(text or "")
     pkgs = [m for _key, rest in lines for m in _PACKAGE.findall(rest)]
@@ -895,11 +895,11 @@ def jarvis_in_front(device: str, run_adb: Callable) -> str:
     """"" when it is safe to send input to `device`, else why not."""
     pkgs = _focus_packages(device, run_adb)
     if pkgs is None:
-        return ("Jarvis could not tell which app is in front on the phone, so it "
-                "stopped rather than risk tapping inside the Jarvis app")
+        return ("Atlas could not tell which app is in front on the phone, so it "
+                "stopped rather than risk tapping inside the Atlas app")
     for pkg in pkgs:
         if pkg.startswith(JARVIS_PACKAGE_PREFIX):
-            return (f"the Jarvis app ({pkg}) is in front on the phone, and Jarvis "
+            return (f"the Atlas app ({pkg}) is in front on the phone, and Atlas "
                     f"does not tap inside its own app: a tap there could approve a "
                     f"card you never saw")
     return ""
@@ -912,7 +912,7 @@ def jarvis_in_front(device: str, run_adb: Callable) -> str:
 #   own app control: app control refuses banking, wallet and payment apps,
 #   password managers and two-step code apps outright (jarvis_app_control's
 #   F17 hard denylist), but a tap sent over adb landed on whatever app was in
-#   front, and only Jarvis's own app was refused. The owner chose to close
+#   front, and only Atlas's own app was refused. The owner chose to close
 #   that gap. So before every step - a read as well as a tap, because a
 #   screenshot of a banking app is as private as a tap in one - run() asks the
 #   phone which app is in front and stops when it is on that same list. It is
@@ -945,7 +945,7 @@ _ADB_CARDED_NOT_REFUSED = frozenset({
 })
 
 #: The refusal when the list itself cannot be read.
-NO_DENY_LIST = ("Jarvis could not load its list of banking, payment and password "
+NO_DENY_LIST = ("Atlas could not load its list of banking, payment and password "
                 "apps, so it stopped rather than risk tapping in one")
 
 
@@ -972,7 +972,7 @@ def denied_app_in_front(device: str, run_adb: Callable, *,
     if pkgs is None:
         if read_only:
             return ""
-        return ("Jarvis could not tell which app is in front on the phone, so it "
+        return ("Atlas could not tell which app is in front on the phone, so it "
                 "stopped rather than risk acting in a banking or password app")
     for pkg in pkgs:
         if pkg.startswith(JARVIS_PACKAGE_PREFIX):
@@ -981,7 +981,7 @@ def denied_app_in_front(device: str, run_adb: Callable, *,
         if human is None:
             return NO_DENY_LIST
         if human:
-            return (f"{human} ({pkg}) is in front on the phone, and Jarvis never "
+            return (f"{human} ({pkg}) is in front on the phone, and Atlas never "
                     f"taps, types or reads there - that is a hard rule, not a "
                     f"setting, and no card can change it")
     return ""
@@ -1188,7 +1188,7 @@ def run(p: Plan, *, run_adb: Optional[Callable[[list], object]] = None,
 
     `announce(text)` is the same live-status hook as jarvis_ui_control.run -
     wire it to `jarvis_events.set_activity("working", text)` so the owner
-    can see, while it is happening, that Jarvis is controlling the phone.
+    can see, while it is happening, that Atlas is controlling the phone.
 
     `checkpoint()` is the same pause/stop hook as jarvis_ui_control.run -
     see that module's own docstring for the exact contract and why this one
@@ -1361,7 +1361,7 @@ def _scrub_text(value) -> str:
     """`jarvis_scrub`'s words, or NOTHING AT ALL - never the raw value.
 
     Fail closed on purpose. A screen's words can hold a token, a key or a
-    private message, so a phone whose Jarvis has no scrubber is not a phone to
+    private message, so a phone whose Atlas has no scrubber is not a phone to
     print raw text from: an empty label is a worse card and a better failure.
     """
     text = "" if value is None else str(value)
@@ -1375,7 +1375,7 @@ def _scrub_text(value) -> str:
 
 
 def _jarvis_package(package) -> bool:
-    """Is this package name one of Jarvis's own? The one predicate, so the
+    """Is this package name one of Atlas's own? The one predicate, so the
     focus line and the dump's root package cannot be judged differently."""
     pkg = str(package or "")
     return pkg == "com.jarvis" or pkg.startswith(JARVIS_PACKAGE_PREFIX)
@@ -1495,7 +1495,7 @@ def inspect_ui(device: str, *, run_adb: Optional[Callable[[list], object]] = Non
 
     Refused outright (`{"blocked": True, "reason": "jarvis_in_front", ...}`)
     when a `com.jarvis.` app is in front on the phone OR the dump's own root
-    package is one: a node list from inside the Jarvis app is a list of the
+    package is one: a node list from inside the Atlas app is a list of the
     owner's Approve buttons, and nothing here should be able to name one.
 
     When the phone cannot say which app is in front the nodes ARE returned,

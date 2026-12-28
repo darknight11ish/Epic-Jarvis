@@ -1,15 +1,15 @@
-# The self-code map: how Jarvis knows its own code
+# The self-code map: how Atlas knows its own code
 
-Jarvis runs from this repository, but until 2026-11-07 it could not say so:
+Atlas runs from this repository, but until 2026-11-07 it could not say so:
 asked *"what is your own GitHub repository?"*, the live backend answered "I
 don't have a public GitHub repository of my own". The version, the tools and the
 feature list were all answerable; the code itself was not.
 
 **The self-code map is a generated index of this repository's major parts, shipped
 beside the backend.** It is not a code reader and not a model: it is one JSON
-file, `backend/jarvis-self-code.json`, that lists every part of Jarvis's own code,
+file, `backend/jarvis-self-code.json`, that lists every part of Atlas's own code,
 the files each part owns, the module to start reading for it, and the tests and
-documents that go with it. Jarvis answers "what are your major parts", "where is
+documents that go with it. Atlas answers "what are your major parts", "where is
 the code for X", "what changed recently" and "what is your GitHub repository" from
 that file, with no model and no code execution.
 
@@ -26,7 +26,7 @@ that file, with no model and no code execution.
   with the first sentence of each module's own docstring, the suites that prove
   it, the documents that describe it, and its areas (backend / base / desktop /
   android / tools / docs / ci).
-- `recent_commits` - the newest 20 subjects and dates at that commit, so Jarvis
+- `recent_commits` - the newest 20 subjects and dates at that commit, so Atlas
   can say what changed around the deploy that built the map.
 - `top_level` - the repository's major directories, one plain line each.
 - `coverage` and `excluded_patterns` - how many files were covered, how many were

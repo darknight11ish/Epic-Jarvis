@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Only started after the owner tapped "Scan the code on your PC" and the
  * camera permission is granted - the caller checks both. [onText] gets the
  * text of every QR code seen, on the main thread; the caller decides
- * whether it is a Jarvis pairing code (Pairing.parseQr). [onError] is told
+ * whether it is an Atlas pairing code (Pairing.parseQr). [onError] is told
  * once if the camera cannot be started at all.
  */
 @Composable

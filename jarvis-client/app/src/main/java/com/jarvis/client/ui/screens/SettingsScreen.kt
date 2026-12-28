@@ -81,9 +81,9 @@ import kotlinx.coroutines.launch
  * setup" - that rename has not actually landed on this branch; see this
  * task's report).
  *
- * Moved HERE, in full, from Brain's old "Settings" group: "How Jarvis
- * talks", web search, "What asks first", "What Jarvis can reach", "Sending
- * email", "Folders Jarvis may look in" and the smartwatch notification
+ * Moved HERE, in full, from Brain's old "Settings" group: "How Atlas
+ * talks", web search, "What asks first", "What Atlas can reach", "Sending
+ * email", "Folders Atlas may look in" and the smartwatch notification
  * setting. All seven are the exact composables Brain used to render
  * ([MannerSection], [WebSearchSection], [AsksFirstSection], [ReachSection],
  * [EmailSendingSection], [FoldersSection], [WatchNotifySection]) - moved
@@ -118,67 +118,64 @@ import kotlinx.coroutines.launch
  */
 private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "search" to SettingsJump.SEARCH_KEY_INDEX,
-    // ── Talking and learning ──
-    "voice" to 2,
-    "handsfree" to 3,
-    "live" to 4,
-    "manner" to 5,
-    "prompt-coach" to 6,
-    "idle-new" to 7,
-    // "How full is this chat" (2026-12-13): its own registry id, drawn inside
-    // the idle-new item (MenuPlaces.SETTINGS_ALIAS maps it to that row).
-    "chat-fullness" to 7,
-    "learning" to 8,
-    "search-everywhere" to 9,
-    "reading-new" to 10,
+    // ── Start and devices ──
+    "setup-questionnaire" to 2,
+    "welcome-setup" to 2,
+    "devices" to 3,
+    // ── Talk and voice ──
+    "voice" to 4,
+    "handsfree" to 5,
+    "live" to 6,
+    "manner" to 7,
+    "prompt-coach" to 8,
+    "idle-new" to 9,
+    "chat-fullness" to 9,
+    "learning" to 10,
+    // ── Daily help ──
     "routines" to 11,
-    "setup-questionnaire" to 12,
-    // The welcome setup is drawn inside the setup-questionnaire row.
-    "welcome-setup" to 12,
+    "reading-new" to 12,
+    "search-everywhere" to 13,
+    "calendar" to 14,
+    "watch-notify" to 15,
+    "phone-notify" to 16,
+    "jarvis-notify" to 17,
     // ── What Atlas may do ──
-    "asks-first" to 13,
-    "reach" to 14,
-    "app-control" to 15,
-    "web-search" to 16,
-    "docker" to 17,
-    "browser-engine" to 18,
-    "handoff" to 19,
-    "handoff-front" to 20,
-    "email-sending" to 21,
-    "read-texts" to 22,
-    "folders" to 23,
-    "files" to 24,
-    "protection" to 25,
-    "screen-look" to 26,
-    "sandbox" to 27,
-    // ── Security, devices and backups ──
-    "security" to 28,
-    "devices" to 29,
-    "backup" to 30,
-    "phone-backup" to 31,
-    // ── Notifications ──
-    "watch-notify" to 32,
-    "phone-notify" to 33,
-    "jarvis-notify" to 34,
-    // ── How it looks ──
-    // The desktop's ids for two things the phone draws inside Appearance
-    // (MenuPlaces.SETTINGS_ALIAS maps them to this row).
-    "appearance-card" to 35,
-    "animal-options" to 35,
-    "approval-cards" to 36,
-    "edit-hud" to 37,
-    "menu-visibility" to 38,
-    "reach-atlas" to 39,
-    "floating-avatar" to 40,
-    "pip-mode" to 41,
-    "quick-tiles" to 42,
-    "screen-rate" to 43,
-    // ── AI model, limits and the rest ──
-    "model-lane" to 44,
-    "on-device-model" to 45,
-    "limits" to 46,
-    "calendar" to 47,
-    "all-features" to 48,
+    "asks-first" to 18,
+    "reach" to 19,
+    "app-control" to 20,
+    "web-search" to 21,
+    "docker" to 22,
+    "browser-engine" to 23,
+    "handoff" to 24,
+    "handoff-front" to 25,
+    "email-sending" to 26,
+    "read-texts" to 27,
+    "folders" to 28,
+    "files" to 29,
+    "protection" to 30,
+    "screen-look" to 31,
+    "sandbox" to 32,
+    // ── Look ──
+    "appearance-card" to 33,
+    "animal-options" to 33,
+    "approval-cards" to 34,
+    "edit-hud" to 35,
+    "menu-visibility" to 36,
+    "reach-atlas" to 37,
+    "floating-avatar" to 38,
+    "pip-mode" to 39,
+    "quick-tiles" to 40,
+    "screen-rate" to 41,
+    // ── Safety and backups ──
+    "security" to 42,
+    "backup" to 43,
+    "phone-backup" to 44,
+    // ── Model and updates ──
+    "model-lane" to 45,
+    "on-device-model" to 46,
+    "car-reader" to 47,
+    "limits" to 48,
+    "all-features" to 49,
 )
 
 /**
@@ -189,7 +186,7 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
  */
 internal const val ASSISTANT_VOLUME_LINE =
     "Atlas's spoken answers follow your media volume, the same slider as music. " +
-        "With \"Interrupt Jarvis while it talks\" on, saying \"stop\" over an answer " +
+        "With \"Interrupt Atlas while it talks\" on, saying \"stop\" over an answer " +
         "works best with headphones."
 
 @Composable
@@ -222,7 +219,7 @@ fun SettingsScreen(
      */
     privateHidden: Boolean = false,
     /**
-     * "Train my voice", "Voice check: how strict...", and "Jarvis's voice" -
+     * "Train my voice", "Voice check: how strict...", and "Atlas's voice" -
      * null until a desktop is paired, the same rule
      * [com.jarvis.client.MainActivity] already applies for the same three
      * buttons on "Platform checks".
@@ -233,6 +230,8 @@ fun SettingsScreen(
     /** The same sentence "Platform checks" shows above its own Security card. */
     securitySummary: String,
     onOpenSecurity: () -> Unit,
+    /** "Screenshots on this phone" (2026-12-27), drawn with the Security row. */
+    onOpenScreenshots: () -> Unit = {},
     /**
      * Null until a desktop is paired - Appearance can push the shared face
      * and colours to it, and (like the app's own pairing gate) is not shown
@@ -246,13 +245,19 @@ fun SettingsScreen(
      * the five read-only presets, the owner's own copies and the JSON
      * (ui/screens/EditHudScreen.kt).
      *
-     * Saved on this phone only, so - like Floating Jarvis and unlike Appearance
+     * Saved on this phone only, so - like Floating Atlas and unlike Appearance
      * - it needs no `canAct` gate and nothing is sent to the PC: it is a display
      * preference, the same class as the theme, so it raises no approval card and
      * no pairing token is involved. Null only for previews and tests, where the
      * row is drawn without its button rather than with one that does nothing.
      */
     onOpenEditHud: (() -> Unit)? = null,
+    /** "What this phone can do", with no PC (2026-12-27). Null hides the button. */
+    onOpenPhoneCan: (() -> Unit)? = null,
+    /** "How you like your phone", with no PC. Null hides the button. */
+    onOpenHowYouLike: (() -> Unit)? = null,
+    /** The phone's own reminders, calendar and lists. Null hides the button. */
+    onOpenMyDay: (() -> Unit)? = null,
     /**
      * "Send a document or a photo", on the Folders row (the owner's ask of
      * 2026-11-05; the photo half added 2026-11-13 as a plain file copy;
@@ -284,7 +289,7 @@ fun SettingsScreen(
      * "Phone settings backup" (2026-11-13, the copy-over wave): this phone's
      * OWN settings, sealed into one password-locked file and restored from
      * one. The row is always drawn, like "File from your PC" and "Protected
-     * from Jarvis", because there is no catalogue menu id for it: the phone's
+     * from Atlas", because there is no catalogue menu id for it: the phone's
      * settings are not a PC switch, and hiding the row that restores them
      * would leave a wiped phone with no way back in.
      *
@@ -302,22 +307,21 @@ fun SettingsScreen(
     backupBusy: Boolean = false,
     onSavePhoneBackup: ((CharArray) -> Unit)? = null,
     onRestorePhoneBackup: ((CharArray) -> Unit)? = null,
-    /** "Floating Jarvis" - saved on this phone only, so it needs no `canAct` gate. */
+    /** "Floating Atlas" - saved on this phone only, so it needs no `canAct` gate. */
     floatingAvatar: FloatingAvatarMode = FloatingAvatarMode.OFF,
     onFloatingAvatarChange: (FloatingAvatarMode) -> Unit = {},
     /**
      * "Picture-in-picture" (2026-10-30, `docs/PIP-DESIGN.md`): the small window
      * that stays on screen while the owner uses other apps. Saved on this phone
-     * only, like Floating Jarvis - no `canAct` gate, nothing sent to the PC.
-     * Its own row right under Floating Jarvis (§2.1, §9.3), and the two are
+     * only, like Floating Atlas - no `canAct` gate, nothing sent to the PC.
+     * Its own row right under Floating Atlas (§2.1, §9.3), and the two are
      * independent: both may be on (§2.2).
      */
     pipMode: PipMode = PipMode.DEFAULT,
     onPipModeChange: (PipMode) -> Unit = {},
     overlayGranted: Boolean = false,
     onRequestOverlay: () -> Unit = {},
-    onOpenBubbleSettings: () -> Unit = {},
-    /** "Quick Settings tiles" - saved on this phone only, like Floating Jarvis. */
+    /** "Quick Settings tiles" - saved on this phone only, like Floating Atlas. */
     quickTiles: List<TileAction?> = List(QuickTiles.SLOTS) { null },
     onQuickTileChange: (slot: Int, action: TileAction?) -> Unit = { _, _ -> },
     /** "Reach Atlas from anywhere": Android's assistant question and screen, and what the last try said. */
@@ -328,7 +332,7 @@ fun SettingsScreen(
      * "A new conversation starts after ..." (the audit of 2026-10-08): how long
      * a conversation can sit idle before the next question starts a new one -
      * one of [com.jarvis.client.net.ChatHistory.IDLE_NEW_CHOICES]'s five ids.
-     * Saved on this phone only, like Floating Jarvis, so it needs no `canAct`
+     * Saved on this phone only, like Floating Atlas, so it needs no `canAct`
      * gate and nothing is sent anywhere. The default - and what a missing,
      * empty, unknown or unreadable stored value reads as - is
      * `ChatHistory.IDLE_NEW_DEFAULT` (30 minutes), never "never".
@@ -371,9 +375,9 @@ fun SettingsScreen(
     notificationAccessGranted: Boolean = false,
     onOpenNotificationAccess: () -> Unit = {},
     /**
-     * "Notifications from Jarvis" (the owner's decision of 2026-10-09, after
+     * "Notifications from Atlas" (the owner's decision of 2026-10-09, after
      * docs/SETTINGS-COVERAGE-AUDIT-2026-10-09.md's GAP 1): opens Android's own
-     * per-app notification screen - under Jarvis's own entry - where this
+     * per-app notification screen - under Atlas's own entry - where this
      * phone's real per-kind switches live (Android's own channels: alarm,
      * schedule, approval, handoff). Nothing here reaches the desktop, so it
      * needs no pairing and no `canAct` gate.
@@ -386,7 +390,7 @@ fun SettingsScreen(
      * null. A new (distinct) value scrolls to that item once. Since the
      * phone walk-through of 2026-09-27 only ids with a row here arrive -
      * [com.jarvis.client.ui.OpenPlace] sends the rest to Help, Checks,
-     * Brain or "Jarvis's voice", or says the place is only on the PC - but
+     * Brain or "Atlas's voice", or says the place is only on the PC - but
      * an unknown id (one newer than this app) is still a harmless no-op
      * here. Voice, Security and Appearance (above) are real
      * `item(key = ...)` rows too, listed in [SETTINGS_ITEM_INDEX] like every
@@ -404,7 +408,7 @@ fun SettingsScreen(
      */
     onSectionConsumed: () -> Unit = {},
     /**
-     * The "hey Jarvis" switches (turn it on or off, Listen on this phone,
+     * The "hey Atlas" switches (turn it on or off, Listen on this phone,
      * interrupting, "One moment", the "I heard you" sound), drawn under Voice.
      * They moved here from Platform checks (settings audit 2026-09-30) and need
      * a desktop, so this is null until one is paired.
@@ -601,7 +605,82 @@ fun SettingsScreen(
                 }
             }
 
-            settingsHeading(SettingsJump.TALKING)
+            settingsHeading(SettingsJump.START)
+
+            // "Personalize Atlas" (S2, 2026-10-20, renamed 2026-11-03;
+            // JARVIS-API section 147): the PC's twenty-five questions in seven
+            // sections, its read-only plan and one progress line, drawn by
+            // SetupQuestionnairePlate.kt. It is NOT a hideable menu: no menu id
+            // exists for it (registering one is a backend change), and the
+            // desktop card has no menu id either - so, like "What asks first"
+            // and "App control", the row is always drawn. It applies nothing
+            // and records no progress: the changes and the card's own state are
+            // the PC's (docs/ARCHITECTURE.md section 8).
+            if (drawn("setup-questionnaire")) item(key = "setup-questionnaire") {
+                // The welcome setup (2026-12-26; JARVIS-API section 275): the scan,
+                // presets as jobs, downloads and tests, drawn in the same row so
+                // no new menu id is needed (WelcomeSetupPlate.kt).
+                Column {
+                    // Start here: the PC's models first, then how Atlas behaves.
+                    WelcomeSetupSection()
+                    SetupQuestionnaireSection()
+                }
+            }
+
+            // Every device with its own key (docs/PAIRING-DESIGN.md section 7.2),
+            // shown only when the PC reports pairing (section 5.5).
+            //
+            // "Pair with your PC" lives in this card (2026-10-28). The owner
+            // reported a phone that would not pair and a Settings screen with
+            // nothing to reconnect to the PC with - correctly: this card held
+            // only "Unpair & clear the token", which takes the pairing AWAY.
+            // The pairing screen is drawn only while `!paired || repairing`,
+            // so a phone still holding a token (after the PC's key was
+            // rotated, or the address moved) never saw it again. The card now
+            // offers the way back, in BOTH branches, because the branch that
+            // used to say "does not have a device list yet" is also the branch
+            // a phone with no reachable PC lands in.
+            if (menus.shows("settings.devices")) if (drawn("devices")) if (menus.shows("settings.devices")) item(key = "devices") {
+                MenuFrame(menus, "settings.devices") {
+                    val version by com.jarvis.client.JarvisRuntime.version.collectAsState()
+                    if (version?.can("pairing") == true) {
+                        DevicesSection(onPair = onPairWithPc)
+                        ClipboardSection()
+                    } else {
+                        Section("Devices") {
+                            Plate {
+                                // Two different reasons for no list, and they
+                                // used to read as one: not reached at all, or
+                                // reached a PC too old to serve it. Devices
+                                // .notShown picks; the pair button is drawn
+                                // either way.
+                                Text(
+                                    com.jarvis.client.net.Devices.notShown(version != null),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = chrome.textLo,
+                                )
+                                onPairWithPc?.let { pair ->
+                                    Gap(10)
+                                    Primary(
+                                        text = com.jarvis.client.net.Devices.PAIR_BUTTON,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onClick = pair,
+                                    )
+                                    Gap(4)
+                                    Text(
+                                        com.jarvis.client.net.Devices.PAIR_HELP,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = chrome.textMid,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                com.jarvis.client.watch.AppleWatchEntry() // APPLE-WATCH-BRIDGE
+            }
+
+            settingsHeading(SettingsJump.TALK)
 
             if (menus.shows("settings.voice")) if (drawn("voice")) if (menus.shows("settings.voice")) item(key = "voice") {
                 MenuFrame(menus, "settings.voice") {
@@ -614,7 +693,7 @@ fun SettingsScreen(
                                 color = chrome.textMid,
                             )
                             val voiceCheck = onVoiceCheck?.takeIf { menus.shows("entry.voice-check") }
-                            // "Jarvis's voice" (the parity audit of 2026-10-10):
+                            // "Atlas's voice" (the parity audit of 2026-10-10):
                             // ONE id for ONE feature. This row used to be
                             // `entry.voices` while the desktop's card for the
                             // same feature was `settings.voices` - two ids for
@@ -637,7 +716,7 @@ fun SettingsScreen(
                                 Gap(8)
                             }
                             voices?.let {
-                                Secondary("Jarvis's voice", modifier = Modifier.fillMaxWidth(), onClick = it)
+                                Secondary("Atlas's voice", modifier = Modifier.fillMaxWidth(), onClick = it)
                             }
                             // Not "paired": a row the owner hid is not the same as no desktop.
                             if (onTrainVoice == null && onVoiceCheck == null && onVoices == null) {
@@ -649,7 +728,7 @@ fun SettingsScreen(
                                 )
                             }
                             Gap(8)
-                            // Android 17 (docs/JARVIS-API.md section 81.3): Jarvis
+                            // Android 17 (docs/JARVIS-API.md section 81.3): Atlas
                             // already plays its answers as assistant sound
                             // (audio/Speaker.kt, USAGE_ASSISTANT), which Android 17
                             // gives its own volume slider. Nothing to switch on.
@@ -669,7 +748,7 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        // "Hey Jarvis" and how this phone listens: moved here from
+                        // "Hey Atlas" and how this phone listens: moved here from
                         // Platform checks, next to the other voice settings.
                         voiceSwitches?.let {
                             Gap(12)
@@ -722,7 +801,7 @@ fun SettingsScreen(
                     // "Anti-Slop filter" (2026-10-28, jarvis_antislop.py;
                     // JARVIS-API section 159): the master switch and the
                     // During/After mode, under this same card - the desktop's
-                    // Settings -> How Jarvis talks -> Anti-Slop filter, in the
+                    // Settings -> How Atlas talks -> Anti-Slop filter, in the
                     // same words. It sits HERE rather than as its own row
                     // because the desktop keeps it inside the same card, and
                     // the two apps' settings are meant to read alike.
@@ -792,22 +871,7 @@ fun SettingsScreen(
                 }
             }
 
-            // "Search everywhere" (2026-12-13, jarvis_search_everywhere.py):
-            // which of the owner's own places one "search everywhere for ..."
-            // looks in, one switch per place the PC sent
-            // (SearchEverywherePlate.kt). At once both ways, no card; held only
-            // by the link. Behind its own `menus.shows(...)` and MenuFrame like
-            // every hideable row (MenuVisibilityTest).
-            if (drawn("search-everywhere")) if (menus.shows("settings.search-everywhere")) item(key = "search-everywhere") {
-                MenuFrame(menus, "settings.search-everywhere") { SearchEverywhereSection(canAct = canAct) }
-            }
-
-            // "Reading new things" (2026-12-26, jarvis_reading_log.py): what
-            // Atlas reads in the background on the PC, when, and what happens
-            // then (ReadingNewPlate.kt). No card; held only by the link.
-            if (drawn("reading-new")) if (menus.shows("settings.reading-new")) item(key = "reading-new") {
-                MenuFrame(menus, "settings.reading-new") { ReadingNewSection(canAct = canAct) }
-            }
+            settingsHeading(SettingsJump.DAILY)
 
             // "Routines" (2026-12-13, jarvis_routines.py): the routines the
             // owner saved by chat or Atlas Live, each with a Delete, and the
@@ -818,219 +882,31 @@ fun SettingsScreen(
                 MenuFrame(menus, "settings.routines") { RoutinesSection(canAct = canAct) }
             }
 
-            // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
-            // JARVIS-API section 147): the PC's twenty-five questions in seven
-            // sections, its read-only plan and one progress line, drawn by
-            // SetupQuestionnairePlate.kt. It is NOT a hideable menu: no menu id
-            // exists for it (registering one is a backend change), and the
-            // desktop card has no menu id either - so, like "What asks first"
-            // and "App control", the row is always drawn. It applies nothing
-            // and records no progress: the changes and the card's own state are
-            // the PC's (docs/ARCHITECTURE.md section 8).
-            if (drawn("setup-questionnaire")) item(key = "setup-questionnaire") {
-                // The welcome setup (2026-12-26; JARVIS-API section 275): the scan,
-                // presets as jobs, downloads and tests, drawn in the same row so
-                // no new menu id is needed (WelcomeSetupPlate.kt).
-                Column {
-                    // Start here: the PC's models first, then how Atlas behaves.
-                    WelcomeSetupSection()
-                    SetupQuestionnaireSection()
-                }
+            // "Reading new things" (2026-12-26, jarvis_reading_log.py): what
+            // Atlas reads in the background on the PC, when, and what happens
+            // then (ReadingNewPlate.kt). No card; held only by the link.
+            if (drawn("reading-new")) if (menus.shows("settings.reading-new")) item(key = "reading-new") {
+                MenuFrame(menus, "settings.reading-new") { ReadingNewSection(canAct = canAct) }
             }
 
-            settingsHeading(SettingsJump.ALLOWED)
-
-            // "Allow, ask or block" (2026-12-19) is drawn first, in the same row: it reads the same
-            // answer as "What asks first" and is found by the same search words.
-            if (drawn("asks-first")) item(key = "asks-first") { Column { ActionRulesSection(canAct = canAct); AsksFirstSection(canAct = canAct) } }
-
-            if (menus.shows("settings.reach")) if (drawn("reach")) if (menus.shows("settings.reach")) item(key = "reach") { MenuFrame(menus, "settings.reach") { ReachSection() } }
-
-// "App control" (the owner's decision of 2026-10-19: the accessibility
-// service as an OPTION in this app, with an EMPTY allow-list he fills in by
-// hand). No menu id: registering one is a backend change, and this screen is
-// the phone's half of a feature whose PC half is its own patch, so the row is
-// always drawn. It never decides anything - every step still needs ONE card on
-// the PC. Its own line carries `drawn("app-control")`, the same search guard
-// every other section has (SettingsSearchTest holds that).
-            if (drawn("app-control")) item(key = "app-control") { AppControlSection(stale = stale) }
-
-            if (menus.shows("settings.web-search")) if (drawn("web-search")) if (menus.shows("settings.web-search")) item(key = "web-search") { MenuFrame(menus, "settings.web-search") { WebSearchSection(canAct = canAct) } }
-
-            // Docker (jarvis_docker.py): the containers Jarvis itself uses on the
-            // PC, start and stop, and "Start web search by itself". The words
-            // come from the PC.
-            if (drawn("docker")) if (menus.shows("settings.docker")) item(key = "docker") { MenuFrame(menus, "settings.docker") { DockerSection(canAct = canAct) } }
-
-            // The headless browser, Obscura (the owner's decision of 2026-09-29):
-            // Jarvis may choose a browser with no window for plain reading.
-            if (menus.shows("settings.browser-engine")) if (drawn("browser-engine")) if (menus.shows("settings.browser-engine")) item(key = "browser-engine") { MenuFrame(menus, "settings.browser-engine") { BrowserEngineSection(canAct = canAct) } }
-
-            // How long the captcha hand-off stays on offer (the owner's own
-            // decision of 2026-10-08: "make this a setting for both options with
-            // 1 as the default"). "Stop early" is the default; "Keep offering it"
-            // is one approval card on the PC with Windows Hello.
-            if (menus.shows("settings.handoff")) if (drawn("handoff")) if (menus.shows("settings.handoff")) item(key = "handoff") {
-                MenuFrame(menus, "settings.handoff") { HandoffModeSection(canAct = canAct) }
+            // "Search everywhere" (2026-12-13, jarvis_search_everywhere.py):
+            // which of the owner's own places one "search everywhere for ..."
+            // looks in, one switch per place the PC sent
+            // (SearchEverywherePlate.kt). At once both ways, no card; held only
+            // by the link. Behind its own `menus.shows(...)` and MenuFrame like
+            // every hideable row (MenuVisibilityTest).
+            if (drawn("search-everywhere")) if (menus.shows("settings.search-everywhere")) item(key = "search-everywhere") {
+                MenuFrame(menus, "settings.search-everywhere") { SearchEverywhereSection(canAct = canAct) }
             }
 
-            // What a captcha does about the browser window it is blocking (the
-            // owner's own decision of 2026-10-09: "1 by default with the option
-            // for 2 in the settings of Jarvis"). "Leave it where it is" is the
-            // default and touches no window; "Bring it to the front" is one
-            // approval card on the PC with Windows Hello.
-            //
-            // `drawn` sits OUTSIDE `menus.shows` on this row rather than inside
-            // it (every other hideable row writes shows-drawn-shows) - the same
-            // shape as the idle-new and limits rows, where a test pins the whole
-            // `if (menus.shows(...)) item(key = ...)` line. The two guards are
-            // ANDed either way, and the search hides this row like every other.
-            if (drawn("handoff-front")) if (menus.shows("settings.handoff-front")) item(key = "handoff-front") {
-                MenuFrame(menus, "settings.handoff-front") { HandoffFrontSection(canAct = canAct) }
-            }
-
-            if (menus.shows("settings.email-sending")) if (drawn("email-sending")) if (menus.shows("settings.email-sending")) item(key = "email-sending") { MenuFrame(menus, "settings.email-sending") { EmailSendingSection() } }
-
-            // "Reading texts" (the owner's decision of 2026-12-26): this
-            // phone's own switch, off by default (ReadTextsSection.kt).
-            if (drawn("read-texts")) item(key = "read-texts") { ReadTextsSection() }
-
-            if (menus.shows("settings.folders")) if (drawn("folders")) if (menus.shows("settings.folders")) item(key = "folders") { MenuFrame(menus, "settings.folders") { FoldersSection(canAct = canAct, onSendDocument = onSendDocument, onPickNotionZip = onPickNotionZip) ; if (menus.shows("settings.media-index")) MediaIndexSection() } }
-
-            // "File from your PC" (2026-10-31, the owner's ask; Gemini Q7;
-            // docs/JARVIS-API.md section 172; SendFilePlate.kt): ONE file Jarvis
-            // sent after its own approval card, waiting ten minutes and working
-            // once. View/Save are this phone's steps; the card was the PC's.
-            // No menu id in the catalogue yet (the backend lane owns the
-            // settings-registry row), so the row is always drawn, like "App
-            // control" above - and it draws only a withholding line while the
-            // private lists are hidden.
-            if (drawn("files")) item(key = "files") {
-                SendFileSection(canAct = canAct, privateHidden = privateHidden)
-            }
-
-            // "Protected from Jarvis" (2026-10-31, .dsh-scratch/PROTECTED-ITEMS-
-            // 2026-10-31/CONTRACT.md; ProtectedPlate.kt): the PC's owner-editable
-            // list of folders, files and programs Jarvis may not touch. The phone
-            // lists it and can ASK for one entry to be removed (one approval card,
-            // never decided here); the pickers are on the PC. No menu id in the
-            // catalogue yet, so it is always drawn, like "App control" above.
-            if (drawn("protection")) item(key = "protection") { ProtectedSection(canAct = canAct) }
-
-            // Picture mode for "Look at this" and "Watch with me" (the owner's
-            // decision of 2026-09-29): a slow picture model on the PC's processor.
-            if (menus.shows("settings.screen-look")) if (drawn("screen-look")) if (menus.shows("settings.screen-look")) item(key = "screen-look") {
-                MenuFrame(menus, "settings.screen-look") {
-                    ScreenPictureSection(canAct = canAct, onOpenLookSwitch = onOpenLookSwitch)
-                }
-            }
-
-            // The data and maths sandbox (LM-1C, 2026-10-18): whether the AI
-            // model is offered the small read-only Python tool at all. Its words
-            // and its state line come from the PC's own GET /api/sandbox, so the
-            // phone and the desktop say the same sentence; ON asks first, with
-            // one normal approval card on the PC, and OFF is instant.
-            if (menus.shows("settings.sandbox")) if (drawn("sandbox")) if (menus.shows("settings.sandbox")) item(key = "sandbox") {
-                MenuFrame(menus, "settings.sandbox") { SandboxSection(canAct = canAct) }
-            }
-
-            settingsHeading(SettingsJump.SAFETY)
-
-            if (drawn("security")) item(key = "security") {
-                // The phone's Offline switch (2026-12-26, offline/PhoneOffline.kt):
-                // this phone's own choice, drawn with Security so it needs no row
-                // key of its own. Off unless the owner turns it on.
-                com.jarvis.client.offline.PhoneOfflineSection()
-                Gap(12)
-                // "What left this PC" (2026-12-21, net/OutsideLog.kt): a read of the PC's
-                // list, drawn with the Security row so it needs no row key of its own.
-                OutsideLogSection()
-                Gap(12)
-                Section("Security") {
-                    Plate {
-                        Text(securitySummary, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
-                        Gap(10)
-                        Secondary(
-                            "Lock and fingerprint settings",
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = onOpenSecurity,
-                        )
-                    }
-                }
-            }
-
-            // Every device with its own key (docs/PAIRING-DESIGN.md section 7.2),
-            // shown only when the PC reports pairing (section 5.5).
-            //
-            // "Pair with your PC" lives in this card (2026-10-28). The owner
-            // reported a phone that would not pair and a Settings screen with
-            // nothing to reconnect to the PC with - correctly: this card held
-            // only "Unpair & clear the token", which takes the pairing AWAY.
-            // The pairing screen is drawn only while `!paired || repairing`,
-            // so a phone still holding a token (after the PC's key was
-            // rotated, or the address moved) never saw it again. The card now
-            // offers the way back, in BOTH branches, because the branch that
-            // used to say "does not have a device list yet" is also the branch
-            // a phone with no reachable PC lands in.
-            if (menus.shows("settings.devices")) if (drawn("devices")) if (menus.shows("settings.devices")) item(key = "devices") {
-                MenuFrame(menus, "settings.devices") {
-                    val version by com.jarvis.client.JarvisRuntime.version.collectAsState()
-                    if (version?.can("pairing") == true) {
-                        DevicesSection(onPair = onPairWithPc)
-                        ClipboardSection()
-                    } else {
-                        Section("Devices") {
-                            Plate {
-                                // Two different reasons for no list, and they
-                                // used to read as one: not reached at all, or
-                                // reached a PC too old to serve it. Devices
-                                // .notShown picks; the pair button is drawn
-                                // either way.
-                                Text(
-                                    com.jarvis.client.net.Devices.notShown(version != null),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = chrome.textLo,
-                                )
-                                onPairWithPc?.let { pair ->
-                                    Gap(10)
-                                    Primary(
-                                        text = com.jarvis.client.net.Devices.PAIR_BUTTON,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        onClick = pair,
-                                    )
-                                    Gap(4)
-                                    Text(
-                                        com.jarvis.client.net.Devices.PAIR_HELP,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = chrome.textMid,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                com.jarvis.client.watch.AppleWatchEntry() // APPLE-WATCH-BRIDGE
-            }
-
-            if (menus.shows("settings.backup")) if (drawn("backup")) if (menus.shows("settings.backup")) item(key = "backup") { MenuFrame(menus, "settings.backup") { BackupSection(canAct = canAct) } }
-
-            // "Phone settings backup" (2026-11-13, the copy-over wave): the
-            // phone's OWN settings, not the PC's - so the row sits right under
-            // "Backups" where the owner would look, and says plainly which is
-            // which. Always drawn and never menu-hidden: restoring is the one
-            // way back onto a wiped phone, and there is no menu id for a
-            // phone-only preference (MenuVisibilityTest lists it as such).
-            if (drawn("phone-backup")) item(key = "phone-backup") {
-                PhoneBackupSection(
-                    busy = backupBusy,
-                    line = backupLine,
-                    lineIsWarning = backupLineIsWarning,
-                    onSave = onSavePhoneBackup ?: {},
-                    onRestore = onRestorePhoneBackup ?: {},
-                )
-            }
-
-            settingsHeading(SettingsJump.NOTIFICATIONS)
+            // "Atlas Calendar" (2026-10-29): the one switch that turns the
+            // feature on or off for BOTH apps and the home-screen widget. On by
+            // default, because the owner asked for a calendar built into
+            // Atlas; OFF hides rather than deletes (CalendarSettingsPlate.kt).
+            // It is NOT a hideable menu - no menu id exists for it and none is
+            // invented here - so, like "What asks first" and "App control", the
+            // row is always drawn.
+            if (drawn("calendar")) item(key = "calendar") { CalendarSettingsSection(canAct = canAct) }
 
             if (menus.shows("settings.watch-notify")) if (drawn("watch-notify")) if (menus.shows("settings.watch-notify")) item(key = "watch-notify") { MenuFrame(menus, "settings.watch-notify") { WatchNotifySection(canAct = canAct) } }
 
@@ -1044,9 +920,9 @@ fun SettingsScreen(
                 }
             }
 
-            // "Notifications from Jarvis" (the owner's decision of 2026-10-09,
+            // "Notifications from Atlas" (the owner's decision of 2026-10-09,
             // after docs/SETTINGS-COVERAGE-AUDIT-2026-10-09.md's GAP 1): the PC's
-            // Notifications card owns which kinds Jarvis sends and when it stays
+            // Notifications card owns which kinds Atlas sends and when it stays
             // quiet; on the phone those same kinds are Android's own per-app
             // switches, so this row points at Android's screen instead of
             // building a second copy that would then have to agree with it.
@@ -1071,7 +947,7 @@ fun SettingsScreen(
                 //
                 // Inside THIS item rather than a new row of its own, because the
                 // value rows themselves already exist in the limits table (and
-                // in "Limits and how often Jarvis does things"): this card is
+                // in "Limits and how often Atlas does things"): this card is
                 // where they belong on the phone, and giving it a new item key
                 // would move every index below it for no gain.
                 PcNotifySection(canAct = canAct)
@@ -1080,7 +956,103 @@ fun SettingsScreen(
                 QuotesSection(canAct = canAct)
             }
 
-            settingsHeading(SettingsJump.LOOKS)
+            settingsHeading(SettingsJump.ALLOWED)
+
+            // "Allow, ask or block" (2026-12-19) is drawn first, in the same row: it reads the same
+            // answer as "What asks first" and is found by the same search words.
+            if (drawn("asks-first")) item(key = "asks-first") { Column { ActionRulesSection(canAct = canAct); AsksFirstSection(canAct = canAct) } }
+
+            if (menus.shows("settings.reach")) if (drawn("reach")) if (menus.shows("settings.reach")) item(key = "reach") { MenuFrame(menus, "settings.reach") { ReachSection() } }
+
+// "App control" (the owner's decision of 2026-10-19: the accessibility
+// service as an OPTION in this app, with an EMPTY allow-list he fills in by
+// hand). No menu id: registering one is a backend change, and this screen is
+// the phone's half of a feature whose PC half is its own patch, so the row is
+// always drawn. It never decides anything - every step still needs ONE card on
+// the PC. Its own line carries `drawn("app-control")`, the same search guard
+// every other section has (SettingsSearchTest holds that).
+            if (drawn("app-control")) item(key = "app-control") { AppControlSection(stale = stale) }
+
+            if (menus.shows("settings.web-search")) if (drawn("web-search")) if (menus.shows("settings.web-search")) item(key = "web-search") { MenuFrame(menus, "settings.web-search") { WebSearchSection(canAct = canAct) } }
+
+            // Docker (jarvis_docker.py): the containers Atlas itself uses on the
+            // PC, start and stop, and "Start web search by itself". The words
+            // come from the PC.
+            if (drawn("docker")) if (menus.shows("settings.docker")) item(key = "docker") { MenuFrame(menus, "settings.docker") { DockerSection(canAct = canAct) } }
+
+            // The headless browser, Obscura (the owner's decision of 2026-09-29):
+            // Atlas may choose a browser with no window for plain reading.
+            if (menus.shows("settings.browser-engine")) if (drawn("browser-engine")) if (menus.shows("settings.browser-engine")) item(key = "browser-engine") { MenuFrame(menus, "settings.browser-engine") { BrowserEngineSection(canAct = canAct) } }
+
+            // How long the captcha hand-off stays on offer (the owner's own
+            // decision of 2026-10-08: "make this a setting for both options with
+            // 1 as the default"). "Stop early" is the default; "Keep offering it"
+            // is one approval card on the PC with Windows Hello.
+            if (menus.shows("settings.handoff")) if (drawn("handoff")) if (menus.shows("settings.handoff")) item(key = "handoff") {
+                MenuFrame(menus, "settings.handoff") { HandoffModeSection(canAct = canAct) }
+            }
+
+            // What a captcha does about the browser window it is blocking (the
+            // owner's own decision of 2026-10-09: "1 by default with the option
+            // for 2 in the settings of Atlas"). "Leave it where it is" is the
+            // default and touches no window; "Bring it to the front" is one
+            // approval card on the PC with Windows Hello.
+            //
+            // `drawn` sits OUTSIDE `menus.shows` on this row rather than inside
+            // it (every other hideable row writes shows-drawn-shows) - the same
+            // shape as the idle-new and limits rows, where a test pins the whole
+            // `if (menus.shows(...)) item(key = ...)` line. The two guards are
+            // ANDed either way, and the search hides this row like every other.
+            if (drawn("handoff-front")) if (menus.shows("settings.handoff-front")) item(key = "handoff-front") {
+                MenuFrame(menus, "settings.handoff-front") { HandoffFrontSection(canAct = canAct) }
+            }
+
+            if (menus.shows("settings.email-sending")) if (drawn("email-sending")) if (menus.shows("settings.email-sending")) item(key = "email-sending") { MenuFrame(menus, "settings.email-sending") { EmailSendingSection() } }
+
+            // "Reading texts" (the owner's decision of 2026-12-26): this
+            // phone's own switch, off by default (ReadTextsSection.kt).
+            if (drawn("read-texts")) item(key = "read-texts") { ReadTextsSection() }
+
+            if (menus.shows("settings.folders")) if (drawn("folders")) if (menus.shows("settings.folders")) item(key = "folders") { MenuFrame(menus, "settings.folders") { FoldersSection(canAct = canAct, onSendDocument = onSendDocument, onPickNotionZip = onPickNotionZip) ; if (menus.shows("settings.media-index")) MediaIndexSection() } }
+
+            // "File from your PC" (2026-10-31, the owner's ask; Gemini Q7;
+            // docs/JARVIS-API.md section 172; SendFilePlate.kt): ONE file Atlas
+            // sent after its own approval card, waiting ten minutes and working
+            // once. View/Save are this phone's steps; the card was the PC's.
+            // No menu id in the catalogue yet (the backend lane owns the
+            // settings-registry row), so the row is always drawn, like "App
+            // control" above - and it draws only a withholding line while the
+            // private lists are hidden.
+            if (drawn("files")) item(key = "files") {
+                SendFileSection(canAct = canAct, privateHidden = privateHidden)
+            }
+
+            // "Protected from Atlas" (2026-10-31, .dsh-scratch/PROTECTED-ITEMS-
+            // 2026-10-31/CONTRACT.md; ProtectedPlate.kt): the PC's owner-editable
+            // list of folders, files and programs Atlas may not touch. The phone
+            // lists it and can ASK for one entry to be removed (one approval card,
+            // never decided here); the pickers are on the PC. No menu id in the
+            // catalogue yet, so it is always drawn, like "App control" above.
+            if (drawn("protection")) item(key = "protection") { ProtectedSection(canAct = canAct) }
+
+            // Picture mode for "Look at this" and "Watch with me" (the owner's
+            // decision of 2026-09-29): a slow picture model on the PC's processor.
+            if (menus.shows("settings.screen-look")) if (drawn("screen-look")) if (menus.shows("settings.screen-look")) item(key = "screen-look") {
+                MenuFrame(menus, "settings.screen-look") {
+                    ScreenPictureSection(canAct = canAct, onOpenLookSwitch = onOpenLookSwitch)
+                }
+            }
+
+            // The data and maths sandbox (LM-1C, 2026-10-18): whether the AI
+            // model is offered the small read-only Python tool at all. Its words
+            // and its state line come from the PC's own GET /api/sandbox, so the
+            // phone and the desktop say the same sentence; ON asks first, with
+            // one normal approval card on the PC, and OFF is instant.
+            if (menus.shows("settings.sandbox")) if (drawn("sandbox")) if (menus.shows("settings.sandbox")) item(key = "sandbox") {
+                MenuFrame(menus, "settings.sandbox") { SandboxSection(canAct = canAct) }
+            }
+
+            settingsHeading(SettingsJump.LOOK)
 
                         if (menus.shows("settings.appearance-card")) if (drawn("appearance")) if (menus.shows("settings.appearance-card")) item(key = "appearance") {
                 MenuFrame(menus, "settings.appearance-card") {
@@ -1158,6 +1130,17 @@ fun SettingsScreen(
                         onOpenEditHud?.let {
                             Secondary("Edit Home screen", modifier = Modifier.fillMaxWidth(), onClick = it)
                         }
+                        // The screens for a phone on its own (2026-12-27).
+                        for ((label, open) in listOf(
+                            "My day" to onOpenMyDay,
+                            "How you like your phone" to onOpenHowYouLike,
+                            "What this phone can do" to onOpenPhoneCan,
+                        )) {
+                            if (open != null) {
+                                Gap(6)
+                                Secondary(label, modifier = Modifier.fillMaxWidth(), onClick = open)
+                            }
+                        }
                     }
                 }
             }
@@ -1185,14 +1168,13 @@ fun SettingsScreen(
                         onModeChange = onFloatingAvatarChange,
                         overlayGranted = overlayGranted,
                         onRequestOverlay = onRequestOverlay,
-                        onOpenBubbleSettings = onOpenBubbleSettings,
                     )
                 }
             }
 
             // "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md §2.1, §9.3):
             // the small window that stays on screen while the owner uses other
-            // apps. Its own row right under Floating Jarvis - the owner's own
+            // apps. Its own row right under Floating Atlas - the owner's own
             // choice over folding it into that row - and the two are separate:
             // both may be on (§2.2). Saved on this phone only, so it needs no
             // `canAct` gate, and the window itself is MainActivity's (it draws
@@ -1213,9 +1195,9 @@ fun SettingsScreen(
             }
 
             // "Screen refresh rate" (2026-10-09): what the PANEL is asked to run
-            // at while Jarvis is on screen (ScreenRatePlate.kt,
+            // at while Atlas is on screen (ScreenRatePlate.kt,
             // data/ScreenRate.kt). Phone-only and saved on this phone only, like
-            // Floating Jarvis and Quick Settings tiles above it, so it needs no
+            // Floating Atlas and Quick Settings tiles above it, so it needs no
             // `canAct` gate - nothing here reaches the PC. It is NOT the animal's
             // frame rate, which lives in Appearance; ScreenRate.kt's own doc says
             // why the two must never be merged.
@@ -1237,7 +1219,57 @@ fun SettingsScreen(
                 }
             }
 
-            settingsHeading(SettingsJump.REST)
+            settingsHeading(SettingsJump.SAFETY)
+
+            if (drawn("security")) item(key = "security") {
+                // The phone's Offline switch (2026-12-26, offline/PhoneOffline.kt):
+                // this phone's own choice, drawn with Security so it needs no row
+                // key of its own. Off unless the owner turns it on.
+                com.jarvis.client.offline.PhoneOfflineSection()
+                Gap(12)
+                // "What left this PC" (2026-12-21, net/OutsideLog.kt): a read of the PC's
+                // list, drawn with the Security row so it needs no row key of its own.
+                OutsideLogSection()
+                Gap(12)
+                Section("Security") {
+                    Plate {
+                        Text(securitySummary, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                        Gap(10)
+                        Secondary(
+                            "Lock and fingerprint settings",
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onOpenSecurity,
+                        )
+                        Gap(8)
+                        // Read on this phone only; no cloud model sees them.
+                        Secondary(
+                            com.jarvis.client.screenshots.ScreenshotWords.TITLE,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onOpenScreenshots,
+                        )
+                    }
+                }
+            }
+
+            if (menus.shows("settings.backup")) if (drawn("backup")) if (menus.shows("settings.backup")) item(key = "backup") { MenuFrame(menus, "settings.backup") { BackupSection(canAct = canAct) } }
+
+            // "Phone settings backup" (2026-11-13, the copy-over wave): the
+            // phone's OWN settings, not the PC's - so the row sits right under
+            // "Backups" where the owner would look, and says plainly which is
+            // which. Always drawn and never menu-hidden: restoring is the one
+            // way back onto a wiped phone, and there is no menu id for a
+            // phone-only preference (MenuVisibilityTest lists it as such).
+            if (drawn("phone-backup")) item(key = "phone-backup") {
+                PhoneBackupSection(
+                    busy = backupBusy,
+                    line = backupLine,
+                    lineIsWarning = backupLineIsWarning,
+                    onSave = onSavePhoneBackup ?: {},
+                    onRestore = onRestorePhoneBackup ?: {},
+                )
+            }
+
+            settingsHeading(SettingsJump.MODEL)
 
             // "The local model" (2026-10-31, the owner's screenshot): the
             // automatic-restart sentence and its switch moved here from the top
@@ -1254,7 +1286,12 @@ fun SettingsScreen(
                 OnDeviceModelPlate()
             }
 
-            // "Limits and how often Jarvis does things" (the PC's own
+            // The car reader add-on (car/): this phone and the plug only.
+            if (drawn("car-reader")) item(key = "car-reader") {
+                CarReaderPlate()
+            }
+
+            // "Limits and how often Atlas does things" (the PC's own
             // backend/jarvis_limits.py table, 2026-10-08): the limits and
             // frequencies the owner can change, in the PC's own words. It reads
             // and writes through JarvisRuntime directly (LimitsPlate.kt), so
@@ -1281,15 +1318,6 @@ fun SettingsScreen(
                 TodoCarryoverSection(canAct = canAct)
             }
 
-            // "Atlas Calendar" (2026-10-29): the one switch that turns the
-            // feature on or off for BOTH apps and the home-screen widget. On by
-            // default, because the owner asked for a calendar built into
-            // Jarvis; OFF hides rather than deletes (CalendarSettingsPlate.kt).
-            // It is NOT a hideable menu - no menu id exists for it and none is
-            // invented here - so, like "What asks first" and "App control", the
-            // row is always drawn.
-            if (drawn("calendar")) item(key = "calendar") { CalendarSettingsSection(canAct = canAct) }
-
             // "All features and abilities" (2026-10-22): the phone directory of
             // all 140 features in the PC's own five labels (FeatureDirectory.kt
             // is generated from contract/feature-controls.json;
@@ -1297,6 +1325,7 @@ fun SettingsScreen(
             // what every searchable row carries: a search hides the other cards
             // instead of leaving this one behind (SettingsSearchTest holds it).
             if (drawn("all-features")) item(key = "all-features") { FeatureDirectorySection() }
+
             item(key = "tail") { Gap(24) }
         }
     }

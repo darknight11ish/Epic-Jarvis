@@ -257,8 +257,15 @@ private fun AccentPicker(selected: String, enabled: Boolean, onPick: (String) ->
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Dot(Color(JarvisWidgets.argb(a.color)), size = 14)
+                // The mark is always there, only see-through when not chosen,
+                // so a pick never changes a chip's width and moves the rest.
                 Text(
-                    if (chosen) "• ${a.label}" else a.label,
+                    "•",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (chosen) chrome.textHi else Color.Transparent,
+                )
+                Text(
+                    a.label,
                     style = MaterialTheme.typography.labelMedium,
                     color = if (chosen) chrome.textHi else chrome.textMid,
                 )

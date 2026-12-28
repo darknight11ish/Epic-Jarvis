@@ -3,10 +3,10 @@
 NEW MODULE, shipped whole beside jarvis_voices.py and jarvis_speech.py
 (apply-patches.ps1 copies it). No patch: nothing in it is a route.
 
-WHAT IT IS FOR, in plain words. Jarvis's built-in voice is Kokoro, and until
+WHAT IT IS FOR, in plain words. Atlas's built-in voice is Kokoro, and until
 now the owner's choice of WHICH Kokoro voice was saved as a bare number
 ("9"). A number means a different voice in a different pack: number 9 was
-George in the pack Jarvis shipped with (kokoro-en-v0_19, 11 voices) and is
+George in the pack Atlas shipped with (kokoro-en-v0_19, 11 voices) and is
 Sarah in Kokoro v1.0 (54 voices). So the choice is now saved as the voice's
 NAME ("bm_george"), and this module is the one place that knows, for the pack
 that is actually installed:
@@ -20,7 +20,7 @@ that is actually installed:
       ("en-gb-x-rp"), American ones for the engine's own default ("en-us");
     * the pinned download of the v1.0 pack (V1_PACK) and the one PowerShell
       line that installs it;
-    * the two BLENDED voices made for Jarvis, "Ashby" and "Clara" (MIX, below),
+    * the two BLENDED voices made for Atlas, "Ashby" and "Clara" (MIX, below),
       the pinned file that holds them (voices-jarvis.bin) and the command that
       makes it on the owner's PC (`py -3 jarvis_kokoro.py --make-blends`).
 
@@ -87,7 +87,7 @@ V1_MODEL = {
     "sha256": "b40f62b166ac8164b0627ef48a0b358eda0985e272fb03ef5252e7206305da11",
 }
 
-#: The pack Jarvis shipped with (its own line stays in backend/README.md).
+#: The pack Atlas shipped with (its own line stays in backend/README.md).
 V019_PACK = {
     "name": "Kokoro v0.19",
     "folder": "kokoro-en-v0_19",
@@ -134,7 +134,7 @@ V1MIX = "v1mix"
 _FAMILY = {V019: V019, V1: V1, V1MIX: V1}
 
 # The blended voices are defined further down (MIX); this is only their slots.
-#: Two voices of the pack that Jarvis never speaks with (Portuguese and
+#: Two voices of the pack that Atlas never speaks with (Portuguese and
 #: Spanish "Santa"): the blends are written over their rows in the copy.
 MIX_SLOTS = {"mix_ashby": "em_santa", "mix_clara": "pm_santa"}
 
@@ -152,7 +152,7 @@ def family(kind: str) -> str:
     return _FAMILY.get(kind, kind)
 
 #: The owner's OLD saved choice: a number, in the numbering of the pack
-#: Jarvis shipped with. What each one meant.
+#: Atlas shipped with. What each one meant.
 LEGACY_NAME = {str(i): n for i, n in enumerate(V019_NAMES)}
 
 #: The voice that stands in for another pack's default. v0.19's "af" and
@@ -185,7 +185,7 @@ DEFAULT = {V019: "af", V1: "af_heart", V1MIX: "af_heart", "": "af"}
 #     use either.
 #   * af_alloy, am_echo, am_onyx, af_nova, bm_fable: names that match OpenAI's
 #     voices; the studio kept them out too. And every voice graded D or lower.
-#   * every non-English voice: Jarvis speaks English.
+#   * every non-English voice: Atlas speaks English.
 V1_PICK = ("af_heart", "af_bella", "af_nicole", "af_sarah", "am_michael", "am_fenrir",
            "am_puck", "bf_emma", "bf_isabella", "bm_george", "bm_lewis")
 V019_PICK = ("af", "af_bella", "af_nicole", "af_sarah", "am_michael", "bf_emma",
@@ -200,7 +200,7 @@ V019_PICK = ("af", "af_bella", "af_nicole", "af_sarah", "am_michael", "bf_emma",
 # that add up to 1 - the way kokoro-onnx's own README blends voices
 # (`np.add(a * 0.5, b * 0.5)`) and Kokoro's own Python package averages the
 # voices it is given. Nothing else is involved: no recording, no person. Both
-# are made from Jarvis's own sources (Kokoro voices, a blend and a pace) and
+# are made from Atlas's own sources (Kokoro voices, a blend and a pace) and
 # are checked against the owner's own voice print before they are offered
 # (jarvis_voices.blend_check) - the same rule as any recorded voice.
 #
@@ -236,14 +236,14 @@ BLEND_SHA256 = "5916383e8542460a3e1862a4ea41623b2f1cec98d10973a4a1040662ce11b057
 #: `accent`: "british" is asked for espeak's British English like bf_/bm_.
 MIX = {
     "mix_ashby": {
-        "name": "Ashby", "label": "Ashby (made for Jarvis)",
+        "name": "Ashby", "label": "Ashby (made for Atlas)",
         "detail": ("A warm British butler, calm and a little slower. Blended from two "
                    "Kokoro voices; not modelled on anyone."),
         "parts": (("bm_george", 0.7), ("am_michael", 0.3)),
         "pace": 0.95, "accent": "british",
     },
     "mix_clara": {
-        "name": "Clara", "label": "Clara (made for Jarvis)",
+        "name": "Clara", "label": "Clara (made for Atlas)",
         "detail": ("A warm woman's voice that leans British. Blended from two Kokoro "
                    "voices; not modelled on anyone."),
         "parts": (("bf_emma", 0.6), ("af_heart", 0.4)),
@@ -253,15 +253,15 @@ MIX = {
 MIX_IDS = tuple(MIX)
 
 #: What the picker says when the blends are not there, in plain words.
-BLENDS_NEED_V1 = ("Ashby and Clara, two voices made for Jarvis, need the newer voice pack "
+BLENDS_NEED_V1 = ("Ashby and Clara, two voices made for Atlas, need the newer voice pack "
                   "(Kokoro v1.0).")
-BLENDS_TO_MAKE = ("Ashby and Clara, two voices made for Jarvis, are not made yet. To make "
+BLENDS_TO_MAKE = ("Ashby and Clara, two voices made for Atlas, are not made yet. To make "
                   "them, run the one line under \"Make Ashby and Clara\" in "
-                  "the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.")
-BLENDS_RESTART = "Ashby and Clara are made. Restart Jarvis to hear them."
+                  "the README.md file inside the backend folder of your Atlas folder. Then restart Atlas.")
+BLENDS_RESTART = "Ashby and Clara are made. Restart Atlas to hear them."
 BLENDS_BAD = ("The file that holds Ashby and Clara is not the one expected, so they are not "
               "offered. Run the one line under \"Make Ashby and Clara\" in "
-              "the README.md file inside the backend folder of your Jarvis folder again, then restart Jarvis.")
+              "the README.md file inside the backend folder of your Atlas folder again, then restart Atlas.")
 
 _PICK = {V019: V019_PICK, V1: V1_PICK, V1MIX: MIX_IDS + V1_PICK, "": V019_PICK}
 
@@ -283,7 +283,7 @@ BRITISH_LANG = "en-gb-x-rp"
 def label_of(name: str) -> str:
     """"American (female) - Bella" for "af_bella"; "American (female) - Default" for
     v0.19's own default "af"; the name itself for a voice that is not one of
-    the four English groups; "Ashby (made for Jarvis)" for a blended voice."""
+    the four English groups; "Ashby (made for Atlas)" for a blended voice."""
     if not isinstance(name, str) or len(name) < 2:
         return str(name)
     if name in MIX:
@@ -298,14 +298,14 @@ def label_of(name: str) -> str:
 def known(name) -> bool:
     """`name` is a voice of either pack (a saved choice may be checked
     without knowing which pack is installed), or one of the two blended
-    voices made for Jarvis."""
+    voices made for Atlas."""
     return isinstance(name, str) and (name in V1_NAMES or name in V019_NAMES or name in MIX)
 
 
 def normalise(value) -> Optional[str]:
     """A saved voice value - an old number ("9") or a name - as a NAME of
     either pack, or None when it is neither. The one-time carry-over: a
-    number becomes what it meant in the pack Jarvis shipped with."""
+    number becomes what it meant in the pack Atlas shipped with."""
     if isinstance(value, bool) or not isinstance(value, str):
         return None
     if value in LEGACY_NAME:
@@ -347,7 +347,7 @@ def table_kind_of_file(path) -> str:
 
 #: (path, modified time, size, pin) -> the file's SHA-256 matched the pin.
 #: A 28 MB hash is a few hundredths of a second, but this is asked for every
-#: sentence Jarvis speaks.
+#: sentence Atlas speaks.
 _BLEND_OK: dict = {}
 
 
@@ -543,7 +543,7 @@ def install_line() -> str:
         "else { $d = Join-Path $m 'tts'; "
         "if (Test-Path $d) { Rename-Item $d ('tts-old-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }; "
         f"Rename-Item (Join-Path $m '{pin['folder']}') 'tts'; "
-        "Write-Host \"OK - the new voices are in $d. Restart Jarvis to hear them.\" "
+        "Write-Host \"OK - the new voices are in $d. Restart Atlas to hear them.\" "
         "-ForegroundColor Green } }"
     )
 
@@ -551,7 +551,7 @@ def install_line() -> str:
 UPGRADE_NOTE = ("Better voices are available: Kokoro v1.0 has more, better-rated voices and "
                 "a real British accent (a {mb} MB download). To get them, run the "
                 "one line under \"Upgrade the voice pack to Kokoro v1.0\" in "
-                "the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis. Your choice carries over.")
+                "the README.md file inside the backend folder of your Atlas folder. Then restart Atlas. Your choice carries over.")
 
 
 def upgrade_note() -> str:
@@ -685,14 +685,14 @@ def build_blends(pack_dir: Optional[str] = None) -> tuple:
         return False, (f"There is no voices.bin in {d}. Ashby and Clara are made from the "
                        f"Kokoro v1.0 voice pack: install it first (the one line under "
                        f"\"Upgrade the voice pack to Kokoro v1.0\" in "
-                       f"the README.md file inside the backend folder of your Jarvis folder).")
+                       f"the README.md file inside the backend folder of your Atlas folder).")
     if kind_of_file(src) != V1:
         return False, (f"The voice pack in {d} is not Kokoro v1.0, so nothing was made. "
                        f"Ashby and Clara need the newer voice pack.")
     if not str(BLEND_SHA256 or "").strip() or not str(V1_VOICES_SHA256 or "").strip():
-        return False, "The blended voices are not pinned in this copy of Jarvis, so nothing was made."
+        return False, "The blended voices are not pinned in this copy of Atlas, so nothing was made."
     if os.path.isfile(out) and blend_ok(out):
-        return True, f"Already done: Ashby and Clara are in {out}. Restart Jarvis to hear them."
+        return True, f"Already done: Ashby and Clara are in {out}. Restart Atlas to hear them."
     try:
         if file_sha256(src) != str(V1_VOICES_SHA256).lower():
             return False, (f"The voices.bin in {d} is not the one Ashby and Clara were made "
@@ -711,7 +711,7 @@ def build_blends(pack_dir: Optional[str] = None) -> tuple:
     except OSError:
         return False, "Could not make the file. Nothing else was changed."
     return True, (f"OK - Ashby and Clara are in {out} (28 MB, next to your voice pack, which was "
-                  f"not touched). Restart Jarvis to hear them.")
+                  f"not touched). Restart Atlas to hear them.")
 
 
 def main(argv=None) -> int:

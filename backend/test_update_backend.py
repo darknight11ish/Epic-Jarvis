@@ -2543,7 +2543,7 @@ def _deploy_ok(backend: Path, *, version="0.2.487", ref="a" * 40, calls=None,
             for name, content in NEW.items():
                 (Path(backend_arg) / name).write_bytes(content)
             (Path(backend_arg) / "VERSION").write_bytes(version.encode())
-        say("RESULT: PASS - backend reconciled; restart Jarvis and read the "
+        say("RESULT: PASS - backend reconciled; restart Atlas and read the "
             "start-up banner.")
         return {"ok": True, "code": 0, "ref": ref, "version": version,
                 "desktop_version": version, "why": "",
@@ -2583,7 +2583,7 @@ def t_the_patch_refusal_is_recognised_only_from_its_measured_shape():
     check("a half-updated patch run is never treated as the deploy-managed shape",
           U.patch_refusal(half)["refused"] is False, U.patch_refusal(half))
     # A refusal for another reason is not evidence for the deploy route.
-    other = ["Jarvis looks like it is still running (pid 42). Close it, then "
+    other = ["Atlas looks like it is still running (pid 42). Close it, then "
              "run this again (or add -Force).",
              " DONE WITH PROBLEMS - do not trust this update yet",
              "None of your backend files were changed by this run."]
@@ -2679,7 +2679,7 @@ def t_a_refusal_for_another_reason_is_not_routed_around():
 
     def handler(cmd, cwd, on_line, state):
         if _is_patcher(cmd):
-            on_line("Jarvis looks like it is still running (pid 42). Close it, "
+            on_line("Atlas looks like it is still running (pid 42). Close it, "
                     "then run this again (or add -Force).")
             on_line(" DONE WITH PROBLEMS - do not trust this update yet")
             on_line("None of your backend files were changed by this run.")
@@ -3330,7 +3330,7 @@ def t_the_look_spec_runs_with_the_file_half_and_the_config_step_only_after_proof
 
     def handler3(cmd, cwd, on_line, state):
         if _is_patcher(cmd):
-            on_line("Jarvis looks like it is still running (pid 42). Close it, "
+            on_line("Atlas looks like it is still running (pid 42). Close it, "
                     "then run this again (or add -Force).")
             on_line(" DONE WITH PROBLEMS - do not trust this update yet")
             on_line("None of your backend files were changed by this run.")
@@ -4394,7 +4394,7 @@ def t_a_deploy_refusal_on_the_detected_route_is_verbatim_and_never_falls_back():
 # PINNED tree's `jarvis-backend/`.
 
 #: git must not read this PC's user config and must not rewrite line endings.
-_PIN_GIT_CONFIG = ["-c", "user.name=Jarvis suite",
+_PIN_GIT_CONFIG = ["-c", "user.name=Atlas suite",
                    "-c", "user.email=suite@example.invalid",
                    "-c", "commit.gpgsign=false",
                    "-c", "core.autocrlf=false"]
@@ -4478,7 +4478,7 @@ def _pin_deploy(backend: Path, seen: dict, *, refuse=False):
             (Path(backend_arg) / name).write_bytes(
                 (tree / "jarvis-backend" / name).read_bytes())
         (Path(backend_arg) / "VERSION").write_text("0.2.519", encoding="utf-8")
-        say("RESULT: PASS - backend reconciled; restart Jarvis and read the "
+        say("RESULT: PASS - backend reconciled; restart Atlas and read the "
             "start-up banner.")
         return {"ok": True, "code": 0, "ref": seen["sha"], "version": "0.2.519",
                 "desktop_version": "0.2.519", "why": "",
@@ -4518,6 +4518,35 @@ def _only_worktree(repo: Path) -> bool:
     """
     return ([path.resolve() for path in _worktrees(repo)]
             == [Path(repo).resolve()])
+
+
+def t_the_release_the_app_chose_wins_over_a_newer_published_one():
+    """2026-12-27: a release published mid-update left the halves apart."""
+    root = _make_root()
+    fixture = _pin_repo(root)
+    repo = fixture["repo"]
+    chosen, newer = fixture["head"], fixture["origin"]
+    before = {k: os.environ.get(k) for k in ("JARVIS_UPDATE_RELEASE_COMMIT",
+                                             "JARVIS_UPDATE_RELEASE_VERSION")}
+    try:
+        os.environ["JARVIS_UPDATE_RELEASE_COMMIT"] = chosen
+        os.environ["JARVIS_UPDATE_RELEASE_VERSION"] = "0.2.1067"
+        with _with_published({"version": "0.2.1068", "commit": newer, "why": ""}):
+            got = U.resolve_deploy_commit(repo)
+        check("the app's release is deployed, not the one published since",
+              got["commit"] == chosen and got.get("release_version") == "0.2.1067",
+              got)
+        os.environ["JARVIS_UPDATE_RELEASE_COMMIT"] = "not a commit"
+        with _with_published({"version": "0.2.1068", "commit": newer, "why": ""}):
+            got = U.resolve_deploy_commit(repo)
+        check("a value that is not a commit is ignored and the feed is read",
+              got["commit"] == newer, got)
+    finally:
+        for key, value in before.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
 
 def t_the_app_deploys_origin_main_not_the_checkout_s_head():

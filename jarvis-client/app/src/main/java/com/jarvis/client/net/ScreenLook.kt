@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
  *
  * - "Look at this" (the assistant gesture): the words of the screen, held for
  *   [FOLLOW_UP_MS] of follow-up questions, then dropped - or at once when the
- *   owner taps "Forget it". A look that was taken while Jarvis was locked
+ *   owner taps "Forget it". A look that was taken while Atlas was locked
  *   (App lock) waits for the unlock and is dropped after [LOCKED_WAIT_MS]
  *   if it was never shown.
  * - "Watch with me" (the phone's screen sharing): one picture, held for the
@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
  *
  * `ChatSession.send` asks [forQuestion] for every question, so the look
  * rides with whatever the owner asks next - typed, said, or after "Hey
- * Jarvis" - and nothing else can put screen words in a message.
+ * Atlas" - and nothing else can put screen words in a message.
  *
  * No Android in this file: the JVM tests hold every rule with a clock they
  * move by hand ([com.jarvis.client.ScreenTextTest]).

@@ -299,6 +299,34 @@ def t_code_settings():
     clean()
 
 
+def t_deepseek_own_repo_route():
+    clean()
+    cards = []
+
+    def gate(action, detail, prompt=""):
+        cards.append(detail.get("text", ""))
+        return Yes()
+    check("off by default", CK.code_route("code_review")["route"] == "openrouter_zdr")
+    code, _ = CK.set_kind("debugging", route=CK.OWN_REPO_ROUTE, gate_check=gate)
+    check("DeepSeek is offered for code review only", code == 400 and cards == [])
+    code, out = CK.set_kind("code_review", route=CK.OWN_REPO_ROUTE, gate_check=gate)
+    check("turning it on raises one card that names DeepSeek's data rules",
+          out["changed"] and len(cards) == 1 and "China" in cards[0], str(cards))
+    q = ("Please review this diff for bugs in detail, and explain why each change "
+         "to the settings module could break saving, loading or the undo step.")
+    with open_router(standing=False):
+        choose_service("deepseek_api")
+        d = choose(q, coding=True)
+        check("code typed in a chat still never goes to DeepSeek",
+              d.gate == "kind_route" and d.offer == "", d.gate)
+    code, out = CK.set_kind("code_review", route="openrouter_zdr", gate_check=lambda *a, **k: No())
+    check("turning it off is at once, with no card",
+          out["changed"] and not out["card"]
+          and CK.code_route("code_review")["route"] == "openrouter_zdr", str(out))
+    (SCRATCH / "cloud-choice.json").unlink(missing_ok=True)
+    clean()
+
+
 def t_openrouter_asks_for_zdr():
     import jarvis_chatbot_api as API
     for pid, want in (("openrouter_api", True), ("deepseek_api", False)):
@@ -402,7 +430,8 @@ def t_twins():
 
 TESTS = [t_kind_of, t_levels_read, t_router_never, t_router_ask_me, t_router_gates_win,
          t_session_yes, t_router_session, t_code_routes, t_code_settings, t_openrouter_asks_for_zdr, t_set_level, t_routes, t_no_module_reads_as_before,
-         t_twins]
+         t_twins,
+         t_deepseek_own_repo_route]
 
 
 def main() -> int:

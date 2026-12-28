@@ -6,7 +6,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * The interruption budget's two numbers: how many times a day Jarvis may speak
+ * The interruption budget's two numbers: how many times a day Atlas may speak
  * up unasked ([KEY_COUNT]) and the hour the morning brief arrives
  * ([KEY_HOUR]).
  *

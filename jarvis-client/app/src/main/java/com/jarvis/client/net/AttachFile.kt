@@ -42,7 +42,7 @@ import java.util.Locale
  * conversation this app sends (18,000 characters) that is about 3.35 MB,
  * comfortably under the PC's `MAX_BODY` of 4 MiB ([BACKEND_MAX_BODY], the same
  * number as [ChatPicture.BACKEND_MAX_BODY]). A bigger file is not an upload
- * problem - it is a "put it in a folder Jarvis may look in" problem, which the
+ * problem - it is a "put it in a folder Atlas may look in" problem, which the
  * PC already solves, so a refusal says exactly that.
  *
  * `picked` is pure and takes the bytes the caller read, so a JVM test can hold
@@ -139,7 +139,7 @@ object AttachFile {
     /**
      * The picture extensions the Settings "Send a document or a photo" row may
      * carry as a PLAIN FILE COPY into `From my phone` (2026-11-13: the owner's
-     * report that Jarvis denied being able to send a photo to the PC at all).
+     * report that Atlas denied being able to send a photo to the PC at all).
      *
      * THEY ARE NOT KINDS AND MUST NEVER JOIN [KINDS]. [KINDS] is what the chat
      * "Attach a file" path reads (documents and recordings), and a picture there
@@ -318,13 +318,13 @@ object AttachFile {
             "can be attached. " + FOLDER_ALTERNATIVE
 
     /** The one thing that works for a file too big for chat. */
-    const val FOLDER_ALTERNATIVE = "For a bigger one, put it in a folder Jarvis may look in and ask about it there."
+    const val FOLDER_ALTERNATIVE = "For a bigger one, put it in a folder Atlas may look in and ask about it there."
 
     /** Why this kind is refused: what IS read, and the same folder alternative. */
     fun wrongKind(name: String): String =
         "$name is not a kind Atlas reads in chat. Attach a PDF, Word, Excel, PowerPoint, " +
             "text, Markdown or CSV file, a recording (WAV, MP3, M4A, AAC, FLAC, OGG, OPUS " +
-            "or WMA) - or put it in a folder Jarvis may look in."
+            "or WMA) - or put it in a folder Atlas may look in."
 
     /**
      * One pick, decided here rather than in the Activity: the size cap first

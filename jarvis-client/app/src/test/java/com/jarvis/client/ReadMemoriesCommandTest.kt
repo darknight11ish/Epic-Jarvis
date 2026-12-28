@@ -31,7 +31,7 @@ class ReadMemoriesCommandTest {
             "turn off reading remembered answers out loud",
             "turn off reading everything out loud",
             "  Stop  Reading Everything Out Loud?! ",
-            "hey jarvis, stop reading remembered answers out loud",
+            "hey atlas, stop reading remembered answers out loud",
         )) {
             assertEquals(said, ReadMemoriesCommand.Change.OFF, ReadMemoriesCommand.command(said))
         }
@@ -47,7 +47,7 @@ class ReadMemoriesCommandTest {
             "read your answers out loud",
             "turn on reading remembered answers out loud",
             "turn on reading everything out loud",
-            "jarvis, read everything out loud.",
+            "atlas, read everything out loud.",
         )) {
             assertEquals(said, ReadMemoriesCommand.Change.ON, ReadMemoriesCommand.command(said))
         }
@@ -61,7 +61,7 @@ class ReadMemoriesCommandTest {
             "are you reading your replies out loud?",
             "are remembered answers read out loud?",
             "is reading everything out loud on?",
-            "hey jarvis, are you reading everything out loud?",
+            "hey atlas, are you reading everything out loud?",
         )) {
             assertEquals(said, ReadMemoriesCommand.Change.ASK, ReadMemoriesCommand.command(said))
         }
@@ -91,7 +91,7 @@ class ReadMemoriesCommandTest {
             "read everything about my project",
             "are you reading my messages?",
             "was this answer right",
-            "hey jarvis",
+            "hey atlas",
         )) {
             assertNull(said, ReadMemoriesCommand.command(said))
         }

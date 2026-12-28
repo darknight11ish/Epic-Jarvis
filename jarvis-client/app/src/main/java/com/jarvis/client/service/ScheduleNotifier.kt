@@ -85,7 +85,7 @@ object ScheduleNotifier {
      * while the phone kept ringing, and nothing on this side knew).
      *
      * Only notifications this app posted on [NOTIFICATION_ID], carrying a
-     * schedule kind and a job id. An approval card, the Jarvis link, "Live
+     * schedule kind and a job id. An approval card, the Atlas link, "Live
      * ended" and every other notification are a different id, and a morning
      * briefing's notice carries no kind, so none of them is ever touched.
      */

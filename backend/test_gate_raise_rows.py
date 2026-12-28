@@ -14,7 +14,7 @@ the consequence:
     whose modules both set `leaves_this_pc: False` - and the phone showed a red
     UNCLASSIFIED pill with no swipe;
   * neither name is in `_NO_RULE_FROM_DENIAL`, so DENYING one proposed a
-    standing memory rule ("I do not want Jarvis to raise a limit without asking
+    standing memory rule ("I do not want Atlas to raise a limit without asking
     me first") - the exact noise that set exists to prevent.
 
 `chatbot-limits.patch` had already given the sibling pair (`raise_api_limit`,

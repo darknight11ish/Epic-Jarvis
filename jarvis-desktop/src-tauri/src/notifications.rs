@@ -45,7 +45,7 @@
 //!   never silence an
 //!   ALARM, and they never silence an APPROVAL. An alarm the owner set must
 //!   still ring at 03:00, which is the entire point of having set it; and an
-//!   approval card must always reach him, or Jarvis sits waiting for a yes
+//!   approval card must always reach him, or Atlas sits waiting for a yes
 //!   nobody was ever told about. This is exactly the rule a later edit
 //!   flattens - "quiet hours: return false here" reads perfectly reasonable
 //!   until it is an alarm - so it is stated twice: once in
@@ -87,8 +87,8 @@ pub struct NotificationPrefs {
     /// A website or support chat has paused at a captcha or sign-in page and
     /// is waiting for the owner.
     pub handoff: bool,
-    /// "Personalize Jarvis" is still unfinished. The one kind that is about
-    /// this PC's own state rather than something Jarvis did, so it can wait for
+    /// "Personalize Atlas" is still unfinished. The one kind that is about
+    /// this PC's own state rather than something Atlas did, so it can wait for
     /// the morning: quiet hours hold it.
     ///
     /// `default` on the struct is what makes an older `notifications.json` (or
@@ -197,7 +197,7 @@ pub enum Kind {
     Briefing,
     /// A website or support chat is waiting for the owner.
     Handoff,
-    /// The setup questionnaire is still unfinished ("Personalize Jarvis").
+    /// The setup questionnaire is still unfinished ("Personalize Atlas").
     ///
     /// NOT from an event: no stream event names a setup offer. Rust posts it
     /// once per launch (`setup_offer.rs`), so [`Kind::for_event`] has no arm
@@ -237,8 +237,12 @@ impl Kind {
             "alarm" => Kind::Alarm,
             "tellme" if urgent => Kind::Alarm,
             // "notice" (a status notice) keeps the Reminders switch and quiet
-            // hours it had while it was sent as a reminder.
-            "reminder" | "timer" | "todo" | "notice" => Kind::Reminder,
+            // hours it had while it was sent as a reminder. The bin's heads-up
+            // and the reading count are the same sort of notice: without this
+            // they made a sound inside quiet hours.
+            "reminder" | "timer" | "todo" | "notice" | "trash_notice" | "reading_notice" => {
+                Kind::Reminder
+            }
             "briefing" => Kind::Briefing,
             "handoff" => Kind::Handoff,
             "choice" => Kind::Choice,
@@ -593,7 +597,7 @@ pub(crate) async fn refresh_notification_prefs(app: AppHandle) {
         Ok(response) => response,
         Err(err) => {
             // Said on stderr and nowhere else: the event stream already shows
-            // the owner that this PC cannot reach its own Jarvis, and a toast
+            // the owner that this PC cannot reach its own Atlas, and a toast
             // about it would be a toast about notifications.
             eprintln!("[jarvis] notification choices not re-read: {err}");
             return;
@@ -830,7 +834,7 @@ mod tests {
                 Kind::Briefing,
                 Kind::Handoff,
                 // Wave B (2026-11-03): the setup offer is the fourth kind that
-                // can wait. "Personalize Jarvis" at 03:00 is exactly the toast
+                // can wait. "Personalize Atlas" at 03:00 is exactly the toast
                 // the ruling Q4 refuses - `Kind::Other` would have posted it,
                 // which is why it is not `Kind::Other`.
                 Kind::Setup,
@@ -951,6 +955,8 @@ mod tests {
         assert_eq!(Kind::for_event("timer", false), Kind::Reminder);
         assert_eq!(Kind::for_event("todo", false), Kind::Reminder);
         assert_eq!(Kind::for_event("notice", false), Kind::Reminder);
+        assert_eq!(Kind::for_event("trash_notice", false), Kind::Reminder);
+        assert_eq!(Kind::for_event("reading_notice", false), Kind::Reminder);
         assert_eq!(Kind::for_event("briefing", false), Kind::Briefing);
         assert_eq!(Kind::for_event("handoff", false), Kind::Handoff);
         // A plain match, a broken watch, and a kind this build does not know:
@@ -1045,7 +1051,7 @@ mod tests {
             "the approval toast no longer asks the store - a switch or quiet hours \
              could silence a card"
         );
-        // The "Personalize Jarvis" offer (Wave B, 2026-11-03) is posted by Rust,
+        // The "Personalize Atlas" offer (Wave B, 2026-11-03) is posted by Rust,
         // once per launch, and it asks the store like every other toast: this is
         // what makes quiet hours hold it and the new `setup` switch silence it.
         let offer = include_str!("setup_offer.rs");

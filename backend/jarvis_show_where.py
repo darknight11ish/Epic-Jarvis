@@ -36,6 +36,21 @@ WHAT IT SENDS, AND WHAT IT KEEPS
   * Nothing is written to a file, a log or an audit row. The switch is the
     only thing this module saves.
 
+POINTING AND NOTES (Skydive part 2, 2026-12-26): the owner's pick. With the
+separate "Pointing and notes on screen" switch on (OFF by default), the model's
+`point_on_screen` tool can mark up to MAX_MARKS things in that same window -
+a box, circle or arrow, numbered, each with a short note. Same matcher, same
+pause rules, same never-clicks. The `screen_notes` event carries only an id, a
+count and seconds (never a word); the PC app reads the marks and notes from
+GET /api/screen-notes, which holds them in memory only, until they expire.
+
+SHOW TARGETS BEFORE CLICKING (Skydive part 3, 2026-12-26): a third switch,
+OFF by default. While the approval card for a `control_computer` job (typed or
+spoken) waits, the controls its steps name are marked with their step numbers
+(only one with exactly that name, in the window with exactly that title), and
+that job runs with Hands off on, so the owner's mouse or key pauses it. Named
+controls only: nothing is ever clicked by a spot picked from a picture.
+
 FROM THE PHONE: refused in one sentence. The outline is on the PC's own screen,
 and a phone asking would read what is on a screen nobody may be looking at.
 
@@ -53,6 +68,8 @@ import ntpath
 import os
 import re
 import threading
+import time
+import uuid
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -99,6 +116,21 @@ _STOP = frozenset({
 
 _LOCK = threading.Lock()
 
+NOTES_PATH = "/api/screen-notes"
+NOTES_EVENT = "screen_notes"
+#: How long marks stay, how many at most, and how long a note may be.
+NOTES_SECONDS = 20
+MAX_MARKS = 4
+MAX_NOTE_CHARS = 90
+SHAPES = ("box", "circle", "arrow")
+#: The marks now on screen: {"id", "until", "marks"}. Memory only.
+_NOTES: dict = {}
+
+POINT_OFF_WORDS = ("Pointing and notes on screen is off, so I did not mark anything. Turn it "
+                   "on in Settings, Show me where to click, or say \"turn on pointing on "
+                   "screen\".")
+POINT_PHONE_WORDS = ("Pointing and notes are drawn on your PC's own screen, so ask from the PC.")
+
 OFF_WORDS = ("Show me where to click is off, so I did not look. Turn it on in Settings, "
              "Show me where to click, or say \"turn on show me where to click\".")
 PHONE_WORDS = ("Show me where to click outlines a button on your PC's own screen, so ask "
@@ -136,27 +168,76 @@ def file_path() -> Path:
     return _config_dir() / FILE_NAME
 
 
-def enabled() -> bool:
-    """ON unless the file says false. A missing or damaged file reads as ON."""
+def _doc() -> dict:
     try:
         doc = json.loads(file_path().read_text(encoding="utf-8"))
     except Exception:
-        return True
-    return not (isinstance(doc, dict) and doc.get("enabled") is False)
+        return {}
+    return doc if isinstance(doc, dict) else {}
 
 
-def set_enabled(on: bool) -> dict:
+def enabled() -> bool:
+    """ON unless the file says false. A missing or damaged file reads as ON."""
+    return _doc().get("enabled") is not False
+
+
+def point_enabled() -> bool:
+    """OFF unless the file says true. A missing or damaged file reads as OFF."""
+    return _doc().get("point") is True
+
+
+def _save(key: str, on: bool, what: str) -> None:
     p = file_path()
     with _LOCK:
         try:
             p.parent.mkdir(parents=True, exist_ok=True)
+            doc = _doc()
+            doc[key] = bool(on)
             tmp = p.with_name(p.name + ".tmp")
-            tmp.write_text(json.dumps({"enabled": bool(on)}), encoding="utf-8")
+            tmp.write_text(json.dumps(doc), encoding="utf-8")
             os.replace(tmp, p)
         except OSError as exc:
-            raise Refused("The Show me where to click setting could not be saved (%s)."
-                          % type(exc).__name__)
+            raise Refused("The %s setting could not be saved (%s)." % (what, type(exc).__name__))
+
+
+def set_enabled(on: bool) -> dict:
+    _save("enabled", on, "Show me where to click")
     return view(said=switch_words(bool(on)))
+
+
+def targets_enabled() -> bool:
+    """OFF unless the file says true."""
+    return _doc().get("targets") is True
+
+
+def targets_switch_words(on: bool) -> str:
+    if on:
+        return ("Show targets before clicking is on: when I ask to click or type for you, I "
+                "mark up to four of the buttons on your screen while the card waits. While "
+                "the job runs, touching your mouse or keys pauses it, and Esc twice stops "
+                "it.")
+    return "Show targets before clicking is off."
+
+
+def set_targets_enabled(on: bool, *, publish: Optional[Callable] = None) -> dict:
+    _save("targets", on, "Show targets before clicking")
+    if not on:
+        clear_notes(publish=publish)
+    return view(said=targets_switch_words(bool(on)))
+
+
+def point_switch_words(on: bool) -> str:
+    if on:
+        return ("Pointing and notes on screen is on: I can mark things in the program you are "
+                "using and write a short note on each. I never click them for you.")
+    return "Pointing and notes on screen is off: I won't draw marks or notes."
+
+
+def set_point_enabled(on: bool, *, publish: Optional[Callable] = None) -> dict:
+    _save("point", on, "Pointing and notes on screen")
+    if not on:
+        clear_notes(publish=publish)
+    return view(said=point_switch_words(bool(on)))
 
 
 def switch_words(on: bool) -> str:
@@ -167,7 +248,8 @@ def switch_words(on: bool) -> str:
 
 
 def view(said: str = "") -> dict:
-    out = {"ok": True, "enabled": enabled(), "seconds": SHOW_SECONDS}
+    out = {"ok": True, "enabled": enabled(), "point": point_enabled(),
+           "targets": targets_enabled(), "seconds": SHOW_SECONDS}
     if said:
         out["said"] = said
     return out
@@ -491,6 +573,47 @@ def _refusal_for(snap: dict, never) -> Optional[str]:
 #   Asking
 # --------------------------------------------------------------------------
 
+def _read_window(*, window=None, tree=None, never=None, refusal=None) -> tuple:
+    """(app name, the window's controls, None) or ("", [], the refusal answer).
+    Both find() and point() read the screen through this and only this."""
+    def no(why, words):
+        return "", [], {"ok": False, "outlined": False, "why": why, "words": words}
+    try:
+        snap = (window or _behind_snapshot)()
+    except Exception:
+        return no("platform", PLATFORM_WORDS)
+    if not isinstance(snap, dict) or (not snap.get("hwnd") and not snap.get("locked")):
+        return no("no_window", NO_WINDOW_WORDS)
+    try:
+        import jarvis_screen
+        app = jarvis_screen.program_name(snap.get("exe"))
+    except Exception:
+        e = ntpath.basename(str(snap.get("exe") or ""))
+        app = (e[:-4] if e.lower().endswith(".exe") else e) or "that program"
+    if refusal is None:
+        try:
+            lst = never if never is not None else _default_never()
+        except Exception:
+            lst = None
+        if lst is None:
+            return no("list_unreadable",
+                      "I can't read your Never look at list, so I'm not looking.")
+        said = _refusal_for(snap, lst)
+    else:
+        said = refusal(snap)
+    if said:
+        return no("look_paused", said)
+    try:
+        controls = list((tree or _default_tree)(snap) or [])
+    except Exception:
+        return no("platform", PLATFORM_WORDS)
+    if not any(_usable(c) for c in controls):
+        return no("no_names",
+                  "%s does not tell Windows the names of its buttons, so I can't "
+                  "point at one there." % app)
+    return app, controls, None
+
+
 def find(what, *, window: Optional[Callable] = None, tree: Optional[Callable] = None,
          never=None, publish: Optional[Callable] = None, refusal: Optional[Callable] = None,
          on: Optional[bool] = None) -> dict:
@@ -505,39 +628,9 @@ def find(what, *, window: Optional[Callable] = None, tree: Optional[Callable] = 
     wanted = clean_what(what)
     if not words_of(wanted):
         return {"ok": False, "words": EMPTY_WORDS, "outlined": False, "why": "empty"}
-    try:
-        snap = (window or _behind_snapshot)()
-    except Exception:
-        return {"ok": False, "words": PLATFORM_WORDS, "outlined": False, "why": "platform"}
-    if not isinstance(snap, dict) or (not snap.get("hwnd") and not snap.get("locked")):
-        return {"ok": False, "words": NO_WINDOW_WORDS, "outlined": False, "why": "no_window"}
-    try:
-        import jarvis_screen
-        app = jarvis_screen.program_name(snap.get("exe"))
-    except Exception:
-        e = ntpath.basename(str(snap.get("exe") or ""))
-        app = (e[:-4] if e.lower().endswith(".exe") else e) or "that program"
-    if refusal is None:
-        try:
-            lst = never if never is not None else _default_never()
-        except Exception:
-            lst = None
-        if lst is None:
-            return {"ok": False, "outlined": False, "why": "list_unreadable",
-                    "words": "I can't read your Never look at list, so I'm not looking."}
-        said = _refusal_for(snap, lst)
-    else:
-        said = refusal(snap)
-    if said:
-        return {"ok": False, "words": said, "outlined": False, "why": "look_paused"}
-    try:
-        controls = list((tree or _default_tree)(snap) or [])
-    except Exception:
-        return {"ok": False, "words": PLATFORM_WORDS, "outlined": False, "why": "platform"}
-    if not any(_usable(c) for c in controls):
-        return {"ok": False, "outlined": False, "why": "no_names",
-                "words": ("%s does not tell Windows the names of its buttons, so I can't "
-                          "point at one there." % app)}
+    app, controls, bad = _read_window(window=window, tree=tree, never=never, refusal=refusal)
+    if bad:
+        return bad
     got, n = best(wanted, controls)
     if got is None:
         return {"ok": False, "outlined": False, "why": "not_found", "app": app,
@@ -560,9 +653,168 @@ def find(what, *, window: Optional[Callable] = None, tree: Optional[Callable] = 
 
 
 def clear(*, publish: Optional[Callable] = None) -> dict:
-    """Take the outline away now (it also goes by itself)."""
+    """Take the outline and any marks away now (they also go by themselves)."""
     (publish or _default_publish)(EVENT_KIND, {"state": "clear"})
+    clear_notes(publish=publish)
     return {"ok": True, "words": "The outline is gone."}
+
+
+# --------------------------------------------------------------------------
+#   Pointing and notes (Skydive part 2)
+# --------------------------------------------------------------------------
+
+def clean_note(note) -> str:
+    """One short line: no control characters, cut to MAX_NOTE_CHARS."""
+    s = "".join(c if c.isprintable() else " " for c in str(note or ""))
+    return " ".join(s.split())[:MAX_NOTE_CHARS]
+
+
+def clean_marks(marks) -> list:
+    """[{"what", "shape", "note"}], at most MAX_MARKS, each with words to find."""
+    out = []
+    for m in marks if isinstance(marks, list) else []:
+        if not isinstance(m, dict):
+            continue
+        what = clean_what(m.get("what"))
+        if not words_of(what):
+            continue
+        shape = str(m.get("shape") or "box").lower()
+        out.append({"what": what, "shape": shape if shape in SHAPES else "box",
+                    "note": clean_note(m.get("note"))})
+        if len(out) == MAX_MARKS:
+            break
+    return out
+
+
+def point(marks, *, window: Optional[Callable] = None, tree: Optional[Callable] = None,
+          never=None, publish: Optional[Callable] = None, refusal: Optional[Callable] = None,
+          on: Optional[bool] = None, clock: Callable[[], float] = time.time) -> dict:
+    """Mark the things the model named, numbered, each with its note. Never
+    raises; never clicks. The answer repeats only the model's own words."""
+    if not (point_enabled() if on is None else bool(on)):
+        return {"ok": False, "words": POINT_OFF_WORDS, "marked": 0, "why": "off"}
+    wanted = clean_marks(marks)
+    if not wanted:
+        return {"ok": False, "words": EMPTY_WORDS, "marked": 0, "why": "empty"}
+    app, controls, bad = _read_window(window=window, tree=tree, never=never, refusal=refusal)
+    if bad:
+        return {"ok": False, "words": bad["words"], "marked": 0, "why": bad["why"]}
+    found, missing = [], []
+    for m in wanted:
+        got, _n = best(m["what"], controls)
+        if got is None:
+            missing.append(m["what"])
+            continue
+        found.append({"n": len(found) + 1, "shape": m["shape"], "note": m["note"],
+                      "what": m["what"], **outline_of(got)})
+    if not found:
+        return {"ok": False, "marked": 0, "why": "not_found", "app": app,
+                "words": "I couldn't find %s in %s, so nothing was marked."
+                         % (", ".join('"%s"' % w for w in missing), app)}
+    sent, nid = _show_marks([{k: v for k, v in m.items() if k != "what"} for m in found],
+                            NOTES_SECONDS, publish=publish, clock=clock)
+    if not sent:
+        clear_notes(publish=publish)
+        return {"ok": False, "marked": 0, "why": "not_drawn", "app": app,
+                "words": "I found them in %s, but the marks could not be drawn just now." % app}
+    words = "I marked %s in %s. %s" % (
+        ", ".join('%d: "%s"' % (m["n"], m["what"]) for m in found), app, NEVER_CLICKS)
+    if missing:
+        words += " I couldn't find %s." % ", ".join('"%s"' % w for w in missing)
+    return {"ok": True, "marked": len(found), "words": words, "app": app, "id": nid,
+            "missing": missing}
+
+
+def _show_marks(marks: list, seconds: int, *, publish=None,
+                clock: Callable[[], float] = time.time) -> tuple:
+    """Keep these marks and tell the PC app. (drawn?, id)."""
+    nid = uuid.uuid4().hex[:12]
+    with _LOCK:
+        _NOTES.clear()
+        _NOTES.update(id=nid, until=clock() + seconds, marks=marks)
+    sent = (publish or _default_publish)(
+        NOTES_EVENT, {"state": "show", "id": nid, "count": len(marks), "seconds": seconds})
+    if sent is False:
+        clear_notes(publish=publish)
+        return False, nid
+    return True, nid
+
+
+#: How long target marks stay (the PC app caps any mark at this).
+TARGET_SECONDS = 30
+
+
+def _same_name(name) -> str:
+    return " ".join(str(name or "").split()).casefold()
+
+
+def _only_named(name, controls: list) -> Optional[dict]:
+    """The one control whose name is exactly `name`, or None. None too when two
+    share the name: a mark must never sit on a button the job may not press."""
+    want = _same_name(name)
+    hits = [c for c in controls if want and _same_name(c.get("name")) == want]
+    return hits[0] if len(hits) == 1 and _usable(hits[0]) else None
+
+
+def mark_targets(plan, *, window: Optional[Callable] = None, tree: Optional[Callable] = None,
+                 never=None, publish: Optional[Callable] = None,
+                 refusal: Optional[Callable] = None, on: Optional[bool] = None,
+                 clock: Callable[[], float] = time.time) -> int:
+    """Mark the controls a UI-control plan names, numbered like the card's
+    steps, at most MAX_MARKS. Only when the window behind Atlas has exactly the
+    plan's title, and only a control whose name no other control shares;
+    otherwise nothing is marked for it. Returns how many marks. Never raises."""
+    try:
+        if not (targets_enabled() if on is None else bool(on)):
+            return 0
+        steps = list(getattr(plan, "steps", None) or [])
+        if not steps:
+            return 0
+        window = window or _behind_snapshot
+        snap = window()
+        if not plan.window or _same_name((snap or {}).get("title")) != _same_name(plan.window):
+            return 0
+        _app, controls, bad = _read_window(window=lambda: snap, tree=tree, never=never,
+                                           refusal=refusal)
+        if bad:
+            return 0
+        marks = []
+        for n, s in enumerate(steps, 1):
+            got = _only_named(s.control, controls)
+            if got is None:
+                continue
+            at = outline_of(got)
+            # Two steps on one control (click, then type) share one mark, so
+            # their notes do not cover each other.
+            again = next((k for k in marks if all(k[x] == at[x] for x in at)), None)
+            if again is not None:
+                again["note"] = clean_note("%s, then %d: %s" % (again["note"], n, s.action))
+            elif len(marks) < MAX_MARKS:
+                marks.append({"n": n, "shape": "box", "note": clean_note(s.action), **at})
+        if not marks:
+            return 0
+        sent, _nid = _show_marks(marks, TARGET_SECONDS, publish=publish, clock=clock)
+        return len(marks) if sent else 0
+    except Exception:
+        return 0
+
+
+def clear_notes(*, publish: Optional[Callable] = None) -> None:
+    with _LOCK:
+        had = bool(_NOTES)
+        _NOTES.clear()
+    if had:
+        (publish or _default_publish)(NOTES_EVENT, {"state": "clear"})
+
+
+def notes_view(clock: Callable[[], float] = time.time) -> dict:
+    """What the PC app draws; empty once expired or with the switch off."""
+    with _LOCK:
+        if not _NOTES or clock() >= _NOTES.get("until", 0) or not (point_enabled() or targets_enabled()):
+            _NOTES.clear()
+            return {"ok": True, "id": "", "marks": []}
+        return {"ok": True, "id": _NOTES["id"], "marks": [dict(m) for m in _NOTES["marks"]],
+                "seconds": max(1, int(_NOTES["until"] - clock()))}
 
 
 # --------------------------------------------------------------------------
@@ -570,18 +822,24 @@ def clear(*, publish: Optional[Callable] = None) -> dict:
 # --------------------------------------------------------------------------
 
 def handle_get(route: str) -> tuple:
+    if route == NOTES_PATH:
+        return 200, notes_view()
     if route != PATH:
-        return 404, {"error": "that address is not a Jarvis route"}
+        return 404, {"error": "that address is not an Atlas route"}
     return 200, view()
 
 
 def handle_post(route: str, body) -> tuple:
     if route != PATH:
-        return 404, {"error": "that address is not a Jarvis route"}
-    if not isinstance(body, dict) or not isinstance(body.get("enabled"), bool):
-        return 400, {"ok": False, "why": "Send {\"enabled\": true or false}."}
+        return 404, {"error": "that address is not an Atlas route"}
+    keys = [k for k in ("enabled", "point", "targets") if isinstance(body, dict) and k in body]
+    if len(keys) != 1 or not isinstance(body[keys[0]], bool):
+        return 400, {"ok": False,
+                     "why": "Send one of enabled, point or targets, as true or false."}
     try:
-        return 200, set_enabled(body["enabled"])
+        setter = {"enabled": set_enabled, "point": set_point_enabled,
+                  "targets": set_targets_enabled}[keys[0]]
+        return 200, setter(body[keys[0]])
     except Refused as exc:
         return 400, {"ok": False, "why": str(exc)}
 
@@ -612,17 +870,18 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
         return urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
 
     def do_GET(self):
-        if _route(self) != PATH:
+        route = _route(self)
+        if route not in (PATH, NOTES_PATH):
             return get0(self)
         if not _allowed(self):
             return None
-        code, out = handle_get(PATH)
+        code, out = handle_get(route)
         return self._send(code, out)
 
     def do_POST(self):
         if _route(self) != PATH:
             if post0 is None:
-                return self._send(404, {"error": "that address is not a Jarvis route"})
+                return self._send(404, {"error": "that address is not an Atlas route"})
             return post0(self)
         if not _allowed(self):
             return None

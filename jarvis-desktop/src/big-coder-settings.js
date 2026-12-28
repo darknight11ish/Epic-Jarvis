@@ -2,7 +2,7 @@
  * Settings -> Big model (slow) -> "The big coding model (30B coder)".
  *
  * The owner's requirement of 2026-10-22: every feature must be findable AND
- * adjustable in Settings, not only by typing at Jarvis. The big coding model
+ * adjustable in Settings, not only by typing at Atlas. The big coding model
  * was a real spoken setting (a BoolSetting with a state reader) and a real PC
  * route (`/api/big-coder`, `backend/big-coder.patch`, JARVIS-API section 126),
  * but the desktop had no control for it anywhere.
@@ -12,7 +12,7 @@
  * mutation path exists: ON is the module's own `set_enabled(true)`, which raises
  * the EXISTING `change_own_config` approval card and changes nothing until the
  * person answers it; OFF is immediate and never held. This page never approves
- * anything and never starts the model - starting the 30B coder pauses Jarvis's
+ * anything and never starts the model - starting the 30B coder pauses Atlas's
  * own lanes and is the model's separate call, so it is deliberately absent.
  *
  * WHAT THIS WINDOW SHOWS: the switch position, what the PC says it is doing

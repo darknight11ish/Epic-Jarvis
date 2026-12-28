@@ -83,8 +83,8 @@
     "publisher": "darknight11ish",
     "copyright": "Copyright (c) 2026 darknight11ish",
     "category": "Productivity",
-    "shortDescription": "Jarvis, a private assistant that runs on your own PC.",
-    "longDescription": "Jarvis Desktop is the Windows app for Jarvis, a personal assistant whose AI model runs on your own PC: a quick bar on Alt+Space, chat, voice, approvals, and the Brain window for memory, models and settings. Nothing private leaves your PC.",
+    "shortDescription": "Atlas, a private assistant that runs on your own PC.",
+    "longDescription": "Jarvis Desktop is the Windows app for Atlas, a personal assistant whose AI model runs on your own PC: a quick bar on Alt+Space, chat, voice, approvals, and the Brain window for memory, models and settings. Nothing private leaves your PC.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

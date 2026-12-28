@@ -28,7 +28,7 @@
     },
     "max_emails": 30,
     "ready": false,
-    "said": "Set up. Jarvis does not offer to tidy until \"tidy_inbox\" is added to [tools].enabled in jarvis-framework.toml on the PC.",
+    "said": "Set up. Atlas does not offer to tidy until \"tidy_inbox\" is added to [tools].enabled in jarvis-framework.toml on the PC.",
     "state": "tool_off",
     "title": "Inbox tidy",
     "undo": {
@@ -69,7 +69,7 @@
     "last": null,
     "max_emails": 30,
     "ready": false,
-    "said": "Set up. Jarvis does not offer to tidy until \"tidy_inbox\" is added to [tools].enabled in jarvis-framework.toml on the PC.",
+    "said": "Set up. Atlas does not offer to tidy until \"tidy_inbox\" is added to [tools].enabled in jarvis-framework.toml on the PC.",
     "state": "tool_off",
     "title": "Inbox tidy",
     "undo": null,
@@ -105,7 +105,7 @@
     },
     "max_emails": 30,
     "ready": false,
-    "said": "Set up. Jarvis does not offer to tidy until \"tidy_inbox\" is added to [tools].enabled in jarvis-framework.toml on the PC.",
+    "said": "Set up. Atlas does not offer to tidy until \"tidy_inbox\" is added to [tools].enabled in jarvis-framework.toml on the PC.",
     "state": "tool_off",
     "title": "Inbox tidy",
     "undo": {
@@ -150,7 +150,7 @@
     },
     "max_emails": 30,
     "ready": false,
-    "said": "Set up. Jarvis does not offer to tidy until \"tidy_inbox\" is added to [tools].enabled in jarvis-framework.toml on the PC.",
+    "said": "Set up. Atlas does not offer to tidy until \"tidy_inbox\" is added to [tools].enabled in jarvis-framework.toml on the PC.",
     "state": "tool_off",
     "title": "Inbox tidy",
     "undo": {
@@ -195,7 +195,7 @@
     },
     "max_emails": 30,
     "ready": false,
-    "said": "Set up. Jarvis does not offer to tidy until \"tidy_inbox\" is added to [tools].enabled in jarvis-framework.toml on the PC.",
+    "said": "Set up. Atlas does not offer to tidy until \"tidy_inbox\" is added to [tools].enabled in jarvis-framework.toml on the PC.",
     "state": "tool_off",
     "title": "Inbox tidy",
     "undo": {
@@ -239,7 +239,7 @@
   },
   "undo_unreachable": {
    "body": {
-    "error": "Jarvis could not reach the mail server (OSError). Try again - what is left can still be undone until the 10 minutes are up.",
+    "error": "Atlas could not reach the mail server (OSError). Try again - what is left can still be undone until the 10 minutes are up.",
     "ok": false,
     "restored": 0
    },
@@ -297,7 +297,7 @@
    "expect": {
     "can_undo": false,
     "left": "10 min left to undo",
-    "note": "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+    "note": "The connection to Atlas is catching up, so nothing can be sent until it does.",
     "text": "Archived 3 emails."
    },
    "locked": false,
@@ -308,7 +308,7 @@
    "expect": {
     "can_undo": false,
     "left": "10 min left to undo",
-    "note": "Unlock Jarvis to undo this.",
+    "note": "Unlock Atlas to undo this.",
     "text": "Your inbox was tidied. You can undo it for a few minutes."
    },
    "locked": true,
@@ -319,7 +319,7 @@
    "expect": {
     "can_undo": false,
     "left": "10 min left to undo",
-    "note": "Unlock Jarvis to undo this.",
+    "note": "Unlock Atlas to undo this.",
     "text": "Your inbox was tidied. You can undo it for a few minutes."
    },
    "locked": true,
@@ -341,7 +341,7 @@
    "expect": {
     "can_undo": false,
     "left": "1 min left to undo",
-    "note": "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+    "note": "The connection to Atlas is catching up, so nothing can be sent until it does.",
     "text": "Archived 3 emails."
    },
    "locked": false,
@@ -352,7 +352,7 @@
    "expect": {
     "can_undo": false,
     "left": "1 min left to undo",
-    "note": "Unlock Jarvis to undo this.",
+    "note": "Unlock Atlas to undo this.",
     "text": "Your inbox was tidied. You can undo it for a few minutes."
    },
    "locked": true,
@@ -363,7 +363,7 @@
    "expect": {
     "can_undo": false,
     "left": "1 min left to undo",
-    "note": "Unlock Jarvis to undo this.",
+    "note": "Unlock Atlas to undo this.",
     "text": "Your inbox was tidied. You can undo it for a few minutes."
    },
    "locked": true,
@@ -385,7 +385,7 @@
    "expect": {
     "can_undo": false,
     "left": "10 min left to undo",
-    "note": "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+    "note": "The connection to Atlas is catching up, so nothing can be sent until it does.",
     "text": "Marked 1 email as read. (1 earlier tidy can be undone after)"
    },
    "locked": false,
@@ -396,7 +396,7 @@
    "expect": {
     "can_undo": false,
     "left": "10 min left to undo",
-    "note": "Unlock Jarvis to undo this.",
+    "note": "Unlock Atlas to undo this.",
     "text": "Your inbox was tidied. You can undo it for a few minutes."
    },
    "locked": true,
@@ -407,7 +407,7 @@
    "expect": {
     "can_undo": false,
     "left": "10 min left to undo",
-    "note": "Unlock Jarvis to undo this.",
+    "note": "Unlock Atlas to undo this.",
     "text": "Your inbox was tidied. You can undo it for a few minutes."
    },
    "locked": true,
@@ -429,7 +429,7 @@
    "expect": {
     "can_undo": false,
     "left": "9 min left to undo",
-    "note": "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+    "note": "The connection to Atlas is catching up, so nothing can be sent until it does.",
     "text": "Archived 3 emails."
    },
    "locked": false,
@@ -440,7 +440,7 @@
    "expect": {
     "can_undo": false,
     "left": "9 min left to undo",
-    "note": "Unlock Jarvis to undo this.",
+    "note": "Unlock Atlas to undo this.",
     "text": "Your inbox was tidied. You can undo it for a few minutes."
    },
    "locked": true,
@@ -451,7 +451,7 @@
    "expect": {
     "can_undo": false,
     "left": "9 min left to undo",
-    "note": "Unlock Jarvis to undo this.",
+    "note": "Unlock Atlas to undo this.",
     "text": "Your inbox was tidied. You can undo it for a few minutes."
    },
    "locked": true,
@@ -461,9 +461,9 @@
  "undo_minutes": 10,
  "words": {
   "hidden": "Your inbox was tidied. You can undo it for a few minutes.",
-  "locked": "Unlock Jarvis to undo this.",
-  "missing": "Your PC's Jarvis cannot tidy your inbox yet - run apply-patches.ps1 on the PC.",
-  "stale": "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+  "locked": "Unlock Atlas to undo this.",
+  "missing": "Your PC's Atlas cannot tidy your inbox yet - run apply-patches.ps1 on the PC.",
+  "stale": "The connection to Atlas is catching up, so nothing can be sent until it does.",
   "title": "Inbox tidy",
   "undo": "Undo",
   "undo_left": "{minutes} min left to undo",

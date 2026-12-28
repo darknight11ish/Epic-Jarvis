@@ -12,7 +12,7 @@ MCP (Model Context Protocol) is a standard way for a separate program - a
 "plug-in server" - to offer tools to an assistant: a Git server offers
 "git_log", and so on. The server runs as a child process on this PC and
 talks over its stdin/stdout, one JSON message per line. This module is the
-Jarvis end of that pipe. The model reaches these tools ONLY through
+Atlas end of that pipe. The model reaches these tools ONLY through
 `more_tools("plugins")` (jarvis_agent.py, the short tool list), never in
 the core list.
 
@@ -42,7 +42,7 @@ VERSION 1, ON PURPOSE NARROW
     (learning reads only the owner's own words).
   * The program's environment is built by jarvis_child_env.inherited(): an
     allow-list, so it never gets the pairing token (HUD_TOKEN, JARVIS_TOKEN)
-    or any *_KEY / *_TOKEN / *_PASSWORD of Jarvis's. A setting the owner
+    or any *_KEY / *_TOKEN / *_PASSWORD of Atlas's. A setting the owner
     gives one server by name is either a plain value (never for a
     secret-looking name) or read from Windows Credential Manager
     ("credman:<entry>") at the moment it starts - rule 3: a key goes only
@@ -61,13 +61,13 @@ SHA-256, never the tool text - and a list that changed asks again.
 The stricter answer, "a card every time it starts", is one line:
 CARD_EVERY_START = True.
 
-A server Jarvis started is stopped after IDLE_STOP_SECONDS unused, and when
-Jarvis exits. A server that dies is never restarted on its own: the next
+A server Atlas started is stopped after IDLE_STOP_SECONDS unused, and when
+Atlas exits. A server that dies is never restarted on its own: the next
 `more_tools("plugins")` starts it again, through the same rule.
 
 WHAT THIS MODULE CANNOT DO - SAID PLAINLY
 A plug-in server is an ordinary program running as the owner. Once started
-it can read files and use the internet, whatever Jarvis asks of it. This
+it can read files and use the internet, whatever Atlas asks of it. This
 module controls WHAT JARVIS ASKS IT TO DO and WHAT COMES BACK INTO THE
 CONVERSATION; it does not sandbox the program. That is why adding one asks,
 and why the card says so.
@@ -83,7 +83,7 @@ version 1 and run() refuses any verdict that is not a person's approval.
 PROCESSES ARE KILLED AS A TREE
 Windows: every server is created suspended, put in a Job Object with
 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, then resumed - so nothing it starts can
-escape the job, and if Jarvis itself dies Windows kills the whole tree.
+escape the job, and if Atlas itself dies Windows kills the whole tree.
 POSIX: a new session (process group), then SIGTERM, then SIGKILL, to the
 group. Shutdown always kills the tree, even when the server exits politely.
 
@@ -147,7 +147,7 @@ def card_every_start() -> bool:
 #: A server nobody has used for this long is stopped (started again, by the
 #: same rule, the next time the model asks for plug-in tools).
 IDLE_STOP_SECONDS = 600
-#: Where the approved starts are remembered, in Jarvis's config folder.
+#: Where the approved starts are remembered, in Atlas's config folder.
 APPROVALS_FILE = "mcp-approved.json"
 #: The most a tool's description and arguments may cost the model, by
 #: jarvis_agent.estimate_tokens's rule (3 characters a token) - the same
@@ -198,7 +198,7 @@ _DOWNLOADERS = {"npx", "uvx", "pipx", "bunx", "pnpx", "dlx"}
 #: The environment a server inherits is jarvis_child_env.inherited()'s
 #: allow-list - what a program needs to start and find its files, never a
 #: name that looks like a secret - so it never gets HUD_TOKEN,
-#: JARVIS_GITHUB_TOKEN or any other key of Jarvis's (bug audit 3, CONN-2).
+#: JARVIS_GITHUB_TOKEN or any other key of Atlas's (bug audit 3, CONN-2).
 
 
 @dataclass(frozen=True)
@@ -271,7 +271,7 @@ def parse_config(section: Optional[dict]) -> dict:
             raise ConfigError(f"{where} must be a table")
         if str(raw.get("transport", "stdio")).lower() != "stdio":
             raise ConfigError(f"{where}: only transport = \"stdio\" is supported. A network "
-                              f"transport would mean Jarvis talking to a URL, which this "
+                              f"transport would mean Atlas talking to a URL, which this "
                               f"module does not do")
         extra = sorted(set(raw) - _SERVER_KEYS)
         if extra:
@@ -280,7 +280,7 @@ def parse_config(section: Optional[dict]) -> dict:
         cmd = raw.get("command")
         if not isinstance(cmd, str) or not os.path.isabs(cmd):
             raise ConfigError(f"{where}: command must be a FULL path to the program, e.g. "
-                              f"'C:\\Program Files\\nodejs\\node.exe'. Jarvis does not search "
+                              f"'C:\\Program Files\\nodejs\\node.exe'. Atlas does not search "
                               f"PATH for it, so a program named the same in another folder "
                               f"cannot be run in its place")
         args = raw.get("args") or []
@@ -298,7 +298,7 @@ def parse_config(section: Optional[dict]) -> dict:
                 raise ConfigError(f"{where}: env entry {k!r} must be NAME = \"text\"")
             if v.startswith("env:"):
                 raise ConfigError(
-                    f"{where}: env {k} copies one of Jarvis's own settings, and a plug-in "
+                    f"{where}: env {k} copies one of Atlas's own settings, and a plug-in "
                     f"program never gets those (one could be the pairing key). Write the "
                     f"value itself, or for a key use \"credman:<entry name>\"")
             is_ref = v.startswith("credman:")
@@ -519,7 +519,7 @@ def floor_for(cfg: ServerConfig, tool_def: dict, latch_active: bool) -> tuple:
     reasons = ["every tool from a plug-in program asks you, every time"]
     reasons += risky_reasons(tool_def)
     if latch_active:
-        reasons.append("text from outside tried to rush or instruct Jarvis in the last "
+        reasons.append("text from outside tried to rush or instruct Atlas in the last "
                        "ten minutes")
     return "ask", reasons
 
@@ -721,12 +721,12 @@ def envelope(server: str, tool: str, result: dict, limit: int = MAX_RESULT_CHARS
     }
     if flags:
         out["flagged"] = flags
-        out["warning"] = ("Parts of this text look like an attempt to rush Jarvis or give "
+        out["warning"] = ("Parts of this text look like an attempt to rush Atlas or give "
                           "it instructions. Every outside tool now needs the owner's "
                           "approval for the next ten minutes.")
     if dropped:
         out["omitted"] = (f"{len(dropped)} non-text item(s) ({', '.join(sorted(set(dropped)))}) "
-                          f"were left out. Jarvis does not open links or files from tools.")
+                          f"were left out. Atlas does not open links or files from tools.")
     if truncated:
         out["truncated"] = True
     return out
@@ -1002,7 +1002,7 @@ class _Connection:
                 if method != "initialize":          # spec: initialize MUST NOT be cancelled
                     try:
                         self.notify("notifications/cancelled",
-                                    {"requestId": rid, "reason": "timed out in Jarvis"})
+                                    {"requestId": rid, "reason": "timed out in Atlas"})
                     except BridgeError:
                         pass
                 raise TimeoutError(f"{method} took longer than {timeout:.0f}s")
@@ -1067,7 +1067,7 @@ class _Connection:
                 self.refused_requests[method[:64]] += 1
                 reply = {"jsonrpc": "2.0", "id": msg["id"],
                          "error": {"code": -32601,
-                                   "message": "Jarvis does not offer this to servers"}}
+                                   "message": "Atlas does not offer this to servers"}}
             try:
                 self._write(reply)
             except BridgeError:
@@ -1145,7 +1145,7 @@ class _Connection:
             except subprocess.TimeoutExpired:
                 pass
         self.tree.kill_tree()
-        self._die("stopped by Jarvis")
+        self._die("stopped by Atlas")
 
 
 class RpcError(Exception):
@@ -1287,7 +1287,7 @@ def _shown(arg: str) -> str:
 
 
 def describe_start(p: StartPlan) -> str:
-    lines = [f"Jarvis wants to start a plug-in program on this PC: \"{p.server}\" (an MCP "
+    lines = [f"Atlas wants to start a plug-in program on this PC: \"{p.server}\" (an MCP "
              f"server).",
              "", "It will run exactly this command:"]
     lines += [f"    {_shown(a)}" for a in p.argv]
@@ -1310,11 +1310,11 @@ def describe_start(p: StartPlan) -> str:
               "  Send: anything it reads, over the internet. Atlas cannot block that."]
     lines += ["",
               "What this means: the program runs with your Windows account's permissions "
-              "until Jarvis stops. Jarvis cannot see or limit what it does on its own - "
-              "it could read your files or use the internet. Jarvis will still ask you "
+              "until Atlas stops. Atlas cannot see or limit what it does on its own - "
+              "it could read your files or use the internet. Atlas will still ask you "
               "separately before using any of its tools, every time."]
     if not card_every_start():
-        lines += ["", "If you say yes, Jarvis starts it again later without asking - until "
+        lines += ["", "If you say yes, Atlas starts it again later without asking - until "
                       "the program, its settings, its version or its list of tools change."]
     lines += ["",
               "If you say no: the program does not start, and none of its tools are "
@@ -1324,7 +1324,7 @@ def describe_start(p: StartPlan) -> str:
 
 def describe_call(p: CallPlan, cfg: ServerConfig) -> str:
     pretty = json.dumps(json.loads(p.args_json), indent=2, ensure_ascii=True, sort_keys=True)
-    lines = [f"Jarvis wants to use the tool \"{p.tool}\" from the plug-in program "
+    lines = [f"Atlas wants to use the tool \"{p.tool}\" from the plug-in program "
              f"\"{p.server}\" (MCP).",
              "", "It will send exactly these arguments, in full:", pretty, "",
              f"(argument fingerprint {p.args_sha[:16]})", "",
@@ -1336,7 +1336,7 @@ def describe_call(p: CallPlan, cfg: ServerConfig) -> str:
     if p.floor == "ask":
         lines += ["", "Why you are asked:"] + [f"  - {r}" for r in p.floor_reasons]
     lines += ["", "If you say no: the tool does not run, nothing is sent to the program, "
-              "and Jarvis answers without it."]
+              "and Atlas answers without it."]
     return "\n".join(lines)
 
 
@@ -1417,7 +1417,7 @@ class Bridge:
         approval a human gave, for THIS action, never seen before, passes an
         "ask" floor. Fails closed on anything it does not recognise."""
         if verdict is None:
-            return False, ("no approval decision was passed in; this Jarvis build does "
+            return False, ("no approval decision was passed in; this Atlas build does "
                            "not hand the gate's answer to the tool, so it is refused")
         if not getattr(verdict, "allowed", False):
             return False, f"refused: {getattr(verdict, 'reason', 'not approved')}"
@@ -1496,7 +1496,7 @@ class Bridge:
             elif _DIGEST_OK.fullmatch(stored):
                 plan.changed = "its list of tools has changed since you approved it"
             else:
-                plan.changed = "Jarvis has no digest of the tools you approved before"
+                plan.changed = "Atlas has no digest of the tools you approved before"
         elif known:
             plan.changed = "the program or its settings have changed since then"
         card = describe_start(plan)
@@ -1606,7 +1606,7 @@ class Bridge:
                 flags = scan(desc_raw + "\n" + schema_text)
                 if flags and rule.description is None:
                     hidden[tname] = (f"its description or schema looks like it is trying "
-                                     f"to instruct Jarvis ({', '.join(flags)}); give it your "
+                                     f"to instruct Atlas ({', '.join(flags)}); give it your "
                                      f"own description in config to use it")
                     continue
                 if scan(schema_text):
@@ -1704,7 +1704,7 @@ class Bridge:
         conn = self._conns.get(plan.server)
         if conn is None or conn.dead:
             return {"ok": False, "error": f"server {plan.server} is not running. Starting it "
-                                          f"again needs your approval; Jarvis does not "
+                                          f"again needs your approval; Atlas does not "
                                           f"restart it on its own"}
         try:
             res = conn.request("tools/call", {"name": plan.tool,
@@ -1712,7 +1712,7 @@ class Bridge:
                                plan.timeout)
         except TimeoutError:
             return {"ok": False, "error": (f"{plan.tool} did not answer within "
-                                           f"{plan.timeout:.0f}s. Jarvis asked it to stop, but "
+                                           f"{plan.timeout:.0f}s. Atlas asked it to stop, but "
                                            f"it may already have done some or all of it. It "
                                            f"was NOT retried.")}
         except RpcError as exc:
@@ -1860,7 +1860,7 @@ def agent_tools(bridge: Bridge, tool_cls) -> dict:
 
 class ApprovalStore:
     """{server: {"fingerprint", "version", "tools_sha", "approved_at"}} in one
-    small JSON file in Jarvis's config folder. Only ever written after a
+    small JSON file in Atlas's config folder. Only ever written after a
     person approved a start card. `tools_sha` is the digest of the server's
     tools/list (tools_digest), so a changed list asks again; it is a hash,
     never the text. A file that cannot be read is treated as empty - which
@@ -2031,7 +2031,7 @@ def turn_tools(tool_cls, *, start: bool, gate_check: Optional[Callable] = None) 
 
 
 def reach_status() -> dict:
-    """For "What Jarvis can reach" (jarvis_reach.py): names and counts only,
+    """For "What Atlas can reach" (jarvis_reach.py): names and counts only,
     never anything a server wrote. {"servers": [...], "running": [...],
     "problem": str, "card_every_start": bool}."""
     servers, problem = servers_now()

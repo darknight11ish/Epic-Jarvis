@@ -1,6 +1,6 @@
 /**
  * app-settings-route.mjs - "turn off the floating face", "switch to the light
- * theme" asked in the Jarvis bar (typed or Live). The PC names the change in
+ * theme" asked in the Atlas bar (typed or Live). The PC names the change in
  * X-Jarvis-Route's `app_setting`; this computer applies it
  * (src/app-settings-route.js, docs/JARVIS-API.md).
  *
@@ -172,10 +172,41 @@ await check("the bar holds exactly the commands it calls, and no more", () => {
   assert.deepEqual(listed, [
     "allow-get-floating", "allow-get-theme-prefs", "allow-set-floating",
     "allow-set-progress-box", "allow-set-theme", "allow-set-theme-follow-system",
+    "allow-set-tidy-speech",
   ]);
+  // One more, in the bar's own set: one shortcut at a time, when asked
+  // (hotkeys.rs set_shortcut; never Stop everything).
   const src = read("src/app-settings-route.js");
   const called = [...new Set([...src.matchAll(/invoke\("([a-z_]+)"/g)].map((m) => m[1]))].sort();
-  assert.deepEqual(called.map((c) => `allow-${c.replace(/_/g, "-")}`).sort(), listed);
+  const bar = toml.slice(toml.indexOf('identifier = "quickbar-surface"'));
+  assert.match(bar.slice(0, bar.indexOf("[[set]]")), /"allow-set-shortcut"/);
+  assert.deepEqual(called.map((c) => `allow-${c.replace(/_/g, "-")}`).sort(),
+    [...listed, "allow-set-shortcut"].sort());
+});
+
+await check("a shortcut change is one shortcut and one plain state", async () => {
+  const route = (value) => ({ app_setting: { key: "shortcut", value } });
+  assert.deepEqual(A.parseShortcut("toggle_quickbar:Control-Shift-Space"),
+    { id: "toggle_quickbar", keys: "Control+Shift+Space" });
+  assert.ok(A.parseAppSetting(route("quick_note:off")));
+  // Never Stop everything, never a bare key, never an unknown word.
+  for (const bad of ["stop_everything:off", "toggle_quickbar:Space", "toggle_quickbar:Control-Shift",
+    "other:on", "toggle_quickbar:off:x", "toggle_quickbar"]) {
+    assert.equal(A.parseAppSetting(route(bad)), null, bad);
+  }
+  const calls = [];
+  let shown = 0;
+  const deps = { invoke: async (...a) => { calls.push(a); }, showShortcutCheck: () => { shown += 1; } };
+  assert.equal(await A.applyAppSetting({ key: "shortcut", value: "quick_note:off" }, deps), "");
+  assert.deepEqual(calls, [["set_shortcut", { id: "quick_note", keys: "off" }]]);
+  assert.equal(shown, 0);
+  await A.applyAppSetting({ key: "shortcut_check", value: "run" }, deps);
+  assert.equal(shown, 1);
+  // A refused key says so and shows what else uses it.
+  deps.invoke = async () => { throw new Error("another program holds it"); };
+  const line = await A.applyAppSetting({ key: "shortcut", value: "quick_note:on" }, deps);
+  assert.match(line, /another program holds it/);
+  assert.equal(shown, 2);
 });
 
 await check("when a new conversation starts is saved through chat-history's own saver", async () => {

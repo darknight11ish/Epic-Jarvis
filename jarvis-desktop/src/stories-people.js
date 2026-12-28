@@ -71,7 +71,8 @@ function redraw(box, ...nodes) {
 function input(key, value, attrs = {}, options) {
   const { tag = options ? "select" : "input", ...rest } = attrs;
   const node = el(tag, { ...rest, "data-k": key, id: `st-k-${key}` });
-  if (options) node.append(...options.map((o) => el("option", { value: o.id }, o.name)));
+  const option = (o) => el("option", { value: o.id }, o.name);
+  if (options) node.append(...options.map((o) => (o.group ? el("optgroup", { label: o.group }, o.list.map(option)) : option(o))));
   node.value = drafts.has(key) ? drafts.get(key) : value || "";
   const note = () => drafts.set(key, node.value);
   node.addEventListener("input", note);
@@ -184,13 +185,23 @@ function garden(people) {
 
 /* ---- the rail and first run ------------------------------------------- */
 
+/** The story tree choices, grouped. Empty for an older PC, and then nothing is asked. */
+function treeChoices(d) {
+  if (!d.tree_kinds || !d.fruit_trees || !d.leafy_trees) return [];
+  return [...d.tree_kinds.filter((k) => k.id === "atlas"),
+    { group: "Fruit tree", list: d.fruit_trees }, { group: "Leafy tree", list: d.leafy_trees }];
+}
+
 function addPersonForm(key) {
   const name = line(`${key}-name`, "", 60, { autocomplete: "off" });
+  const kinds = treeChoices(desk());
+  const tree = kinds.length ? input(`${key}-tree`, "atlas", {}, kinds) : null;
   const save_ = async () => {
-    const res = await S.do({ do: "person_add", name: name.value });
+    const res = await S.do({ do: "person_add", name: name.value, ...(tree ? { tree_kind: tree.value } : {}) });
     S.say(res);
     if (res.ok) {
       drafts.delete(`${key}-name`);
+      drafts.delete(`${key}-tree`);
       opened.delete("add");
       await S.refresh();
       await S.openPerson(res.person);
@@ -198,6 +209,7 @@ function addPersonForm(key) {
   };
   name.addEventListener("keydown", (e) => e.key === "Enter" && save_());
   return el("div", { class: "st-stack" }, S.box("Their name", name),
+    tree ? S.box("Their story tree", tree) : null,
     btn("Add this person", save_, "st-btn st-primary"));
 }
 
@@ -216,7 +228,8 @@ function drawRail() {
       p.broken ? el("span", { class: "st-next" }, "Their notes file could not be read.") : null)));
   }));
   const add = state.family ? null : details("add", "Add a person", addPersonForm("rail"));
-  redraw(rail, list, add, state.family || !d.folder ? null : el("p", { class: "st-folder" }, `Kept in: ${d.folder}`));
+  const start = state.family ? null : details("start", "Start from recordings", startForm("rail"));
+  redraw(rail, list, add, start, state.family || !d.folder ? null : el("p", { class: "st-folder" }, `Kept in: ${d.folder}`));
 }
 
 function drawSetup() {
@@ -245,7 +258,95 @@ function drawSetup() {
         if (res.ok) await S.refresh();
       }, "st-btn st-primary")));
   }
-  return redraw(box, card("", "st-welcome", ...intro, addPersonForm("first")));
+  return redraw(box, card("", "st-welcome", ...intro, addPersonForm("first"),
+    details("start", "Or start from recordings", startForm("first"))));
+}
+
+/* ---- starting from recordings ----------------------------------------- */
+
+/** Name, consent and the sound files. Atlas makes the page, saves the recordings and asks to
+ *  type them up (one card). What it cannot know it asks afterwards, under "Atlas needs to know". */
+/** Kept between re-draws, or the chosen files would be lost. One per place on screen. */
+const startForms = new Map();
+function startForm(where) {
+  if (!startForms.has(where)) startForms.set(where, buildStartForm(where));
+  return startForms.get(where);
+}
+
+function buildStartForm(where) {
+  const name = line(`${where}-start-name`, "", 60, { autocomplete: "off" });
+  const consent = input(`${where}-start-consent`, "unasked", {}, [{ id: "unasked", name: "Not asked yet" },
+    { id: "yes", name: "Yes, they are happy to be recorded" }, { id: "no", name: "No" }]);
+  const files = el("input", { type: "file", multiple: true, accept: "audio/*,video/*",
+    "data-k": `${where}-start-files`, id: `st-k-${where}-start-files` });
+  const note = el("p", { class: "st-quiet-text", role: "status" });
+  const go = btn("Start from these", async () => {
+    const chosen = [...files.files];
+    if (!chosen.length) return S.toast("Choose at least one recording.");
+    go.disabled = true;
+    const res = await S.do({ do: "person_add", name: name.value, consent: consent.value });
+    if (!res.ok) {
+      go.disabled = false;
+      return S.say(res);
+    }
+    let failed = null;
+    for (const [n, file] of chosen.entries()) {
+      note.textContent = `Saving recording ${n + 1} of ${chosen.length}…`;
+      const got = await S.upload(file, { person: res.person });
+      if (!got.ok) failed = got;
+    }
+    S.say(failed || (await S.do({ do: "make", person: res.person, what: "transcribe" })));
+    drafts.delete(`${where}-start-name`);
+    opened.delete("start");
+    startForms.delete(where);
+    await S.refresh();
+    await S.openPerson(res.person);
+  }, "st-btn st-primary");
+  return el("div", { class: "st-stack" }, S.box("Whose story is it?", name),
+    S.box("Are they happy to be recorded?", consent), S.box("Their recordings", files), go, note);
+}
+
+/** What Atlas asks instead of guessing. Each answer goes through the ordinary verb. */
+function unsureCard(p) {
+  const asks = (p.unsure || []).slice(0, 4);
+  if (state.family || !asks.length) return null;
+  const skip = (q) => btn("Not sure", () => act({ do: "skip_question", id: q.id }), "st-btn",
+    { "data-k": `skip-${q.id}` });
+  const typed = (q, max, save_) => {
+    const box = line(`ask-${q.id}`, "", max, { autocomplete: "off" });
+    const send_ = () => box.value.trim() && save_(box.value.trim());
+    box.addEventListener("keydown", (e) => e.key === "Enter" && send_());
+    return el("div", { class: "st-row" }, box, btn("Save", send_, "st-btn", { "data-k": `save-${q.id}` }), skip(q));
+  };
+  const answer = (q) => {
+    const pick = (label, body) => btn(label, () => act(body), "st-btn", { "data-k": `pick-${q.id}-${label}` });
+    if (q.kind === "consent") {
+      return el("div", { class: "st-row" }, pick("Yes", { do: "person_set", consent: "yes" }),
+        pick("No", { do: "person_set", consent: "no" }), skip(q));
+    }
+    if (q.kind === "transcribe") {
+      return el("div", { class: "st-row" }, pick("Type them up", { do: "make", what: "transcribe" }), skip(q));
+    }
+    if (q.kind === "goal") {
+      return el("div", { class: "st-row" }, (desk().goals || []).filter((g) => g.id !== "unsure")
+        .map((g) => pick(g.name, { do: "profile", goal: g.id })), skip(q));
+    }
+    if (q.kind === "speaker") {
+      const name_ = (words) => act({ do: "make", what: "names", rec: q.rec, words: `${q.speaker} = ${words}` },
+        () => drafts.delete(`ask-${q.id}`));
+      return el("div", { class: "st-stack" },
+        q.sample ? el("p", { class: "st-quiet-text" }, `At ${clock(q.at)} they said: “${q.sample}”`) : null,
+        el("div", { class: "st-row" }, (q.choices || []).map((c) => pick(`It's ${c}`,
+          { do: "make", what: "names", rec: q.rec, words: `${q.speaker} = ${c}` }))),
+        typed(q, 60, name_));
+    }
+    const key = q.kind === "born" ? "born" : "relation";
+    return typed(q, key === "born" ? 40 : 60, (words) => act({ do: "profile", [key]: words },
+      () => drafts.delete(`ask-${q.id}`)));
+  };
+  return card("Atlas needs to know", "",
+    quiet("Atlas asks instead of guessing. Answer what you can."),
+    asks.map((q) => el("div", { class: "st-stack" }, el("p", {}, el("strong", {}, q.question)), answer(q))));
 }
 
 /* ---- Profile ----------------------------------------------------------- */
@@ -315,6 +416,7 @@ function settingsCard(p) {
     p.consent_on && p.consent !== "unasked" ? quiet(`Set on ${when(p.consent_on)}.`) : null,
     pick("share", "Who may see the stories", d.shares, p.share),
     pick("form", "What shape the story takes", d.forms, p.form),
+    treeChoices(d).length ? pick("tree_kind", "Story tree", treeChoices(d), (p.tree && p.tree.picked) || "atlas") : null,
     tip ? el("p", { class: "st-tip" }, tip) : null);
 }
 
@@ -530,6 +632,7 @@ function drawProfile() {
   if (!p) return redraw(box, me() ? quiet("Opening…") : null);
   redraw(box, header(p),
     !state.family && p.next ? el("p", { class: "st-nextstep" }, el("strong", {}, "Next: "), p.next) : null,
+    unsureCard(p),
     el("div", { class: "st-cols" },
       noticedCard(p),
       // Three stacks, so a short card is not stretched to the height of a tall neighbour.
@@ -835,6 +938,8 @@ function drawFinish() {
           checklist()),
         card("Make the copy", "", S.box("Title", title),
           el("div", { class: "st-row" },
+            btn("See it as a book", () => window.StoriesBook && window.StoriesBook.open(), "st-btn",
+              { disabled: !p.pages.length }),
             btn("Draft Word file", () => act({ do: "export", title: title.value }), "st-btn",
               { disabled: !p.pages.length }),
             btn("Finish: make the final copy", () => act({ do: "finish", title: title.value }, () => {

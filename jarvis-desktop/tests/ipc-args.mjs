@@ -91,6 +91,52 @@ check("no object literal handed straight to `invoke(...)` uses a snake_case key"
     `Tauri reads these as camelCase, so the key is dropped with no error:\n      ${offenders.join("\n      ")}`);
 });
 
+check("no object literal sent to a named command, through any helper, uses a snake_case key", () => {
+  // The check above only sees `invoke("cmd", {...})`. A page that goes through
+  // a helper - `memoryWrite("cmd", {...})`, `sendWrite(button, "cmd", {...})` -
+  // drops a key in exactly the same way: `also_delete_conversation` was, so
+  // "Also delete the chat it came from" never deleted the chat (2026-12-27).
+  const rust = readdirSync(RUST, { recursive: true }).filter((f) => String(f).endsWith(".rs"))
+    .map((f) => readFileSync(join(RUST, String(f)), "utf8")).join("\n");
+  const commands = new Set([...rust.matchAll(/#\[tauri::command\][\s\S]*?\bfn (\w+)/g)].map((m) => m[1]));
+  assert.ok(commands.size > 400, `only ${commands.size} commands found`);
+  const offenders = [];
+  for (const file of jsFiles()) {
+    const text = readFileSync(file, "utf8");
+    for (const call of text.matchAll(/["'`]([a-z0-9_]+)["'`]\s*,\s*\{/g)) {
+      if (!commands.has(call[1])) continue;
+      const open = call.index + call[0].length - 1;
+      // Top-level keys only: a struct inside the arguments keeps serde's names.
+      let depth = 0, end = open;
+      let top = "";
+      for (; end < text.length; end++) {
+        const c = text[end];
+        if (c === "{" || c === "[" || c === "(") { depth++; if (depth === 1) { top += c; continue; } }
+        if (c === "}" || c === "]" || c === ")") { depth--; if (depth === 0) break; }
+        if (depth === 1) top += c;
+      }
+      for (const key of top.matchAll(SNAKE_KEY)) {
+        const line = text.slice(0, call.index).split("\n").length;
+        offenders.push(`${file.slice(SRC.length + 1)}:${line} ${call[1]} got key \`${key[2]}\``);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [],
+    `Tauri reads these as camelCase, so the key is dropped with no error:\n      ${offenders.join("\n      ")}`);
+});
+
+check("the pages whose arguments are built one step away send the camelCase key", () => {
+  // `setAttentionLimit(body)` and `sendPersona(body, ...)` hand `body` straight
+  // to `invoke`, so no literal sits beside the command's name to be read above.
+  const brain = readFileSync(join(SRC, "brain.js"), "utf8");
+  assert.match(brain, /setAttentionLimit\(\{ spokenPerDay:/);
+  assert.match(brain, /setAttentionLimit\(\{ digestHour:/);
+  assert.ok(!/setAttentionLimit\(\{ [a-z]+_/.test(brain), "a dropped key is back in the budget pickers");
+  const manner = readFileSync(join(SRC, "manner-settings.js"), "utf8");
+  assert.match(manner, /sendPersona\(\{ voiceSync:/);
+  assert.ok(!/sendPersona\(\{ [a-z]+_/.test(manner), "a dropped key is back in the personality card");
+});
+
 check("the Rust side really does rename: a plain #[tauri::command] is camelCase", () => {
   // The check above is only true while the macro default holds, and while no
   // command opts into snake_case. Both are pinned here so the rule cannot rot

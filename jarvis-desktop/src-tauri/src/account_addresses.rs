@@ -1,6 +1,6 @@
 //! Settings -> "Accounts", the ADDRESS half (the owner's decision of
 //! 2026-10-06: "anything needing a key or a sign-in should be settable in the
-//! Jarvis app itself, desktop only, stored under rule 3";
+//! Atlas app itself, desktop only, stored under rule 3";
 //! backend/accounts.patch, backend/jarvis_accounts.py).
 //!
 //! The same card already collects four SECRETS - the IMAP username, the IMAP
@@ -64,10 +64,10 @@ pub(crate) const FIELDS: [&str; 8] = [
 ];
 
 /// What a PC without `jarvis_accounts.py` is told to do about it.
-pub(crate) const ADDRESSES_MISSING: &str = "Your PC's Jarvis does not have the account \
+pub(crate) const ADDRESSES_MISSING: &str = "Your PC's Atlas does not have the account \
      addresses yet - run apply-patches.ps1 on the PC.";
 
-const STALE: &str = "The connection to Jarvis is catching up, so nothing can be sent until \
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until \
                      it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \

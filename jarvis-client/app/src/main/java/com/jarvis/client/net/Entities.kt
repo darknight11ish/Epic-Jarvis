@@ -13,7 +13,7 @@ import java.util.Locale
 
 /**
  * "People and things" - a plain grouped LIST of the people, pets, places,
- * organisations, projects and things Jarvis's saved facts name, the facts
+ * organisations, projects and things Atlas's saved facts name, the facts
  * behind each, and the other names those same facts mention (the owner's
  * decision of 2026-09-30, docs/GALAXY-PANEL-DESIGN.md sections 4 and 7,
  * option B; the connections added 2026-10-11, see below).
@@ -29,7 +29,7 @@ import java.util.Locale
  * the android phone? I should be able to see it" - and, offered a choice,
  * picked "a light, read-only version built for the phone". What he wanted to
  * see is the same information the desktop's map carries: which people and
- * things Jarvis knows, how many facts each is in, and **who appears
+ * things Atlas knows, how many facts each is in, and **who appears
  * alongside whom**. That last part is the map's edges, and it is the half a
  * plain list was missing.
  *
@@ -85,10 +85,10 @@ object Entities {
     const val UNDER =
         "The people, pets, places and things your saved facts name. Tap a name to read the facts behind it, and the other names those facts mention."
     /**
-     * A fresh Jarvis has nothing to draw here, and the screen says so rather
+     * A fresh Atlas has nothing to draw here, and the screen says so rather
      * than showing an empty list that reads like a fault. Deliberately NOT
      * "you have no memories": this list holds only the names that saved facts
-     * mention, so a Jarvis that knows plenty about the owner but has never
+     * mention, so an Atlas that knows plenty about the owner but has never
      * saved a fact naming a person or thing is empty here too, and the words
      * must not claim otherwise.
      */
@@ -210,6 +210,10 @@ object Entities {
         val kind: String?,
         /** The fact ids, newest first, as the PC sent them. */
         val factIds: List<Long>,
+        /** What the owner calls them ("sister"), from their own facts. */
+        val aliases: List<String> = emptyList(),
+        /** Other spellings the owner said were the same. */
+        val also: List<String> = emptyList(),
     ) {
         /** Counted here from the ids, never from anything a model said. */
         val count: Int get() = factIds.size
@@ -236,8 +240,35 @@ object Entities {
             }
             if (ids.isEmpty()) return@mapIndexedNotNull null
             val idText = (o["id"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull ?: "#$i"
-            Entity(idText, name, o.text("kind")?.lowercase(), ids.toList())
+            Entity(idText, name, o.text("kind")?.lowercase(), ids.toList(),
+                o.words("aliases"), o.words("also"))
         }
+    }
+
+    private fun JsonObject.words(key: String): List<String> =
+        (this[key] as? JsonArray).orEmpty().mapNotNull { v ->
+            (v as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content?.takeIf { it.isNotBlank() }
+        }
+
+    // ------------------------------------------- names under a saved fact ---
+    // The desktop's words and order (jarvis-desktop/src/memory-entities.js).
+
+    const val LINKED_LABEL = "About:"
+
+    fun aboutTitle(name: String): String = "About " + name.trim().ifEmpty { "this" }
+
+    fun calledLine(aliases: List<String>): String =
+        if (aliases.isEmpty()) "" else "You call them: " + aliases.joinToString(", ")
+
+    fun alsoLine(also: List<String>): String =
+        if (also.isEmpty()) "" else "Also written: " + also.joinToString(", ")
+
+    /** Each fact's names, by name. A fact with none is not in the map. */
+    fun byFact(entities: List<Entity>): Map<Long, List<Entity>> {
+        val out = HashMap<Long, MutableList<Entity>>()
+        for (e in entities) for (f in e.factIds) out.getOrPut(f) { mutableListOf() }.add(e)
+        out.values.forEach { list -> list.sortBy { it.name.lowercase(Locale.ROOT) } }
+        return out
     }
 
     /**
@@ -434,7 +465,7 @@ object Entities {
      * One fact can name more than one person or thing ("Priya and Dan live in
      * Portugal" is one fact behind two names), so adding each name's own count
      * would count that fact once per name. The headline would then be
-     * "name-fact links", which cannot be reconciled with what Jarvis holds
+     * "name-fact links", which cannot be reconciled with what Atlas holds
      * whenever two names share a fact - exactly the case the Galaxy exists to
      * show (AND-2, found 2026-10-24). The per-name count on a row is left as it
      * was, because "Priya, 2 facts" is true on its own.

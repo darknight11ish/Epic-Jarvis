@@ -1,0 +1,1 @@
+- **The calendar chat tool works with Google Calendar too (2026-12-26).** Ask Atlas to add, change or remove one Google event in your own words and approve it on a card. It needs the Google sign-in set up on your PC and the calendar write tool switched on. Say "Google" or "Atlas" to pick the calendar, or "I prefer my Google calendar" to make Google the usual one.

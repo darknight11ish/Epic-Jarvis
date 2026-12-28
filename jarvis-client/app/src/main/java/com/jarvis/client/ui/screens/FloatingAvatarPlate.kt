@@ -16,9 +16,9 @@ import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.theme.LocalChrome
 
 /**
- * "Floating Jarvis" (Settings -> This app; `data/FloatingAvatar.kt`,
+ * "Floating Atlas" (Settings -> This app; `data/FloatingAvatar.kt`,
  * `docs/JARVIS-API.md` section 56): a small avatar that stays on screen
- * while using other apps, so the owner can talk to Jarvis without switching
+ * while using other apps, so the owner can talk to Atlas without switching
  * back to it. Voice only - no text box, and it never asks for anything or
  * shows a card; it only opens the real app.
  *
@@ -39,11 +39,9 @@ internal fun FloatingAvatarSection(
     overlayGranted: Boolean,
     /** Opens Android's own "draw over other apps" screen for this app. */
     onRequestOverlay: () -> Unit,
-    /** Opens Android's own per-app "Allow bubbles" screen for this app. */
-    onOpenBubbleSettings: () -> Unit,
 ) {
     val chrome = LocalChrome.current
-    Section("Floating Jarvis") {
+    Section("Floating Atlas") {
         Plate {
             Text(
                 "A small Atlas avatar that stays on your screen while you use other " +
@@ -68,7 +66,6 @@ internal fun FloatingAvatarSection(
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textLo,
                 )
-                FloatingAvatarMode.BUBBLE -> BubbleExplainer(onOpenBubbleSettings)
                 FloatingAvatarMode.OVERLAY -> {
                     OverlayExplainer(overlayGranted, onRequestOverlay)
                     Gap(10)
@@ -77,7 +74,7 @@ internal fun FloatingAvatarSection(
             }
             Gap(8)
             Text(
-                "Either way, it only works while \"Listen on this phone\" is on (Settings, " +
+                "It only works while \"Listen on this phone\" is on (Settings, " +
                     "Voice - the wake-word switch below the desktop's own). With that off there is " +
                     "nothing for the avatar to hear, and it says so plainly rather than " +
                     "sitting there looking like it is listening.",
@@ -94,47 +91,9 @@ internal fun FloatingAvatarSection(
 }
 
 /**
- * Android's own chat-bubble notification (`Notification.BubbleMetadata`). No
- * dialog from this app - the one thing standing in the way is Android's own,
- * separate "Allow bubbles" switch for Jarvis, which nothing in this app can
- * flip for the owner. Said plainly rather than glossed over: the bubble may
- * simply not appear until that switch, too, is on.
- */
-@Composable
-private fun BubbleExplainer(onOpenBubbleSettings: () -> Unit) {
-    val chrome = LocalChrome.current
-    Text(
-        "A small floating circle you can drag around, which opens a little Atlas " +
-            "window. Android has its own switch for this too, \"Allow bubbles\", and it " +
-            "can be off even when everything here is right.",
-        style = MaterialTheme.typography.bodySmall,
-        color = chrome.textMid,
-    )
-    Gap(8)
-    Quiet("Check Android's bubble setting for Atlas", onClick = onOpenBubbleSettings)
-    Gap(8)
-    // Android 17 (docs/JARVIS-API.md section 81.4). Help only: nothing in
-    // this app changed. MainActivity is resizeable, which that feature needs.
-    Text(
-        ANDROID_17_BUBBLE_LINE,
-        style = MaterialTheme.typography.bodySmall,
-        color = chrome.textLo,
-    )
-}
-
-/**
- * Android 17's own "Bubble" for any app: long-press the app icon. Not
- * checked on a real phone yet, so it says "try".
- */
-internal const val ANDROID_17_BUBBLE_LINE =
-    "On Android 17 and later you can also try Android's own way: touch and hold " +
-        "the Atlas app icon and choose \"Bubble\". If that option is not there, " +
-        "your phone does not offer it."
-
-/**
- * `TYPE_APPLICATION_OVERLAY` - a window Jarvis draws on top of every other
+ * `TYPE_APPLICATION_OVERLAY` - a window Atlas draws on top of every other
  * app. Explained, in full, before [onRequestOverlay] is ever called: what
- * the permission means, why Jarvis wants it, and the honest caveat that
+ * the permission means, why Atlas wants it, and the honest caveat that
  * Android shows its own warning screen for it too, because some
  * advertising-heavy apps have misused exactly this permission.
  */
@@ -174,8 +133,8 @@ private fun OverlayExplainer(granted: Boolean, onRequestOverlay: () -> Unit) {
 
 /**
  * The small icon's size and motion (the owner's pick of 2026-12-16, "a small
- * animated icon you can resize in chat"). Shown under Overlay only, because
- * the Bubble's size is Android's own. Both can also be changed by chat.
+ * animated icon you can resize in chat"). Shown under Overlay only. Both can
+ * also be changed by chat.
  */
 @Composable
 private fun FloatingIconLook() {

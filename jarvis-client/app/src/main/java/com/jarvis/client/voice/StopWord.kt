@@ -7,22 +7,22 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * "Stop" - said while Jarvis is talking, it silences the reply and does
+ * "Stop" - said while Atlas is talking, it silences the reply and does
  * nothing else.
  *
- * A second, tiny model on the same sound fingerprint the "hey Jarvis"
+ * A second, tiny model on the same sound fingerprint the "hey Atlas"
  * spotter already computes every 80 ms ([WakeSpotter]'s last 16
  * embeddings): openWakeWord's own head shape, 1,536 -> 32 -> 32 -> 1, trained
- * for the one word "stop" (also "Jarvis, stop", "okay, stop") on synthetic
+ * for the one word "stop" (also "Atlas, stop", "okay, stop") on synthetic
  * voices. Like the wake word it turns sound into one number and knows no
  * words, so running it on the phone is not speech-to-text. Its numbers are
  * `assets/wakeword/stop_head.bin`; the PC runs the same numbers
  * (`backend/jarvis_stopword.py`), for the desktop app.
  *
  * Stopping speech is harmless, so it acts before any voice check - and it is
- * the ONLY thing that may. "Hey Jarvis" heard while Jarvis talks also stops
+ * the ONLY thing that may. "Hey Atlas" heard while Atlas talks also stops
  * the reply, and whatever follows goes to the PC and through every check,
- * like any other "hey Jarvis" ([BargeIn]).
+ * like any other "hey Atlas" ([BargeIn]).
  */
 class StopHead private constructor(
     private val hidden: Int,
@@ -116,7 +116,7 @@ class StopHead private constructor(
 }
 
 /**
- * Interrupting Jarvis while it talks: the rules, with no Android in them
+ * Interrupting Atlas while it talks: the rules, with no Android in them
  * (`StopWordTest`).
  */
 object BargeIn {
@@ -126,13 +126,13 @@ object BargeIn {
     /**
      * The owner's setting, or the default: ON only where this phone has an
      * echo canceller (Android's `AcousticEchoCanceler.isAvailable()`) -
-     * without one the microphone mostly hears Jarvis itself.
+     * without one the microphone mostly hears Atlas itself.
      */
     fun enabled(saved: Boolean?, echoCancellerAvailable: Boolean): Boolean = saved ?: echoCancellerAvailable
 
     /**
-     * "Hey Jarvis" wins over "stop" (it stops the speech too, and then
-     * listens). "Stop" is not trusted while Jarvis's own recent speech
+     * "Hey Atlas" wins over "stop" (it stops the speech too, and then
+     * listens). "Stop" is not trusted while Atlas's own recent speech
      * contains the word - its own voice may be what was heard.
      *
      * "Recent", not only "now": [speakingText] is the sentence playing at
@@ -187,11 +187,11 @@ object BargeIn {
 }
 
 /**
- * What Jarvis said aloud in the last few seconds, for [BargeIn.decide].
+ * What Atlas said aloud in the last few seconds, for [BargeIn.decide].
  *
  * WHY A WINDOW. The stop head scores the last 16 embeddings (16 x 80 ms =
  * 1.28 s of steps), and each embedding itself looks back 76 mel frames
- * (0.76 s), so a "stop" in Jarvis's own voice can still move the score about
+ * (0.76 s), so a "stop" in Atlas's own voice can still move the score about
  * two seconds after it was said - and the head's score peaks after the word,
  * when the next sentence may already be playing. [WINDOW_MS] is that, plus
  * margin for the speaker-to-microphone path. A sentence still playing is

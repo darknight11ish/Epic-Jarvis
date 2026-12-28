@@ -3,7 +3,7 @@
  *
  * `GET /api/models` (brain.js `renderModels`) has no cache today, beyond
  * `state.data.models` in memory: close the window, or restart the app,
- * while Jarvis is not running, and the very next launch has nothing to
+ * while Atlas is not running, and the very next launch has nothing to
  * show until a live read succeeds
  * (docs/OFFLINE-MODELS-DESIGN-2026-09-27.md). This module keeps the last
  * successful read in `localStorage` - the same place this app already

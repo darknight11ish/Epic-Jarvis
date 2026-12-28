@@ -1,7 +1,7 @@
 /**
  * The per-answer caret menu (the owner's request, 2026-10-31: "I don't want
  * the 'Was this answer right? Right/Wrong' option always showing; have a caret
- * menu button next to each Jarvis dialogue ... that includes things like 'was
+ * menu button next to each Atlas dialogue ... that includes things like 'was
  * the answer right?', 'read out loud', and the other options").
  *
  *   node tests/hud-answer-menu.mjs
@@ -56,7 +56,7 @@ check("the always-visible right/wrong row is gone", () => {
     "hud-link.css still carries the old row's styles");
 });
 
-check("each Jarvis answer gets a small caret labelled Answer options", () => {
+check("each Atlas answer gets a small caret labelled Answer options", () => {
   assert.match(SECTION, /className = "jarvis-answer-tools"/);
   assert.match(SECTION, /className = "jarvis-answer-caret"/);
   assert.match(SECTION, /setAttribute\("aria-label", "Answer options"\)/);
@@ -131,7 +131,7 @@ check("the page's __jarvisReadAnswer hook asks the privacy rule for THAT answer"
   assert.match(HTML, /answerMayBeSpoken\(said\.route\)/,
     "the hook does not ask private-speech.js for this answer's own route");
   // TASK-51 (2026-11-09): the hook hands the answer and its bubble to the
-  // page's one player, which asks the PC for the sound in Jarvis's configured
+  // page's one player, which asks the PC for the sound in Atlas's configured
   // voice. It used to call `voice.speak`, the webview's own engine - the wrong
   // voice, and the fallback to Windows' index-0 `Microsoft David`.
   assert.match(HTML, /return readAnswerAloud\(said\.text, bubble\);/,

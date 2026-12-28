@@ -275,7 +275,7 @@ Honest limits:
 
 1. Install ffmpeg on the PC, unless your recordings are plain WAV files.
 2. Put one short recording (a minute or two) in a folder, and add that folder
-   under Settings > "Folders Jarvis may look in".
+   under Settings > "Folders Atlas may look in".
 3. In chat, ask Atlas to make a transcript of that file, by its full path.
 4. Approve the card. Check it names the right file and the new file name.
 5. Ask "how are my transcripts going?" until it says done.

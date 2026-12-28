@@ -33,7 +33,7 @@ import org.junit.Test
  *  2. The card never draws that derived `summary` - `ApprovalCard` passes only
  *     `item.notice?.summary` and `notice.full` into [CardSummary.shown]. Those
  *     are built from the action NAME (`jarvis_gate.notice_for`), so they can say
- *     "Jarvis wants to change one of its settings" but never which setting or to
+ *     "Atlas wants to change one of its settings" but never which setting or to
  *     what. The only text naming the actual change was the removed detail.
  *
  * The sibling cloud card (the escalation switch) sends `{"text", "costs_money",
@@ -123,7 +123,7 @@ class CardDetailTest {
 
     /** The escalation card's stored detail: the SAME text plus two keys (so it survived). */
     private fun escalateDetail(): String =
-        "{\"text\": \"Jarvis may send a hard question to OpenAI without asking you first.\", " +
+        "{\"text\": \"Atlas may send a hard question to OpenAI without asking you first.\", " +
             "\"costs_money\": \"cloud\", \"pid\": \"openai\"}"
 
     // --------------------------------------------- the detail survives ----

@@ -1,12 +1,12 @@
 /**
- * "Inbox tidy by voice" - the Undo strip under the Jarvis bar's input (the
+ * "Inbox tidy by voice" - the Undo strip under the Atlas bar's input (the
  * owner's decision of 2026-09-28; JARVIS-API.md section 95; backend
  * jarvis_inbox_tidy.py, inbox-tidy.patch; src-tauri/src/brain/inbox_tidy.rs).
  *
  * The owner says "archive the newsletters from last week" (or "mark all from
- * Sam as read", "move the promos to Trash"). Jarvis finds the emails on this
+ * Sam as read", "move the promos to Trash"). Atlas finds the emails on this
  * PC and raises ONE approval card that lists every email it will touch; the
- * card is an ordinary one, decided in the Jarvis bar - never by voice and
+ * card is an ordinary one, decided in the Atlas bar - never by voice and
  * never from the widget's one line (email-sending.js `isEmailCard`). Approved,
  * the PC does it and keeps a record for 10 minutes, and this strip offers
  * Undo. There is no permanent delete: "delete" only ever means Trash.
@@ -20,7 +20,7 @@
  *    the same file, net/InboxTidy.kt);
  *  - draws the strip and sends the one tap (`inbox_tidy_undo`): no card, held
  *    on a stale link (the button is greyed and Rust refuses too), and while
- *    Jarvis is locked or the lists are hidden the strip says only that the
+ *    Atlas is locked or the lists are hidden the strip says only that the
  *    inbox was tidied and Undo waits for the unlock.
  *
  * Every word of the emails stays on the PC: nothing here ever holds a sender
@@ -32,9 +32,9 @@
 /** The strip's own words, both apps, word for word (the contract's `words`). */
 export const WORDS = Object.freeze({
   hidden: "Your inbox was tidied. You can undo it for a few minutes.",
-  locked: "Unlock Jarvis to undo this.",
-  missing: "Your PC's Jarvis cannot tidy your inbox yet - run apply-patches.ps1 on the PC.",
-  stale: "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+  locked: "Unlock Atlas to undo this.",
+  missing: "Your PC's Atlas cannot tidy your inbox yet - run apply-patches.ps1 on the PC.",
+  stale: "The connection to Atlas is catching up, so nothing can be sent until it does.",
   title: "Inbox tidy",
   undo: "Undo",
   undo_left: "{minutes} min left to undo",
@@ -53,7 +53,7 @@ const asText = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
 /**
  * `inbox_tidy_read`'s answer, read. A body that is not what the PC sends
  * reads as "nothing to undo". `hidden` is Rust's: the PC's words were taken
- * out because Jarvis is locked or the lists are hidden.
+ * out because Atlas is locked or the lists are hidden.
  */
 export function readStatus(body) {
   if (!body || typeof body !== "object") return { available: false, hidden: false, undo: null };
@@ -96,7 +96,7 @@ export function leftWords(minutes) {
 /**
  * What the strip says for `status`, or null when there is nothing to undo -
  * the rule both apps follow (the contract's `strip` rows):
- *  - `locked` (Jarvis is locked, or the lists are hidden): only that the
+ *  - `locked` (Atlas is locked, or the lists are hidden): only that the
  *    inbox was tidied - no count, no action - and Undo waits for the unlock;
  *  - `stale`: Undo is held (rule 4) and the strip says why;
  *  - more than one tidy open: the newest is shown and the others counted.

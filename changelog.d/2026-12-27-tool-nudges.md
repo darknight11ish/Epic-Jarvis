@@ -1,0 +1,1 @@
+- **Atlas picks tools more steadily, and can say when a switched-off one might have helped.** While it chooses a tool it now answers less randomly, and an answer may end with one line (at most once a day per tool) naming a switched-off tool that might have helped. Both are on by default, nothing is turned on for you, and each has a switch in Settings, Limits and in chat.

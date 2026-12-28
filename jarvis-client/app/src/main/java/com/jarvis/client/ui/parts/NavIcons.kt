@@ -67,7 +67,7 @@ private fun Glyph(
  * Mind: a node inside a tilted orbit, echoing the reactor's own ring.
  *
  * It used to be a lightbulb, which in nearly every app means "tip" or "idea".
- * This screen shows what Jarvis is doing and holding right now - an engine
+ * This screen shows what Atlas is doing and holding right now - an engine
  * with something in orbit, not a hint.
  */
 @Composable
@@ -159,7 +159,7 @@ fun RemindersIcon(tint: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** Jarvis Live: five sound bars - a conversation going on. */
+/** Atlas Live: five sound bars - a conversation going on. */
 @Composable
 fun LiveIcon(tint: Color, modifier: Modifier = Modifier) {
     Glyph(modifier) { stroke, u ->

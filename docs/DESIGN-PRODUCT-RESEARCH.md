@@ -4,7 +4,7 @@
 are built, and the check is now WIRED - one chat tool, one PC-only route, one
 approval card, and the report in plain words. It ships OFF by default and there
 is still no app report screen.** The owner's choice of 2026-11-04 was *"wire the
-existing product check into Jarvis"*: `backend/jarvis_product_check.py` is that
+existing product check into Atlas"*: `backend/jarvis_product_check.py` is that
 wiring, `jarvis_browser_control.read_page_html()` is the real read seam it
 drives, and JARVIS-API §192 is the contract. Everything below that says "none of
 it is wired" was true from 2026-10-25/26 until that slice, and is kept in the
@@ -171,7 +171,7 @@ page string and names the injection point: `capture_page(url, driver=...)` calls
 an injected driver (a callable or an object with `get_html(url)`), then raises
 `ChallengeDetected` on a CAPTCHA page, `OwnerLoginRequired` on a sign-in page and
 `CaptureUnavailable` for anything else unreadable. `open_owner_login()` is the
-one-time login seam; the owner signs in and Jarvis never sees the password.
+one-time login seam; the owner signs in and Atlas never sees the password.
 
 **The real driver now exists (2026-11-04).** `real_driver()` /
 `browser_driver()` return a `BrowserSessionDriver` backed by
@@ -195,8 +195,8 @@ it even earlier, before any card.
   desktop-only on purpose (`docs/ARCHITECTURE.md` §8) because the browser window
   and the sign-in are on the PC.
 * **No Amazon automation, ever.** The design contract's revision 2 decision:
-  the owner browses, Jarvis reads and analyses. No crawler, no CAPTCHA work,
-  no Agent Terms fight. Jarvis's own visible browser remains a separate,
+  the owner browses, Atlas reads and analyses. No crawler, no CAPTCHA work,
+  no Agent Terms fight. Atlas's own visible browser remains a separate,
   explicitly carded possibility for the owner to choose, never a background
   crawler. The read is ONE page in the owner's own session, after the card,
   with no click, no typing, no second page and no retry against a challenge.

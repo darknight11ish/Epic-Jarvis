@@ -561,7 +561,7 @@ class no_law_api:
 
 def t_every_law_question_reaches_the_lane_not_the_model():
     cases = (
-        ("how many data brokers does jarvis know", "privacy_law", "count"),
+        ("how many data brokers does atlas know", "privacy_law", "count"),
         ("how many brokers", "privacy_law", "count"),
         ("how many brokers do you know", "privacy_law", "count"),
         ("what law covers me", "privacy_law", "law"),
@@ -609,7 +609,7 @@ def t_every_law_question_reaches_the_lane_not_the_model():
 
 def t_the_counts_answer_carries_the_engine_s_own_numbers():
     with law_api():
-        said = answer("how many data brokers does jarvis know") or ""
+        said = answer("how many data brokers does atlas know") or ""
         for piece in ("1,477", "1,412", "California", "Oregon", "Texas",
                       "625", "397", "455"):
             check(f"the count answer carries {piece!r}", piece in said, said)
@@ -620,7 +620,7 @@ def t_the_counts_answer_carries_the_engine_s_own_numbers():
         check("... and it does not answer 'not set up'", "not set up" not in said,
               said)
         check("... and the same sentence twice is the same answer (deterministic)",
-              answer("how many data brokers does jarvis know") == said, "")
+              answer("how many data brokers does atlas know") == said, "")
     with law_api(counts={"total": 3, "unique_emails": 2, "sources": {"ca": 3}}):
         said = answer("how many brokers") or ""
         check("a different engine count changes the answer, so it is READ not "

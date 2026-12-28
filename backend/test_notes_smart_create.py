@@ -8,7 +8,7 @@ in one sentence:
     "create a new note called Workout Log, pin it, and add using todays date
      that i used the punching bag"
 
-and Jarvis made a note whose TITLE was the whole sentence and whose body was
+and Atlas made a note whose TITLE was the whole sentence and whose body was
 empty (measured on this tree before the change: the note's file name was
 `Workout Log, pin it, and add using todays date that i used the punching
 bag.md`). The grammar in `jarvis_quick.py` took every word after "called" as

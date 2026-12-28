@@ -16,7 +16,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * "Limits and how often Jarvis does things" on the phone ([Limits],
+ * "Limits and how often Atlas does things" on the phone ([Limits],
  * ui/screens/LimitsPlate.kt, the PC's own backend/jarvis_limits.py table,
  * 2026-10-08).
  *
@@ -380,7 +380,7 @@ class LimitsTest {
             plate.contains("val offered = Limits.offered(r.value)"))
         // A removed group with no pointer is a gap where eight rows used to be.
         assertTrue("the plate must say where those rows went",
-            plate.contains("Your PC's notification settings are under Notifications from Jarvis."))
+            plate.contains("Your PC's notification settings are under Notifications from Atlas."))
         assertTrue("the sentence is written but never drawn", plate.contains("Text(NOTIFY_HOME"))
         assertTrue("every control goes through the runtime's one write",
             plate.contains("val a = JarvisRuntime.setLimit(key, value)"))
@@ -453,13 +453,13 @@ class LimitsTest {
         assertTrue("the limits row is not framed by its menu",
             screen.contains("MenuFrame(menus, \"settings.limits\") { LimitsSection(canAct = canAct) }"))
         val jump = source(SETTINGS_JUMP)
-        assertTrue("the jump list has no limits entry", jump.contains("Entry(\"Limits and how often Jarvis does things\", \"limits\")"))
+        assertTrue("the jump list has no limits entry", jump.contains("Entry(\"Limits and how often Atlas does things\", \"limits\")"))
         val map = screen.substringAfter("SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(")
             .substringBefore("\n)")
         // 26, not 21: five insertions above it have moved it five times on
         // 2026-10-09 - the phone's search box (position 0, above the jump list,
         // so every section below it moved down by one), "Notifications from
-        // Jarvis" (the owner's decision of that day, at position 18), what a
+        // Atlas" (the owner's decision of that day, at position 18), what a
         // captcha does about the window it blocks (position 22, directly under
         // the hand-off row), the phone's own "Screen refresh rate" (position
         // 25, immediately above this row) and "Approval cards" (the owner's
@@ -470,11 +470,11 @@ class LimitsTest {
         // really draws.
         // 28, not 27, since 2026-10-30: the phone's "Picture-in-picture" row
         // (SettingsScreen.kt, item "pip-mode"; docs/PIP-DESIGN.md) sits under
-        // Floating Jarvis above it, so every number below that row moved down
+        // Floating Atlas above it, so every number below that row moved down
         // by one - and SettingsJumpTest holds the whole map to the real order.
         // 30, not 28, since 2026-10-31: TWO rows joined between the folder
         // allow-list and Backups - "File from your PC" (docs/JARVIS-API.md
-        // section 172) at 17 and "Protected from Jarvis"
+        // section 172) at 17 and "Protected from Atlas"
         // (.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md) at 18 - so
         // every number below them moved down by two, and SettingsJumpTest holds
         // the whole map to the row the screen really draws.
@@ -495,8 +495,10 @@ class LimitsTest {
         // 44 since 2026-12-26: "Reading new things" (its own Settings row, at 10).
         // 42, not 41: "Run routines by name" (its own Settings row, at 10) sits above it too.
         // 45 since 2026-12-26: "Reading new things" and "Reach Atlas from anywhere" both sit above it.
+        // 48 since 2026-12-27: the seven headings of that day moved rows about.
         // 44, not 43, since 2026-12-26: "Reading texts" (at 21) sits above it.
-        assertTrue("the index map has no limits row", map.contains("\"limits\" to 46"))
+        // 47 since 2026-12-28: "Car reader" sits above it.
+        assertTrue("the index map has no limits row", map.contains("\"limits\" to 48"))
     }
 
     // ------------------------------------------- a time of day, and the PC's

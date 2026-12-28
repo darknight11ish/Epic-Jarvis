@@ -10,7 +10,7 @@ WHAT THIS PROVES
      at most MAX_PROMPT_CHARS, and the scrub runs. Every setter writes the file,
      emits the event and leaves ONE Undo receipt.
   2. `R-37`: "Write Like Me" wins. When the owner's own samples use em dashes
-     and he has asked Jarvis to write like him, the R-02 line goes out of the
+     and he has asked Atlas to write like him, the R-02 line goes out of the
      prompt and the scrub leaves his dashes alone - even with the filter ON.
   3. `antislop-code`: a decorative banner or an emoji comment inside a fenced
      block goes; the "why" comment and every code line stay (an em dash inside
@@ -473,12 +473,12 @@ def t_write_like_me_wins_under_r37():
         VP.handle_get = real_off
     reset()
     A.set_enabled(True)
-    sample = "The owner wrote it like this — so Jarvis may too"
+    sample = "The owner wrote it like this — so Atlas may too"
     check("with the exemption passed in, the scrub leaves the dash alone",
           A.post_process_reply(sample, voiceprint_uses_em_dash=True) == sample,
           repr(A.post_process_reply(sample, voiceprint_uses_em_dash=True)))
     check("without it, the same words are scrubbed",
-          A.post_process_reply(sample) == "The owner wrote it like this, so Jarvis may too",
+          A.post_process_reply(sample) == "The owner wrote it like this, so Atlas may too",
           repr(A.post_process_reply(sample)))
     check("and the prompt drops the R-02 line when the exemption is on",
           "R-02" not in A.prompt_block("copy for a note", voiceprint_uses_em_dash=True))
@@ -722,7 +722,7 @@ def t_the_comment_scrub_cannot_touch_a_real_comment():
 def t_the_scrub_is_only_wired_into_the_chat_stream():
     """Q4: the scrub may only see the model's own chat words.
 
-    No tool input, no file Jarvis writes, no diff or patch, and no file already
+    No tool input, no file Atlas writes, no diff or patch, and no file already
     in a repository. `run_local_turn`'s `on_text` is the one place it is
     wired; the audit is read-only. Pinned in the source, because the danger
     here is a later wiring, not today's behaviour.
@@ -741,6 +741,15 @@ def t_the_scrub_is_only_wired_into_the_chat_stream():
 # --------------------------------------------------------------------------
 #   4. R-25: the contrast number is compared UNROUNDED
 # --------------------------------------------------------------------------
+
+def t_auto_works_on_anything():
+    """"auto" crashed on every text that was not HTML (a flag in the middle of a pattern,
+    an error from Python 3.11)."""
+    for text, kind in (("a plain note about lunch", "text"), ("def f():\n    return 1", "code"),
+                       (".a { color: red; }", "css"), ("<div>x</div>", "html"), ("", "text")):
+        check(f"auto reads {text[:12]!r} as {kind}", A._infer_kind(text) == kind, A._infer_kind(text))
+        check("...and audits it without crashing", "findings" in A.audit_text_or_ui(text))
+
 
 def t_contrast_is_unrounded():
     fails = A.check_contrast("#777777", "#ffffff")
@@ -1342,7 +1351,7 @@ def t_the_registry_row_and_its_reader_exist():
               setting.names)
         # `section` is NOT "the page this is described on": jarvis_feature_guide.
         # switches_for() reads it to decide WHICH SWITCHES A FEATURE ROW COVERS,
-        # so naming "manner" made the "How Jarvis talks" row carry two switches
+        # so naming "manner" made the "How Atlas talks" row carry two switches
         # (measured 2026-10-28: that row went from ['humor'] to
         # ['antislop', 'humor']) and `backend/test_feature_guide.py` failed two
         # checks - "there are single-switch Switchable rows to check" and "the
@@ -1474,6 +1483,7 @@ def run_bites():
 # --------------------------------------------------------------------------
 
 CHECKS = [
+    t_auto_works_on_anything,
     t_the_default_is_off_and_says_so,
     t_the_switch_is_zero_tokens_and_zero_work_when_off,
     # 2026-10-28 audit: OFF must not open the voiceprint store either.

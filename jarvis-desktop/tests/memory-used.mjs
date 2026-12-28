@@ -217,7 +217,7 @@ await check("Forget and Erase: asked first, ONE fact per call, and the list says
   assert.match(asked[1], /^Erase the words of this fact from your PC for good\?/);
   assert.equal(asked[2], ERASE_ALSO_CHAT_CONFIRM);
   assert.deepEqual(writes, [{ cmd: "brain_memory_forget", id: 12 },
-    { cmd: "brain_memory_erase", id: 12, also_delete_conversation: true }]);
+    { cmd: "brain_memory_erase", id: 12, alsoDeleteConversation: true }]);
   assert.match(afterForget, /no longer in use/);
   assert.doesNotMatch(afterForget, /Forget/);
   assert.match(afterErase, /^Erased on /);
@@ -351,7 +351,7 @@ await check("an answer that used nothing, or an older PC's list, says so plainly
   assert.ok(list.includes(USED_MISSING), list);
 });
 
-/* ── The Brain: "Jarvis remembered 2 things" ──────────────────────────── */
+/* ── The Brain: "Atlas remembered 2 things" ──────────────────────────── */
 
 async function brainWithSaved(setup = {}, data = {}) {
   const page = await K.open(browser, base, "brain.html",
@@ -436,7 +436,7 @@ await check("CONTROL: stream_chat sends temporary only to a PC that has it; memo
   // delete the chat it came from?" has to say how many OTHER facts that chat
   // taught, because deleting the chat forgets none of them. That read was
   // granted only by the `brain-memory` set, which the Brain holds and the
-  // Jarvis bar does not - so in the bar the call was refused and the refusal
+  // Atlas bar does not - so in the bar the call was refused and the refusal
   // swallowed into the number 0, and the bar said "some other facts stay"
   // where the Brain named the count. A read of the same conversation, beside
   // the two calls it is part of; still no bulk form, and still one fact per tap.

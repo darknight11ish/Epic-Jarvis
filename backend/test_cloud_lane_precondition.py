@@ -3,14 +3,14 @@
     python3 backend/test_cloud_lane_precondition.py
 
 WHY THIS EXISTS. `jarvis_hud.py` does not pass its configured cloud lanes to
-`jarvis_router.choose()` while Jarvis is injecting the owner's facts itself:
+`jarvis_router.choose()` while Atlas is injecting the owner's facts itself:
 
     lanes=[] if jarvis_side_memory else lanes
 
 with `jarvis_side_memory = jarvis_injects_memory()`, which reads
 `[agent] context_from_memory` (`jarvis_hud.py:1835`). So that one setting is a
 HARD switch on the whole cloud lane, and the comments say why
-(`backend/cloud-say-yes.patch:10-12`): *"While Jarvis injects memory itself we
+(`backend/cloud-say-yes.patch:10-12`): *"While Atlas injects memory itself we
 cannot escalate safely: it would attach your facts to a free-tier cloud
 request."*
 
@@ -20,7 +20,7 @@ WHY IT IS NOT ALREADY COVERED. `test_cloud_say_yes.py` tests that the patch wire
 an empty lane list is what keeps the offer from ever being made** - which is the
 single fact that decides whether cloud escalation is reachable at all. Read off
 the owner's PC on 2026-10-13: every route in his log said
-`gate: "privacy"`, `reason: "escalation off while Jarvis injects memory itself"`,
+`gate: "privacy"`, `reason: "escalation off while Atlas injects memory itself"`,
 and the distinct set of gates in a whole day was exactly `{privacy}`.
 
 WHAT IT PROVES, and what it would catch:
@@ -98,7 +98,7 @@ print()
 print("--- the caller's own switch still exists (this is the real guard) ---")
 # The check above proves choose() BEHAVES correctly when handed no lanes. It
 # cannot catch the actual regression, which is the CALLER: if jarvis_hud.py
-# stopped passing `lanes=[]` while Jarvis injects memory itself, the offer would
+# stopped passing `lanes=[]` while Atlas injects memory itself, the offer would
 # come back and this file's first checks would still pass. So the switch itself
 # is read from the source. jarvis_hud.py is not in this repository, so this is
 # skipped where it is absent and says so rather than passing quietly.

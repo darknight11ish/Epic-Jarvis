@@ -1,5 +1,6 @@
 """Scheduled modes (jarvis_scheduled_modes.py): one card at set-up, then the
-listed steps run; Internet steps ask; nothing else is allowed.
+listed steps run; Internet steps are covered until something differs;
+nothing else is allowed.
 
 Run: python test_scheduled_modes.py
 """
@@ -153,30 +154,85 @@ W.say("every day at 11pm turn off web search")
 W.drain()
 check("denied: gone", M.setups(W.sched) == [])
 
-# --- an Internet step asks every time ---------------------------------------
+# --- an Internet step is covered by the set-up card (2026-12-27) ------------
+PINS = {"news": "feeds-1", "weather": "home"}
+M.pin_now = lambda: dict(PINS)
 W = World()
 W.say("every day at 9am turn on quiet hours then tell me the weather")
 W.drain()
 job = M.setups(W.sched)[0]
-check("the card says it asks", "with a card each time" in W.cards[0][1], W.cards[0][1])
-W.t = job["due"] + 1
-W.answer = "denied"
-W.sched.tick()
-W.drain()
-check("its own card", [a for a, _ in W.cards] == [S.ACTION, S.ACTION_SCHEDULE], W.cards)
-check("denied: the weather did not run, the rest did",
-      [n for n, _, _ in W.ran] == ["settings_bool"], W.ran)
-W.t = M.setups(W.sched)[0]["due"] + 1
-W.answer = "approved"
-W.sched.tick()
-W.drain()
-check("approved: it runs once",
-      [n for n, _, _ in W.ran].count("weather_now") == 1, W.ran)
+check("the card says it covers the Internet step", "This card covers it" in W.cards[0][1],
+      W.cards[0][1])
+check("the job shows what was approved",
+      job.get("approval", {}).get("status") == "approved", job)
 
-# --- a yes hours later runs nothing -----------------------------------------
+
+def fire():
+    W.t = M.setups(W.sched)[0]["due"] + 1
+    W.sched.tick()
+    W.drain()
+
+
+def ran(name="weather_now"):
+    return [n for n, _, _ in W.ran].count(name)
+
+
+fire()
+check("it runs with no second card", len(W.cards) == 1 and ran() == 1, (W.cards, W.ran))
+PINS["news"] = "feeds-2"
+W.answer = "denied"
+fire()
+check("a changed news list asks with its own card",
+      [a for a, _ in W.cards] == [S.ACTION, S.ACTION_SCHEDULE]
+      and "news feeds changed" in W.cards[-1][1], W.cards)
+check("denied: the weather did not run, the rest did",
+      ran() == 1 and ran("settings_bool") == 2, W.ran)
+W.answer = "approved"
+fire()
+check("approved: it runs once", ran() == 2 and len(W.cards) == 3, (W.cards, W.ran))
+fire()
+check("and the yes covers it from then on", ran() == 3 and len(W.cards) == 3, W.cards)
+W.t += 31 * 86400
+jid = M.setups(W.sched)[0]["id"]
+check("30 days later the Internet step asks again", "run out" in " ".join(M._covered(W.sched, jid)),
+      M._covered(W.sched, jid))
+
+# --- a step that does not work stops the rest -------------------------------
+W = World()
+W.say("every day at 9am switch to the coding preset and turn off web search")
+W.drain()
+good = jarvis_presets._apply_body
+jarvis_presets._apply_body = lambda body, **kw: (409, {"ok": False, "error": "No."})
+W.answer = "denied"
+fire()
+check("the steps after it wait for you",
+      W.ran == [] and "step 1 did not work" in W.cards[-1][1], (W.ran, W.cards))
+jid = M.setups(W.sched)[0]["id"]
+code, out = W.sched.act(jid, "allow", fields={"key": "keep_going", "value": True})
+check("letting it carry on is looser, so it asks", code == 202, (code, out))
+W.answer = "approved"
+W.drain()
+check("... and is kept after a yes",
+      W.sched.approval(jid)["allow"]["keep_going"] is True, W.sched.approval(jid))
+cards = len(W.cards)
+fire()
+check("now it carries on, with no card",
+      [n for n, _, _ in W.ran] == ["settings_bool"] and len(W.cards) == cards,
+      (W.ran, W.cards))
+code, out = W.sched.act(jid, "allow", fields={"key": "keep_going", "value": False})
+check("turning it off again is at once", code == 200
+      and W.sched.approval(jid)["allow"]["keep_going"] is False, (code, out))
+jarvis_presets._apply_body = good
+
+# --- a mode set up before 2026-12-27 asks every time ------------------------
 W = World()
 W.say("every day at 9am turn on quiet hours then tell me the weather")
 W.drain()
+jid = M.setups(W.sched)[0]["id"]
+W.sched._keep_approval(jid, None)
+fire()
+check("older mode: its own card",
+      [a for a, _ in W.cards] == [S.ACTION, S.ACTION_SCHEDULE] and ran() == 1, W.cards)
 
 
 def slow(action, detail, prompt):
@@ -185,10 +241,9 @@ def slow(action, detail, prompt):
 
 
 W.sched._gate = slow
-W.t = M.setups(W.sched)[0]["due"] + 1
-W.sched.tick()
-W.drain()
-check("a late yes runs nothing", "weather_now" not in [n for n, _, _ in W.ran], W.ran)
+W.ran.clear()
+fire()
+check("a late yes runs nothing", ran() == 0, W.ran)
 
 # --- what is refused --------------------------------------------------------
 W = World()

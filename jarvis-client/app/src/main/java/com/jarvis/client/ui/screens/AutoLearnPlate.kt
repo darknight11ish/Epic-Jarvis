@@ -47,9 +47,9 @@ import java.time.ZoneId
 
 /**
  * The automatic-learning switches ([AutoLearn], docs/JARVIS-API.md
- * section 19), drawn inside "What Jarvis remembers" under the learning
+ * section 19), drawn inside "What Atlas remembers" under the learning
  * switch, where the desktop puts them too (Brain -> Memory). The third one
- * (2026-11-02, "Save facts even when Jarvis had to reword them") is the same
+ * (2026-11-02, "Save facts even when Atlas had to reword them") is the same
  * shape: off by default, ON is one approval card, OFF is immediate.
  *
  * Turning any of them ON raises one approval card on the PC and reads
@@ -118,7 +118,7 @@ internal fun AutoLearnSwitches(canAct: Boolean, learningOn: Boolean?, refresh: I
 
     if (unsupported) {
         Text(
-            "Your PC's Jarvis does not have automatic learning yet.",
+            "Your PC's Atlas does not have automatic learning yet.",
             style = MaterialTheme.typography.bodySmall,
             color = chrome.textLo,
         )
@@ -191,7 +191,7 @@ internal fun AutoLearnSwitches(canAct: Boolean, learningOn: Boolean?, refresh: I
 }
 
 /**
- * "Saved automatically" on Mind - every fact Jarvis saved without a card,
+ * "Saved automatically" on Mind - every fact Atlas saved without a card,
  * newest first, with "Load older", a small "said aloud" mark for voice, and
  * a Forget on each. Forget asks first ([AutoLearn.FORGET_CONFIRM], one
  * wording for both apps), and is held while the link is down or stale, like
@@ -322,6 +322,19 @@ internal fun SavedAutomaticallySection(
         }
     }
 
+    // The names each fact is about (the desktop's "About:" line). Read with the
+    // list; a PC that cannot say leaves the lines out.
+    var names by remember { mutableStateOf<List<com.jarvis.client.net.Entities.Entity>>(emptyList()) }
+    LaunchedEffect(reads, tick) {
+        names = (JarvisRuntime.memoryEntities() as? ApiResult.Ok)
+            ?.let { com.jarvis.client.net.Entities.parse(it.value) }.orEmpty()
+    }
+    val namesByFact = remember(names) { com.jarvis.client.net.Entities.byFact(names) }
+    var openName by remember { mutableStateOf<String?>(null) }
+    names.firstOrNull { it.id == openName }?.let { entity ->
+        AboutNameDialog(entity, names, onClose = { openName = null }, onChanged = { reads += 1 })
+    }
+
     Section(AutoLearn.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
             val shown = facts
@@ -375,8 +388,8 @@ internal fun SavedAutomaticallySection(
                         Text(AutoLearn.rowLine(fact, zone, today), style = MaterialTheme.typography.labelSmall,
                             color = chrome.textLo)
                         if (fact.aloud) Pill(AutoLearn.VOICE_MARK)
-                        // 2026-11-02: saved under "Save facts even when Jarvis
-                        // had to reword them" - the words are Jarvis's.
+                        // 2026-11-02: saved under "Save facts even when Atlas
+                        // had to reword them" - the words are Atlas's.
                         if (fact.reworded) {
                             Pill(AutoLearn.REWORDED_MARK, modifier = Modifier.semantics {
                                 contentDescription = AutoLearn.REWORDED_NOTE
@@ -389,6 +402,22 @@ internal fun SavedAutomaticallySection(
                             Pill(KeptQuiet.MARK, modifier = Modifier.semantics {
                                 contentDescription = KeptQuiet.MARK_NOTE
                             })
+                        }
+                    }
+                    namesByFact[fact.id]?.let { linked ->
+                        FlowRow(verticalArrangement = Arrangement.Center) {
+                            Text(com.jarvis.client.net.Entities.LINKED_LABEL,
+                                style = MaterialTheme.typography.labelSmall, color = chrome.textLo,
+                                modifier = Modifier.align(Alignment.CenterVertically))
+                            linked.forEach { e ->
+                                Quiet(
+                                    e.name,
+                                    modifier = Modifier.semantics {
+                                        contentDescription = com.jarvis.client.net.Entities.aboutTitle(e.name)
+                                    },
+                                    onClick = { openName = e.id },
+                                )
+                            }
                         }
                     }
                     // 2026-12-13: the owner's own words, when the PC kept them.

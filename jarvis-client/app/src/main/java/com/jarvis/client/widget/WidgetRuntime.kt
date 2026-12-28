@@ -20,7 +20,7 @@ import kotlinx.serialization.json.JsonObject
  * which is exactly the report this fixes.
  *
  * Both calls now run through [WidgetStates.bounded], so the worst case is a
- * sentence: "Jarvis could not start" or "Could not reach your PC".
+ * sentence: "Atlas could not start" or "Could not reach your PC".
  *
  * Android types live here, not in `WidgetStates`, so the state machine stays
  * pure and JVM-testable.
@@ -48,7 +48,7 @@ internal object WidgetRuntime {
         } == true
 
     /**
-     * One `GET /api/widgets/show` read for a "Jarvis widget" 1-3. `null` means
+     * One `GET /api/widgets/show` read for a "Atlas widget" 1-3. `null` means
      * the PC did not answer inside [WidgetStates.READ_TIMEOUT_MS]; that is the
      * widget's `TIMED_OUT` state, not an empty widget.
      */

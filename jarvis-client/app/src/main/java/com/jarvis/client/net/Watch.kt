@@ -11,7 +11,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
 
 /**
- * Watches - the GitHub topics Jarvis keeps an eye on, from the phone. The
+ * Watches - the GitHub topics Atlas keeps an eye on, from the phone. The
  * desktop's Brain window, Watch tab (`jarvis-desktop/src/brain.js`,
  * `renderWatch` / `renderWatchReport`; `src-tauri/src/brain.rs`,
  * `brain_watch_add` / `_remove` / `_seen`), on the same five routes:

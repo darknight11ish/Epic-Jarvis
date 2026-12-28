@@ -258,7 +258,7 @@ await check("widget: only the note apps that are set up get a button", async () 
   const errors = page.__errors;
   await page.close();
   assert.deepEqual(buttons, { log: false, jop: false, obs: true });
-  assert.equal(target, "#obs");
+  assert.equal(target, "Obsidian");
   assert.deepEqual(calls, [{ cmd: "capture_note", target: "obsidian", text: "tea with Sam" }]);
   assert.deepEqual(errors, [], JSON.stringify(errors));
 });
@@ -271,7 +271,7 @@ await check("widget: the capture target cycles through the set-up apps only", as
     seen.push(await page.locator("#capture-target").innerText());
   }
   await page.close();
-  assert.deepEqual(seen, ["#log", "#jop", "#obs", "#log"]);
+  assert.deepEqual(seen, ["Logseq", "Joplin", "Obsidian", "Logseq"]);
 });
 
 await check("widget: nothing set up - no field, and a line that says so", async () => {
@@ -339,7 +339,7 @@ await check("quickbar: #obs files to Obsidian when it is set up", async () => {
 });
 
 await check("quickbar: an unreadable note list paints no help line, and typing still works", async () => {
-  const page = await K.open(browser, base, "index.html", { noteTargets: { error: "could not reach the Jarvis server" } });
+  const page = await K.open(browser, base, "index.html", { noteTargets: { error: "could not reach the Atlas server" } });
   await page.fill("#prompt", "#log call Mum");
   const chip = await page.locator("#note-chip-label").innerText();
   const gone = await page.evaluate(() => ({
@@ -384,7 +384,7 @@ await check("widget: a refused note says so, and is not shown as filed", async (
 await check("widget: a backend without the route says so, and keeps the text", async () => {
   const page = await widget({});
   await page.evaluate(() => { window.__captureNoteFails =
-    "this Jarvis backend cannot file notes yet - apply the backend patches (note-capture.patch) to turn it on. Nothing was filed."; });
+    "this Atlas backend cannot file notes yet - apply the backend patches (note-capture.patch) to turn it on. Nothing was filed."; });
   await page.fill("#capture-input", "keep me");
   await page.press("#capture-input", "Enter");
   await page.waitForTimeout(250);

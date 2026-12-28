@@ -39,7 +39,7 @@ await check("thinking constants match specification", async () => {
 await check("readThinking parses valid status payload", async () => {
   const raw = {
     title: "Thinking levels",
-    detail: "Lets Jarvis think",
+    detail: "Lets Atlas think",
     notice: "Spends conversation room",
     models: [
       {

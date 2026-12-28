@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
  * card on the PC, OFF is instant - the same shape as [AutoLearnSwitches]
  * next to it.
  *
- * There is no Jarvis watch app: turning this on only stops the phone's own
+ * There is no Atlas watch app: turning this on only stops the phone's own
  * notification builders refusing Android's own, already-built-in
  * notification bridging to a paired, compatible smartwatch.
  *
@@ -146,7 +146,7 @@ internal fun WatchNotifySwitch(canAct: Boolean, refresh: Int) {
 /**
  * "Notifications" - a section on its own on Brain, holding just the
  * smartwatch switch above. A section of its own (not folded into "What
- * Jarvis remembers") because this has nothing to do with memory: it decides
+ * Atlas remembers") because this has nothing to do with memory: it decides
  * where an already-posted notification is allowed to go.
  */
 @Composable

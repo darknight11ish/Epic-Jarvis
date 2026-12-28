@@ -1,4 +1,4 @@
-"""jarvis_docker.py - the containers on Jarvis's OWN list, and start/stop for
+"""jarvis_docker.py - the containers on Atlas's OWN list, and start/stop for
 them.
 
 NEW MODULE, shipped whole. Nothing in this repository ran `docker` before it:
@@ -11,7 +11,7 @@ rules written as code.
 
 WHAT IT DOES, AND WHAT IT DELIBERATELY CANNOT DO
 
-It lists the containers Jarvis itself ships a compose file for (`SERVICES`
+It lists the containers Atlas itself ships a compose file for (`SERVICES`
 below - today exactly one, SearXNG, `jarvis_search.py`'s default web-search
 provider), says whether each is running, and can start or stop one.
 
@@ -27,7 +27,7 @@ It CANNOT, by construction, and this is the point of the module:
     already on this PC - see `image_present()`. This is the single most
     important refusal in the file: it is what makes every other promise here
     true rather than merely intended.
-  * **act on a container Jarvis did not create without saying so.** Ownership
+  * **act on a container Atlas did not create without saying so.** Ownership
     is decided by the live container's own configuration, not by its name: it
     must exist, its image must be the pinned one on the list, every published
     port must be loopback, and it must not be privileged (`_problems()`). A
@@ -56,7 +56,7 @@ It CANNOT, by construction, and this is the point of the module:
 
 STARTING WEB SEARCH'S CONTAINER BY ITSELF (2026-12-23)
 
-The owner chose to let Jarvis start SearXNG when a web search needs it, "with
+The owner chose to let Atlas start SearXNG when a web search needs it, "with
 your approval set up once": ONE card (`docker_autostart_on`, tier "ask") turns
 the setting on, and after that `auto_start()` needs no card. Turning it off is
 immediate and asks nothing. The setting is OFF by default, and a missing or
@@ -76,8 +76,8 @@ for "it is only a container".
   * **start** must resolve to tier `"ask"`, and this module refuses anything
     else rather than let a config line become the owner's yes - the same
     belt-and-braces check `jarvis_handoff_mode.py` makes. Starting a service is
-    the direction that gives Jarvis more, so it is the direction that asks.
-  * **stop** is the direction that gives Jarvis less, so it is the direction
+    the direction that gives Atlas more, so it is the direction that asks.
+  * **stop** is the direction that gives Atlas less, so it is the direction
     that is expected to be instant - but it is still put through the gate, and
     whatever the gate says is what happens: tier `"auto"` acts at once, tier
     `"ask"` raises one card. Nothing here decides on its own to skip the gate.
@@ -109,7 +109,7 @@ from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import urlsplit
 
-#: The gate actions. `docker_service_start` gives Jarvis more, so it must be
+#: The gate actions. `docker_service_start` gives Atlas more, so it must be
 #: tier "ask"; `docker_service_stop` gives it less, so it is expected to be
 #: instant. Both are put through the gate either way.
 ACTION_START = "docker_service_start"
@@ -134,11 +134,11 @@ TIMEOUT_S = 20.0
 
 @dataclass(frozen=True)
 class Service:
-    """One container Jarvis ships a compose file for.
+    """One container Atlas ships a compose file for.
 
     `image` must carry a real tag - never `latest`, never no tag at all - and
     `host` must stay a loopback address. `_problems()` holds a live container
-    to both, so editing either here is what decides what Jarvis will touch.
+    to both, so editing either here is what decides what Atlas will touch.
     """
     key: str                  # what the apps and the route call it
     container: str            # the container_name in the compose file
@@ -162,12 +162,12 @@ SERVICES: tuple = (
         container="searxng",
         # Exactly the tag docker/searxng/docker-compose.yml:33 pins. Keep the
         # two equal: this is the value _problems() compares a live container
-        # against, so if they drift, Jarvis stops recognising its own SearXNG.
+        # against, so if they drift, Atlas stops recognising its own SearXNG.
         image="docker.io/searxng/searxng:2026.10.9-f4822b3fc",
         host="127.0.0.1",
         port=8888,
         container_port=8080,
-        provides="web search on this PC (Jarvis's default search provider)",
+        provides="web search on this PC (Atlas's default search provider)",
         compose="docker/searxng/docker-compose.yml",
     ),
 )
@@ -177,7 +177,7 @@ _BY_KEY = {s.key: s for s in SERVICES}
 #: What each service is called in both apps, word for word.
 WORDS = {
     "title": "Docker",
-    "detail": ("Jarvis can start and stop the containers it uses on this PC. "
+    "detail": ("Atlas can start and stop the containers it uses on this PC. "
                "They answer on this PC only, never the home network and never "
                "the internet."),
     "started": "Started {name}.",
@@ -186,29 +186,29 @@ WORDS = {
     "already_stopped": "{name} is already stopped.",
     "waiting": ("Waiting for your approval. {name} stays as it is until you "
                 "approve the card."),
-    "no_docker": ("Docker is not answering on this PC, so Jarvis cannot see or "
+    "no_docker": ("Docker is not answering on this PC, so Atlas cannot see or "
                   "start its containers. Start Docker Desktop and try again."),
     "not_ours": ("There is a container called \"{container}\" on this PC that "
-                 "Jarvis did not create, so Jarvis will not touch it."),
+                 "Atlas did not create, so Atlas will not touch it."),
     "would_download": ("Starting {name} would have to download its image "
-                       "({image}) from the internet first. Jarvis never "
+                       "({image}) from the internet first. Atlas never "
                        "downloads an image on its own, so nothing was started."),
-    "created_elsewhere": ("{name} is not on this PC yet. Jarvis does not create "
+    "created_elsewhere": ("{name} is not on this PC yet. Atlas does not create "
                           "containers on its own - start it once by hand from "
                           "{compose}."),
     "bad_config": ("The container called \"{container}\" on this PC is not "
-                   "configured the way Jarvis's list says, so Jarvis will not "
+                   "configured the way Atlas's list says, so Atlas will not "
                    "touch it: {problems}"),
     "stopped_by_owner": "You stopped {name} while the card waited, so approving it changes nothing.",
     "auto_title": "Start web search by itself",
-    "auto_detail": ("When a web search needs SearXNG and it is stopped, Jarvis starts it "
+    "auto_detail": ("When a web search needs SearXNG and it is stopped, Atlas starts it "
                     "without asking again. Turning this on asks you once, with a card; "
                     "turning it off is immediate. It only starts the container already on "
                     "this PC, and never downloads or creates one."),
-    "auto_on": "On. Jarvis starts SearXNG when a web search needs it.",
-    "auto_off": "Off. Jarvis asks before starting SearXNG.",
+    "auto_on": "On. Atlas starts SearXNG when a web search needs it.",
+    "auto_off": "Off. Atlas asks before starting SearXNG.",
     "auto_waiting": "Waiting for your approval. Nothing changes until you approve the card.",
-    "auto_off_now": "Turned off. Jarvis will not start SearXNG by itself.",
+    "auto_off_now": "Turned off. Atlas will not start SearXNG by itself.",
     "auto_already": "It is already on.",
 }
 LAST_WORDS = {
@@ -377,7 +377,7 @@ def _problems(spec: Service, doc: dict) -> list:
                            f"{(b or {}).get('HostIp') or 'every interface'}, "
                            f"not just this PC")
     if seen == 0:
-        out.append("it publishes no port at all, so Jarvis could not reach it")
+        out.append("it publishes no port at all, so Atlas could not reach it")
 
     return out
 
@@ -425,7 +425,7 @@ def state(spec: Service) -> dict:
 
 
 def view() -> dict:
-    """`GET /api/docker/containers`: what is on Jarvis's list, what state each
+    """`GET /api/docker/containers`: what is on Atlas's list, what state each
     is in, and every word both apps show. Read-only."""
     ok, why = docker_ok()
     out = {"docker": ok, "words": dict(WORDS), "path": PATH_SERVICE,
@@ -455,7 +455,7 @@ def card_text(spec: Service) -> str:
         f"{spec.key.capitalize()} is the {spec.provides}. It is not running at the moment.",
         "",
         f"Starting it runs the container \"{spec.container}\" from the image "
-        f"{spec.image}, which is already on this PC. Jarvis never downloads an "
+        f"{spec.image}, which is already on this PC. Atlas never downloads an "
         f"image on its own, so nothing is fetched from the internet by this.",
         "",
         f"It answers on {spec.host}:{spec.port} - this PC only, not the home "
@@ -579,7 +579,7 @@ def request(body: dict, *, gate: Optional[Callable] = None,
     spec = _BY_KEY.get(key)
     if spec is None:
         return 400, {"ok": False,
-                     "error": "Jarvis does not manage a service called that. "
+                     "error": "Atlas does not manage a service called that. "
                               "It manages: " + ", ".join(sorted(_BY_KEY)) + "."}
     if action not in ("start", "stop"):
         return 400, {"ok": False, "error": "Choose \"start\" or \"stop\"."}
@@ -695,7 +695,7 @@ def state_of_cards() -> dict:
 #: The one service that may be started by itself.
 AUTO_SERVICE = "searxng"
 AUTO_LAST_WORDS = {
-    "on": "You approved the card, so Jarvis will start SearXNG when a web search needs it.",
+    "on": "You approved the card, so Atlas will start SearXNG when a web search needs it.",
     "denied": "The card was turned down, so it stays off.",
     "timed_out": "Nobody answered the card in time, so it stays off.",
     "refused": "Your PC's settings do not let this be approved, so it stays off.",
@@ -728,7 +728,7 @@ def auto_path() -> Path:
 
 def auto_on() -> bool:
     """OFF unless the file says exactly `true`: a missing or damaged file is
-    off, because on is the direction that gives Jarvis more."""
+    off, because on is the direction that gives Atlas more."""
     try:
         doc = json.loads(auto_path().read_text(encoding="utf-8"))
         return isinstance(doc, dict) and doc.get("auto_start") is True
@@ -747,21 +747,21 @@ def _save_auto(on: bool) -> None:
 
 def auto_card_text(spec: Service) -> str:
     return "\n".join([
-        "Let Jarvis start web search by itself?",
+        "Let Atlas start web search by itself?",
         "",
         f"From now on, when a web search needs {spec.key.capitalize()} and it is stopped, "
-        f"Jarvis starts the container \"{spec.container}\" without asking. You are asked "
+        f"Atlas starts the container \"{spec.container}\" without asking. You are asked "
         f"only now. This also applies if you stopped it yourself: the next search starts "
         f"it again.",
         "",
         f"It only starts that container, from the image {spec.image}, already on this PC. "
-        f"Jarvis never downloads, creates or runs anything new, and it answers on "
+        f"Atlas never downloads, creates or runs anything new, and it answers on "
         f"{spec.host}:{spec.port}, this PC only. Searching still sends your search words "
         f"to the search engines, under the same web search rules as before.",
         "",
         "Turn it off at any time in Settings, Docker: that is immediate.",
         "",
-        "If you say no: nothing changes, and Jarvis keeps asking before it starts it.",
+        "If you say no: nothing changes, and Atlas keeps asking before it starts it.",
     ])
 
 

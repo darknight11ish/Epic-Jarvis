@@ -12,7 +12,7 @@
 //!   attempt and cannot loosen anything; ON restores the shipped default the
 //!   owner asked for. See `jarvis_wifi.py`'s own header for the permission
 //!   argument and its one narrow standing action (saved password-protected
-//!   profiles only, never open, never new, never while Jarvis is answering).
+//!   profiles only, never open, never new, never while Atlas is answering).
 //!
 //! The route is PC-only by the backend's own rule, so nothing here sends a
 //! network name or asks for a password: the page draws the switch, the PC's own
@@ -33,7 +33,7 @@ pub(crate) const WIFI_RECONNECT_PATH: &str = "/api/wifi-reconnect";
 /// same sentence as its own fallback, so a PC that answers nothing at all still
 /// says something true.
 pub(crate) const WIFI_RECONNECT_MISSING: &str =
-    "Your PC's Jarvis has no Wi-Fi reconnect switch yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas has no Wi-Fi reconnect switch yet - run apply-patches.ps1 on the PC.";
 
 /// A 2xx whose body this app cannot read. Never drawn as "off": a state that
 /// cannot be read is not the same as a switch that is turned off.
@@ -130,7 +130,7 @@ mod tests {
     /// The PC's own answer, word for word (`jarvis_wifi.state()`).
     const VIEW: &str = r#"{"ok": true, "enabled": true, "default": true,
         "known": true, "dry_run": false,
-        "words": "On. Every 2 hours while this PC has no internet, Jarvis tries the saved password-protected Wi-Fi networks it already knows."}"#;
+        "words": "On. Every 2 hours while this PC has no internet, Atlas tries the saved password-protected Wi-Fi networks it already knows."}"#;
 
     #[test]
     fn the_real_view_is_passed_on_unchanged_and_the_route_is_the_agreed_one() {

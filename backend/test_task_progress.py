@@ -279,6 +279,37 @@ check("running() still gives exactly id, tool and start",
       and [sorted(r) for r in TC.running()] == [["id", "started", "tool"]])
 reset()
 
+# ---- the Recent list survives a restart (the Tasks page, 2026-12-27) --------
+import json  # noqa: E402
+
+reset()
+check("nothing but the server writes the file: a test run keeps it in memory",
+      TC._history_file() is None, TC._history_file())
+kept = Path(tempfile.mkdtemp(prefix="task-history-")) / "task_history.json"
+os.environ["JARVIS_TASK_HISTORY_FILE"] = str(kept)
+TC._history_loaded[0] = False
+TC.begin("h1", "control_computer")
+TC.observe("h1", "Step 1/1: a click in another program's window")
+TC.end("h1")
+TC.record_scheduled("job-7", True, clock.t - 3, clock.t)
+saved = json.loads(kept.read_text(encoding="utf-8"))
+check("both runs are written to the file",
+      [r["id"] for r in saved] == ["h1", f"sched_job-7_{int(clock.t)}"], saved)
+check("a scheduled run says which job and nothing of its words",
+      saved[1]["kind"] == "scheduled" and saved[1]["job"] == "job-7"
+      and saved[1]["title"] == "A scheduled job" and saved[1]["outcome"] == "done", saved[1])
+reset()
+TC._history_loaded[0] = False        # a restart: memory empty, file not yet read
+check("after a restart the list is read back",
+      {h["id"] for h in TC.history()} == {"h1", f"sched_job-7_{int(clock.t)}"}, TC.history())
+reset()
+kept.write_text("not json", encoding="utf-8")
+TC._history_loaded[0] = False
+check("a damaged file reads as empty and does not raise", TC.history() == [], TC.history())
+del os.environ["JARVIS_TASK_HISTORY_FILE"]
+reset()
+TC._history_loaded[0] = False
+
 TC.time = _real_time
 print(f"{PASSED} passed, {FAILED} failed")
 sys.exit(1 if FAILED else 0)

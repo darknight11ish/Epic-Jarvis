@@ -73,7 +73,7 @@ ABOUT = ("The shared words of Review decks and Spanish practice (docs/QUIZ-DECKS
          "src/quiz.js, Decks.kt, Quiz.kt) read this file.")
 
 #: The one sentence the apps say when the local model did not answer (the
-#: backend's own class says the same thing with "in a way Jarvis could use").
+#: backend's own class says the same thing with "in a way Atlas could use").
 MODEL_UNAVAILABLE = "The model on this PC did not answer. Nothing was changed - try again in a moment."
 
 #: Shown under the deck list when the decks' own "ready" counts add up to more than
@@ -152,7 +152,7 @@ WORDS.update({
                    "marked by the model on this PC. Nothing is saved unless you choose Keep, "
                    "nothing is learned, and nothing leaves this PC."),
     "spanish_intro": ("Type your answers in Spanish. Paste some Spanish text of your own and the "
-                      "questions come from it, or leave the box empty and Jarvis writes the "
+                      "questions come from it, or leave the box empty and Atlas writes the "
                       "sentences. Nothing is saved unless you choose Keep, nothing is learned, "
                       "and nothing leaves this PC."),
     "model_unavailable": MODEL_UNAVAILABLE,
@@ -353,7 +353,7 @@ SAMPLES = {'decks': {'ok': True,
                            'mode': 'spanish',
                            'level': 'B1',
                            'key_source': 'model',
-                           'notice': 'Jarvis cannot recognise a crisis message written in '
+                           'notice': 'Atlas cannot recognise a crisis message written in '
                                      'Spanish. If you are in danger, call or text 988, or 911.',
                            'questions': [{'n': 1,
                                           'kind': 'blank',

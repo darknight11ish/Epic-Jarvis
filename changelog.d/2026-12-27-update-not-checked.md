@@ -1,0 +1,1 @@
+- **The PC updater no longer says "all done" when it could not check for a newer version** - if the published release cannot be read, it now says so and asks you to run it again, and if a newer version is published it installs it even when both halves show the same old number.

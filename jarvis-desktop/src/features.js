@@ -41,6 +41,25 @@ const HERE = "desktop";
  */
 const OTHER_TAG = { phone: "on your phone" };
 
+// Atlas Lab is an extra the owner turns on, on top of whatever else is on.
+const LAB_KEY = "jarvis.atlasLab";
+const labOn = document.getElementById("lab-on");
+const labOpen = document.getElementById("lab-open");
+try {
+  labOn.checked = localStorage.getItem(LAB_KEY) === "on";
+} catch {
+  /* cleared site data - the Lab starts off */
+}
+labOpen.hidden = !labOn.checked;
+labOn.addEventListener("change", () => {
+  labOpen.hidden = !labOn.checked;
+  try {
+    localStorage.setItem(LAB_KEY, labOn.checked ? "on" : "off");
+  } catch {
+    /* still works for this visit */
+  }
+});
+
 const list = document.getElementById("features-list");
 const status = document.getElementById("features-status");
 const sub = document.getElementById("features-sub");

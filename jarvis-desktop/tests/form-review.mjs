@@ -13,7 +13,7 @@
  * - while App lock is on nothing is shown (Rust answers `locked`);
  * - neither the id nor the picture is ever logged or stored;
  * - CONTROL: the widget, the HUD page and toasts do not load it; Rust's
- *   command is the Jarvis bar's alone, refuses odd ids, checks App lock
+ *   command is the Atlas bar's alone, refuses odd ids, checks App lock
  *   before asking the PC, and never logs.
  *
  * Needs no browser: a tiny stand-in for the few DOM calls it makes.
@@ -241,7 +241,7 @@ await check("neither the id nor the picture is logged or stored", async () => {
   assert.ok(!/console\./.test(main.slice(at, at + 400)));
 });
 
-await check("CONTROL: only the Jarvis bar's full card loads it - not the widget, toasts or the HUD page", () => {
+await check("CONTROL: only the Atlas bar's full card loads it - not the widget, toasts or the HUD page", () => {
   for (const f of ["src/widget.js", "src/widget.html", "src/widget-board.js", "src/jarvis_hud.html",
     "src-tauri/src/hud_bootstrap.js", "src/brain.js", "src/floating.js"]) {
     assert.ok(!/form[-_]review|approval-picture/.test(read(f)), f);

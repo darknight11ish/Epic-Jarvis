@@ -3,7 +3,7 @@ package com.jarvis.client.net
 /**
  * Writing a text message to a contact for the owner - the one thing the phone
  * does with `phone_command kind=send_sms` (owner's request, 2026-11-04: in
- * hands-free mode he wants Jarvis to WRITE TEXT MESSAGES to contacts for him).
+ * hands-free mode he wants Atlas to WRITE TEXT MESSAGES to contacts for him).
  *
  * WHY THE PHONE RESOLVES THE NAME. The PC has no address book and is never
  * given one: the phone looks the name up in ITS OWN contacts and sends the

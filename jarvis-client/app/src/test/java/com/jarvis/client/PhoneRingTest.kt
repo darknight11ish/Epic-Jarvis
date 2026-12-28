@@ -141,6 +141,9 @@ class PhoneRingTest {
         assertTrue(receiver, receiver.contains("android:exported=\"false\""))
         assertTrue(receiver, receiver.contains("android:directBootAware=\"true\""))
         assertTrue(receiver, receiver.contains("android.intent.action.LOCKED_BOOT_COMPLETED"))
+        // "My day" reminders are clock times, so these move their alarms.
+        assertTrue(receiver, receiver.contains("android.intent.action.TIMEZONE_CHANGED"))
+        assertTrue(receiver, receiver.contains("android.intent.action.TIME_SET"))
     }
 
     @Test

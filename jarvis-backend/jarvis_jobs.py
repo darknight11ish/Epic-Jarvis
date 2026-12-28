@@ -989,7 +989,7 @@ def create(handler: str, params: Optional[dict] = None, label: str = "",
     except (TypeError, ValueError) as exc:
         raise TypeError(f"job params must be JSON-serialisable: {exc}") from exc
 
-    # "Protected from Jarvis" (2026-10-31): a job whose params name a blocked
+    # "Protected from Atlas" (2026-10-31): a job whose params name a blocked
     # path (or a read-only path, when its handler may write) is refused HERE,
     # plainly and before it exists, so no background tick can be the bypass.
     if handler != PLAN_HANDLER:
@@ -1168,7 +1168,7 @@ def _plan_handler(ctx: "JobContext", params: dict) -> dict:
                 fn = _HANDLERS.get(st.get("handler") or "")
             if fn is None:            # the row outlived its registration
                 raise ValueError(f"no handler named {st.get('handler')!r} is registered")
-            # "Protected from Jarvis", asked AGAIN where the step actually
+            # "Protected from Atlas", asked AGAIN where the step actually
             # touches the disk: a step decided read-only asks the READ
             # question, every other step asks the WRITE one.
             _said = _protection_params_refusal(
@@ -1286,7 +1286,7 @@ class JobContext:
 
         WHY NOT jarvis_gate.check(): because the gate answers from the tier
         table, and an action at tier `auto` would come back allowed without
-        any human involved. That is the correct answer to "may Jarvis do this
+        any human involved. That is the correct answer to "may Atlas do this
         in a conversation" and the wrong answer to "may THIS job, whose
         permissions were fixed on Tuesday, do this". The frozen set is a
         ceiling under the tier table, not a second copy of it. The tier table
@@ -1867,7 +1867,7 @@ def _record_tick(out: dict) -> None:
     text, because those are the owner's words and the audit log is not private
     the way `chat-history.db` is.
 
-    A tick that ran something also leaves ONE receipt, so "Jarvis was working
+    A tick that ran something also leaves ONE receipt, so "Atlas was working
     while I was away" is answerable from the apps' own receipts list
     (`jarvis_receipts.record`, the project's record of what an action changed)
     rather than from a log file nobody opens. No receipt is written for an

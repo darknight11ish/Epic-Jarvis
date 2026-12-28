@@ -4,7 +4,7 @@
  *
  * "Keep the animal still" and the animal's behaviour switches, kept on the
  * PC (backend/jarvis_animal.py) so a change here, on the phone or by asking
- * Jarvis changes both. Two Rust commands (src-tauri/src/animal.rs),
+ * Atlas changes both. Two Rust commands (src-tauri/src/animal.rs),
  * Settings only:
  *  - get_animal: every switch with its value and the PC's own words;
  *  - set_animal {change}: ONE switch. Cosmetic, so no card either way;
@@ -171,7 +171,7 @@ async function change(id, on, box) {
   await load();
 }
 
-/** "Go to the animal's voice": the Jarvis's voice card, at "Voice follows the face". */
+/** "Go to the animal's voice": the Atlas's voice card, at "Voice follows the face". */
 function goToVoice() {
   const target = $("cv-face") && !$("cv-face").hidden ? $("cv-face") : $("voices");
   if (!target) return;
@@ -185,7 +185,7 @@ if (el.box) {
   if (el.voiceGo) el.voiceGo.addEventListener("click", goToVoice);
   onLink(() => syncButtons());
   load();
-  // A change made on the phone or by asking Jarvis: the PC rings the
+  // A change made on the phone or by asking Atlas: the PC rings the
   // appearance doorbell, and every window hears it as appearance-changed.
   if (IS_TAURI && TAURI.event && TAURI.event.listen) {
     TAURI.event.listen("appearance-changed", () => { if (!busy) load(); });

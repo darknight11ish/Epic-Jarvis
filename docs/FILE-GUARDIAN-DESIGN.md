@@ -1,13 +1,13 @@
 # File guardian, and its File history drawer
 
-The local "time machine" for files Jarvis changes (`backend/jarvis_file_guardian.py`,
+The local "time machine" for files Atlas changes (`backend/jarvis_file_guardian.py`,
 Pillar 18), and the desktop drawer the owner actually uses (LM-2C, 2026-10-18).
 JARVIS-API section 140 is the route contract; this page is the design record:
 what is built, what it deliberately is not, and the rules that must not move.
 
 ## What the guardian keeps
 
-Before a write over a file inside a folder the owner already allows Jarvis to
+Before a write over a file inside a folder the owner already allows Atlas to
 change, it stores a gzip copy of the file's CURRENT bytes under the sha256 of
 those bytes, and appends one row to `guardian.jsonl`: when, the full path, the
 saved sha256, the size, why, and the id of the EXISTING `jarvis_receipts`
@@ -50,7 +50,7 @@ project files and notes.
   in one `<pre>`, saying when it was cut;
 * "Put this version back" asks "are you sure?" on the PC, then calls
   `guardian_restore`. The PC raises the EXISTING `undo_action` card in the
-  Jarvis bar; **this page approves nothing** and shows the PC's own sentence for
+  Atlas bar; **this page approves nothing** and shows the PC's own sentence for
   every outcome. A refused restore changes nothing, so nothing is re-read and
   nothing is re-sent;
 * the whole drawer **hides** while App lock is locked OR "Hide memory lists and

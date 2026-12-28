@@ -16,14 +16,14 @@ import org.junit.Test
 import java.io.File
 
 /**
- * "Think about this one" and "When Jarvis thinks" (the owner's decision of
+ * "Think about this one" and "When Atlas thinks" (the owner's decision of
  * 2026-10-11).
  *
  * THE PROBLEM, MEASURED. The everyday model is becoming `qwen3.5:9b`, a model
  * that thinks before it answers. Measured on the owner's PC with `qwen3:8b`:
  * thinking left on with a normal answer allowance spent every token reasoning
  * and came back with an EMPTY answer on all three test questions; with thinking
- * off the same questions were answered correctly in 0.29 s. So whether Jarvis
+ * off the same questions were answered correctly in 0.29 s. So whether Atlas
  * thinks before answering is the owner's choice, and on the phone it is:
  *
  *   * one per-question key - "Think" beside the chat box - which asks for
@@ -175,7 +175,7 @@ class ThinkingChoiceTest {
                                 mapOf(
                                     "id" to JsonPrimitive(Thinking.ALWAYS),
                                     "label" to JsonPrimitive("Always"),
-                                    "why" to JsonPrimitive("Jarvis may think before every answer."),
+                                    "why" to JsonPrimitive("Atlas may think before every answer."),
                                     "selected" to JsonPrimitive(true),
                                 ),
                             ),

@@ -6,7 +6,7 @@
  *
  * What must hold:
  * - under a fact in use, the names the PC linked it to, each opening
- *   "About <name>" - in "Saved automatically" and "What Jarvis knows about
+ *   "About <name>" - in "Saved automatically" and "What Atlas knows about
  *   you"; none under a forgotten fact;
  * - "About <name>" lists that entry's facts word for word, read by id
  *   (memory_used), with what the owner calls them - and no summary, and

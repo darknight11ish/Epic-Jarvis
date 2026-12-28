@@ -429,7 +429,7 @@ class SecurityRulesTest {
         assertFalse(SecurityRules.blockScreenCapture(Security(method = CheckMethod.FINGERPRINT_ONLY)))
         assertFalse(SecurityRules.blockScreenCapture(Security(relockAfter = RelockAfter.NOW)))
         // Whether the app is locked right now does not matter: the rule is
-        // the setting, so an unlocked, in-use Jarvis is covered too.
+        // the setting, so an unlocked, in-use Atlas is covered too.
         val session = LockSession()
         session.lockTurnedOn()
         val on = Security(appLock = true)
@@ -448,7 +448,7 @@ class SecurityRulesTest {
 
     @Test
     fun `a backup recovery code on screen blocks screenshots whatever the settings`() {
-        // P-3 of the 2026-10-27 privacy audit. The code is shown once, Jarvis
+        // P-3 of the 2026-10-27 privacy audit. The code is shown once, Atlas
         // keeps no copy, and it is the whole key to a backup holding memory,
         // chat history and settings - so a screenshot, a cast or the
         // recent-apps picture taken with the dialog up would hand it over.

@@ -31,6 +31,7 @@ object AppSettingRoute {
         "follow_system" to ON_OFF,
         "heard_sound" to ON_OFF,
         "keep_reading" to ON_OFF,
+        "tidy_speech" to ON_OFF,
         "theme" to listOf("reactor", "daylight", "contrast"),
         // The glass look (2026-12-19): Look.glass, by its GlassPref id.
         // low/medium/high/more/less set Look.glassLevel and turn it on.
@@ -41,6 +42,12 @@ object AppSettingRoute {
         "motion_switches" to ON_OFF,
         "motion_pages" to ON_OFF,
         "motion_cards" to ON_OFF,
+        "motion_hourglass" to ON_OFF,
+        "motion_checkmark" to ON_OFF,
+        "motion_plane" to ON_OFF,
+        "motion_fill" to ON_OFF,
+        "motion_padlock" to ON_OFF,
+        "motion_moon" to ON_OFF,
         // How switches move (2026-12-20): Look.toggleStyle, by its id.
         "toggle_style" to listOf("importance", "charge", "drop", "plain"),
         // The floating "Atlas needs you" card (2026-12-19): Look.needsYouCard.
@@ -147,11 +154,11 @@ object AppSettingRoute {
      */
     const val FLOATING_ICON_NEEDS_OVERLAY =
         "The small floating icon is on, but Android has to let Atlas draw over other apps " +
-            "first. Open Settings, go to Floating Jarvis, and tap Allow \"draw over other apps\"."
+            "first. Open Settings, go to Floating Atlas, and tap Allow \"draw over other apps\"."
 
-    /** Shown when the icon's size changed while Floating Jarvis is not the small icon. */
+    /** Shown when the icon's size changed while Floating Atlas is not the small icon. */
     const val FLOATING_SIZE_SAVED_ONLY =
-        "Saved. You'll see the new size when Floating Jarvis is set to the small icon " +
+        "Saved. You'll see the new size when Floating Atlas is set to the small icon " +
             "(Overlay)."
 
     /** Every [alreadyLine]: news that nothing changed, not a fault. */

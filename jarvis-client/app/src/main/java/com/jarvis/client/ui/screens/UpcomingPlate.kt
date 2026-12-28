@@ -24,6 +24,7 @@ import com.jarvis.client.net.Upcoming
 import com.jarvis.client.service.UpcomingNudge
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
+import com.jarvis.client.ui.parts.Quiet
 import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.theme.LocalChrome
 
@@ -110,13 +111,8 @@ fun UpcomingPlate(
                             Text("Words hidden. Tap Show and confirm it is you.",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = chrome.textMid, modifier = Modifier.weight(1f))
-                            if (showPrivateBusy) {
-                                Text("Checking…", style = MaterialTheme.typography.labelSmall,
-                                    color = chrome.textMid)
-                            } else {
-                                Text("Show", style = MaterialTheme.typography.labelSmall,
-                                    color = chrome.textMid)
-                            }
+                            Quiet(if (showPrivateBusy) "Checking…" else "Show",
+                                enabled = !showPrivateBusy, onClick = onShowPrivate)
                         }
                     }
                     for ((heading, rows) in Upcoming.groups(shown)) {

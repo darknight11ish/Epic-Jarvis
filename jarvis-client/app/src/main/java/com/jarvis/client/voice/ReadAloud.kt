@@ -27,7 +27,7 @@ package com.jarvis.client.voice
  * THE OWNER'S OKAY, FOR ONE ANSWER AT A TIME (2026-11-06). He reported on
  * 2026-11-06 that his phone still refused to read two things he is happy to
  * hear - answers refused with "It's on your screen." and answers that used
- * what Jarvis remembers: "it's okay to read these ones out loud". Two narrow
+ * what Atlas remembers: "it's okay to read these ones out loud". Two narrow
  * doors, both his own tap on his own unlocked phone, neither a new default and
  * neither a new route:
  *
@@ -222,7 +222,7 @@ object ReadAloud {
         val locked: Boolean,
         /**
          * The phone's OWN setting of 2026-11-05 ("Read out answers that use
-         * what Jarvis remembers", `data/ClientSettings.readMemoriesAloud`,
+         * what Atlas remembers", `data/ClientSettings.readMemoriesAloud`,
          * [PrivateAloud.MEMORY_ALOUD_DEFAULT]): ON by default since the owner's
          * decision of 2026-11-07. It is consulted here so a TYPED answer gets
          * the same door the talk button got - and it lifts ONLY [Why.MEMORY],

@@ -203,7 +203,7 @@ def t_no_key_no_line():
               round_of(call(2, "shell_exec", {"command": "echo hi"})), says("ok")], gate)
     card = gate.asked[-1][1]["text"]
     check("CONTROL: nothing secret read, no such line",
-          "password or key" not in card and "Proposed after Jarvis read" in card, card)
+          "password or key" not in card and "Proposed after Atlas read" in card, card)
 
 
 # -- 4a: OpenJarvis's own auto-approve, found by selftest --------------------

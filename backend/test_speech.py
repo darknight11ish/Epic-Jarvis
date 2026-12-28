@@ -321,7 +321,7 @@ class WakeToggle(ReloadsBetweenTests):
 class StatusNeverOverstates(ReloadsBetweenTests):
     def test_a_toml_still_naming_faster_whisper_is_told_which_line_to_change(self):
         # The shipped TOML said this until 2026-09-23, and the owner's copy
-        # may still. No code in Jarvis speaks faster-whisper.
+        # may still. No code in Atlas speaks faster-whisper.
         with self._with_cfg({"stt_engine": "faster-whisper"}):
             out = S.status()
         self.assertEqual(out["stt_engine"], "faster-whisper")
@@ -378,7 +378,7 @@ class ParakeetV3Switch(ReloadsBetweenTests):
     What it proves (2026-10-15):
     1. With the switch unset - the shipped TOML - the folder looked in is
        EXACTLY the old one, so the English model already on disk is still the
-       one Jarvis loads and today's accuracy does not move.
+       one Atlas loads and today's accuracy does not move.
     2. `sherpa_stt_parakeet_v3 = true` looks in the v3 folder beside it, and
        the same four-file check finds encoder/decoder/joiner/tokens.txt there.
     3. A switch set to a STRING - "false" - does NOT turn it on. `bool("false")`
@@ -449,7 +449,7 @@ class ParakeetV3Switch(ReloadsBetweenTests):
 class SelfEchoGate(ReloadsBetweenTests):
     """F3 (FRONTIERS-AUDIT-2026-10-18; landed 2026-10-20).
 
-    Jarvis's own spoken answer can reach the microphone through open speakers
+    Atlas's own spoken answer can reach the microphone through open speakers
     and CAM++ can verify a cloned voice as the owner, so the AUTOMATIC path
     (push-to-talk / wake / Live) is refused while the sound or its 250 ms
     acoustic tail could still be playing. The explicit stop answers are decided

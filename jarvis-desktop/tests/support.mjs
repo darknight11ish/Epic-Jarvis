@@ -119,7 +119,7 @@ await check("every real answer reads: companies, version, the chat and its butto
     assert.equal(n.why, WORDS.missing);
   }
   assert.equal(holdingLine({ offer: { holds: 2, holdsMost: 3 } }),
-    "Jarvis told the agent \"One moment please\" 2 of 3 times.");
+    "Atlas told the agent \"One moment please\" 2 of 3 times.");
 });
 
 await check("History: a support chat's record reads, each line with its author, the same words as the phone's", async () => {

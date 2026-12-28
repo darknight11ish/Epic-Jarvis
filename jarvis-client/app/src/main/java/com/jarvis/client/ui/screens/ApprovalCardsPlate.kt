@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
  *
  * Two choices, both cosmetic:
  *
- *  * "Start short" (the DEFAULT): a card shows one short line - "Jarvis wants to
+ *  * "Start short" (the DEFAULT): a card shows one short line - "Atlas wants to
  *    send the email shown." - and an "Explain more" button opens the whole card,
  *    which is everything a person is agreeing to: the exact line or value being
  *    changed, why it matters, whether Windows Hello is asked for, and what
@@ -44,14 +44,14 @@ import kotlinx.coroutines.launch
  *
  * WHERE IT LIVES. On this phone: **Settings, the "Approval cards" row, right
  * under "Appearance"** - the neighbouring display preferences, because what it
- * changes is how much of a card is drawn. It is under the "How it looks"
+ * changes is how much of a card is drawn. It is under the "Look"
  * heading, and a search for "approval" finds it too.
  *
  * THE VALUE IS THE PC'S, NOT THIS PHONE'S. It is kept in card-prefs.json in the
- * Jarvis settings folder, beside appearance.json and animal.json, and read over
+ * Atlas settings folder, beside appearance.json and animal.json, and read over
  * `GET /api/card-prefs` (backend/jarvis_card_summary.py) - so the desktop's own
  * switch and this row are the same setting. Cosmetic, so it changes at once with
- * no approval card, both ways, from either app or by asking Jarvis.
+ * no approval card, both ways, from either app or by asking Atlas.
  */
 @Composable
 internal fun ApprovalCardsSection() {
@@ -62,6 +62,19 @@ internal fun ApprovalCardsSection() {
     var readError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
+
+    fun send(json: String) {
+        busy = true
+        said = null
+        scope.launch {
+            try {
+                said = JarvisRuntime.setCardSetting(json)
+            } finally {
+                busy = false
+                reads += 1
+            }
+        }
+    }
 
     LaunchedEffect(reads) {
         when (val r = JarvisRuntime.cardPrefsRead()) {
@@ -76,8 +89,8 @@ internal fun ApprovalCardsSection() {
     Section(CardSummary.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
             Text(
-                "Cards that ask for your OK. This only changes how much of a card is shown at " +
-                    "first - the same card, the same words underneath, the same buttons.",
+                "Cards that ask for your OK. These change how a card looks, never what it " +
+                    "asks, its risk rating or its buttons.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,
             )
@@ -134,6 +147,43 @@ internal fun ApprovalCardsSection() {
                             style = MaterialTheme.typography.bodySmall,
                             color = chrome.textMid,
                         )
+                    }
+                    p.options.forEach { option ->
+                        Gap(10)
+                        Text(
+                            option.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = chrome.textHi,
+                        )
+                        option.choices.forEach { (value, label) ->
+                            val chosen = value == option.value
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    if (chosen) "$label (in use)" else label,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (chosen) chrome.okInk else chrome.textMid,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (!chosen) {
+                                    Quiet(
+                                        "Use this",
+                                        enabled = !busy,
+                                        onClick = {
+                                            CardSummary.optionBody(p, option.id, value)?.let(::send)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (p.options.isNotEmpty()) {
+                        Gap(8)
+                        Text(
+                            p.essentials,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo,
+                        )
+                        Quiet(p.resetLabel, enabled = !busy, onClick = { send(CardSummary.resetBody()) })
                     }
                     Gap(6)
                     // What the PC really holds, in its own words: a real choice,

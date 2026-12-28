@@ -2,7 +2,7 @@
  * Automatic learning, in the Brain window's Memory tab - JARVIS-API.md
  * section 19, "Automatic learning" (the owner's decision of 2026-09-24).
  *
- * Jarvis saves facts about the owner and their projects from the owner's
+ * Atlas saves facts about the owner and their projects from the owner's
  * own words, without a card for each one, and every one of them is listed
  * here with a one-tap Forget. This module holds the words and reads what
  * the PC sends; brain.js holds the state, draws it, and calls the four
@@ -16,17 +16,17 @@
  *   email addresses wait for a yes even with the
  *   second one on (the owner's decision after the safety research; the PC
  *   enforces it, this window only says so).
- * - "Save facts even when Jarvis had to reword them" (2026-11-02, option C1 of
+ * - "Save facts even when Atlas had to reword them" (2026-11-02, option C1 of
  *   the memory-card research; off by default). The same shape again: ON is one
  *   approval card (`learning_paraphrase_enable`), OFF is immediate. It relaxes
  *   ONE check - "not in your own words" - and nothing else, and a fact it saves
  *   carries REWORDED_MARK in the list below. The card says, in the owner's own
  *   plain words, that a wrong paraphrase can then be stored and recalled.
  * - "Saved automatically": newest first, the fact, when, a small "said
- *   aloud" mark for voice, REWORDED_MARK for a fact in Jarvis's own words,
+ *   aloud" mark for voice, REWORDED_MARK for a fact in Atlas's own words,
  *   Forget on each, and "Load older".
  * - On a `memory_saved` event (`{"ids": [...]}`, never the text) a quiet
- *   line, "Jarvis remembered 2 things", that opens the list. Never a
+ *   line, "Atlas remembered 2 things", that opens the list. Never a
  *   pop-up, never the fact's words in a notification.
  *
  * Everything the PC sends goes in as text (`el()` in brain.js uses
@@ -43,26 +43,26 @@ import { readReplaced } from "./memory-used.js";
 /** Section 5's words, word for word. The phone says the same. */
 export const AUTO_LABEL = "Learn automatically";
 export const AUTO_DETAIL =
-  "Jarvis saves facts about you and your projects from what you type or say to it - " +
+  "Atlas saves facts about you and your projects from what you type or say to it - " +
   "never from web pages, emails, documents or notes. You can forget any of them here.";
 export const SENSITIVE_LABEL = "Also remember sensitive topics automatically";
 export const SENSITIVE_DETAIL =
-  "Health, money, and private details about other people. When this is off, Jarvis " +
+  "Health, money, and private details about other people. When this is off, Atlas " +
   "asks you first. Passwords, PINs, account and ID numbers, birthdays, phone " +
   "numbers and email addresses always wait for your yes.";
 /** 2026-11-02, option C1 of the memory-card research: ONE named switch, off by
  *  default, that relaxes ONE check - "not in your own words". The phone says
  *  the same words (net/AutoLearn.kt). */
-export const PARAPHRASE_LABEL = "Save facts even when Jarvis had to reword them";
+export const PARAPHRASE_LABEL = "Save facts even when Atlas had to reword them";
 export const PARAPHRASE_DETAIL =
   "When a fact's words are Atlas's own rather than yours, it saves it and marks it " +
-  "\"Jarvis's own words\" instead of asking. It may write down something you did " +
+  "\"Atlas's own words\" instead of asking. It may write down something you did " +
   "not say, so every one is listed here with Forget. Nothing else is relaxed.";
 /** The mark a fact saved that way carries, in both apps. */
-export const REWORDED_MARK = "Jarvis's own words";
+export const REWORDED_MARK = "Atlas's own words";
 export const REWORDED_TITLE =
   "Atlas reworded this in its own words, and you turned on \"Save facts even when " +
-  "Jarvis had to reword them\". It may not say what you said - forget it if it does not.";
+  "Atlas had to reword them\". It may not say what you said - forget it if it does not.";
 export const LIST_TITLE = "Saved automatically";
 
 /** The approval-card actions each switch's ON raises (jarvis-framework.toml). */
@@ -111,9 +111,9 @@ export const SWITCHES = Object.freeze({
     waitingField: "paraphraseWaiting",
     lastField: "paraphraseLast",
     waiting: (where) =>
-      `Waiting for your approval to save facts in Jarvis's own words. Approve it ${where}.`,
-    on: "Atlas now saves a fact in its own words, marked \"Jarvis's own words\" here.",
-    off: "A fact in Jarvis's own words waits for your yes again.",
+      `Waiting for your approval to save facts in Atlas's own words. Approve it ${where}.`,
+    on: "Atlas now saves a fact in its own words, marked \"Atlas's own words\" here.",
+    off: "A fact in Atlas's own words waits for your yes again.",
   },
 });
 
@@ -192,7 +192,7 @@ export function stillOffLine(which) {
 export const LEARNING_OFF_NOTE =
   "Background learning is off, so nothing is saved automatically. Turn it on in Settings, Learning to use this.";
 
-/** The quiet line on a `memory_saved` event: "Jarvis remembered 2 things". */
+/** The quiet line on a `memory_saved` event: "Atlas remembered 2 things". */
 export function rememberedLine(n) {
   const count = Number.isInteger(n) && n > 0 ? n : 0;
   if (!count) return "";
@@ -223,7 +223,7 @@ const DEVICE_WORDS = Object.freeze({
 });
 
 /**
- * The confirm before Forget, for every fact - this list and "What Jarvis
+ * The confirm before Forget, for every fact - this list and "What Atlas
  * knows about you" alike, so both kinds are forgotten the same way. The
  * owner kept the question (decision 24); the words are both apps'.
  */
@@ -236,7 +236,7 @@ export function forgetQuestion(f) {
 }
 
 /** Said after a Forget went through. */
-export const FORGOTTEN = "Forgotten. Jarvis will not use it again.";
+export const FORGOTTEN = "Forgotten. Atlas will not use it again.";
 
 /**
  * "Erase the words" (the owner's decision, 2026-09-24): the second action
@@ -301,7 +301,7 @@ export const ERASED_NO_CHAT = "Erased. No chat was on record for this fact, so n
  * erase, once the reader had gone, left none.
  *
  * The PC is honest about that: it answers `file_clean: false` and puts the
- * explanation in `note` - "Another part of Jarvis was reading the memory file
+ * explanation in `note` - "Another part of Atlas was reading the memory file
  * at that moment, so it could not be rebuilt: an older copy of these words may
  * stay in memory.db or memory.db-wal until the fact is erased again." Both
  * apps used to print their own "Erased." and never read either field, so the
@@ -343,7 +343,7 @@ export function eraseAlsoChatNamedConfirm(chat, when = "", others = 0) {
   const n = Number.isInteger(others) && others > 0 ? others : 0;
   const stays = n
     ? `${n === 1 ? "1 other fact" : `${n} other facts`} Atlas learned in that chat ` +
-      `${n === 1 ? "stays" : "stay"}. ${DELETE_STAYS.replace("Facts Jarvis learned stay. ", "")}`
+      `${n === 1 ? "stays" : "stay"}. ${DELETE_STAYS.replace("Facts Atlas learned stay. ", "")}`
     : DELETE_STAYS;
   const support = chat && chat.kind === "support"
     ? "\n\nThis is the record of a customer-support chat - what the company said and what was " +
@@ -355,7 +355,7 @@ export function eraseAlsoChatNamedConfirm(chat, when = "", others = 0) {
     "OK: delete that chat too.\nCancel: keep the chat.";
 }
 
-/** How many OTHER facts Jarvis is using that this chat taught (the second
+/** How many OTHER facts Atlas is using that this chat taught (the second
  *  chat audit, 2026-09-28, desktop B1): "Erase the words" with its chat
  *  deletes the chat and forgets none of them, and the question now says how
  *  many stay. `invoke` rejects on failure; a read that failed says 0 - the
@@ -424,7 +424,7 @@ function readLast(v) {
 }
 
 /** A PC without automatic learning at all: the phone's words. */
-export const AUTO_MISSING = "Your PC's Jarvis does not have automatic learning yet.";
+export const AUTO_MISSING = "Your PC's Atlas does not have automatic learning yet.";
 
 /**
  * The switches and the list, read together.
@@ -479,8 +479,8 @@ export function readAuto(answer, status = null) {
         text: text(f.text),
         savedAt: num(f.saved_at),
         provenance: text(f.provenance),
-        // 2026-11-02: saved under "Save facts even when Jarvis had to reword
-        // them" - the words are Jarvis's, not the owner's. A flag only.
+        // 2026-11-02: saved under "Save facts even when Atlas had to reword
+        // them" - the words are Atlas's, not the owner's. A flag only.
         reworded: f.reworded === true,
         // Topic controls: the id of the topic this fact is filed under (0 for
         // none, then absent); brain.js looks it up to tag a topic that is not used.

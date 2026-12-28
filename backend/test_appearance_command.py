@@ -1,11 +1,11 @@
-"""Ask Jarvis for a face, and the face changes on both apps (2026-10-26).
+"""Ask Atlas for a face, and the face changes on both apps (2026-10-26).
 
     python3 backend/test_appearance_command.py
 
 WHAT THIS PROVES, AND AGAINST WHICH TEXT
 
-The owner's request: *"I'd like to be able to ask Jarvis on desktop to change
-the Jarvis face model ... and it would change it on my phone and desktop,
+The owner's request: *"I'd like to be able to ask Atlas on desktop to change
+the Atlas face model ... and it would change it on my phone and desktop,
 including if I ask on the android app."* The face and its state colours already
 lived in one document both clients follow; what was missing was a way to ASK.
 The pieces are:

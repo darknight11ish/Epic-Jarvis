@@ -10,7 +10,7 @@ Galaxy" surface is what turns this into a visible card; until one exists this
 module is a library, and this docstring says so rather than pretending.
 
 WHAT A DOSSIER HOLDS - each part from the module that already owns it
-  * `active_facts` / `retired_facts` - what Jarvis remembers about the person
+  * `active_facts` / `retired_facts` - what Atlas remembers about the person
     (`jarvis_memory.py`), read only through its public reads: `store()`,
     `entities_view()` (the person's linked facts, topics="use" so a topic the
     owner switched off or set learn-only is left out) and
@@ -34,7 +34,7 @@ WHAT A DOSSIER HOLDS - each part from the module that already owns it
   * `next_event` - the next calendar event whose title, place or notes name
     the person (`jarvis_calendar.plan()`/`run()`). The calendar reader returns
     no attendee list, so "together" is matched from the event's own words; an
-    event that names nobody Jarvis knows is never claimed as "together".
+    event that names nobody Atlas knows is never claimed as "together".
 
 THE PRIVACY INVARIANT, ENFORCED FIRST, NOT LAST
   "Hide memory lists and chat history" and App lock withhold the WHOLE dossier,
@@ -87,7 +87,7 @@ WHAT THIS IS NOT, said plainly
     marked read (the mail read is the same bounded one the briefing uses); no
     calendar is written; no approval is granted.
   * It is not a second memory search and not a directory of everyone: one name
-    in, one dossier out. `briefing_people()` lists only people Jarvis ALREADY
+    in, one dossier out. `briefing_people()` lists only people Atlas ALREADY
     knows by name (the entity layer), never every name in a calendar.
   * It does not read `jarvis_gate.py`, `jarvis_memory.py` or the mail/calendar
     modules at import time - each is imported inside the one function that
@@ -126,12 +126,12 @@ OK, EMPTY, OFF, ASKS, FAILED = "ok", "empty", "off", "asks", "failed"
 FACTS_OFF = "Not read: saved facts could not be read on this PC."
 CHAT_OFF = "Not read: chat history is not set up on this PC."
 CHAT_FAILED = "Not read: the kept chat turns could not be searched."
-EMAIL_OFF = "Not read: email is not set up for Jarvis on this PC."
-EMAIL_ASKS = ("Not read: your settings ask for a yes each time Jarvis reads email, "
+EMAIL_OFF = "Not read: email is not set up for Atlas on this PC."
+EMAIL_ASKS = ("Not read: your settings ask for a yes each time Atlas reads email, "
               "and a dossier does not raise a card for that.")
 EMAIL_FAILED = "Not read: the mail server did not answer."
-CALENDAR_OFF = "Not read: the calendar is not set up for Jarvis on this PC."
-CALENDAR_ASKS = ("Not read: your settings ask for a yes each time Jarvis reads the "
+CALENDAR_OFF = "Not read: the calendar is not set up for Atlas on this PC."
+CALENDAR_ASKS = ("Not read: your settings ask for a yes each time Atlas reads the "
                  "calendar, and a dossier does not raise a card for that.")
 CALENDAR_FAILED = "Not read: the calendar server did not answer."
 COMMITMENTS_OFF = "Not read: the to-do list could not be read on this PC."
@@ -837,7 +837,7 @@ def render(dossier: dict) -> str:
             lines.append("No longer true:")
             lines.extend(f"- {f['text']}" for f in retired)
     else:
-        lines.append("Jarvis has no saved facts about them.")
+        lines.append("Atlas has no saved facts about them.")
     for turn in dossier.get("recent_chat") or []:
         when = _when_line(turn.get("when"))
         where = f" in \"{turn['conversation']}\"" if turn.get("conversation") else ""
@@ -874,7 +874,7 @@ def _when_line(epoch) -> str:
 
 def briefing_people(events, *, now: Optional[float] = None,
                     deps: Optional[Deps] = None) -> Optional[dict]:
-    """A compact briefing section for people Jarvis knows who are named in
+    """A compact briefing section for people Atlas knows who are named in
     today's calendar events - the pre-meeting line the guide asks the morning
     briefing for - or None when nobody is named (so a briefing with no such
     event looks exactly as it did before).

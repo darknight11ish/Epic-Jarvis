@@ -1,14 +1,14 @@
-Third-party notices - Jarvis for Android
+Third-party notices - Atlas for Android
 ========================================
 
-Jarvis is MIT-licensed, copyright (c) 2026 darknight11ish. This app is built
+Atlas is MIT-licensed, copyright (c) 2026 darknight11ish. This app is built
 with parts made by other people, and those parts keep their own licences.
 They are listed here, with the notices and licence texts their licences ask
 to travel with each copy. The PC's own list is THIRD-PARTY-NOTICES.txt at
 the top of the source (github.com/darknight11ish/Epic-Jarvis).
 
-NON-COMMERCIAL: the "hey Jarvis" wake-word models below are licensed for
-non-commercial use only. That is why Jarvis is a free, non-commercial,
+NON-COMMERCIAL: the "hey Atlas" wake-word models below are licensed for
+non-commercial use only. That is why Atlas is a free, non-commercial,
 sideloaded app and is never sold or put on Google Play.
 
 The versions are the ones in jarvis-client/app/build.gradle.kts. Keep this
@@ -66,6 +66,27 @@ License 2.0. Copyright 2025 Google LLC.
 https://github.com/google-ai-edge/LiteRT-LM
   Runs .litertlm models (such as Gemma 4 E2B) on the phone's Local AI screen.
 
+llama.cpp and ggml 0.25.1 - MIT License. Copyright (c) 2023-2026 The ggml
+authors. https://github.com/ggml-org/llama.cpp
+  Runs GGUF models on the phone's Local AI screen (libjarvis_llama.so).
+
+PrivateLM's llama.cpp Android plugin (orailnoor/cross-platform-llm-client) -
+MIT License. Copyright (c) 2025 dragneel2074.
+https://github.com/orailnoor/cross-platform-llm-client
+  Its JNI wrapper and build file are adapted for that library.
+
+Tesseract4Android 4.9.0 (cz.adaptech.tesseract4android:tesseract4android) -
+Apache License 2.0. Copyright Robert Pösel and tess-two contributors.
+https://github.com/adaptech-cz/Tesseract4Android
+  Reads the words in this phone's screenshots, on the phone. It includes
+  Tesseract OCR (Apache-2.0, https://github.com/tesseract-ocr/tesseract),
+  Leptonica (BSD-2-Clause, http://www.leptonica.org), libjpeg (the Independent
+  JPEG Group licence) and libpng (libpng licence).
+
+Tesseract English reading data (tessdata_fast 4.1.0, assets/tessdata/
+eng.traineddata) - Apache License 2.0. Copyright 2006-2022 Google Inc.
+https://github.com/tesseract-ocr/tessdata_fast
+
 ZXing ("Zebra Crossing") core 3.5.3 (com.google.zxing:core) - Apache License
 2.0. Copyright ZXing authors. https://github.com/zxing/zxing
   Finds the pairing QR code in a camera picture, on the phone.
@@ -108,7 +129,7 @@ hey_atlas.onnx (in assets/wakeword/, added 2026-11-25) - the owner's own
   negative features derive from the davidscripka/openwakeword_features
   dataset released under that licence.
 
-stop_head.bin (in assets/wakeword/) - Jarvis's own small "stop" model,
+stop_head.bin (in assets/wakeword/) - Atlas's own small "stop" model,
   trained on openWakeWord embeddings of synthetic voices, so it is treated
   under the same CC BY-NC-SA 4.0 terms as the models above. The voices it
   was trained on: Piper's LibriTTS-R voice ("LibriTTS-R: A Restored
@@ -167,10 +188,10 @@ says so:
 
   update/ApkUpdater.kt - adapted from its update/AppUpdater.kt and the
   shape of its update JSON: the version + sha256 + size manifest, and the
-  rule that a download which does not match it is refused. Jarvis only adds
+  rule that a download which does not match it is refused. Atlas only adds
   this check to the download it already had; nothing installs itself.
 
-Jarvis's versions are narrower on purpose: the backup carries this phone's
+Atlas's versions are narrower on purpose: the backup carries this phone's
 SETTINGS ONLY - never the pairing token, chats, saved memories, pictures or
 logs - and a restore still ends at Android's own installer, opened by the
 owner's tap. No Mobile Harness name or branding is used, and no other part

@@ -16,7 +16,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * A temporary chat, and "Used in this answer" / "Jarvis remembered N things"
+ * A temporary chat, and "Used in this answer" / "Atlas remembered N things"
  * on the phone (the owner's decisions of 2026-09-25; [TemporaryChat],
  * [MemoryUsed]). The headers and bodies are the ones the patch stack and
  * `backend/rebuilt/jarvis_memory.py` `used_view` send

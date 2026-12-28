@@ -67,6 +67,25 @@ class PickContactBackupTest {
     }
 
     @Test
+    fun `a command is taken off the flow before it is acted on`() {
+        // A StateFlow hands its last value to every new collector, so a command
+        // left there was texted again when hands-free was switched off and on.
+        val code = src("service/HandsfreeService.kt")
+        val taken = code.indexOf("JarvisRuntime.takeHandsfreeCommand(command)")
+        assertTrue("the command is never taken off the flow", taken > 0)
+        assertTrue("taken only after the send", taken < code.indexOf("SmsDispatch.send("))
+        assertFalse("a delivered-twice command would be sent twice", code.contains("lastCommand = null"))
+    }
+
+    @Test
+    fun `a long text is split by Android's own count`() {
+        // 71 to 160 characters with an emoji or a curly quote do not fit one part.
+        val code = src("net/SmsDispatch.kt")
+        assertTrue(code.contains("val parts = manager.divideMessage(text)"))
+        assertFalse(code.contains("text.length >"))
+    }
+
+    @Test
     fun `PendingText is memory only`() {
         val code = src("data/PendingText.kt")
         for (banned in listOf("File(", "SharedPreferences", "DataStore", "openFileOutput", "Room", "writeText")) {

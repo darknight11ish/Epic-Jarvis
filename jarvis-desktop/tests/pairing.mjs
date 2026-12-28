@@ -51,7 +51,7 @@ await check("a token typed here says it is in Windows Credential Manager", async
   assert.ok(clearable, "Clear token is disabled for a token typed here");
 });
 
-await check("Jarvis's own token is named as such, and Clear is not offered for it", async () => {
+await check("Atlas's own token is named as such, and Clear is not offered for it", async () => {
   const page = await open();
   const state = await page.locator("#token-state").innerText();
   const clearable = await page.locator("#clear-token").isEnabled();
@@ -65,7 +65,7 @@ await check("Jarvis's own token is named as such, and Clear is not offered for i
 
 /* ── Clear token ─────────────────────────────────────────────────────────── */
 
-await check("Clear token goes back to Jarvis's own token, and says so", async () => {
+await check("Clear token goes back to Atlas's own token, and says so", async () => {
   const page = await open({ apiSettings: { typedToken: "typed-one" } });
   await page.locator("#clear-token").click();
   await page.waitForTimeout(250);
@@ -79,7 +79,7 @@ await check("Clear token goes back to Jarvis's own token, and says so", async ()
   assert.match(state, /Atlas's own/);
 });
 
-await check("with nothing to fall back to, Clear says Jarvis may refuse this app", async () => {
+await check("with nothing to fall back to, Clear says Atlas may refuse this app", async () => {
   const page = await open({ apiSettings: { typedToken: "typed-one", backendFileToken: null } });
   await page.locator("#clear-token").click();
   await page.waitForTimeout(250);
@@ -102,14 +102,14 @@ await check("a token Credential Manager refuses is NOT saved, and Settings says 
   assert.doesNotMatch(state, /set here/, "the page claims a token was set here");
 });
 
-await check("Jarvis's own token in Credential Manager is named as such", async () => {
+await check("Atlas's own token in Credential Manager is named as such", async () => {
   const page = await open({ apiSettings: { backendCmToken: "backend-cm-token", backendFileToken: null } });
   const state = await page.locator("#token-state").innerText();
   await page.close();
   assert.match(state, /Atlas's own, kept in Windows Credential Manager/);
 });
 
-await check("Jarvis's own token still in the old file says to update the backend", async () => {
+await check("Atlas's own token still in the old file says to update the backend", async () => {
   const page = await open();
   const state = await page.locator("#token-state").innerText();
   await page.close();

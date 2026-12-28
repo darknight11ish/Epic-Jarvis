@@ -71,11 +71,11 @@ WHAT EACH DOOR DOES, AND WHAT IT CANNOT DO
 
 WHAT A HERMES SKILL REALLY GETS, SAID ON THE CARD AND ON THE ROW
 
-Hermes and Jarvis both follow the agentskills.io format, so a Hermes skill
+Hermes and Atlas both follow the agentskills.io format, so a Hermes skill
 folder usually installs as it is. What does NOT come across is Hermes's
 extra semantics (`platforms`, `metadata.hermes.*` conditional activation,
 `required_environment_variables`) - they are kept in `extra_fields` and do
-nothing here - and **a skill's `scripts/` folder is never run**. Jarvis skills
+nothing here - and **a skill's `scripts/` folder is never run**. Atlas skills
 are instructions, full stop. Every card and every row for a skill that ships
 one says it in the owner's words (Gemini's ruling 6):
 
@@ -161,9 +161,9 @@ _NOT_A_MEMBER = re.compile(r"^(?:[A-Za-z]:|[\\/]|.*(?:^|[\\/])\.\.(?:[\\/]|$))")
 
 #: Routes this module answers. Nothing here duplicates `GET /api/skills` or
 #: `POST /api/skills/decide` - those already exist and both apps use them.
-GET_ROUTES = ("/api/skills/menu",)
+GET_ROUTES = ("/api/skills/menu", "/api/skills/check")
 POST_ROUTES = ("/api/skills/install", "/api/skills/import/scan",
-               "/api/skills/state", "/api/skills/edit")
+               "/api/skills/state", "/api/skills/edit", "/api/skills/check")
 
 _NO_SKILLS = ("jarvis_skills.py is not beside this file, so there is no skill "
               "library to open")
@@ -951,7 +951,7 @@ def menu() -> dict:
         off_rows.append(_row(folder.name, row or {}, folder, False))
         seen.add(folder.name)
     # A row in the index whose folder is gone is a skill that was deleted from
-    # under Jarvis (or a half-finished move). It is NOT an installed skill, and
+    # under Atlas (or a half-finished move). It is NOT an installed skill, and
     # saying it is would be a claim the load path cannot back.
     missing = sorted(n for n in ix if n not in seen)
     root = hermes_root()
@@ -1025,7 +1025,7 @@ def _hermes_folder(rel: Any) -> tuple:
 
     The client never sends a path: it sends the relative name the scan showed
     it, and this joins it under the one root and proves the result is still
-    inside - so `../../` is not a way to make Jarvis read somewhere else.
+    inside - so `../../` is not a way to make Atlas read somewhere else.
     """
     rel = str(rel or "").strip().replace("\\", "/").strip("/")
     if not rel or rel.startswith("/") or ":" in rel:
@@ -1491,11 +1491,14 @@ def handle_get(route: str, query: str = "") -> tuple:
                     return 200, r
             return 404, {"ok": False, "reason": f"no skill called {wanted}"}
         return (200 if out.get("ok") else 503), out
+    if route == "/api/skills/check":
+        import jarvis_addon_check
+        return 200, jarvis_addon_check.status()
     return 404, {"error": "no such read"}
 
 
 def handle_post(route: str, body: Any) -> tuple:
-    """(status, payload) for the four command routes."""
+    """(status, payload) for the command routes."""
     if not isinstance(body, dict):
         return 400, {"error": "need a JSON object"}
     if route == "/api/skills/install":
@@ -1506,6 +1509,9 @@ def handle_post(route: str, body: Any) -> tuple:
         return set_state(body)
     if route == "/api/skills/edit":
         return edit(body)
+    if route == "/api/skills/check":
+        import jarvis_addon_check
+        return jarvis_addon_check.request(body)
     return 404, {"error": "no such command"}
 
 
@@ -1517,7 +1523,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     patch: `plugins/ready/skill-menu/plugin.json` names this module and
     `jarvis_plugins.py` makes the call a patch would have made.
 
-    It adds five routes and touches none of the ones that already exist:
+    It adds its own routes and touches none of the ones that already exist:
     `GET /api/skills` (the list) and `POST /api/skills/decide` (the removal,
     and its "are you sure?") are jarvis_hud.py's already, in both apps.
     """

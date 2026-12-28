@@ -2,7 +2,7 @@
  * Per-model thinking levels (Section 5.5; JARVIS-API section 27/thinking;
  * backend jarvis_thinking.py, thinking.patch).
  *
- * Lets Jarvis think through complex questions before answering. Thinking
+ * Lets Atlas think through complex questions before answering. Thinking
  * spends conversation room (tokens).
  * Levels: Off / Quick / Deep / Auto per running model.
  * Changing levels needs NO approval card.
@@ -14,11 +14,11 @@ export const LEVELS = Object.freeze(["off", "quick", "deep", "auto"]);
 export const DEFAULT = "off";
 export const TITLE = "Thinking levels";
 export const DETAIL =
-  "Lets Jarvis think through complex questions before answering. Thinking spends some of your conversation room.";
+  "Lets Atlas think through complex questions before answering. Thinking spends some of your conversation room.";
 export const NOTICE =
-  "Thinking uses conversation room: when Jarvis thinks before answering, the thinking tokens take up part of the conversation room.";
+  "Thinking uses conversation room: when Atlas thinks before answering, the thinking tokens take up part of the conversation room.";
 export const MISSING =
-  "Your PC's Jarvis does not have thinking controls yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have thinking controls yet - run apply-patches.ps1 on the PC.";
 
 export const LEVEL_LABELS = Object.freeze({
   off: "Off",

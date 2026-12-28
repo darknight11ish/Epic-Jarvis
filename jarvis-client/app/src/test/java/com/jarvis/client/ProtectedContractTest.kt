@@ -15,7 +15,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * "Protected from Jarvis" on the phone, as the contract says the PC answers
+ * "Protected from Atlas" on the phone, as the contract says the PC answers
  * (`.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md`), read the way this
  * phone reads it.
  *
@@ -215,10 +215,10 @@ class ProtectedContractTest {
             Regex("\"protection\" to (\\d+),").find(screen) != null)
         val jump = file("jarvis-client/app/src/main/java/com/jarvis/client/ui/SettingsJump.kt")
         assertTrue("the jump list has no entry",
-            jump.contains("Entry(\"Protected from Jarvis\", \"protection\")"))
+            jump.contains("Entry(\"Protected from Atlas\", \"protection\")"))
         val search = file("jarvis-client/app/src/main/java/com/jarvis/client/ui/SettingsSearch.kt")
         assertTrue("the search index has no row",
-            search.contains("key = \"protection\", title = \"Protected from Jarvis\""))
+            search.contains("key = \"protection\", title = \"Protected from Atlas\""))
     }
 
     /** A repository file, from Gradle's working folder (`jarvis-client/app`). */

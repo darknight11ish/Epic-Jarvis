@@ -116,7 +116,7 @@ internal fun ThinkingSection(canAct: Boolean) {
                     color = chrome.warnInk,
                 )
                 v != null -> {
-                    // WHEN Jarvis thinks (the owner's decision of 2026-10-11):
+                    // WHEN Atlas thinks (the owner's decision of 2026-10-11):
                     // the two plain choices, above the per-model levels. It is
                     // drawn from the PC's own answer, and - on a PC too old to
                     // send one - from Thinking's own two rows, so the owner is

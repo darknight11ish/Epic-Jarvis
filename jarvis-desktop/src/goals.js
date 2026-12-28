@@ -4,7 +4,7 @@
  * jarvis_goals.py).
  *
  * The owner types a goal ("insulate the garage before winter") and a short
- * plan - typed by hand, or something they asked Jarvis to suggest in an
+ * plan - typed by hand, or something they asked Atlas to suggest in an
  * ordinary chat message first and pasted in. They edit it, then Accept it.
  * Accepting sets up a weekly, model-free check-in at once, with no card -
  * like a plain repeating reminder (the owner, 2026-09-28): it only ever
@@ -12,7 +12,7 @@
  * an older PC may still say "waiting" for it.) Ticking a step
  * done, and Stop tracking, need no card and are immediate, like a to-do
  * item. When a step needs real action (search installers, draft an email),
- * the owner asks Jarvis for that in ordinary chat - unrelated to this file.
+ * the owner asks Atlas for that in ordinary chat - unrelated to this file.
  *
  * This module holds the words and reads what the PC sends; brain.js draws
  * the section and calls the four Rust commands (src-tauri/src/brain/
@@ -53,7 +53,7 @@ export const GOALS_DETAIL =
 
 /** A PC without the scheduler patch behind Goals (jarvis_goals.py). */
 export const GOALS_MISSING =
-  "Your PC's Jarvis does not have Goals yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have Goals yet - run apply-patches.ps1 on the PC.";
 
 export const EMPTY_GOALS = "No goals yet. Say what you want to get done, below.";
 

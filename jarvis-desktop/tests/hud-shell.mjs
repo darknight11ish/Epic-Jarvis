@@ -342,7 +342,7 @@ await check("Q5: LOOKS, lookForPreset, data-hud-layout and jarvis:hud-look are g
 
 await check("H3-PM-2: Ambient's left rail is a drawer, not an unreachable hidden rail", () => {
   // The old center-core block hid the left rail outright, so its cards (and
-  // the protected Jarvis-bar card H2 renders there in edit mode) were
+  // the protected Atlas-bar card H2 renders there in edit mode) were
   // unreachable. It now uses the same drawer + [Navigation] toggle as
   // two-column-right and single-stage-bento.
   assert.equal(page.includes('html[data-hud-shell="center-core"] .rail.left{display:none;}'),

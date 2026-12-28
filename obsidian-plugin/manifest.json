@@ -1,9 +1,9 @@
 {
   "id": "jarvis-notes-bridge",
-  "name": "Jarvis notes bridge",
+  "name": "Atlas notes bridge",
   "version": "0.1.3",
   "minAppVersion": "1.13.0",
-  "description": "Ask your local Jarvis about the note or selection you are reading, and drive note edits through Jarvis's own one-card routes. It never writes the vault itself and never approves a card.",
+  "description": "Ask your local Atlas about the note or selection you are reading, and drive note edits through Atlas's own one-card routes. It never writes the vault itself and never approves a card.",
   "author": "Epic-Jarvis field test",
   "isDesktopOnly": true
 }

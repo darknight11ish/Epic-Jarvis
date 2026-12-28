@@ -41,7 +41,8 @@ const check = async (name, fn) => {
 async function workTab(brainOverrides = {}, data = {}) {
   const page = await K.open(browser, base, "brain.html",
     { ...data, brain: { ...K.BRAIN, ...brainOverrides } }, SIZE);
-  await page.locator("#tab-work").click();
+  await page.locator("#tab-tasks").click();
+  await page.locator('[data-part-pick="approvals"]').click();
   await page.waitForTimeout(300);
   return page;
 }
@@ -50,12 +51,25 @@ await check("one row per past card: title, outcome, when, device", async () => {
   const page = await workTab();
   const text = await page.locator("#activity").innerText();
   await page.close();
-  assert.match(text, /Jarvis wants your OK for "send email"/);
+  assert.match(text, /Atlas wants your OK for "send email"/);
   assert.match(text, /Approved/);
   assert.match(text, /this PC/);
-  assert.match(text, /Jarvis wants your OK for "run shell on host"/);
+  assert.match(text, /Atlas wants your OK for "run shell on host"/);
   assert.match(text, /Denied/);
   assert.match(text, /another device/);
+});
+
+await check("the part of the app that answered is never shown by its internal name", async () => {
+  const page = await workTab({
+    gate_history: { available: true, pending: [], history: [
+      { id: "s1", action: "web_research", created: 1_700_000_000, state: "approved",
+        decided_by: "desktop_spotlight" },
+    ] },
+  });
+  const text = await page.locator("#activity").innerText();
+  await page.close();
+  assert.match(text, /on the PC/);
+  assert.ok(!/desktop_spotlight/.test(text), "the internal name reached the screen");
 });
 
 await check("an unrecognised state reads \"Not reported\", never a guess", async () => {
@@ -101,7 +115,7 @@ await check("a title falls back to the same wording a live card with no notice u
   });
   const text = await page.locator("#activity").innerText();
   await page.close();
-  assert.match(text, /Jarvis wants your OK for "switch model"/);
+  assert.match(text, /Atlas wants your OK for "switch model"/);
 });
 
 await check("never shares a list with a waiting card, even when one is live", async () => {
@@ -118,7 +132,7 @@ await check("never shares a list with a waiting card, even when one is live", as
   assert.ok(!/live1/.test(text) && !/LIVE CARD/.test(text),
     "a waiting card's own words reached the read-only past-approvals pane");
   // Only the fixture's three PAST rows are on screen, never a fourth.
-  assert.equal((text.match(/Jarvis wants your OK for/g) || []).length, 3);
+  assert.equal((text.match(/Atlas wants your OK for/g) || []).length, 3);
 });
 
 await check("a PC without the module says so, with no Retry", async () => {
@@ -146,6 +160,37 @@ await check("gate_history is read through the Brain's fixed read allowlist, not 
   // tools/check_parity.py - not a second call that tool would need to learn.
   const parity = readRepo("tools/check_parity.py");
   assert.match(parity, /"\/api\/pending":\s*\("ported"/);
+});
+
+const TOOLS = {
+  ok: true, withheld: false, days: 90, logging: true, note: "Counts what the AI model asked for.",
+  changes: [{ at: 1_700_000_000, tool: "file_read", label: "Read a file", on: false }],
+  tools: [
+    { tool: "web_search", label: "Web search", on: true, used: 3, failed: 1, last_used: 1_700_000_000 },
+    { tool: "calculator", label: "Calculator", on: true, used: 0, failed: 0, last_used: null },
+    { tool: "shell_exec", label: "Run a command", on: false, used: 0, failed: 0, last_used: null },
+  ],
+};
+
+await check("tool history: counts, changes, on and unused tools", async () => {
+  const page = await workTab({ tool_history: TOOLS });
+  await page.locator("#tool-history summary").click();
+  const text = await page.locator("#tool-history").innerText();
+  const buttons = await page.locator("#tool-history button").count();
+  await page.close();
+  assert.match(text, /2 on, 1 off\. 1 used in the last 90 days\./);
+  assert.match(text, /Read a file turned off/);
+  assert.match(text, /Used 3 times[^\n]*1 failed/);
+  assert.match(text, /Not used/);
+  assert.match(text, /Off and not used \(1\): Run a command/);
+  assert.equal(buttons, 0);
+});
+
+await check("tool history: hidden says why and shows no tool", async () => {
+  const page = await workTab({ tool_history: { ok: false, withheld: true, why: "Hidden now.", tools: [] } });
+  const text = await page.locator("#tool-history").innerText();
+  await page.close();
+  assert.equal(text.trim(), "Hidden now.");
 });
 
 await browser.close();

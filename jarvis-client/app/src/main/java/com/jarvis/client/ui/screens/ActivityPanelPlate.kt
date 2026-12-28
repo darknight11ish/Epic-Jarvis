@@ -20,7 +20,7 @@ import com.jarvis.client.ui.theme.LocalChrome
  * that shows what Atlas is doing on the PC and phone opens by itself, and
  * whether it carries Stop and Pause.
  *
- * Drawn inside the Floating Jarvis section, under the floating face, because the
+ * Drawn inside the Floating Atlas section, under the floating face, because the
  * face is how the panel shows over other apps: a tap on it while Atlas works
  * opens the panel there instead of the app.
  *

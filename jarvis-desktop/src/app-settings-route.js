@@ -1,6 +1,6 @@
 /**
  * "Turn off the floating face", "switch to the light theme", "turn on the
- * sound when I finish speaking" - asked in the Jarvis bar, typed or in Live.
+ * sound when I finish speaking" - asked in the Atlas bar, typed or in Live.
  *
  * These settings are kept by THIS computer, not by the PC's Atlas, so the PC
  * changes nothing: it names the change in X-Jarvis-Route's `app_setting`
@@ -33,6 +33,7 @@ export const PC_KEYS = Object.freeze({
   progress_box: ["on", "off"],
   follow_system: ["on", "off"],
   heard_sound: ["on", "off"],
+  tidy_speech: ["on", "off"],
   open_bar_button: ["on", "off"],
   theme: ["reactor", "daylight", "contrast"],
   // The one Motion setting (2026-12-21) and its Custom areas: motion.js.
@@ -41,6 +42,12 @@ export const PC_KEYS = Object.freeze({
   motion_switches: ["on", "off"],
   motion_pages: ["on", "off"],
   motion_cards: ["on", "off"],
+  motion_hourglass: ["on", "off"],
+  motion_checkmark: ["on", "off"],
+  motion_plane: ["on", "off"],
+  motion_fill: ["on", "off"],
+  motion_padlock: ["on", "off"],
+  motion_moon: ["on", "off"],
   // How switches move (2026-12-20): this computer's own, in switch-style.js.
   toggle_style: ["importance", "charge", "drop", "plain"],
   // The glass look (2026-12-19): this computer's own, in glass-look.js.
@@ -64,6 +71,25 @@ export const PC_KEYS = Object.freeze({
   // The glass look and job cards together (2026-12-24).
   visual_extras: ["on", "off"],
 });
+
+/**
+ * Atlas's own keyboard shortcuts that may be changed by asking (hotkeys.rs
+ * `ACTIONS`). Stop everything is left out on purpose: only Settings moves it.
+ */
+export const SHORTCUT_IDS = Object.freeze([
+  "toggle_quickbar", "ingest_clipboard", "capture_screen", "quick_note", "toggle_widget",
+  "toggle_floating", "talk_to_type", "toggle_watch", "toggle_live", "clipboard_time_machine",
+]);
+
+const SHORTCUT_WORD =
+  /^(on|off|(?:(?:Control|Alt|Shift|Super)-){1,4}(?:[A-Z]|[0-9]|F(?:[1-9]|1[0-9]|2[0-4])|Space))$/;
+
+/** "toggle_quickbar:Control-Shift-Space" to {id, keys}, or null. */
+export function parseShortcut(value) {
+  const [id, word, extra] = String(value).split(":");
+  if (extra !== undefined || !SHORTCUT_IDS.includes(id) || !SHORTCUT_WORD.test(word || "")) return null;
+  return { id, keys: word.replaceAll("-", "+") };
+}
 
 /** Settings' own Text size buttons, smallest first (settings.js TEXT_SIZES). */
 export const TEXT_SIZES = Object.freeze([0.9, 1, 1.15, 1.3, 1.5]);
@@ -126,6 +152,9 @@ export function parseAppSetting(route) {
   if (!raw || typeof raw !== "object") return null;
   const key = typeof raw.key === "string" ? raw.key : "";
   const value = typeof raw.value === "string" ? raw.value : "";
+  // Keyboard shortcuts: a shortcut and its new state, or "check for clashes".
+  if (key === "shortcut") return parseShortcut(value) ? { key, value } : null;
+  if (key === "shortcut_check") return value === "run" ? { key, value } : null;
   const allowed = Object.prototype.hasOwnProperty.call(PC_KEYS, key) ? PC_KEYS[key] : null;
   if (!allowed || !allowed.includes(value)) return null;
   return { key, value };
@@ -149,6 +178,7 @@ export function failedLine(error) {
  *   saveMotionStyle(style), saveMotionArea(area, on) - optional, motion.js.
  *   saveHeard(on), saveOpenBarShown(on) - return whether they saved;
  *   saveIdleNew(id) - chat-history.js saveIdleNewChoice, answers what it saved.
+ *   showShortcutCheck() - opens Settings, Shortcuts and runs the clash check.
  * Resolves to "" when it worked, or to the line to announce when it did not.
  */
 export async function applyAppSetting(change, deps) {
@@ -156,6 +186,20 @@ export async function applyAppSetting(change, deps) {
   const on = change.value === "on";
   try {
     switch (change.key) {
+      case "shortcut": {
+        const { id, keys } = parseShortcut(change.value);
+        try {
+          await deps.invoke("set_shortcut", { id, keys });
+        } catch (error) {
+          // Most often another program holds the key: show what else does.
+          if (deps.showShortcutCheck) deps.showShortcutCheck();
+          throw error;
+        }
+        return "";
+      }
+      case "shortcut_check":
+        if (deps.showShortcutCheck) deps.showShortcutCheck();
+        return "";
       case "floating_face":
       case "floating_click_through": {
         // set_floating takes both halves; the one not asked about goes back as it was.
@@ -202,6 +246,9 @@ export async function applyAppSetting(change, deps) {
         await deps.invoke("set_theme", { theme: THEME_IDS[change.value] });
         return "";
       }
+      case "tidy_speech":
+        await deps.invoke("set_tidy_speech", { on });
+        return "";
       case "heard_sound":
         return deps.saveHeard(on) ? "" : failedLine(new Error("this computer would not save it"));
       case "open_bar_button":
@@ -213,7 +260,13 @@ export async function applyAppSetting(change, deps) {
       case "motion_faces":
       case "motion_switches":
       case "motion_pages":
-      case "motion_cards": {
+      case "motion_cards":
+      case "motion_hourglass":
+      case "motion_checkmark":
+      case "motion_plane":
+      case "motion_fill":
+      case "motion_padlock":
+      case "motion_moon": {
         const save = typeof deps.saveMotionArea === "function" ? deps.saveMotionArea : saveMotionArea;
         return save(change.key.slice("motion_".length), on)
           ? "" : failedLine(new Error("this computer would not save it"));

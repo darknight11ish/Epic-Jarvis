@@ -13,7 +13,7 @@ decision of 2026-09-25: ONE scheduler, reused for briefings, sleep mode and
 the overnight tidy.
 
 WHY IT IS CALLED "STANDBY SCHEDULE", NOT "SLEEP MODE"
-Jarvis already has the thing that sleeps: Standby (jarvis_power_switch.py,
+Atlas already has the thing that sleeps: Standby (jarvis_power_switch.py,
 power-mode.patch). Both apps call it "Standby" (the desktop's tray: Change
 power mode > Standby; the phone's Mind: the Standby button), and it already
 frees the graphics cards. So "sleep mode" is not a second mode; it is
@@ -45,30 +45,30 @@ instant. So it is on the list at once (jarvis_schedule.Kind.plain_repeat),
 and the answer says the next night in full ("Next: Saturday 26 September,
 01:00 to 07:00"). Until then it was the scheduler's `schedule_repeat` card.
 Deleting it (either app's Coming up, Delete) is immediate - it only makes
-Jarvis do less. Pause skips it until Resume. There is only ever one standby
+Atlas do less. Pause skips it until Resume. There is only ever one standby
 schedule; to change the times, delete it and set up a new one.
 
-Deleting or pausing it does NOT wake Jarvis if it is on standby now: that
+Deleting or pausing it does NOT wake Atlas if it is on standby now: that
 is what Active is for. It only stops the next start and end.
 
 WHAT HAPPENS AT EACH END
 Which end it is comes from the clock (jarvis_schedule.in_window), not from
 which job went off, so two ends found overdue together - the PC was off all
 night, and 01:00 and 07:00 both went by - agree: it is after 07:00, so
-Jarvis is awake.
-  * The start (01:00): if Jarvis is not already on standby, set_mode
+Atlas is awake.
+  * The start (01:00): if Atlas is not already on standby, set_mode
     ("standby"). Refused while a task is running (unloading the model under
     it would break it): that night is skipped, and the schedule's line in
     Coming up says so.
   * The end (07:00): set_mode("active"), which loads the chat model again -
-    ONLY IF the standby Jarvis is on was put there by the schedule (the
+    ONLY IF the standby Atlas is on was put there by the schedule (the
     owner's decision of 2026-09-25: "Only if the schedule did it. If you
     switched Standby on yourself, it stays on until you switch it off").
     Who is read from jarvis_power.status()["why"], which jarvis_power sets
     on every change of mode and on nothing else: WHY below for the
     schedule's own change, "the owner, from ..." for a tap in either app.
     So "why == WHY" means the schedule put it there AND nothing changed the
-    mode since. If Jarvis is already awake, nothing is done.
+    mode since. If Atlas is already awake, nothing is done.
   * A start found late, inside the window (the PC came on at 03:00): standby
     then, once. The same missed-while-off rule as every other job.
 
@@ -84,7 +84,7 @@ WHO OWNS THE STANDBY - the cases, and what each end does
   * The schedule's standby, and the owner taps Standby again at 04:00: the
     mode does not change (jarvis_power_switch answers "Already standby."
     and records nothing), so it is still the schedule's - 07:00 wakes it.
-  * The 01:00 start skipped because a task was running: Jarvis stayed
+  * The 01:00 start skipped because a task was running: Atlas stayed
     awake, so 07:00 has nothing to do. If the owner then chose Standby by
     hand, it is theirs, and 07:00 leaves it.
   * The backend restarted inside the window: the mode is kept in memory
@@ -101,7 +101,7 @@ WHILE ON STANDBY (the same as standby by hand - nothing new here):
     scheduler does not look at the power mode, and "set a timer" is
     answered without the AI model (jarvis_quick.py).
   * A question is answered: Ollama loads the chat model for it, so the
-    first answer takes 5-15 seconds. Jarvis stays on standby (nothing in
+    first answer takes 5-15 seconds. Atlas stays on standby (nothing in
     this repository changes the mode on a question) until the end of the
     window or a tap on Active.
   * The going-off itself notifies nobody: kind "standby" has notify=False,
@@ -132,14 +132,14 @@ WHY = "the standby schedule"
 WAIT_S = 30.0
 
 ABOUT = (
-    "At the start, Jarvis goes on standby - the same as choosing Standby: it "
+    "At the start, Atlas goes on standby - the same as choosing Standby: it "
     "unloads its models and frees the graphics card(s).",
     "At the end, if the schedule put it on standby, it wakes (Active) and loads the "
     "chat model again, so the first answer is not slow. If you chose Standby "
     "yourself, it stays on standby until you choose Active.",
     "Timers, alarms and reminders still go off while it is on standby. A question "
     "asked then is answered, but the first answer takes 5-15 seconds.",
-    "Turning it off does not wake Jarvis if it is on standby at that moment - "
+    "Turning it off does not wake Atlas if it is on standby at that moment - "
     "choose Active for that.",
 )
 
@@ -206,17 +206,17 @@ def set_by_schedule(power) -> Optional[bool]:
     return None if who is None else who == "schedule"
 
 
-#: What each end says when Jarvis is on standby and the schedule did not
+#: What each end says when Atlas is on standby and the schedule did not
 #: put it there - by who did.
 _KEPT_AT_START = {
     "owner": "you chose it, so the end of the schedule will leave it on",
     "other": "the schedule did not put it there, so the end of the schedule will leave it on",
-    None: "Jarvis could not tell who chose it, so the end of the schedule will leave it on",
+    None: "Atlas could not tell who chose it, so the end of the schedule will leave it on",
 }
 _KEPT_AT_END = {
     "owner": "you chose Standby yourself, so it stays on until you choose Active",
     "other": "the schedule did not put it on standby, so it stays on until you choose Active",
-    None: "Jarvis could not tell who chose Standby, so it stays on until you choose Active",
+    None: "Atlas could not tell who chose Standby, so it stays on until you choose Active",
 }
 
 

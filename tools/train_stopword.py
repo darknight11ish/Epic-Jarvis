@@ -11,10 +11,10 @@ jarvis-client/app/src/test/resources/stop-golden.json.
 `train`. The data step takes about ten minutes a split on a laptop CPU.
 
 WHAT IT IS. openWakeWord turns every 80 ms of sound into 96 numbers (an
-"embedding"); its "hey jarvis" model looks at the last 16 of them. The stop
+"embedding"); its "hey atlas" model looks at the last 16 of them. The stop
 word is a second tiny model on the very same 16 x 96 numbers, the same
 shape as openWakeWord's own heads: 1,536 -> 32 -> LayerNorm -> ReLU -> 32 ->
-LayerNorm -> ReLU -> 1 -> sigmoid. It hears one word, "stop" (also "Jarvis,
+LayerNorm -> ReLU -> 1 -> sigmoid. It hears one word, "stop" (also "Atlas,
 stop", "okay, stop", "stop it"). It turns sound into one number and knows no
 words: it is not speech-to-text, which a client must never do.
 
@@ -24,7 +24,7 @@ person is used or shipped.
     medium` from https://github.com/k2-fsa/sherpa-onnx/releases/download/
     tts-models/vits-piper-en_US-libritts_r-medium.tar.bz2. Training uses
     speakers 200..519; the tests use 600..679 and 700..759, never trained on.
-  - Kokoro v0.19 (`kokoro-en-v0_19` from the same release page) - Jarvis's
+  - Kokoro v0.19 (`kokoro-en-v0_19` from the same release page) - Atlas's
     own voice family, so its sentences are the negatives that matter most.
     Voices 1..4 in training; 0 and 5..10 in the tests.
 Positives are the stop phrases; negatives are sound-alikes ("top", "shop",
@@ -55,7 +55,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 sys.path.insert(0, str(REPO / "backend"))
 
-POS = ["Stop.", "Stop!", "Stop.", "Stop!", "Jarvis, stop.", "Okay, stop.", "Stop it.", "Stop, stop."]
+POS = ["Stop.", "Stop!", "Stop.", "Stop!", "Atlas, stop.", "Okay, stop.", "Stop it.", "Stop, stop."]
 # Words and phrases that sound close to "stop" or contain its sounds.
 CONFUSE = ["Top.", "Shop.", "Stuff.", "Step.", "Spot.", "Stock.", "Stomp.", "Stoop.", "Store.",
            "Stuck.", "Star.", "Stone.", "Scott.", "Hot pot.", "Drop it.", "Stay.", "Stuffed.",
@@ -162,7 +162,7 @@ def data(split: str, piper_dir: Path, kokoro_dir: Path, wake_dir: Path, work: Pa
                 return 1
             if t < s + 0.15:                 # before the speech really starts
                 return 0
-            return None                      # the middle of "Jarvis, stop" - not used
+            return None                      # the middle of "Atlas, stop" - not used
         return f
 
     jobs = []

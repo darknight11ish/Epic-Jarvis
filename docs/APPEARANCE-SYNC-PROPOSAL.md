@@ -16,7 +16,7 @@ renderers were built from it. Pick `orbit` on the phone and `orbit` on the
 desktop and they genuinely agree.
 
 What is missing is any way to say so. All 20 endpoints the client knows are
-about *what Jarvis is doing*; none are about *what Jarvis looks like*, and
+about *what Atlas is doing*; none are about *what Atlas looks like*, and
 `POST /api/config` answers 501 by design. So appearance is per-device, and
 `AppearanceStore`'s own doc-comment has said this the whole time:
 

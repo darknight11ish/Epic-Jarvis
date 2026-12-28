@@ -2,14 +2,14 @@
 
 NEW FILE, shipped whole beside jarvis_hud.py. Nothing imports it: only
 jarvis_voices.py STARTS it, as a separate process, when the owner has
-switched the better voice on (an approval card) and Jarvis is about to speak
+switched the better voice on (an approval card) and Atlas is about to speak
 in a custom voice. It is stopped after idle minutes, in standby and when the
 switch goes off, so it does not hold graphics memory all the time.
 
 WHY A SEPARATE PROCESS. F5-TTS runs on PyTorch with CUDA: a large import, a
 model on the graphics card, and memory that is only really given back when
 the process ends. Keeping it out of the server means stopping it frees the
-card completely, and a crash in it cannot take Jarvis down.
+card completely, and a crash in it cannot take Atlas down.
 
 HOW IT IS TALKED TO: its standard input and output, one JSON line each way.
 No port, no socket - nothing on the network can reach it, and it reaches
@@ -100,7 +100,7 @@ def verify_model_files(checkpoint, vocoder_dir) -> None:
 
 
 def _args(argv):
-    ap = argparse.ArgumentParser(description="Jarvis's better voice (F5-TTS). Started by "
+    ap = argparse.ArgumentParser(description="Atlas's better voice (F5-TTS). Started by "
                                              "jarvis_voices.py; not meant to be run by hand.")
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--vocoder", required=True)

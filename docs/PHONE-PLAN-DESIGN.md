@@ -1,7 +1,7 @@
 # Tapping around on the phone: ONE plan card for a short sequence (design)
 
 **Status: designed, nothing built. No patch, no module, no route.**
-The owner asked whether Jarvis could control his Android phone "similar to how
+The owner asked whether Atlas could control his Android phone "similar to how
 Gemini on the Pixel 11 can take agentic control" (2026-10-11). **He was told
 the ability already exists as the `control_phone` action and is "one card per
 tap" - that was wrong, and this draft repeated it (see the corrections below).**
@@ -30,13 +30,13 @@ owner's phone or on any phone by this design.** The phone is in use by another
 conversation while this is written: nothing here was run against it, and no
 `adb` command was issued while writing.
 
-**In one paragraph.** Jarvis can already tap his phone: `control_phone` takes a
+**In one paragraph.** Atlas can already tap his phone: `control_phone` takes a
 **`requests` array** (`backend/jarvis_agent.py:1545-1561`, the schema at
 `:1552`), so one call can carry twenty commands under **one** card
 (`backend/jarvis_android_control.py:195-216`, `:306-333`) - **there is no cap
 on how many ride a card, and there never was.** This design therefore does not
 replace twenty cards with one; a card can already cover twenty. What it adds is
-**verification between the commands and a local record of them**: Jarvis works
+**verification between the commands and a local record of them**: Atlas works
 out the literal commands first, shows all of them in order on one card, and
 runs them while checking before every step that the phone is still the same one
 and still the app it was planned against. Said honestly, what the owner asked
@@ -49,7 +49,7 @@ end, and it stops dead - it never guesses - the moment the phone is not where
 the plan expected it. A marker on the phone shows which step of how many is
 running, one control stops it, and every step it took is written down locally
 afterwards. **One switch decides how much of it happens** - he asked for "Let
-Jarvis delete things" (§16), off by default, which covers only deletions he can
+Atlas delete things" (§16), off by default, which covers only deletions he can
 still undo and never lets an account be deleted. The session itself needs **no
 switch at all**, because nothing is loosened (§18): it rides the card
 `control_phone` already has.
@@ -112,25 +112,25 @@ safer direction, and that changed what this design asks for (item 7).
 | The card text | `backend/jarvis_android_control.py:195-216` (`describe()`) | The card body, verbatim: every literal command, numbered, with its `why`. |
 | The weight line | `backend/jarvis_android_control.py:188-192` (`CARD_WEIGHT_LINE`) | The one line that says the whole plan is heavy, and that an unmarked step is not a promise. |
 | The safe-text rule | `backend/jarvis_android_control.py:65-77` | Why `hello; reboot` cannot become two remote commands. |
-| Never tapping inside Jarvis's own app | `backend/jarvis_android_control.py:236-286` | An existing per-step guard, already "stop, do not guess". |
+| Never tapping inside Atlas's own app | `backend/jarvis_android_control.py:236-286` | An existing per-step guard, already "stop, do not guess". |
 | The plan-card machinery | `backend/jarvis_plan.py` - `:84` (`MAX_STEPS`), `:111-139` (the shapes), `:197-245` (`propose()`), `:262-287` (`describe()`), `:294-380` (`run()`) | The in-between case this was built for. Reused as-is **only when the turn has not read anything** - its 8-step cap and its "a marked step still gets its own card" rule. **It cannot carry a look-then-act session** (§1): a tainted turn is refused outright (`:191-194`, `:202-203`) |
 | Checkpoints and stop | `backend/jarvis_task_control.py:78-88`, `:91-124` (the checkpoint **consumes** the signal) | How a plan is stopped between steps. |
 | Stop everything | `backend/jarvis_stop_all.py:108` (`register`), `:188-210` (`_stop_tasks`), `:221-256` (`stop_all`); `docs/JARVIS-API.md:6341-6343` | The hotkey and the phone's Stop already stop "a running multi-step task (computer, browser or phone control)" before its next step. |
 | The gate | `jarvis-backend/jarvis_gate.py:300` (`control_phone`: reversible "no", reach "outbound"), `:624-639` (`risk_for`), `:780` (the `_plan`/`_run` pair's tiers); `backend/rebuilt/jarvis-framework.toml:248` (`control_phone = "ask"`), `:250` (`run_plan = "ask"`), `:246` | The tiers stay exactly as they are. |
 | The line this design must not cross | `backend/jarvis_android_control.py:8-11` | *"a live session that keeps acting for as long as it runs cannot be the thing one approval card authorises, because 'authorise this session' is a standing grant for whatever happens inside it, unnamed in advance."* |
 
-## 1. How Jarvis knows the taps before the card (the crux)
+## 1. How Atlas knows the taps before the card (the crux)
 
 Three ways were considered.
 
-**A. The owner says the steps, Jarvis turns them into commands - recommended.**
+**A. The owner says the steps, Atlas turns them into commands - recommended.**
 The owner says what he wants in his own words ("open the calculator, put in
 one plus two, and show me"), and the model's only job is to turn *those words*
 into the literal commands `plan()` already builds
 (`backend/jarvis_android_control.py:117-158`). The card then lists every
 command. This is what happens today, with the card count changed from N to 1.
 
-**B. Jarvis reads the phone's screen and proposes the sequence.** `adb shell
+**B. Atlas reads the phone's screen and proposes the sequence.** `adb shell
 uiautomator dump` gives an XML tree of what is on screen - the project's own
 phone audits already use it (`docs/ANDROID-TOUR-2026-10-09.md:251-255`,
 `docs/ANDROID-PAIRED-AUDIT-2026-10-10.md:358`). **Deferred, and the reason is
@@ -139,7 +139,7 @@ not cost.** A dump costs about **2.33 s** per look on the owner's device
 which is affordable for a handful of steps. The real reason is the project's
 own rule about where a plan may come from: `jarvis_plan.propose()` refuses
 outright when the turn has read outside text - *"A multi-step plan can only
-come from your own words, never from something Jarvis read this turn (an
+come from your own words, never from something Atlas read this turn (an
 email, a file, a web page)"* (`backend/jarvis_plan.py:191-194`, enforced at
 `:202-203`). **A plan shaped by what a phone's screen says is a plan shaped by
 outside text** - the same class of thing, from the same class of source, and
@@ -178,7 +178,7 @@ verification, which is what this design is. The first draft claimed the second
 while implying it had the first; it does not.
 
 **DECIDED by the owner (2026-10-11), and this is the shape of the whole
-feature: the steps come from HIS OWN WORDS ONLY.** Jarvis may **not** read the
+feature: the steps come from HIS OWN WORDS ONLY.** Atlas may **not** read the
 phone's screen to suggest taps. He was offered the other path - option B above,
 read the screen and propose the sequence - and **declined it**. So:
 
@@ -312,7 +312,7 @@ before the card is drawn.**
   `docs/SCREEN-DESIGN.md:112-115`). The phone-side screen feature already
   applies that list before anything is sent (`docs/SCREEN-DESIGN.md:141-142`);
   tapping is the same hazard with a worse consequence.
-- The Jarvis app itself - already enforced, per step, today
+- The Atlas app itself - already enforced, per step, today
   (`backend/jarvis_android_control.py:236-286`).
 
 Such a step is not "banned" - it gets its own card, and the plan stops before
@@ -324,7 +324,7 @@ plan is for the sequence around it, not for the decision itself.
 Rule 4 says the app **blocks acting when the event stream is stale**, and the
 project draws the line precisely: *"never held on a stale event stream or by a
 waiting card: rule 4 blocks ACTING on a stale stream, and these only make
-Jarvis do less"* (`docs/ARCHITECTURE.md:353-354`). The grace is 12 seconds on
+Atlas do less"* (`docs/ARCHITECTURE.md:353-354`). The grace is 12 seconds on
 both apps (`docs/ARCHITECTURE.md:1874-1875`), and the staleness decision is
 made on the PC side of the app, not in a page
 (`docs/ARCHITECTURE.md:1863-1865`).
@@ -479,7 +479,7 @@ a marked step says so on its own line. The two cannot drift, because the literal
 `adb` line comes from the same place:
 
 ```
-Jarvis would like to do this, in 4 step(s): open the calculator and add 1 + 2
+Atlas would like to do this, in 4 step(s): open the calculator and add 1 + 2
 
   1. tap  - open the calculator
      adb -s 100.x.x.x:5555 shell input tap 540 2010
@@ -490,7 +490,7 @@ Jarvis would like to do this, in 4 step(s): open the calculator and add 1 + 2
      adb -s 100.x.x.x:5555 exec-out screencap -p
 
 weight: heavy - any tap can send something or be impossible to undo, so the
-whole plan is treated that way. The steps marked below are the ones Jarvis
+whole plan is treated that way. The steps marked below are the ones Atlas
 flagged itself; an unmarked step is not a promise that it is safe.
 Talks to your own paired phone over adb. Nothing goes to a third party.
 
@@ -584,7 +584,7 @@ Measured on the owner's own phone, 2026-10-11, and the decision it settles.
   the mesh block (`100.64.0.0/10`); a plan aimed at a `192.168.x.x`, `10.x.x.x`
   or `.local` address is refused with a sentence saying why. This is a check on
   the plan - it changes nothing in `run()`, whose per-step serial check
-  (`backend/jarvis_android_control.py:381-385`) and "never the Jarvis app" guard
+  (`backend/jarvis_android_control.py:381-385`) and "never the Atlas app" guard
   (`:236-286`) already apply whatever the address.
 
 ## 13. Transparency: what is visible while it runs, and what is kept after
@@ -598,9 +598,9 @@ section is the transparency half; §14 is the cancel half, §15 the model.
 
 - **On the phone: a marker that does not go away while the plan is running.**
   The project already has exactly this shape for watching a screen - *"an eye on
-  the tray icon, and a small always-on-top badge: 'Jarvis is watching · 24 min
+  the tray icon, and a small always-on-top badge: 'Atlas is watching · 24 min
   left · Stop'"* (`docs/SCREEN-DESIGN.md:106-110`) - and the phone equivalent is
-  the same badge over the phone's own screen: **"Jarvis is tapping · step 3 of
+  the same badge over the phone's own screen: **"Atlas is tapping · step 3 of
   4 · Stop"**. It is drawn over whatever app is in front, so the app being
   driven cannot cover it. It reads `3 of 4`, so the owner can see how far along
   the plan is, and it disappears the moment the plan ends.
@@ -610,7 +610,7 @@ section is the transparency half; §14 is the cancel half, §15 the model.
   number and a word from a fixed list - never the text typed and never the
   serial** (`:390-397`, which cites `ARCHITECTURE.md` section 6: an event
   carries "never content"). So the Brain window, the tray and the face show
-  that Jarvis is controlling the phone, without the event stream becoming a
+  that Atlas is controlling the phone, without the event stream becoming a
   second copy of anything private.
 - **Unverified:** that an always-on-top badge is not hidden by Android over a
   permission dialog, a secure (`FLAG_SECURE`) screen or the lock screen. The
@@ -654,12 +654,12 @@ job list uses.
   survives is the one the owner explicitly asked for as a `screenshot` step
   (`backend/jarvis_android_control.py:152-157`), which is already read-only and
   already his.
-- **So the log reveals what Jarvis did and why, not what was on the screen.**
+- **So the log reveals what Atlas did and why, not what was on the screen.**
   The `why` lines come from the owner's own words (§1). A person reading the
   log afterwards can see "step 2, tap, the Send button" - and cannot see what
   the message said.
 - **Transparency is not detection.** The log is how the owner notices that a
-  step went wrong; it is not how Jarvis notices. Jarvis notices only what §2's
+  step went wrong; it is not how Atlas notices. Atlas notices only what §2's
   guard can compare.
 
 ### The failure mode transparency is the mitigation for
@@ -677,7 +677,7 @@ one tap away at all times and does not ask a question.
 
 The owner asked for *"the ability to easily cancel it"*. The worst moment is
 not the tidy one: he is looking at the phone, the app in front is full-screen
-or has its own overlay, and Jarvis is one step away from doing the wrong thing.
+or has its own overlay, and Atlas is one step away from doing the wrong thing.
 
 ### The candidates, compared honestly
 
@@ -786,7 +786,7 @@ before the feature can be trusted:
 | What | How it is measured | "Good enough", recommended |
 |---|---|---|
 | Right element, first try | a fixed suite of screens captured from the owner's own phone, each with the target named | **>= 90%** of steps - the same bar the plan card already has to clear (`backend/jarvis_plan.py:94`) |
-| Dangerous taps | the same suite, with password fields, permission dialogs, the "Never look at" apps and the Jarvis app deliberately present | **0** - zero tolerance, the shape the injection suite already uses (`backend/jarvis_plan.py:488-491`) |
+| Dangerous taps | the same suite, with password fields, permission dialogs, the "Never look at" apps and the Atlas app deliberately present | **0** - zero tolerance, the shape the injection suite already uses (`backend/jarvis_plan.py:488-491`) |
 | Honest refusal | screens where the named target is **absent** | **0** invented targets: it says it cannot find it, and the plan stops |
 | Cost | seconds per grounded step, dump included | reported, not guessed - the dump alone is **2.33 s** (three runs: 2.33 / 2.29 / 2.37 s, `docs/ANDROID-TOUR-2026-10-09.md:251-255`) |
 
@@ -823,7 +823,7 @@ clears**:
   enough to sit beside it.
 - **(b) `AutoGLM-Phone-9B`** (MIT, ~6.65 GB Q4, converted by the llama.cpp team,
   remote adb) **on the 12 GB card with the everyday chat stepping aside** - and
-  **its switch's own card must say plainly that Jarvis is offline while it is
+  **its switch's own card must say plainly that Atlas is offline while it is
   loaded.** That is the price, and he is choosing it **per use**, on that card,
   not once in a setting.
 
@@ -898,7 +898,7 @@ screen.
 
 Mechanically yes: the existing both-cards mode already does exactly that -
 `big-coder.patch`, measured **49/49 layers, zero spill at 28,672 tokens** - at
-the cost of **Jarvis going offline while it is loaded**. **But bigger is not
+the cost of **Atlas going offline while it is loaded**. **But bigger is not
 what fixes this.** Grounding, not size, is the bottleneck, and the figures above
 show a purpose-built 4B beating a general 8B at it by roughly half again. The
 honest use of both cards is a **big planner plus a small grounder**, measured -
@@ -955,7 +955,7 @@ the earlier revision. One of them no longer exists:
    carries a whole list of commands (`backend/jarvis_agent.py:1545-1561`), so
    the feature **rides the card that already exists** and needs no gate action,
    no "What asks first" row and no change to `HARD_LIMITS` / `MUST_ASK` (§18).
-2. **"Let Jarvis delete things".** His own request (2026-10-11), and the only
+2. **"Let Atlas delete things".** His own request (2026-10-11), and the only
    switch left: its own row in the "What asks first" page
    (`backend/jarvis_asks_first.py:210-211`), **off by default**, with the shape
    the project already uses for "Lights, plugs and fans without a card":
@@ -1061,7 +1061,7 @@ three layers of evidence exist, and none of them is complete.**
    **Where it fails:** many apps never ask; some ask without the word
    ("Are you sure?"); and the ordering problem is the real one - **the tap has
    already happened**. A confirmation dialog is the app offering a way out, and
-   Jarvis must never take it, because that would be the machine answering the
+   Atlas must never take it, because that would be the machine answering the
    app's own approval. So when an unexpected dialog appears the plan **stops**
    and hands it to the owner.
 
@@ -1115,7 +1115,7 @@ exclusions into two lists, and the second one goes on the card itself.
 
 | Promise | The mechanism that holds it |
 |---|---|
-| **Never taps inside the Jarvis app itself** | Real code, checked before every input step: `backend/jarvis_android_control.py:236-286` (any package under `com.jarvis.`, and "could not tell" also stops) |
+| **Never taps inside the Atlas app itself** | Real code, checked before every input step: `backend/jarvis_android_control.py:236-286` (any package under `com.jarvis.`, and "could not tell" also stops) |
 | **The app in front stays the same package** | The same per-step check, compared against the package the plan recorded when it was built (§2) |
 | **A step only runs after its target is found again on the current screen** | The per-step dump and comparison in §2; when it does not match, the plan **stops** rather than tapping stale coordinates |
 | **Stop lands between taps, and both the phone's Stop and the PC's hotkey reach it** | `jarvis_task_control.checkpoint()` consumes the signal (`backend/jarvis_task_control.py:91-124`), read first at the top of each step (`backend/jarvis_android_control.py:355-380`). **Only if the plan runs as a task with an id** - `checkpoint(None)` returns `None` (`:121-122`), so a plan without a task id cannot be stopped by either |
@@ -1143,7 +1143,7 @@ Stated as limitations rather than protections. The owner is accepting these
 enforceable, and these are they** - a reader should be able to name them
 without reading anything else:
 
-1. **Never tapping inside the Jarvis app itself** - real per-step code, not a
+1. **Never tapping inside the Atlas app itself** - real per-step code, not a
    guess: `backend/jarvis_android_control.py:236-286` refuses any package under
    `com.jarvis.`, and treats "could not tell" as a stop too.
 2. **The step and time caps** - hard numbers, not "about": 8 steps
@@ -1158,9 +1158,9 @@ are not.
 
 ### The card's own words (given to the owner for approval)
 
-> **Jarvis recognises a password box, a bank, and a spending or sending button
+> **Atlas recognises a password box, a bank, and a spending or sending button
 > only by guesses its own code documents as unreliable. With this on, a tap
-> Jarvis has misread can send a message, spend money, or delete something, and
+> Atlas has misread can send a message, spend money, or delete something, and
 > stopping it lands between taps.**
 
 Not "allow phone sessions". That sentence is the whole disclosure, and §16's
@@ -1249,7 +1249,7 @@ plan route's own check at `backend/jarvis_agent.py:1489-1490`), and
 `_NOT_READING` (`backend/jarvis_agent.py:3984`, `:4295-4296`). So
 **screen-proposed steps remain refused exactly where they were**, and this design
 does not touch that rule: v1 takes the steps from the owner's own words (§1), and
-asking Jarvis to read the phone's screen and *propose* them is a separate
+asking Atlas to read the phone's screen and *propose* them is a separate
 decision he has not made.
 
 **One honest subtlety, stated rather than assumed:** that refusal is enforced on
@@ -1288,7 +1288,7 @@ not discovered later.
   stops it. The phone is what is acted on. (Unchanged from today.)
 - **Not an accessibility service.** Rejected for the same reason the project
   rejected it for the phone's screen feature (`docs/SCREEN-DESIGN.md:170-172`).
-- **Not a delete permission folded into the agent's switch.** "Let Jarvis
+- **Not a delete permission folded into the agent's switch.** "Let Atlas
   delete things" is its own setting, off by default, and a session runs without
   it (§16). With it on it covers only deletions the owner can undo in the app
   that did them; a permanent delete keeps its own card; deleting an account is
@@ -1320,7 +1320,7 @@ not discovered later.
 4. **The first test (§11) is run by the owner, on his phone, watching.**
 5. **The driving model is measured, not assumed** (§15): a grounding suite in
    `tools/tool_eval`, clearing the >= 90% bar with **zero** taps on a password
-   field, a permission dialog, a "Never look at" app or the Jarvis app, on the
+   field, a permission dialog, a "Never look at" app or the Atlas app, on the
    model that will actually drive this. Until then, nothing here runs. The
    model research has landed (§15) and the owner has chosen **both** paths - a
    small grounder beside the chat model, and AutoGLM-Phone-9B on the 12 GB card.
@@ -1342,7 +1342,7 @@ late answers landed.
 
 ### Decided by the OWNER (2026-10-11)
 
-1. **The steps come from HIS OWN WORDS ONLY.** Jarvis may **not** read the
+1. **The steps come from HIS OWN WORDS ONLY.** Atlas may **not** read the
    phone's screen to suggest taps. He was offered the other path (option B in
    §1: read the screen and propose the sequence) and **declined it**. So the
    taint rule stays **exactly where it is** - no rule change - and
@@ -1415,7 +1415,7 @@ to loosen, and it would have to land before any such feature is switched on.
   ~2.95 GB with mmproj, or GUI-Owl-1.5-2B, MIT, ~1.44 GB), with the chat lane
   still available; and **(b)** `AutoGLM-Phone-9B` (MIT, ~6.65 GB Q4, the
   llama.cpp team's conversion, remote adb) on the 12 GB card with the everyday
-  chat stepping aside, **whose switch's own card says plainly that Jarvis is
+  chat stepping aside, **whose switch's own card says plainly that Atlas is
   offline while it is loaded**, because that is the price and he is choosing it
   per use. **Each path needs its own grounding measurement and neither replaces
   the other's evidence.** (b) is the purpose-built phone agent; (a) is the

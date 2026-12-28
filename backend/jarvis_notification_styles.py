@@ -15,7 +15,7 @@ Why the menu is the whole safety story: a RemoteViews notification layout is
 inflated by SystemUI in ANOTHER process, and Android's allow-list there is a
 short list of classes (see the research note, and RemoteViews' own javadoc).
 So "the owner writes their own notification design" is not a thing Android
-can do - not for Jarvis and not for any app - and the closed menu is not a
+can do - not for Atlas and not for any app - and the closed menu is not a
 limitation somebody imposed on the feature, it is the shape of the platform.
 
 What a style is (every key is required, nothing else may appear):
@@ -36,7 +36,7 @@ The phone draws:
     ViewFlipper over two RemoteViews frames ("pulse" = the glyph dimming and
     brightening, "flip" = the glyph swapping), or an indeterminate
     ProgressBar ("spinner"), or nothing. **No frame is posted by this app**,
-    so the animation keeps running when Jarvis' process is dead and costs no
+    so the animation keeps running when Atlas' process is dead and costs no
     wakeups. That is the proof the owner's phone will show something real;
     the research note carries the citations.
 
@@ -65,7 +65,7 @@ Routes, installed by jarvis_brain_reads.install() beside jarvis_widgets:
     POST /api/notification-styles/discard    drop ONE preview
     POST /api/notification-styles/delete     delete ONE saved style
 
-Chat: "make my Jarvis notifications look like X" (jarvis_quick.py) makes a
+Chat: "make my Atlas notifications look like X" (jarvis_quick.py) makes a
 PREVIEW only, from the owner's own typed or spoken words, and is refused in a
 conversation that has read outside text (jarvis_widgets.chat_tainted - the
 same taint rule, reused rather than re-invented).
@@ -164,7 +164,7 @@ NOT_OWN_WORDS = (
 )
 TAINTED = (
     "This chat has read outside text (an email, a web page, a file or a pasted message), so "
-    "Jarvis will not make a style from it. Start a new chat, or describe the style in Brain, "
+    "Atlas will not make a style from it. Start a new chat, or describe the style in Brain, "
     "Notifications."
 )
 NO_WORDS = (
@@ -173,18 +173,18 @@ NO_WORDS = (
 )
 TOO_LONG = f"That is too long for a style. Keep it under {MAX_WORDS} characters."
 COULD_NOT = (
-    "Jarvis could not turn that into a style. Try naming a colour, a face and an animation, "
+    "Atlas could not turn that into a style. Try naming a colour, a face and an animation, "
     "like \"cool blue, the pygmy owl, a small spinner, for approvals\"."
 )
 NO_MODEL = "The AI model on your PC is not available right now, so no style was made. Try again soon."
 TOO_MANY = (
-    f"You already have {MAX_STYLES} styles. Delete one in Settings, Notifications from Jarvis before adding "
+    f"You already have {MAX_STYLES} styles. Delete one in Settings, Notifications from Atlas before adding "
     "another."
 )
 DRAFT_GONE = "That preview has expired or was already used. Describe the style again."
 NO_SUCH = "That style is not there any more."
 PREVIEW_HINT = (
-    "See the preview in Settings, Notifications from Jarvis and tap Add - nothing changes until you do."
+    "See the preview in Settings, Notifications from Atlas and tap Add - nothing changes until you do."
 )
 OFFER_ADD = "Add it there to use it."
 NOTHING_ON = "No style is live - notifications look the way they always did."
@@ -781,7 +781,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 
 
 # --------------------------------------------------------------------------
-#   Chat: "make my Jarvis notifications look like ..." (jarvis_quick.py)
+#   Chat: "make my Atlas notifications look like ..." (jarvis_quick.py)
 # --------------------------------------------------------------------------
 
 def chat_tainted(conversation, messages) -> bool:

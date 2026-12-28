@@ -358,7 +358,7 @@ await check("CONTROL (Rust): a notification can deny and never approve", () => {
   assert.doesNotMatch(toast.replace(/\/\/.*$/gm, ""), /commands::decide_approval\(/);
 });
 
-await check("CONTROL (Rust): the Jarvis bar, the Brain, Settings and the HUD ask before they open", () => {
+await check("CONTROL (Rust): the Atlas bar, the Brain, Settings and the HUD ask before they open", () => {
   const src = read("src-tauri/src/windows.rs");
   for (const [fn, covered] of [["show_quickbar", "Quickbar"], ["show_brain", "Brain"], ["show_settings", "Settings"], ["show_hud", "Hud"]]) {
     const body = fnBody(src, `pub fn ${fn}(app: &AppHandle)`);
@@ -587,7 +587,7 @@ const widgetCard = (page) => page.evaluate(() => {
   };
 });
 
-await check("App lock: the widget shows the notice title only, and Approve opens the Jarvis bar (M3)", async () => {
+await check("App lock: the widget shows the notice title only, and Approve opens the Atlas bar (M3)", async () => {
   const page = await K.open(browser, base, "widget.html", { pending: [LOCK_GATE], appLock: true }, { width: 320, height: 520 });
   await page.waitForTimeout(400);
   const w = await widgetCard(page);
@@ -608,7 +608,7 @@ await check("App lock: the widget shows the notice title only, and Approve opens
     targets: window.__cardTargets || [],
     decides: window.__decides || [],
   }));
-  assert.equal(after.bar, 1, "Approve did not open the Jarvis bar");
+  assert.equal(after.bar, 1, "Approve did not open the Atlas bar");
   // The widget's redirect keeps the bar ON PURPOSE: the bar is where
   // heavy-approve.js's delay-and-scroll gate lives, so it must never ask for
   // the HUD, which approves at once (commands::card_open_target).
@@ -625,7 +625,7 @@ await check("App lock: the widget shows the notice title only, and Approve opens
 });
 
 await check("App lock: a card with no notice gets a plain title, and turning the lock off shows the risk line (M3)", async () => {
-  // Not an email: an email's card is approved in the Jarvis bar lock or not
+  // Not an email: an email's card is approved in the Atlas bar lock or not
   // (email-send.mjs), and this test is about the lock.
   const card = { ...K.APPROVAL_RAISED, action: "run_shell_on_host", notice: undefined };
   const page = await K.open(browser, base, "widget.html", { pending: [card], appLock: true }, { width: 320, height: 520 });
@@ -638,7 +638,7 @@ await check("App lock: a card with no notice gets a plain title, and turning the
   await page.waitForTimeout(250);
   const open = await widgetCard(page);
   // Unlocked, a row with no notice gets the PC's own fallback (card-words.js), not the code name.
-  assert.equal(open.action, "Jarvis wants your OK for \"run shell on host\"");
+  assert.equal(open.action, "Atlas wants your OK for \"run shell on host\"");
   assert.equal(open.noteHidden, false);
   // But this card carries an OUTBOUND, irreversible risk and no notice at all -
   // exactly the card docs/DEEP-AUDITS-2026-10-05.md finding D1 says a 320x44
@@ -655,7 +655,7 @@ await check("App lock: a card with no notice gets a plain title, and turning the
   await page.waitForTimeout(250);
   const relocked = await widgetCard(page);
   await page.close();
-  assert.equal(sent.bar, 1, "an unclassified outbound card did not open the Jarvis bar");
+  assert.equal(sent.bar, 1, "an unclassified outbound card did not open the Atlas bar");
   assert.deepEqual(sent.decides.map((d) => d.approved), [],
     "the widget decided a card whose text it clamps to two lines");
   assert.equal(relocked.action, "Atlas is waiting for your approval");
@@ -674,7 +674,7 @@ await check("CONTROL: a card that stays local and can be undone IS still decided
   await page.waitForTimeout(250);
   const sent = await page.evaluate(() => ({ bar: window.__openedInBar || 0, decides: window.__decides || [] }));
   await page.close();
-  assert.equal(sent.bar, 0, "a local reversible card should not need the Jarvis bar");
+  assert.equal(sent.bar, 0, "a local reversible card should not need the Atlas bar");
   assert.deepEqual(sent.decides.map((d) => d.approved), [true],
     "the widget no longer decides a card it is allowed to decide");
 });

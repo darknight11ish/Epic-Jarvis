@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Writes Jarvis Live's shared table for both apps, and checks it.
+"""Writes Atlas Live's shared table for both apps, and checks it.
 
     python3 tools/gen_live_cases.py            # write both copies
     python3 tools/gen_live_cases.py --check    # compare only
 
-Jarvis Live (the owner's decision and answers of 2026-09-28,
+Atlas Live (the owner's decision and answers of 2026-09-28,
 docs/LIVE-DESIGN.md) runs on the PC and on the phone. The session itself is
 the PC's (backend/jarvis_live.py); what each app decides on its own is small
 and must be the SAME on both:
 
   sign        what the "Live" sign says: the always-on-top badge and the
-              Jarvis bar's strip on the PC, the Live screen, the Home strip
+              Atlas bar's strip on the PC, the Live screen, the Home strip
               and the ongoing notification on the phone - the title, one line
               of detail, and which buttons it offers (End Live, Mic off / Mic
               on / Listen anyway, Carry on, Resume Live, 20 more minutes,
               Show the card, Move it here). A session on the OTHER device
-              shows as "Jarvis Live is on your PC/phone" with Move it here; an
+              shows as "Atlas Live is on your PC/phone" with Move it here; an
               ended one shows for ENDED_SHOW_S, or with Resume Live while it
               can be resumed, counted from `ended_ago_s` - never forever
   listen      whether the app may send the next `live` clip, and whether its
@@ -32,7 +32,7 @@ and must be the SAME on both:
               minutes left - never after a crisis turn; ended because it was
               quiet, the time was up, App lock, Standby; moved away)
   chips       the tap buttons after a spoken question ("Yes", "No", or the
-              short options Jarvis named) - sent as the owner's typed words,
+              short options Atlas named) - sent as the owner's typed words,
               never shown while a card waits. A mid-phrase or garbled option
               ("- the red", "One you mean", "Prefer") is never offered: no
               buttons rather than wrong ones
@@ -43,15 +43,15 @@ and must be the SAME on both:
               at once (the owner's answer of 2026-12-13), or only LOWERS its
               voice under "Lower its voice first"; it stops for good only when
               the PC says it was the owner, and carries on otherwise
-  fold        a second thought said before Jarvis's first sound is folded
+  fold        a second thought said before Atlas's first sound is folded
               into the same question
   camera      whether the phone shows the camera switch: only when the PC
               says the camera is ready (the second card passed the photo
               test) - never on the desktop
-  interrupt   the ONE "Interrupting Jarvis" setting both apps keep for
+  interrupt   the ONE "Interrupting Atlas" setting both apps keep for
               themselves (the owner's answer of 2026-09-28: the older
-              "Interrupt Jarvis while it talks" switch and "Interrupting
-              Jarvis in Live" became one) - its words, and how an older
+              "Interrupt Atlas while it talks" switch and "Interrupting
+              Atlas in Live" became one) - its words, and how an older
               choice carries over
   ending      WHY Live ended, as whole sentences (`end_words`, the PC's words
               for the ended screen): every reason, including the phone's own
@@ -110,19 +110,19 @@ MORE_TIME_WITHIN_MIN = 5
 #: The ONE interrupt setting, in both apps' settings, same words, this
 #: device's own (no card either way: it only changes when this device
 #: listens). The owner's answer of 2026-09-28 merged the older "Interrupt
-#: Jarvis while it talks" switch and "Interrupting Jarvis in Live" into it.
-INTERRUPT_TITLE = "Interrupting Jarvis"
+#: Atlas while it talks" switch and "Interrupting Atlas in Live" into it.
+INTERRUPT_TITLE = "Interrupting Atlas"
 INTERRUPT_VOICE, INTERRUPT_TAP, INTERRUPT_OFF = "voice", "tap", "off"
 INTERRUPT = [
     {"id": INTERRUPT_VOICE, "label": "Interrupt by voice", "recommended": True,
-     "detail": ("While Jarvis talks, say \"stop\" or just start talking, and it stops for "
+     "detail": ("While Atlas talks, say \"stop\" or just start talking, and it stops for "
                 "your voice. The Stop talking button works too.")},
     {"id": INTERRUPT_TAP, "label": "By button only",
-     "detail": ("Talking over Jarvis doesn't stop it - use the Stop talking button instead. "
-                "Good for a noisy room. In Jarvis Live the microphone closes while Jarvis "
+     "detail": ("Talking over Atlas doesn't stop it - use the Stop talking button instead. "
+                "Good for a noisy room. In Atlas Live the microphone closes while Atlas "
                 "talks.")},
     {"id": INTERRUPT_OFF, "label": "Don't interrupt",
-     "detail": ("Jarvis finishes what it is saying: talking over it doesn't stop it, and "
+     "detail": ("Atlas finishes what it is saying: talking over it doesn't stop it, and "
                 "there is no Stop talking button. End Live and Stop everything still stop "
                 "it.")},
 ]
@@ -143,7 +143,7 @@ BARGE_STYLE = [
 ]
 #: Smart Turn in Live: a sentence it thinks is unfinished may pause this long.
 TURN = {"ask_after_ms": 200, "max_pause_ms": 1500}
-#: How far Jarvis's volume drops while another voice is being checked.
+#: How far Atlas's volume drops while another voice is being checked.
 DUCK_VOLUME = 0.3
 #: At most this many option chips.
 MAX_CHIPS = 3
@@ -393,7 +393,7 @@ def could_be_side_talk(partial: str) -> bool:
 
 
 def barge(event: str, style: str = BARGE_PAUSE) -> str:
-    """Interrupting in Live: "onset" (another voice started while Jarvis
+    """Interrupting in Live: "onset" (another voice started while Atlas
     talks), "owner" (the PC says it was the owner, or "stop"), "not_owner",
     "timeout" (no answer in time). `style`: the "When you talk over Atlas in
     Live" setting - anything but "lower" pauses."""
@@ -403,7 +403,7 @@ def barge(event: str, style: str = BARGE_PAUSE) -> str:
 
 
 def fold(previous: str, new: str, sounded: bool) -> str:
-    """A second thought said before Jarvis's first sound joins the question."""
+    """A second thought said before Atlas's first sound joins the question."""
     if sounded or not str(previous or "").strip():
         return str(new or "").strip()
     return f"{str(previous).strip()} {str(new).strip()}".strip()
@@ -435,9 +435,9 @@ END_TONE = [[990, 75], [660, 90]]
 
 def interrupt_choice(saved, old_barge_in, old_live, echo: bool) -> str:
     """The ONE interrupt setting, from what is stored. `saved`: the new
-    setting, when chosen; `old_barge_in`: the older "Interrupt Jarvis while
+    setting, when chosen; `old_barge_in`: the older "Interrupt Atlas while
     it talks" switch (True, False, or None never chosen); `old_live`: the
-    older "Interrupting Jarvis in Live" ("voice", "tap", or None); `echo`:
+    older "Interrupting Atlas in Live" ("voice", "tap", or None); `echo`:
     this device can cancel its own voice's echo (the phone's echo canceller;
     always true on the PC, whose switch was on by default). An old switch
     turned OFF carries over as "Don't interrupt"; Live's "tap only" as "By
@@ -695,7 +695,7 @@ def build() -> dict:
         ("let's talk: refused, no voice print", {"ok": True, "owner": True, "available": True,
                                                  "text": "", "live": "refused",
                                                  "reason": L.needs_voice_words("phone")}),
-        ("hey Jarvis here while Live is on the phone", {"ok": True, "owner": True,
+        ("hey Atlas here while Live is on the phone", {"ok": True, "owner": True,
                                                         "available": True, "text": "",
                                                         "other_device": True,
                                                         "live_elsewhere": "phone"}),
@@ -799,13 +799,13 @@ def build() -> dict:
                         "echo": echo,
                         "want": interrupt_choice(saved, old_barge, old_live, echo)})
     return {
-        "_comment": ("Generated by tools/gen_live_cases.py. Do not edit by hand. Jarvis Live "
+        "_comment": ("Generated by tools/gen_live_cases.py. Do not edit by hand. Atlas Live "
                      "(owner, 2026-09-28; docs/LIVE-DESIGN.md): what the Live sign says, when "
                      "an app may send the next clip and keep its microphone open (never "
                      "while a card waits, never on a stale link, never while muted), what to "
                      "do with the PC's reply, the fixed lines, the tap chips (never on a "
                      "card, never garbled), side talk (never spoken), interrupting (pause or duck, "
-                     "then stop only for the owner), the one Interrupting Jarvis setting, "
+                     "then stop only for the owner), the one Interrupting Atlas setting, "
                      "and that the camera switch shows only on the phone and only when the "
                      "PC says it is ready."),
         "title": TITLE,

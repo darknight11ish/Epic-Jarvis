@@ -23,7 +23,8 @@
  *   the PC refused;
  * - the master switch still works exactly as it did, including for a PC that
  *   answers with none of the four;
- * - CONTROL: both calls sit with the Settings window only, the read is a GET
+ * - CONTROL: the write sits with the Settings window only, the read also with
+ *   the Atlas bar (its button asks whether the coach is on), the read is a GET
  *   and the write is a POST to the settings route, and there is exactly ONE
  *   write call site.
  */
@@ -169,7 +170,7 @@ function coachBridge(data = {}) {
   core.invoke = async (cmd, args) => {
     if (cmd === "get_prompt_coach") {
       if (window.__coachView === "old") {
-        return { available: false, why: "Your PC's Jarvis cannot show the prompt coach yet - run apply-patches.ps1 on the PC." };
+        return { available: false, why: "Your PC's Atlas cannot show the prompt coach yet - run apply-patches.ps1 on the PC." };
       }
       return JSON.parse(JSON.stringify(window.__coachView));
     }
@@ -299,14 +300,20 @@ close();
 
 /* ── CONTROL ───────────────────────────────────────────────────────────── */
 
-await check("CONTROL: both calls sit with Settings only, read GET / write POST", async () => {
+await check("CONTROL: Settings holds both calls, the bar only the read, read GET / write POST", async () => {
   const toml = read("src-tauri/permissions/surfaces.toml");
   const sets = toml.split("[[set]]");
   const settingsSet = sets.find((s) => s.includes('identifier = "settings-surface"'));
-  for (const perm of ['"allow-get-prompt-coach"', '"allow-set-prompt-coach"']) {
-    assert.ok(settingsSet.includes(perm), perm);
-    assert.equal(sets.filter((s) => s.includes(perm)).length, 1, `${perm} is granted once`);
+  const barSet = sets.find((s) => s.includes('identifier = "quickbar-surface"'));
+  for (const [perm, holders] of [
+    ['"allow-get-prompt-coach"', [barSet, settingsSet]],
+    ['"allow-set-prompt-coach"', [settingsSet]],
+  ]) {
+    assert.deepEqual(sets.filter((s) => s.includes(perm)), holders, perm);
   }
+  // The bar's button stays hidden until this read answers, so a bar without
+  // the grant is a bar whose "Coach this" can never be seen (2026-12-27).
+  assert.match(read("src/prompt-coach-panel.js"), /invoke\("get_prompt_coach"\)/);
   const build = read("src-tauri/build.rs");
   assert.ok(build.includes('"get_prompt_coach"') && build.includes('"set_prompt_coach"'));
   const rs = read("src-tauri/src/prompt_coach.rs");

@@ -2,7 +2,7 @@
 
     python -B backend/test_plugin_switch.py
 
-THE OWNER'S DECISION: "Jarvis may list plugins and turn them on/off by chat, one
+THE OWNER'S DECISION: "Atlas may list plugins and turn them on/off by chat, one
 card per change."  This suite proves the two tools that do it, and - just as
 importantly - what they may NOT do.
 
@@ -11,7 +11,7 @@ WHAT IS PROVED HERE, and each one is a different way the feature could lie:
   * THE LIST IS TRUE. Every folder in the plugin folder is named with its state
     and the reason it is off - on, switched off by the `disabled` marker,
     switched off in its own plugin.json, failed to load (the loader's own
-    reason included), a broken plugin.json, added after Jarvis started - and a
+    reason included), a broken plugin.json, added after Atlas started - and a
     plugin that loaded and whose folder has gone since is reported instead of
     silently disappearing. A missing plugin folder says so.
 
@@ -27,7 +27,7 @@ WHAT IS PROVED HERE, and each one is a different way the feature could lie:
     would remove, and a denied card changes nothing on disk.
 
   * IT IS HONEST ABOUT THE MOMENT. Both answers say the change lands the next
-    time Jarvis starts and that Jarvis cannot restart itself. Nothing here
+    time Atlas starts and that Atlas cannot restart itself. Nothing here
     restarts anything.
 
   * IT CANNOT GO BULK, AND IT CANNOT DELETE. The schema has no list, so a call
@@ -319,12 +319,12 @@ def t_the_list_names_every_plugin_and_says_why_it_is_off():
               and "did not load" in by["failedload"]["why"], by.get("failedload"))
         check("a folder added after start is named as not loaded yet",
               by.get("addedlater", {}).get("state") == "new"
-              and "after Jarvis started" in by["addedlater"]["why"],
+              and "after Atlas started" in by["addedlater"]["why"],
               by.get("addedlater"))
         check("the counts are the plugins' own", rows["counts"] == {"on": 1, "off": 5},
               rows["counts"])
         check("the answer says when a change would take effect",
-              "next time Jarvis starts" in rows["note"]
+              "next time Atlas starts" in rows["note"]
               and "cannot restart" in rows["note"], rows["note"])
 
 
@@ -373,7 +373,7 @@ def t_a_plugin_whose_folder_has_gone_is_still_reported():
         check("a loaded plugin whose folder has gone is still listed",
               len(gone) == 1 and gone[0]["state"] == "gone", rows["plugins"])
         check("... and the reason says it keeps running until a restart",
-              "keeps running until Jarvis restarts" in gone[0]["why"], gone[0])
+              "keeps running until Atlas restarts" in gone[0]["why"], gone[0])
         check("... and it is not counted as failed or off-and-forgotten",
               rows["counts"]["on"] == 1, rows["counts"])
 
@@ -399,9 +399,9 @@ def t_off_is_immediate_and_needs_no_card():
               {k: v for k, v in snapshot(box.folder).items()
                if k != f"news{os.sep}{PLUGIN_MARKER}"} == before,
               sorted(snapshot(box.folder)))
-        check("off: the answer says it lands at the next start, and that Jarvis "
+        check("off: the answer says it lands at the next start, and that Atlas "
               "cannot restart itself",
-              "next time Jarvis starts" in got.get("message", "")
+              "next time Atlas starts" in got.get("message", "")
               and "cannot restart" in got.get("message", ""), got.get("message"))
         check("off: the loader would now skip it",
               [p for p in AG._plugin_rows()["plugins"] if p["name"] == "news"][0]["state"]
@@ -451,8 +451,8 @@ def t_on_is_one_card_under_the_existing_action():
               str(box.folder / "news" / PLUGIN_MARKER) in card, card[:400])
         check("on: the card says the plugin is code that runs at start-up",
               "program folder" in card and "starts" in card, card[:400])
-        check("on: the card says when it takes effect and that Jarvis cannot restart",
-              "NEXT time Jarvis starts" in card and "cannot restart" in card, card)
+        check("on: the card says when it takes effect and that Atlas cannot restart",
+              "NEXT time Atlas starts" in card and "cannot restart" in card, card)
         check("on: the card says what a no means",
               "If you say no: nothing changes" in card, card[-200:])
         got = result(convo)
@@ -461,7 +461,7 @@ def t_on_is_one_card_under_the_existing_action():
         check("on, approved: plugin.json is untouched",
               (box.folder / "news" / "plugin.json").is_file())
         check("on, approved: the answer says it is not running until the next start",
-              got.get("ok") is True and "next time Jarvis starts" in got.get("message", "")
+              got.get("ok") is True and "next time Atlas starts" in got.get("message", "")
               and "not running yet" in got.get("message", ""), got)
         check("on: the step records the card's outcome",
               steps and steps[-1].get("outcome") == "approved", steps)

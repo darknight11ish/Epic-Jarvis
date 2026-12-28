@@ -2,7 +2,7 @@
 // loads. No browser needed.
 //
 // Why: Settings, the widget and Brain used --surface-raised, --hairline and
-// --hairline-strong, which only style.css (the Jarvis bar's sheet) defines.
+// --hairline-strong, which only style.css (the Atlas bar's sheet) defines.
 // Those windows never load style.css, so the values were empty: disabled
 // buttons and the Settings hotkey boxes drew see-through. tokens.mjs and
 // themecheck.mjs both passed, because neither asks "is this name defined in

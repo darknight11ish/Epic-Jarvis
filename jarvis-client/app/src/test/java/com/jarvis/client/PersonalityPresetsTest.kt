@@ -19,7 +19,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * "How Jarvis talks" is ONE list on both screens (the owner, 2026-10-28:
+ * "How Atlas talks" is ONE list on both screens (the owner, 2026-10-28:
  * "make sure the presets for jarvis personality and other presets are
  * consistent too").
  *
@@ -27,7 +27,7 @@ import java.io.File
  * while the PC had ten personality presets, and it marked "Plain (in use)"
  * whenever the PC was on ANY preset other than Warm Collaborator - because
  * `jarvis_manner.current()` derives that word from the active preset. So the
- * phone named a preset Jarvis was not in, and a tap on "Plain" sent
+ * phone named a preset Atlas was not in, and a tap on "Plain" sent
  * `{"manner": "plain"}`, which the PC's legacy branch turns into
  * `tactical_ops` and also resets the four dials: a desktop choice silently
  * replaced from the phone.

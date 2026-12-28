@@ -5,7 +5,7 @@ I97, docs/FEASIBILITY-AUDIT-2026-09-26.md §2: "Small, read-only." /
 NEW MODULE, shipped whole. data-health.patch adds GET /api/data-health to
 jarvis_hud.py (no settings, so no approval card either way - the same shape
 as jarvis_sayable.py and jarvis_reach.py). backend/selftest.py's
-`--preflight` reads this route as its own check, "Is Jarvis's own data
+`--preflight` reads this route as its own check, "Is Atlas's own data
 healthy?", right beside the other live checks that make up its "N pass,
 N fail, N warn" line.
 
@@ -15,9 +15,9 @@ WHAT THIS CHECKS, and why each one is read-only:
     (memory.db) and the projects database (projects.db, since 2026-09-28)
     each open, read-only (`mode=ro` - this never creates either
     file), and pass SQLite's own `PRAGMA integrity_check`. A file that does
-    not exist yet is not a problem: history may be off, or Jarvis may never
+    not exist yet is not a problem: history may be off, or Atlas may never
     have learned anything yet.
-  * Free disk space where Jarvis writes its data (the same folder the two
+  * Free disk space where Atlas writes its data (the same folder the two
     databases above live in). Both databases, every settings file and the
     locked backup file all live here; running out mid-write is worse than
     running out anywhere else on the machine.
@@ -51,7 +51,7 @@ OK, WARN = "ok", "warn"
 
 TITLE = "Data health"
 
-#: How little free space where Jarvis writes its data counts as "critically
+#: How little free space where Atlas writes its data counts as "critically
 #: low" (bytes). 1 GiB: room enough that this warns before a write actually
 #: fails, not after.
 LOW_DISK_BYTES = 1 * 1024 ** 3
@@ -183,13 +183,13 @@ def check(*, config_dir=None, disk_usage=None) -> list:
         usage = disk_usage(str(probe))
         free_gb = int(usage.free) / (1024 ** 3)
         if int(usage.free) < LOW_DISK_BYTES:
-            rows.append((WARN, f"only {free_gb:.1f} GB free where Jarvis writes "
+            rows.append((WARN, f"only {free_gb:.1f} GB free where Atlas writes "
                                f"its data ({probe})",
                          "Chat history, memory and the locked backup file all "
                          "live here. Free up space soon - nothing here does it "
                          "for you."))
         else:
-            rows.append((OK, f"{free_gb:.1f} GB free where Jarvis writes its data", ""))
+            rows.append((OK, f"{free_gb:.1f} GB free where Atlas writes its data", ""))
     except OSError as exc:
         rows.append((WARN, "could not read free disk space",
                      f"{type(exc).__name__}: {exc}"))

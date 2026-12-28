@@ -30,7 +30,7 @@ import kotlinx.serialization.json.contentOrNull
  * A pin is a skill or an MCP tool description whose full current text a person
  * has read and approved; it is the record that lets the scanner notice the
  * text drifting afterwards. It is the INSTRUCTIONS' text, never the owner's own
- * data - but the list is still the owner's own record of what Jarvis has been
+ * data - but the list is still the owner's own record of what Atlas has been
  * told to do, so it hides under "Hide memory lists and chat history" with every
  * other list of that kind ([body]'s `hidden`).
  *
@@ -81,8 +81,8 @@ object ContentRisk {
 
     const val READING = "Reading…"
 
-    /** 404 or 503: a PC whose Jarvis has no scanner. A fact about the PC, not a fault. */
-    const val NOT_HERE = "Your PC's Jarvis does not have the content-risk scanner yet."
+    /** 404 or 503: a PC whose Atlas has no scanner. A fact about the PC, not a fault. */
+    const val NOT_HERE = "Your PC's Atlas does not have the content-risk scanner yet."
 
     /** Anything else, in the app's own shape: what failed, and a Retry beside it. */
     fun failed(reason: String): String = "Couldn't read the content risk list: $reason"

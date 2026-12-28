@@ -43,8 +43,8 @@ One fixed key makes updates install in place and keeps all of that.
 
 The first shared key **was** committed here, deliberately, in a repository
 that was public at the time. Anyone who copied it could build an app the
-phone would accept as an update to Jarvis, and that app would inherit
-Jarvis's stored pairing token. So it was treated as compromised, removed from
+phone would accept as an update to Atlas, and that app would inherit
+Atlas's stored pairing token. So it was treated as compromised, removed from
 the history, and replaced by a new key kept only in the secret.
 
 **What that means on your phone, once:** a copy of the app installed before

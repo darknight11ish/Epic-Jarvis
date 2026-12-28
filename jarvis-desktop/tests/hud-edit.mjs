@@ -280,7 +280,7 @@ function allCards() {
   for (const [id, selectors] of Object.entries(CARD_DOM)) {
     for (const selector of selectors) {
       const present = selector === "#hud-open-bar"
-        // The Jarvis-bar button is created by the injected shell bootstrap.
+        // The Atlas-bar button is created by the injected shell bootstrap.
         ? readFileSync(join(SRC, "..", "src-tauri", "src", "hud_bootstrap.js"), "utf8").includes("hud-open-bar")
         : PAGE.includes(`id="${selector.slice(1)}"`);
       check(`the page really has ${selector} for ${id}`, present);

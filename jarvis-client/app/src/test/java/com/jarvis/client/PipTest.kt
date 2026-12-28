@@ -14,7 +14,7 @@ import java.io.File
 
 /**
  * Picture-in-picture (`docs/PIP-DESIGN.md`, the owner's settled design of
- * 2026-10-11, built 2026-10-30): the small Jarvis window that stays on screen
+ * 2026-10-11, built 2026-10-30): the small Atlas window that stays on screen
  * while the owner uses other apps.
  *
  * The design asks for its claims to be PROVEN, not stated (§6), and lists what
@@ -477,8 +477,12 @@ class PipTest {
         // TEN since 2026-12-25: the Story desk's `StoryRecordService` ("microphone")
         // keeps a family story recording going with the screen off. Started only
         // by the owner's Record button; its notification has Stop.
+        //
+        // ELEVEN since 2026-12-27: Atlas in Android Auto's `CarMediaService`
+        // ("mediaPlayback") reads a brief on the owner's press in the car. It
+        // is disabled until its own switch is on.
         assertEquals("a service gained or lost a foregroundServiceType",
-            10, Regex("foregroundServiceType=").findAll(manifest).count())
+            11, Regex("foregroundServiceType=").findAll(manifest).count())
         // And the sixth really is the recorder, not a second microphone for
         // the window: it is declared with the microphone type and the window
         // is not mentioned beside it.

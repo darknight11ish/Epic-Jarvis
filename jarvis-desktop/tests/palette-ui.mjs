@@ -1,6 +1,6 @@
 /**
  * palette-ui.mjs - the command palette worked from the keyboard alone, in the
- * real Jarvis bar.
+ * real Atlas bar.
  *
  *     node tests/palette-ui.mjs
  *
@@ -110,7 +110,7 @@ await check("the live region says how many things there are to find", async () =
   await page.waitForTimeout(300);
   const spoken = await page.evaluate(() => window.__spoken);
   await page.close();
-  const hit = spoken.find((s) => /things Jarvis can do|find anything/i.test(s.text));
+  const hit = spoken.find((s) => /things Atlas can do|find anything/i.test(s.text));
   assert.ok(hit, `opening was silent. saw: ${JSON.stringify(spoken)}`);
   assert.equal(hit.live, "polite", "a finder should not interrupt");
   assert.equal(hit.hidden, false,
@@ -144,11 +144,11 @@ await check("the search reads the catalogue, not a copy of the words", async () 
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
   await page.waitForTimeout(150);
-  await page.keyboard.type("what jarvis can reach");
+  await page.keyboard.type("what atlas can reach");
   await page.waitForTimeout(250);
   const state = await paletteState(page);
   await page.close();
-  assert.equal(state.firstTitle, "What Jarvis can reach",
+  assert.equal(state.firstTitle, "What Atlas can reach",
     `the first result is "${state.firstTitle}"`);
   assert.equal(state.firstId, "settings.reach", "the row is not the catalogue's own id");
 });

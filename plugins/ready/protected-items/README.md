@@ -1,14 +1,14 @@
 # protected-items
 
-**"Protected from Jarvis"** - the owner's list of folders, files and programs
-Jarvis may not touch (the owner's request of 2026-10-31: *"add a list of file
+**"Protected from Atlas"** - the owner's list of folders, files and programs
+Atlas may not touch (the owner's request of 2026-10-31: *"add a list of file
 folders, and programs that i can manually add to (or ask jarvis to exclude in
 chat and get a card) that blocks jarvis from having any access (read or write)
 or the ability to make certain files or folders or programs read only"*).
 
 **Drop-in.** Nothing about `jarvis_hud.py` changes to add this. Copy this
 folder into the backend's `jarvis_plugins\` folder (or run
-`scripts\add-plugin.ps1 -Name protected-items`) and restart Jarvis.
+`scripts\add-plugin.ps1 -Name protected-items`) and restart Atlas.
 
 - Module the loader calls: `jarvis_protection.install()` (takes the core's Handler)
 - The module itself is one of the ones this repository already ships
@@ -30,9 +30,9 @@ GET  /api/protection/propose?id=      how one proposal ended
 Chat reaches the SAME routes, not a copy of them (2026-11-04): the model tool
 `protect_from_jarvis` has three actions - `add`, `remove` and `list` (add and
 remove raise the ONE card above; `list` reads the store with no card) - and
-`jarvis_quick.py`'s fixed phrasings ("restrict the folder C:\X from Jarvis",
-"stop Jarvis reading C:\X", "unrestrict C:\X", "what folders are restricted?",
-"is Jarvis blocked from C:\X?") call `handle_propose`, `handle_remove` and
+`jarvis_quick.py`'s fixed phrasings ("restrict the folder C:\X from Atlas",
+"stop Atlas reading C:\X", "unrestrict C:\X", "what folders are restricted?",
+"is Atlas blocked from C:\X?") call `handle_propose`, `handle_remove` and
 `handle_get`/`status_for` directly. Both apps chat through the same
 `/api/chat`, so a folder-level restriction can be set by plain chat from the
 PC and the phone alike.
@@ -48,7 +48,7 @@ PC and the phone alike.
   its window title or a screenshot may be read; clicking, typing, opening,
   closing or controlling it is refused.
 
-The list lives in `protected-items.json` in the PC's Jarvis settings folder
+The list lives in `protected-items.json` in the PC's Atlas settings folder
 (`%USERPROFILE%\.openjarvis`). A damaged or missing file is EMPTY and safe:
 it never crashes and never means "protect everything".
 

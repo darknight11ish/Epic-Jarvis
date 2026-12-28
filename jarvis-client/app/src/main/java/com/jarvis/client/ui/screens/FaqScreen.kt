@@ -60,8 +60,17 @@ private data class Faq(val q: String, val a: String)
 
 private val FAQS = listOf(
     Faq(
+        "Can I use Atlas without a PC?",
+        "Yes. Choose \"Just this phone\" on the first screen. The phone then keeps your " +
+            "reminders, calendar, lists and morning briefing itself, does timers, alarms and " +
+            "notes, and can chat with a model you add to it, or a free cloud model if you turn " +
+            "that on. Email, your PC's files, Atlas's " +
+            "memory and the other bigger features need Atlas on a PC. In Settings, \"What " +
+            "this phone can do\" lists each one.",
+    ),
+    Faq(
         "Do I need Tailscale for this to work?",
-        "You need a private mesh network between only the devices you own, " +
+        "Only to use a PC. You then need a private mesh network between only the devices you own, " +
             "never the open internet — Tailscale is one, and NordVPN's Meshnet " +
             "is another, if you already have a NordVPN account. Atlas's brain " +
             "runs on your desktop, and this phone only reaches it over that " +
@@ -104,7 +113,7 @@ private val FAQS = listOf(
             "leaves the phone until it hears it. Then what you say next goes " +
             "to your desktop, which checks it is your voice before it writes " +
             "down a word. Two exceptions, both only while you are talking " +
-            "with Jarvis: with \"Interrupt Jarvis while it talks\" on, about " +
+            "with Atlas: with \"Interrupt Atlas while it talks\" on, about " +
             "two seconds of anything said over Atlas's answer go to your " +
             "desktop, which only checks whether it was you (it never writes " +
             "those down); and when Atlas ends an answer with a question, " +
@@ -306,9 +315,9 @@ private val FAQS = listOf(
         // The one answer the "run apply-patches.ps1" messages point to
         // (ease-of-use audit 2026-09-27, #8e). The desktop's own FAQ says the
         // same - in the Brain's "Tutorials and the FAQ" since 2026-10-08.
-        "How do I update Jarvis?",
+        "How do I update Atlas?",
         "Most of it in one command. In PowerShell, in your copy of the Atlas " +
-            "files, run scripts/update-jarvis.ps1: it stops Jarvis, gets the " +
+            "files, run scripts/update-jarvis.ps1: it stops Atlas, gets the " +
             "newest files, patches the backend, updates the desktop app, starts " +
             "Atlas again and runs the live check. It prints the whole plan first " +
             "with -Print and keeps a log in _jarvis-logs in your backend folder. " +
@@ -373,7 +382,7 @@ fun FaqScreen(
             // Identity, not behaviour - the FAQ above already answers "how does
             // this behave"; this answers "what is this, and where did it come
             // from." Sits at the end of this list rather than its own screen or
-            // status-bar chip, mirroring the desktop's own About Jarvis section,
+            // status-bar chip, mirroring the desktop's own About Atlas section,
             // which lives at the end of its Settings/FAQ page for the same
             // reason.
             item(key = "about") { AboutCard() }
@@ -474,7 +483,7 @@ private fun FaqCard(faq: Faq) {
 
 /**
  * What this app IS, not how it behaves - the identity card, same job the
- * desktop's own About Jarvis section does at the end of its Settings page.
+ * desktop's own About Atlas section does at the end of its Settings page.
  *
  * The version comes from `BuildConfig.VERSION_NAME` - the real value Gradle
  * stamped into this exact build, never a hand-typed string that could go
@@ -506,7 +515,11 @@ private fun AboutCard() {
                 "sound models it runs only listen for the wake word, the end " +
                 "of your sentence and \"stop\". The optional Local AI chat " +
                 "(More, then Local AI) runs a model file on this phone " +
-                "instead, separately. There is no approve-all anywhere in " +
+                "instead, separately. With Google's Gemma 4 model there, it " +
+                "can also look at a photo you attach while your PC can't be " +
+                "reached, and the photo stays on this phone. You can also say an automation, like " +
+                "\"when I get to the gym, start a 45 minute timer\"; it runs on this phone only, " +
+                "after you approve it under More, then Local AI. There is no approve-all anywhere in " +
                 "this app, and anything risky still asks first, one at a " +
                 "time. \"What asks first\" on Brain lists exactly what asks " +
                 "and what does not.",

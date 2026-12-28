@@ -1,0 +1,1 @@
+- **A PC update no longer rolls back because Windows held one file for a moment:** it now waits and tries again for a few seconds.

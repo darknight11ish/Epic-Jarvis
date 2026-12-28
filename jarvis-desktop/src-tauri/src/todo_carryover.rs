@@ -36,10 +36,10 @@ pub(crate) const MODES: &[&str] = &["rollover", "day"];
 pub(crate) const READ_PATH: &str = "/api/schedule";
 pub(crate) const WRITE_PATH: &str = "/api/schedule/act";
 
-pub(crate) const MISSING: &str = "Your PC's Jarvis does not have the to-do list yet - \
+pub(crate) const MISSING: &str = "Your PC's Atlas does not have the to-do list yet - \
      run apply-patches.ps1 on the PC.";
 
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so the to-do list's \
+const STALE_HELD: &str = "The connection to Atlas is catching up, so the to-do list's \
      mode is held until it does - try again in a moment.";
 
 const WRITE_TIMEOUT: Duration = Duration::from_secs(10);

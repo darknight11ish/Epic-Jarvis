@@ -13,7 +13,7 @@ import java.io.InputStream
  * `context.getExternalFilesDir("models")` - the app's own folder on shared
  * storage ([ModelStoreAndroid.forApp]). It needs **no permission**, is removed
  * when the app is uninstalled, and is not scanned by the gallery or the file
- * manager's "recent" list. Import copies a picked document into it; Jarvis
+ * manager's "recent" list. Import copies a picked document into it; Atlas
  * never writes a model anywhere else.
  *
  * ## What this class cannot do, on purpose
@@ -22,7 +22,7 @@ import java.io.InputStream
  *   in this file or its callers. A model arrives only because the owner picked
  *   a file that is already on the phone.
  * - **No secret.** The store is a folder of public model files. It is never
- *   given the connection secret Jarvis uses to reach the owner's PC, an API
+ *   given the connection secret Atlas uses to reach the owner's PC, an API
  *   key, a request header or anything that identifies that machine.
  *   `LocalAiShipsOffTest` reads this package and fails if one appears in it.
  * - **No silent overwrite.** A name that is already here is refused; deleting
@@ -85,6 +85,10 @@ class ModelStore(
             .map { stored(it) }
             .toList()
     }
+
+    /** The model files' names only, with no header read: cheap enough for a screen. */
+    fun names(): List<String> =
+        root.listFiles()?.filter { it.isFile && isModelFile(it.name) }?.map { it.name }.orEmpty()
 
     /** The model called [name], or null when it is not here. */
     fun find(name: String): StoredModel? {

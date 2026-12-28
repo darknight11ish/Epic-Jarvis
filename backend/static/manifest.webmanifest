@@ -1,6 +1,6 @@
 {
-  "name": "Jarvis",
-  "short_name": "Jarvis",
+  "name": "Atlas",
+  "short_name": "Atlas",
   "description": "A local-first personal assistant running on your own PC.",
   "id": "/",
   "start_url": "/",

@@ -94,7 +94,7 @@ def test_the_tables_are_the_real_source():
     keys = [a[1] for a in Q.SHORTCUT_ACTIONS]
     check("the fast path's default keys are hotkeys.rs's defaults",
           keys == [r[1] for r in rust], f"{keys} != {[r[1] for r in rust]}")
-    check("exactly two actions ship unbound (Watch with me, Jarvis Live)",
+    check("exactly two actions ship unbound (Watch with me, Atlas Live)",
           [a[0] for a in Q.SHORTCUT_ACTIONS if not a[1]] == ["toggle_watch", "toggle_live"])
 
     js = source_notes_shortcuts()
@@ -132,8 +132,8 @@ def test_open_and_quick_note():
     check("'how do I open you with the keyboard?' answers Alt+Space",
           r is not None and r.intent == "shortcuts_open" and "Alt+Space" in r.reply,
           r.reply if r else "model")
-    r = ask("how can I open Jarvis with the keyboard?")
-    check("'how can I open Jarvis with the keyboard?' is the same answer",
+    r = ask("how can I open Atlas with the keyboard?")
+    check("'how can I open Atlas with the keyboard?' is the same answer",
           r is not None and r.intent == "shortcuts_open", r.intent if r else "model")
     for prompt in ("what shortcut makes a quick note?",
                    "what is the shortcut for a quick note?",
@@ -170,7 +170,7 @@ def test_named_shortcuts_and_unknown():
     r = ask("what is the shortcut for highlighting?")
     check("a shortcut that does not exist is refused plainly, with the nearest real ones",
           r is not None and r.intent == "shortcuts_unknown"
-          and "isn't a Jarvis shortcut" in r.reply
+          and "isn't an Atlas shortcut" in r.reply
           and "Alt+Shift+N" in r.reply and "Ctrl+B" in r.reply, r.reply if r else "model")
     r = ask("what shortcut makes a sandwich?")
     check("an imagined shortcut is also refused, not invented",
@@ -214,6 +214,30 @@ def test_stub_model_never_gets_these():
     check("stub-model: every answer is read-only fast path",
           all(a.intent in Q.READ_ONLY_INTENTS for a in answers if a is not None),
           str([a.intent for a in answers if a is not None]))
+
+
+def test_changing_a_shortcut_by_asking():
+    def route(text, surface="hud"):
+        r = ask(text, surface)
+        return (r.intent, getattr(r, "app_setting", None))
+
+    check("the ask box shortcut turns off by asking",
+          route("Hey Atlas, turn the alt space shortcut off")
+          == ("shortcut_switch", {"key": "shortcut", "value": "toggle_quickbar:off"}))
+    check("a new combination is named",
+          route("change the ask box shortcut to control shift space")
+          == ("shortcut_set", {"key": "shortcut", "value": "toggle_quickbar:Control-Shift-Space"}))
+    check("Stop everything is not changed by asking",
+          route("turn off the stop everything shortcut") == ("shortcut_stop", None))
+    check("a bare or odd key changes nothing",
+          route("change the quick note key to banana") == ("shortcut_bad_keys", None))
+    check("the clash check is asked for",
+          route("what other programs use my shortcuts")
+          == ("shortcut_check", {"key": "shortcut_check", "value": "run"}))
+    check("the phone is told it is the PC's, and changes nothing",
+          route("turn off the ask box shortcut", "phone") == ("shortcut_switch", None))
+    check("another key is not Atlas's",
+          ask("turn off the caps lock key") is None)
 
 
 def test_system_prompt_line():
@@ -262,7 +286,8 @@ def main():
     tests = [test_the_tables_are_the_real_source, test_list_answers_are_the_measured_truth,
              test_open_and_quick_note, test_change_answer, test_named_shortcuts_and_unknown,
              test_over_capture_stays_model, test_phone_surface_is_pc_aware,
-             test_stub_model_never_gets_these, test_system_prompt_line,
+             test_stub_model_never_gets_these, test_changing_a_shortcut_by_asking,
+             test_system_prompt_line,
              test_catalogue_rows_carry_the_truth]
     for t in tests:
         print("\n-- " + t.__name__ + " " + "-" * 50)

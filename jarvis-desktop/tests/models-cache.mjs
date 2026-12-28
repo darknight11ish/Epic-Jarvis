@@ -1,5 +1,5 @@
 /**
- * Brain -> Model, when Jarvis is not running
+ * Brain -> Model, when Atlas is not running
  * (docs/OFFLINE-MODELS-DESIGN-2026-09-27.md; src/models-cache.js,
  * src/brain.js's `renderModels`/`load`).
  *
@@ -13,7 +13,7 @@
  *   cacheable" (no `speed`, no `offload`);
  * - a failed read after a successful one - including one that happened in
  *   an EARLIER session, via `localStorage` surviving a reload - shows the
- *   cached list with a plain, visible "Jarvis isn't running" label and a
+ *   cached list with a plain, visible "Atlas isn't running" label and a
  *   real time, never silently as if it were live;
  * - a failed read with no cache at all (never once connected) says so
  *   plainly, and is not confused with a fault ("could not read this");
@@ -123,7 +123,7 @@ const SIZE = { width: 1180, height: 900 };
 
 const FAILED_MODELS = {
   available: false,
-  error: "could not reach the Jarvis server at http://127.0.0.1:4719",
+  error: "could not reach the Atlas server at http://127.0.0.1:4719",
   read: "failed",
 };
 
@@ -210,7 +210,7 @@ await check("restarting the app (cache already on disk, the live read fails from
   // its top, including the disk-cache seed in brain.js, while the actual
   // cache value written above sits untouched in the same origin's storage.
   // The extra `addInitScript` below only makes the LIVE read fail this
-  // time, which is what "Jarvis is not running" looks like; it does not
+  // time, which is what "Atlas is not running" looks like; it does not
   // touch localStorage.
   await page.addInitScript((failed) => { window.__brain.models = failed; }, FAILED_MODELS);
   await page.reload();
@@ -264,6 +264,6 @@ close();
 console.log(
   fails.length
     ? `\n${fails.length} failed: ${fails.join(", ")}`
-    : "\nThe Model pane tells the truth about what it knows, even with Jarvis off"
+    : "\nThe Model pane tells the truth about what it knows, even with Atlas off"
 );
 process.exit(fails.length ? 1 : 0);

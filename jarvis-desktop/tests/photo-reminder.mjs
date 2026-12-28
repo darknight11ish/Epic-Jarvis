@@ -4,9 +4,9 @@
  * photo_reminder.rs; backend jarvis_photo_remind.py).
  *
  * What must hold:
- * - the Jarvis bar: after a capture, "Find a date in it" sends ONE
+ * - the Atlas bar: after a capture, "Find a date in it" sends ONE
  *   photo_scan with the capture and nothing else; the proposal fills the
- *   What / Date / Time boxes; nothing is added until "Add a Jarvis reminder"
+ *   What / Date / Time boxes; nothing is added until "Add an Atlas reminder"
  *   is tapped, and then ONE photo_add_reminder with what the boxes hold;
  * - the words are outside text: drawn as text, never as HTML (a picture that
  *   says `<img onerror=...>` is shown as those characters), never put in the
@@ -67,7 +67,7 @@ await check("reminderArgs: the owner's boxes, checked in shape", () => {
   assert.ok(reminderArgs("  ", "2026-10-12", "14:00").error);
 });
 
-/* ── The Jarvis bar ───────────────────────────────────────────────────── */
+/* ── The Atlas bar ───────────────────────────────────────────────────── */
 
 const { base, close } = await K.serve();
 const browser = await K.launch();
@@ -242,7 +242,7 @@ await check("a scan the PC could not read: its sentence, nothing else", async ()
   // Windows, because since 2026-10-13 the reader that answered may be
   // RapidOCR and a message naming the wrong one would be a lie (jarvis_ocr
   // FAILED / TOO_BIG / TOO_SLOW).
-  const page = await bar({}, { scanFails: "Jarvis could not read the words in the picture." });
+  const page = await bar({}, { scanFails: "Atlas could not read the words in the picture." });
   await page.locator("#capture-find-date").click();
   await page.waitForTimeout(200);
   const text = await page.locator("#photo-proposal").innerText();
@@ -270,7 +270,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
 await check("Brain: Choose a picture shrinks the file to a JPEG and shows the same proposal", async () => {
   const page = await K.open(browser, base, "brain.html", {}, { width: 1180, height: 900 });
   await photoBridge(page);
-  await page.locator("#tab-work").click();
+  await page.locator("#tab-myday").click();
   await page.waitForTimeout(300);
   const label = (await page.locator("#photo-choose").textContent()).trim();
   await page.setInputFiles("#photo-file", { name: "flyer.png", mimeType: "image/png", buffer: PNG });
@@ -288,7 +288,7 @@ await check("Brain: Choose a picture shrinks the file to a JPEG and shows the sa
 await check("Brain: not a picture is refused in words, nothing sent", async () => {
   const page = await K.open(browser, base, "brain.html", {}, { width: 1180, height: 900 });
   await photoBridge(page);
-  await page.locator("#tab-work").click();
+  await page.locator("#tab-myday").click();
   await page.waitForTimeout(300);
   await page.evaluate(() => { document.getElementById("photo-file").accept = ""; });
   await page.setInputFiles("#photo-file", { name: "notes.txt", mimeType: "text/plain",
@@ -298,7 +298,7 @@ await check("Brain: not a picture is refused in words, nothing sent", async () =
   const text = await page.locator("#photo-proposal").innerText();
   await page.close();
   assert.equal(calls.length, 0);
-  assert.match(text, /not a picture Jarvis can read/);
+  assert.match(text, /not a picture Atlas can read/);
 });
 
 /* ── CONTROL: the Rust ────────────────────────────────────────────────── */

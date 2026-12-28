@@ -24,7 +24,7 @@
 //! then a signed update found at startup installs without the card. Everything
 //! below describes the default, and the reasoning still holds for it: an update is the single
 //! largest change anything can make to this machine — it replaces the
-//! executable — and "no auto-approve anywhere in Jarvis" is a rule the app
+//! executable — and "no auto-approve anywhere in Atlas" is a rule the app
 //! applies to sending one email. It would be strange to apply it there and not
 //! here.
 //!
@@ -112,7 +112,7 @@
 //!
 //! ## What the controls say BEFORE they are pressed
 //!
-//! The Windows installer closes Jarvis and the new version starts again
+//! The Windows installer closes Atlas and the new version starts again
 //! afterwards. That is said before the press, not after it
 //! ([`INSTALL_CLOSES_AND_RESTARTS`]): in the data the Updates card already reads
 //! (`Status::install_notice`), in the notification that announces a new version,
@@ -159,6 +159,9 @@ const AUTO_INSTALL: &str = "updates.auto_install_signed";
 /// failing install can never loop.
 const AUTO_INSTALL_TRIED: &str = "updates.auto_install_tried";
 
+/// The last version the startup look raised a toast about.
+const UPDATE_ANNOUNCED: &str = "updates.announced_version";
+
 /// How long a check may take before it is treated as "not now".
 ///
 /// Short on purpose: this runs at startup and nothing downstream of it matters
@@ -167,7 +170,7 @@ const CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(12);
 
 /// The sentence the update controls must carry BEFORE they are pressed.
 ///
-/// The Windows installer closes Jarvis, and the new version is started again by
+/// The Windows installer closes Atlas, and the new version is started again by
 /// the installer when it is done (the crate's `restart_after_install` defaults
 /// to true and this build does not turn it off). Somebody about to press a
 /// button in the middle of something deserves that sentence first, not
@@ -176,7 +179,7 @@ const CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(12);
 /// version, in the first line the desktop half emits, and in the chat line an
 /// approved update starts with.
 pub const INSTALL_CLOSES_AND_RESTARTS: &str =
-    "Jarvis closes while this installs, and starts again by itself when it is \
+    "Atlas closes while this installs, and starts again by itself when it is \
      done. Save anything you are working on first.";
 
 /// What a check found. Serialised straight into the Settings window.
@@ -715,7 +718,7 @@ fn say_available_in_hud(app: &AppHandle, available: Option<&str>) {
         &UpdateWord {
             state: "available".to_string(),
             detail: format!(
-                "Jarvis Desktop {version} is available. One Update press installs BOTH \
+                "Atlas Desktop {version} is available. One Update press installs BOTH \
                  halves - the backend first, then the desktop app. Settings, then Updates, \
                  has the button."
             ),
@@ -743,7 +746,7 @@ pub fn set_update_check_on_start(app: AppHandle, enabled: bool) -> Result<bool, 
 /// edit can make checking install something by passing `true`.
 ///
 /// **BOTH OR NEITHER (the owner's standing rule, stated 2026-11-20 21:12 PT:
-/// *"when I update Jarvis the HUD and backend should always update at the same
+/// *"when I update Atlas the HUD and backend should always update at the same
 /// time"*).** The Windows installer path cannot be hooked, and that is the one
 /// desktop-only update nobody can gate — which is why the next start finishes
 /// the backend half automatically ([`finish_backend_if_desktop_ahead`]). But
@@ -775,7 +778,7 @@ pub async fn install_update(app: AppHandle) -> Result<String, String> {
     // installer starts, so there is no second chance to say it.
     crate::logfile::log(&format!("[jarvis] {INSTALL_CLOSES_AND_RESTARTS}"));
     say_in_hud(&app, "running", INSTALL_CLOSES_AND_RESTARTS);
-    let ready = prepare_desktop_half(&app, None, backend_commit).await?;
+    let ready = prepare_desktop_half(&app, None, backend_commit, None).await?;
     install_now(&app, ready).await
 }
 
@@ -792,7 +795,7 @@ pub fn desktop_install_gate(blocked: Option<&str>) -> Result<(), String> {
     match blocked.map(str::trim).filter(|why| !why.is_empty()) {
         None => Ok(()),
         Some(why) => Err(format!(
-            "Jarvis Desktop was NOT installed. The update moves both halves, and the \
+            "Atlas Desktop was NOT installed. The update moves both halves, and the \
              backend half cannot run on this PC: {why}"
         )),
     }
@@ -810,7 +813,7 @@ fn backend_half_blocked(app: &AppHandle) -> Option<String> {
     crate::backend_update::locate(app).blocked
 }
 
-/// The tray's "Update Jarvis to <version>" row: the same both-halves update the
+/// The tray's "Update Atlas to <version>" row: the same both-halves update the
 /// Settings Install press runs, reached from the context menu.
 ///
 /// Not a second updater and not an automatic one. The row that fires it exists
@@ -821,13 +824,13 @@ fn backend_half_blocked(app: &AppHandle) -> Option<String> {
 /// halves together, so the ordinary press runs [`update_both`] - the backend
 /// first, then Jarvis Desktop. The old desktop-only fallback (install the
 /// desktop alone where the backend half cannot run) is **gone** as of the
-/// owner's standing rule of 2026-11-20 21:12 PT: *"when I update Jarvis the HUD
+/// owner's standing rule of 2026-11-20 21:12 PT: *"when I update Atlas the HUD
 /// and backend should always update at the same time."* When the backend half
 /// cannot run, this press installs nothing and says in one line which folder or
 /// program is missing ([`desktop_install_gate`]); the app never calls a
 /// half-update "updated".
 ///
-/// The row is turned into "Updating Jarvis to <version>…" and disabled FIRST, so
+/// The row is turned into "Updating Atlas to <version>…" and disabled FIRST, so
 /// a second press cannot start a second run. A failure re-reads the real state
 /// with the same command the Settings Check button uses, so the row is rebuilt
 /// from what is true now rather than left on "Updating…" for ever. On a
@@ -887,14 +890,14 @@ pub async fn install_from_tray(app: AppHandle) {
 ///
 /// The tray has no card, so the toast before the run is where the owner is told
 /// what is about to happen: the backend is patched first, then Jarvis Desktop
-/// installs, and Jarvis closes and starts again - and it can take several
+/// installs, and Atlas closes and starts again - and it can take several
 /// minutes. Nothing here starts by itself; it runs because the row was pressed.
 async fn update_both_from_tray(app: AppHandle, version: &str) {
     commands::notify(
         &app,
         "Atlas update",
         &format!(
-            "Updating both halves: the backend is patched first, then Jarvis Desktop \
+            "Updating both halves: the backend is patched first, then Atlas Desktop \
              {version} installs. This can take several minutes. {INSTALL_CLOSES_AND_RESTARTS}"
         ),
     );
@@ -909,7 +912,7 @@ async fn update_both_from_tray(app: AppHandle, version: &str) {
             commands::notify(
                 &app,
                 "Atlas updated",
-                "Both halves are updated. Restart Jarvis to run the new version.",
+                "Both halves are updated. Restart Atlas to run the new version.",
             );
         }
         Ok(outcome) => {
@@ -924,7 +927,7 @@ async fn update_both_from_tray(app: AppHandle, version: &str) {
                 .map(|step| step.step.as_str())
                 .collect();
             let needs_restart = if outcome.restart_needed {
-                " Jarvis needs a restart before the backend is back; Settings, then \
+                " Atlas needs a restart before the backend is back; Settings, then \
                  Updates, has the Restart button."
             } else {
                 ""
@@ -1093,12 +1096,13 @@ async fn prepare_desktop_half(
     app: &AppHandle,
     backend: Option<BackendHalf>,
     backend_commit: Option<String>,
+    downloaded: Option<VerifiedDesktop>,
 ) -> Result<StoppedDesktop, String> {
     let Some(record) = pending_path(app) else {
         // No record means no honest ending: the desktop half would vanish with
         // nothing left behind to read. Refusing is the smaller failure.
         return Err(
-            "Jarvis could not find the folder where its update record has to go, so it \
+            "Atlas could not find the folder where its update record has to go, so it \
              did not start the installer. Nothing was changed."
                 .to_string(),
         );
@@ -1110,7 +1114,12 @@ async fn prepare_desktop_half(
         "[jarvis] desktop half order: {}",
         desktop_half_trace()
     ));
-    let verified = verify_desktop_package(app, &record).await?;
+    // `update_both` downloads before it touches the backend, so both halves come
+    // from one release; it passes that package in rather than asking again.
+    let verified = match downloaded {
+        Some(package) => package,
+        None => verify_desktop_package(app, &record).await?,
+    };
     // The download-verified point. Say it NOW: the package is known good and
     // nothing on this PC has been changed, but the backend is about to be
     // stopped and the installer will then end this process. A note sent only
@@ -1121,6 +1130,28 @@ async fn prepare_desktop_half(
     let recorded = write_desktop_record(app, &record, verified, backend, backend_commit)?;
     Ok(stop_backend_for_installer(app, recorded))
 }
+/// The release this running build came from, for the backend half.
+fn this_build_pin(app: &AppHandle) -> Option<crate::backend_update::ReleasePin> {
+    crate::backend_update::ReleasePin::new(
+        crate::backend_update::app_commit().as_deref(),
+        &version(app),
+    )
+}
+
+const BACKEND_NOT_STARTED_DETAIL: &str =
+    "The backend was not touched, because the new app could not be downloaded first.";
+
+/// The desktop step when the download fails before anything has been changed.
+fn desktop_download_failed_step(err: &str) -> Step {
+    Step::failed(
+        STEP_DESKTOP,
+        format!(
+            "Atlas Desktop could not be downloaded and checked: {err}. Nothing was \
+             changed. Press Update everything in Settings, under Updates, to try again."
+        ),
+    )
+}
+
 /// The one refusal that is not a failure: this app is already the newest.
 const NO_NEWER_VERSION: &str = "there is no newer version to install";
 
@@ -1131,7 +1162,7 @@ fn desktop_refused_step(err: &str) -> Step {
     if err == NO_NEWER_VERSION {
         return Step::ok(
             STEP_DESKTOP,
-            "Jarvis Desktop is already the newest version, so there was nothing to \
+            "Atlas Desktop is already the newest version, so there was nothing to \
              install. The backend half above is done."
                 .to_string(),
         );
@@ -1139,7 +1170,7 @@ fn desktop_refused_step(err: &str) -> Step {
     Step::failed(
         STEP_DESKTOP,
         format!(
-            "Jarvis Desktop was NOT installed: {err}. The backend half above is \
+            "Atlas Desktop was NOT installed: {err}. The backend half above is \
              done; press Update everything in Settings, under Updates, to try again."
         ),
     )
@@ -1239,14 +1270,14 @@ fn write_desktop_record(
     };
     write_pending(record, &pending).map_err(|err| {
         format!(
-            "Jarvis could not write its update record ({err}), so it did not start the \
+            "Atlas could not write its update record ({err}), so it did not start the \
              installer. Nothing was changed."
         )
     })?;
     if read_pending(record) != Some(pending) {
         clear_pending(record);
         return Err(
-            "Jarvis wrote its update record but could not read it back, so it did not \
+            "Atlas wrote its update record but could not read it back, so it did not \
              start the installer. Nothing was changed."
                 .to_string(),
         );
@@ -1311,7 +1342,7 @@ async fn install_now(app: &AppHandle, ready: StoppedDesktop) -> Result<String, S
         target,
     } = verified;
     crate::logfile::log(&format!(
-        "[jarvis] installing Jarvis Desktop {target} over {}: the record is written and \
+        "[jarvis] installing Atlas Desktop {target} over {}: the record is written and \
          the backend is stopped.",
         version(app)
     ));
@@ -1341,7 +1372,7 @@ async fn install_now(app: &AppHandle, ready: StoppedDesktop) -> Result<String, S
 // by the hook immediately before the installer runs, and reconciled against the
 // running version on the next start.
 
-/// The record's file name, inside the folder Jarvis keeps its own data in.
+/// The record's file name, inside the folder Atlas keeps its own data in.
 ///
 /// `~/.openjarvis` - or `OPENJARVIS_CONFIG_DIR` / `JARVIS_CONFIG_DIR` when one
 /// is set, the same order `backend_update::config_dir` uses for the update lock.
@@ -1523,7 +1554,7 @@ pub fn ending_words(
             backend,
             ..
         } => format!(
-            "Jarvis Desktop is now {target}; it was {from} when the Windows installer \
+            "Atlas Desktop is now {target}; it was {from} when the Windows installer \
              started.{}{done} {halves}",
             backend_finished_sentence(backend)
         ),
@@ -1533,7 +1564,7 @@ pub fn ending_words(
             backend,
         } => format!(
             "A desktop update from {from} to {target} was started, but the Windows \
-             installer never ran, so Jarvis Desktop is still {from}. Press Install in \
+             installer never ran, so Atlas Desktop is still {from}. Press Install in \
              Settings, then Updates, to try again.{} {halves}",
             backend_missing_sentence(backend)
         ),
@@ -1543,7 +1574,7 @@ pub fn ending_words(
             running,
             backend,
         } => format!(
-            "The Windows installer for {target} was started, but Jarvis came back as \
+            "The Windows installer for {target} was started, but Atlas came back as \
              {running} (it was {from} when the installer started), so the desktop half \
              has not taken effect - it may have been cancelled, or it may still be \
              running.{} {halves}",
@@ -1555,7 +1586,7 @@ pub fn ending_words(
             running,
             backend,
         } => format!(
-            "Jarvis is running {running}; an installer for {target} was started from \
+            "Atlas is running {running}; an installer for {target} was started from \
              {from}. This launch cannot say which version the installer left, so check \
              Settings, then Updates.{} {halves}",
             backend_missing_sentence(backend)
@@ -1641,7 +1672,7 @@ fn before_installer_runs(app: &AppHandle, path: &Path) {
             BeforeInstaller::MarkLaunched => mark_launched(path),
         }
     }
-    let words = "Installing Jarvis Desktop now. Jarvis is closing, and the next start says \
+    let words = "Installing Atlas Desktop now. Atlas is closing, and the next start says \
                  whether the desktop half finished.";
     crate::logfile::log(&format!("[jarvis] {words}"));
     announce_step(app, &Step::running(STEP_DESKTOP, words));
@@ -1689,7 +1720,7 @@ fn mark_launched(path: &Path) {
     }
 }
 
-/// Where the record lives: the folder Jarvis keeps its own data in
+/// Where the record lives: the folder Atlas keeps its own data in
 /// (`~/.openjarvis`), beside the update lock.
 ///
 /// The folder is created by the write when it is not there. A folder that cannot
@@ -2182,13 +2213,52 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     // from one the owner turned off on purpose (never re-enabled), and to hand
     // only the former to the additive config step after the run proves itself.
     let previous_release = crate::backend_update::app_commit();
+    // THE RELEASE IS CHOSEN ONCE, BEFORE THE BACKEND IS TOUCHED. The app's
+    // package is downloaded and checked first, and the backend half is told to
+    // deploy exactly that release. Asking again after the backend run is how a
+    // release published in between left the halves apart (2026-12-27).
+    let early = match pending_path(&app) {
+        Some(record) if configured(&app) => Some(verify_desktop_package(&app, &record).await),
+        // No key or no record folder: the desktop half below refuses in its own words.
+        _ => None,
+    };
+    let (package, pin, already_newest) = match early {
+        Some(Ok(package)) => {
+            let commit = package.update.raw_json.get("commit");
+            let pin = crate::backend_update::ReleasePin::new(
+                commit.and_then(|c| c.as_str()),
+                &package.target,
+            );
+            (Some(package), pin, false)
+        }
+        // Nothing newer to install: the backend is brought to THIS build.
+        Some(Err(err)) if err == NO_NEWER_VERSION => (None, this_build_pin(&app), true),
+        Some(Err(err)) => {
+            // Both or neither: with no app package there is nothing to match.
+            for step in [
+                Step::skipped(STEP_BACKEND, BACKEND_NOT_STARTED_DETAIL),
+                desktop_download_failed_step(&err),
+            ] {
+                announce_step(&app, &step);
+                steps.push(step);
+            }
+            let outcome = BothOutcome {
+                updated_both: both_updated(&steps),
+                steps,
+                restart_needed: false,
+            };
+            update_window::ended(&app, &outcome);
+            return Ok(outcome);
+        }
+        None => (None, None, false),
+    };
     // Marked only around the BACKEND run: a read taken while it works says
     // "Finishing the backend half now" instead of drawing a mismatch that is
     // being fixed at that instant (owner's 2026-11-21 report). The mark is
     // dropped before the desktop half, which is not a backend run.
     let backend = {
         let _backend_half = claim_backend_half_running();
-        crate::backend_update::run(&app, &mode, &mode_label, previous_release.as_deref()).await
+        crate::backend_update::run(&app, &mode, &mode_label, previous_release.as_deref(), pin).await
     };
     // ONE ENDING RULE FOR BOTH DOORS (2026-11-21). `Run::ending` reads the two
     // versions re-read AFTER the attempt - the same function the automatic
@@ -2235,7 +2305,7 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
         let outcome = BothOutcome {
             updated_both: both_updated(&steps),
             steps,
-            // Only when this attempt actually stopped Jarvis. A refusal that
+            // Only when this attempt actually stopped Atlas. A refusal that
             // never got that far has nothing to start again.
             restart_needed: backend_stopped,
         };
@@ -2258,10 +2328,25 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     // owner is told about this half is therefore written to disk first and said
     // by the NEXT launch. The `Ok` arm below is reached only when the installer
     // was not launched (or off Windows), and it says only what that arm can know.
+    if already_newest {
+        // Not asked again: a release published during the run would be installed
+        // over a backend that was not brought to it.
+        let step = desktop_refused_step(NO_NEWER_VERSION);
+        announce_step(&app, &step);
+        steps.push(step);
+        let outcome = BothOutcome {
+            updated_both: both_updated(&steps),
+            steps,
+            restart_needed: backend_stopped,
+        };
+        update_window::ended(&app, &outcome);
+        return Ok(outcome);
+    }
     announce_step(&app, &step_starting(STEP_DESKTOP, None));
     // Read again: the backend run has just changed what the backend holds.
     let backend_commit = commit_now();
-    let ready = match prepare_desktop_half(&app, Some(backend_half), backend_commit).await {
+    let ready = match prepare_desktop_half(&app, Some(backend_half), backend_commit, package).await
+    {
         Ok(ready) => ready,
         Err(err) => {
             // Refused before anything on this PC was replaced: say so, and say
@@ -2273,7 +2358,7 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
                 updated_both: both_updated(&steps),
                 steps,
                 // The refusal happens before the desktop half stops anything,
-                // so Jarvis is off only if the backend half itself stopped it.
+                // so Atlas is off only if the backend half itself stopped it.
                 restart_needed: backend_stopped,
             };
             update_window::ended(&app, &outcome);
@@ -2289,12 +2374,12 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     let desktop_step = match install_now(&app, ready).await {
         Ok(target) => Step::ok(
             STEP_DESKTOP,
-            format!("Jarvis Desktop {target} is installed. Restart Jarvis to run it."),
+            format!("Atlas Desktop {target} is installed. Restart Atlas to run it."),
         ),
         Err(err) => Step::failed(
             STEP_DESKTOP,
             format!(
-                "Jarvis Desktop was NOT installed: {err}. The backend half above is done; \
+                "Atlas Desktop was NOT installed: {err}. The backend half above is done; \
                  press Update everything in Settings, under Updates, to try again."
             ),
         ),
@@ -2307,7 +2392,7 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
         updated_both: both_updated(&steps),
         steps,
         // Either the new executable is on disk and the old one is still
-        // running, or Jarvis was stopped for the backend half and is still off.
+        // running, or Atlas was stopped for the backend half and is still off.
         restart_needed: installed || backend_stopped,
     };
     // This line is reached only when the installer did NOT take the process
@@ -2322,7 +2407,7 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
 // ---------------------------------------------------------------------------
 //
 // The owner's standing rule, stated 2026-11-20 21:12 PT after two half-updates
-// left the HUD saying MISMATCH: *"when I update Jarvis the HUD and backend
+// left the HUD saying MISMATCH: *"when I update Atlas the HUD and backend
 // should always update at the same time."*
 //
 // Rule 1 (`desktop_install_gate`) covers every in-app update action. The Windows
@@ -2343,7 +2428,7 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
 //   not loop;
 // * it never starts when the two versions are equal or the backend is NEWER -
 //   that is the safe direction the HUD already explains;
-// * it does not run at all when the Jarvis program folder cannot be proved to
+// * it does not run at all when the Atlas program folder cannot be proved to
 //   hold this build's commit (or a later one): patching from an older folder
 //   would make the backend older than the desktop, and moving the HUD's marker
 //   would then hide exactly the difference this rule exists to show. That
@@ -2379,7 +2464,7 @@ pub fn auto_finish_plan(
     match blocked.map(str::trim).filter(|why| !why.is_empty()) {
         None => AutoFinish::Run,
         Some(why) => AutoFinish::Blocked(format!(
-            "Jarvis Desktop is ahead of the backend, but the backend half cannot be \
+            "Atlas Desktop is ahead of the backend, but the backend half cannot be \
              finished automatically on this PC: {why}"
         )),
     }
@@ -2395,13 +2480,13 @@ pub fn auto_finish_opening(desktop: &str, backend: Option<&str>) -> String {
         None => "a backend so old it does not report its version".to_string(),
     };
     format!(
-        "Finishing the backend half now. Jarvis Desktop {desktop} is installed and \
+        "Finishing the backend half now. Atlas Desktop {desktop} is installed and \
          {installed} - the same update \"Update everything\" runs, at the default \
          pace. This can take several minutes."
     )
 }
 
-/// The one honest line for the attempt that could not run because the Jarvis
+/// The one honest line for the attempt that could not run because the Atlas
 /// program folder is not this build's commit (or a later one).
 ///
 /// Pure, and it must never claim an update: this is the case where patching
@@ -2411,17 +2496,17 @@ pub fn auto_finish_opening(desktop: &str, backend: Option<&str>) -> String {
 pub fn auto_finish_behind_words(desktop: &str, repo: Option<&str>, build: Option<&str>) -> String {
     let named = match (repo, build) {
         (Some(repo), Some(build)) => {
-            format!("the Jarvis program folder is at {repo} and this app was built from {build}")
+            format!("the Atlas program folder is at {repo} and this app was built from {build}")
         }
         (Some(repo), None) => format!(
-            "the Jarvis program folder is at {repo} and this build does not record which \
+            "the Atlas program folder is at {repo} and this build does not record which \
              commit it came from"
         ),
-        _ => "this app cannot read which commit the Jarvis program folder is at".to_string(),
+        _ => "this app cannot read which commit the Atlas program folder is at".to_string(),
     };
     let newest = crate::backend_update::NEWEST_CODE_WORDS;
     format!(
-        "Jarvis Desktop {desktop} is ahead of the backend, but {named}, so patching the \
+        "Atlas Desktop {desktop} is ahead of the backend, but {named}, so patching the \
          backend from that folder would not make the two halves the same release. Nothing \
          was changed. To get the newest code, {newest}. Then open Settings, then Updates, \
          and press Update everything."
@@ -2445,7 +2530,7 @@ pub fn auto_finish_not_shown_words(
     };
     let newest = crate::backend_update::NEWEST_CODE_WORDS;
     format!(
-        "Jarvis Desktop {desktop} is installed and the backend was updated, but {named}, \
+        "Atlas Desktop {desktop} is installed and the backend was updated, but {named}, \
          so the two halves are not claimed to match. To get the newest code, {newest}. \
          Then open Settings, then Updates, and press Update everything."
     )
@@ -2468,7 +2553,7 @@ pub fn auto_finish_not_shown_words(
 /// names the run's own log. Pure, so both outcomes are tests rather than hopes.
 pub fn auto_finish_failed_words(desktop: &str, detail: &str, log_dir: Option<&str>) -> String {
     let mut words = format!(
-        "Jarvis Desktop {desktop} is installed; the backend half is the one that did \
+        "Atlas Desktop {desktop} is installed; the backend half is the one that did \
          not finish. Press \"Update everything\" to try the backend half again."
     );
     let detail = detail.trim();
@@ -2494,7 +2579,7 @@ pub fn auto_finish_failed_words(desktop: &str, detail: &str, log_dir: Option<&st
 /// start's own handshake is the read-back that may say IN SYNC. Pure.
 pub fn auto_finish_bound_words(desktop: &str, bound_words: &str, log_dir: Option<&str>) -> String {
     let mut words = format!(
-        "Jarvis Desktop {desktop} is installed. {}",
+        "Atlas Desktop {desktop} is installed. {}",
         bound_words.trim()
     );
     match log_dir.map(str::trim).filter(|dir| !dir.is_empty()) {
@@ -2517,7 +2602,7 @@ pub fn auto_finish_ok_words(desktop: &str, backend: Option<&str>, files: &str) -
         .unwrap_or("the same version");
     let files = files.trim();
     let mut words = format!(
-        "The backend half finished, and both halves now match: Jarvis Desktop {desktop} and \
+        "The backend half finished, and both halves now match: Atlas Desktop {desktop} and \
          the backend {backend}."
     );
     if !files.is_empty() {
@@ -2714,7 +2799,7 @@ async fn finish_backend_half(
     // beside another update already held on this PC. Both refuse in words that
     // say nothing was started.
     let Some(_in_app) = claim_update_both() else {
-        let words = "Jarvis Desktop is ahead of the backend, but a backend update is \
+        let words = "Atlas Desktop is ahead of the backend, but a backend update is \
                      already running in this window. Nothing was started; the next start \
                      finishes the backend half if it is still ahead."
             .to_string();
@@ -2724,7 +2809,7 @@ async fn finish_backend_half(
     };
     if let Some(lock) = crate::backend_update::held_update_lock(app) {
         let words = format!(
-            "Jarvis Desktop is ahead of the backend, but a Jarvis backend update is \
+            "Atlas Desktop is ahead of the backend, but an Atlas backend update is \
              already running on this PC (pid {}, pace {}). Nothing was started.",
             lock.pid, lock.pace
         );
@@ -2764,8 +2849,15 @@ async fn finish_backend_half(
     // record - and falls back to this build when there was no such record.
     let previous_release = previous_desktop_build().or_else(crate::backend_update::app_commit);
     crate::backend_update::AUTOMATIC_RUN.store(true, std::sync::atomic::Ordering::SeqCst);
-    let backend =
-        crate::backend_update::run(app, "responsive", &label, previous_release.as_deref()).await;
+    // To this build, not to whatever is newest by now: the app is already installed.
+    let backend = crate::backend_update::run(
+        app,
+        "responsive",
+        &label,
+        previous_release.as_deref(),
+        this_build_pin(app),
+    )
+    .await;
     let (state, mut words) = if backend.bound.is_some() {
         // THE BOUND ENDED IT, NOT THE RUN'S OWN VERDICT (2026-11-21). What is
         // true is what the two versions read back AFTER it ended, and the one
@@ -2961,24 +3053,20 @@ pub async fn run_approved_update(app: AppHandle) {
         );
         return;
     }
-    // Said BEFORE the run: the desktop half closes Jarvis when its installer
+    // Said BEFORE the run: the desktop half closes Atlas when its installer
     // starts, so this is the last sentence the chat can be given about it in
     // this process. It promises no ending - that is the next start's job.
     say_in_hud(
         &app,
         "running",
         format!(
-            "Starting the update: the backend half first, then Jarvis Desktop. \
+            "Starting the update: the backend half first, then Atlas Desktop. \
              {INSTALL_CLOSES_AND_RESTARTS} The next start says whether both halves finished."
         ),
     );
     match update_both(app.clone(), "responsive".to_string()).await {
         Ok(outcome) if outcome.updated_both => {
-            say_in_hud(
-                &app,
-                "ok",
-                "Both halves are updated. Restarting Jarvis now.",
-            );
+            say_in_hud(&app, "ok", "Both halves are updated. Restarting Atlas now.");
             // Let the line reach the page before the process goes; the restart
             // is what the card promised, and the new executable only runs
             // after it (`restart_app`'s own comment says why this call is safe
@@ -2996,7 +3084,7 @@ pub async fn run_approved_update(app: AppHandle) {
                 .map(|s| s.step.as_str())
                 .collect();
             let needs_restart = if outcome.restart_needed {
-                " Jarvis needs a restart before the backend is back; Settings, then \
+                " Atlas needs a restart before the backend is back; Settings, then \
                  Updates, has the Restart button."
             } else {
                 ""
@@ -3041,7 +3129,7 @@ fn step_starting(step: &str, opening: Option<&str>) -> Step {
     Step::running(
         step,
         format!(
-            "Downloading and checking Jarvis Desktop before anything on this PC is changed. \
+            "Downloading and checking Atlas Desktop before anything on this PC is changed. \
              {INSTALL_CLOSES_AND_RESTARTS} The next start says whether the desktop half \
              finished."
         ),
@@ -3086,7 +3174,7 @@ pub fn chat_facts(version: &str, can_update: bool) -> serde_json::Value {
     serde_json::json!({ "version": version, "can_update": can_update })
 }
 
-/// Whether a pending approval row is the update card ("update Jarvis").
+/// Whether a pending approval row is the update card ("update Atlas").
 ///
 /// The action is the backend's own name for the card
 /// (`jarvis_quick.UPDATE_ACTION`), never the page's words: this is what decides
@@ -3150,9 +3238,13 @@ pub fn spawn_startup_check(app: &AppHandle) {
             // Told, not acted upon. The notification names the version and
             // says where to go; it cannot install anything and neither can the
             // tray row it points at. It also says, BEFORE anyone presses that
-            // button, that Jarvis closes while the install runs.
-            commands::notify(
+            // button, that Atlas closes while the install runs.
+            // Once per version: the tray row and Settings keep showing it,
+            // and the same toast at every start was a repeat.
+            commands::notify_once(
                 &handle,
+                UPDATE_ANNOUNCED,
+                version,
                 "Atlas Desktop update available",
                 &format!("Version {version} is ready to install from Settings. {INSTALL_CLOSES_AND_RESTARTS}"),
             );
@@ -3622,7 +3714,7 @@ mod tests {
             "the blocked tray arm still runs a desktop-only install"
         );
         assert!(
-            !blocked.contains("Installing Jarvis Desktop on"),
+            !blocked.contains("Installing Atlas Desktop on"),
             "the blocked tray arm still says it is installing the desktop"
         );
         assert!(
@@ -3697,7 +3789,7 @@ mod tests {
         assert_eq!(desktop_install_gate(None), Ok(()));
         assert_eq!(desktop_install_gate(Some("   ")), Ok(()));
 
-        let why = "This app does not know where the Jarvis program folder is on this PC, \
+        let why = "This app does not know where the Atlas program folder is on this PC, \
                    so it cannot update the backend. Nothing was changed.";
         let refused = desktop_install_gate(Some(why))
             .expect_err("a blocked backend half must refuse the desktop install");
@@ -3705,7 +3797,7 @@ mod tests {
         assert!(refused.contains("NOT installed"), "{refused}");
         assert!(refused.contains(why), "{refused}");
         assert!(refused.contains("both halves"), "{refused}");
-        // ...and never a claim that Jarvis was updated.
+        // ...and never a claim that Atlas was updated.
         for forbidden in ["was updated", "is updated", "both halves are"] {
             assert!(!refused.contains(forbidden), "{forbidden:?} in {refused}");
         }
@@ -3765,7 +3857,7 @@ mod tests {
 
     #[test]
     fn a_blocked_automatic_finish_says_why_and_installs_nothing() {
-        let why = "This app does not know where the Jarvis program folder is on this PC, \
+        let why = "This app does not know where the Atlas program folder is on this PC, \
                    so it cannot update the backend. Nothing was changed.";
         match auto_finish_plan(crate::backend_self::SyncState::BackendOlder, Some(why)) {
             AutoFinish::Blocked(words) => {
@@ -3836,7 +3928,7 @@ mod tests {
     #[test]
     fn the_automatic_opening_says_it_is_finishing_now_and_promises_no_ending() {
         let opening = auto_finish_opening("0.2.486", Some("0.2.484"));
-        assert!(opening.contains("Jarvis Desktop 0.2.486"), "{opening}");
+        assert!(opening.contains("Atlas Desktop 0.2.486"), "{opening}");
         assert!(opening.contains("0.2.484"), "{opening}");
         // The owner's 2026-11-21 report: the MISMATCH line stayed on screen
         // while the backend half was being finished. The line said BEFORE the
@@ -3929,7 +4021,7 @@ mod tests {
     #[test]
     fn a_program_folder_behind_this_build_is_never_claimed_as_this_release() {
         let words = auto_finish_behind_words("0.2.486", Some("c75ee418a"), Some("97edfab81"));
-        assert!(words.contains("Jarvis Desktop 0.2.486"), "{words}");
+        assert!(words.contains("Atlas Desktop 0.2.486"), "{words}");
         assert!(words.contains("c75ee418a"), "{words}");
         assert!(words.contains("97edfab81"), "{words}");
         assert!(words.contains("Nothing was changed"), "{words}");
@@ -3986,7 +4078,7 @@ mod tests {
         // What is what: the desktop IS installed; the BACKEND half is the one
         // that did not finish, and the marker still says the older version.
         assert!(
-            words.contains("Jarvis Desktop 0.2.487 is installed"),
+            words.contains("Atlas Desktop 0.2.487 is installed"),
             "{words}"
         );
         assert!(words.contains("backend half"), "{words}");
@@ -3999,7 +4091,7 @@ mod tests {
         // The false claim, in every spelling the old sentence used, is gone -
         // and so is "the backend is still <old>", which the re-read replaced.
         for forbidden in [
-            "Jarvis Desktop was NOT installed",
+            "Atlas Desktop was NOT installed",
             "was NOT installed on top",
             "nothing was put on top",
             "The backend step did not finish",
@@ -4045,13 +4137,13 @@ mod tests {
         let detail = crate::backend_update::bound_ending_words(&bound, &read_back);
         let words = auto_finish_bound_words("0.2.488", &detail, Some(r"C:\backend\_jarvis-logs"));
         for expected in [
-            "Jarvis Desktop 0.2.488 is installed",
+            "Atlas Desktop 0.2.488 is installed",
             "silence bound",
             "1h 23m",
             "files and version are updated",
             "VERSION file reads 0.2.488",
             "full check did not finish",
-            "Restart Jarvis",
+            "Restart Atlas",
             "will read IN SYNC",
             "_jarvis-logs",
         ] {
@@ -4175,7 +4267,7 @@ mod tests {
             "BESIDE: jarvis-visual-spec.json wrote 73121 bytes (was 61301 bytes)",
         );
         assert!(words.contains("both halves now match"), "{words}");
-        assert!(words.contains("Jarvis Desktop 0.2.487"), "{words}");
+        assert!(words.contains("Atlas Desktop 0.2.487"), "{words}");
         assert!(words.contains("the backend 0.2.487"), "{words}");
         // The release's own lines ride on the ending, so an update nobody
         // pressed a button for still says what reached the PC.
@@ -4819,6 +4911,36 @@ mod tests {
         );
     }
 
+    /// Both halves come from ONE release: the app's package is downloaded before
+    /// the backend is touched, its commit is handed to the backend run, and the
+    /// feed is not asked a second time.
+    #[test]
+    fn the_release_is_chosen_once_before_the_backend_is_touched() {
+        let src = include_str!("update.rs");
+        let both = &src[src
+            .find("pub async fn update_both")
+            .expect("update.rs has no update_both")..];
+        let both = &both[..both.find("\n}\n").expect("it has no end")];
+        let download = both
+            .find("verify_desktop_package(")
+            .expect("update_both no longer downloads the app first");
+        let backend = both
+            .find("crate::backend_update::run(")
+            .expect("update_both never runs the backend half");
+        assert!(
+            download < backend,
+            "the backend is updated before the release is chosen"
+        );
+        assert!(
+            both.contains("raw_json.get(\"commit\")"),
+            "the release's commit is not read"
+        );
+        assert!(
+            both.contains("backend_commit, package)"),
+            "the install half does not use the package the backend was matched to"
+        );
+    }
+
     /// The verified note is sent at the download-verified point: after the
     /// package was downloaded and its signature checked, and BEFORE the record is
     /// written and the backend is stopped.
@@ -4952,7 +5074,7 @@ mod tests {
                 .unwrap_or(0)
         ));
         let _ = std::fs::remove_dir_all(&dir);
-        // The folder is created by the write when it is not there: the Jarvis
+        // The folder is created by the write when it is not there: the Atlas
         // data folder may not exist on a fresh PC, and that must not refuse an
         // update the owner asked for.
         let path = dir.join(PENDING_FILE);
@@ -5019,7 +5141,7 @@ mod tests {
             Some("ok".to_string())
         );
         // And the record is still written under the name the design fixes, in
-        // the folder Jarvis keeps its own data in.
+        // the folder Atlas keeps its own data in.
         assert_eq!(PENDING_FILE, "pending-desktop-update.json");
     }
 

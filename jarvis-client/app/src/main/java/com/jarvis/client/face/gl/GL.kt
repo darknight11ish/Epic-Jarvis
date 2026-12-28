@@ -124,7 +124,7 @@ object GL {
      * to `hi` at 820 px, times the kit's detail multiplier, capped at `cap`.
      *
      * The multiplier is [SOLO_DETAIL], the kit's solo view: "the grid is a
-     * picker; the actual product shows ONE face. Solo is what Jarvis will
+     * picker; the actual product shows ONE face. Solo is what Atlas will
      * really look like", and solo runs every face at a detail of at least
      * 1.9. At High (the default, 1.9) any phone-sized face saturates at the
      * cap - 168 x 64 for the torus, 168 cells across for the drum. Medium and

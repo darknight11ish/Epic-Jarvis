@@ -89,6 +89,12 @@ for said, key, value in (
     ("set animation style to liquid", "motion", "liquid"),
     ("turn off face animations", "motion_faces", False),
     ("turn off card animations", "motion_cards", False),
+    ("turn off the hourglass", "motion_hourglass", False),
+    ("turn on the done animation", "motion_checkmark", True),
+    ("turn off the paper plane animation", "motion_plane", False),
+    ("turn off the download animation", "motion_fill", False),
+    ("turn on the padlock animation", "motion_padlock", True),
+    ("turn off the moon animation", "motion_moon", False),
     ("turn on tab animations", "motion_pages", True),
     # The floating "Atlas needs you" card, on both apps (2026-12-19).
     ("turn on the floating card", "needs_you_card", True),
