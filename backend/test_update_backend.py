@@ -2834,6 +2834,32 @@ def t_the_deploy_route_really_runs_reconcile_and_proves_its_result():
           and "NOT a route pass" in tail, said[-8:])
 
 
+def t_the_deploy_route_also_runs_the_repairs():
+    # A deploy-managed install never got the pieces no patch carries, because
+    # only apply-patches.ps1 ran the repair tool (field test, 2026-12-28).
+    root = _make_root()
+    repo, backend = _deploy_fake_repo(root, script=_DEPLOY_SCRIPT)
+    (repo / "tools").mkdir(exist_ok=True)
+    (repo / "tools" / "repair_live_backend_gaps.py").write_text(
+        "import pathlib, sys\n"
+        "folder = pathlib.Path(sys.argv[sys.argv.index('--backend-path') + 1])\n"
+        "(folder / 'repaired.txt').write_text(' '.join(sys.argv[1:]))\n"
+        "print('applied  example: jarvis_hud.py')\n", encoding="utf-8")
+    ref = "a" * 40
+    said = []
+    report = U.deploy_route(
+        repo, backend, say=said.append, module=R, ref=ref,
+        show=_deploy_show(_DEPLOY_SCRIPT),
+        resolve_shas=lambda repo_arg, ref_arg: (ref_arg, ref_arg),
+        version_reader=lambda path: "0.2.487", skip_plugins=True,
+        lane_preflight=lambda: None)
+    marker = backend / "repaired.txt"
+    check("a deploy also runs the repair tool, applying each repair",
+          report["ok"] is True and marker.is_file()
+          and "--apply --each" in marker.read_text(), report["why"])
+    check("... and says what it added", "applied  example: jarvis_hud.py" in said, said[-4:])
+
+
 def t_the_deploy_route_never_claims_a_marker_it_could_not_prove():
     # The bytes deploy fine; the marker does not match the installed desktop
     # afterwards. That is an honest failure, never "both halves match".

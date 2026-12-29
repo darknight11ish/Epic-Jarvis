@@ -2274,6 +2274,36 @@ def deploy_failure_words(lines, code) -> str:
     return f"the deploy tool exited with code {code} and printed no verdict"
 
 
+#: The pieces no patch carries (gate rows, a few routes). apply-patches.ps1
+#: runs it on the patch route; the deploy route must too, or they never arrive
+#: on a deploy-managed install (field test, 2026-12-28: 30 were missing).
+REPAIR_TOOL_REL = Path("tools") / "repair_live_backend_gaps.py"
+
+
+def run_repairs(repo, backend, say) -> None:
+    """Run the repair tool with --apply --each. Each repair backs up its file,
+    compiles it and rolls back on failure; one that cannot be made is said and
+    never fails the update."""
+    tool = Path(repo) / REPAIR_TOOL_REL
+    if not tool.is_file():
+        return
+    try:
+        run = subprocess.run(
+            [sys.executable, "-B", str(tool), "--backend-path", str(backend),
+             "--apply", "--each"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+            timeout=600)
+    except (OSError, subprocess.SubprocessError) as exc:
+        say(f"NOTE  the repairs could not be run ({type(exc).__name__})")
+        return
+    for line in (run.stdout + run.stderr).splitlines():
+        if line.startswith(("applied", "REFUSED")):
+            say(line)
+    if run.returncode != 0:
+        say("NOTE  some repairs could not be made; the lines starting REFUSED say which")
+
+
 def deploy_route(repo, backend, *, say=print, module=None, version_reader=None,
                  desktop_exe=None, skip_plugins=False, show=None,
                  resolve_shas=None, plugin_runner=None, probe_client=None,
@@ -2359,6 +2389,7 @@ def deploy_route(repo, backend, *, say=print, module=None, version_reader=None,
               "why": deploy_failure_words(lines, code), "lines": lines}
     if code != 0:
         return report
+    run_repairs(repo, backend, tell)
     # SUCCESS IS THE SAME PROOF AS TODAY, read back: the bytes are proved by the
     # caller's `verify_live_files`, and the shared marker must equal the version
     # of the desktop that is installed - the number the HUD compares.
