@@ -1,0 +1,1 @@
+- **Update everything now adds the missing pieces on your PC.** The updater used by this PC never ran the repair step, so some features (the About-you card among them) and several approval card labels never arrived.
