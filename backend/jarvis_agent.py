@@ -16945,6 +16945,19 @@ def _mode_held_tools() -> set:
         return set()
 
 
+def _mode_holding(tool: str) -> str:
+    """The name of the mode that is on, when IT is what holds this tool back
+    (the tool's own switch is on), else "". Saying "switched off, turn it on in
+    Settings" then would be untrue (field test, 2026-12-28)."""
+    try:
+        if tool not in _mode_held_tools() or tool not in set(enabled_tools_for_turn()):
+            return ""
+        import jarvis_modes
+        return str((jarvis_modes.view().get("active") or {}).get("title") or "")
+    except Exception:                                      # noqa: BLE001
+        return ""
+
+
 def offered_tools(enabled_tools) -> list:
     """The tool names a turn actually offers the model: the ones in
     `enabled_tools` that are real tools here, in TOOLS order. `None` means
@@ -27979,6 +27992,10 @@ OFF_TOOL_CORRECTION = (
     "card was raised. Settings, What asks first, \"{label}\" turns it on - then ask me again "
     "and I will raise its card.)")
 
+MODE_HELD_CORRECTION = (
+    "(Your {mode} mode is holding the {what} tool back, so nothing ran and no approval "
+    "card was raised. Say \"turn off {mode} mode\", then ask me again.)")
+
 #: A skill pack or a plugin is added from a file on this PC; there is no URL
 #: download anywhere, so a link is answered in words even when the tool is on.
 _NO_URL_INSTALL = re.compile(
@@ -28173,6 +28190,14 @@ def _off_tool_hint(owner_words: str, enabled=None, raw=None) -> str:
                 continue
             if _HOW_TO_ASK.search(words) and tool not in _QUESTION_ASKS_OK:
                 continue
+            mode = _mode_holding(tool)
+            if mode:
+                return (
+                    f"The owner's {mode} mode is on and it holds back the tool this "
+                    "request needs, so you cannot do it this turn. Your FIRST sentence "
+                    f"must say that the {mode} mode is holding it back, and that saying "
+                    f"\"turn off {mode} mode\" lets you. Do not say a switch in "
+                    "Settings is off and do not say Atlas lacks the ability.")
             return (
                 "The owner's newest message asks for something that needs the "
                 f"\"{_settings_tool_label(tool, label)}\" tool, and that tool is "
@@ -28193,6 +28218,9 @@ def _already_said_off(answer: str, line: str) -> bool:
     2026-12-22)."""
     m = re.search(r'Settings, (?:Tools|What asks first), "([^"]+)" turns it on', line)
     said = str(answer or "").lower()
+    held = re.search(r"Your (.+?) mode is holding", line)
+    if held:
+        return held.group(1).lower() + " mode" in said
     return bool(m and "switched off" in said and "settings" in said
                 and m.group(1).lower() in said)
 
@@ -28241,8 +28269,10 @@ def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
                 "goals_list": "goals",
                 SANDBOX_TOOL: "data-script",
                 PACK_INSTALL_TOOL: "skill pack"}[tool]
-        out.append(OFF_TOOL_CORRECTION.format(
-            what=what, label=_settings_tool_label(tool, label)))
+        mode = _mode_holding(tool)
+        out.append(MODE_HELD_CORRECTION.format(what=what, mode=mode) if mode
+                   else OFF_TOOL_CORRECTION.format(
+                       what=what, label=_settings_tool_label(tool, label)))
         if tool == PACK_INSTALL_TOOL and _NO_URL_INSTALL.search(words):
             out.append(NO_URL_INSTALL_LINE)
         break

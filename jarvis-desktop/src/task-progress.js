@@ -67,6 +67,7 @@ export function span(seconds) {
   if (s < 3600) return `${Math.floor(s / 60)} min`;
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
+  if (h >= 48) return `${Math.floor(h / 24)} days`;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 

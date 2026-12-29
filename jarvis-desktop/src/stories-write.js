@@ -217,6 +217,10 @@ function transcriptView(compact) {
       const words = make("button", { type: "button", class: "sw-words", onclick: () => goTo(line) },
         make("span", { class: "sw-time" }, fmt(line.at)),
         make("span", { class: "sw-who" }, line.speaker), make("span", { class: "sw-text" }, line.words));
+      if (marksShown().some((m) => m.out && m.rec === L.rec && line.at >= m.at && line.at < m.until)) {
+        row.classList.add("out");
+        row.append(make("span", { class: "sw-kept" }, "Kept out"));
+      }
       const tools = make("div", { class: "sw-tools" },
         button("Fix", () => editRow(row, line), "st-btn st-quiet", { "aria-label": `Fix the line at ${fmt(line.at)}` }),
         W.page ? button("Quote into my page", () => quoteInto(line), "st-btn st-quiet") : null);
