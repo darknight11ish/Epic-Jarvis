@@ -4146,6 +4146,11 @@
     "waiting": false,
     "why": ""
    },
+   "permissions": {
+    "recent": [],
+    "unused": [],
+    "unused_days": 0
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -9531,6 +9536,11 @@
     "waiting": false,
     "why": ""
    },
+   "permissions": {
+    "recent": [],
+    "unused": [],
+    "unused_days": 0
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -14911,6 +14921,11 @@
     "says": "Offline mode is off.",
     "waiting": false,
     "why": ""
+   },
+   "permissions": {
+    "recent": [],
+    "unused": [],
+    "unused_days": 0
    },
    "rules": {
     "card": {
@@ -20306,6 +20321,11 @@
     "waiting": false,
     "why": ""
    },
+   "permissions": {
+    "recent": [],
+    "unused": [],
+    "unused_days": 0
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -25700,6 +25720,11 @@
     "waiting": false,
     "why": ""
    },
+   "permissions": {
+    "recent": [],
+    "unused": [],
+    "unused_days": 0
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -31088,6 +31113,11 @@
     "says": "Offline mode is off.",
     "waiting": false,
     "why": ""
+   },
+   "permissions": {
+    "recent": [],
+    "unused": [],
+    "unused_days": 0
    },
    "rules": {
     "card": {
@@ -36480,6 +36510,11 @@
     "waiting": false,
     "why": ""
    },
+   "permissions": {
+    "recent": [],
+    "unused": [],
+    "unused_days": 0
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -41868,6 +41903,11 @@
     "says": "Offline mode is off.",
     "waiting": false,
     "why": ""
+   },
+   "permissions": {
+    "recent": [],
+    "unused": [],
+    "unused_days": 0
    },
    "rules": {
     "card": {
@@ -47269,6 +47309,11 @@
     "waiting": false,
     "why": ""
    },
+   "permissions": {
+    "recent": [],
+    "unused": [],
+    "unused_days": 0
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -52665,6 +52710,11 @@
     "says": "Offline mode is off.",
     "waiting": false,
     "why": ""
+   },
+   "permissions": {
+    "recent": [],
+    "unused": [],
+    "unused_days": 0
    },
    "rules": {
     "card": {
@@ -58064,6 +58114,11 @@
     "waiting": false,
     "why": ""
    },
+   "permissions": {
+    "recent": [],
+    "unused": [],
+    "unused_days": 0
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -63452,6 +63507,11 @@
     "says": "Offline mode is off.",
     "waiting": false,
     "why": ""
+   },
+   "permissions": {
+    "recent": [],
+    "unused": [],
+    "unused_days": 0
    },
    "rules": {
     "card": {

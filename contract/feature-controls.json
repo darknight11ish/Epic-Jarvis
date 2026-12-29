@@ -14380,6 +14380,18 @@
       "in_phone_settings": true
     },
     {
+      "id": "permissions",
+      "names": [
+        "atlas permissions",
+        "the permissions page",
+        "access at a glance"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
+    },
+    {
       "id": "action-rules",
       "names": [
         "allow ask or block",

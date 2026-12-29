@@ -66,6 +66,7 @@ object MenuPlaces {
         "idle-new" to "settings.idle-new",
         "web-search" to "settings.web-search",
         "prompt-coach" to "settings.prompt-coach",
+        "permissions" to "settings.permissions",
         "asks-first" to "settings.asks-first",
         "reach" to "settings.reach",
         // "Limits and frequency" (2026-10-08): the numbers the owner can change,

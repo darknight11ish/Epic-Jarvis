@@ -2405,7 +2405,78 @@ def view(*, here: bool = False) -> dict:
             # Trusted mode's bar, in both apps (jarvis_trusted.status).
             "trusted": _trusted_status(),
             "browser": browser_status(here=here),
-            "app_notes": app_notes_status(here=here), "rules": rules_words()}
+            "app_notes": app_notes_status(here=here), "rules": rules_words(),
+            "permissions": permissions(groups)}
+
+
+# ---------------------------------------------------------------------------
+# The Permissions page (the owner, 2026-12-28): what Atlas did lately, and
+# what it may do unasked but has not used.
+# ---------------------------------------------------------------------------
+
+_HOW = {"gate.auto": "Ran", "gate.approved": "You approved", "gate.denied": "You said no"}
+_UNUSED_DAYS = 30
+_PERM_CACHE: dict = {"at": 0.0, "events": [], "first": None}
+
+
+def _gate_events(now: float) -> tuple:
+    """(newest-first [(t, event, action)], oldest time seen) from the last 30 days
+    of the PC's own log. Action names only, never what was in the request."""
+    if now - _PERM_CACHE["at"] < 60:
+        return _PERM_CACHE["events"], _PERM_CACHE["first"]
+    events, first = [], None
+    try:
+        import jarvis_framework as fw
+        where = fw.log_dir()
+        for back in range(_UNUSED_DAYS, -1, -1):
+            path = Path(where) / fw.log_name(now - back * 86400)
+            if not path.is_file():
+                continue
+            with path.open(encoding="utf-8", errors="replace") as fh:
+                for line in fh:
+                    if '"gate.' not in line:
+                        continue
+                    try:
+                        row = json.loads(line)
+                        t = float(row["t"])
+                        event = row["event"]
+                        action = (row.get("detail") or {}).get("action")
+                    except (ValueError, KeyError, TypeError, AttributeError):
+                        continue
+                    first = t if first is None else min(first, t)
+                    if event in _HOW and action:
+                        events.append((t, event, str(action)))
+    except Exception:                        # noqa: BLE001 - no log: nothing to show
+        events, first = [], None
+    events.sort(reverse=True)
+    _PERM_CACHE.update(at=now, events=events, first=first)
+    return events, first
+
+
+def permissions(groups: list, now: Optional[float] = None) -> dict:
+    """{"recent": [{"at", "what", "how", "times"}], "unused": [{"action",
+    "title"}], "unused_days": n}. "unused" lists only what has its own switch
+    and runs unasked today, and only once the log is a week old."""
+    now = time.time() if now is None else now
+    events, first = _gate_events(now)
+    recent: list = []
+    for t, event, action in events:
+        what, how = _title(action), _HOW[event]
+        if recent and recent[-1]["what"] == what and recent[-1]["how"] == how:
+            recent[-1]["times"] += 1
+            continue
+        if len(recent) == 12:
+            break
+        recent.append({"at": t, "what": what, "how": how, "times": 1})
+    unused: list = []
+    days = 0 if first is None else min(_UNUSED_DAYS, int((now - first) // 86400))
+    if days >= 7:
+        used = {action for _t, event, action in events if event != "gate.denied"}
+        unused = [{"action": row["action"], "title": row["title"]}
+                  for group in groups for row in group["rows"]
+                  if row.get("action") in SWITCHABLE and row.get("action") not in used
+                  and row.get("tier") == "auto"]
+    return {"recent": recent, "unused": unused, "unused_days": days}
 
 
 # ---------------------------------------------------------------------------

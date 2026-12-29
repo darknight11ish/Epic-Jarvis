@@ -414,6 +414,13 @@ object SettingsSearch {
             source = JUMP + listOf(PLATES + "JarvisNotifyPlate.kt", PLATES + "QuotesPlate.kt"),
         ),
         Row(
+            key = "permissions", title = "Atlas's access at a glance",
+            label = "permissions; access; microphone; camera; location; pause everything; " +
+                "recent activity; unused access",
+            quotes = listOf("Recent activity", "Allowed but not used lately"),
+            source = JUMP + listOf(PLATES + "PermissionsPlate.kt"),
+        ),
+        Row(
             key = "asks-first", title = "What asks first",
             label = "permissions; approve automatically; confirmations; lockdown; rules; " +
                 "Approval cards; ask me first; what needs your OK; lights without a card; " +

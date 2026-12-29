@@ -1326,6 +1326,28 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.permissions",
+    "title": "Atlas's access at a glance",
+    "about": "Pause, device access and recent activity.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": false,
+    "collapse": false,
+    "why": "Safety: it holds Pause everything, so it must always be reachable.",
+    "names": [
+      "atlas permissions",
+      "permissions page",
+      "access at a glance"
+    ]
+  },
+  {
     "id": "settings.asks-first",
     "title": "What asks first",
     "about": "Every action and whether it asks.",
@@ -3321,6 +3343,7 @@ export const NEVER_HIDE = [
   "settings.more-options",
   "settings.start-jarvis",
   "settings.crash-notes",
+  "settings.permissions",
   "settings.asks-first",
   "settings.about",
   "settings.notifications",
@@ -3353,6 +3376,7 @@ export const ALIASES = {
   "abilities and commands": "settings.all-features",
   "about": "settings.about",
   "about atlas": "settings.about",
+  "access at a glance": "settings.permissions",
   "account secrets": "settings.account-secrets",
   "accounts": "settings.account-secrets",
   "activity": "brain.work.activity",
@@ -3371,6 +3395,8 @@ export const ALIASES = {
   "as of a date": "brain.memory.as-of",
   "asks first": "settings.asks-first",
   "atlas calendar": "settings.calendar",
+  "atlas permissions": "settings.permissions",
+  "atlas's access at a glance": "settings.permissions",
   "atlas's voice": "settings.voices",
   "atlas's voices": "settings.voices",
   "attention budget": "brain.now.budget",
@@ -3552,6 +3578,7 @@ export const ALIASES = {
   "pc help": "brain.model.pc-help",
   "people": "brain.memory.people-things",
   "people and things": "brain.memory.people-things",
+  "permissions page": "settings.permissions",
   "phone notifications": "settings.phone-notify",
   "picture gallery": "settings.pictures",
   "picture in picture": "settings.pip-mode",

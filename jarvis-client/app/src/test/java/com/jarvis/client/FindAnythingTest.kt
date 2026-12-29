@@ -320,7 +320,8 @@ class FindAnythingTest {
             // 147 -> 148 (2026-12-27): `brain.tab.tasks`, the Tasks page.
             // 148 -> 149 (2026-12-27): `brain.tab.myday`, the PC's My day tab, combined.
             // 149 -> 150 (2026-12-27): `brain.tab.modes`, the Modes tab.
-            150,
+            // 150 -> 151 (2026-12-28): `settings.permissions`, the Permissions card.
+            151,
             MenuCatalog.MENUS.size,
         )
         assertTrue(

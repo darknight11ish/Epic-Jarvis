@@ -2084,3 +2084,9 @@ body.settings-grouped:not(.searching) .settings-jump { display: none; }
   }
   body:has(.settings-rail) main.page { margin-left: 216px; }
 }
+
+/* The Permissions page's card (permissions-card.js). */
+.perm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.perm-list { list-style: none; margin: 0; padding: 0; }
+.perm-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 0; }
+.perm-list .perm-when { margin-left: auto; opacity: .7; }

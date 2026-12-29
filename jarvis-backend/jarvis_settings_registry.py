@@ -418,6 +418,7 @@ SECTIONS: tuple = (
     Section("more-options", ("more options", "startup and logs"), app="desktop"),
     Section("start-jarvis", ("starting atlas for you", "start atlas automatically"),
             app="desktop"),
+    Section("permissions", ("atlas permissions", "the permissions page", "access at a glance")),
     Section("asks-first", ("what asks first", "asks first settings")),
     # "Allow, ask or block" (2026-12-19, jarvis_asks_first.rule_for): its own
     # card on the desktop; on the phone it is drawn inside the "asks-first"
@@ -9156,6 +9157,7 @@ def explain_setting_words(found: dict) -> str:
 SECTION_PLAIN = {
     "web-search": "the web search",
     "appearance-card": "appearance",
+    "permissions": "permissions",
     "asks-first": "what asks first",
     "voice": "the voice",
     "animals": "the animal faces",

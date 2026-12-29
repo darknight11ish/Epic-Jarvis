@@ -104,6 +104,7 @@ object OpenPlace {
         // The prompt coach's master switch (docs/PROMPT-COACH-DESIGN.md,
         // docs/JARVIS-API.md section 119): its own row on Settings.
         "prompt-coach" to Where.Go(Screen.SETTINGS, "prompt-coach"),
+        "permissions" to Where.Go(Screen.SETTINGS, "permissions"),
         "asks-first" to Where.Go(Screen.SETTINGS, "asks-first"),
         // "Allow, ask or block" (2026-12-19): drawn at the top of the
         // "What asks first" row on the phone (ActionRulesPlate.kt).
