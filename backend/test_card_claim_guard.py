@@ -468,8 +468,22 @@ def t_field_test_2026_12_28_github():
           Q._note_rename_move_asking("rename my note Ideas to Plans") is not None)
 
 
+def t_field_test_2026_12_28_email_card():
+    """"It's on a card for your approval" with no card and nothing sent."""
+    import jarvis_claims as C
+    for said in ("I've prepared the email. It's on a card for your approval.",
+                 "The email is waiting for your approval on a card."):
+        check(f"a card claim: {said!r}", C.card_claim(said))
+    for said in ("Is it on a card?", "The ace of spades is on a card table."):
+        check(f"not a claim: {said!r}", not C.card_claim(said))
+    got = AG.card_claim_nudge("I've prepared the email. It's on a card for your approval.",
+                              ["send_email"])
+    check("the model is told to really call send_email", "send_email" in got, got)
+
+
 if __name__ == "__main__":
-    for fn in (t_field_test_2026_12_28_github,
+    for fn in (t_field_test_2026_12_28_email_card,
+               t_field_test_2026_12_28_github,
                t_the_owners_own_ask_gets_the_call_when_the_model_only_talks,
                t_a_claimed_card_asks_for_the_real_call,
                t_the_issue_proposal_wording_is_caught,

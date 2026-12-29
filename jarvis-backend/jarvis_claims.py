@@ -1528,6 +1528,14 @@ _CARD_PROPOSED_ACTION = re.compile(
     r"scanning|a\s+(?:scan|merge|push))\b",
     re.I)
 
+#: "I've prepared the email ... It's on a card for your approval." (the owner's
+#: PC, 2026-12-28: no card existed and nothing was sent). A thing said to BE on
+#: a card, or waiting on one.
+_CARD_ON_A_CARD = re.compile(
+    r"(?:\b(?:it|that|this)(?:'s|\s+is)|\b(?:the|your)\s+(?:e-?mail|message|draft|"
+    r"request|change)\s+is)\s+(?:now\s+)?(?:waiting\s+(?:for\s+your\s+(?:approval|yes)"
+    r"\s+)?)?on\s+(?:a|an|the)\s+(?:approval\s+|confirmation\s+)?card\b", re.I)
+
 #: Quoted text and code spans, blanked before the patterns are read: a reply
 #: that says `the owner's words were "raise a card"` (or prints a code block) is
 #: not the assistant claiming a card was raised. Only the straight and curly
@@ -1555,7 +1563,8 @@ def _sentence_claims_a_card(sentence: str) -> bool:
         return False
     if _EARLIER.search(sentence) or _NOT_A_CLAIM.search(sentence):
         return False
-    return bool(_CARD_RAISED.search(sentence)
+    return bool(_CARD_ON_A_CARD.search(sentence)
+                or _CARD_RAISED.search(sentence)
                 or _CARD_SENT_FOR_APPROVAL.search(sentence)
                 or _CARD_PENDING.search(sentence)
                 or _CARD_PASSIVE.search(sentence)
