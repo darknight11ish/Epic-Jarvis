@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 212 rows from features/features.json.
+The owner's feature list, as data: 213 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 c5724026b4d980252085b9650ac9112346443adaf40ae5c5d583f7581644f643); the apps' Features pages read their own
+`features/features.json` (sha256 367cfb5aedb67743d94487da75921c726b31680971b297da8353a19e6f3ae3f0); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "c5724026b4d980252085b9650ac9112346443adaf40ae5c5d583f7581644f643"
+SOURCE_SHA256 = "367cfb5aedb67743d94487da75921c726b31680971b297da8353a19e6f3ae3f0"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -2368,6 +2368,17 @@ FEATURES = (
         "limit": "With App lock on, the phone blocks screenshots, and the PC's approval widget shows only a short title with Approve opening the locked app.",
         "surface": "both",
         "covers": ["settings.security", "when-something-is-wrong", "phone-limits"],
+    },
+    {
+        "id": "permissions-page",
+        "group": "Safety",
+        "title": "See what Atlas is allowed to do",
+        "what": "One page shows what Atlas may do, what it did lately and access it has not used, and lets you pause it all.",
+        "where": "Settings, Permissions.",
+        "asks": "Nothing: looking changes nothing, and pausing is instant.",
+        "limit": "It can only tighten on its own: it never approves several things at once.",
+        "surface": "both",
+        "covers": ["settings.permissions"],
     },
     {
         "id": "captcha-handoff",
