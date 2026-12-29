@@ -1,0 +1,1 @@
+- **2026-12-28 — A Permissions page:** the owner asked for one page about what Atlas may do, on both apps, holding the existing screens plus pause everything, recent activity and unused access. It can only make Atlas ask more; loosening stays where it was, with its card. Rules: none.

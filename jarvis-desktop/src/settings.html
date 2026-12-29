@@ -196,7 +196,8 @@
             <a href="#pictures">Pictures</a>
           </div>
           <div class="settings-jump-place">
-            <span class="settings-jump-place-label">What Atlas may do</span>
+            <span class="settings-jump-place-label">Permissions</span>
+            <a href="#permissions">Atlas's access at a glance</a>
             <a href="#asks-first">What asks first</a>
             <a href="#action-rules">Allow, ask or block</a>
             <a href="#reach">What Atlas can reach</a>
@@ -2399,7 +2400,28 @@
         </div>
       </section>
 
-      <h2 class="settings-group-heading">What Atlas may do</h2>
+      <h2 class="settings-group-heading">Permissions</h2>
+      <!-- The Permissions page's own card (permissions-card.js; the owner,
+           2026-12-28): pause, this PC, recent activity, unused access. The
+           cards below it are the existing ones, not copies. -->
+      <section class="card" id="permissions">
+        <h2>Atlas's access at a glance</h2>
+        <div class="perm-row">
+          <button type="button" class="st-btn" id="perm-pause" disabled>Pause everything</button>
+          <span class="help" id="perm-pause-said" role="status">Checking…</span>
+        </div>
+        <h3 class="subhead">This PC</h3>
+        <p class="help">Windows decides whether any app may use these.</p>
+        <div class="perm-row">
+          <button type="button" data-perm-windows="windows-microphone">Microphone</button>
+          <button type="button" data-perm-windows="windows-camera">Camera</button>
+          <button type="button" data-perm-windows="windows-notifications">Notifications</button>
+        </div>
+        <h3 class="subhead">Recent activity</h3>
+        <ul class="perm-list" id="perm-recent"></ul>
+        <h3 class="subhead" id="perm-unused-head" hidden>Allowed but not used lately</h3>
+        <ul class="perm-list" id="perm-unused"></ul>
+      </section>
       <p class="note settings-group-hint">What asks first, web search, email, files, your screen.</p>
 
       <!-- ── What asks first ────────────────────────────────────────────────
@@ -5231,6 +5253,7 @@
     <script type="module" src="reach-settings.js"></script>
 <script type="module" src="limits-settings.js"></script>
     <script type="module" src="asks-first-settings.js"></script>
+    <script type="module" src="permissions-card.js"></script>
     <script type="module" src="action-rules-settings.js"></script>
     <script type="module" src="sky-settings.js"></script>
     <script type="module" src="animal-settings.js"></script>

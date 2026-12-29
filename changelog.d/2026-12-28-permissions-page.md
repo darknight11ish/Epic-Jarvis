@@ -1,0 +1,1 @@
+- **A Permissions page on the PC and the phone.** Pause everything, see what your device lets Atlas use, see what it did lately, and switch unused access to "ask me first". "What Atlas may do" is now called Permissions.

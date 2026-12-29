@@ -139,43 +139,44 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "watch-notify" to 15,
     "phone-notify" to 16,
     "jarvis-notify" to 17,
-    // ── What Atlas may do ──
-    "asks-first" to 18,
-    "reach" to 19,
-    "app-control" to 20,
-    "web-search" to 21,
-    "docker" to 22,
-    "browser-engine" to 23,
-    "handoff" to 24,
-    "handoff-front" to 25,
-    "email-sending" to 26,
-    "read-texts" to 27,
-    "folders" to 28,
-    "files" to 29,
-    "protection" to 30,
-    "screen-look" to 31,
-    "sandbox" to 32,
+    // ── Permissions ──
+    "permissions" to 18,
+    "asks-first" to 19,
+    "reach" to 20,
+    "app-control" to 21,
+    "web-search" to 22,
+    "docker" to 23,
+    "browser-engine" to 24,
+    "handoff" to 25,
+    "handoff-front" to 26,
+    "email-sending" to 27,
+    "read-texts" to 28,
+    "folders" to 29,
+    "files" to 30,
+    "protection" to 31,
+    "screen-look" to 32,
+    "sandbox" to 33,
     // ── Look ──
-    "appearance-card" to 33,
-    "animal-options" to 33,
-    "approval-cards" to 34,
-    "edit-hud" to 35,
-    "menu-visibility" to 36,
-    "reach-atlas" to 37,
-    "floating-avatar" to 38,
-    "pip-mode" to 39,
-    "quick-tiles" to 40,
-    "screen-rate" to 41,
+    "appearance-card" to 34,
+    "animal-options" to 34,
+    "approval-cards" to 35,
+    "edit-hud" to 36,
+    "menu-visibility" to 37,
+    "reach-atlas" to 38,
+    "floating-avatar" to 39,
+    "pip-mode" to 40,
+    "quick-tiles" to 41,
+    "screen-rate" to 42,
     // ── Safety and backups ──
-    "security" to 42,
-    "backup" to 43,
-    "phone-backup" to 44,
+    "security" to 43,
+    "backup" to 44,
+    "phone-backup" to 45,
     // ── Model and updates ──
-    "model-lane" to 45,
-    "on-device-model" to 46,
-    "car-reader" to 47,
-    "limits" to 48,
-    "all-features" to 49,
+    "model-lane" to 46,
+    "on-device-model" to 47,
+    "car-reader" to 48,
+    "limits" to 49,
+    "all-features" to 50,
 )
 
 /**
@@ -960,6 +961,7 @@ fun SettingsScreen(
 
             // "Allow, ask or block" (2026-12-19) is drawn first, in the same row: it reads the same
             // answer as "What asks first" and is found by the same search words.
+            if (drawn("permissions")) item(key = "permissions") { PermissionsSection(canAct = canAct) }
             if (drawn("asks-first")) item(key = "asks-first") { Column { ActionRulesSection(canAct = canAct); AsksFirstSection(canAct = canAct) } }
 
             if (menus.shows("settings.reach")) if (drawn("reach")) if (menus.shows("settings.reach")) item(key = "reach") { MenuFrame(menus, "settings.reach") { ReachSection() } }

@@ -683,6 +683,11 @@ pub async fn set_thinking(
 pub async fn open_fix_place(app: AppHandle, place: String) -> Result<(), String> {
     match place.as_str() {
         "settings" => crate::windows::show_settings(&app),
+        // The Permissions page's "This PC" buttons: Windows' own privacy
+        // pages, three fixed addresses. Opening one changes nothing.
+        "windows-microphone" => open_windows_page("ms-settings:privacy-microphone"),
+        "windows-camera" => open_windows_page("ms-settings:privacy-webcam"),
+        "windows-notifications" => open_windows_page("ms-settings:notifications"),
         "brain" => crate::windows::show_brain(&app),
         // "Earlier chats" in the Atlas bar (the chat audit, 2026-09-28):
         // the Brain, on its History tab. Navigation only.
@@ -721,6 +726,10 @@ pub async fn open_fix_place(app: AppHandle, place: String) -> Result<(), String>
         "personalize-jarvis" => crate::windows::show_settings_at(&app, "personalize-jarvis"),
         _ => Err("That is not a place this button opens.".to_string()),
     }
+}
+
+fn open_windows_page(address: &str) -> Result<(), String> {
+    crate::open_app::shell_open(address)
 }
 
 #[cfg(test)]

@@ -126,7 +126,7 @@ class SettingsJumpTest {
         // The owner's names (2026-12-27), the desktop page's own.
         assertEquals(
             listOf(
-                "Start and devices", "Talk and voice", "Daily help", "What Atlas may do",
+                "Start and devices", "Talk and voice", "Daily help", "Permissions",
                 "Look", "Safety and backups", "Model and updates",
             ),
             groups.map { it.title },

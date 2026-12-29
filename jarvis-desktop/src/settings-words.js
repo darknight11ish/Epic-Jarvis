@@ -64,6 +64,7 @@ export const SEARCH_WORDS = Object.freeze({
   "tool-updates": "outdated packages dependencies tools",
   "start-jarvis": "autostart start with Windows boot launch program stop",
   "crash-notes": "logs crash hang error messages troubleshooting",
+  permissions: "pause everything microphone camera recent activity unused access lockdown",
   "asks-first": "permissions approve automatically confirmations approval cards ask me first allow block",
   "action-rules": "permissions allow ask block approve automatically confirmations rules",
   reach: "smart home Home Assistant lights email calendar notes tools access",

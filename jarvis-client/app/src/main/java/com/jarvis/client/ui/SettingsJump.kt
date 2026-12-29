@@ -87,9 +87,10 @@ object SettingsJump {
     )
 
     val ALLOWED = Group(
-        "allowed", "What Atlas may do",
+        "allowed", "Permissions",
         "What asks first, web search, email, files, your screen.",
         listOf(
+            "permissions",
             "asks-first",
             "reach",
             "app-control",
@@ -196,7 +197,8 @@ object SettingsJump {
         Entry("Phone notifications", "phone-notify"),
         // Points at Android's own per-app notification screen.
         Entry("Notifications from Atlas", "jarvis-notify"),
-        // ── What Atlas may do ──
+        // ── Permissions ──
+        Entry("Atlas's access at a glance", "permissions"),
         Entry("What asks first", "asks-first"),
         Entry("What Atlas can reach", "reach"),
         // Phone-only (the accessibility service as an OPTION, with an allow-list

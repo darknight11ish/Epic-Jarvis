@@ -26,6 +26,9 @@ ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "backend"
 _TMP = Path(tempfile.mkdtemp(prefix="jarvis-asks-first-cases-"))
 os.environ["OPENJARVIS_CONFIG_DIR"] = str(_TMP)
+# The Permissions page reads the activity log: an empty one, never this PC's
+# own (a fixture once carried real entries, 2026-12-28).
+os.environ["JARVIS_LOG_DIR"] = str(_TMP)
 for p in (BACKEND, BACKEND / "rebuilt"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))

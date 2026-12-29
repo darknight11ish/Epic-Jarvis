@@ -399,7 +399,7 @@ def t_jump_list_matches_the_page():
 
     # The page's seven headings (the owner's pick, 2026-12-27), in order. The
     # phone's SettingsJump.kt uses the same seven.
-    names = ["Start and devices", "Talk and voice", "Daily help", "What Atlas may do",
+    names = ["Start and devices", "Talk and voice", "Daily help", "Permissions",
              "Look", "Safety and backups", "Model and updates"]
     headings = [(m.start(), m.group(1)) for m in
                 re.finditer(r'<h2 class="settings-group-heading">([^<]+)</h2>', settings_html)]

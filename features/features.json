@@ -4171,6 +4171,19 @@
     "lesson_id": "when-something-is-wrong"
   },
   {
+    "id": "allowed-to-do",
+    "group": "Safety",
+    "title": "See what Atlas is allowed to do",
+    "what": "One page shows what Atlas may do, what it did lately and access it has not used, and lets you pause it all.",
+    "where": "Settings, Permissions.",
+    "asks": "Nothing: looking changes nothing, and pausing is instant.",
+    "limit": "It can only tighten on its own: it never approves several things at once.",
+    "surface": "both",
+    "covers": [
+      "settings.permissions"
+    ]
+  },
+  {
     "id": "captcha-handoff",
     "group": "Safety",
     "title": "Hand a captcha to your phone (\"Solve it here\")",

@@ -302,7 +302,7 @@ pub fn warm_up() {
 }
 
 #[cfg(target_os = "windows")]
-fn shell_open(target: &str) -> Result<(), String> {
+pub(crate) fn shell_open(target: &str) -> Result<(), String> {
     // The same call, and the same reasoning, as `commands::open_with_shell`:
     // `ShellExecuteExW` returns a real error and is not the `rundll32` LOLBin.
     // `open_with_shell` itself is private to `commands`, and duplicating four
@@ -340,7 +340,7 @@ fn shell_open(target: &str) -> Result<(), String> {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn shell_open(target: &str) -> Result<(), String> {
+pub(crate) fn shell_open(target: &str) -> Result<(), String> {
     Err(format!(
         "Opening {target} is a Windows-only thing; this build is not running on \
          the owner's PC."

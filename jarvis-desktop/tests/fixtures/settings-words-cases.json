@@ -71,6 +71,7 @@
     {"q": "alarm", "desktop": "notifications", "phone": "jarvis-notify"},
     {"q": "reminders", "desktop": "notifications", "phone": "jarvis-notify"},
     {"q": "morning briefing", "desktop": "briefing-settings"},
+    {"q": "recent activity", "desktop": "permissions", "phone": "permissions"},
     {"q": "permissions", "desktop": "asks-first", "phone": "asks-first"},
     {"q": "approve automatically", "desktop": "asks-first", "phone": "asks-first"},
     {"q": "confirmations", "desktop": "asks-first", "phone": "asks-first"},
