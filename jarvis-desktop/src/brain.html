@@ -627,6 +627,13 @@
               <input class="field search memory-facts-filter" id="memory-facts-filter" type="search"
                      placeholder="Filter this list…" spellcheck="false" autocomplete="off"
                      aria-label="Filter what Atlas knows about you" />
+              <label class="memory-kind" id="memory-kind" hidden>Show
+                <select class="field" id="memory-kind-pick">
+                  <option value="all">All</option>
+                  <option value="facts">Facts</option>
+                  <option value="preferences">Preferences</option>
+                </select>
+              </label>
               <div id="memory-facts"></div>
             </div>
             <!-- The wiki builder (backend/wiki.patch; wiki.js). -->

@@ -2251,6 +2251,13 @@ class MemoryStore:
                 except _DB_OPERATIONAL as e:
                     if "duplicate column name" not in str(e).lower():
                         raise
+            if "preference" not in have:
+                # Preference or fact (is_preference), for the optional filter.
+                try:
+                    c.execute("ALTER TABLE facts ADD COLUMN preference INTEGER")
+                except _DB_OPERATIONAL as e:
+                    if "duplicate column name" not in str(e).lower():
+                        raise
             c.execute("CREATE INDEX IF NOT EXISTS ix_facts_valid ON facts(valid_to, valid_from)")
             c.execute("CREATE INDEX IF NOT EXISTS ix_facts_known ON facts(created, retired_at)")
             c.execute("""
@@ -2412,6 +2419,34 @@ class MemoryStore:
 
     # ---- writing ----------------------------------------------------------
 
+    def set_preference(self, fid: int, on: bool) -> dict:
+        """Move ONE saved item between facts and preferences."""
+        c = self._connect()
+        try:
+            row = c.execute("SELECT preference FROM facts WHERE id=?", (int(fid),)).fetchone()
+            if row is None:
+                return {"reason": "no_such_fact"}
+            c.execute("UPDATE facts SET preference=? WHERE id=?", (int(bool(on)), int(fid)))
+        finally:
+            c.close()
+        return {"ok": True, "id": int(fid), "kind": "preference",
+                "changed": row[0] != int(bool(on))}
+
+    def preferences_of(self, ids) -> dict:
+        """{id: True for a preference}. Items saved before the column are
+        filled in from their words here, once."""
+        ids = [int(i) for i in ids]
+        if not ids:
+            return {}
+        c = self._connect()
+        try:
+            rows = c.execute("SELECT id, preference, text FROM facts WHERE id IN (%s)"
+                             % ",".join("?" * len(ids)), ids).fetchall()
+        finally:
+            c.close()
+        return {int(r[0]): bool(r[1]) if r[1] is not None else is_preference(r[2])
+                for r in rows}
+
     def add(self, text: str, source: str = "", meta: Optional[dict] = None,
             valid_from: Optional[float] = None,
             supersedes: Optional[int] = None,
@@ -2503,6 +2538,11 @@ class MemoryStore:
                     (text, source, now, said, older_than, now, int(supersedes),
                      json.dumps(meta)))
             fid = cur.lastrowid
+            # A reworded fact stays where the owner put the old one.
+            kept = c.execute("SELECT preference FROM facts WHERE id=?",
+                             (int(supersedes),)).fetchone() if supersedes else None
+            c.execute("UPDATE facts SET preference=? WHERE id=?",
+                      (kept[0] if kept and kept[0] is not None else int(is_preference(text)), fid))
             self.last_older_news = older_than is not None
             if older_than is not None:
                 self.last_supersede_failed = False
@@ -5536,6 +5576,20 @@ def _asked_quiet(meta, query: str, text: str) -> bool:
         return False
 
 
+#: Words that make a saved item a preference rather than a fact about the
+#: world (the owner, 2026-12-28: an optional All / Facts / Preferences filter).
+#: A guess; the owner can move any item with one tap.
+_PREFERENCE_RE = re.compile(
+    r"\b(prefers?|preferred|preferences?|loves?|enjoys?|dislikes?|hates?|favou?rites?|"
+    r"would rather|rather than|(?<!looks )(?<!sounds )(?<!feels )(?<!just )likes?|"
+    r"(?:does not|doesn't|do not|don't) (?:like|want)|"
+    r"wants? (?:answers|replies|atlas|jarvis))\b", re.IGNORECASE)
+
+
+def is_preference(text) -> bool:
+    return bool(_PREFERENCE_RE.search(str(text or "").replace("\u2019", "'")))
+
+
 def handle_feedback(body) -> tuple:
     """POST /api/memory/feedback -> (http status, reply).
 
@@ -5543,6 +5597,7 @@ def handle_feedback(body) -> tuple:
     {"id": <fact id>, "kind": "not_relevant", "question": "<the question>"}
     {"id": <fact id>, "kind": "quiet", "on": true|false}
     {"id": <the NEW fact's id>, "kind": "undo_correction"}
+    {"id": <fact id>, "kind": "preference", "on": true|false}   (move it)
 
     ONE fact per request, nothing else in the body. The reply never carries
     the words.
@@ -5557,10 +5612,10 @@ def handle_feedback(body) -> tuple:
     fid, kind = body.get("id"), body.get("kind")
     if not isinstance(fid, int) or isinstance(fid, bool):
         return 400, {"ok": False, "error": "need an integer id"}
-    if kind not in FEEDBACK_KINDS + (UNDO_CORRECTION,):
+    if kind not in FEEDBACK_KINDS + (UNDO_CORRECTION, "preference"):
         return 400, {"ok": False, "error": 'say what is wrong: the fact is wrong, not useful here, or should stay quiet'}
     allowed = {"id", "kind"} | ({"question"} if kind == "not_relevant" else
-                                {"on"} if kind == "quiet" else set())
+                                {"on"} if kind in ("quiet", "preference") else set())
     if set(body) - allowed:
         return 400, {"ok": False, "error": "that kind takes only: " + ", ".join(sorted(allowed))}
     question, on = None, True
@@ -5568,13 +5623,15 @@ def handle_feedback(body) -> tuple:
         question = body.get("question")
         if not isinstance(question, str) or not question.strip() or len(question) > 2000:
             return 400, {"ok": False, "error": 'need "question": the question the fact was not for'}
-    if kind == "quiet":
+    if kind in ("quiet", "preference"):
         on = body.get("on", True)
         if not isinstance(on, bool):
             return 400, {"ok": False, "error": '"on" must be true or false'}
     try:
         if kind == UNDO_CORRECTION:
             out = store().undo_correction(fid)
+        elif kind == "preference":
+            out = store().set_preference(fid, on)
         else:
             out = store().feedback(fid, kind, question=question, on=on)
     except Exception as exc:

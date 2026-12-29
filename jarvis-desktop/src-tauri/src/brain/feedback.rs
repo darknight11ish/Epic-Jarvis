@@ -86,6 +86,10 @@ pub(crate) fn feedback_body(
         }
         "quiet" => Some(serde_json::json!({ "id": id, "kind": "quiet", "on": on.unwrap_or(true) })),
         "undo_correction" => Some(serde_json::json!({ "id": id, "kind": "undo_correction" })),
+        // Move one item between Facts and Preferences.
+        "preference" => {
+            Some(serde_json::json!({ "id": id, "kind": "preference", "on": on.unwrap_or(true) }))
+        }
         _ => None,
     }
 }

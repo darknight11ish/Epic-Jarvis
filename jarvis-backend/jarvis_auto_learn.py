@@ -3752,6 +3752,10 @@ def list_auto(limit=LIST_DEFAULT, before=None, *, store=None, now=None,
         again = store.said_again_counts([int(r[0]) for r in rows])
     except Exception:
         again = {}
+    try:
+        prefs = store.preferences_of([int(r[0]) for r in rows])
+    except Exception:
+        prefs = {}
     for fid, text, created, meta, valid_from in rows:
         try:
             m = json.loads(meta or "{}")
@@ -3767,6 +3771,8 @@ def list_auto(limit=LIST_DEFAULT, before=None, *, store=None, now=None,
         if m.get("reworded"):
             row["reworded"] = True
         _said_and_quiet(row, m)
+        if int(fid) in prefs:
+            row["preference"] = prefs[int(fid)]
         # 2026-12-22: a fact that corrected another without a card says what it
         # replaced, so both apps can show "was: ..." and Undo.
         if m.get("corrected"):

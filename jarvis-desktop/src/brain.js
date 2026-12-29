@@ -960,6 +960,8 @@ const dom = {
   memoryProposals: $("memory-proposals"),
   memoryFacts: $("memory-facts"),
   memoryFactsFilter: $("memory-facts-filter"),
+  memoryKind: $("memory-kind"),
+  memoryKindPick: $("memory-kind-pick"),
   memoryAuto: $("memory-auto"),
   memoryAutoList: $("memory-auto-list"),
   memorySavedLine: $("memory-saved-line"),
@@ -4501,9 +4503,16 @@ function renderFacts() {
   // The filter box (ease-of-use audit #7): the list already loaded, by its
   // words. An erased fact has no words left, so a filter never matches it.
   const needle = (dom.memoryFactsFilter?.value || "").trim().toLowerCase();
-  const facts = needle
+  // All / Facts / Preferences: only when the PC marks its items.
+  const marked = loaded.some((f) => f.preference === 0 || f.preference === 1);
+  dom.memoryKind.hidden = !marked;
+  const kind = marked ? dom.memoryKindPick.value : "all";
+  const worded = needle
     ? loaded.filter((f) => erasedAt(f) === null && String(f.text || "").toLowerCase().includes(needle))
     : loaded;
+  const facts = kind === "all"
+    ? worded
+    : worded.filter((f) => (f.preference === 1) === (kind === "preferences"));
   // `rows()` calls replaceChildren on whatever it is given, so the banner
   // cannot share a parent with it. The list goes in its own box and the pane
   // is assembled afterwards.
@@ -4532,6 +4541,13 @@ function renderFacts() {
       const erased = erasedAt(f);
       const actions = [];
       if (current && !past && erased === null) {
+        if (marked) {
+          const toPreference = f.preference !== 1;
+          actions.push(button(toPreference ? "Move to Preferences" : "Move to Facts", () =>
+            memoryWrite("brain_memory_feedback",
+              { id: Number(f.id), kind: "preference", on: toPreference },
+              toPreference ? "Moved to Preferences." : "Moved to Facts."), { live: true }));
+        }
         actions.push(
           button("Reword", async () => {
             // A prompt rather than an inline editor: this is the one place the
@@ -18859,6 +18875,7 @@ dom.graphRefit.addEventListener("click", () => {
 dom.inspectorClose.addEventListener("click", () => select(null));
 
 dom.memoryFactsFilter?.addEventListener("input", () => renderFacts());
+dom.memoryKindPick?.addEventListener("change", () => renderFacts());
 $("history-filter")?.addEventListener("input", () => onHistorySearch());
 
 dom.graphSearch.addEventListener("input", () => findInGalaxy());
