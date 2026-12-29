@@ -77,6 +77,12 @@ internal object HabitsWidgetRules {
         State.CONTENT -> "" to ""
     }
 
+    /**
+     * How many habits still to do are not on screen when [shown] rows are drawn.
+     * Counted from all of them, not from [Plan.rows], which holds [MAX_ROWS] at most.
+     */
+    fun more(plan: Plan, shown: Int): Int = (plan.total - plan.done - shown).coerceAtLeast(0)
+
     fun countLine(done: Int, total: Int): String = "$done of $total done today"
 
     const val ALL_DONE = "All done today."

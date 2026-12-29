@@ -10,6 +10,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
@@ -95,6 +96,9 @@ object Calendar {
 
     /** The widget's own three sentences, which are also the Brain row's. */
     const val NOTHING_TODAY = "Nothing today"
+
+    /** The widget's line when today had events and every one of them has ended. */
+    const val NOTHING_LEFT = "Nothing left today"
 
     /**
      * The home screen is public. Under App lock, or with "Hide memory lists and
@@ -484,6 +488,27 @@ object Calendar {
     fun today(view: View, today: LocalDate, max: Int = 3): List<Event> =
         eventsOn(view, today).take(max)
 
+    /**
+     * Whether [e] is over at [now], by the desktop card's own rule: an all-day
+     * event ends at the end of its last day, a timed one at its end time, or an
+     * hour after it starts when it has none. An end time before the start on the
+     * same day means it ends the next day. Anything unreadable counts as not over.
+     */
+    fun ended(e: Event, now: LocalDateTime): Boolean {
+        val first = e.day ?: return false
+        var last = runCatching { LocalDate.parse(e.endDate ?: e.date) }.getOrNull() ?: first
+        if (e.allDay) return !now.toLocalDate().isBefore(last.plusDays(1))
+        val start = timeOf(e) ?: return !now.toLocalDate().isBefore(last.plusDays(1))
+        val end = e.endTime?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+        val endAt = if (end == null) {
+            last.atTime(start).plusHours(1)
+        } else {
+            if (last == first && end.isBefore(start)) last = last.plusDays(1)
+            last.atTime(end)
+        }
+        return !now.isBefore(endAt)
+    }
+
     /** Whether anything at all is on [day]. */
     fun hasEvents(view: View, day: LocalDate): Boolean = view.events.any { it.covers(day) }
 
@@ -656,9 +681,21 @@ object Calendar {
      * That is decided here rather than in the widget so it is JVM-testable:
      * `CalendarWidgetTest` is the only place this rule is proved.
      */
-    fun widgetLines(view: View, today: LocalDate, hidden: Boolean, max: Int = 3): List<String> {
-        val events = today(view, today, max)
-        if (events.isEmpty()) return listOf(NOTHING_TODAY)
+    fun widgetLines(
+        view: View,
+        today: LocalDate,
+        hidden: Boolean,
+        max: Int = 3,
+        now: LocalDateTime? = null,
+    ): List<String> {
+        val all = eventsOn(view, today)
+        if (all.isEmpty()) return listOf(NOTHING_TODAY)
+        // Finished events are left out, as the PC's calendar card does (API
+        // 168.1). Only while [today] really is today: just after midnight the
+        // widget still draws the PC's last day, as it was.
+        val left = if (now == null || now.toLocalDate() != today) all else all.filterNot { ended(it, now) }
+        val events = left.take(max)
+        if (events.isEmpty()) return listOf(NOTHING_LEFT)
         return events.map { e ->
             val when_ = if (e.allDay) "All day" else (e.time ?: "All day")
             if (hidden) "$when_  $HIDDEN" else "$when_  ${e.title.ifBlank { "(no title)" }}"
