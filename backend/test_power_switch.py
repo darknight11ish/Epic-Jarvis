@@ -257,11 +257,13 @@ def t_refusals_change_nothing():
 def t_standby_frees_the_card_and_says_so():
     reset()
     m = FakeModels()
-    code, out = S.set_mode("standby", gate_check=lambda *a: Verdict(True, "auto"), models=m)
+    code, out = S.set_mode("standby", gate_check=lambda *a: Verdict(True, "auto"), models=m,
+                           others=[], wait_s=WAIT_S)
     check("standby unloads the resident model", m.unloaded == ["jarvis-primary:8b"], repr(m.unloaded))
     check("and reports it", out.get("unloaded") == ["jarvis-primary:8b"], repr(out))
     check("and warns the next answer is slow", "5-15 seconds" in out["message"])
-    code, out = S.set_mode("active", gate_check=lambda *a: Verdict(True, "auto"), models=m)
+    code, out = S.set_mode("active", gate_check=lambda *a: Verdict(True, "auto"), models=m,
+                           others=[], wait_s=WAIT_S)
     check("waking works the same way", P.current() == "active" and out["changed"])
 
 
