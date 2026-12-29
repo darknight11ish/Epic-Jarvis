@@ -2295,7 +2295,7 @@ startLink();
   // dying generates no event on the bus, so nothing else here would ever notice.
   const report = await invoke("check_server_health");
   if (report) applyHealth(report);
-  startHealthBeat(async () => {
+  const probeHealth = async () => {
     // Not while a report is already in flight: one beat can outlast the next
     // if the PC is slow to answer, and stacked probes are how a widget starts
     // costing more than it looks.
@@ -2307,6 +2307,22 @@ startLink();
     } finally {
       healthBusy = false;
     }
+  };
+  startHealthBeat(probeHealth);
+
+  // And when Atlas comes back after a restart. A "model isn't running" read
+  // taken while it was starting otherwise stayed up until the next slow beat
+  // (field test, 2026-12-29). Asked once straight away, and once more after
+  // the PC's own 15-second status reading has had time to refresh.
+  let wasConnected = null;
+  let again = null;
+  onLink((link) => {
+    if (wasConnected === false && link.connected) {
+      probeHealth();
+      clearTimeout(again);
+      again = setTimeout(probeHealth, 20000);
+    }
+    wasConnected = link.connected;
   });
 
   syncSize();
