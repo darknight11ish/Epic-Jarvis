@@ -4629,7 +4629,12 @@ pub fn hide_widget(app: AppHandle) -> Result<(), String> {
     // so a window on its way off the screen carries no backdrop
     // (`windows.rs`'s `reveal_quickbar` says why that matters). Still only this
     // window, so the permission described above is unchanged.
-    windows::conceal_widget(&window)
+    windows::conceal_widget(&window)?;
+    // Remembered as hidden, like the hotkey and tray toggle, so it does not
+    // come back at the next launch.
+    app.state::<windows::WidgetState>()
+        .update(|prefs| prefs.visible = false);
+    Ok(())
 }
 
 /// Expands or collapses the widget. `height` carries the frontend's measured
