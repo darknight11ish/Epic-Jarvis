@@ -3765,6 +3765,24 @@ html.jarvis-asleep *::before,
 html.jarvis-asleep *::after {
   animation-play-state: paused !important;
 }
+
+/* A soft fade between pages (the owner, 2026-12-28): Brain's left-hand pages,
+   and Settings' pages (settings-groups.js). Still and the OS setting stop it. */
+@keyframes page-fade {
+  from { opacity: 0; }
+}
+
+.view:not([hidden]),
+body.settings-grouped main.page > :not([data-other-group]) {
+  animation: page-fade calc(260ms * var(--pace, 1)) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view:not([hidden]),
+  body.settings-grouped main.page > :not([data-other-group]) {
+    animation: none;
+  }
+}
 </style>
 
 <!-- ==================================================================== *
