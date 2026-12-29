@@ -151,6 +151,9 @@ startSkyFeed({ onEvent });
    the animal can never become unclickable (`windows.rs`'s
    `start_floating_hit_watch`). */
 const HIT_GRID = 32;
+/** True while the pointer is on the face: the close button's corner then
+ *  takes clicks as well (see the listeners further down). */
+let pointerOn = false;
 /** Where the face frame's picture is drawn, as HIT_GRID x HIT_GRID cells,
  *  left to right and top to bottom: "1" drawn, "0" background. "" when it
  *  cannot be measured at all. */
@@ -201,7 +204,7 @@ function measureHitGrid() {
     // too, or with "click through" on the press would go to whatever is behind.
     // Only then: the rest of the time that corner is background like any other.
     const corner = Math.ceil((32 / (window.innerWidth || 200)) * HIT_GRID);
-    for (let y = 0; document.body.matches(":hover") && y < corner && y < HIT_GRID; y++) {
+    for (let y = 0; pointerOn && y < corner && y < HIT_GRID; y++) {
       for (let x = Math.max(0, HIT_GRID - corner); x < HIT_GRID; x++) out[y * HIT_GRID + x] = 1;
     }
     return out.join("");
@@ -241,8 +244,14 @@ setInterval(reportHitGrid, 1000);
 // than waiting up to a second for the interval.
 listen("appearance-changed", () => setTimeout(reportHitGrid, 600));
 
-// Report at once when the pointer arrives, not up to a second later.
-document.body.addEventListener("mouseenter", reportHitGrid);
+// Told by a real movement, not by CSS :hover, which a browser can call true
+// for a pointer that never moved. Reported at once when the pointer arrives.
+document.body.addEventListener("pointermove", () => {
+  if (pointerOn) return;
+  pointerOn = true;
+  reportHitGrid();
+});
+document.body.addEventListener("mouseleave", () => { pointerOn = false; });
 const closeButton = document.getElementById("close");
 if (closeButton) closeButton.addEventListener("click", () => {
   if (!IS_TAURI) return;
