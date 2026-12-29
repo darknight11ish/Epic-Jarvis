@@ -197,6 +197,13 @@ function measureHitGrid() {
         out.push(on);
       }
     }
+    // While the pointer is on the face, the close button's corner takes clicks
+    // too, or with "click through" on the press would go to whatever is behind.
+    // Only then: the rest of the time that corner is background like any other.
+    const corner = Math.ceil((32 / (window.innerWidth || 200)) * HIT_GRID);
+    for (let y = 0; document.body.matches(":hover") && y < corner && y < HIT_GRID; y++) {
+      for (let x = Math.max(0, HIT_GRID - corner); x < HIT_GRID; x++) out[y * HIT_GRID + x] = 1;
+    }
     return out.join("");
   } catch (error) {
     return "";
@@ -233,6 +240,16 @@ setInterval(reportHitGrid, 1000);
 // A face the owner just picked is a different picture: measure again rather
 // than waiting up to a second for the interval.
 listen("appearance-changed", () => setTimeout(reportHitGrid, 600));
+
+// Report at once when the pointer arrives, not up to a second later.
+document.body.addEventListener("mouseenter", reportHitGrid);
+const closeButton = document.getElementById("close");
+if (closeButton) closeButton.addEventListener("click", () => {
+  if (!IS_TAURI) return;
+  TAURI.core.invoke("close_floating").catch((error) => {
+    console.error("[floating] could not close:", error);
+  });
+});
 
 /* A tap is a trick ("Tricks when tapped", the owner, 2026-12-22). The whole
    window is a drag handle, and Windows takes the pointer the moment a drag

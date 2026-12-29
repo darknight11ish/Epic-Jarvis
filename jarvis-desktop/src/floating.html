@@ -38,6 +38,27 @@
         width: 100%;
         height: 100%;
       }
+      /* The close button: unseen until the pointer is over the face, or a
+         keyboard reaches it. */
+      #close {
+        position: fixed;
+        top: 4px;
+        right: 4px;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        border-radius: 50%;
+        background: rgba(10, 16, 24, 0.85);
+        color: #fff;
+        font: 16px/1 system-ui, sans-serif;
+        cursor: pointer;
+        opacity: 0;
+      }
+      body:hover #close,
+      #close:focus-visible {
+        opacity: 1;
+      }
       #face-frame {
         display: block;
         width: 100%;
@@ -87,6 +108,7 @@
         src="faces.html?mode=display&feed=parent&clear=1"
       ></iframe>
     </div>
+    <button id="close" type="button" aria-label="Close the floating face" title="Close the floating face">&times;</button>
     <!-- The face is decorative and hidden from screen readers; what it
          shows - "Atlas is listening", "Atlas isn't connected", ... (the
          phone's sentences, face-words.js) - is said here. It is present
