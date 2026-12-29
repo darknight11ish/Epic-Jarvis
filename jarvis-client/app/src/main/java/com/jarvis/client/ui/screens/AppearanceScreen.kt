@@ -924,14 +924,20 @@ fun AppearanceScreen(
                                 caption = com.jarvis.client.ui.theme.MotionWords.CAPTION + " " +
                                     look.motionChoice.style.line,
                             ) {
-                                Choices(
-                                    options = com.jarvis.client.ui.theme.MotionStyle.entries,
-                                    isSelected = { it == look.motionChoice.style },
-                                    label = { it.label },
-                                    onPick = {
-                                        onLookChange(look.copy(motionChoice = look.motionChoice.copy(style = it)))
-                                    },
-                                )
+                                // Rows of three, as Face size has: seven in one
+                                // row broke the words letter by letter.
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    com.jarvis.client.ui.theme.MotionStyle.entries.chunked(3).forEach { row ->
+                                        Choices(
+                                            options = row,
+                                            isSelected = { it == look.motionChoice.style },
+                                            label = { it.label },
+                                            onPick = {
+                                                onLookChange(look.copy(motionChoice = look.motionChoice.copy(style = it)))
+                                            },
+                                        )
+                                    }
+                                }
                             }
                             if (look.motionChoice.style == com.jarvis.client.ui.theme.MotionStyle.CUSTOM) {
                                 for (area in com.jarvis.client.ui.theme.MotionArea.entries) {

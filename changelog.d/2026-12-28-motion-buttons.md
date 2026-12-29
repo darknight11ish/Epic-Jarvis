@@ -1,0 +1,1 @@
+- **Phone: the Motion buttons are readable.** They now sit in rows of three instead of breaking words letter by letter.
