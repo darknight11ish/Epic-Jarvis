@@ -99,8 +99,9 @@ internal fun StoryCoverScreen(
                     OWN[here]?.let { CoverText(story, p, it, "Or in your own words") }
                 } else {
                     if (here == "picture") StoryPictures(story, p)
-                    CoverText(story, p, here, "Your answer")
-                    if (here == "picture") CoverIdeasBlock(story, p)
+                    var typed by rememberSaveable(p.id, here) { mutableStateOf("") }
+                    CoverText(story, p, here, "Your answer") { typed = it }
+                    if (here == "picture") CoverIdeasBlock(story, p, typed)
                 }
             }
         }
@@ -114,10 +115,17 @@ internal fun StoryCoverScreen(
 
 /** One typed answer: saved when the person presses Save under it. */
 @Composable
-private fun CoverText(story: StoryController, p: StoryDesk.Person, key: String, label: String) {
+private fun CoverText(
+    story: StoryController,
+    p: StoryDesk.Person,
+    key: String,
+    label: String,
+    onTyped: (String) -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
     val kept = p.cover[key].orEmpty()
     var value by rememberSaveable(p.id, key, kept) { mutableStateOf(kept) }
+    LaunchedEffect(value) { onTyped(value) }
     StoryBox(story, "cover-$key", value, { value = it }, label = label, singleLine = false)
     if (value != kept) {
         Primary("Save this", Modifier.fillMaxWidth()) {
@@ -174,13 +182,18 @@ private fun StoryPictures(story: StoryController, p: StoryDesk.Person) {
 }
 
 @Composable
-private fun CoverIdeasBlock(story: StoryController, p: StoryDesk.Person) {
+private fun CoverIdeasBlock(story: StoryController, p: StoryDesk.Person, typed: String) {
     val scope = rememberCoroutineScope()
     var got by remember { mutableStateOf<StoryDesk.CoverIdeas?>(null) }
     var busy by remember { mutableStateOf(false) }
     Secondary("Give me three ideas", Modifier.fillMaxWidth(), busy = busy) {
         busy = true
         scope.launch {
+            // The ideas are made from the saved answer, so what is typed is saved first.
+            val words = typed.trim()
+            if (words.isNotEmpty() && words != p.cover["picture"].orEmpty()) {
+                story.saveCover(p.id, mapOf("picture" to words))
+            }
             got = story.coverIdeas(p.id)
             busy = false
         }

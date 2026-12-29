@@ -2648,11 +2648,23 @@ class MainActivity : FragmentActivity() {
                     if (appearance.followSystem.value == on) JarvisRuntime.setNotice(already)
                     else appearance.setFollowSystem(on)
                 "theme" -> {
-                    val want = Themes.byId(change.value)
-                    if (appearance.chrome.value.id == want.id && !appearance.followSystem.value) {
+                    val route = com.jarvis.client.net.AppSettingRoute
+                    val nowId = appearance.chrome.value.id
+                    val following = appearance.followSystem.value
+                    val undo = change.value == "previous"
+                    val before = route.themeBefore
+                    val refusal = if (undo) route.themeUndoRefusal(before, nowId, following) else null
+                    val want = Themes.byId(if (undo) before?.themeId ?: nowId else change.value)
+                    if (refusal != null) {
+                        JarvisRuntime.setNotice(refusal)
+                    } else if (!undo && nowId == want.id && !following) {
+                        route.themeBefore = null
                         JarvisRuntime.setNotice(already)
-                    } else if (appearance.chrome.value.id == want.id || appearance.setTheme(want)) {
-                        appearance.setFollowSystem(false)
+                    } else if (nowId == want.id || appearance.setTheme(want)) {
+                        appearance.setFollowSystem(undo && before?.follow == true)
+                        route.themeBefore =
+                            if (undo) null
+                            else com.jarvis.client.net.AppSettingRoute.ThemeBefore(nowId, following, want.id)
                     } else {
                         JarvisRuntime.setNotice("One theme change at a time — give it a moment, then ask again.")
                     }

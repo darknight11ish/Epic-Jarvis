@@ -13974,7 +13974,66 @@ def _squash(words: str) -> str:
     return " ".join(str(words or "").replace("-", " ").split()).removeprefix("the ").strip()
 
 
-def _run_app_setting(f: dict, peer, local, client_surface: Optional[str] = None) -> Result:
+#: conversation_id -> the newest app setting asked for in that chat
+#: (2026-12-29). The PC changes nothing itself, so it cannot write a receipt:
+#: this is what stops "undo that" after a theme change from saying there is
+#: nothing to take back, or from cancelling an older reminder instead.
+_APP_UNDO: dict = {}
+_APP_UNDO_MAX = 200
+
+
+def _remember_app_undo(conversation, directive: dict, now: float) -> None:
+    key = str(conversation or "")
+    if not key:
+        return
+    _APP_UNDO.pop(key, None)
+    _APP_UNDO[key] = {"key": directive["key"], "value": directive["value"],
+                      "now": now, "at": time.time()}
+    while len(_APP_UNDO) > _APP_UNDO_MAX:
+        _APP_UNDO.pop(next(iter(_APP_UNDO)), None)
+
+
+def _run_app_undo(conversation, rec, now: float) -> Optional[Result]:
+    """"Undo that" when the newest change in this chat was an app setting.
+    None when something newer (a reminder, a settings change) is there.
+
+    A theme goes back: the app that asked keeps the theme it had and restores
+    it on `{"key": "theme", "value": "previous"}`. Every other app setting is
+    answered with the words that change it, never by guessing its old value."""
+    import jarvis_schedule as S
+    key = str(conversation or "")
+    entry = _APP_UNDO.get(key)
+    if entry is None:
+        return None
+    age = now - entry["now"]
+    if age > S.UNDO_WINDOW:
+        _APP_UNDO.pop(key, None)
+        return None
+    if rec is not None and rec.get("age", 0) < age:
+        return None
+    other = _SETTINGS_UNDO.get(key)
+    if other is not None and other.get("at", 0) > entry["at"]:
+        return None
+    _APP_UNDO.pop(key, None)
+    if entry["key"] == "theme":
+        return Result("Putting the theme back to what it was before.", "undo",
+                      app_setting={"key": "theme", "value": "previous"})
+    import jarvis_settings_registry as R
+    setting = R.app_setting(entry["key"])
+    how = "change it in Settings"
+    if setting is not None and entry["value"] in ("on", "off"):
+        how = ("say \"" + (setting.say_off() if entry["value"] == "on" else setting.say_on())
+               + "\"")
+    elif setting is not None and setting.names:
+        how = "say \"set " + setting.names[0] + " to ...\" with the choice you want"
+    return Result("\"Undo\" can't take that one back, because this app keeps the "
+                  "setting itself. To change it, " + how + ". Nothing else was undone.",
+                  "undo")
+
+
+def _run_app_setting(f: dict, peer, local, client_surface: Optional[str] = None,
+                     conversation: Optional[str] = None,
+                     now: Optional[float] = None) -> Result:
     """One app's own setting (2026-12-12). The PC changes nothing: the app
     that asked applies `app_setting` from X-Jarvis-Route to its own setting,
     through its own Settings code (a loosening asks the phone's fingerprint or
@@ -13985,6 +14044,8 @@ def _run_app_setting(f: dict, peer, local, client_surface: Optional[str] = None)
         return Result(SETTINGS_MISSING, "app_setting")
     surface = _client_surface(peer, local, client_surface)
     words, directive = R.app_setting_words(setting, f.get("value"), surface)
+    if directive is not None:
+        _remember_app_undo(conversation, directive, time.time() if now is None else now)
     return Result(words, "app_setting", app_setting=directive)
 
 
@@ -54323,7 +54384,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "colour_ask":
         return _run_colour_ask(f, peer, local, client_surface)
     if n == "app_setting":
-        return _run_app_setting(f, peer, local, client_surface)
+        return _run_app_setting(f, peer, local, client_surface,
+                                conversation=conversation, now=now)
     if n == "howto":
         return _run_howto(f)
     if n == "live_end_typed":
@@ -56518,6 +56580,10 @@ def _run_undo(f: dict, sched, now: float, conversation, peer=None,
         rec = sched.last_set(conversation, now) if conversation else None
     except Exception:
         rec = None
+    if noun is None and not f.get("soft"):
+        app = _run_app_undo(conversation, rec, now)
+        if app is not None:
+            return app
     if rec is None and noun is None and not f.get("soft"):
         taken = _run_settings_undo(conversation, peer, local)
         if taken is not None:

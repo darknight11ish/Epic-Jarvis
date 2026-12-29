@@ -114,6 +114,35 @@ export const THEME_IDS = Object.freeze({
   contrast: "high-contrast",
 });
 
+/** Where the theme from before the last asked-for change is kept. */
+export const THEME_BEFORE_KEY = "atlas.themeBeforeAsk";
+
+export const NO_THEME_BEFORE =
+  "This computer does not know which theme you had before, so nothing changed.";
+export const THEME_MOVED_ON =
+  "The theme has been changed since, so it was left as it is.";
+
+function themeStorage(deps) {
+  return deps.storage || globalThis.localStorage || null;
+}
+
+function readThemeBefore(deps) {
+  try {
+    return JSON.parse(themeStorage(deps).getItem(THEME_BEFORE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function writeThemeBefore(deps, before) {
+  try {
+    if (before) themeStorage(deps).setItem(THEME_BEFORE_KEY, JSON.stringify(before));
+    else themeStorage(deps).removeItem(THEME_BEFORE_KEY);
+  } catch {
+    /* no storage: "undo that" then says it does not know the old theme */
+  }
+}
+
 /**
  * The floating face's sizes, smallest first - windows.rs `FLOATING_SIZES`,
  * which the Rust side snaps any other number to. Named sizes are the four
@@ -155,6 +184,9 @@ export function parseAppSetting(route) {
   // Keyboard shortcuts: a shortcut and its new state, or "check for clashes".
   if (key === "shortcut") return parseShortcut(value) ? { key, value } : null;
   if (key === "shortcut_check") return value === "run" ? { key, value } : null;
+  // "Undo that" after a theme was asked for (2026-12-29): not a theme name, so
+  // not in the list above; this computer puts back the one it had.
+  if (key === "theme" && value === "previous") return { key, value };
   const allowed = Object.prototype.hasOwnProperty.call(PC_KEYS, key) ? PC_KEYS[key] : null;
   if (!allowed || !allowed.includes(value)) return null;
   return { key, value };
@@ -242,8 +274,21 @@ export async function applyAppSetting(change, deps) {
         // A theme you name stops following Windows' light or dark mode, the
         // same way picking one in Settings would have shown nothing otherwise.
         const prefs = (await deps.invoke("get_theme_prefs")) || {};
+        if (change.value === "previous") {
+          const before = readThemeBefore(deps);
+          if (!before || !Object.values(THEME_IDS).includes(before.theme)) return NO_THEME_BEFORE;
+          if (prefs.theme !== before.to || prefs.follow_system) return THEME_MOVED_ON;
+          await deps.invoke("set_theme", { theme: before.theme });
+          if (before.follow) await deps.invoke("set_theme_follow_system", { follow: true });
+          writeThemeBefore(deps, null);
+          return "";
+        }
+        const to = THEME_IDS[change.value];
         if (prefs.follow_system) await deps.invoke("set_theme_follow_system", { follow: false });
-        await deps.invoke("set_theme", { theme: THEME_IDS[change.value] });
+        await deps.invoke("set_theme", { theme: to });
+        const changed = prefs.theme !== to || Boolean(prefs.follow_system);
+        writeThemeBefore(deps, changed && prefs.theme
+          ? { theme: prefs.theme, follow: Boolean(prefs.follow_system), to } : null);
         return "";
       }
       case "tidy_speech":

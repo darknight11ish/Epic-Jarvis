@@ -108,6 +108,34 @@ await check("every PC theme name maps to a theme this app ships", () => {
   for (const name of A.PC_KEYS.theme) assert.ok(shipped.includes(A.THEME_IDS[name]), name);
 });
 
+await check("undo that puts the theme from before back, once", async () => {
+  const mem = new Map();
+  const storage = { getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+  const change = A.parseAppSetting({ app_setting: { key: "theme", value: "previous" } });
+  assert.deepEqual(change, { key: "theme", value: "previous" });
+  const run = async (theme, value) => {
+    const f = fakeDeps({ theme });
+    f.deps.storage = storage;
+    return { line: await A.applyAppSetting({ key: "theme", value }, f.deps), calls: f.calls.slice(1) };
+  };
+  assert.equal((await run({ theme: "deep-space", follow_system: false }, "previous")).line,
+    A.NO_THEME_BEFORE);
+  await run({ theme: "deep-space", follow_system: true }, "daylight");
+  // Changed by hand since: left alone.
+  const moved = await run({ theme: "high-contrast", follow_system: false }, "previous");
+  assert.equal(moved.line, A.THEME_MOVED_ON);
+  assert.deepEqual(moved.calls, []);
+  const back = await run({ theme: "paper", follow_system: false }, "previous");
+  assert.equal(back.line, "");
+  assert.deepEqual(back.calls, [
+    ["set_theme", { theme: "deep-space" }],
+    ["set_theme_follow_system", { follow: true }],
+  ]);
+  assert.equal((await run({ theme: "deep-space", follow_system: true }, "previous")).line,
+    A.NO_THEME_BEFORE);
+});
+
 await check("progress box, following the system, sound and open-bar button", async () => {
   const f = fakeDeps();
   await A.applyAppSetting({ key: "progress_box", value: "on" }, f.deps);

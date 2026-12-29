@@ -339,6 +339,16 @@ await check("the book cover: answers become a request to copy, and nothing is se
   await done();
 });
 
+await check("the book cover: ideas asked straight after typing use what was just typed", async () => {
+  const { page, done } = await rosa();
+  await page.click("#st-tab-finish");
+  await page.click("[data-k=cv-step-1]");
+  await page.fill("#st-cv-picture", "a blue bicycle by a bakery wall");
+  await page.click("[data-k=cv-ideas]");     // no Tab first: the click is what saves it
+  await page.waitForFunction(() => document.querySelector(".st-ideas").innerText.includes("Bicycle by the wall"));
+  await done();
+});
+
 await check("family copies: what to sort out, a printer message to copy, and ticks that are saved", async () => {
   const { page, back, done } = await rosa();
   await page.click("#st-tab-finish");
