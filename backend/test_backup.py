@@ -2441,19 +2441,15 @@ def t_the_restore_card_says_what_it_really_does():
     check("... it says it replaces with that day's copies, and what is lost",
           "REPLACES your memory and chat files" in text and "that day's copies" in text
           and "since is lost" in text, text)
-    # 2026-10-05: a restore now also puts back the backend's own program files,
-    # which is a bigger thing to do than it used to be. The card must say so,
-    # and must say that an older backup therefore restores an older program.
-    # 2026-10-10: it no longer NAMES jarvis_hud.py while saying it. That name
-    # is in jarvis_gate.py's own `_PROTECTED` list, and the gate reads the card
-    # (the card is the prompt it is handed), so naming it refused the card at
-    # tier "never" before anybody could see it - see the two tests below, which
-    # hold this card against the gate's own list. The meaning is unchanged: the
-    # folder the program runs from says the same thing, plainer.
-    check("... and it says plainly that Atlas's own program files come back too",
-          "program files" in text and "the folder Atlas runs from" in text, text)
-    check("... and warns that restoring an OLDER backup undoes updates to the code",
-          "restoring an OLDER backup" in text and "apply-patches.ps1" in text, text)
+    # 2026-12-29: Atlas's own program files go back only when the owner ticked
+    # that too. The card never names jarvis_hud.py (the gate reads the card -
+    # see the two tests below).
+    check("... and says the program files are NOT changed unless ticked",
+          "program files are not changed" in text, text)
+    ticked = B.restore_card("jarvis-backup-x.jbak", {"created_at": time.time(),
+                                                     "restore_program": True})
+    check("... and when ticked, says they come back and undo updates to the code",
+          "the folder Atlas runs from" in ticked and "apply-patches.ps1" in ticked, ticked)
 
 
 def _published_gate_names() -> list:
