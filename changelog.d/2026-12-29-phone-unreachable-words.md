@@ -1,0 +1,1 @@
+- **Old "your PC" messages clear when the PC goes away:** "Back with your PC" no longer stays up while the phone is disconnected, and "restart Atlas" is replaced by saying the PC can't be reached.
