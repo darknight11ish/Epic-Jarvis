@@ -79,7 +79,7 @@ def t_the_list_carries_the_day_the_words_give():
     check("a fact with no date in its words: no true_from", "true_from" not in facts[plain],
           facts[plain])
     check("the rest of the row is unchanged",
-          set(facts[plain]) == {"id", "text", "saved_at", "provenance", "device"}, facts[plain])
+          set(facts[plain]) == {"id", "text", "saved_at", "provenance", "device", "preference"}, facts[plain])
 
 
 def t_the_helper_says_nothing_for_a_damaged_row():
