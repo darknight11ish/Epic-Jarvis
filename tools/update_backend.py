@@ -2280,6 +2280,90 @@ def deploy_failure_words(lines, code) -> str:
 REPAIR_TOOL_REL = Path("tools") / "repair_live_backend_gaps.py"
 
 
+def _manifest_matches(backend, module) -> dict:
+    """The manifest's files that are on disk exactly as it records them."""
+    record = module.read_deploy_manifest(backend)
+    if not record.get("ok"):
+        return {}
+    same = {}
+    for leaf, entry in record["files"].items():
+        try:
+            if module.file_fingerprint((backend / leaf).read_bytes()) == entry:
+                same[leaf] = entry
+        except OSError:
+            pass
+    return same
+
+
+def reseal_manifest(backend, module, before: dict, say) -> None:
+    """Record the repaired bytes in DEPLOY-MANIFEST.
+
+    The repair tool edits files the deploy has just recorded, so without this
+    the update's own file check refuses them and undoes every update (field
+    test, 2026-12-28). Only a file that matched the record BEFORE the repairs
+    is re-recorded: one that was already different stays a failure.
+    """
+    record = module.read_deploy_manifest(backend)
+    if not record.get("ok"):
+        return
+    files = dict(record["files"])
+    changed = []
+    for leaf, entry in before.items():
+        try:
+            now = module.file_fingerprint((backend / leaf).read_bytes())
+        except OSError:
+            continue
+        if now != entry:
+            files[leaf] = now
+            changed.append(leaf)
+    if not changed:
+        return
+    doc = record["doc"]
+    try:
+        blob = module.build_deploy_manifest(doc["commit"], doc["version"], files)
+        temp = backend / (module.DEPLOY_MANIFEST + ".tmp")
+        temp.write_bytes(blob)
+        os.replace(temp, backend / module.DEPLOY_MANIFEST)
+    except (OSError, module.Refused) as exc:
+        say(f"NOTE  the repaired files could not be recorded ({type(exc).__name__})")
+        return
+    say("the repaired files were recorded: " + ", ".join(sorted(changed)))
+
+
+#: The files as they were before the repairs, so an undo can put them back.
+#: Not named like a deploy backup folder, so it is never counted as one.
+REPAIR_SAVED_NAME = "_jarvis-repair-saved"
+
+
+def save_repaired(backend, old: dict, say) -> list:
+    """Write each repaired file's earlier bytes aside; return their names."""
+    saved = []
+    for leaf, data in old.items():
+        try:
+            if (backend / leaf).read_bytes() == data:
+                continue
+            (backend / REPAIR_SAVED_NAME).mkdir(exist_ok=True)
+            (backend / REPAIR_SAVED_NAME / leaf).write_bytes(data)
+        except OSError as exc:
+            say(f"NOTE  {leaf} could not be kept for undo ({type(exc).__name__})")
+            continue
+        saved.append(leaf)
+    return saved
+
+
+def keep_repaired(backend, record: dict, leaves) -> None:
+    """Tell the undo record about the files the repairs changed.
+
+    The deploy tool's own backup wins when it has the file: that copy is older.
+    """
+    rows = record.setdefault("extra", [])
+    have = {row.get("path") for row in rows}
+    for leaf in leaves:
+        if leaf not in have:
+            rows.append({"path": leaf, "existed": True, "backup": leaf,
+                         "folder": REPAIR_SAVED_NAME, "kind": "file"})
+
+
 def run_repairs(repo, backend, say) -> None:
     """Run the repair tool with --apply --each. Each repair backs up its file,
     compiles it and rolls back on failure; one that cannot be made is said and
@@ -2389,7 +2473,16 @@ def deploy_route(repo, backend, *, say=print, module=None, version_reader=None,
               "why": deploy_failure_words(lines, code), "lines": lines}
     if code != 0:
         return report
+    before = _manifest_matches(backend, module)
+    old = {}
+    for leaf in before:
+        try:
+            old[leaf] = (backend / leaf).read_bytes()
+        except OSError:
+            pass
     run_repairs(repo, backend, tell)
+    report["repaired"] = save_repaired(backend, old, tell)
+    reseal_manifest(backend, module, before, tell)
     # SUCCESS IS THE SAME PROOF AS TODAY, read back: the bytes are proved by the
     # caller's `verify_live_files`, and the shared marker must equal the version
     # of the desktop that is installed - the number the HUD compares.
@@ -4813,9 +4906,12 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
     #: run that is cut off still leaves the way back.
     record = undo_lib.begin(backend, commit=target_commit)
 
+    repaired = []      # files the repair step changed, for the undo record
+
     def undo(why: str) -> bool:
         """Put the previous version back because `why`; False if nothing to do."""
         undo_lib.note_new_backups(backend, record)
+        keep_repaired(backend, record, repaired)
         if not record.get("backups"):
             record["state"] = undo_lib.KEPT
             undo_lib.write_record(backend, record)
@@ -4925,6 +5021,8 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
             say(f"TIME  writing the new files: {deploy_seconds:.0f} s")
             deployed.clear()
             deployed.update(report)
+            repaired.extend(n for n in report.get("repaired") or []
+                            if n not in repaired)
             if lock_file is not None:
                 refresh_lock(path=lock_file, now=clock())
             if not deployed.get("ok"):
@@ -5046,6 +5144,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
         outcome["carried"] = True
         if route == "deploy" and not beside_done:
             made = undo_lib.note_new_backups(backend, record)
+            keep_repaired(backend, record, repaired)
             changed, problems_found = undo_lib.changed_files(backend, record)
             undo_lib.seal(backend, record)
             if not full_proof:

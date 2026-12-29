@@ -2860,6 +2860,61 @@ def t_the_deploy_route_also_runs_the_repairs():
     check("... and says what it added", "applied  example: jarvis_hud.py" in said, said[-4:])
 
 
+def t_the_repairs_do_not_fail_the_updates_own_file_check():
+    # The repairs edit files the deploy has just recorded in DEPLOY-MANIFEST.
+    # The record must follow them, or every update undoes itself (field test,
+    # 2026-12-28).
+    root = _make_root()
+    repo, backend = _deploy_fake_repo(root, script=_DEPLOY_SCRIPT)
+    (repo / "tools").mkdir(exist_ok=True)
+    (repo / "tools" / "repair_live_backend_gaps.py").write_text(
+        "import pathlib, sys\n"
+        "folder = pathlib.Path(sys.argv[sys.argv.index('--backend-path') + 1])\n"
+        "with open(folder / 'jarvis_hud.py', 'a') as out:\n"
+        "    out.write('# repaired\\n')\n", encoding="utf-8")
+    hud = backend / "jarvis_hud.py"
+    if not hud.is_file():
+        hud.write_text("# hud\n", encoding="utf-8")
+    other = backend / "jarvis_gate.py"
+    other.write_text("# gate\n", encoding="utf-8")
+    files = {p.name: R.file_fingerprint(p.read_bytes()) for p in (hud, other)}
+    (backend / R.DEPLOY_MANIFEST).write_bytes(
+        R.build_deploy_manifest("a" * 40, "0.2.487", files))
+    other.write_text("# edited by someone else\n", encoding="utf-8")
+    said = []
+    before = U._manifest_matches(backend, R)
+    U.run_repairs(repo, backend, said.append)
+    U.reseal_manifest(backend, R, before, said.append)
+    record = R.read_deploy_manifest(backend)
+    check("the manifest still validates after the repairs", record["ok"], record["why"])
+    check("... and records the repaired file",
+          record["files"]["jarvis_hud.py"] == R.file_fingerprint(hud.read_bytes()), said)
+    check("... but not a file the repairs did not touch",
+          record["files"]["jarvis_gate.py"] != R.file_fingerprint(other.read_bytes()), said)
+
+
+def t_an_undo_puts_the_repaired_files_back():
+    root = _make_root()
+    backend = root / "live"
+    backend.mkdir()
+    hud = backend / "jarvis_hud.py"
+    hud.write_text("# hud\n", encoding="utf-8")
+    record = U.undo_lib.begin(backend, commit="a" * 40)
+    old = {"jarvis_hud.py": hud.read_bytes()}
+    hud.write_text("# hud\n# repaired\n", encoding="utf-8")
+    saved = U.save_repaired(backend, old, lambda line: None)
+    record["backups"] = [U.undo_lib.BACKUP_PREFIX + "20261228-000000"]
+    (backend / record["backups"][0]).mkdir()
+    (backend / record["backups"][0] / "journal.json").write_text("{}")
+    (backend / record["backups"][0] / U.undo_lib.JOURNAL_NAME).write_text(
+        '{"entries": []}', encoding="utf-8")
+    U.keep_repaired(backend, record, saved)
+    U.undo_lib.seal(backend, record)
+    done = U.undo_lib.restore(backend, record)
+    check("an undo puts a repaired file back as it was",
+          done["ok"] and hud.read_bytes() == old["jarvis_hud.py"], done)
+
+
 def t_the_deploy_route_never_claims_a_marker_it_could_not_prove():
     # The bytes deploy fine; the marker does not match the installed desktop
     # afterwards. That is an honest failure, never "both halves match".
