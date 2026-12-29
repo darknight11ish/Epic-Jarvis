@@ -190,7 +190,7 @@ def cover_ideas(body: dict) -> dict:
     folder, notes = W._open(body)
     kept = _saved(notes)
     if not kept.get("picture"):
-        raise D.Refused("First answer the first question: the one thing to remember.", 409)
+        raise D.Refused("First save your answer to the picture question: the one thing to remember.", 409)
     given = "\n".join(f"{k}: {_plain(kept, k)}" for k in ("title", "picture", "detail", "era", "feeling", "never")
                       if _plain(kept, k))
     fence, _ = D._fence(given)
@@ -240,7 +240,7 @@ def cover_prompt(body: dict) -> dict:
     folder, notes = W._open(body)
     kept = _saved(notes)
     if not kept.get("picture") and not kept.get("scene"):
-        raise D.Refused("First answer the first question: the one thing to remember.", 409)
+        raise D.Refused("First save your answer to the picture question: the one thing to remember.", 409)
     shape = SHAPES[kept.get("shape") or "book"]
     rows = [f"Design the front cover of a book of true family stories. Format: {shape[1]}. Flat artwork for the front "
             "cover only: no 3D book, no hands, no table, no frame."]

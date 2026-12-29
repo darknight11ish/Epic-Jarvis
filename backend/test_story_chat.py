@@ -146,6 +146,10 @@ def main():
         check("the first words of a longer name find them", P.chat_sheet("Grandma Rose")["ok"] is True)
         got = P.chat_sheet("Harry")
         check("a miss names who is there", "Grandma Rose Smith" in got["error"])
+        D.person_add({"name": "Test Rose"})        # beside "Test Rose (made up)", as in the field test
+        there = P.chat_sheet("Harry")["error"].split("It has: ")[1].rstrip(".").split(", ")
+        check("and names each person once", len(there) == len(set(there))
+              and there.count("Test Rose") == 1 and there.count("Test Rose (made up)") == 1)
 
         for bad, why in (({"add": "page", "words": "x"}, "no page can be written"),
                          ({"add": "consent", "words": "yes", "name": "Nana"}, "consent cannot be set"),

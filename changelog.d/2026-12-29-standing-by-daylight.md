@@ -1,0 +1,1 @@
+- **"Standing by" is readable on Daylight:** on the PC the word under the face now sits on its own plate instead of half on the face's black circle, and on the phone the small picture-in-picture window uses light words on its black background (they were dark on black).

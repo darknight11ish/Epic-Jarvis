@@ -48,7 +48,7 @@ do("setup", folder=0)
 P = do("person_add", name="Rosa")[1]["person"]
 me = lambda: D.view({"what": "person", "person": P})[1]  # noqa: E731
 code, out = do("cover_prompt", person=P)
-check("with no answers it asks for the first one, and makes nothing up", code == 409 and "first question" in out["said"], out)
+check("with no answers it asks for the first one, and makes nothing up", code == 409 and "picture question" in out["said"], out)
 page = do("page_new", person=P, title="Bakery")[1]["page"]
 sha = D.view({"what": "page", "person": P, "page": page})[1]["sha"]
 do("page_save", person=P, page=page, was=sha, text=(

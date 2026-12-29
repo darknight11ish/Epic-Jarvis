@@ -122,6 +122,23 @@ object AppSettingRoute {
             ?.takeIf { kotlin.math.abs(it - now) > 0.001f }
     }
 
+    /** The theme from before the last asked-for change, for "undo that". */
+    data class ThemeBefore(val themeId: String, val follow: Boolean, val toId: String)
+
+    /** Kept while the app runs, which is as long as an undo is offered. */
+    var themeBefore: ThemeBefore? = null
+
+    const val NO_THEME_BEFORE =
+        "This phone does not know which theme you had before, so nothing changed."
+    const val THEME_MOVED_ON = "The theme has been changed since, so it was left as it is."
+
+    /** Why "previous" cannot be applied now, or null when it can. */
+    fun themeUndoRefusal(before: ThemeBefore?, nowId: String, following: Boolean): String? = when {
+        before == null -> NO_THEME_BEFORE
+        nowId != before.toId || following -> THEME_MOVED_ON
+        else -> null
+    }
+
     /** Shown when Android refuses a volume change. */
     const val VOLUME_REFUSED = "This phone would not let Atlas change the volume. Nothing changed."
 
@@ -142,6 +159,9 @@ object AppSettingRoute {
         val body = root["app_setting"] as? JsonObject ?: return null
         val key = (body["key"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
         val value = (body["value"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        // "Undo that" after a theme was asked for (2026-12-29): not a theme
+        // name, so not in the list; this phone puts back the one it had.
+        if (key == "theme" && value == "previous") return Change(key, value)
         val allowed = PHONE_KEYS[key] ?: return null
         return if (value in allowed) Change(key, value) else null
     }

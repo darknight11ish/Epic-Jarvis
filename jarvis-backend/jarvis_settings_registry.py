@@ -5661,7 +5661,8 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
                  "pattern is typed on the phone, never here - nothing changes unless "
                  "you confirm.")
     if setting.key == "theme":
-        lead += " A theme you name turns off following the system light or dark mode."
+        lead += (" A theme you name turns off following the system light or dark mode. "
+                 "To go back, say \"undo that\".")
     if setting.key == "needs_you_card" and value:
         lead += (" It shows while an approval card waits, on every screen but the "
                  "main one, and only opens the card - Approve and Deny stay on the card.")
