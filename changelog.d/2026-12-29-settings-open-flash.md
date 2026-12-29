@@ -1,0 +1,1 @@
+- **Settings no longer flashes a long list of words as it opens:** the cards appear once they are sorted into their pages.
