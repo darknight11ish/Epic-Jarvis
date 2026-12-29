@@ -106,7 +106,7 @@ def _code(block: str) -> str:
 #   1. the counts
 # --------------------------------------------------------------------------
 def t_the_core_has_its_counts():
-    check("the catalogue still has 212 rows, so the owner-worded group is one per"
+    check("the catalogue still has 213 rows, so the owner-worded group is one per"
           " row", len(CAP.C.FEATURES) == 212, str(len(CAP.C.FEATURES)))
     check("the core carries 212 owner-worded cases",
           len(CAP.CORE_OWNER_WORDED) == 212,

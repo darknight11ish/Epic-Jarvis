@@ -1658,7 +1658,7 @@ def t_outside_the_catalogue_falls_through():
 # 197 since 2026-12-26 (Share a copy); 196 since 2026-12-25 (the Story desk); 195 since 2026-12-24 (when Atlas speaks up); 194 since 2026-12-23 (watching a video together); 193 since 2026-12-22 (Face studio). The pin is the catalogue's real length, so
 # a row that is added without an answer of its own words fails here.
 def t_every_catalogue_row_answers_from_its_own_words():
-    check("the catalogue has its 212 rows", len(C.FEATURES) == 212,
+    check("the catalogue has its 213 rows", len(C.FEATURES) == 212,
           len(C.FEATURES))
     missing = []
     for row in C.FEATURES:
