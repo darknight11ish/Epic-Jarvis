@@ -933,6 +933,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             const follow = Boolean(args.follow);
             window.__themePrefs = { ...p, follow_system: follow,
               effective: follow && p.system_light ? "paper" : follow ? p.dark_theme : p.theme };
+            window.__emit("theme-changed", window.__themePrefs.effective);
             return window.__themePrefs;
           }
           // From memory, never the network: what the widget's face and the
