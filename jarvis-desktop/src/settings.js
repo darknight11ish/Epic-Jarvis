@@ -1686,6 +1686,7 @@ function applyPlace(place) {
   // After the page has loaded and laid out: a scroll made earlier is undone
   // by the browser putting the page back where it was.
   const go = () => requestAnimationFrame(() => {
+    window.atlasRevealSetting?.(target);
     target.scrollIntoView({ block: "start" });
     if (place === START_PLACE) {
       // "Starting Atlas for you": land on its own first useful control,
