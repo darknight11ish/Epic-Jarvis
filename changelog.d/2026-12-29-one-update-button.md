@@ -1,0 +1,1 @@
+- **One update button:** the separate "Install" button is gone; "Update everything" is the one way to update.

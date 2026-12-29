@@ -179,7 +179,7 @@ export const DESKTOP_FAQ = Object.freeze([
     // know would be the kind of stale help this move exists to remove. The live
     // truth is where it always was - the Updates card, one jump away.
     a: "No. Atlas only tells you a newer version exists. It never installs one on " +
-      "its own. Installing is always the Install button, pressed by you. Whether " +
+      "its own. Installing is the \"Update everything\" button, pressed by you, unless you turned on installing by itself. Whether " +
       "this copy can check for updates at all is said on the Updates card - a copy " +
       "built without a signing key says so there.",
     where: "Settings → Updates",

@@ -209,7 +209,6 @@ const dom = {
   updateQuiet: $("update-quiet"),
   updateState: $("update-state"),
   updateCheck: $("update-check"),
-  updateInstall: $("update-install"),
   updateRestart: $("update-restart"),
   updateStatus: $("update-status"),
   updateProgress: $("update-progress"),
@@ -2639,7 +2638,8 @@ function updateCheckWords(status) {
   const checked = when ? ` Last checked ${when}.` : "";
   if (state === "update_available" && status.available) {
     return `Version ${status.available} is available. You are running ${status.current}` +
-      (status.date ? ` · published ${status.date}` : "") + "." + checked;
+      (status.date ? ` · published ${status.date}` : "") +
+      `. Press "Update everything" below to install it.` + checked;
   }
   if (state === "cannot_check") {
     return status.error
@@ -2887,22 +2887,15 @@ function paintUpdate(status) {
 
   if (!status.supported) {
     dom.updateCheck.disabled = true;
-    dom.updateInstall.hidden = true;
     paintUpdateState();
     return;
   }
   dom.updateCheck.disabled = false;
-  // The Install button is the release check's alone. A version handshake that
+  // The buttons are the release check's alone. A version handshake that
   // arrives later only rewrites the words (paintUpdateState), so a finished
   // install's "Install" is never put back after the page has swapped it for
   // Restart.
   const state = updateStateOf(status);
-  if (state === "update_available" && status.available) {
-    dom.updateInstall.hidden = false;
-    dom.updateInstall.textContent = `Install ${status.available}`;
-  } else {
-    dom.updateInstall.hidden = true;
-  }
   paintUpdateState();
 }
 
@@ -3069,97 +3062,6 @@ function paintProgress({ downloaded, total }) {
     report(dom.updateStatus, `Downloading… ${formatBytes(downloaded)} so far`, "");
   }
 }
-
-dom.updateInstall.addEventListener("click", async () => {
-  // No confirmation dialog, because the button is the confirmation: it only
-  // appears once a check has found something, and it names the version.
-  //
-  // BOTH OR NEITHER (the owner's standing rule, stated 2026-11-20 21:12 PT:
-  // *"when I update Atlas the HUD and backend should always update at the same
-  // time"*). This ONE press runs the both-halves runner when the backend half
-  // can run. When the backend half cannot - the two folders are not set, or the
-  // patch program is missing - it installs NOTHING: it says in one plain line
-  // which folder or thing is missing, and never claims Atlas was updated. The
-  // Rust `install_update` command refuses the same case before downloading a
-  // byte, so this page is a second witness rather than the only guard.
-  report(dom.updateStatus, "Checking both halves…", "");
-  dom.updateInstall.disabled = true;
-  dom.updateCheck.disabled = true;
-  dom.updateProgress.hidden = false;
-  dom.updateProgress.dataset.indeterminate = "true";
-  dom.updateProgressFill.style.width = "";
-  let where = null;
-  try {
-    where = await invoke("backend_update_status");
-  } catch (error) {
-    where = null;
-  }
-  const bothPossible = Boolean(where && !where.blocked);
-  try {
-    if (bothPossible) {
-      report(
-        dom.updateStatus,
-        "Updating both halves. The backend is patched first, then Atlas Desktop. " +
-          "This can take several minutes; Atlas closes and starts again when the " +
-          "desktop half installs.",
-        ""
-      );
-      // Through the SAME runner the "Update both halves" control uses - the
-      // one place that starts an update - so the press cannot take a second
-      // path with its own order. This card has no pace picker, so it takes the
-      // default pace; the run reports in the both-halves card above and is
-      // mirrored here in one sentence.
-      const outcome = await runBoth("responsive");
-      const steps = (outcome && outcome.steps) || [];
-      const updated = Boolean(outcome && outcome.updatedBoth);
-      report(
-        dom.updateStatus,
-        steps.map((s) => s.detail).filter(Boolean).join(" ") ||
-          (dom.ubState && dom.ubState.textContent) ||
-          (updated ? "Both halves are updated." : "Not everything updated."),
-        updated ? "ok" : "bad"
-      );
-      if (outcome && outcome.restartNeeded) dom.updateRestart.hidden = false;
-      announce(dom.updateStatus.textContent, "assertive");
-      dom.updateInstall.hidden = true;
-      dom.updateProgress.hidden = true;
-      dom.updateRestart.hidden = false;
-    } else {
-      // BOTH OR NEITHER: nothing is installed, and the one line names what is
-      // missing. "Both are always updated" is only promised where both CAN be;
-      // the one thing this card must never do is install half of Atlas and call
-      // it an update.
-      const why =
-        (where && where.blocked) ||
-        "this app could not read where the backend folder is, so it cannot update it";
-      const said =
-        `Atlas Desktop was NOT installed. The update moves both halves, and the ` +
-        `backend half cannot run on this PC: ${why}`;
-      report(dom.updateStatus, said, "bad");
-      announce(said, "assertive");
-      dom.updateProgress.hidden = true;
-    }
-  } catch (error) {
-    // A signature that does not verify lands here, and it is the one failure
-    // that must not read as a routine network problem.
-    dom.updateProgress.hidden = true;
-    report(dom.updateStatus, String(error.message || error), "bad");
-    announce(dom.updateStatus.textContent, "assertive");
-  } finally {
-    dom.updateCheck.disabled = false;
-    if (!bothPossible) {
-      // Nothing was installed, so the button the owner just pressed stays
-      // offered - and no Restart button appears for an install that did not
-      // happen.
-      dom.updateInstall.disabled = false;
-      dom.updateRestart.hidden = true;
-    }
-    // The two versions, read back: whichever half just moved, the line says
-    // whether the two are in step now. Never a second read that could fail
-    // silently - `loadVersionSync` has its own words for every failure.
-    loadVersionSync();
-  }
-});
 
 dom.updateRestart.addEventListener("click", () => {
   // No confirmation here either, same reasoning as Install: the button only

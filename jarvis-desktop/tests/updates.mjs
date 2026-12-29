@@ -68,53 +68,18 @@ await check("nothing installs without a press, even with one available", async (
   assert.ok(!seen.includes("__installed"), "an update installed itself");
 });
 
-await check("CONTROL: the button runs BOTH halves, so the negatives mean something", async () => {
-  // The owner's requirement (2026-11-03): one Update press moves the desktop
-  // AND the backend together. The default scenario has both backend folders, so
-  // the press must go through update_both - through the ONE runner the
-  // "Update both halves" control also uses - and never the desktop-only install.
+await check("an available update points at the one button", async () => {
+  // The separate "Install" button is gone (the owner, 2026-12-29): "Update
+  // everything" is the one way, and update-both.mjs covers what it does.
   const page = await open({ update: { ...K.UPDATE_NONE, ...FOUND } });
-  await page.locator("#update-install").click();
-  await page.waitForTimeout(500);
-  const seen = await calls(page);
-  const status = await page.locator("#update-status").innerText();
-  await page.close();
-  assert.ok(seen.includes("__updatedBoth"), "the Install button did not update both halves");
-  assert.ok(!seen.includes("__installed"),
-    "the desktop-only install ran while the backend half was available");
-  assert.match(status, /backend/i, `the ending did not name the backend half: "${status}"`);
-});
-
-await check("the update button installs nothing when the backend cannot run", async () => {
-  // The owner's standing rule, 2026-11-20 21:12 PT: "when I update Atlas the
-  // HUD and backend should always update at the same time." This press must
-  // therefore do NOTHING when the backend half cannot run - no desktop-only
-  // install, no claim that anything was updated - and must say in one plain
-  // line which folder/thing is missing.
-  const page = await open({ update: { ...K.UPDATE_NONE, ...FOUND }, updateBoth: BLOCKED });
-  await page.locator("#update-install").click();
   await page.waitForTimeout(400);
-  const seen = await calls(page);
-  const status = await page.locator("#update-status").innerText();
-  const tone = await page.locator("#update-status").getAttribute("data-tone");
-  const installHidden = await page.locator("#update-install").isHidden();
-  const restartHidden = await page.locator("#update-restart").isHidden();
+  const state = await page.locator("#update-state").innerText();
+  const install = await page.locator("#update-install").count();
+  const button = await page.locator("#ub-go").innerText();
   await page.close();
-  assert.ok(!seen.includes("__installed"),
-    "the desktop-only install ran while the backend half could not run");
-  assert.ok(!seen.includes("__updatedBoth"),
-    "update_both ran with the backend half blocked");
-  assert.match(status, /NOT installed/i, `the refusal does not say nothing was installed: "${status}"`);
-  assert.match(status, /backend folder could not be found/i,
-    `the refusal does not name what is missing: "${status}"`);
-  assert.match(status, /both halves/i, `the refusal does not say the update moves both: "${status}"`);
-  assert.doesNotMatch(status, /installed on the desktop/i,
-    `a half-updated PC reads as updated: "${status}"`);
-  assert.equal(tone, "bad", "installing nothing was painted as a good state");
-  assert.equal(installHidden, false,
-    "the Install button disappeared even though nothing was installed");
-  assert.equal(restartHidden, true,
-    "a Restart button appeared after an install that never happened");
+  assert.equal(install, 0, "the Install button is back");
+  assert.match(button, /Update everything/);
+  assert.match(state, /Update everything/, `said "${state}"`);
 });
 
 await check("CONTROL: the same both-or-neither gate is in Rust before any download", () => {
@@ -161,10 +126,8 @@ await check("no update says so, with the version", async () => {
   const page = await open();
   await page.waitForTimeout(300);
   const state = await page.locator("#update-state").innerText();
-  const installVisible = await page.locator("#update-install").isVisible();
   await page.close();
   assert.match(state, /0\.1\.0/, `said "${state}"`);
-  assert.equal(installVisible, false, "an Install button is offered with nothing to install");
 });
 
 /* ── The four states (Task-50, Wave 12) ──────────────────────────────────────
@@ -216,7 +179,6 @@ await check("a check that could not answer says so, with the reason and the time
   });
   await page.waitForTimeout(300);
   const state = await page.locator("#update-state").innerText();
-  const installVisible = await page.locator("#update-install").isVisible();
   await page.close();
   assert.match(state, /could not reach/i, `did not carry the reason: "${state}"`);
   assert.match(state, /14:32/, `did not say when it tried: "${state}"`);

@@ -1564,8 +1564,8 @@ pub fn ending_words(
             backend,
         } => format!(
             "A desktop update from {from} to {target} was started, but the Windows \
-             installer never ran, so Atlas Desktop is still {from}. Press Install in \
-             Settings, then Updates, to try again.{} {halves}",
+             installer never ran, so Atlas Desktop is still {from}. Press \"Update everything\" \
+             in Settings, then Updates, to try again.{} {halves}",
             backend_missing_sentence(backend)
         ),
         DesktopEnding::NotInstalled {
@@ -4698,7 +4698,7 @@ mod tests {
         let said = ending_words(&ending, Some("111111111111"), Some("222222222222"), None);
         assert!(said.contains("installer never ran"), "{said}");
         assert!(said.contains("still 0.2.412"), "{said}");
-        assert!(said.contains("Press Install"), "{said}");
+        assert!(said.contains("Press \"Update everything\""), "{said}");
         // The backend half DID finish before the desktop half was attempted.
         assert!(
             said.contains("The backend half had already finished."),
