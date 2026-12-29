@@ -190,6 +190,16 @@ class PhoneSyncList(
         commit(_state.value.copy(summary = line))
     }
 
+    /**
+     * Takes "Back with your PC..." down once the PC is gone again (field test,
+     * 2026-12-29: it stayed up while disconnected). What still waits is on the
+     * list itself, so nothing is lost with the line.
+     */
+    fun pcLost(): Unit = synchronized(lock) {
+        val s = _state.value
+        if (s.summary?.startsWith(PhoneSyncWords.LEAD) == true) commit(s.copy(summary = null))
+    }
+
     /** The PC has no such route: say so once, keep everything. */
     fun pcTooOld(): Unit = synchronized(lock) {
         val s = _state.value

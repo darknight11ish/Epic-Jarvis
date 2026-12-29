@@ -2982,6 +2982,22 @@ class MainActivity : FragmentActivity() {
         // A chat failure used to be written to a StateFlow that nothing
         // collected, so a send that failed looked exactly like a send that was
         // still thinking — for ever.
+        // The PC gone for a while: what was said about it while it was there
+        // is out of date (field test, offline phone, 2026-12-29). The wait is
+        // so a two-second reconnect takes nothing down.
+        LaunchedEffect(Unit) {
+            JarvisRuntime.link.collectLatest { now ->
+                if (now == LinkState.CONNECTED) return@collectLatest
+                delay(10_000)
+                JarvisRuntime.phoneSync.pcLost()
+                val timeout = com.jarvis.client.net.PlainErrors.shown("timeout", "").text
+                val shown = JarvisRuntime.notice.value
+                if (shown == timeout) {
+                    JarvisRuntime.setProblem(com.jarvis.client.net.PlainErrors.shown("pc_unreachable", ""))
+                }
+            }
+        }
+
         LaunchedEffect(chat) {
             // The chat error this collector last put on Home. Field test
             // 2026-12-18, finding 15: "Atlas took too long to answer... restart
