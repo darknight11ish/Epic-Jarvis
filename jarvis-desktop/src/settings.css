@@ -2106,3 +2106,14 @@ body.searching .settings-brain-note {
 }
 
 .settings-retry { margin: 0 0 10px; }
+
+/* The cards are held back until the page has sorted them into groups, so the
+   one long list does not flash past first (field test, 2026-12-29). If that
+   script never runs, they appear by themselves after 1.5 seconds. */
+body:not(.settings-ready) main.page {
+  visibility: hidden;
+  animation: settings-ready-anyway 0s linear 1.5s forwards;
+}
+@keyframes settings-ready-anyway {
+  to { visibility: visible; }
+}
