@@ -1,0 +1,1 @@
+- **Atlas no longer lists a person twice** when it says who is on the Story desk after not finding a name.

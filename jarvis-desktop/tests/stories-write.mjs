@@ -277,6 +277,18 @@ await check("Through other eyes and Who is in this show what the PC said", async
   assert.match(await page.locator(".sw-editor").innerText(), /Or: 1963/);
 });
 
+await check("a suggested Editor button keeps its solid fill when pressed, so its words stay readable", async () => {
+  const check_ = page.getByRole("button", { name: "Look for slips" });
+  const fill = () => check_.evaluate((b) => getComputedStyle(b).backgroundColor);
+  await page.mouse.move(0, 0);
+  const before = await fill();
+  await check_.click();
+  await page.mouse.move(0, 0);
+  await until(async () => (await check_.getAttribute("class")).includes("on"), "it to be pressed");
+  assert.ok((await check_.getAttribute("class")).includes("st-primary"));
+  assert.equal(await fill(), before);
+});
+
 await check("Family is here hides what is private", async () => {
   await page.getByRole("button", { name: "Look for slips" }).click();
   await until(async () => (await page.locator(".sw-editor").innerText()).includes("SECRET CARE"), "the note");

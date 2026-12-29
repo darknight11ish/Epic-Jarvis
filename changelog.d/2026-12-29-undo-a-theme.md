@@ -1,0 +1,1 @@
+- **"Undo that" works after a theme change:** asked for a theme by chat or Atlas Live, "undo that" now puts back the theme you had before, on the PC and the phone. After another app setting it says how to change it, instead of saying there is nothing to undo or taking back an older reminder.
