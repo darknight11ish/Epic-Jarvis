@@ -1,0 +1,1 @@
+- **The Story desk's Editor button no longer goes blank.** Pressing one of the suggested buttons now keeps its solid colour, so its words stay readable.
