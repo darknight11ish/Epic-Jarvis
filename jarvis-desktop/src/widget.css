@@ -1229,3 +1229,24 @@ body {
   padding-block: 0;
   line-height: 1.25;
 }
+
+/* Unfold and fold, gently (the owner, 2026-12-28: "its too fast"). */
+@keyframes tray-in {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+
+.widget-tray {
+  animation: tray-in calc(300ms * var(--pace, 1)) var(--ease);
+  transition: opacity calc(220ms * var(--pace, 1)) var(--ease);
+}
+
+.widget-shell.folding .widget-tray {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget-tray {
+    animation: none;
+    transition: none;
+  }
+}

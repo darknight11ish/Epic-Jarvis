@@ -6821,6 +6821,8 @@ function paintClock(){
 /* A hidden or minimised window draws nothing (the app's draw_sleep.rs says so
  * on the top page; this page may be a frame inside it). */
 function drawingAsleep(){
+  // Nor does a frame its page has hidden (the folded widget keeps this loaded).
+  try{ if(window.frameElement && window.frameElement.closest("[hidden]")) return true; }catch(e){}
   try{ return window.top.__jarvisAsleep === true; }catch(e){ return false; }
 }
 

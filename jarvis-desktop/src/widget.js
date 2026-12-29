@@ -830,8 +830,18 @@ function applyFaceVisibility() {
   // followed a change anyway. See `postFace`.
   // Only when it changes: setting the same address again restarts the load
   // (and "Your widget" repaints call this after every read).
-  const src = show ? "faces.html?mode=display&feed=parent&clip=circle" : "";
-  if (dom.faceFrame && (dom.faceFrame.getAttribute("src") || "") !== src) dom.faceFrame.src = src;
+  // Loaded once and then only hidden. Emptying the address on every fold made
+  // each unfold load the face page again: its words showed for a moment and the
+  // 3D drawing was built again from nothing (field test, 2026-12-28). A hidden
+  // face draws nothing (faces.html drawingAsleep).
+  const frame = dom.faceFrame;
+  if (show && frame && !frame.getAttribute("src")) {
+    // Not shown until the page is in its picture-only shape.
+    frame.style.visibility = "hidden";
+    frame.addEventListener("load", () => requestAnimationFrame(() => { frame.style.visibility = ""; }),
+      { once: true });
+    frame.src = "faces.html?mode=display&feed=parent&clip=circle";
+  }
 }
 
 /* ==========================================================================
@@ -1048,6 +1058,13 @@ function applyExpanded(expanded) {
 }
 
 async function toggleExpand() {
+  // Folding up fades the tray out first, so it does not simply vanish.
+  if (state.expanded && dom.shell && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      && document.documentElement.dataset.motion !== "still") {
+    dom.shell.classList.add("folding");
+    await new Promise((done) => setTimeout(done, 220));
+    dom.shell.classList.remove("folding");
+  }
   applyExpanded(!state.expanded);
   // Send the state change immediately; syncSize follows with the measurement.
   await invoke("resize_desktop_widget", { expanded: state.expanded });
