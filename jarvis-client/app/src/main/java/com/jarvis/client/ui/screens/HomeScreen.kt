@@ -1685,7 +1685,8 @@ fun HomeScreen(
         // the row's whole height on the first frame and takes it back on the
         // last, so the face below jumped by the row's height each way.
         AnimatedVisibility(
-            visible = navShown && !chatOnly,
+            // Out of the way while typing: see HomeStatusBlock's `typing`.
+            visible = navShown && !chatOnly && !imeVisible,
             enter = expandVertically(motion.enter(), expandFrom = Alignment.Top) + fadeIn(motion.enter()),
             exit = shrinkVertically(motion.micro(), shrinkTowards = Alignment.Top) + fadeOut(motion.micro()),
         ) {
@@ -1703,7 +1704,7 @@ fun HomeScreen(
         }
         // Notices, Lockdown, approvals off, updates: one line, the rest a tap
         // away (HomeStatus.kt). The signs below are never folded into it.
-        HomeStatusBlock(state, actions, lean)
+        HomeStatusBlock(state, actions, lean, keyboardUp = imeVisible)
         // The mode that is on, the same as on the PC. A tap opens Modes.
         if (!chatOnly && !lean) state.modeChip?.let { words ->
             Row(
@@ -3385,7 +3386,16 @@ private fun ApprovalsOffPlate() {
  * in height and scrollable, so it cannot push the approval cards off screen.
  */
 @Composable
-private fun HomeStatusBlock(state: HomeState, actions: HomeActions, chatOnly: Boolean) {
+private fun HomeStatusBlock(
+    state: HomeState,
+    actions: HomeActions,
+    chatOnly: Boolean,
+    // With the keyboard open the room is small, and the Column gives these
+    // notices theirs BEFORE the message box gets any. At 260dp a banner left
+    // the box and Send with nothing (field test, offline phone, 2026-12-29),
+    // so they get a short scrolling strip until the keyboard closes.
+    keyboardUp: Boolean,
+) {
     val kinds = HomeStatus.order(
         notice = state.notice != null || state.versionNotice != null,
         lockdown = state.lockdown,
@@ -3397,7 +3407,8 @@ private fun HomeStatusBlock(state: HomeState, actions: HomeActions, chatOnly: Bo
     )
     var open by rememberSaveable { mutableStateOf(false) }
     if (kinds.isEmpty()) return
-    Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
+    val tallest = if (keyboardUp) 56.dp else 260.dp
+    Column(Modifier.fillMaxWidth().heightIn(max = tallest).verticalScroll(rememberScrollState())) {
         for (kind in if (open) kinds else kinds.take(1)) {
             val inset = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
             when (kind) {

@@ -56,7 +56,7 @@ class SimpleHomeTest {
         val barCall = home.substringBefore("                HomeBar(\n").takeLast(400)
         assertTrue("the bar is hidden by Chat only alone", barCall.contains("if (!chatOnly) {"))
         // Lockdown, trusted and approvals-off lines stay: HomeStatus keeps them when lean.
-        assertTrue(home.contains("HomeStatusBlock(state, actions, lean)"))
+        assertTrue(home.contains("HomeStatusBlock(state, actions, lean, keyboardUp = imeVisible)"))
         // Live's on-air sign stays on Simple Home.
         assertTrue(home.contains("if (!chatOnly) HomeLiveStrip(onOpen = actions.onOpenLive)"))
         // The face is kept: its test reads chatOnly, never lean.

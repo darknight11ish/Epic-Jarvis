@@ -1,0 +1,1 @@
+- **The phone keeps your typing in view:** with the keyboard open, notices now take only a small scrolling strip and the top buttons step aside, so the message box and Send stay on screen.
