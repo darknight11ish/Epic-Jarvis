@@ -1,0 +1,1 @@
+- **Settings on the PC is now seven pages.** Pick a page on the left; search still looks everywhere, and "Show all" gives the old single page.
