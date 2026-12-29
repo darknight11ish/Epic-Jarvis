@@ -178,7 +178,8 @@ export function asksForUpdates(query) {
 export const SEARCH_LABEL = "Search settings";
 export const SEARCH_PLACEHOLDER = "Search settings…";
 export const SEARCH_CLEAR = "Clear";
-export const SEARCH_HINT = "Type a word to show only the settings that match.";
+/** Nothing is said while the box is empty (the owner, 2026-12-28). */
+export const SEARCH_HINT = "";
 
 /** What the page says when nothing matches. `{q}` is the words typed. */
 export const SEARCH_NONE = "Nothing here matches “{q}”.";
@@ -501,6 +502,21 @@ export function mountSettingsSearch(doc = document) {
   const noneWords = doc.getElementById("settings-search-none-words");
   const status = doc.getElementById("settings-search-status");
   const say = doc.getElementById("settings-search-count");
+  /** Marks, and brings into view, the row of the best match that holds the
+   *  words typed, so a switch low on a long card is not left out of sight. */
+  function showMatchingRow(node, typed) {
+    for (const old of doc.querySelectorAll?.(".search-hit") || []) old.classList.remove("search-hit");
+    const words = String(typed || "").toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+    if (!node || !words.length || !node.querySelectorAll) return;
+    const has = (el) => words.every((w) => String(el.textContent || "").toLowerCase().includes(w));
+    const rows = [...node.querySelectorAll("label")].filter(has);
+    const hit = (rows.length ? rows : [...node.querySelectorAll("h3, .row, li, p, button")].filter(has))
+      .sort((x, y) => x.textContent.length - y.textContent.length)[0];
+    if (!hit) return;
+    hit.classList.add("search-hit");
+    hit.scrollIntoView?.({ block: "nearest" });
+  }
+
   const jump = doc.getElementById("settings-jump");
   // The one-row quick list above the grouped jump list ("Updates", the card a
   // person looks for by name). It is a map of the page too, so it goes away with
@@ -670,7 +686,9 @@ export function mountSettingsSearch(doc = document) {
         ranked.unshift({ node: pinned.node, rank: 0, title: normalise("updates") });
       }
       orderMatches(ranked);
+      showMatchingRow(ranked[0]?.node, value);
     } else {
+      showMatchingRow(null, "");
       restoreOrder();
     }
 
