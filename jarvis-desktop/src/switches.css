@@ -28,7 +28,7 @@ input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-s
   background: color-mix(in srgb, var(--text) 8%, transparent);
   cursor: pointer;
   vertical-align: middle;
-  transition: background-color var(--dur-quick) var(--ease), border-color var(--dur-quick) var(--ease);
+  transition: background-color 280ms var(--ease), border-color 280ms var(--ease);
 }
 
 input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-switch > input,
@@ -42,7 +42,8 @@ input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-s
   height: 14px;
   border-radius: 50%;
   background: var(--text-muted);
-  transition: transform var(--dur-quick) var(--ease), background-color var(--dur-quick) var(--ease);
+  /* A calm slide (the owner, 2026-12-28: the quick one was "a touch too fast"). */
+  transition: transform 280ms var(--ease), background-color 280ms var(--ease);
 }
 
 input[type="checkbox"]:is(.toggle > input, .satellite-switch > input, .history-switch > input,

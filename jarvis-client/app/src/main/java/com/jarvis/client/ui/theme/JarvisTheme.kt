@@ -383,7 +383,7 @@ fun JarvisTheme(
     easyFont: Boolean = false,
     edges: PlateEdges = PlateEdges.HAIRLINE,
     transitions: Boolean = true,
-    switchStyle: SwitchStyle = SwitchStyle.IMPORTANCE,
+    switchStyle: SwitchStyle = SwitchStyle.PLAIN,
     motionChoice: MotionChoice = MotionChoice(),
     content: @Composable () -> Unit,
 ) {

@@ -1585,6 +1585,10 @@ function orbAway(U, a){
 function councilKinds(id, level, big){
   if(!big || level === "low") return ["small"];
   const at = (k) => GPU.built("council:" + id + ":" + k);
+  // The small drawing builds in seconds, the full one in half a minute or more
+  // on Windows. Asked for together, the face stayed flat until the full one was
+  // done (field test, 2026-12-28): so the full one waits for the small one.
+  if(at("small") !== "ready" && at("small") !== "failed" && at("full") !== "ready") return ["small"];
   if(level === "ultra" && at("ultra") !== "failed") return at("full") === "ready" ? ["ultra", "full"] : ["ultra", "small"];
   return at("full") === "failed" ? ["small"] : ["full", "small"];
 }
