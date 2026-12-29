@@ -122,7 +122,7 @@ CHANGES = (
     ("stay where you are", {}, "roam", "never"),
     ("stop walking around", {}, "roam", "never"),
     ("you can explore", {}, "roam", "often"),
-    ("one more helper", {}, "helpers", "2"),
+    ("one more helper", {}, "helpers", "1"),
     ("one less helper", {"helpers": "3"}, "helpers", "2"),
     ("get rid of the helpers", {"helpers": "3"}, "helpers", "0"),
     ("bring the helpers back", {"helpers": "0"}, "helpers", "1"),

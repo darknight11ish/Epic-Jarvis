@@ -423,7 +423,7 @@ OPTIONS = (
                               ("off", "Off", ("off", "none", "hidden"))),
            ("mini agents at work", "mini agents", "mini agent visuals", "mini agent pictures")),
     Option("helpers", "helpers", "Little helpers", "Company beside the face while Atlas works. They stand aside for mini agents.",
-           "choice", "1",
+           "choice", "0",
            (("0", "None", ("no", "none", "zero")), ("1", "One", ("one", "a", "a single")), ("2", "Two", ("two",)),
             ("3", "Three", ("three",)))),
     Option("helper_kind", "helpers", "Which kind", "", "choice", "mix", _c(HELPERS)),

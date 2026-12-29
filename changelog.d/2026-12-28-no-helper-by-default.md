@@ -1,0 +1,1 @@
+- **The little fox by the face is gone by default.** "Little helpers" now starts at None; you can still pick one, two or three under Little extras.
