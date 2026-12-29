@@ -1,0 +1,1 @@
+- **The widget no longer keeps saying the model is not running after a restart:** it now asks again as soon as Atlas reconnects, instead of waiting up to a minute and a half.
