@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,9 +40,19 @@ import com.jarvis.client.data.PipWords
 import com.jarvis.client.face.FaceView
 import com.jarvis.client.net.ChatHistory
 import com.jarvis.client.ui.screens.LiveFace
+import com.jarvis.client.ui.theme.Chrome
 import com.jarvis.client.ui.theme.LocalChrome
+import com.jarvis.client.ui.theme.Themes
 import com.jarvis.client.voice.LiveRules
 import kotlinx.coroutines.launch
+
+/**
+ * The colours the small window draws with. Everything in it sits on the face's
+ * near-black well, in every theme - so on a light theme (Daylight) its own dark
+ * ink cannot be read there ("Standing by" was faint, and the conversation all
+ * but invisible). A light theme borrows the dark theme's inks here.
+ */
+internal fun Chrome.onTheWell(): Chrome = if (dark) this else Themes.REACTOR
 
 /**
  * The small Atlas window, drawn INSIDE the activity while Android shows it in
@@ -107,43 +118,45 @@ internal fun PipWindow(
      */
     word: String?,
 ) {
-    val chrome = LocalChrome.current
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(chrome.well),
-        contentAlignment = Alignment.Center,
-    ) {
-        when (layout) {
-            // The setting is Off: no window exists. Drawn only if Android keeps
-            // one up while the owner changes the setting, so it says the truth
-            // rather than a blank rectangle.
-            PipLayout.OFF -> PipLine(PipWords.STANDING_BY, chrome.textLo)
-            PipLayout.HIDDEN -> PipHidden(face)
-            // Mode 1: the model only, filling the window. No state word, no
-            // answer line (2026-10-31, the owner's own request).
-            PipLayout.FACE -> PipFaceOnly(face)
-            // Mode 3 with no Live session: face-first, with its ONE fixed
-            // short line - no answer text and no invented words.
-            PipLayout.LIVE_OFF -> PipFaceLine(face, PipWords.LIVE_OFF)
-            PipLayout.THREAD -> PipThread(thread)
-            PipLayout.LIVE -> PipLive(face)
-        }
-        // The turn word (2026-11-02): over the face in mode 1 and over the
-        // conversation in mode 2, and NOWHERE else - the hidden window keeps
-        // its one locked sentence, and Live already has its own status line.
-        // It is drawn OUTSIDE the `when` above, so no layout branch can grow a
-        // second copy of it, and it disappears the moment [word] is null.
-        if (word != null && layout.turnWordShown) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(chrome.well.copy(alpha = OVERLAY_ALPHA))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                PipLine(word, chrome.textHi, maxLines = 1)
+    val chrome = LocalChrome.current.onTheWell()
+    CompositionLocalProvider(LocalChrome provides chrome) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(chrome.well),
+            contentAlignment = Alignment.Center,
+        ) {
+            when (layout) {
+                // The setting is Off: no window exists. Drawn only if Android keeps
+                // one up while the owner changes the setting, so it says the truth
+                // rather than a blank rectangle.
+                PipLayout.OFF -> PipLine(PipWords.STANDING_BY, chrome.textLo)
+                PipLayout.HIDDEN -> PipHidden(face)
+                // Mode 1: the model only, filling the window. No state word, no
+                // answer line (2026-10-31, the owner's own request).
+                PipLayout.FACE -> PipFaceOnly(face)
+                // Mode 3 with no Live session: face-first, with its ONE fixed
+                // short line - no answer text and no invented words.
+                PipLayout.LIVE_OFF -> PipFaceLine(face, PipWords.LIVE_OFF)
+                PipLayout.THREAD -> PipThread(thread)
+                PipLayout.LIVE -> PipLive(face)
+            }
+            // The turn word (2026-11-02): over the face in mode 1 and over the
+            // conversation in mode 2, and NOWHERE else - the hidden window keeps
+            // its one locked sentence, and Live already has its own status line.
+            // It is drawn OUTSIDE the `when` above, so no layout branch can grow a
+            // second copy of it, and it disappears the moment [word] is null.
+            if (word != null && layout.turnWordShown) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(chrome.well.copy(alpha = OVERLAY_ALPHA))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PipLine(word, chrome.textHi, maxLines = 1)
+                }
             }
         }
     }

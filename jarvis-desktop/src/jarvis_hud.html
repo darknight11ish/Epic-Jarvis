@@ -553,6 +553,13 @@ html[data-face-size="large"]{--face-scale:1.5;}
   text-transform:uppercase; color:var(--ice); white-space:nowrap;
   text-shadow:0 0 14px rgb(var(--accent-rgb) / .5);
 }
+/* On Daylight the word straddles the face's near-black circle and the white
+   page, and the dark accent disappears into the dark half (3.2:1). It gets a
+   solid plate of its own there, so it is read against one known colour. */
+[data-theme="paper"] .reactor-state{
+  background:var(--surface-1); border:1px solid var(--border); border-radius:999px;
+  padding:0 8px; text-shadow:none; z-index:1;
+}
 
 /* ---------- the browser HUD's face (2026-10-25, HUD sweep and serve) ----
  * Inside the desktop shell the face in the iframe above is the real one and
