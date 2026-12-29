@@ -3217,7 +3217,167 @@ STORY_LOOK_TOOL_ACTION = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
+_ABOUT_GET = (
+        '        if path == "/api/about":\n'
+        '            # about-you-card (2026-12-06): the card Atlas keeps about the owner,\n'
+        '            # as the apps show it - each line with its section, where it came\n'
+        '            # from and when it was last confirmed, a waiting draft, the style\n'
+        '            # card, the switch and the weekly "still right?" check. Read-only,\n'
+        '            # behind the token like every memory route. The work is in\n'
+        '            # jarvis_about_card.handle_get.\n'
+        '            if not _origin_ok(self):\n'
+        '                return self._send(403, {"error": "cross-origin request refused"})\n'
+        '            if not _token_ok(self):\n'
+        '                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})\n'
+        '            try:\n'
+        '                import jarvis_about_card\n'
+        '            except Exception:\n'
+        '                return self._send(501, _NO_ABOUT_CARD)\n'
+        '            try:\n'
+        '                code, out = jarvis_about_card.handle_get(\n'
+        '                    jarvis_memory.store() if MEMORY else None)\n'
+        '            except Exception as exc:\n'
+        '                return self._send(500, {"error": type(exc).__name__})\n'
+        '            return self._send(code, out)\n'
+        '\n'
+    )
+
+_ABOUT_POST = (
+        '        if route == "/api/about":\n'
+        '            # about-you-card (2026-12-06): ONE action on the card per request\n'
+        '            # (jarvis_about_card.handle_post lists them): the switch, make a\n'
+        '            # draft, approve or reject it, add or remove a line, answer one\n'
+        "            # line of the weekly check, set the style card. It is the owner's\n"
+        '            # own tap in an app and no model tool reaches it, so there is no\n'
+        '            # approval card (the same standing as /api/memory/profile): the\n'
+        '            # switch only decides whether a few approved lines go to the LOCAL\n'
+        '            # model, and nothing on this route sends anything anywhere.\n'
+        '            if not _origin_ok(self):\n'
+        '                return self._send(403, {"error": "cross-origin request refused"})\n'
+        '            if not _token_ok(self):\n'
+        '                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})\n'
+        '            try:\n'
+        '                raw = _read_body(self)\n'
+        '            except Exception as exc:\n'
+        '                return self._send(400, {"error": "could not read the request "\n'
+        '                                                 f"({type(exc).__name__})"})\n'
+        '            try:\n'
+        '                body = json.loads(raw or b"{}")\n'
+        '            except ValueError:\n'
+        '                return self._send(400, {"error": "the request is not JSON"})\n'
+        '            try:\n'
+        '                import jarvis_about_card\n'
+        '            except Exception:\n'
+        '                return self._send(501, _NO_ABOUT_CARD)\n'
+        '\n'
+        '            def _retire(fid):\n'
+        '                # "Not any more" on a line built from a fact: the fact is\n'
+        '                # retired too (history kept), or the next draft would put the\n'
+        '                # line straight back. A PC without the feedback taps only\n'
+        '                # drops the line.\n'
+        '                fb = getattr(jarvis_memory, "handle_feedback", None)\n'
+        '                if MEMORY and fb is not None:\n'
+        '                    fb({"id": fid, "kind": "wrong"})\n'
+        '            try:\n'
+        '                code, out = jarvis_about_card.handle_post(\n'
+        '                    body, jarvis_memory.store() if MEMORY else None, _retire)\n'
+        '            except Exception as exc:\n'
+        '                return self._send(500, {"error": type(exc).__name__})\n'
+        '            return self._send(code, out)\n'
+        '\n'
+    )
+
+_MEMORY_FEEDBACK = (
+        '        if route == "/api/memory/feedback":\n'
+        '            # "Use memory only when it helps" (the owner\'s choice,\n'
+        "            # 2026-12-06): the owner's own tap on ONE fact shown under an\n"
+        '            # answer - "wrong" (retire it), "not_relevant" (not for a\n'
+        '            # question like that one) or "quiet" (only when the question\n'
+        '            # shares a word with it). {"id": <fact id>, "kind": ...} plus\n'
+        '            # "question" or "on" for the last two, and nothing else. These\n'
+        '            # only make Jarvis say LESS, so no approval card; the same\n'
+        '            # origin and token checks as /api/memory/shared above. The reply\n'
+        '            # never has the words (jarvis_memory.handle_feedback).\n'
+        '            if not _origin_ok(self):\n'
+        '                return self._send(403, {"error": "cross-origin request refused"})\n'
+        '            if not _token_ok(self):\n'
+        '                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})\n'
+        '            if not MEMORY:\n'
+        '                return self._send(503, {"error": "memory layer not importable"})\n'
+        '            try:\n'
+        '                raw = _read_body(self)\n'
+        '            except Exception as exc:\n'
+        '                return self._send(400, {"error": "could not read the request "\n'
+        '                                                 f"({type(exc).__name__})"})\n'
+        '            try:\n'
+        '                body = json.loads(raw or b"{}")\n'
+        '            except ValueError:\n'
+        '                return self._send(400, {"error": "the request is not JSON"})\n'
+        '            feedback = getattr(jarvis_memory, "handle_feedback", None)\n'
+        '            if feedback is None:\n'
+        '                return self._send(501, {\n'
+        '                    "error": "this PC\'s jarvis_memory.py cannot take these taps "\n'
+        '                             "yet - Update everything copies in the one that can"})\n'
+        '            try:\n'
+        '                code, out = feedback(body)\n'
+        '            except Exception as exc:\n'
+        '                return self._send(500, {"error": type(exc).__name__})\n'
+        '            return self._send(code, out)\n'
+        '\n'
+    )
+
+_TEST_DRAFT = (
+        '        if route == "/api/feedback/test-draft":\n'
+        "            # Wrong marks become draft tests (the owner's choice, 2026-12-08):\n"
+        '            # the owner\'s own yes to "save this question as a test?" on an\n'
+        '            # answer already marked wrong. The question is kept in\n'
+        "            # feedback.db's own test_drafts table, never memory; nothing is\n"
+        '            # sent anywhere and no model tool reaches this route, so there is\n'
+        '            # no approval card (same standing as /api/feedback/mark). The reply\n'
+        '            # never repeats the words.\n'
+        '            if not _origin_ok(self):\n'
+        '                return self._send(403, {"error": "cross-origin request refused"})\n'
+        '            if not _token_ok(self):\n'
+        '                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})\n'
+        '            try:\n'
+        '                body = json.loads(_read_body(self) or b"{}")\n'
+        '            except (ValueError, json.JSONDecodeError) as exc:\n'
+        '                return self._send(400, {"error": str(exc)})\n'
+        '            try:\n'
+        '                import jarvis_feedback\n'
+        '                code, out = jarvis_feedback.handle_test_draft(body)\n'
+        '            except Exception as exc:\n'
+        '                return self._send(503, {"error": f"{type(exc).__name__}: {exc}"})\n'
+        '            return self._send(code, out)\n'
+        '\n'
+    )
+
+_NO_ABOUT_CONST = (
+        '_NO_ABOUT_CARD = {\n'
+        '    "error": "this PC has no About-you card yet - copy backend\\\\jarvis_about_card.py "\n'
+        '             "into the backend folder (Update everything does it)"}\n'
+    )
+
+# Three routes the published base has and no patch carries, so an updated PC
+# still answered 404 and both apps said "your PC is older" (field test,
+# 2026-12-28). Each block is the base's own text.
+MISSING_ROUTES = Repair(
+    name="about-and-feedback-routes",
+    filename="jarvis_hud.py",
+    probes=('if path == "/api/about":', 'if route == "/api/about":',
+            'if route == "/api/memory/feedback":', 'if route == "/api/feedback/test-draft":'),
+    pieces=(
+        Piece('        if path == "/api/memory/entities":\n',
+              _ABOUT_GET + '        if path == "/api/memory/entities":\n'),
+        Piece('        if route == "/api/memory/shared":\n',
+              _ABOUT_POST + _MEMORY_FEEDBACK + _TEST_DRAFT + '        if route == "/api/memory/shared":\n'),
+        Piece('def _origin_ok(handler) -> bool:\n',
+              _NO_ABOUT_CONST + "\n\n" + 'def _origin_ok(handler) -> bool:\n'),
+    ),
+    why="the About-you card, 'bring it up again' and test drafts answer 404",
+)
+
+REPAIRS = {r.name: r for r in (MISSING_ROUTES, CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
                               VIEW_COPY_RISK, VIEW_COPY_NO_RULE, FILE_CLEANUP_RISK, FILE_CLEANUP_NO_RULE, STORY_LOOK_RISK, STORY_LOOK_TOOL_ACTION, STORY_ADD_RISK, STORY_ADD_NO_RULE, STORY_ADD_TOOL_ACTION,
                               DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_CLOUD_RISK, HELPERS_CLOUD_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, BEDTIME_RISK, BEDTIME_NO_RULE, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,

@@ -203,7 +203,18 @@ def a_live_folder(gate: str = None, hud: str = None) -> Path:
         '    if route in ("/api/history/delete", "/api/history/settings",\n'
         '                 "/api/history/tags", "/api/history/tags/suggest", "/api/history/tag",\n'
         '                     "/api/history/fork", "/api/history/mark"):\n'
-        "        return self._send(200, {})\n",
+        "        return self._send(200, {})\n"
+        # The places the About-card and feedback routes go (2026-12-28).
+        '        if route == "/api/memory/shared":\n'
+        "            return None\n"
+        "\n"
+        "def do_GET(self):\n"
+        "    if True:\n"
+        '        if path == "/api/memory/entities":\n'
+        "            return None\n"
+        "\n"
+        "def _origin_ok(handler) -> bool:\n"
+        "    return True\n",
         encoding="utf-8", newline="\n")
     return d
 
