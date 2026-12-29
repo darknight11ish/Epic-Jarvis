@@ -4412,6 +4412,12 @@ export async function open(browser, base, file, data, viewport) {
     if (r.status() >= 400 && !/favicon/.test(r.url())) errors.push(`HTTP ${r.status()} ${r.url()}`);
   });
   page.on("requestfailed", r => { if (!/favicon/.test(r.url())) errors.push(`REQFAIL ${r.url()}`); });
+  // Tests read the whole Settings page; tests/settings-groups.mjs covers the pages.
+  await page.addInitScript((own) => {
+    if (!localStorage.getItem("jarvis.settings.group")) {
+      localStorage.setItem("jarvis.settings.group", own || "all");
+    }
+  }, data && data.settingsGroup);
   await page.addInitScript(bridge, {
     link: {}, pending: [], attention: ATTENTION_CLEAR, digest: DIGEST,
     telemetry: TELEMETRY, prefs: {}, answer: "", brain: BRAIN, theme: null,

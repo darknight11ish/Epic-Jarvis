@@ -1,0 +1,1 @@
+- **2026-12-28 — Settings is split into pages:** the owner approved a drawing of seven groups ("Build it") so Settings stops being one very long scroll. The PC is first, using the page's own seven headings; the phone follows. Nothing is removed and "Show all" keeps the long page. Rules: none.
