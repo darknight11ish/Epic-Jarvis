@@ -1,0 +1,1 @@
+- **A simpler Atlas Live screen on the phone** Live shows one line about stopping ("Say "Okay Atlas, that's all for now" to stop."), and Live's settings show four rows first with the rest under "Advanced settings".

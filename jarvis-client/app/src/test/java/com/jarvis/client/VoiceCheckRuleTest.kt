@@ -207,18 +207,14 @@ class VoiceCheckRuleTest {
             "LiveScreen still promises per-session verification",
             drawn.contains("once this session is verified"),
         )
+        // 2026-12-29: the owner approved a Live screen with ONE line, how to
+        // stop. The locked-phone check and the quiet time are settings, said
+        // where they are changed, so this screen no longer repeats them.
         assertTrue(
-            "LiveScreen says where the one setting is",
-            drawn.contains("Settings, Voice"),
+            "LiveScreen no longer says how to stop",
+            drawn.contains("that's all for now"),
         )
-        assertTrue(
-            "LiveScreen no longer says a start on a locked phone checks the voice",
-            drawn.contains("locked phone"),
-        )
-        assertTrue(
-            "LiveScreen no longer says when a session ends by itself",
-            drawn.contains("quiet for a while"),
-        )
+        assertTrue("the one line is drawn", drawn.contains("LIVE_STOP_LINE,"))
         assertFalse(
             "LiveScreen re-tells the Voice card's wake-word cases",
             drawn.contains("hi Atlas"),
