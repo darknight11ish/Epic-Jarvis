@@ -4772,7 +4772,7 @@
      "hang_where": "corner",
      "hang_who": "face",
      "helper_kind": "mix",
-     "helpers": "1",
+     "helpers": "0",
      "hol_christmas": true,
      "hol_easter": true,
      "hol_fathers_day": true,

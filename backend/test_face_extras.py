@@ -72,9 +72,9 @@ check("every option is in a section that exists", {o.section for o in FE.OPTIONS
 names = [n for o in FE.OPTIONS if o.kind == "switch" for n in o.names]
 check("no two switches answer to one name", len(names) == len(set(names)), [n for n in names if names.count(n) > 1])
 check("every switch has words for on and for off", all(len(o.said) == 2 for o in FE.OPTIONS if o.kind == "switch"))
-check("the owner's defaults: holidays on, nothing worn, one helper, leaves when it helps, not hanging out",
+check("the owner's defaults: holidays on, nothing worn, no helper, leaves when it helps, not hanging out",
       (FE.DEFAULTS["holidays"], FE.DEFAULTS["item"], FE.DEFAULTS["place"], FE.DEFAULTS["helpers"], FE.DEFAULTS["roam"],
-       FE.DEFAULTS["hang"]) == (True, "none", "none", "1", "helps", False))
+       FE.DEFAULTS["hang"]) == (True, "none", "none", "0", "helps", False))
 text = json.dumps(FE.view())
 check("no screen words say Atlas", "jarvis" not in text.lower())
 
@@ -651,7 +651,7 @@ v = FE.options()
 check("the mini agent's picture and the little helper both go, with how to undo",
       v["agents"] == "off" and v["helpers"] == "0" and "undo" in out["said"], out)
 FE.act({"little": True})
-check("and come back", FE.options()["agents"] == "full" and FE.options()["helpers"] == "1")
+check("and come back", FE.options()["agents"] == "full" and FE.options()["helpers"] == "0")
 code, out = FE.act({"scenery": False})
 v = FE.options()
 check("no background takes the holiday decorations too, with how to undo",
