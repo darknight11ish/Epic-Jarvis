@@ -116,7 +116,9 @@ function picture(canvas, look, only) {
   s.lookAs = look; s.seed = 3; s.ss = 1;
   const draw = () => { if (canvas.isConnected) { sizeSurface(s); drawSurface(s, 0, "idle"); } };
   // The shader builds in the background: until it has, the flat drawing shows.
-  draw(); for (const ms of [250, 900, 2500, 6000]) setTimeout(draw, ms);
+  // A first build can take far longer than a few seconds, and a picture drawn
+  // only while it is under way would stay flat for good: keep looking.
+  draw(); for (const ms of [250, 900, 2500, 6000, 12000, 25000, 45000, 90000]) setTimeout(draw, ms);
 }
 
 /** One after another, so opening a tab never freezes the window. */
