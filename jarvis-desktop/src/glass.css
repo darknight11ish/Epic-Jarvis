@@ -65,6 +65,19 @@ html[data-glass]:not([data-theme="high-contrast"]) .shell {
   border-color: var(--glass-edge);
 }
 
+/* The widget's own panel and top strip. These were never listed, so Glass on
+   and off looked the same there (field test, 2026-12-28). Solid while its
+   approval card is up. */
+html[data-glass]:not([data-theme="high-contrast"]) .widget-shell:not(.board-mode):not(:has(#approval-card:not([hidden]))) {
+  background: color-mix(in srgb, var(--bg) var(--glass-board), transparent);
+  border-color: var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-catch), 0 10px 28px rgb(var(--shade-rgb) / 0.6);
+}
+
+html[data-glass]:not([data-theme="high-contrast"]) .widget-shell.board-mode:not(:has(#approval-card:not([hidden]))) .widget-bar {
+  background: color-mix(in srgb, var(--bg) var(--glass-board), transparent);
+}
+
 /* The bar over the desktop. Not while an approval card is up: approval cards
    stay solid (the owner, 2026-12-22). */
 html[data-glass]:not([data-theme="high-contrast"]) .shell:not(:has(.approval:not([hidden]))) {
