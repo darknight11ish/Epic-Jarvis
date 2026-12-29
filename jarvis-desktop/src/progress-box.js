@@ -49,6 +49,8 @@ export function line(item) {
   if (Number.isFinite(item.seconds_left) && item.seconds_left >= 1) {
     parts.push(`about ${span(item.seconds_left)} left${item.estimated ? " (estimate)" : ""}`);
   }
+  // A waiting card is not running: say where to answer it.
+  if (item.kind === "approval") return "Not running yet. Answer the card in the Atlas bar.";
   return parts.join(" · ") || "Running now";
 }
 

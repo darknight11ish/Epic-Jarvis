@@ -4334,6 +4334,8 @@ html.jarvis-asleep *::after {
       <button class="ghost hud-head-door" id="hud-ai-mode-door" type="button"
               aria-haspopup="menu" aria-expanded="false"
               title="AI Mode: how Atlas thinks and talks">AI Mode: <span id="hud-ai-mode-name">Auto</span><span class="hud-head-caret" aria-hidden="true"> &#9662;</span></button>
+      <!-- The mode that is on, as the Atlas bar shows it. Hidden when none is. -->
+      <button class="ghost hud-head-door" id="hud-mode-door" type="button" title="Open Modes" hidden></button>
       <button class="ghost hud-head-door" id="hud-open-brain-door" type="button"
               title="Open the Brain window: memory, models, skills, history">Open Brain</button>
       <button class="ghost hud-head-door" id="hud-settings-door" type="button"
@@ -13403,6 +13405,24 @@ function subscribe(){
 // The safety net. Deliberately slow: if the stream is working this is nearly
 // free, and if it is not, this is what keeps the page usable.
 setInterval(() => { apprPoll(); initPoll(); loadPresets(); refreshSetupOffer(); }, 30000);
+
+// Which mode is on (field test, 2026-12-28: this window gave no sign of one).
+async function paintModeDoor() {
+  const door = document.getElementById("hud-mode-door");
+  if (!door) return;
+  let on = null;
+  try {
+    const r = await jfetch("/api/modes", { headers: { "X-Jarvis-Client": "hud" } });
+    if (r.ok) on = (await r.json()).active || null;
+  } catch {}
+  door.hidden = !(on && on.title);
+  if (!door.hidden) door.textContent = on.title + " mode";
+}
+document.getElementById("hud-mode-door")?.addEventListener("click", () => {
+  window.__TAURI__?.core?.invoke("open_fix_place", { place: "modes" });
+});
+paintModeDoor();
+setInterval(paintModeDoor, 10000);
 // The shell's link push carries who set the power mode (hud_bootstrap.js
 // powerChanged); the `power` event carries only the mode. Registered once,
 // here, not in subscribe(), which runs again on every reconnect.

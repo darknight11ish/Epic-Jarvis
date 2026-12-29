@@ -119,6 +119,8 @@ export function paint(data) {
     return;
   }
   const on = data.active;
+  // A "Study mode is on" left from earlier must not sit under "No mode is on".
+  if (!busy && !on && / mode is on/i.test($("modes-status")?.textContent || "")) say("");
   now.textContent = "";
   if (on) {
     now.append(dot(on.colour), document.createTextNode(`${on.title} mode is on`));

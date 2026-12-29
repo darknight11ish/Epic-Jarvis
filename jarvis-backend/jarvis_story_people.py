@@ -874,6 +874,9 @@ _WHOSE_LIFE = r"(?:(?:my|our) (?:own )?(?:life story|story|memoirs?)|(?:(?:my|ou
 _FOR_ME = re.compile(
     r"(?:(?:can|could|will|would) you )?(?:please )?(?:just )?(?:write " + _WHOSE_LIFE + r" for (?:me|us)"
     r"|write (?:me|us) " + _WHOSE_LIFE + r")", re.I)
+_FOR_NAMED = re.compile(
+    r"(?:(?:can|could|will|would) you )?(?:please )?(?:just )?write (?:me )?"
+    r"(?P<x>[\w-]+(?: [\w-]+)?)'s (?:life )?story(?: for (?:me|us))?", re.I)
 _PROJECT = re.compile(
     r"(?:(?:can|could) (?:we|you) |let'?s |i want to |i'd like to )?(?:start|begin|create|make|set up) "
     r"(?:a )?(?:new )?(?:family )?(?:(?:story|stories|memoir) project"
@@ -898,6 +901,14 @@ def hear(text) -> "dict | None":
         return {"desk_help": True}
     if _FOR_ME.fullmatch(said):
         return {"desk_help": "write"}
+    # "write Rosa's story for me": only when Rosa is on the Story desk.
+    named = _FOR_NAMED.fullmatch(said)
+    if named:
+        try:
+            if D.root(must=False) and _named(named.group("x")):
+                return {"desk_help": "write"}
+        except (D.Refused, OSError):
+            pass
     if _PROJECT.fullmatch(said):
         return {"desk_help": True}
     if "stor" not in said.lower():

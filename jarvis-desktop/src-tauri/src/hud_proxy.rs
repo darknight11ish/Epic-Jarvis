@@ -67,7 +67,10 @@ use crate::ChatState;
 /// Recording progress and dismissing are NOT here: they go through the
 /// `hud_setup_dismiss` and `setup_questionnaire` commands, so this window never
 /// posts. `/api/setup/plan` and `/api/setup/apply` stay refused.
-pub const HUD_GET_PATHS: [&str; 20] = [
+pub const HUD_GET_PATHS: [&str; 21] = [
+    // Which mode is on, for the label beside AI Mode. A read; starting or
+    // ending one is never this page's.
+    "/api/modes",
     "/api/status",
     // The answer buttons' choices (2026-12-26): which quiet chat tools this
     // page draws, and the words each sends. A read; a change is Settings' or

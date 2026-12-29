@@ -214,6 +214,8 @@ details.sw-card[open] > summary { margin-bottom: 8px; }
   border-left: 3px solid transparent;
   border-radius: var(--radius-control);
 }
+.sw-line.out .sw-text { opacity: .55; text-decoration: line-through; }
+.sw-kept { font-size: .8em; color: var(--warn); white-space: nowrap; }
 .sw-line.on { background: var(--accent-faint); border-left-color: var(--accent); }
 .sw-words {
   flex: 1;

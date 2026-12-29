@@ -2037,7 +2037,17 @@ def person_view(pid) -> dict:
             **_who().view(folder, notes), **_cover().cover_view(folder, notes), "progress": _who().progress(notes, recs, pages),
             "tree": _who().tree(folder, notes, len(recs), pages),
             "checkin": _who().checkin_row(folder, notes),
-            "card": {"waiting": _CARD["busy"], "said": _CARD["said"]}}
+            "card": {"waiting": _CARD["busy"], "said": _card_said(recs)}}
+
+
+def _card_said(recs: list) -> str:
+    """The last card's words; "Started turning ..." is dropped once nothing is
+    still waiting or being worked on."""
+    said = _CARD["said"]
+    if (said.startswith("Started turning") and not _CARD["busy"]
+            and not any(r["transcript"] in ("waiting", "working") for r in recs)):
+        return ""
+    return said
 
 
 def recording_view(pid, rid) -> dict:

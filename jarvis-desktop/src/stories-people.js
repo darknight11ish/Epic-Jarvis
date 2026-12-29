@@ -284,6 +284,7 @@ function buildStartForm(where) {
     const chosen = [...files.files];
     if (!chosen.length) return S.toast("Choose at least one recording.");
     go.disabled = true;
+    note.textContent = "Starting. This can take half a minute…";
     const res = await S.do({ do: "person_add", name: name.value, consent: consent.value });
     if (!res.ok) {
       go.disabled = false;
@@ -295,6 +296,7 @@ function buildStartForm(where) {
       const got = await S.upload(file, { person: res.person });
       if (!got.ok) failed = got;
     }
+    note.textContent = "Asking to type it up…";
     S.say(failed || (await S.do({ do: "make", person: res.person, what: "transcribe" })));
     drafts.delete(`${where}-start-name`);
     opened.delete("start");
