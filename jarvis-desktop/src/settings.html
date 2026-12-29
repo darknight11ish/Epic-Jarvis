@@ -113,7 +113,7 @@
            would talk over the owner's typing. It is emptied when the box is
            empty or nothing matches, so it cannot announce a stale number. -->
       <section class="settings-search" id="settings-search" aria-labelledby="settings-search-title">
-        <h2 class="settings-search-title" id="settings-search-title">Search settings</h2>
+        <h2 class="sr-only" id="settings-search-title">Search settings</h2>
         <div class="settings-search-row">
           <input
             id="settings-search-input"
@@ -131,7 +131,7 @@
           <span class="settings-ask-words" id="settings-ask-words"></span>
           <button class="btn small" id="settings-ask-change" type="button">Change</button>
         </div>
-        <p class="settings-search-hint" id="settings-search-status">Type a word to show only the settings that match.</p>
+        <p class="settings-search-hint" id="settings-search-status"></p>
         <p class="settings-search-none" id="settings-search-none" hidden>
           <span id="settings-search-none-words"></span>
           <span class="settings-search-none-back">Clear the box and everything comes back.</span>
@@ -248,12 +248,6 @@
           </div>
         </div>
       </nav>
-      <p class="note settings-brain-note">
-        Looking for saved facts, or the lists Atlas keeps about you?
-        Those live in the <strong>Brain</strong>, not here — open it from
-        the tray icon, "Open the Brain". Chat history's own switch is in
-        Security below, and the two learning switches are in Learning.
-      </p>
 
       <!-- The everyday settings show first (settings-more.js). -->
       <div class="settings-more">
@@ -268,6 +262,12 @@
 
       <h2 class="settings-group-heading">Start and devices</h2>
       <p class="note settings-group-hint">Personalize Atlas and the paired devices.</p>
+      <p class="note settings-brain-note">
+        Looking for saved facts, or the lists Atlas keeps about you?
+        Those live in the <strong>Brain</strong>, not here — open it from
+        the tray icon, "Open the Brain". Chat history's own switch is in
+        Security below, and the two learning switches are in Learning.
+      </p>
 
       <!-- ── Set up Atlas ──────────────────────────────────────────────────
            The owner's approved option 8A (2026-10-06): "a first-run setup
@@ -4650,11 +4650,8 @@
           is the button below, pressed by you.
         </p>
         <p class="note" id="update-intro-on" hidden>
-          Atlas Desktop checks its download page on GitHub and tells you
-          when a newer version exists. It will never install one by itself:
-          installing is the button below, pressed by you. Every download is
-          checked against this copy's signing key before it runs, and
-          checking sends one request with nothing about you in it.
+          Atlas tells you when there is a newer version. Nothing installs
+          until you press a button.
         </p>
 
         <label class="row">
@@ -4662,23 +4659,8 @@
           <input id="update-auto" class="switch" type="checkbox" />
         </label>
 
-        <label class="row">
-          <span class="label">Install checked updates by themselves</span>
-          <input id="update-quiet" class="switch" type="checkbox" />
-        </label>
-        <p class="hint">
-          Off by default. When on, an update from Atlas's own releases, whose
-          signature matches the key built into this copy, installs without the
-          Windows Hello card: when Atlas starts, and while it runs, where Atlas
-          looks every few hours and installs once nobody has used the PC for 15
-          minutes. Anything else, and any update while App lock is on, still
-          asks. Turning this on asks Windows Hello once. You can also say "turn
-          on auto-update" or "turn off auto-update" in the PC app's chat, which
-          shows one card.
-        </p>
 
         <p class="state" id="update-state">—</p>
-        <p class="hint">Atlas is in alpha.</p>
 
         <!-- The version handshake (2026-11-03). This executable's version and
              the backend's own `backend.version`, read back from GET /api/self
@@ -4706,23 +4688,11 @@
         <!-- What to do when a check fails after an update, and what failed last
              time (2026-12-24). Hidden until the PC answers. -->
         <div id="update-care" hidden>
-          <label class="row">
-            <span class="label">If an extra check fails after an update</span>
-            <select id="update-care-choice">
-              <option value="warn">Keep the update and tell me</option>
-              <option value="undo">Undo the update</option>
-            </select>
-          </label>
-          <p class="hint">A failed safety check always undoes the update.</p>
           <p class="state" id="update-care-problem" role="status" hidden></p>
           <details id="update-care-report" hidden>
             <summary>Report to copy</summary>
             <pre id="update-care-report-text"></pre>
           </details>
-          <div class="row">
-            <button class="btn" id="update-care-stop-trim" type="button" hidden>Stop trimming old update copies</button>
-            <span class="status" id="update-care-status" role="status"></span>
-          </div>
         </div>
 
         <span id="update-art" class="status-art-slot" hidden></span>
@@ -4768,38 +4738,10 @@
         <div id="update-both">
           <h3 class="subhead">Update both halves</h3>
           <p class="note">
-            Atlas is two programs: this desktop app, and the Python backend
-            that answers every question on this PC. This button updates both,
-            in one go. It asks first, and it reports what each half did - it
-            never installs anything on its own, and no setting here can make
-            it.
-          </p>
-          <p class="note">
-            The backend half runs <code>scripts\apply-patches.ps1</code>, the
-            same command you would paste into PowerShell yourself. It writes
-            patches into the folder Atlas runs from, and it copies every file
-            it is about to change into a
-            <code>_jarvis-backup-&lt;date&gt;</code> folder inside that backend
-            folder first, so there is a way back. It also has to stop Atlas
-            while it works, so answers will not arrive again until you press
-            Restart at the end.
+            "Update everything" updates this app and the part of Atlas that
+            answers you. It asks first.
           </p>
 
-          <label class="field">
-            <span class="label">The Atlas program folder on this PC</span>
-            <input id="ub-repo" type="text" spellcheck="false" autocomplete="off"
-                   placeholder="C:\Users\you\Epic-Jarvis" />
-          </label>
-          <label class="field">
-            <span class="label">Your backend folder (the one holding jarvis_hud.py)</span>
-            <input id="ub-backend" type="text" spellcheck="false" autocomplete="off"
-                   placeholder="leave blank to use the folder this app starts Atlas from" />
-          </label>
-          <div class="row">
-            <button class="btn small" id="ub-save" type="button">Save these two folders</button>
-            <span class="status" id="ub-save-status" role="status"></span>
-          </div>
-          <p class="note" id="ub-found"></p>
 
           <p class="state" id="ub-state">—</p>
           <div class="row">
@@ -4884,6 +4826,56 @@
                  style="white-space: pre-wrap; max-height: 22em; overflow: auto;"></pre>
           </details>
         </div>
+        <details class="update-notes" id="update-advanced">
+          <summary>Advanced</summary>
+        <label class="row">
+          <span class="label">Install checked updates by themselves</span>
+          <input id="update-quiet" class="switch" type="checkbox" />
+        </label>
+        <p class="hint">
+          Installs Atlas's own signed updates once the PC has been idle for 15
+          minutes. Turning it on asks Windows Hello once.
+        </p>
+          <div id="update-care-more">
+          <label class="row">
+            <span class="label">If an extra check fails after an update</span>
+            <select id="update-care-choice">
+              <option value="warn">Keep the update and tell me</option>
+              <option value="undo">Undo the update</option>
+            </select>
+          </label>
+          <p class="hint">A failed safety check always undoes the update.</p>
+          <div class="row">
+            <button class="btn" id="update-care-stop-trim" type="button" hidden>Stop trimming old update copies</button>
+            <span class="status" id="update-care-status" role="status"></span>
+          </div>
+          </div>
+          <label class="field">
+            <span class="label">The Atlas program folder on this PC</span>
+            <input id="ub-repo" type="text" spellcheck="false" autocomplete="off"
+                   placeholder="C:\Users\you\Epic-Jarvis" />
+          </label>
+          <label class="field">
+            <span class="label">Your backend folder (the one holding jarvis_hud.py)</span>
+            <input id="ub-backend" type="text" spellcheck="false" autocomplete="off"
+                   placeholder="leave blank to use the folder this app starts Atlas from" />
+          </label>
+          <div class="row">
+            <button class="btn small" id="ub-save" type="button">Save these two folders</button>
+            <span class="status" id="ub-save-status" role="status"></span>
+          </div>
+          <p class="note" id="ub-found"></p>
+          <p class="note">
+            The backend half runs <code>scripts\apply-patches.ps1</code>, the
+            same command you would paste into PowerShell yourself. It writes
+            patches into the folder Atlas runs from, and it copies every file
+            it is about to change into a
+            <code>_jarvis-backup-&lt;date&gt;</code> folder inside that backend
+            folder first, so there is a way back. It also has to stop Atlas
+            while it works, so answers will not arrive again until you press
+            Restart at the end.
+          </p>
+        </details>
       </section>
 
       <!-- ── Check for tool updates ─────────────────────────────────────────
@@ -5217,6 +5209,7 @@
       .tabpanel[hidden] { display: none; }
     </style>
     <script src="settings-tabs.js"></script>
+    <script type="module" src="settings-retry.js"></script>
     <script type="module" src="switches-on.js"></script>
     <script type="module" src="first-run-settings.js"></script>
     <script type="module" src="settings-search.js"></script>

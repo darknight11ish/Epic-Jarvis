@@ -1,0 +1,1 @@
+- **Gentler movement on the PC.** The Atlas bar opens and closes a little more slowly, the widget folds with a soft fade and no longer flashes words, and Brain and Settings pages fade in.
