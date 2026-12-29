@@ -42,8 +42,8 @@ class SwitchStyleTest {
     @Test
     fun theSavedNamesMatchTheThemesAndTheChatRoute() {
         assertEquals(SwitchStyle.entries.map { it.name }, SwitchStylePref.entries.map { it.name })
-        assertEquals(SwitchStylePref.IMPORTANCE, SwitchStylePref.byId(null))
-        assertEquals(SwitchStylePref.IMPORTANCE, SwitchStylePref.byId("sparkly"))
+        assertEquals(SwitchStylePref.PLAIN, SwitchStylePref.byId(null))
+        assertEquals(SwitchStylePref.PLAIN, SwitchStylePref.byId("sparkly"))
         for (pref in SwitchStylePref.entries) {
             val header = """{"app_setting":{"key":"toggle_style","value":"${pref.id}"}}"""
             assertEquals(pref.id, AppSettingRoute.fromRoute(header)?.value)

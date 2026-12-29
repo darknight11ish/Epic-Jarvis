@@ -41,10 +41,10 @@ import { areaStill, readMotion, switchModeFor, systemAsksStill } from "./motion.
 
 export const SWITCH_KEY = "jarvis.switches";
 
-/** The four choices, the default first. */
+/** The four choices. The default is "plain" (the owner, 2026-12-28). */
 export const SWITCH_MODES = Object.freeze(["importance", "charge", "drop", "plain"]);
 
-export const SWITCH_DEFAULT = "importance";
+export const SWITCH_DEFAULT = "plain";
 
 /** What the Settings buttons say. */
 export const SWITCH_INFO = Object.freeze({

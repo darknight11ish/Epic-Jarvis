@@ -7,12 +7,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * How switches move (2026-12-20, the owner: "All, by importance", changeable in
  * Settings and by chat).
  *
- * - [IMPORTANCE] (the default): big switches charge up when turned on (the knob
+ * - [IMPORTANCE]: big switches charge up when turned on (the knob
  *   winds up, snaps over, a ring and sparks, a sweep of colour across the row);
  *   everyday switches are a liquid drop (the knob stretches and squishes).
  * - [CHARGE]: every switch charges up when turned on.
  * - [DROP]: every switch is a liquid drop.
- * - [PLAIN]: a plain slide.
+ * - [PLAIN] (the default since 2026-12-28): a calm slide.
  *
  * Turning a switch off is quiet: no ring, sparks or sweep.
  *
@@ -40,7 +40,7 @@ fun switchEffect(style: SwitchStyle, big: Boolean, on: Boolean, still: Boolean):
 }
 
 val LocalSwitchStyle: ProvidableCompositionLocal<SwitchStyle> =
-    staticCompositionLocalOf { SwitchStyle.IMPORTANCE }
+    staticCompositionLocalOf { SwitchStyle.PLAIN }
 
 /** The Settings row's words. The labels match the desktop's (switch-style.js). */
 object SwitchStyleWords {

@@ -863,7 +863,7 @@ enum class SwitchStylePref(val id: String, val label: String) {
 
     companion object {
         /** Anything unknown, or a record saved before this existed, is the default. */
-        fun byId(id: String?): SwitchStylePref = entries.firstOrNull { it.id == id } ?: IMPORTANCE
+        fun byId(id: String?): SwitchStylePref = entries.firstOrNull { it.id == id } ?: PLAIN
     }
 }
 
@@ -1007,7 +1007,7 @@ data class Look(
     /** How see-through the glass look is. See [GlassLevel]. */
     val glassLevel: GlassLevel = GlassLevel.MEDIUM,
     /** How switches move. See [SwitchStylePref]. */
-    val toggleStyle: SwitchStylePref = SwitchStylePref.IMPORTANCE,
+    val toggleStyle: SwitchStylePref = SwitchStylePref.PLAIN,
     /**
      * The floating "Atlas needs you" card (2026-12-19, net/NeedsYouCard.kt):
      * off by default; while on, it takes the place of the "Open the card" line.
