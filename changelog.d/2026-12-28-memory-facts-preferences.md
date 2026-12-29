@@ -1,0 +1,1 @@
+- **Memory can be filtered: All, Facts or Preferences.** Atlas guesses which is which from the wording, and each saved item has a button to move it. It starts on All.

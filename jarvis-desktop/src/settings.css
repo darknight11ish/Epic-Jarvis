@@ -2090,3 +2090,19 @@ body.settings-grouped:not(.searching) .settings-jump { display: none; }
 .perm-list { list-style: none; margin: 0; padding: 0; }
 .perm-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 0; }
 .perm-list .perm-when { margin-left: auto; opacity: .7; }
+
+/* The row a search matched. */
+.search-hit {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* The one-row "Updates" box belongs to the long list only: with pages, Updates
+   is under "Model and updates" (the owner, 2026-12-28). */
+body.settings-grouped #settings-quick,
+body.searching .settings-brain-note {
+  display: none;
+}
+
+.settings-retry { margin: 0 0 10px; }

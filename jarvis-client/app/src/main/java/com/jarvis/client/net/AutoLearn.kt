@@ -438,6 +438,8 @@ object AutoLearn {
         val quiet: Boolean = false,
         /** 2026-12-22: the fact this one corrected at once, or null. */
         val replaced: MemoryFeedback.Replaced? = null,
+        /** True for a preference, false for a fact; null from a PC that does not say. */
+        val preference: Boolean? = null,
     ) {
         /** Said aloud to Atlas (a verified voice turn), not typed. */
         val aloud: Boolean get() = provenance == Provenance.VOICE
@@ -491,6 +493,7 @@ object AutoLearn {
                 said = o.str("said")?.trim()?.takeIf { it.isNotEmpty() },
                 quiet = o.flag("quiet") == true,
                 replaced = MemoryFeedback.replaced(o["replaced"]),
+                preference = o.flag("preference"),
             )
         }
         return Page(

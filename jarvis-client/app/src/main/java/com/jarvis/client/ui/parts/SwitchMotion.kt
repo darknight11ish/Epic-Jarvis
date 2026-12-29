@@ -1,6 +1,7 @@
 package com.jarvis.client.ui.parts
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -42,6 +43,9 @@ import kotlin.math.sin
 private const val CHARGE_MS = 900
 private const val DROP_MS = 460
 
+/** The plain slide, a touch slower than Material's (the owner, 2026-12-28). */
+private const val PLAIN_MS = 280
+
 /** One switch's movement: how far through it is, and which kind it is. */
 class SwitchMove {
     internal val progress = Animatable(1f)
@@ -73,6 +77,10 @@ fun rememberSwitchMove(checked: Boolean, big: Boolean): SwitchMove {
                 1f,
                 tween(if (effect == SwitchEffect.CHARGE) CHARGE_MS else DROP_MS, easing = LinearEasing),
             )
+        } else if (effect == SwitchEffect.PLAIN) {
+            move.progress.snapTo(0f)
+            move.seen = checked
+            move.progress.animateTo(1f, tween(PLAIN_MS, easing = FastOutSlowInEasing))
         } else {
             move.progress.snapTo(1f)
             move.seen = checked
@@ -109,6 +117,7 @@ internal fun knobShape(effect: SwitchEffect, t: Float, on: Boolean): Triple<Floa
             }
             Triple(if (on) at else 1f - at, wide, tall)
         }
+        SwitchEffect.PLAIN -> Triple(if (on) t else 1f - t, 1f, 1f)
         else -> null
     }
 }

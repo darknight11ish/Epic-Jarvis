@@ -2912,9 +2912,11 @@ function paintUpdateCare(care) {
   if (!box) return;
   if (!care || typeof care !== "object" || !care.on_failed_check) {
     box.hidden = true;
+    $("update-care-more").hidden = true;
     return;
   }
   box.hidden = false;
+  $("update-care-more").hidden = false;
   $("update-care-choice").value = care.on_failed_check === "undo" ? "undo" : "warn";
   const problem = care.problem && care.problem.plain ? care.problem : null;
   $("update-care-problem").hidden = !problem;
@@ -3269,6 +3271,8 @@ function paintBoth(where, { keepState = false } = {}) {
     dom.ubBackend.value = where.backendTyped || "";
   }
   if (dom.ubFound) dom.ubFound.textContent = ubFoundLine(where);
+  // A folder that is missing has to be typed in, so its box must be in sight.
+  if (where.blocked) $("update-advanced").open = true;
 
   const ready = !where.blocked;
   if (dom.ubGo) dom.ubGo.disabled = !ready || ubBusy;

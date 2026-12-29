@@ -5368,7 +5368,7 @@ APP_SETTINGS: tuple = (
                 "switch style", "the toggle style", "toggle style",
                 "the switch animation style", "toggle animation style"),
                choices=(("by importance", "importance"), ("importance", "importance"),
-                        ("default", "importance"), ("charge up", "charge"),
+                        ("default", "plain"), ("charge up", "charge"),
                         ("charge up everywhere", "charge"), ("charge", "charge"),
                         ("sparks", "charge"), ("sparks everywhere", "charge"),
                         ("liquid drop", "drop"), ("liquid drop everywhere", "drop"),

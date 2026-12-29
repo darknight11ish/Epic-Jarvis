@@ -38,6 +38,10 @@ object MemoryFeedback {
 
     /** Put back the fact a correction replaced at once (2026-12-22). */
     const val UNDO_CORRECTION = "undo_correction"
+
+    /** Moves one item between Facts and Preferences. */
+    const val PREFERENCE = "preference"
+    const val PREFERENCE_DONE = "Moved."
     const val UNDO_LABEL = "Undo"
     const val UNDO_DONE = "Undone. Atlas is back to the old fact."
 
@@ -93,6 +97,7 @@ object MemoryFeedback {
             }
             QUIET -> buildJsonObject { put("id", id); put("kind", QUIET); put("on", on) }
             UNDO_CORRECTION -> buildJsonObject { put("id", id); put("kind", UNDO_CORRECTION) }
+            PREFERENCE -> buildJsonObject { put("id", id); put("kind", PREFERENCE); put("on", on) }
             else -> return null
         }
         return obj.toString()
@@ -101,6 +106,7 @@ object MemoryFeedback {
     /** The sentence for a tap that went through. */
     fun doneLine(kind: String): String = when (kind) {
         WRONG -> WRONG_DONE
+        PREFERENCE -> PREFERENCE_DONE
         NOT_RELEVANT -> NOT_RELEVANT_DONE
         UNDO_CORRECTION -> UNDO_DONE
         else -> QUIET_DONE

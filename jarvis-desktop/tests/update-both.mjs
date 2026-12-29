@@ -46,7 +46,12 @@ const check = async (name, fn) => {
 };
 
 const VIEW = { width: 760, height: 1100 };
-const open = (data = {}) => K.open(browser, base, "settings.html", data, VIEW);
+/** The card, with "Advanced" open: the folder boxes live under it. */
+const open = async (data = {}) => {
+  const page = await K.open(browser, base, "settings.html", data, VIEW);
+  await page.evaluate(() => { document.getElementById("update-advanced").open = true; });
+  return page;
+};
 const calls = (page) => page.evaluate(() => window.__calls.map((c) => c[0]));
 
 /** Opens the card, presses Update, picks a pace (the recommended one unless

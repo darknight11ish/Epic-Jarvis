@@ -1,0 +1,1 @@
+- **Update everything no longer undoes itself after adding missing pieces.** The files it repairs are now recorded, so the final file check accepts them.

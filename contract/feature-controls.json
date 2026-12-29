@@ -10487,7 +10487,7 @@
       "label_note": ""
     },
     {
-      "id": "permissions-page",
+      "id": "allowed-to-do",
       "name": "See what Atlas is allowed to do",
       "group": "Safety",
       "surface": "both",

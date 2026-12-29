@@ -879,7 +879,7 @@ CORE_OWNER_WORDED = (
     ('What is Creator mode: put a skill or a plug-in in a waiting folder?', 'creator-mode'),
     ('What is Approval cards?', 'approvals'),
     ('What is What asks first?', 'what-asks-first'),
-    ('What is See what Atlas is allowed to do?', 'permissions-page'),
+    ('What is See what Atlas is allowed to do?', 'allowed-to-do'),
     ('What is Lock Atlas, and hide what it remembers?', 'app-lock'),
     ('What is Hand a captcha to your phone ("Solve it here")?', 'captcha-handoff'),
     ('What is When the connection is catching up?', 'stale-link'),

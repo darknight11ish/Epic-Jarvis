@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -265,6 +267,8 @@ internal fun SavedAutomaticallySection(
         }
     }
     var busyId by remember { mutableStateOf<Long?>(null) }
+    // The optional All / Facts / Preferences filter; All unless picked.
+    var kind by rememberSaveable { mutableStateOf("All") }
     // Which of the four the busy row is doing, for its label.
     var erasing by remember { mutableStateOf(false) }
     var pinning by remember { mutableStateOf(false) }
@@ -377,7 +381,21 @@ internal fun SavedAutomaticallySection(
                     color = chrome.textLo,
                 )
             }
-            shown.orEmpty().forEach { fact ->
+            val marked = shown.orEmpty().any { it.preference != null }
+            if (marked) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("All", "Facts", "Preferences").forEach { choice ->
+                        Quiet(
+                            if (choice == kind) "● $choice" else choice,
+                            modifier = Modifier.semantics { selected = choice == kind },
+                            onClick = { kind = choice },
+                        )
+                    }
+                }
+            }
+            shown.orEmpty().filter {
+                !marked || kind == "All" || (it.preference == true) == (kind == "Preferences")
+            }.forEach { fact ->
                 Gap(10)
                 Column(Modifier.fillMaxWidth()) {
                     Text(fact.text, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
@@ -617,6 +635,32 @@ internal fun SavedAutomaticallySection(
                                             } finally {
                                                 busyId = null
                                                 sharing = false
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                            fact.preference?.let { isPreference ->
+                                Quiet(
+                                    if (isPreference) "Move to Facts" else "Move to Preferences",
+                                    enabled = canAct && busyId == null,
+                                    onClick = {
+                                        busyId = fact.id
+                                        said = null
+                                        scope.launch {
+                                            try {
+                                                val (done, sentence) = JarvisRuntime.memoryFeedback(
+                                                    fact.id, com.jarvis.client.net.MemoryFeedback.PREFERENCE,
+                                                    on = !isPreference,
+                                                )
+                                                if (done) {
+                                                    facts = facts?.map {
+                                                        if (it.id == fact.id) it.copy(preference = !isPreference) else it
+                                                    }
+                                                }
+                                                said = sentence
+                                            } finally {
+                                                busyId = null
                                             }
                                         }
                                     },

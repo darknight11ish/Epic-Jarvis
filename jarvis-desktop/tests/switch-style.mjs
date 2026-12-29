@@ -41,9 +41,9 @@ function fakeStorage(start = {}, refuse = false) {
 
 await check("by importance is the default, and only the four choices are kept", () => {
   assert.deepEqual([...S.SWITCH_MODES], ["importance", "charge", "drop", "plain"]);
-  assert.equal(S.readSwitchStyle(fakeStorage()), "importance");
-  assert.equal(S.readSwitchStyle(fakeStorage({ "jarvis.switches": "disco" })), "importance");
-  assert.equal(S.readSwitchStyle({ getItem() { throw new Error("no"); } }), "importance");
+  assert.equal(S.readSwitchStyle(fakeStorage()), "plain");
+  assert.equal(S.readSwitchStyle(fakeStorage({ "jarvis.switches": "disco" })), "plain");
+  assert.equal(S.readSwitchStyle({ getItem() { throw new Error("no"); } }), "plain");
   const st = fakeStorage();
   assert.equal(S.saveSwitchStyle("plain", st), true);
   assert.equal(S.readSwitchStyle(st), "plain");

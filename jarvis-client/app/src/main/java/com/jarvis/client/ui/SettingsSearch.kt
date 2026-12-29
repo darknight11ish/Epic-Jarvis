@@ -1312,7 +1312,7 @@ object SettingsSearchWords {
     const val LABEL = "Search settings"
     const val PLACEHOLDER = "Search settings…"
     const val CLEAR = "Clear"
-    const val HINT = "Type a word to show only the settings that match."
+    const val HINT = ""
 
     /** Nothing matched. `{q}` is replaced with the words typed. */
     const val NONE = "Nothing here matches “{q}”."

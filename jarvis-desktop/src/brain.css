@@ -4542,6 +4542,7 @@ mark.find-current {
   align-items: center;
   gap: 8px;
   padding: 4px 0;
+}
 
 /* ==========================================================================
    Tasks (2026-12-27): four parts, one shown at a time. The sliding pill under

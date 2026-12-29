@@ -3078,7 +3078,7 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
-      "id": "permissions-page",
+      "id": "allowed-to-do",
       "title": "See what Atlas is allowed to do",
       "group": "Safety",
       "surface": "both",

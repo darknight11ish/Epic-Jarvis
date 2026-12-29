@@ -3,7 +3,7 @@
 The owner's feature list, as data: 213 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 367cfb5aedb67743d94487da75921c726b31680971b297da8353a19e6f3ae3f0); the apps' Features pages read their own
+`features/features.json` (sha256 478d863bccf8171958981d5ff583860192da6fbcf6bea94011618dbc76f17e43); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "367cfb5aedb67743d94487da75921c726b31680971b297da8353a19e6f3ae3f0"
+SOURCE_SHA256 = "478d863bccf8171958981d5ff583860192da6fbcf6bea94011618dbc76f17e43"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -2370,7 +2370,7 @@ FEATURES = (
         "covers": ["settings.security", "when-something-is-wrong", "phone-limits"],
     },
     {
-        "id": "permissions-page",
+        "id": "allowed-to-do",
         "group": "Safety",
         "title": "See what Atlas is allowed to do",
         "what": "One page shows what Atlas may do, what it did lately and access it has not used, and lets you pause it all.",
