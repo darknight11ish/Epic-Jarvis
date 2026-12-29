@@ -17,6 +17,7 @@
     "jarvis-link",
     "appearance-read",
     "sky-read",
-    "floating-hit-mask"
+    "floating-hit-mask",
+    "floating-close"
   ]
 }

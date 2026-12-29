@@ -1,0 +1,1 @@
+- **The floating face has a close button:** point at it and press the small × in its top corner; turn it back on in Settings or with Alt+Shift+F.

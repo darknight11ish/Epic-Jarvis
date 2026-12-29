@@ -151,6 +151,9 @@ startSkyFeed({ onEvent });
    the animal can never become unclickable (`windows.rs`'s
    `start_floating_hit_watch`). */
 const HIT_GRID = 32;
+/** True while the pointer is on the face: the close button's corner then
+ *  takes clicks as well (see the listeners further down). */
+let pointerOn = false;
 /** Where the face frame's picture is drawn, as HIT_GRID x HIT_GRID cells,
  *  left to right and top to bottom: "1" drawn, "0" background. "" when it
  *  cannot be measured at all. */
@@ -197,6 +200,13 @@ function measureHitGrid() {
         out.push(on);
       }
     }
+    // While the pointer is on the face, the close button's corner takes clicks
+    // too, or with "click through" on the press would go to whatever is behind.
+    // Only then: the rest of the time that corner is background like any other.
+    const corner = Math.ceil((32 / (window.innerWidth || 200)) * HIT_GRID);
+    for (let y = 0; pointerOn && y < corner && y < HIT_GRID; y++) {
+      for (let x = Math.max(0, HIT_GRID - corner); x < HIT_GRID; x++) out[y * HIT_GRID + x] = 1;
+    }
     return out.join("");
   } catch (error) {
     return "";
@@ -233,6 +243,22 @@ setInterval(reportHitGrid, 1000);
 // A face the owner just picked is a different picture: measure again rather
 // than waiting up to a second for the interval.
 listen("appearance-changed", () => setTimeout(reportHitGrid, 600));
+
+// Told by a real movement, not by CSS :hover, which a browser can call true
+// for a pointer that never moved. Reported at once when the pointer arrives.
+document.body.addEventListener("pointermove", () => {
+  if (pointerOn) return;
+  pointerOn = true;
+  reportHitGrid();
+});
+document.body.addEventListener("mouseleave", () => { pointerOn = false; });
+const closeButton = document.getElementById("close");
+if (closeButton) closeButton.addEventListener("click", () => {
+  if (!IS_TAURI) return;
+  TAURI.core.invoke("close_floating").catch((error) => {
+    console.error("[floating] could not close:", error);
+  });
+});
 
 /* A tap is a trick ("Tricks when tapped", the owner, 2026-12-22). The whole
    window is a drag handle, and Windows takes the pointer the moment a drag

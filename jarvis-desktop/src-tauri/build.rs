@@ -1094,6 +1094,7 @@ fn main() {
             // window alone - permissions/surfaces.toml's "floating-hit-mask"
             // set.
             "note_floating_hit_mask",
+            "close_floating",
             // Bug audit 2026-09-27, desktop-rust finding #2: crash_notes and
             // find_python were added to generate_handler! in lib.rs but
             // never added here, so no permission file ever existed for

@@ -2124,6 +2124,8 @@ pub fn run() {
             // animal (2026-10-10). The floating window is the only one
             // granted it - permissions/surfaces.toml's "floating-hit-mask".
             commands::note_floating_hit_mask,
+            // The face's own close button: off only.
+            commands::close_floating,
             commands::prefill_quickbar,
             commands::capture_note,
             commands::capture_note_status,

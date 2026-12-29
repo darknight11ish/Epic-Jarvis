@@ -4757,6 +4757,16 @@ pub async fn set_floating(
     Ok(enabled)
 }
 
+/// The floating face's own close button (field test, 2026-12-29: there was no
+/// way to close it from the face itself). It can only turn the face OFF - the
+/// same as unticking "Floating face" in Settings - so the face's window is not
+/// granted [`set_floating`], which can also turn it on, resize it and make it
+/// click-through.
+#[tauri::command]
+pub async fn close_floating(app: AppHandle) -> Result<bool, String> {
+    set_floating(app, false, None, None).await
+}
+
 /// The floating face's own page reporting where its picture is drawn: one
 /// character per cell of a `windows::FLOATING_HIT_GRID`-square grid, `1` for
 /// a cell the face is drawn in, read left to right and top to bottom; or the
