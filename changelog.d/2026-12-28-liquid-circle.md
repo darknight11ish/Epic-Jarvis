@@ -1,0 +1,1 @@
+- **The filling circle (downloads, progress) no longer shows a blank right side as the water moves.** Both apps.

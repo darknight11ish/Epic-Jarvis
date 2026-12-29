@@ -1,0 +1,1 @@
+- **Three things that said "your PC is older" now reach your PC.** The About-you card, "bring it up again" and saving a test question arrive with the next update.

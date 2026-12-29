@@ -89,14 +89,14 @@ object PhoneTools {
     fun timerSaid(seconds: Int, label: String?): String =
         "Asked this phone's Clock app for a ${durationWords(seconds)} timer" +
             (label?.let { " (\"$it\")" } ?: "") +
-            ". It rings on this phone even with your PC off; your PC doesn't know about it."
+            ". Check your Clock app, since Atlas can't confirm it was set; your PC doesn't know about it."
 
     /** Said after an alarm was handed to the Clock app. */
     fun alarmSaid(hour: Int, minute: Int, label: String?, tomorrow: Boolean): String =
         "Asked this phone's Clock app for an alarm at ${clockWords(hour, minute)} " +
             (if (tomorrow) "tomorrow" else "today") +
             (label?.let { " (\"$it\")" } ?: "") +
-            ". It rings on this phone even with your PC off; your PC doesn't know about it."
+            ". Check your Clock app, since Atlas can't confirm it was set; your PC doesn't know about it."
 
     /** Said after a note was saved. [kept] is how many are now on the phone. */
     fun noteSaid(text: String, kept: Int): String =

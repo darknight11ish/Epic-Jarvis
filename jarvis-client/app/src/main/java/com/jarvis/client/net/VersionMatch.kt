@@ -71,7 +71,7 @@ object VersionMatch {
 
     /**
      * Every field a waiting approval card can carry (jarvis_gate.pending()),
-     * and the ones [normalisePendingRow] adds itself; `backend/test_match.py`
+     * the "rating" jarvis_card_risk adds to it, and the ones [normalisePendingRow] adds itself; `backend/test_match.py`
      * fails if the gate gains one that is not here.
      */
     val KNOWN_CARD_FIELDS = setOf(
@@ -79,7 +79,7 @@ object VersionMatch {
         "notice", "raised", "options", "task", "task_id", "source", "title", "summary",
         "replaces", "replaces_kind", "replaces_heading", "replaces_note", "expires_in",
         "expires_at_ms", "hidden_bytes", "hidden_bytes_more", "cost", "everyday",
-        "sign_text", "summary_hidden", "form_picture", "unknown_fields",
+        "sign_text", "summary_hidden", "form_picture", "unknown_fields", "rating",
     )
 
     fun unknownCapabilities(names: Set<String>): Set<String> = names - KNOWN_CAPABILITIES

@@ -2066,3 +2066,21 @@ select:focus-visible {
 /* "Approval cards": the other card settings (card-prefs-settings.js). */
 .cp-options { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; align-items: flex-start; }
 .cp-option { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Settings as pages (settings-groups.js). Search ignores the page chosen. */
+body:not(.searching) [data-other-group] { display: none !important; }
+body.settings-grouped:not(.searching) .settings-jump { display: none; }
+.settings-rail { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 16px; }
+.settings-rail button {
+  font: inherit; text-align: left; cursor: pointer; padding: 8px 12px;
+  background: none; color: inherit; border: 1px solid transparent; border-radius: 8px;
+}
+.settings-rail button:hover { border-color: currentColor; }
+.settings-rail button[aria-current="page"] { border-color: currentColor; font-weight: 600; }
+@media (min-width: 900px) {
+  .settings-rail {
+    position: fixed; top: 0; bottom: 0; left: 0; width: 196px; overflow-y: auto;
+    flex-direction: column; flex-wrap: nowrap; padding: 20px 10px;
+  }
+  body:has(.settings-rail) main.page { margin-left: 216px; }
+}
