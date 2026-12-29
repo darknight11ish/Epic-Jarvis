@@ -1,1 +1,0 @@
-- **Buttons on the phone's widgets work again.** Pressing a widget button (the timer, focus or other buttons on a described widget, Deny on the approval widget, ticking a habit) did nothing, because the app crashed behind the scenes.

@@ -1,1 +1,0 @@
-- **More action receipts are kept.** The limit is now 100,000 instead of 5,000, so ordinary use is bounded by the 90 days, not the count.

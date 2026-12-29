@@ -1,1 +1,0 @@
-- **2026-12-28 — GitHub is tested with practice cases and a practice repository:** the owner picked "Plus a practice repo". The cases come first; real jobs on a throwaway repository follow, with approval cards. Rules: none.

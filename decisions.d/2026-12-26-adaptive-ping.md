@@ -1,1 +1,0 @@
-- **2026-12-26 — Adaptive phone ping:** the owner first chose "Check battery first", then said "Build the adaptive ping": every 20 seconds while the app is in use or charging, less often when idle on battery, a setting that starts off and can be changed by asking. This allows a slower stale-link notice only while the phone is idle with the setting on. Rules: none.

@@ -1,1 +1,0 @@
-- **Easier changes to subscriptions and Facebook drafts (2026-12-26).** Say it any way Atlas Live hears it ("10 pounds 99", "stop reminding me about Netflix", "change the Garden Club post to say ..."), set how many days early every renewal reminder comes, or use the new "Subscriptions and posts" card on the PC (Brain, Work). Not yet tried on your PC or phone.

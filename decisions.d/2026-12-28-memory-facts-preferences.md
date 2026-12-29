@@ -1,1 +1,0 @@
-- **2026-12-28 — Facts and preferences in Memory:** the owner asked for an optional filter and chose "Sort, and let me fix": the PC guesses from the wording, one tap moves an item. No new page or card; moving an item changes only the label. Rules: none.

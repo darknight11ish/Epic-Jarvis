@@ -1,1 +1,0 @@
-- **Atlas no longer turns "what can't you do" into "did you mean: what can you do".** A question with "not", "can't" or "never" in it is left as you wrote it.

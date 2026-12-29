@@ -1,1 +1,0 @@
-- **Tool history.** Brain → Work → Activity on the PC, and Past approvals on the phone, now show which tools are on or off, how often each was used in the last 90 days, and recent on/off changes.

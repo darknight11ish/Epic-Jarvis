@@ -1,1 +1,0 @@
-- **Search everywhere finds notes with your words in any order.** "Boiler service" now finds a note that says "book the service for the boiler", the same way old chats are matched.

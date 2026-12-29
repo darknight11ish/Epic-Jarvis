@@ -1,1 +1,0 @@
-- **A failed update now says which question failed:** the "Atlas starts and answers" check names the request that got no good answer in the update problem report, and waits 30 seconds for each answer instead of 10, so a busy PC is less likely to have a good update undone.

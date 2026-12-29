@@ -1,1 +1,0 @@
-- **2026-12-27 — Atlas asks only when a wrong guess matters:** by "clarify" the owner means Atlas sends him a visible question for more detail, without being annoying or demanding. He chose "Only if it matters": ask when a wrong guess would cost something (send, delete, save, spend); otherwise guess, say the guess, and offer to change it. Rules: none.

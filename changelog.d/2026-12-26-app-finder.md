@@ -1,1 +1,0 @@
-- **"Find me an app" (2026-12-26).** Ask "find me an app that records bird songs offline" and Atlas searches F-Droid, GitHub and the web, lists the closest apps with what their descriptions don't mention, links Google Play's search and offers to build one. On the phone, "search the play store for ..." opens Google Play's search. It installs nothing.

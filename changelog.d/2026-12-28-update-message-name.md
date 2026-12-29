@@ -1,1 +1,0 @@
-- **Update messages on the PC say "Atlas Desktop",** not the old name.

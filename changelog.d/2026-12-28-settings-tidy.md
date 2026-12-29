@@ -1,1 +1,0 @@
-- **Settings is tidier and recovers by itself.** The Updates box and the note about the Brain no longer repeat on every page, searching marks and shows the matching row, and a card that could not reach your PC tries again and has a "Try again" button.

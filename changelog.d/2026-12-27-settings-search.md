@@ -1,1 +1,0 @@
-- **Settings search on the phone finds "Simple Home" and "Offline".** Both new switches answered "Nothing here matches".

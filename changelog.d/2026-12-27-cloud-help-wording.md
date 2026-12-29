@@ -1,1 +1,0 @@
-- **Asking about "cloud help" now gives the real answer:** Atlas reads the PC's own switch for "is cloud help on?", where before the chat model guessed and could say off while it was on.

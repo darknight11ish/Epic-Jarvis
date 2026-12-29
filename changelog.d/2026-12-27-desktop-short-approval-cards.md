@@ -1,1 +1,0 @@
-- **Approval cards start short on the PC too.** The PC's cards now show one plain line and an "Explain more" button, as the phone's already do. Settings -> Approval cards, or saying "show the whole approval card", brings back the whole card, and the choice is shared by both apps.

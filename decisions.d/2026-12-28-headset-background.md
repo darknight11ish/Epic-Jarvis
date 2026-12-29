@@ -1,1 +1,0 @@
-- **2026-12-28 — The headphone button starts Live in the background:** the owner: "I want it to go directly into activating Atlas live in the background without necessarily having the app open in the foreground". The same switch and checks as before; with App lock on, the app still opens so it can ask. Choosing what each way in does comes next. Rules: none.

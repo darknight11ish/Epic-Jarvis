@@ -1,1 +1,0 @@
-- **2026-12-26 — Topic notes from saved chats are built, off until switched on:** he chose "Yes, off until I enable". Turning them on is one card (`chat_notes_on`); only his own typed or spoken messages in chats that read nothing outside are read, by the local model; sensitive lines wait for his yes; up to three labelled notes join recall. Rules: old_chats.

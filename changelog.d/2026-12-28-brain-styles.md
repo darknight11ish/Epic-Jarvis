@@ -1,1 +1,0 @@
-- **Brain's Tasks buttons look right again.** A typo in one style file left them, and other items on those pages, unstyled.

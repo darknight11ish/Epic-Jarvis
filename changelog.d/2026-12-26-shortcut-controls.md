@@ -1,1 +1,0 @@
-- **Shortcut off switch and clash check (2026-12-26).** On the PC, any of Atlas's keys except Stop everything can be turned off in Settings, Shortcuts, or changed by asking ("turn off the ask box shortcut", "change the ask box shortcut to Control Shift Space"). "Check for clashes" (or "check my shortcuts") shows what else on the PC may use a key and offers free ones.

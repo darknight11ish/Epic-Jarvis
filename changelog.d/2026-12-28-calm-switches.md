@@ -1,1 +1,0 @@
-- **Switches slide calmly.** Plain is now the default switch animation on the PC and the phone, and its slide is a little slower. The fancier styles are still choices.

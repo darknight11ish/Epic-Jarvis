@@ -1,1 +1,0 @@
-- **The phone's own AI model can now use a faster engine on newer phones:** the app includes a second build of its on-phone engine for phones whose chip has the newer maths instructions, and other phones keep using the standard one; the speed test says which one ran, and the speed gain has not been measured on a phone yet.

@@ -1,1 +1,0 @@
-- **Phone with the PC off: clearer words.** An alarm or timer no longer claims it will ring, skips the "Open with" question when you have two clock apps, and an unreachable PC is no longer described as a slow one.

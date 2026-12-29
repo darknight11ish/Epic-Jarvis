@@ -1,1 +1,0 @@
-- **Atlas no longer says what an email holds before it has read it.**

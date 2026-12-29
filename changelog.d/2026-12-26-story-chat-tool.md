@@ -1,1 +1,0 @@
-- **Build a story by talking to Atlas:** ask how someone's story is coming along in your own words, or say "add an idea to Nana's story". Atlas can add a person, an idea card or a note, and shows you the exact words on a card first. It never writes the story, never marks that someone agreed to be recorded, and never starts a recording. Both tools are off until you turn them on.

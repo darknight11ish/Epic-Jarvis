@@ -1,1 +1,0 @@
-- **2026-12-27 — Three of Atlas's own tools get connected:** after a review of the tools built for Atlas, the owner chose all of the first three fixes: a switch of its own for the job helper (turned on by one card), a chat sentence for the Decision lab, and the Story desk folder in the backup. Rules: none.

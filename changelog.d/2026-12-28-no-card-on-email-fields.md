@@ -1,1 +1,0 @@
-- **An email read out to you no longer turns into a question card.** A From / Subject / Content list followed by a question was drawn as choices with a Send button.

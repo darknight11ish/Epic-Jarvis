@@ -1,1 +1,0 @@
-- **The 3D characters appear much sooner.** Steward and the other characters showed the flat drawing for up to a minute; a simpler 3D version now comes first, and the small previews no longer stay flat.

@@ -1,1 +1,0 @@
-- **Ask about a photo with your PC off (2026-12-27).** With Google's Gemma 4 model on the phone and Local AI on, a photo you attach while the PC can't be reached (or on a "Just this phone" setup) is looked at by the phone's own model, and it stays on the phone. Not tried on a real phone yet.

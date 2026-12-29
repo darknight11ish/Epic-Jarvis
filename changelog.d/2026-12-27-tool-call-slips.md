@@ -1,1 +1,0 @@
-- **Fewer tool calls turned away for small slips.** When the model writes a choice in capitals, leaves an unused field blank, or puts a list in quotes, Atlas now reads what it meant instead of refusing the call. A misspelled tool name gets a "Did you mean" hint. Approval cards are unchanged.

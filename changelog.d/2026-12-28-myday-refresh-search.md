@@ -1,1 +1,0 @@
-- **My day on the PC re-reads itself when you come back to it,** and searching Settings for "sign in browser" lists Devices first.

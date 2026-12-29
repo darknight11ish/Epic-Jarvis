@@ -1,1 +1,0 @@
-- **Saved cloud answers now really work (2026-12-27).** With "turn on saving cloud answers" (off by default), a cloud answer is kept on your PC, encrypted, and used again when you ask the same question, so it is not sent to the cloud twice. The reply says it used one. Before this, the switch could be turned on but nothing was ever saved.

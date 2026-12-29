@@ -1,1 +1,0 @@
-- **Say "I'm going to bed, get as much done as you can without me".** Atlas now understands it: one card lists what it will do, then it researches, summarizes and drafts from your lists. Settings, Limits, on either app, picks Safe prep, Prep plus code or Just a list. Nothing is sent or changed while you sleep.

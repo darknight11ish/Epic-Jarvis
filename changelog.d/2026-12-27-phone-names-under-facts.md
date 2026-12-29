@@ -1,1 +1,0 @@
-- **The phone shows who and what each saved fact is about.** Under a fact in "Saved automatically", tap a name to open "About <name>" with that name's facts, as on the PC.

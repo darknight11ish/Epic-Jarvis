@@ -1,1 +1,0 @@
-- **Search your texts by topic (2026-12-27).** Say "find texts about the dentist" or "what did Mom text me about dinner". It needs the Reading texts switch on the phone, leaves out the people you skip, hides one-time codes, and sees ordinary text messages only, not chat apps. Not yet tried on a real phone.

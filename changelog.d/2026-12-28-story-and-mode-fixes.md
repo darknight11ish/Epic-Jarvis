@@ -1,1 +1,0 @@
-- **Story desk and mode fixes from testing.** A mode now says it is holding a tool back, and the main window shows which mode is on. "Write Rosa's story for me" gets the plain answer, kept-out lines are crossed through, and waiting and progress messages tell the truth.

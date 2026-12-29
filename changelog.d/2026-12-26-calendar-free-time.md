@@ -1,1 +1,0 @@
-- **Ask Atlas when you are free (2026-12-26).** "When am I free Thursday?", "Am I free on Friday at 3?" or "Find me an hour free this week", by typing or in Atlas Live. It checks the Atlas calendar, and Google when it is connected, and tells you the open times. It counts 8 in the morning to 10 at night until you say otherwise ("count my free time from 9am to 6pm").

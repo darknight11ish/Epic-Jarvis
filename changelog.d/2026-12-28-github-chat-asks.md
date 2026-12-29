@@ -1,1 +1,0 @@
-- **Closing an issue, renaming or merging a pull request by chat now asks for its card.** Atlas no longer answers that it has no access without trying, or treats renaming a pull request as renaming one of your notes.

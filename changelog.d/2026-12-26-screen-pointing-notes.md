@@ -1,1 +1,0 @@
-- **Atlas can point at things on your screen and leave short notes (off until you turn it on).** Ask "walk me through saving this" and Atlas marks up to four buttons with a number and a note. It never clicks. Turn on **Pointing and notes on screen** in Settings, Show me where to click, or say "turn on pointing on screen". PC only, and not yet tried on a real PC.

@@ -1,1 +1,0 @@
-- **Atlas reaches further into Android, if you turn it on.** A small panel over other apps when you hold the assistant button, briefs that read themselves when your car or headphones connect or when you plug in at night, a counts-only lock screen widget, and "Brief me" in Android Auto.

@@ -1,1 +1,0 @@
-- **Approval cards on the PC say the details in words.** A card that showed a block of code like {"from": ..., "to": ...} now says it in plain lines, as the phone does. Commands, diffs and emails are still shown exactly as written.

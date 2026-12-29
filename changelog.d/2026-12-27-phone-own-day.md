@@ -1,1 +1,0 @@
-- **A phone with no PC now keeps your reminders, calendar, lists and morning briefing, remembers how you like your phone, and says plainly what it can and cannot do.**

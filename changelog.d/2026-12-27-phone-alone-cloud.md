@@ -1,1 +1,0 @@
-- **A phone with no PC can now use a free cloud model, as much as you choose.** Off by default; "Ask each time" shows a card first, and "Cloud first" sends what you type without one.

@@ -1,1 +1,0 @@
-- **Phone: Approve works again on approval cards.** The phone paused it on every card, saying it was too old, because it did not count the risk rating as something it can show.

@@ -1,1 +1,0 @@
-- **Glass look now shows on the widget.** The widget's panel stayed solid whether Glass look was on or off.

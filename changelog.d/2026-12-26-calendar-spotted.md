@@ -1,1 +1,0 @@
-- **Atlas offers to put dates from your email or pictures on your calendar (2026-12-26).** After it reads your email, a picture or a file for you, it mentions any coming date it saw. Nothing is added unless you say "add it to my calendar" and approve the card. "Stop offering events from my email" turns the offers off.

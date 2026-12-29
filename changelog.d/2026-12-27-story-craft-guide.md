@@ -1,1 +1,0 @@
-- **Story desk feedback now knows what a good life story does.** A reader's notes, open questions and "Listen with me" get a short guide: give a moment room, keep their own way of talking, and treat "I'm not sure" as honest. Atlas still never writes or suggests a fact. How much better the feedback is on the real model is not measured yet.

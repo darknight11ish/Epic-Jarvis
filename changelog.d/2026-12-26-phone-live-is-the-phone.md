@@ -1,1 +1,0 @@
-- **A phone's Atlas Live voice now counts as the phone (2026-12-26).** Its spoken turns reach the PC from the PC's own address, so "only from this PC" checks let them through: "watch with me" said on the phone started watching the PC's screen. Now refused. Checked with the backend suites only, not on a phone.

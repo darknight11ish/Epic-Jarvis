@@ -1,1 +1,0 @@
-- **Switches slide once.** With animated switches, the knob no longer slides over, jumps back and slides again.

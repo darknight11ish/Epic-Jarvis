@@ -1,1 +1,0 @@
-- **Phone: type "send a file to my PC"** and Atlas asks its name, searches the one phone folder you choose, and sends the file you pick to the PC folder you pick, with the usual card on the PC.

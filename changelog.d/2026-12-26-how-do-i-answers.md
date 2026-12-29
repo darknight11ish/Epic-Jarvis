@@ -1,1 +1,0 @@
-- **"How do I ..." no longer answers about timers.** Questions such as "how do I set up Atlas" or "how do I add a face" were answered with how to set a timer; only questions about reminders, timers, alarms and lists get that answer now.

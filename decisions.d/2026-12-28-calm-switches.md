@@ -1,1 +1,0 @@
-- **2026-12-28 — Plain switches by default:** the owner found the drop oval "annoying" and the quick slide "a touch too fast"; Plain is the default for everyone and takes about a quarter second. Replaces "All, by importance" (2026-12-20) as the default only. Rules: none.

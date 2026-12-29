@@ -1,1 +1,0 @@
-- **Scheduled tasks ask when you set them up.** A task that needs your yes (opening a program, an update, your briefing, the Internet steps of a scheduled mode) asks once as you schedule it, then runs without asking. If anything differs from what you approved, it waits and asks again. You can allow some differences, such as running late.

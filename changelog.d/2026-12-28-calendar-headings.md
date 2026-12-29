@@ -1,1 +1,0 @@
-- **Calendar on the PC: the day names now sit over the right dates,** and Week view no longer shows the month grid above the week.

@@ -1,1 +1,0 @@
-- **The Updates section is much shorter.** The rarely used choices (installing by itself, what to do when a check fails, folders, how it works) are under "Advanced".

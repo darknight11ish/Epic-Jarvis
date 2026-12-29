@@ -1,1 +1,0 @@
-- **2026-12-27 — Glass everywhere:** asked during the field test, the owner chose "Glass everywhere": the glass look also goes on Settings, the Brain and the other windows of the PC app. Approval cards stay solid and High Contrast stays solid. This replaces "Glass on floating things only" of 2026-12-22. Not built yet. Rules: none.

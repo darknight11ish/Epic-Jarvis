@@ -1,1 +1,0 @@
-- **Atlas no longer says an email is waiting on an approval card when there is none.**

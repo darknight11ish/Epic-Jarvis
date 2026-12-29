@@ -1,1 +1,0 @@
-- **Transcripts keep the end of a recording.** The last few seconds (anything under 5) were silently left out, and a recording shorter than 5 seconds read as "no speech". A PC without speech-to-text set up now says so instead of "no speech was recognised". A transcript re-saved with Windows line endings is no longer refused.

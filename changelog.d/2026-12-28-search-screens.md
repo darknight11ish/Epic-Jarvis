@@ -1,1 +1,0 @@
-- **Search your own things from Find anything, on both apps:** type, then press "Search my stuff". It finds old chats (by meaning too), saved facts, notes and files; "Deeper" also looks inside files, screenshots and recordings.

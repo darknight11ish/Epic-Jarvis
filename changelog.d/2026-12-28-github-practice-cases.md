@@ -1,1 +1,0 @@
-- **The model test on your PC now has a GitHub part.** Everyday GitHub requests with a made-up repository, scored on the first tool the AI picks. Nothing is sent to GitHub.

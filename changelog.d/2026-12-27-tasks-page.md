@@ -1,1 +1,0 @@
-- **A Tasks page in both apps.** Running now, scheduled, history with a plain report of each run, and your past approvals, with Pause, Stop and Continue. On the PC it is a new Tasks tab in the Brain; on the phone it is under Jobs and approvals. Say "open my tasks". The list of finished runs now survives a restart.

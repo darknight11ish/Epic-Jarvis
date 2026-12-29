@@ -1,1 +1,0 @@
-- **Make your own.** Say an idea and Atlas shows how to build it (a widget, a routine, a personality and more), or says plainly what is in the way. Find it under "Everything Atlas can do" on the PC and the phone, try three examples on first launch, or ask "what can I build?".

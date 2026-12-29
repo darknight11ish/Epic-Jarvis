@@ -1,1 +1,0 @@
-- **More phone fixes from the field test.** The "Coming up" widget lists a running timer; "timer set" clears itself; words typed but not sent survive an app update (pasted text is not kept); and an old "half done" update message goes once both halves match.

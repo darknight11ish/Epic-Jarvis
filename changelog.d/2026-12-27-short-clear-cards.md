@@ -1,1 +1,0 @@
-- **Approval cards are shorter and easier to read.** On the phone, a card now shows the words written for you, without extra lines like "Text:", "Count: 7" or "Raised by: update", and in the normal typeface rather than the code one. The card that adds missing safety ratings names each action in plain words.

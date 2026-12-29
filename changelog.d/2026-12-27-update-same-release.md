@@ -1,1 +1,0 @@
-- **Updates keep the app and the engine on the same version.** Update everything now downloads and checks the new app first, then updates the engine to exactly that release, so one published while you wait can no longer leave the two apart.

@@ -1,1 +1,0 @@
-- **Fewer taps on approval cards.** A card that cannot be undone, leaves your PC or was rushed now starts open, on the PC and the phone, so you no longer have to press "Explain more" before you can approve it. Approve still waits a moment.

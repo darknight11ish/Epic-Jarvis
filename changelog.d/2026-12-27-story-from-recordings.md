@@ -1,1 +1,0 @@
-- **Start a story from recordings (2026-12-27).** On the Story desk, in both apps, press "Start from recordings": say whose story it is, whether they agreed to be recorded, and pick the files. Atlas saves them, asks on one card to type them up, then lists what it needs to know (who is Speaker 1, who they are to you) instead of guessing. Not yet tried on a real PC or phone.

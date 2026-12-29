@@ -1,1 +1,0 @@
-- **DeepSeek can review one of Atlas's own pull requests (off to start):** turn it on in Presets, Cloud, "Code review: where code goes", then say "have DeepSeek review pull request 123". A card shows every word that would be sent. It sees only as much as fits on that card, and it changes nothing.

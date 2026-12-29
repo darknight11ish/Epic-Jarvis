@@ -1,1 +1,0 @@
-- **Change a picture card by asking:** Say "make it a line chart" or "add two more cards" and Atlas draws the changed card. "Turn on picture cards" and "turn off picture cards" work in chat and Atlas Live, and the phone's Atlas Live screen now shows the card too.

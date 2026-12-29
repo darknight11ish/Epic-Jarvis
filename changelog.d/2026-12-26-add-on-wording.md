@@ -1,1 +1,0 @@
-- **Chat understands "add-on" (2026-12-26).** "Turn off the news add-on" used to go to the AI model, which switched nothing; only "plugin" was understood, although the replies say "add-on". Tried on a throwaway copy of the server with a stand-in model, not on a real PC.

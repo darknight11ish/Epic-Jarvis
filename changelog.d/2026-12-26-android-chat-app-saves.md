@@ -1,1 +1,0 @@
-- **An Android app made from chat can be saved into its project (2026-12-26).** Until now the merge said the task had not changed anything. The merge card now shows the app's page, name and colours (or its screens), and a new task starts from that saved app. Not tried on a real PC.

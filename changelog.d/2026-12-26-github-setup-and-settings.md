@@ -1,1 +1,0 @@
-- **GitHub: one-step setup, your main project, and switches in both apps:** "set up GitHub" walks through the token, the tools and your project in one go. "My main project is owner/name" makes "my pull requests" mean yours. Settings, What asks first, has the GitHub shortcuts and the plain-words switch on the desktop and the phone (the phone can turn shortcuts off).

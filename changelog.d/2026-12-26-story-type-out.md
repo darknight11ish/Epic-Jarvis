@@ -1,1 +1,0 @@
-- **Type out a handwritten page on the Story desk.** Pick a photo in a person's files, press "Type out this page", and a model on your PC types the words beside it, with unsure places marked for you to check. Nothing goes online. Not yet tried on the PC with a real page.

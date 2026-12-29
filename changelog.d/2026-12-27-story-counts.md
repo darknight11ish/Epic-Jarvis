@@ -1,1 +1,0 @@
-- **The Story desk's word counts and tree catch up after writing.** They stayed at the old numbers until the person was opened again.

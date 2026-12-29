@@ -1,1 +1,0 @@
-- **Atlas asks instead of guessing in two places:** "add this to my preferences" quotes your previous message and keeps it only when you say yes, and "send it" or "save this" at the start of a chat asks what you mean.
