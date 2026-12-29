@@ -549,7 +549,8 @@ await check("widget window: board mode gives the window's backdrop away; face mo
   await page.close();
   assert.equal(faceMode.face, true, "face mode is drawing the face");
   assert.equal(faceMode.boardMode, false);
-  assert.match(faceMode.shell, /^rgba\(4, 7, 12/, `face mode paints ${faceMode.shell}`);
+  // The window's own colour, see-through when Glass is on (2026-12-28).
+  assert.match(faceMode.shell, /^(rgba\(4, 7, 12|color\(srgb 0\.015\d* 0\.027\d* 0\.047\d*)/, `face mode paints ${faceMode.shell}`);
   assert.equal(boardMode.boardMode, true);
   assert.equal(boardMode.shell, "rgba(0, 0, 0, 0)", "the shell gives way");
   assert.equal(boardMode.tray, "rgba(0, 0, 0, 0)", "the tray gives way");
@@ -557,7 +558,7 @@ await check("widget window: board mode gives the window's backdrop away; face mo
   assert.ok(boardMode.card.includes("0.502"), `the card's own alpha: ${boardMode.card}`);
   // The compact bar and the rows below the widget keep their own colour, so
   // they read as they do in every other state.
-  assert.match(boardMode.bar, /^rgba\(4, 7, 12/, `the bar keeps ${boardMode.bar}`);
+  assert.match(boardMode.bar, /^(rgba\(4, 7, 12|color\(srgb 0\.015\d* 0\.027\d* 0\.047\d*)/, `the bar keeps ${boardMode.bar}`);
   assert.match(boardMode.rows, /^rgba\(4, 7, 12/, `the rows keep ${boardMode.rows}`);
 });
 
