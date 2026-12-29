@@ -39030,10 +39030,13 @@ no network, no socket, no elevation and no subprocess except that read-only
 `git ls-files`, and `backend/test_storage_health.py` proves the user-data folder
 is byte-identical before and after a cleanup.
 
-**No app screen, said plainly.** Neither app draws a storage page and the HUD's
-fixed read allowlist does not carry the storage routes; the model's tools are the
-owner's door once they are wired (§184.10 says exactly what is and is not built
-on the tree this was written from).
+**Both apps draw it (2026-12-29).** Settings, "Free up space": the desktop
+(`storage.rs`, `free-space-settings.js`) and the phone (`net/FreeSpace.kt`,
+`FreeSpacePlate.kt`) read the dry run with all seven categories and show a size
+per row. Only `temp_files` and `pycache` start ticked. Only the ticked names are
+posted, the POST is held on a stale link, and the PC's one card still decides.
+The phone also clears its own cache (card pictures made for sharing, and upload
+copies left over a day); that never goes to the PC.
 
 ### 184.9 Refreshing its own abilities awareness
 
@@ -39106,16 +39109,9 @@ other tool, and §184.10 says what the shipped list names on this tree.
   behind its ONE `conversation_clear` card. The explainer and `open_area` from
   the first sketch are still NOT built; the portrait's routes and the existing
   `feature_guide` answer that side.
-- **The storage routes have one chat start and no app screen yet** (2026-12-11:
-  "clear my temp files" in chat raises the same ONE `storage_cleanup` card
-  through `POST /api/storage/cleanup`, never anything on its own; no model tool
-  and no app page yet), on the tree
-  this was written from: `/api/storage/scan`, `/api/storage/cleanup/plan` and
-  `/api/storage/cleanup` answer and are fully tested, but no `storage_scan`/
-  `storage_cleanup` model tool is registered and neither app draws a storage
-  page. The storage module itself carries the exact tool names its wiring
-  worker is to add (`TOOL_ROWS`), and its card wording is already built; this
-  section says what is real, not what is next.
+- **The storage routes have a chat start and, since 2026-12-29, a screen in both
+  apps** (184.8), but still no model tool: no `storage_scan`/`storage_cleanup`
+  tool is registered. The module carries the exact tool names (`TOOL_ROWS`).
 - **`refresh_abilities` now ships ON in the shipped `[tools].enabled` list**
   (2026-11-04, Gemini's ruling Q2), beside `self_portrait`,
   `conversation_find`, `conversation_open`, `feature_guide`, `change_setting`,
@@ -39148,7 +39144,7 @@ other tool, and §184.10 says what the shipped list names on this tree.
 | More than one conversation window | **desktop only** - the extra `chat-*` windows | one screen at a time | recorded in `docs/ARCHITECTURE.md` section 8 |
 | Clearing one conversation | the card is answered in any window (Windows Hello where the gate asks) | the card is answered on Home like any card; its History delete keeps its own confirm | one action, one decision, everywhere |
 | The version handshake / Update | **desktop only** | none | a phone cannot patch this PC's backend (the existing one-sided decision, ARCHITECTURE section 8) |
-| Storage scan and cleanup (184.8) | **no screen, no tool on this tree** | **no screen, no tool on this tree** | the routes and the ONE card are built and tested; the door is the model tool the wiring worker adds, never a client-side clear |
+| Storage scan and cleanup (184.8) | Settings, Free up space | the same, plus its own cache | one card, on the PC's files only; no model tool |
 | Refreshing the abilities (184.9) | the `refresh_abilities` tool in either app's chat - it is in the shipped `[tools].enabled` since 2026-11-04, and an existing settings file keeps whatever it had; `POST /api/self/refresh` is a route both apps may call | same | one read of this PC's own modules; no card and nothing restarted |
 
 **Tests.** `backend/test_self_portrait.py` (added with the module; it is what

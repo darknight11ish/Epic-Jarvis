@@ -936,6 +936,10 @@ fn main() {
             // held on a stale link; off and unpacking into a new folder are not.
             "set_backup_stories",
             "restore_stories",
+            // Settings' "Free up space" (2026-12-29): a dry-run size list and
+            // one approval card for the ticked things only.
+            "get_storage_plan",
+            "clear_storage",
             // Settings' "Devices" (docs/PAIRING-DESIGN.md, phase 1): the
             // address for the QR code, start / watch / cancel a pairing
             // (the QR code drawn in Rust; the window hidden from screen

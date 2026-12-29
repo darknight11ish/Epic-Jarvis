@@ -807,6 +807,8 @@ CLASSIFICATION = {
     # `/api/backup/commit` (both PHONE_ONLY, below). What stays the PC's alone:
     # setting the folder, the PC's own one-call "Back up now", listing,
     # previewing and restoring.
+    "/api/storage/cleanup": ("ported", "\"Free up space\": only the ticked categories are sent, and the PC raises ONE storage_cleanup card. Desktop: Settings, Free up space (storage.rs); phone: Settings, Free up space (net/FreeSpace.kt)."),
+    "/api/storage/cleanup/plan": ("ported", "\"Free up space\": the dry run both apps read for their sizes; it writes nothing."),
     "/api/backup": ("ported", "\"Backups\": the folder, whether a card is waiting, the last backup and the last restore's outcome (a one-time recovery code included exactly once). Desktop: Settings, Backups (backup.rs get_backup, settings window only), the full view. Phone: the same route is read for the one line it has always carried (\"Last backup: ...\"); the folder's own state comes from `/api/backup/status` (docs/ARCHITECTURE.md section 8)."),
     # 2026-10-24: `/api/backup/commit` moved OUT of PHONE_ONLY and in HERE. The
     # owner's first decision (the phone may ASK, the write is PC-only) left a
@@ -1464,8 +1466,6 @@ BACKEND_ONLY = {
     # it is present; while it is absent nothing is served, so neither app calls
     # one. Its ONE `storage_cleanup` card is that module's own.
     "/api/storage/scan": "storage self-scan module (jarvis_storage_health.py); routes wired defensively by the self-portrait plugin, no client screen; client wiring is a follow-up",
-    "/api/storage/cleanup/plan": "storage self-scan module (jarvis_storage_health.py); routes wired defensively by the self-portrait plugin, no client screen; client wiring is a follow-up",
-    "/api/storage/cleanup": "storage self-scan module (jarvis_storage_health.py); routes wired defensively by the self-portrait plugin, no client screen; client wiring is a follow-up",
     # The watchers' own accountability log (2026-11-04; JARVIS-API section 186;
     # backend/jarvis_watch_ci.py, plugins/ready/watch-decisions/). ONE read, and
     # it exists to be read BEFORE a watcher is allowed to interrupt, which is

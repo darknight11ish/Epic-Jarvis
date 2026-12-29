@@ -78,6 +78,7 @@ object MenuPlaces {
         "email-sending" to "settings.email-sending",
         "folders" to "settings.folders",
         "backup" to "settings.backup",
+        "free-space" to "settings.free-space",
         "watch-notify" to "settings.watch-notify",
         "phone-notify" to "settings.phone-notify",
         "screen-look" to "settings.screen-look",

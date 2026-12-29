@@ -1028,6 +1028,11 @@ permissions = [
   # and getting one backup's copy back into a new folder.
   "allow-set-backup-stories",
   "allow-restore-stories",
+  # "Free up space" (storage.rs, 2026-12-29): a read-only dry run (sizes only),
+  # and asking to clear what the owner ticked - one approval card on the PC,
+  # held on a stale link.
+  "allow-get-storage-plan",
+  "allow-clear-storage",
   # "Devices" (docs/PAIRING-DESIGN.md, phase 1, 2026-09-28): pairing a phone
   # by QR code, with a key per device. Starting a pairing is PC only on the
   # backend too; the QR code is drawn in Rust and only the picture reaches

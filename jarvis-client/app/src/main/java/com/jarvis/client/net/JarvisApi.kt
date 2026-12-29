@@ -4962,6 +4962,35 @@ class JarvisApi(
         }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
     }
 
+    // ---------------------------------------------------- free up space ----
+
+    /** `GET /api/storage/cleanup/plan` - a dry run; looking at every file can take a while. */
+    suspend fun storagePlan(): ApiResult<JsonObject> = storageCall(FreeSpace.planPath(), null)
+
+    /** `POST /api/storage/cleanup` - the ticked categories; the PC raises ONE card. */
+    suspend fun storageClear(body: String): ApiResult<JsonObject> =
+        storageCall(FreeSpace.APPLY_PATH, body)
+
+    private suspend fun storageCall(path: String, json: String?): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(path) ?: return@withContext ApiResult.Failed(noAddress())
+            val builder = Request.Builder().url(target)
+            if (json == null) builder.get()
+            else builder.post(json.toRequestBody("application/json".toMediaType()))
+            runCatching {
+                client.newCall(builder.authed().build()).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    when {
+                        obj != null && (resp.isSuccessful || obj.containsKey("ok")) -> ApiResult.Ok(obj)
+                        resp.code == 404 -> ApiResult.Failed(ApiError.NotFound)
+                        else -> ApiResult.Failed(errorFor(resp))
+                    }
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
     // -------------------------------------------- the setup questionnaire ----
     // JARVIS-API.md section 147. The reading and the READ-ONLY plan; there is
     // deliberately no apply call and no progress call on the phone

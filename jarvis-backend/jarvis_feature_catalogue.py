@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 213 rows from features/features.json.
+The owner's feature list, as data: 214 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 478d863bccf8171958981d5ff583860192da6fbcf6bea94011618dbc76f17e43); the apps' Features pages read their own
+`features/features.json` (sha256 adc42de355b504f38d9d56e61dd89ba48635d1472362879c2415394b41c701c7); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "478d863bccf8171958981d5ff583860192da6fbcf6bea94011618dbc76f17e43"
+SOURCE_SHA256 = "adc42de355b504f38d9d56e61dd89ba48635d1472362879c2415394b41c701c7"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -2007,6 +2007,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["backups", "makes one locked backup file into a folder i pick", "back up my family stories"],
         "covers": ["settings.backup", "backups"],
+    },
+    {
+        "id": "free-space",
+        "group": "The PC itself",
+        "title": "Free up space",
+        "what": "Clear temporary files Atlas made on the PC, and the phone app's own temporary files. Only what you tick goes.",
+        "where": "Settings, Free up space. On the phone too, in Settings.",
+        "asks": "Clearing on the PC raises one approval card that lists every file. Clearing the phone's own temporary files asks nothing.",
+        "limit": "Only temporary files and rebuildable cache start ticked. Old backups, logs and copies are ticked by you, and some are deleted for good. Your memory, chats, recordings and your own files are never touched.",
+        "surface": "both",
+        "aliases": ["free up space", "clear temporary files"],
+        "covers": ["settings.free-space"],
     },
     {
         "id": "accounts",

@@ -480,6 +480,8 @@ object OpenPlace {
         // row rather than the top of Settings - OpenPlaceTest's new-section
         // check is what caught it missing.
         "phone-backup" to Where.Go(Screen.SETTINGS, "phone-backup"),
+        // "Free up space" (2026-12-29), keyed like the desktop card's id.
+        "free-space" to Where.Go(Screen.SETTINGS, "free-space"),
     )
 
     /**
