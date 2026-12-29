@@ -7302,7 +7302,18 @@ async function dismiss() {
   syncAttachments();
   closeCard();
   await setPinned(false, { silent: true });
+  await fadeBarOut();
   await invoke("hide_quickbar");
+  document.querySelector(".shell")?.classList.remove("leaving");
+}
+
+/** Lets the bar fade away before its window goes; nothing waits when motion is off. */
+async function fadeBarOut() {
+  const shell = document.querySelector(".shell");
+  if (!shell || window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      || document.documentElement.dataset.motion === "still") return;
+  shell.classList.add("leaving");
+  await new Promise((done) => setTimeout(done, 220));
 }
 
 /* ==========================================================================
