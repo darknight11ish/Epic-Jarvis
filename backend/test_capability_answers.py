@@ -879,6 +879,7 @@ CORE_OWNER_WORDED = (
     ('What is Creator mode: put a skill or a plug-in in a waiting folder?', 'creator-mode'),
     ('What is Approval cards?', 'approvals'),
     ('What is What asks first?', 'what-asks-first'),
+    ('What is See what Atlas is allowed to do?', 'permissions-page'),
     ('What is Lock Atlas, and hide what it remembers?', 'app-lock'),
     ('What is Hand a captcha to your phone ("Solve it here")?', 'captcha-handoff'),
     ('What is When the connection is catching up?', 'stale-link'),
@@ -1414,7 +1415,7 @@ def t_the_core_subset_holds():
     old_rows = sorted(pinned - rows)
     check(f"the core subset carries its {len(CORE_OWNER_WORDED)} owner-worded "
           "cases, one for EVERY catalogue row",
-          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 212
+          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 213
           and pinned == rows and not new_rows and not old_rows,
           f"{len(CORE_OWNER_WORDED)} cases, {len(C.FEATURES)} rows; "
           f"rows with no core question: {new_rows[:5]}; pinned ids that are "
