@@ -941,6 +941,10 @@ if (themeList) buildThemeRows();
 
 if (followSystem) {
   followSystem.addEventListener("change", async () => {
+    const before = themePrefs;
+    // The PC announces the new theme before it answers, which repaints this
+    // page: hold the new value, or the switch goes back and on again.
+    if (themePrefs) themePrefs = { ...themePrefs, follow_system: followSystem.checked };
     try {
       const prefs = await invoke("set_theme_follow_system", { follow: followSystem.checked });
       if (prefs && typeof prefs === "object") {
@@ -948,6 +952,7 @@ if (followSystem) {
         applyTheme(prefs.effective);
       }
     } catch (error) {
+      themePrefs = before;
       followSystem.checked = !followSystem.checked;
       // The box goes back on its own - say so as well, or the owner watches a
       // switch snap back with no words at all (settings-audit, 2026-10-08).

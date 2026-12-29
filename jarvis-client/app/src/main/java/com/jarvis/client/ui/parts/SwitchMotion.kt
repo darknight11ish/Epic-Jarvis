@@ -46,6 +46,9 @@ private const val DROP_MS = 460
 class SwitchMove {
     internal val progress = Animatable(1f)
     internal var effect by mutableStateOf(SwitchEffect.PLAIN)
+
+    /** The on/off value the movement above was started for. */
+    internal var seen by mutableStateOf<Boolean?>(null)
 }
 
 /** Watches [checked] and plays the movement the owner's setting asks for. */
@@ -56,18 +59,23 @@ fun rememberSwitchMove(checked: Boolean, big: Boolean): SwitchMove {
     val still = LocalMotion.current.switchesStill
     val last = remember { booleanArrayOf(checked) }
     LaunchedEffect(checked) {
-        if (last[0] == checked) return@LaunchedEffect
+        if (last[0] == checked) {
+            move.seen = checked
+            return@LaunchedEffect
+        }
         last[0] = checked
         val effect = switchEffect(style, big, checked, still)
         move.effect = effect
         if (effect == SwitchEffect.CHARGE || effect == SwitchEffect.DROP) {
             move.progress.snapTo(0f)
+            move.seen = checked
             move.progress.animateTo(
                 1f,
                 tween(if (effect == SwitchEffect.CHARGE) CHARGE_MS else DROP_MS, easing = LinearEasing),
             )
         } else {
             move.progress.snapTo(1f)
+            move.seen = checked
         }
     }
     return move

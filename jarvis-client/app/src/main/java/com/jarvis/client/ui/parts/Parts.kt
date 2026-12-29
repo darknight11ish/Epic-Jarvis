@@ -1017,7 +1017,12 @@ fun Toggle(
                     .graphicsLayer {
                         val travel = (TOGGLE_WIDTH - TOGGLE_THUMB - TOGGLE_INSET * 2).toPx()
                         val moving = knobShape(move.effect, move.progress.value, checked)
-                        translationX = travel * (moving?.first ?: position)
+                        // Until the movement for this value has started, stay
+                        // where it was: one frame of the plain slide, then a
+                        // jump back, read as sliding twice.
+                        val waiting = move.seen != null && move.seen != checked
+                        val held = if (checked) 0f else 1f
+                        translationX = travel * (if (waiting) held else moving?.first ?: position)
                         scaleX = moving?.second ?: 1f
                         scaleY = moving?.third ?: 1f
                     }

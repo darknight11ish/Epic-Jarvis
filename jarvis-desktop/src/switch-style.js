@@ -228,13 +228,16 @@ export function wireSwitches(doc = globalThis.document, win = globalThis.window,
     const on = box.checked;
     const key = box.id || box;
     waiting.delete(key);
+    // Start the drop now: a tick later the plain slide had already begun, and
+    // the knob jumped back to run it again (the owner's recording, 2026-12-28).
+    const early = effectFor(modeNow(), BIG_SWITCHES.includes(box.id), on, stillNow()) === "drop";
+    if (early) restart(box, "sw-drop", 500, win);
     // After the page's own handler, which may put the tick straight back.
     win.setTimeout(() => {
+      if (early && box.checked !== on) box.classList.remove("sw-drop");
       const big = BIG_SWITCHES.includes(box.id);
       const effect = effectFor(modeNow(), big, on, stillNow());
-      if (effect === "drop" && box.checked === on) {
-        restart(box, "sw-drop", 500, win);
-      } else if (effect === "charge") {
+      if (effect === "charge") {
         waiting.set(key, {
           box, id: box.id, from: Date.now() + SETTLE_MS, until: Date.now() + WAIT_MS,
         });
