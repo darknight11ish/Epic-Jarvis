@@ -122,11 +122,13 @@ input[type="checkbox"].sw-charge:checked::after {
   animation: sw-wind 640ms var(--ease);
 }
 
+/* It starts where the knob already is: the switch is checked, and has slid
+   over, before the PC confirms it and this plays. */
 @keyframes sw-wind {
-  0% { transform: translateX(0) scale(1); }
-  42% { transform: translateX(-1px) scale(0.72, 1.05); box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 0.45); }
+  0% { transform: translateX(14px) scale(1); }
+  42% { transform: translateX(12px) scale(0.72, 1.05); box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 0.45); }
   62% { transform: translateX(17px) scale(1.25, 0.85); }
-  80% { transform: translateX(12px) scale(0.95); }
+  80% { transform: translateX(13px) scale(0.95); }
   100% { transform: translateX(14px) scale(1); }
 }
 
