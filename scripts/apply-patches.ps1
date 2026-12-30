@@ -4123,8 +4123,11 @@ if ($UsingRebuilt) {
             # replaces, so no surviving half is lost - is asserted by
             # backend/test_shipped_modules.py, which turns a patch that starts
             # touching a live file into a failure instead of a silence.
-            Warn "$name - left out whole: the rebuilt modules already carry it ($($REBUILT_SUPERSEDES[$name]))"
-                Add-LeftOut $name "the rebuilt modules already carry it ($($REBUILT_SUPERSEDES[$name]))"
+            # NOT recorded as left out (2026-12-30): its changes ARE installed, by
+            # the rebuilt module. Recording it ended every run on such a PC with
+            # "NOT FULLY INSTALLED ... these are NOT there", naming two safety
+            # fixes that were there.
+            Say "          $name - nothing to apply: already in the rebuilt modules ($($REBUILT_SUPERSEDES[$name]))" Gray
         }
     }
     $PATCHES = $swapped
