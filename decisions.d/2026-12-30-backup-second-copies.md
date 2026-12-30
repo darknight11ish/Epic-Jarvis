@@ -1,0 +1,1 @@
+- **2026-12-30 — Backups: second copies to cloud and USB, only if properly encrypted:** the owner: second copies go to a cloud sync folder and a USB stick, not a second PC, and only after the encryption was checked. Checked and weak spots fixed the same day; a restore without the tick brings back only settings that cannot loosen anything.
