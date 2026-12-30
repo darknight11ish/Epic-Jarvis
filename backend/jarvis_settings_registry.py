@@ -2430,6 +2430,28 @@ def set_manner(manner: str, *, peer=None, local=None) -> Outcome:
     return Outcome(True, f"Done - Atlas now answers {word}.")
 
 
+# Skepticism (2026-12-29, jarvis_manner.py): how hard Atlas questions a claim
+# or plan, and the extra "think first" switch. Wording only, cardless.
+def set_skepticism(level: str, *, peer=None, local=None) -> Outcome:
+    try:
+        import jarvis_manner as MN
+    except Exception:
+        return _missing("skepticism")
+    code, out = MN.handle_set({"skepticism": level})
+    if code != 200 or not out.get("ok"):
+        return Outcome(False, "Atlas could not change that setting just now.")
+    return Outcome(True, "Done. " + MN.SKEPTIC_SAID[level])
+
+
+def set_skeptic_check(on: bool, *, peer=None, local=None) -> Outcome:
+    try:
+        import jarvis_manner as MN
+    except Exception:
+        return _missing("double-checking big claims")
+    code, out = MN.handle_set({"skeptic_check": bool(on)})
+    return _say(code, out, on_ok="Done. " + MN.SKEPTIC_CHECK_SAID[bool(on)])
+
+
 # The typed answer's layout (jarvis_answer_style.py, 2026-11-25): the same
 # cardless dial as the manner, changed from Settings or through chat. The
 # three labels and the change sentence are that module's OWN words, so this
@@ -2870,6 +2892,21 @@ SETTINGS_ROWS: tuple = (
         'Ask how things went',
         '',
         11,
+        "manner",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True,
+        data_live=True),
+    SettingRow(
+        "mn-skeptic-check",
+        "skeptic_check",
+        "",
+        "",
+        "mn-skeptic-check-detail",
+        'Double-check big claims',
+        '',
+        12,
         "manner",
         "desktop",
         indent=10,
@@ -4446,6 +4483,12 @@ BOOL_SETTINGS: tuple = (
                 "picking up where I left off", "pick up where I left off",
                 "the offer to pick up my last chat", "offering my last chat"),
                "manner", set_pick_up),
+    # "Double-check big claims" (settings.html id="mn-skeptic-check",
+    # 2026-12-29): think before answering a claim, when skepticism is on.
+    BoolSetting("skeptic_check",
+               ("double-check big claims", "double checking big claims",
+                "double-checking big claims", "checking big claims", "the harder check"),
+               "manner", set_skeptic_check),
     # "Adjust my wording when I correct it" (settings.html id="mn-learn-corrections",
     # 2026-12-12): "too long" moves a wording dial and says so once. No card.
     BoolSetting("learn_corrections",
@@ -7400,6 +7443,14 @@ CHOICE_SETTINGS: tuple = (
         "manner", _answer_style_choices, set_answer_style,
         "how a typed answer is laid out (bullet points when it helps, always "
         "bullet points, or plain paragraphs)"),
+    ChoiceSetting(
+        "skepticism",
+        ("skepticism", "scepticism", "the skepticism level", "your skepticism",
+         "the skepticism switch"),
+        "manner",
+        {"off": "off", "gentle": "gentle", "on": "gentle", "firm": "firm", "strong": "firm"},
+        set_skepticism,
+        "how hard Atlas questions your claims and plans (off, gentle or firm)"),
     # The coaching dial (2026-12-12, jarvis_coaching.py): how hard Atlas nudges
     # about the owner's own habits and goals - off, gentle (the default, what
     # Atlas did before) or firm. Its labels and change sentence are that
@@ -8408,6 +8459,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
         if key == "coaching_push":
             import jarvis_coaching as CO
             return _option_words(setting, CO.push())
+        if key == "skepticism":
+            import jarvis_manner as MN
+            return _option_words(setting, MN.skepticism_level())
         if key == "answer_style":
             # The module's own current(), in the row's own label (the first
             # key its list maps to the value), never a second wording here.

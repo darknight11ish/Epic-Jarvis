@@ -79,6 +79,27 @@ export function readManner(raw) {
     humorDetail:
       typeof v.humor_detail === "string" && v.humor_detail ? v.humor_detail : HUMOR_DETAIL,
     touches: readTouches(v.touches),
+    skeptic: readSkeptic(v),
+  };
+}
+
+/** Skepticism (2026-12-29): the level, the PC's three choices and the extra
+ * switch - or null on a PC that does not send them, and the page hides it. */
+export function readSkeptic(v) {
+  const ids = ["off", "gentle", "firm"];
+  const rows = Array.isArray(v?.skepticism_choices) ? v.skepticism_choices : [];
+  const choices = rows
+    .filter((c) => c && ids.includes(c.id) && typeof c.label === "string")
+    .map((c) => ({ id: c.id, label: c.label, why: typeof c.why === "string" ? c.why : "" }));
+  if (choices.length !== ids.length || !ids.includes(v.skepticism)) return null;
+  const words = (x) => (typeof x === "string" ? x : "");
+  return {
+    level: v.skepticism,
+    title: words(v.skepticism_title) || "Skepticism",
+    detail: words(v.skepticism_detail),
+    choices,
+    check: v.skeptic_check === true,
+    checkDetail: words(v.skeptic_check_detail),
   };
 }
 

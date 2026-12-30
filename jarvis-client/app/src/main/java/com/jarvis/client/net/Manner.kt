@@ -117,6 +117,22 @@ object Manner {
         val on: Boolean,
     )
 
+    /**
+     * Skepticism (2026-12-29): how hard Atlas questions a claim or plan. All
+     * words are the PC's own.
+     */
+    data class Skeptic(
+        val level: String,
+        val title: String,
+        val detail: String,
+        val choices: List<Choice>,
+        val check: Boolean,
+        val checkTitle: String,
+        val checkDetail: String,
+    )
+
+    val SKEPTIC_LEVELS = listOf("off", "gentle", "firm")
+
     data class View(
         val manner: String,
         val title: String,
@@ -136,6 +152,8 @@ object Manner {
         val personality: String = "",
         /** The PC's personal touches, in its order; empty on an older PC. */
         val touches: List<Touch> = emptyList(),
+        /** Null on a PC that does not send it, and then nothing is drawn. */
+        val skeptic: Skeptic? = null,
     ) {
         /** True when the PC answered with its personality list (the new shape). */
         val hasPersonalities: Boolean get() = personalities.isNotEmpty()
@@ -193,8 +211,34 @@ object Manner {
             personalities = personalities,
             personality = personality,
             touches = parseTouches(body["touches"] as? JsonArray),
+            skeptic = parseSkeptic(body),
         )
     }
+
+    /** The three levels and the extra switch, or null if the PC sends none. */
+    fun parseSkeptic(body: JsonObject): Skeptic? {
+        val level = body.text("skepticism")?.takeIf { it in SKEPTIC_LEVELS } ?: return null
+        val choices = (body["skepticism_choices"] as? JsonArray).orEmpty().mapNotNull { row ->
+            val o = row as? JsonObject ?: return@mapNotNull null
+            val id = o.text("id")?.takeIf { it in SKEPTIC_LEVELS } ?: return@mapNotNull null
+            Choice(id, o.text("label") ?: return@mapNotNull null, o.text("why").orEmpty())
+        }
+        if (choices.size != SKEPTIC_LEVELS.size) return null
+        return Skeptic(
+            level = level,
+            title = body.text("skepticism_title") ?: "Skepticism",
+            detail = body.text("skepticism_detail").orEmpty(),
+            choices = choices,
+            check = (body["skeptic_check"] as? JsonPrimitive)?.booleanOrNull ?: false,
+            checkTitle = body.text("skeptic_check_title") ?: "Double-check big claims",
+            checkDetail = body.text("skeptic_check_detail").orEmpty(),
+        )
+    }
+
+    /** One skepticism level, on its own field. Null for anything else. */
+    fun skepticismBody(level: String): String? =
+        level.takeIf { it in SKEPTIC_LEVELS }
+            ?.let { JsonObject(mapOf("skepticism" to JsonPrimitive(it))).toString() }
 
     private val TOUCH_ID = Regex("^[a-z_]{1,40}$")
 

@@ -7321,6 +7321,17 @@ object JarvisRuntime {
         return com.jarvis.client.net.Manner.touchReplyLine(api.mannerPost(body))
     }
 
+    /**
+     * Skepticism (2026-12-29): off, gentle or firm, on the SAME `/api/manner`
+     * route, held on a stale link like [setTouch].
+     */
+    suspend fun setSkepticism(level: String): String {
+        actionBlocker()?.let { return it }
+        val body = com.jarvis.client.net.Manner.skepticismBody(level)
+            ?: return "That is not one of the levels."
+        return com.jarvis.client.net.Manner.touchReplyLine(api.mannerPost(body))
+    }
+
     // -------------------------------------------------- write like me ----
     // "Write like me" (jarvis_voiceprint.py) - see
     // [com.jarvis.client.net.WriteLikeMe] and ui/screens/VoiceprintPlate.kt.

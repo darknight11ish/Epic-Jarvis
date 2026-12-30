@@ -13112,11 +13112,33 @@ def _personality_describe(s: str) -> Optional[Intent]:
     return None
 
 
+# Skepticism (2026-12-29): the short sentences the settings grammar does not
+# cover ("set skepticism to firm" it already does). Whole sentences only.
+# "Be a skeptic" and its family stay the personality switch, unchanged.
+_P_SKEPTICISM = re.compile(
+    r"(?:please\s+)?(?:turn\s+(?P<turn>on|off)\s+(?:your\s+|the\s+)?s[kc]epticism"
+    r"|turn\s+(?:your\s+|the\s+)?s[kc]epticism\s+(?P<turn2>on|off)"
+    r"|s[kc]epticism\s+(?P<level>off|on|gentle|firm)"
+    r"|(?P<stop>stop\s+being\s+(?:so\s+)?s[kc]eptical))")
+
+
+def _skepticism(s: str) -> Optional[Intent]:
+    m = _P_SKEPTICISM.fullmatch(s)
+    if not m:
+        return None
+    word = m.group("level") or m.group("turn") or m.group("turn2") or "off"
+    return Intent("settings_choice", {"key": "skepticism",
+                                      "value": "gentle" if word == "on" else word})
+
+
 def _personality(s: str) -> Optional[Intent]:
     """"Switch personality to Classic Butler", "talk to me like TARS",
     "be more sarcastic", "set humour to dry", "call me sir", the question
     forms, and (2026-10-26) "what does each personality do" and "tell me about
     TARS". Whole sentences only, like the rest of this grammar."""
+    got = _skepticism(s)
+    if got is not None:
+        return got
     if _P_QUERY.search(s):
         return Intent("personality_status")
     got = _personality_describe(s)

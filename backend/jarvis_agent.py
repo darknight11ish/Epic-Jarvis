@@ -22065,6 +22065,49 @@ def learn_from_correction(msgs: list, *, conversation_id=None, temporary: bool =
 
 
 # --------------------------------------------------------------------------
+#   Skepticism (the owner's ask, 2026-12-29)
+# --------------------------------------------------------------------------
+#
+# jarvis_manner.skeptic_turn decides, from the owner's own newest words,
+# whether this turn gets the note and whether it thinks before answering. Off
+# by default, so nothing is added and the request is byte-identical. Unlike
+# the style notes it applies to a first question too: someone who switched it
+# on expects it at once. Never on a crisis, distress or check-in turn.
+
+#: The room a double-checked answer gets, since thinking and the answer share
+#: one allowance (REASONING_MIN_ANSWER_TOKENS says what happens otherwise).
+SKEPTIC_CHECK_TOKENS = 3072
+
+
+def skeptic_for_turn(own_words: Optional[str], *, conversation_id=None,
+                     spoken: bool = False, crisis: bool = False) -> tuple:
+    """(note message or None, think-first flag). Never raises."""
+    if crisis or not own_words:
+        return None, False
+    try:
+        import jarvis_wellbeing
+        if jarvis_wellbeing.distress(own_words) or jarvis_wellbeing.checkin_kind(own_words):
+            return None, False
+        import jarvis_manner
+        text, check = jarvis_manner.skeptic_turn(own_words, conversation_id, spoken=spoken)
+    except Exception:
+        return None, False
+    return ({"role": "system", "content": text} if text else None), bool(check)
+
+
+def with_skeptic_note(msgs: list, note: Optional[dict]) -> list:
+    """A new list: `msgs` with the skepticism note just before the newest user
+    message - never first. `msgs` itself is not changed."""
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if note is None or not users:
+        return list(msgs)
+    at = users[-1]
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, note] + list(msgs)
+    return list(msgs[:at]) + [note] + list(msgs[at:])
+
+
+# --------------------------------------------------------------------------
 #   Follow-through (the owner's "All of the above", 2026-12-12)
 # --------------------------------------------------------------------------
 #
@@ -23673,7 +23716,7 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    conversation_id: Optional[str] = None,
                    learned: Optional[dict] = None,
                    web_note: bool = False, emoji_own: str = "",
-                   reaction: str = "") -> list:
+                   reaction: str = "", skeptic: Optional[dict] = None) -> list:
     """The notes a local turn adds to its (already trimmed) messages, in
     their order - grant, manner, standing rules, the typed layout, focus, next-time, spoken,
     live, cut-off, crisis, each just before
@@ -23741,6 +23784,10 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
         # added, the same bytes as before. Never on a crisis turn, which the
         # calm support block owns.
         out = with_standing_rules_note(out)
+    # Skepticism (2026-12-29): typed and spoken, after the manner and the
+    # standing rules, before every note that says how long or what shape.
+    if not crisis:
+        out = with_skeptic_note(out, skeptic)
     if not spoken:
         # The typed answer's layout (jarvis_answer_style.py, 2026-11-25):
         # bullet points when an answer has several parts. Never on a spoken
@@ -25391,6 +25438,16 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         except Exception:                                         # noqa: BLE001
             pass
     opts["max_tokens"] = min(int(opts["max_tokens"]), _max_tokens_cap)
+    # Skepticism (2026-12-29): decided once, from the owner's own newest
+    # words, before any round.
+    skeptic_note, skeptic_check = skeptic_for_turn(
+        watch.newest_own_words,
+        conversation_id=conv_id if isinstance(conv_id, str) else None,
+        spoken=bool(watch.spoken or watch.live), crisis=bool(watch.crisis))
+    if skeptic_check:
+        think_per_turn = True
+        opts["max_tokens"] = max(opts["max_tokens"],
+                                 min(SKEPTIC_CHECK_TOKENS, _max_tokens_cap))
 
     def chat_url() -> str:
         return f"{cur['url']}/v1/chat/completions"
@@ -25615,7 +25672,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             learned=learned,
             web_note=(offer_tools and "web_search" in offer["shown"]
                       and _wants_fresh(diet_question)),
-            emoji_own=question_text, reaction=reaction_note)
+            emoji_own=question_text, reaction=reaction_note,
+            skeptic=skeptic_note)
         body = chat_body(cur["model"], sent_messages, opts,
                          offer["schemas"] if offer_tools else None,
                          spoken=watch.spoken, question=question_text, role="everyday",

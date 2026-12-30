@@ -189,6 +189,21 @@ internal fun MannerSection(canAct: Boolean) {
         }
     }
 
+    // Skepticism (2026-12-29): one level per tap, re-read afterwards.
+    fun chooseSkepticism(level: String) {
+        if (busy) return
+        busy = true
+        said = null
+        scope.launch {
+            try {
+                said = JarvisRuntime.setSkepticism(level)
+            } finally {
+                busy = false
+                reads += 1
+            }
+        }
+    }
+
     // ONE tap is ONE change for "Write like me" too; the runtime holds each of
     // the three writes on a stale link and the PC holds them again. The re-read
     // after every write keeps the switch and the list the PC's truth.
@@ -301,6 +316,50 @@ internal fun MannerSection(canAct: Boolean) {
                     Text(v.humorDetail, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
                     Gap(12)
                 }
+                    // Skepticism (2026-12-29): the PC's three levels, then its
+                    // extra switch. An older PC sends neither.
+                    v.skeptic?.let { s ->
+                        Text(s.title, style = MaterialTheme.typography.titleSmall,
+                            color = chrome.textHi)
+                        Text(s.detail, style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textMid)
+                        s.choices.forEach { c ->
+                            Gap(8)
+                            val chosen = c.id == s.level
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (chosen) "${c.label} (in use)" else c.label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = if (chosen) chrome.okInk else chrome.textHi,
+                                    modifier = Modifier.weight(1f))
+                                if (!chosen) {
+                                    Quiet("Use this", enabled = canAct && !busy,
+                                        onClick = { chooseSkepticism(c.id) })
+                                }
+                            }
+                            Text(c.why, style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                        }
+                        Gap(8)
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .toggleable(
+                                    value = s.check,
+                                    enabled = canAct && !touchBusy,
+                                    role = Role.Switch,
+                                    onValueChange = { toggleTouch("skeptic_check", it) },
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(s.checkTitle, style = MaterialTheme.typography.titleSmall,
+                                color = chrome.textHi, modifier = Modifier.weight(1f))
+                            Switch(checked = s.check, enabled = canAct && !touchBusy,
+                                onCheckedChange = null)
+                        }
+                        Text(s.checkDetail, style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textMid)
+                        Gap(12)
+                    }
                     // Personal touches (2026-12-12): the PC's own list, one
                     // switch each, drawn the same way as humour above. An
                     // older PC sends none and nothing is drawn.

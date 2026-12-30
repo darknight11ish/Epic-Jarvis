@@ -55,6 +55,7 @@ object SettingsCatalog {
         Row("mn-pick-up", "pick_up", "desktop", "manner", 9, "Offer to pick up where we left off", "", null, "mn-pick-up-detail", true, true, null, null),
         Row("mn-learn-corrections", "learn_corrections", "desktop", "manner", 10, "Adjust my wording when I correct it", "", null, "mn-learn-corrections-detail", true, true, null, null),
         Row("mn-follow-through", "follow_through", "desktop", "manner", 11, "Ask how things went", "", null, "mn-follow-through-detail", true, true, null, null),
+        Row("mn-skeptic-check", "skeptic_check", "desktop", "manner", 12, "Double-check big claims", "", null, "mn-skeptic-check-detail", true, true, null, null),
         Row("coach-enabled", "prompt_coach", "desktop", "prompt-coach", 12, "Prompt coach", "", "coach-enabled-label", "coach-enabled-detail", true, true, null, null),
         Row("learning-background", "background_learning", "desktop", "learning", 13, "Background learning", "", "learning-background-label", null, false, true, null, null),
         Row("learning-sensitive", "learn_sensitive_topics", "desktop", "learning", 14, "Also remember sensitive topics automatically", "", "learning-sensitive-label", null, false, true, null, null),

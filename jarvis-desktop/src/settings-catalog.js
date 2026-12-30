@@ -6,12 +6,12 @@
 
 export const SCHEMA = 1;
 export const COUNTS = {
-  "all": 49,
-  "desktop": 46,
+  "all": 50,
+  "desktop": 47,
   "phone": 3,
-  "fallback": 18,
-  "setting": 48,
-  "desktop_setting": 45
+  "fallback": 19,
+  "setting": 49,
+  "desktop_setting": 46
 };
 export const MARKERS = {
   "begin": "<!-- settings-toggles:begin (tools/gen_settings_cases.py writes these; do not edit) -->",
@@ -251,6 +251,28 @@ export const ROWS = [
     "label_span": null,
     "detail_span": "mn-follow-through-detail",
     "label": "Ask how things went",
+    "detail": "",
+    "fallback": true,
+    "checked": false,
+    "hidden": false,
+    "data_live": true,
+    "setting_row": true,
+    "phone_key": null,
+    "source": null
+  },
+  {
+    "id": "mn-skeptic-check",
+    "setting": "skeptic_check",
+    "owner": "desktop",
+    "section": "manner",
+    "order": 12,
+    "indent": 10,
+    "input": "mn-skeptic-check",
+    "input_open": null,
+    "row_id": null,
+    "label_span": null,
+    "detail_span": "mn-skeptic-check-detail",
+    "label": "Double-check big claims",
     "detail": "",
     "fallback": true,
     "checked": false,

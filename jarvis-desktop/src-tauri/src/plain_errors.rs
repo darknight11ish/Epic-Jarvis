@@ -400,16 +400,22 @@ fn custom_change(raw: &serde_json::Value) -> Result<serde_json::Value, String> {
 /// The personal touches a page may switch (2026-12-12), each one boolean.
 /// The PC's table (`jarvis_manner.TOUCHES`) says what each MEANS; this only
 /// bounds which names and values a page may send.
-pub(crate) const TOUCHES: [&str; 5] = [
+pub(crate) const TOUCHES: [&str; 6] = [
     "match_style",
     "read_moment",
     "pick_up",
     "learn_corrections",
     "follow_through",
+    "skeptic_check",
 ];
 
+/// The three skepticism levels (`jarvis_manner.SKEPTIC_LEVELS`). The one
+/// switch here that is not a boolean.
+const SKEPTIC_LEVELS: [&str; 3] = ["off", "gentle", "firm"];
+
 /// `{"match_style": true}` and the like: only known touch names, only
-/// booleans, at least one.
+/// booleans, at least one - and `{"skepticism": "firm"}`, one of the three
+/// levels.
 pub(crate) fn switches_change(
     raw: &serde_json::Value,
 ) -> Result<serde_json::Map<String, serde_json::Value>, String> {
@@ -419,7 +425,12 @@ pub(crate) fn switches_change(
     }
     let mut out = serde_json::Map::new();
     for (key, value) in map {
-        if !TOUCHES.contains(&key.as_str()) || !value.is_boolean() {
+        let ok = if key == "skepticism" {
+            value.as_str().is_some_and(|v| SKEPTIC_LEVELS.contains(&v))
+        } else {
+            TOUCHES.contains(&key.as_str()) && value.is_boolean()
+        };
+        if !ok {
             return Err("That is not one of the switches.".to_string());
         }
         out.insert(key.clone(), value.clone());
@@ -869,6 +880,10 @@ mod tests {
         assert!(switches_change(&serde_json::json!({ "match_style": "yes" })).is_err());
         assert!(switches_change(&serde_json::json!({ "auto_approve": true })).is_err());
         assert!(switches_change(&serde_json::json!(["match_style"])).is_err());
+        assert!(switches_change(&serde_json::json!({ "skepticism": "firm" })).is_ok());
+        assert!(switches_change(&serde_json::json!({ "skepticism": "maximum" })).is_err());
+        assert!(switches_change(&serde_json::json!({ "skepticism": true })).is_err());
+        assert!(switches_change(&serde_json::json!({ "skeptic_check": true })).is_ok());
     }
 
     #[test]

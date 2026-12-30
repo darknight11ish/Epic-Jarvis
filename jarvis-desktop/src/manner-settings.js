@@ -52,6 +52,12 @@ const mn = {
   mineBlock: $("mn-mine-block"),
   mine: $("mn-mine"),
   mineEmpty: $("mn-mine-empty"),
+  skeptic: $("mn-skeptic"),
+  skepticTitle: $("mn-skeptic-title"),
+  skepticDetail: $("mn-skeptic-detail"),
+  skepticChoices: $("mn-skeptic-choices"),
+  skepticCheck: $("mn-skeptic-check"),
+  skepticCheckDetail: $("mn-skeptic-check-detail"),
   customForm: $("mn-custom-form"),
   customName: $("mn-custom-name"),
   customLine: $("mn-custom-line"),
@@ -148,6 +154,7 @@ function paint() {
   if (mn.humor) mn.humor.checked = view.humor;
   say(mn.humorDetail, view.humorDetail);
   for (const [id, box, detail] of TOUCH_ROWS) paintTouch(box, detail, id);
+  paintSkeptic();
   paintPersona();
   syncButtons();
 }
@@ -182,6 +189,45 @@ async function change(manner) {
     busy = false;
   }
   await load();
+}
+
+/** Skepticism (2026-12-29): the PC's three levels and its extra switch. A PC
+ * that does not send them hides the block. */
+function paintSkeptic() {
+  if (!mn.skeptic) return;
+  const s = view.skeptic;
+  mn.skeptic.hidden = !s;
+  if (!s) return;
+  say(mn.skepticTitle, s.title);
+  say(mn.skepticDetail, s.detail);
+  mn.skepticChoices.replaceChildren();
+  for (const c of s.choices) {
+    const row = node("label", "theme-row");
+    row.dataset.choice = c.id;
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "mn-skepticism";
+    radio.value = c.id;
+    radio.checked = c.id === s.level;
+    radio.dataset.live = "true";
+    radio.addEventListener("change", () => {
+      if (radio.checked) changeTouch("skepticism", c.id, null);
+    });
+    const text = node("span", "theme-text");
+    text.append(node("span", "theme-name", c.label), node("span", "theme-blurb", c.why));
+    const tick = node("span", "theme-check", "✓");
+    tick.setAttribute("aria-hidden", "true");
+    row.append(radio, text, tick);
+    mn.skepticChoices.append(row);
+  }
+  if (mn.skepticCheck) mn.skepticCheck.checked = s.check;
+  say(mn.skepticCheckDetail, s.checkDetail);
+}
+
+if (mn.skepticCheck) {
+  mn.skepticCheck.addEventListener("change", () =>
+    changeTouch("skeptic_check", mn.skepticCheck.checked, mn.skepticCheck),
+  );
 }
 
 /** Humour (the owner's decision, 2026-09-27): on or off, it never asks

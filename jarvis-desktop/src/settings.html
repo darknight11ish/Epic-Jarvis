@@ -1478,11 +1478,13 @@
           <div id="ab-groups"></div>
           <p class="status" id="ab-status" role="status"></p>
           <p class="note" id="mn-spoken"></p>
-          <!-- Humour (the owner's decision, 2026-09-27): a second, independent
-               switch on this same screen - off to start. Same route, no card
-               either way; never on cards, errors or serious topics (wording
-               only, jarvis_manner.py's own HUMOR_NOTE). -->
-          <h3 class="subhead" id="mn-humor-title">Humour</h3>
+          <!-- Skepticism (2026-12-29): off, gentle or firm, beside any
+               personality, and the extra think-first switch. Same route, no
+               card either way; the words are the PC's own. -->
+          <div id="mn-skeptic">
+            <h3 class="subhead" id="mn-skeptic-title">Skepticism</h3>
+            <p class="note" id="mn-skeptic-detail"></p>
+            <div id="mn-skeptic-choices"></div>
           <label class="toggle">
             <input id="mn-humor" type="checkbox" data-live="true" />
             <span>
@@ -1490,10 +1492,12 @@
               <span class="toggle-detail" id="mn-humor-detail"></span>
             </span>
           </label>
-          <!-- "Match my style" (the owner's "All of the above", 2026-12-12): a
-               personal touch, on to start. Same route, no card either way;
-               wording only (jarvis_manner.py's TOUCHES). The detail line is
-               the PC's own words from GET /api/manner. -->
+          </div>
+          <!-- Humour (the owner's decision, 2026-09-27): a second, independent
+               switch on this same screen - off to start. Same route, no card
+               either way; never on cards, errors or serious topics (wording
+               only, jarvis_manner.py's own HUMOR_NOTE). -->
+          <h3 class="subhead" id="mn-humor-title">Humour</h3>
           <label class="toggle">
             <input id="mn-match-style" type="checkbox" data-live="true" />
             <span>
@@ -1501,9 +1505,10 @@
               <span class="toggle-detail" id="mn-match-style-detail"></span>
             </span>
           </label>
-          <!-- "Read the moment" (2026-12-12): a personal touch, on to start -
-               calmer late at night, quicker in the morning, shorter by voice.
-               Wording only; the detail line is the PC's own words. -->
+          <!-- "Match my style" (the owner's "All of the above", 2026-12-12): a
+               personal touch, on to start. Same route, no card either way;
+               wording only (jarvis_manner.py's TOUCHES). The detail line is
+               the PC's own words from GET /api/manner. -->
           <label class="toggle">
             <input id="mn-read-moment" type="checkbox" data-live="true" />
             <span>
@@ -1511,9 +1516,9 @@
               <span class="toggle-detail" id="mn-read-moment-detail"></span>
             </span>
           </label>
-          <!-- "Offer to pick up where we left off" (2026-12-12): a personal
-               touch, on to start - a new chat offers the last one in one line.
-               The detail line is the PC's own words. -->
+          <!-- "Read the moment" (2026-12-12): a personal touch, on to start -
+               calmer late at night, quicker in the morning, shorter by voice.
+               Wording only; the detail line is the PC's own words. -->
           <label class="toggle">
             <input id="mn-pick-up" type="checkbox" data-live="true" />
             <span>
@@ -1521,9 +1526,9 @@
               <span class="toggle-detail" id="mn-pick-up-detail"></span>
             </span>
           </label>
-          <!-- "Adjust my wording when I correct it" (2026-12-12): a personal touch, on to
-               start - "too long" or "too formal" moves a wording dial one step
-               and says so once. The detail line is the PC's own words. -->
+          <!-- "Offer to pick up where we left off" (2026-12-12): a personal
+               touch, on to start - a new chat offers the last one in one line.
+               The detail line is the PC's own words. -->
           <label class="toggle">
             <input id="mn-learn-corrections" type="checkbox" data-live="true" />
             <span>
@@ -1531,15 +1536,25 @@
               <span class="toggle-detail" id="mn-learn-corrections-detail"></span>
             </span>
           </label>
-          <!-- "Ask how things went" (2026-12-12): a personal touch, on to start -
-               after something the owner mentioned ("my interview is Thursday")
-               Atlas asks once how it went. Never health, money or private
-               matters. The detail line is the PC's own words. -->
+          <!-- "Adjust my wording when I correct it" (2026-12-12): a personal touch, on to
+               start - "too long" or "too formal" moves a wording dial one step
+               and says so once. The detail line is the PC's own words. -->
           <label class="toggle">
             <input id="mn-follow-through" type="checkbox" data-live="true" />
             <span>
               Ask how things went
               <span class="toggle-detail" id="mn-follow-through-detail"></span>
+            </span>
+          </label>
+          <!-- "Ask how things went" (2026-12-12): a personal touch, on to start -
+               after something the owner mentioned ("my interview is Thursday")
+               Atlas asks once how it went. Never health, money or private
+               matters. The detail line is the PC's own words. -->
+          <label class="toggle">
+            <input id="mn-skeptic-check" type="checkbox" data-live="true" />
+            <span>
+              Double-check big claims
+              <span class="toggle-detail" id="mn-skeptic-check-detail"></span>
             </span>
           </label>
           <!-- Personality presets (2026-10-23, Personality Presets SLICE 2a):
