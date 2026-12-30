@@ -1,0 +1,1 @@
+- **2026-12-30 — App control gets an off-by-default switch:** the owner picked "Build all" for the phone screen follow-ups. The PC's `[app_control] enabled` flag is now the `app_control` row in Settings, "Limits and frequency", on both apps; turning it on raises one approval card (`change_own_config`), off is at once.

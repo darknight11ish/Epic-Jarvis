@@ -991,6 +991,7 @@ STATE_READERS = {
     "website_logins": lambda: _read_notify("web_site_logins"),
     "auto_tools": lambda: _read_notify("web_auto_tools"),
     "live_view": lambda: _read_notify("web_live_view"),
+    "app_control_pc": lambda: _read_notify("app_control"),
     "background_web_jobs": lambda: _read_notify("web_background"),
     "pay_saved_card": lambda: _read_notify("web_pay_saved_card"),
     "keep_next_model_ready": lambda: _read_notify("swap_warm"),

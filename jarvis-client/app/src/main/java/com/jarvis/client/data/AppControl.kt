@@ -92,7 +92,8 @@ object AppControl {
     const val OPTION_DETAIL =
         "Off by default. Atlas acts only while this is on and only in the apps " +
             "you add below. Every tap or typing needs one card. " +
-            "Android's own Accessibility switch must be on too."
+            "Android's own Accessibility switch must be on too, and the PC's own " +
+            "switch (Settings, Limits and frequency)."
 
     /** The option is stored on THIS phone and never synced, like the notification list. */
     const val OPTION_STORED = "Saved on this phone only. Your PC is asked before every tap or typing."
