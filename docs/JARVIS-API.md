@@ -39034,6 +39034,8 @@ The seven categories, and what each does when cleared:
 | `old_update_backups` | the `_jarvis-backup-<date>` folders `apply-patches.ps1` makes, except those of the newest 3 updates (2026-12-26; in chat: "clear old update backups") | **delete** | no; ask for it by name |
 | `duplicate_call_audio` | a call recording's `audio.pcm`, only when every byte of it is also in the `audio.wav` beside it (2026-12-26; in chat: "clear duplicate call recordings") | **delete** | no; ask for it by name |
 
+Two limits on what is deleted (2026-12-30): a `.pyc`/`.pyo` outside `__pycache__` is offered only when its `.py` is beside it, and a temporary folder's age counts the files at every depth (one too big to check is left alone).
+
 "Free up space" in chat asks for `pycache`, `temp_files` and the last two
 together. Every one of them goes through the same one card, so nothing is
 deleted until a person approves it.
