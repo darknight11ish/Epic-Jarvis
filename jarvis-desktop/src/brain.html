@@ -442,12 +442,21 @@
             <div class="card" id="models-card" data-menu-id="brain.model.models">
               <h2>Models</h2>
               <div id="models"></div>
+              <div class="row-actions">
+                <button class="btn small" type="button" id="trends-open"
+                        aria-controls="trends-card" aria-expanded="false">How Atlas is doing</button>
+              </div>
               <h3 class="subhead">Disk space</h3>
               <p class="note">
                 How much disk each installed model takes. Removing one raises an
                 approval card first, and it can only be got back by downloading it again.
               </p>
               <div id="model-disk"></div>
+            </div>
+            <div class="card card-wide" id="trends-card" hidden>
+              <h2>How Atlas is doing
+                <button class="btn small" type="button" id="trends-close">Close</button></h2>
+              <div id="trends"></div>
             </div>
             <div class="card" id="resources-card" data-menu-id="brain.model.resources">
               <h2>Loaded now / Resources</h2>

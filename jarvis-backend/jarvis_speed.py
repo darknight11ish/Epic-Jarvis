@@ -1024,6 +1024,7 @@ def _figures(rows: list) -> dict:
                                if len(firsts) >= SLOW_TAIL_MIN else None),
         "total_ms": _median(r.get("total_ms") for r in plain),
         "words_per_s": _median(r.get("words_per_s") for r in plain),
+        "on_gpu_percent": _median(gpu),
         "reused_percent": _median(reused_percent(r) for r in rows),
         # Answers during which the model did not fully fit the graphics card.
         "not_fully_on_gpu": sum(1 for g in gpu if g < 100),
@@ -1051,7 +1052,9 @@ def _sentence(now_week: dict, before: dict, model_changed: bool) -> str:
 def trends(rows: list, now: float, *, days: int = 7, model: Optional[str] = None,
            tools: Optional[bool] = None) -> dict:
     """Totals for the trends pages. `rows` is every record; `days` the range
-    shown; `model` and `tools` filter the range (not the week comparison)."""
+    shown; `model` and `tools` filter the range (not the week comparison).
+    Past 90 days each entry of `days` is a week (seven days ending today, then
+    the seven before, and so on), named by its first day; `step_days` says so."""
     answers = [r for r in rows or ()
                if r.get("kind") == "answer" and isinstance(r.get("at"), (int, float))
                and r["at"] <= now]
@@ -1077,8 +1080,14 @@ def trends(rows: list, now: float, *, days: int = 7, model: Optional[str] = None
     by_day: dict = {}
     by_model: dict = {}
     by_tool: dict = {}
+    step = 7 if days > 90 else 1
+    # Each day's bar: the first day of the group of `step` days it is in,
+    # counted back from today.
+    group = {d: names[max(0, len(names) - (((len(names) - 1 - i) // step) + 1) * step)]
+             for i, d in enumerate(names)}
+    bars = list(dict.fromkeys(group[d] for d in names))
     for r in shown:
-        by_day.setdefault(_day(r["at"]), []).append(r)
+        by_day.setdefault(group[_day(r["at"])], []).append(r)
         if r.get("model"):
             by_model.setdefault(r["model"], []).append(r)
         for t in r.get("tools_used") or ():
@@ -1092,7 +1101,9 @@ def trends(rows: list, now: float, *, days: int = 7, model: Optional[str] = None
         "last_week": last_week,
         "sentence": _sentence(this_week, last_week, bool(changed and last_rows)),
         # An empty day has no speeds, so a chart shows a gap, not a zero.
-        "days": [dict(_figures(by_day.get(d, [])), day=d) for d in names],
+        "step_days": step,
+        "days": [dict(_figures(by_day.get(d, [])), day=d) for d in bars],
+        "shown": _figures(shown),
         "models": [dict(_figures(rs), model=m) for m, rs in
                    sorted(by_model.items(), key=lambda kv: -len(kv[1]))],
         "model_names": all_models,
@@ -1100,6 +1111,47 @@ def trends(rows: list, now: float, *, days: int = 7, model: Optional[str] = None
                    "total_ms": _median(r.get("total_ms") for r in rs)}
                   for t, rs in sorted(by_tool.items(), key=lambda kv: (-len(kv[1]), kv[0]))],
     }
+
+
+#: What the pages say under the numbers, so both apps say the same thing.
+TRENDS_COUNTED = ("Counts answers the AI model wrote. Quick commands, private turns, "
+                  "answers you cut off, the second graphics card's answers and the "
+                  "phone's own answers are not recorded. Speeds use answers that needed "
+                  "no tools, so waiting for your Approve is not counted.")
+
+
+def trends_reply(query: dict, *, log: Optional[SpeedLog] = None,
+                 now: Optional[float] = None,
+                 label: Optional[Callable[[str], str]] = None) -> dict:
+    """GET /api/speed/trends: `trends()` over the whole record, for the query
+    `{"days": "30", "model": "...", "tools": "with"|"without"}`. Anything not
+    understood means no filter. Tool names come with readable labels."""
+    q = query or {}
+    try:
+        days = int(q.get("days") or 7)
+    except (TypeError, ValueError):
+        days = 7
+    model = str(q.get("model") or "").strip()[:_MAX_NAME] or None
+    tools = {"with": True, "without": False}.get(str(q.get("tools") or ""))
+    lg = log or SpeedLog()
+    # The whole file, not the last few hundred rows: it is at most MAX_BYTES.
+    rows = lg.tail(10 ** 9, kind="answer", max_bytes=MAX_BYTES + 1024 * 1024)
+    out = trends(rows, time.time() if now is None else now, days=days,
+                 model=model, tools=tools)
+    if label is None:
+        try:
+            import jarvis_asks_first  # type: ignore
+            label = jarvis_asks_first.tool_label
+        except Exception:
+            label = None
+    for t in out["tools"]:
+        try:
+            t["label"] = str(label(t["tool"])) if label else t["tool"]
+        except Exception:
+            t["label"] = t["tool"]
+    out["ok"] = True
+    out["counted"] = TRENDS_COUNTED
+    return out
 
 
 def view(limit: int = 20, log: Optional[SpeedLog] = None,

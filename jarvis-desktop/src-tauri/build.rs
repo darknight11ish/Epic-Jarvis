@@ -392,6 +392,9 @@ fn main() {
             // "History of this fact" (section 71): every version of one
             // fact, hidden like every memory list. Brain only.
             "brain_fact_history",
+            // "How Atlas is doing" (brain/speed_trends.rs, 2026-12-30): totals
+            // over the speed records. A read. Brain only.
+            "brain_speed_trends",
             // "Facts this chat taught" (section 79): History's Delete offers
             // to forget them, one Forget per ticked fact. A read, hidden like
             // every memory list. Brain only.

@@ -1694,6 +1694,7 @@ pub fn run() {
             brain::history::chat_continue_open,
             brain::history::chat_thread_hidden,
             brain::fact_history::brain_fact_history,
+            brain::speed_trends::brain_speed_trends,
             brain::conversation_facts::brain_conversation_facts,
             brain::history::brain_history_delete,
             // Puts ONE chat away, or brings it back (the owner's ask of

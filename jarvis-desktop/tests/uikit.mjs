@@ -1735,6 +1735,13 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           // every row joined by retired_by, either way, oldest first; an
           // erased row with no words. `window.__factHistoryMissing` is an
           // older PC; hidden like every memory list.
+          // "How Atlas is doing" (brain/speed_trends.rs): a scenario's
+          // `brain.speed_trends`, or an older PC.
+          case "brain_speed_trends": {
+            window.__trendsReads = (window.__trendsReads || []).concat([args]);
+            return (brain && brain.speed_trends) || { available: false, why:
+              "Your PC's Atlas cannot show these numbers yet - run apply-patches.ps1 on the PC to update it." };
+          }
           case "brain_fact_history": {
             window.__factHistoryReads = (window.__factHistoryReads || []).concat([args.id]);
             if (window.__factHistoryMissing) {

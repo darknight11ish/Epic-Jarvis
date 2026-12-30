@@ -2257,6 +2257,7 @@ mod capture_probe {
             include_str!("brain/schedule.rs"),
             include_str!("brain/shared.rs"),
             include_str!("brain/sources.rs"),
+            include_str!("brain/speed_trends.rs"),
             include_str!("brain/support.rs"),
             include_str!("brain/topics.rs"),
             include_str!("brain/undo_change.rs"),

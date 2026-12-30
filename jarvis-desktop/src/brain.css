@@ -4625,3 +4625,108 @@ mark.find-current {
   justify-content: flex-start;
   margin-top: 8px;
 }
+
+/* "How Atlas is doing" (trends.js). */
+.trends-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.trends-box {
+  margin: 0 0 12px;
+  min-width: 0;
+}
+
+.trends-big {
+  margin: 0 0 4px;
+  font-size: 1.9rem;
+  font-weight: 600;
+}
+
+.trends-chips {
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+
+.trends-chips .btn[aria-pressed="true"] {
+  font-weight: 700;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.trends-filter {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.trends-bars {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 4px;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.trends-bars li {
+  display: flex;
+  flex: 1 0 46px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  text-align: center;
+}
+
+.trends-value,
+.trends-day {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.trends-room {
+  display: flex;
+  align-items: flex-end;
+  height: 110px;
+  border-bottom: var(--stroke-hair) solid var(--border);
+}
+
+.trends-bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.trends-bar.unfinished {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  border: var(--stroke-hair) dashed var(--accent);
+  border-bottom: 0;
+}
+
+.trends-table {
+  overflow-x: auto;
+}
+
+.trends-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.trends-table th,
+.trends-table td {
+  padding: 5px 8px 5px 0;
+  text-align: right;
+  border-top: var(--stroke-hair) solid var(--border);
+}
+
+.trends-table th {
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+.trends-table th:first-child,
+.trends-table td:first-child {
+  text-align: left;
+}

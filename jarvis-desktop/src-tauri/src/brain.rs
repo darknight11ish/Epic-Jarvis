@@ -71,6 +71,7 @@ mod routes;
 pub mod schedule;
 pub mod shared;
 pub mod sources;
+pub mod speed_trends;
 pub mod support;
 pub mod topics;
 // The Undo button under an answer that changed something (2026-12-13):

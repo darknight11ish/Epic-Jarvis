@@ -47,6 +47,7 @@ import "./modes.js";
 import { addToWiki, readWiki, renderWiki } from "./wiki.js";
 import { dropDictation, isDictating, readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
 import { createTidy } from "./tidy.js";
+import { createTrends } from "./trends.js";
 import { openShareCopy, SHARE_BUTTON } from "./share-copy.js";
 import { dossierBody, dossierTitle } from "./people-dossier.js";
 import { mountCardLink } from "./card-link.js";
@@ -19315,3 +19316,25 @@ window.addEventListener("pagehide", dropDictation);
 console.info(
   `[brain] ready — backend ${IS_TAURI ? "connected" : "absent (browser preview)"}`
 );
+
+// "How Atlas is doing" (trends.js), one tap under the speed lines.
+{
+  const card = document.getElementById("trends-card");
+  const open = document.getElementById("trends-open");
+  if (card && open) {
+    const trends = createTrends(document.getElementById("trends"), invoke);
+    const show = (on) => {
+      card.hidden = !on;
+      open.setAttribute("aria-expanded", on ? "true" : "false");
+    };
+    open.addEventListener("click", () => {
+      show(true);
+      trends.open();
+      card.scrollIntoView({ block: "start" });
+    });
+    document.getElementById("trends-close").addEventListener("click", () => {
+      show(false);
+      open.focus();
+    });
+  }
+}

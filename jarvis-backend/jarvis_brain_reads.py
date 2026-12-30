@@ -38,6 +38,13 @@ The owner's choice of 2026-09-28 (docs/RESEARCH-AUDIT-2026-09-28.md section
         .tool_history). Names, counts and times - no words from any chat.
         Withheld under App lock or the hidden lists, like the rest.
 
+    GET /api/speed/trends?days=<n>&model=<name>&tools=with|without
+        (2026-12-30) "How Atlas is doing": totals over the speed records
+        (jarvis_speed.trends_reply). Numbers, model names and tool names only,
+        never a row, a chat id or a word. While App lock or "Hide memory lists
+        and chat history" is on, the by-tool table is left out, the same as the
+        tool history.
+
     GET /api/guardian/snapshots?limit=<n>
     GET /api/guardian/diff?path=<file>&sha_before=<sha256>
         (2026-10-18, LM-2A; JARVIS-API section 140) "What did Atlas change,
@@ -165,6 +172,8 @@ TOOL_CHANGES_SHOWN = 30
 TOOL_HISTORY_NOTE = ("Counts what the AI model asked for. Answers that needed no "
                      "AI model, and changes made by editing the settings file, are "
                      "not listed.")
+#: "How Atlas is doing" (2026-12-30): jarvis_speed's totals over time.
+SPEED_TRENDS_PATH = "/api/speed/trends"
 #: One person's dossier (Pillar 16's read-only builder, #540's module), opened
 #: by clicking a person in the apps' "People and things" (LM-4). A GET; the
 #: module is the authority on the answer and on its own privacy rule.
@@ -188,7 +197,8 @@ PHONE_TEXTS_PATH = "/api/phone/texts"
 PATHS = (SEARCH_PATH, FACT_HISTORY_PATH, CONVERSATION_FACTS_PATH, PC_HELP_PATH,
          FACT_CHAT_PATH, COCKPIT_PATH, GUARDIAN_SNAPSHOTS_PATH,
          GUARDIAN_DIFF_PATH, SELECTION_PATH, PEOPLE_DOSSIER_PATH,
-         RECENT_CHANGES_PATH, MESSAGE_PINS_PATH, TEXTS_PATH, TOOL_HISTORY_PATH)
+         RECENT_CHANGES_PATH, MESSAGE_PINS_PATH, TEXTS_PATH, TOOL_HISTORY_PATH,
+         SPEED_TRENDS_PATH)
 
 UPDATE = ("This PC's Atlas is missing part of this feature. Run apply-patches.ps1 on the PC "
           "to update it.")
@@ -688,6 +698,24 @@ def tool_history_view(params, *, history=None, enabled=None, known=None,
                  "changes": changes[::-1][:TOOL_CHANGES_SHOWN]}
 
 
+def speed_trends_view(params, *, log=None) -> tuple:
+    """(status, reply) for GET /api/speed/trends. `log` is for tests."""
+    try:
+        import jarvis_speed
+        out = jarvis_speed.trends_reply(
+            {k: _param(params, k) for k in ("days", "model", "tools")}, log=log)
+    except AttributeError:
+        return 501, {"ok": False, "error": UPDATE}
+    except Exception as exc:                                 # noqa: BLE001
+        return 503, {"ok": False, "error": f"The speed records could not be read "
+                                           f"({type(exc).__name__})."}
+    view = _lock_view(params)
+    if view.get("locked"):
+        out["tools"] = []
+        out["tools_hidden"] = view.get("why") or "Hidden."
+    return 200, out
+
+
 def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
     """(http status, reply) for one of PATHS. Never raises.
 
@@ -700,6 +728,8 @@ def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
     """
     if path == TOOL_HISTORY_PATH:
         return tool_history_view(parse_qs(query or "", keep_blank_values=True))
+    if path == SPEED_TRENDS_PATH:
+        return speed_trends_view(parse_qs(query or "", keep_blank_values=True))
     if path == TEXTS_PATH:
         # The skip list, the pause and the schedule - never a message.
         try:

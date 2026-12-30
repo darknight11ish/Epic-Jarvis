@@ -1361,8 +1361,8 @@ permissions = [
 # a GET that changes nothing.
 [[set]]
 identifier = "brain-read"
-description = "Read the memory graph, models, compute, skills, jobs, the ledger, content risk and the watchlist. Read-only."
-permissions = ["allow-brain-read"]
+description = "Read the memory graph, models, compute, skills, jobs, the ledger, content risk and the watchlist, and the How Atlas is doing totals (numbers only). Read-only."
+permissions = ["allow-brain-read", "allow-brain-speed-trends"]
 
 # Reverting and cancelling. Every one of these moves toward a state the owner
 # already had, or stops something that has not finished — which is why they sit
