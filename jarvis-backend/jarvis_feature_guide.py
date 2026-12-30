@@ -3908,7 +3908,10 @@ SETTINGS_ROW_IDS = {"protected-items": "protection",
                     "file-from-pc": "files",
                     # 2026-12-23: the same shape for the Docker list - the
                     # section holds the list, not a setting of this feature.
-                    "docker-containers": "docker"}
+                    "docker-containers": "docker",
+                    # 2026-12-29: Free up space is one approval card, not a
+                    # setting; its section is only where the button sits.
+                    "free-space": "free-space"}
 
 
 def _sections_in(row: dict) -> list:

@@ -14405,6 +14405,18 @@
       "in_phone_settings": true
     },
     {
+      "id": "free-space",
+      "names": [
+        "free up space",
+        "the free up space card",
+        "storage cleanup"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
+    },
+    {
       "id": "read-texts",
       "names": [
         "reading texts",
