@@ -1541,6 +1541,13 @@ async function showView(name, { reload = true } = {}) {
   if (name === "memory") landOnWaitingCards();
 }
 
+/** Scrolls to a card, switching its view to the tab that holds it first. */
+function scrollToCard(card, how = { block: "start" }) {
+  if (!card) return;
+  revealInTabs(card);
+  card.scrollIntoView(how);
+}
+
 /**
  * The Memory view opens on the cards waiting for you.
  *
@@ -1559,7 +1566,7 @@ async function showView(name, { reload = true } = {}) {
 function landOnWaitingCards() {
   const card = $("memory-waiting-card");
   if (!card || card.hidden) return;
-  card.scrollIntoView({ block: "start" });
+  scrollToCard(card);
 }
 
 /** Paints whichever view is showing from `state.data`. */
@@ -5717,7 +5724,7 @@ async function goToTopics(topicId) {
   await loadTopics();
   const card = $("topics-card");
   if (card) {
-    card.scrollIntoView({ block: "start" });
+    scrollToCard(card);
     const h = $("topics-title");
     if (h) h.focus({ preventScroll: true });
   }
@@ -5736,7 +5743,7 @@ function topicsHiddenNode(n) {
   const line = el("p", "hint topics-hidden-line", `${words} `);
   line.append(button(Topics.WORDS.title, () => {
     const card = $("topics-card");
-    if (card) card.scrollIntoView({ block: "start" });
+    scrollToCard(card);
     const h = $("topics-title");
     if (h) h.focus({ preventScroll: true });
   }));
@@ -8714,7 +8721,7 @@ async function showSavedList() {
   if (state.view !== "memory") await showView("memory");
   const card = $("memory-auto-card");
   if (card) {
-    card.scrollIntoView({ block: "start" });
+    scrollToCard(card);
     dom.memoryAutoList.focus({ preventScroll: true });
   }
 }
@@ -8753,8 +8760,7 @@ async function openSavedList() {
   if (state.view !== "memory") await showView("memory");
   paintSavedLine();
   await loadSavedFacts();
-  const box = dom.memorySavedLine;
-  if (box) box.scrollIntoView({ block: "nearest" });
+  scrollToCard(dom.memorySavedLine, { block: "nearest" });
 }
 
 function savedFactsNode() {
@@ -19209,7 +19215,7 @@ async function showPlace(place) {
     await showView(place);
     // A main-screen card's Open also names the card on that tab.
     const card = takePlaceExtras()?.card;
-    if (typeof card === "string") document.getElementById(card)?.scrollIntoView({ block: "start" });
+    if (typeof card === "string") scrollToCard(document.getElementById(card));
   } else {
     return false;
   }
@@ -19300,7 +19306,7 @@ async function openFromPage(to) {
   }
   if (ADVANCED_VIEWS.includes(to.view) && !advancedOpen) dom.advancedToggle?.click();
   await showView(to.view);
-  if (to.card) document.getElementById(to.card)?.scrollIntoView({ block: "start" });
+  if (to.card) scrollToCard(document.getElementById(to.card));
 }
 
 /** Help's "Is the PC connected?": asks the link to try again, says where it is. */

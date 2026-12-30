@@ -84,8 +84,8 @@ class ModesTest {
     }
 
     @Test
-    fun it_is_the_newest_screen_and_can_be_asked_for_by_name() {
-        assertEquals(Screen.MODES, Screen.entries.last())
+    fun it_stays_after_the_older_screens_and_can_be_asked_for_by_name() {
+        assertTrue(Screen.MODES.ordinal > Screen.TASKS.ordinal)
         assertEquals(OpenPlace.Where.Go(Screen.MODES, null), OpenPlace.whereFor("modes"))
     }
 }

@@ -241,6 +241,13 @@ enum class Screen {
      * same reason as every entry above it.
      */
     PRIVACY,
+
+    /**
+     * "Help" (ui/screens/HelpScreen.kt, the same screen rework): start here,
+     * everything Atlas can do, the tutorials and FAQ, and the rules. The FAQ,
+     * the feature list and the tutorials keep their own screens.
+     */
+    HELP,
 }
 
 /**
