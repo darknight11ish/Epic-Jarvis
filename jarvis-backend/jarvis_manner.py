@@ -2128,6 +2128,11 @@ def set_dial(name: str, value) -> tuple:
     ok, why = _merge_setting({"dials": merged})
     if not ok:
         return False, why
+    try:  # a mode rule must leave what the owner chose (jarvis_modes, 2026-12-30)
+        import jarvis_modes
+        jarvis_modes.note_hand(name)
+    except Exception:  # noqa: BLE001 - a backend without modes still works
+        pass
     word = _HUMOR_WORD[canonical] if name == "humor" else (
         _ADDRESS_WORD[canonical] if name == "address" else str(canonical))
     return True, f"Done - {name} is now {word}."
