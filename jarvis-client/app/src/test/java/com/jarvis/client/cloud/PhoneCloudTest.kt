@@ -23,7 +23,8 @@ class PhoneCloudTest {
         override fun writeBoolean(key: String, value: Boolean) { values[key] = value }
     }
 
-    private val open = CloudState(enabled = true, pcLockdown = false, incognito = false, granted = true)
+    private val open = CloudState(enabled = true, pcLockdown = false, incognito = false,
+        named = setOf("groq", "cerebras", "openrouter"), fromScreenshot = false)
 
     private fun source(name: String) = File("src/main/java/com/jarvis/client/cloud/$name").readText()
 
@@ -210,7 +211,7 @@ class PhoneCloudTest {
         assertFalse(cloud.contains("history"))
         assertFalse(cloud.contains("KeyFacts"))
         // Without a session yes, the card goes up and nothing is sent.
-        assertTrue(cloud.contains("if (cloud.sessionGranted)"))
+        assertTrue(cloud.contains("cloud.sessionReady(it)"))
         assertTrue(cloud.contains("cloud.showCard("))
     }
 
@@ -223,7 +224,7 @@ class PhoneCloudTest {
         assertFalse(allowed(open.copy(enabled = false)))
         assertFalse(allowed(open.copy(pcLockdown = true)))
         assertFalse(allowed(open.copy(incognito = true)))
-        assertFalse(allowed(open.copy(granted = false)))
+        assertFalse(allowed(open.copy(named = emptySet())))
         assertFalse(allowed(open, "check my inbox"))
         assertFalse("a made-up route", allowed(open, q, CloudRoutes.GROQ.copy(host = "example.com")))
         assertFalse(PhoneCloudPolicy.offer(true, true, false, false, q, true, true, false))
@@ -244,12 +245,101 @@ class PhoneCloudTest {
     @Test
     fun sendOnceCoversOnlyThoseWordsAndOnlyOnce() {
         val g = CloudGrant { 0L }
-        assertFalse(g.allows("a"))
-        g.answer(CloudGrant.Answer.ONCE, "a")
-        assertTrue(g.allows("a"))
-        assertFalse(g.allows("b"))
+        assertTrue(g.named("a").isEmpty())
+        g.answer(CloudGrant.Answer.ONCE, "a", listOf(CloudRoutes.GROQ))
+        assertEquals(setOf("groq"), g.named("a"))
+        assertTrue(g.named("b").isEmpty())
         g.spend()
-        assertFalse(g.allows("a"))
+        assertTrue(g.named("a").isEmpty())
+    }
+
+    @Test
+    fun theCardShowsEveryWordSentAndNamesEveryService() {
+        val long = "Why is the sky blue? " + "and the sea ".repeat(100) + "END-OF-IT"
+        val routes = CloudRoutes.ALL
+        for (card in listOf(CloudWords.ask(long, routes), PhoneOnlyCloud.ask(long, routes))) {
+            assertTrue(card.contains("\"${CloudRequest.words(long)}\""))
+            assertTrue(card.contains("END-OF-IT"))
+            assertTrue(card.contains("Groq, then Cerebras, then OpenRouter"))
+            assertTrue(card.contains(CloudWords.OPENROUTER_PICKS))
+        }
+        val sent = Json.parseToJsonElement(CloudRequest.body(CloudRoutes.GROQ, long)).jsonObject
+        val user = ((sent["messages"] as JsonArray)[1] as JsonObject)["content"]!!.jsonPrimitive.content
+        assertEquals(CloudRequest.words(long), user)
+        val cut = CloudWords.card("b".repeat(5_000), routes)
+        assertTrue(cut.contains(CloudWords.CUT))
+        assertTrue(cut.contains("\"" + "b".repeat(CloudRequest.MAX_QUESTION_CHARS) + "\""))
+        assertTrue(CloudWords.sessionNote(routes).contains("Groq, then Cerebras, then OpenRouter"))
+    }
+
+    @Test
+    fun aYesNeverReachesAServiceItsCardDidNotName() = runBlocking {
+        val g = CloudGrant { 0L }
+        g.answer(CloudGrant.Answer.SESSION, "q", listOf(CloudRoutes.GROQ))
+        assertTrue(g.covers(CloudRoutes.GROQ))
+        assertFalse(g.covers(CloudRoutes.CEREBRAS))
+        val tried = mutableListOf<String>()
+        val backup = PhoneCloudBackup(CloudRoster { 0L }, { true }, { open.copy(named = g.named(it)) }) { permit ->
+            tried += permit.route.id; CloudOutcome.Failed("down")
+        }
+        backup.answer("What is a lemur?")
+        assertEquals(listOf("groq"), tried)
+        assertEquals(
+            CloudPermit.Verdict.Refused(CloudWords.NOT_NAMED),
+            CloudPermit.check(CloudRoutes.CEREBRAS, "What is a lemur?", open.copy(named = setOf("groq"))),
+        )
+    }
+
+    @Test
+    fun aRestingServiceIsStillNamedOnTheCard() {
+        val roster = CloudRoster { 0L }
+        roster.rest(CloudRoutes.GROQ)
+        assertEquals(CloudRoutes.ALL, roster.onCard { true })
+        assertTrue(roster.onCard { false }.isEmpty())
+    }
+
+    @Test
+    fun screenshotWordsAreRefusedOnEveryPath() {
+        for (route in CloudRoutes.ALL) {
+            assertEquals(
+                CloudPermit.Verdict.Refused(CloudWords.SCREENSHOT),
+                CloudPermit.check(route, "What is a lemur?", open.copy(fromScreenshot = true)),
+            )
+        }
+        val earlier = listOf(PhoneOnlyCloud.Turn("what is this", "SEEN-ON-SCREEN"))
+        val sent = PhoneOnlyCloud.compose("and now", earlier) { it.contains("SEEN-ON-SCREEN") }
+        assertEquals("and now", sent)
+        for (file in listOf("PhoneCloudAndroid.kt", "PhoneOnlyCloudAndroid.kt")) {
+            assertTrue(file, Regex("fromScreenshot = (PhoneCloudAndroid\\.)?fromScreenshot\\(context, q\\)").containsMatchIn(source(file)))
+        }
+    }
+
+    @Test
+    fun openRouterIsAlwaysAskedToKeepNothingAndNeverAskedWithoutIt() = runBlocking {
+        for (route in CloudRoutes.ALL) {
+            val body = Json.parseToJsonElement(CloudRequest.body(route, "hi there")).jsonObject
+            if (route == CloudRoutes.OPENROUTER) {
+                assertEquals("true", (body["provider"] as JsonObject)["zdr"]!!.jsonPrimitive.content)
+            } else {
+                assertNull(body["provider"])
+            }
+        }
+        assertEquals(CloudOutcome.NoneKeepsNothing, CloudRequest.outcome(CloudRoutes.OPENROUTER, 404, ""))
+        assertEquals(CloudOutcome.Failed("HTTP 404"), CloudRequest.outcome(CloudRoutes.GROQ, 404, ""))
+        var sends = 0
+        val backup = PhoneCloudBackup(CloudRoster { 0L }, { it.id == "openrouter" }, { open }) {
+            sends++; CloudOutcome.NoneKeepsNothing
+        }
+        assertEquals(PhoneCloudBackup.Result.NoAnswer(CloudWords.NONE_KEEPS_NOTHING), backup.answer("hi there"))
+        assertEquals(1, sends)
+    }
+
+    @Test
+    fun cloudFirstCoversOnlyTheServicesItsTextNames() {
+        assertEquals(CloudRoutes.ALL.map { it.id }.toSet(), PhoneOnlyCloud.FIRST_NAMED)
+        for (text in listOf(PhoneOnlyCloud.CONFIRM, PhoneOnlyCloud.Level.FIRST.why)) {
+            for (route in CloudRoutes.ALL) assertTrue(route.company, text.contains(route.company))
+        }
     }
 
     @Test

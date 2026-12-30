@@ -1277,6 +1277,41 @@ secret_reader = [n for n in ast.walk(TREE)
 check("the module never calls resolve_secret (which puts the environment first)",
       not secret_reader, [getattr(c, "lineno", "") for c in secret_reader])
 
+# ── Lockdown stops the reads (the owner, 2026-12-30) ─────────────────────────
+
+import jarvis_asks_first as AF  # noqa: E402
+
+for way in ("google", "ical"):
+    root16, data16 = begin()
+    data16[G.TARGET_REFRESH] = REFRESH
+    real_mode, G.mode = G.mode, lambda way=way: way
+    G._ACCESS["token"], G._ACCESS["expires_at"] = "", 0.0
+    t16 = Transport()
+    G._TRANSPORT = t16
+    real_on = AF.lockdown_on
+    real_ical, ical_calls = G._list_ical, []
+    G._list_ical = lambda *a, **k: ical_calls.append(a) or {"ok": True, "events": []}
+    AF.lockdown_on = lambda: True
+    locked = G.list_events(7)
+    said = G.answer("what's on my calendar")
+    check(f"Lockdown ({way}): nothing is read, not even the token",
+          t16.calls == [] and ical_calls == [], (t16.urls(), ical_calls))
+    check(f"Lockdown ({way}): it says so, never an empty calendar",
+          locked["ok"] is False and locked.get("lockdown") is True
+          and "Lockdown is on" in locked["reason"]
+          and (said is None or "Lockdown is on" in said), (locked, said))
+
+    def unreadable():
+        raise OSError("damaged")
+
+    AF.lockdown_on = unreadable
+    check(f"Lockdown that cannot be read counts as on ({way})",
+          G.list_events(7).get("lockdown") is True and t16.calls == [] and ical_calls == [])
+    AF.lockdown_on = lambda: False
+    G.list_events(7)
+    check(f"Lockdown off ({way}): it reads as before", bool(t16.calls or ical_calls))
+    AF.lockdown_on, G._list_ical, G.mode = real_on, real_ical, real_mode
+
 print()
 if FAILED:
     print(f"{len(FAILED)} failed: {', '.join(FAILED)}")

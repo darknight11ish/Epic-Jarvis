@@ -38,19 +38,19 @@ class PhoneOnlyCloudTest {
             PhoneOnlyCloud.Turn("what is a comet", "A ball of ice and dust."),
             PhoneOnlyCloud.Turn("and an asteroid", "A rock. Keep a file of them if you like."),
         )
-        val sent = PhoneOnlyCloud.compose("which is bigger", earlier)
+        val sent = PhoneOnlyCloud.compose("which is bigger", earlier) { false }
         assertTrue(sent.contains("what is a comet"))
         assertFalse(sent, sent.contains("asteroid"))
         assertTrue(sent.endsWith("which is bigger"))
         assertNull(CloudPrivacy.reason(sent))
-        assertEquals("which is bigger", PhoneOnlyCloud.compose(" which is bigger ", emptyList()))
+        assertEquals("which is bigger", PhoneOnlyCloud.compose(" which is bigger ", emptyList()) { false })
     }
 
     @Test
     fun `never longer than one request, and the question is never cut`() {
         val long = List(20) { PhoneOnlyCloud.Turn("tell me more", "word ".repeat(200)) }
         val question = "why ".repeat(100).trim()
-        val sent = PhoneOnlyCloud.compose(question, long)
+        val sent = PhoneOnlyCloud.compose(question, long) { false }
         assertTrue(sent.length <= CloudRequest.MAX_QUESTION_CHARS)
         assertTrue(sent.endsWith(question))
     }
@@ -64,7 +64,8 @@ class PhoneOnlyCloudTest {
 
     @Test
     fun `a private question is refused by the one check even at cloud first`() {
-        val state = CloudState(enabled = true, pcLockdown = false, incognito = false, granted = true)
+        val state = CloudState(enabled = true, pcLockdown = false, incognito = false,
+            named = setOf("groq"), fromScreenshot = false)
         val verdict = CloudPermit.check(CloudRoutes.GROQ, "what is in my email", state)
         assertTrue(verdict is CloudPermit.Verdict.Refused)
     }

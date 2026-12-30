@@ -961,7 +961,7 @@ FEATURES = (
         "id": "web-search",
         "group": "Notes and files",
         "title": "Web search",
-        "what": "Atlas looks something up on the web. \"Find me an app that ...\" searches F-Droid, GitHub and the web for one, lists what each description doesn't mention, links Google Play's search and offers the app builder. It installs nothing.",
+        "what": "Atlas looks something up on the web. \"Find me an app that ...\" searches F-Droid, GitHub and the web for one after one approval card, lists what each description doesn't mention, links Google Play's search and offers the app builder. It installs nothing.",
         "where": "Just ask. The provider is chosen in Settings, Web search - SearXNG by default, then DuckDuckGo, Exa, Tavily, Brave and DeepSeek.",
         "asks": "A search straight from your own question goes without asking. After outside text, or when the search words would repeat something private, one card shows the exact words. A setting makes it ask every time.",
         "limit": "If the chosen provider is down, Atlas says so and offers to switch - it never silently uses another. Brave can cost money past its monthly credit, and DeepSeek charges $0.75 for 1,000 searches from the account's balance.",

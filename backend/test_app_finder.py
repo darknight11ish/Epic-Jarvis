@@ -67,9 +67,50 @@ def search(query):
     return {"ok": True, "results": ROWS[src]}
 
 
+import threading
+import time
+
+import jarvis_asks_first as AF  # noqa: E402
+import jarvis_search as S  # noqa: E402
+
 ON = lambda: {"ask_every_time": False}  # noqa: E731
-said, outside = F.answer("find me an app that records bird songs offline", search=search,
-                         settings=ON)
+NOT_OFFLINE = lambda: False  # noqa: E731
+CARDS = []
+
+
+class Plan:
+    def __init__(self, q, s=None, problem="", offer=""):
+        self.query, self.problem, self.offer = q, problem, offer
+        self.provider, self.label, self.host = "duckduckgo", "DuckDuckGo", "duckduckgo.com"
+        self.searxng_url = ""
+
+
+def gate_saying(tier="ask", allowed=True, outcome="approved"):
+    def gate(action, detail, prompt):
+        CARDS.append((action, detail, prompt, len(asked)))
+        v = type("V", (), {})()
+        v.tier, v.allowed, v.outcome = tier, allowed, outcome
+        return v
+    return gate
+
+
+def ask(said, gate=None, settings=ON, private=False, offline=NOT_OFFLINE, plan=Plan,
+        wait_s=10.0):
+    F._JOBS.clear()
+    CARDS.clear()
+    asked.clear()
+    return F.answer(said, search=search, settings=settings, private=private,
+                    gate=gate or gate_saying(), offline=offline, plan=plan, wait_s=wait_s)
+
+
+said, outside = ask("find me an app that records bird songs offline")
+check("one card, asked before anything is searched",
+      len(CARDS) == 1 and CARDS[0][0] == "search_the_web" and CARDS[0][3] == 0, CARDS)
+card = CARDS[0][2]
+check("the card shows all three sets of words and where they go",
+      all(q in card for q in F.queries("records bird songs offline"))
+      and "DuckDuckGo" in card and "leaves this PC" in card
+      and CARDS[0][1]["text"] == card, card)
 check("three searches, F-Droid, GitHub and the web", len(asked) == 3
       and "site:f-droid.org/packages" in asked[0] and "site:github.com" in asked[1], asked)
 check("only app pages are listed", "forum" not in said and "issues" not in said, said)
@@ -78,26 +119,92 @@ check("a GitHub name is the project's", "[someone/birdnet]" in said, said)
 check("what a description doesn't mention is said",
       "doesn't mention: records, songs, offline" in said, said)
 check("a full match says so", "mentions what you asked for" in said, said)
-check("Google Play's search is linked, with the words",
-      "play.google.com/store/search?c=apps&q=records%20bird%20songs%20offline" in said, said)
-check("the builder is offered and nothing is installed", "build me one" in said
-      and "won't install" in said, said)
-check("the reply read web pages", outside)
+check("Google Play's search and the app builder are offered",
+      "play.google.com/store/search?c=apps&q=records%20bird%20songs%20offline" in said
+      and "build me one" in said, said)
+check("it installs nothing, and the answer is outside text",
+      "won't install" in said and outside is True, said)
 
-asked.clear()
-said, outside = F.answer("find me an app that records birds", search=search,
-                         settings=lambda: {"ask_every_time": True})
-check("'ask before every web search' is kept", not asked and "didn't search" in said
+# Nothing is searched without a person's yes.
+for why, gate in (("he said no", gate_saying(allowed=False, outcome="denied")),
+                  ("the card timed out", gate_saying(allowed=False, outcome="timed_out")),
+                  ("nobody was asked (auto)", gate_saying("auto", True, "auto")),
+                  ("nobody was asked (notify)", gate_saying("notify", True, "notify")),
+                  ("web search is never", gate_saying("never", False, "refused"))):
+    said, outside = ask("find me an app that records birds", gate=gate)
+    check(f"nothing is searched when {why}", not asked and not outside
+          and "nothing was searched" in said, (said, asked))
+said, _ = ask("find me an app that records birds", gate=gate_saying("auto", True, "auto"))
+check("... a no-card setting is said plainly, with what to change", said == F.NO_CARD_SAID, said)
+
+
+def broken(*_a):
+    raise RuntimeError("no gate")
+
+
+said, _ = ask("find me an app that records birds", gate=broken)
+check("a gate that fails searches nothing", said == F.NO_GATE_SAID and not asked, said)
+
+said, outside = ask("find me an app that records birds", private=True)
+check("a private chat searches nothing", said == F.PRIVATE_SAID and not asked and not CARDS
       and not outside, said)
-said, _ = F.answer("find me an app that records birds", search=search, private=True,
-                   settings=ON)
-check("a private chat searches nothing", said == F.PRIVATE_SAID and not asked, said)
-said, outside = F.answer("find me an app that records birds",
-                         search=lambda q: {"ok": False, "state": "turned_off",
-                                           "error": "Web search is switched off."},
-                         settings=ON)
-check("web search off is said in words", said == "Web search is switched off."
-      and not outside, said)
+said, _ = ask("find me an app that records birds", offline=lambda: True)
+check("offline mode: no card and no search", said == F.OFFLINE_SAID and not CARDS and not asked,
+      said)
+said, _ = ask("find me an app that records birds",
+              plan=lambda q, s: Plan(q, problem="Web search is off.", offer="Turn it on."))
+check("a search that could not be sent raises no card",
+      said == "Web search is off. Turn it on." and not CARDS and not asked, said)
+said, _ = ask("find me an app that records birds", settings=lambda: {"ask_every_time": True})
+check("\"ask before every web search\" gets the same one card",
+      len(CARDS) == 1 and len(asked) == 3, said)
+
+# Lockdown: the line that would run with no card becomes "ask", so it cards.
+for on, want in ((False, "auto"), (True, "ask")):
+    AF.set_lockdown(on)
+    got = AF.lockdown_tier("search_the_web", "auto")
+    check(f"Lockdown {'on' if on else 'off'}: an auto line is {want!r}", got == want, got)
+locked = gate_saying(AF.lockdown_tier("search_the_web", "auto"), False, "denied")
+said, _ = ask("find me an app that records birds", gate=locked)
+check("under Lockdown nothing is searched without a yes", not asked and len(CARDS) == 1, said)
+
+# A card not answered at once: said, not waited for, and never a second card.
+let_go = threading.Event()
+
+
+def slow(action, detail, prompt):
+    CARDS.append((action, detail, prompt, len(asked)))
+    let_go.wait(20)
+    v = type("V", (), {})()
+    v.tier, v.allowed, v.outcome = "ask", True, "approved"
+    return v
+
+
+said, _ = ask("find me an app that records birds", gate=slow, wait_s=0.05)
+check("a waiting card is said and nothing is searched", said == F.WAITING_SAID and not asked,
+      said)
+again = F.answer("find me an app that records birds", search=search, settings=ON, gate=slow,
+                 offline=NOT_OFFLINE, plan=Plan, wait_s=0.05)
+check("asking again while it waits raises no second card",
+      again[0] == F.WAITING_SAID and len(CARDS) == 1, again)
+let_go.set()
+F._JOBS["records birds"]["done"].wait(10)
+done = F.answer("find me an app that records birds", search=search, settings=ON, gate=slow,
+                offline=NOT_OFFLINE, plan=Plan, wait_s=0.05)
+check("after the yes, asking again shows what was found, with no new card",
+      done[0].startswith("Apps for") and done[1] is True and len(CARDS) == 1 and len(asked) == 3,
+      done)
+check("... once: the next ask is a new card", "records birds" not in F._JOBS, F._JOBS)
+
+# The real pieces, with no network: the default search planner and the default
+# gate (jarvis_gate is not installed in the repository, so no card can be
+# shown and nothing is sent).
+sent = []
+real_run, S.run = S.run, lambda *a, **k: sent.append(a) or {"ok": True, "results": []}
+F._JOBS.clear()
+got = F.answer("find me an app that records birds", wait_s=10.0)
+S.run = real_run
+check("with no yes, jarvis_search.run is never called", sent == [] and got is not None, got)
 
 r = Q.answer_turn({"messages": [{"role": "user", "content": "find me an app that records birds",
                                  "provenance": "shared"}]})

@@ -388,6 +388,68 @@ def t_pinned_onnx_weights_are_checked_before_they_are_used():
             os.environ["FASTEMBED_CACHE_PATH"] = old_env
 
 
+def t_lockdown_stops_the_download_and_keeps_a_model_already_here():
+    """Lockdown (the owner, 2026-12-30): a missing model is not fetched; one
+    already on the PC is used as always. The library is a stand-in that
+    records every call, so nothing can reach the network."""
+    calls = []
+    hub = types.ModuleType("huggingface_hub")
+
+    def snapshot_download(**kw):
+        calls.append(kw)
+        raise OSError("no network in a test")
+
+    hub.snapshot_download = snapshot_download
+    asks = types.ModuleType("jarvis_asks_first")
+    old = {n: sys.modules.get(n) for n in ("huggingface_hub", "jarvis_asks_first")}
+    old_env = {n: os.environ.pop(n, None) for n in ("HF_HUB_OFFLINE", "FASTEMBED_CACHE_PATH")}
+    old_cached = M._cached_snapshot
+    sys.modules["huggingface_hub"], sys.modules["jarvis_asks_first"] = hub, asks
+    model = M.EMBED_MODEL_DEFAULT
+    spec = M.ONNX_EMBED_MODELS[model]
+
+    def unreadable():
+        raise OSError("damaged")
+
+    try:
+        M._cached_snapshot = lambda spec: None
+        for why, read in (("on", lambda: True), ("unreadable", unreadable)):
+            asks.lockdown_on = read
+            try:
+                M._ensure_snapshot(model, spec)
+                said = ""
+            except M.EmbedModelUnavailable as exc:
+                said = str(exc)
+            check(f"Lockdown {why}: no download is even tried, and it says why",
+                  calls == [] and "Lockdown is on" in said, (said, calls))
+        asks.lockdown_on = lambda: False
+        try:
+            M._ensure_snapshot(model, spec)
+        except M.EmbedModelUnavailable:
+            pass
+        check("Lockdown off: the download is tried as before", len(calls) == 1, calls)
+        calls.clear()
+        asks.lockdown_on = lambda: True
+        here = Path(tempfile.mkdtemp(prefix="jarvis-here-"))
+        M._cached_snapshot = lambda spec: here
+        old_pin, M._verify_model_pin = M._verify_model_pin, lambda *a: None
+        try:
+            check("Lockdown on: a model already on this PC is still used",
+                  M._ensure_snapshot(model, spec) == here and calls == [])
+        finally:
+            M._verify_model_pin = old_pin
+    finally:
+        M._cached_snapshot = old_cached
+        for n, mod in old.items():
+            if mod is None:
+                sys.modules.pop(n, None)
+            else:
+                sys.modules[n] = mod
+        for n, v in old_env.items():
+            if v is not None:
+                os.environ[n] = v
+
+
 def main() -> int:
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

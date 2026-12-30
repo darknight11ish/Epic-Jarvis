@@ -326,6 +326,46 @@ def t_the_relay_composes_every_cloud_request_here():
 #  6. the shipped module and its published-base twin are one file
 # ==========================================================================
 
+def t_openrouter_is_asked_to_keep_nothing():
+    """A chat question to OpenRouter asks for zero data retention, and its
+    refusal is said in plain words (the owner, 2026-12-30)."""
+    import urllib.error
+
+    lane = _lane("openrouter_api", "openai/gpt-5-mini")
+    body = {"model": "x", "messages": [{"role": "user", "content": STANDARD}]}
+    out = API.cloud_request_body(body, dict(lane))
+    check("the OpenRouter request carries provider.zdr", out.get("provider") == {"zdr": True},
+          out.get("provider"))
+    out = API.cloud_request_body(dict(body, provider={"zdr": False}), dict(lane))
+    check("... and nothing in the body can loosen it", out.get("provider") == {"zdr": True})
+    out = API.cloud_request_body(body, dict(DEEPSEEK))
+    check("another service gets no provider field", "provider" not in out)
+
+    def refused(code, url=lane["url"]):
+        return urllib.error.HTTPError(url, code, "no", {}, None)
+
+    real = API.last_lane_state
+    API.last_lane_state = lambda: dict(lane)
+    try:
+        for code in (404, 503):
+            said = API.refusal_in_words(refused(code))
+            words = said.read().decode("utf-8")
+            check(f"a {code} says nobody there keeps nothing, and it was not sent another way",
+                  said.code == code and "promises to keep nothing" in words
+                  and "not sent another way" in words, words)
+        for other in (refused(429), refused(404, "https://service.invalid/chat")):
+            check(f"a {other.code} from elsewhere or another cause is left as it was",
+                  API.refusal_in_words(other) is other)
+        API.last_lane_state = lambda: dict(DEEPSEEK)
+        e = refused(404, DEEPSEEK["url"])
+        check("another service's 404 is left as it was", API.refusal_in_words(e) is e)
+    finally:
+        API.last_lane_state = real
+    for hud in (REPO / "jarvis-backend" / "jarvis_hud.py",):
+        check("the relay says it in plain words",
+              "first_error = _api.refusal_in_words(exc)" in hud.read_text(encoding="utf-8"))
+
+
 def t_the_twins_match():
     here = (HERE / "jarvis_chatbot_api.py").read_bytes()
     base = (REPO / "jarvis-backend" / "jarvis_chatbot_api.py").read_bytes()
@@ -343,6 +383,7 @@ TESTS = [
     t_a_local_or_unusable_lane_is_untouched,
     t_the_instruction_asks_for_short_without_cutting_a_hard_answer,
     t_the_relay_composes_every_cloud_request_here,
+    t_openrouter_is_asked_to_keep_nothing,
     t_the_twins_match,
 ]
 
