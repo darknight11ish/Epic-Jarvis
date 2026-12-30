@@ -200,7 +200,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Asks",
         "name": "GitHub library search",
         "offline": "Stops it",
         "sends": "A few words about the idea, and your key",
@@ -218,7 +218,7 @@
        },
        {
         "asks": "One card, then by themselves",
-        "lockdown": "Stops merging, not reading",
+        "lockdown": "Stops them",
         "name": "GitHub watches and the pull request worker",
         "offline": "Stops it",
         "sends": "Your key, project and topic words",
@@ -236,7 +236,7 @@
        },
        {
         "asks": "One card for each batch",
-        "lockdown": "Asks; reading replies is NOT stopped",
+        "lockdown": "Asks or stops",
         "name": "Privacy removal",
         "offline": "Stops it",
         "sends": "Your name, home address, phone and email",
@@ -295,7 +295,7 @@
        },
        {
         "asks": "One card to switch on",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Flight prices",
         "offline": "Stops it",
         "sends": "Route, dates, cabin",
@@ -984,7 +984,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Asks",
         "name": "GitHub library search",
         "offline": "Stops it",
         "sends": "A few words about the idea, and your key",
@@ -1002,7 +1002,7 @@
        },
        {
         "asks": "One card, then by themselves",
-        "lockdown": "Stops merging, not reading",
+        "lockdown": "Stops them",
         "name": "GitHub watches and the pull request worker",
         "offline": "Stops it",
         "sends": "Your key, project and topic words",
@@ -1020,7 +1020,7 @@
        },
        {
         "asks": "One card for each batch",
-        "lockdown": "Asks; reading replies is NOT stopped",
+        "lockdown": "Asks or stops",
         "name": "Privacy removal",
         "offline": "Stops it",
         "sends": "Your name, home address, phone and email",
@@ -1079,7 +1079,7 @@
        },
        {
         "asks": "One card to switch on",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Flight prices",
         "offline": "Stops it",
         "sends": "Route, dates, cabin",
@@ -1764,7 +1764,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Asks",
         "name": "GitHub library search",
         "offline": "Stops it",
         "sends": "A few words about the idea, and your key",
@@ -1782,7 +1782,7 @@
        },
        {
         "asks": "One card, then by themselves",
-        "lockdown": "Stops merging, not reading",
+        "lockdown": "Stops them",
         "name": "GitHub watches and the pull request worker",
         "offline": "Stops it",
         "sends": "Your key, project and topic words",
@@ -1800,7 +1800,7 @@
        },
        {
         "asks": "One card for each batch",
-        "lockdown": "Asks; reading replies is NOT stopped",
+        "lockdown": "Asks or stops",
         "name": "Privacy removal",
         "offline": "Stops it",
         "sends": "Your name, home address, phone and email",
@@ -1859,7 +1859,7 @@
        },
        {
         "asks": "One card to switch on",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Flight prices",
         "offline": "Stops it",
         "sends": "Route, dates, cabin",
@@ -2572,7 +2572,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Asks",
         "name": "GitHub library search",
         "offline": "Stops it",
         "sends": "A few words about the idea, and your key",
@@ -2590,7 +2590,7 @@
        },
        {
         "asks": "One card, then by themselves",
-        "lockdown": "Stops merging, not reading",
+        "lockdown": "Stops them",
         "name": "GitHub watches and the pull request worker",
         "offline": "Stops it",
         "sends": "Your key, project and topic words",
@@ -2608,7 +2608,7 @@
        },
        {
         "asks": "One card for each batch",
-        "lockdown": "Asks; reading replies is NOT stopped",
+        "lockdown": "Asks or stops",
         "name": "Privacy removal",
         "offline": "Stops it",
         "sends": "Your name, home address, phone and email",
@@ -2667,7 +2667,7 @@
        },
        {
         "asks": "One card to switch on",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Flight prices",
         "offline": "Stops it",
         "sends": "Route, dates, cabin",
@@ -3764,7 +3764,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Asks",
         "name": "GitHub library search",
         "offline": "Stops it",
         "sends": "A few words about the idea, and your key",
@@ -3782,7 +3782,7 @@
        },
        {
         "asks": "One card, then by themselves",
-        "lockdown": "Stops merging, not reading",
+        "lockdown": "Stops them",
         "name": "GitHub watches and the pull request worker",
         "offline": "Stops it",
         "sends": "Your key, project and topic words",
@@ -3800,7 +3800,7 @@
        },
        {
         "asks": "One card for each batch",
-        "lockdown": "Asks; reading replies is NOT stopped",
+        "lockdown": "Asks or stops",
         "name": "Privacy removal",
         "offline": "Stops it",
         "sends": "Your name, home address, phone and email",
@@ -3859,7 +3859,7 @@
        },
        {
         "asks": "One card to switch on",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Flight prices",
         "offline": "Stops it",
         "sends": "Route, dates, cabin",
