@@ -1,1 +1,0 @@
-- **Free up space in Settings (both apps):** see how big Atlas's temporary files are and clear only what you tick, after one approval card. The phone can also clear its own temporary files. Only temporary files and rebuildable cache start ticked.

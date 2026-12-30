@@ -1,1 +1,0 @@
-- **2026-12-29 — Free up space screen:** the owner approved a mock-up and asked for it on both apps: only temporary files and rebuildable cache start ticked, everything else is his to tick, one approval card, nothing clears by itself, and the phone's own temporary files are cleared without one. Rules: none.
