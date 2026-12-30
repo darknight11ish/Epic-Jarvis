@@ -227,10 +227,10 @@
     "note": "A timer was really set from the PC; not every list action was tried."
    },
    "phone": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-10-31",
     "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 19",
-    "note": "Added and deleted a to-do on the phone; the PC log showed both."
+    "note": "A to-do was added and removed on the phone; timers and reminders were not tried there."
    }
   },
   "focus": {
@@ -243,10 +243,10 @@
   },
   "widgets": {
    "phone": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-10-31",
     "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 21",
-    "note": "The home-screen widget showed the saved list title with private words hidden."
+    "note": "Tried once on an early build; not retried on the installed app."
    }
   },
   "jobs": {
@@ -283,10 +283,10 @@
   },
   "folders": {
    "phone": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-10-30",
     "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 51",
-    "note": "The folder list was read on the phone."
+    "note": "The folder list was read on the phone; adding and removing were not tried."
    }
   },
   "tutorials": {
@@ -378,17 +378,11 @@
    }
   },
   "updates": {
-   "phone": {
+   "pc": {
     "result": "passed",
     "date": "2026-10-31",
     "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 106",
-    "note": "An update was installed and the phone stayed paired."
-   },
-   "pc": {
-    "result": "partly",
-    "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row updates",
-    "note": "The update check button worked; no update was installed here."
+    "note": "A real PC update ran to the end and the phone stayed paired."
    }
   },
   "backend-supports": {
@@ -439,10 +433,10 @@
   },
   "phone-pip": {
    "phone": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-10-31",
     "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 138",
-    "note": "Picture-in-picture Off and the three other choices behaved; window contents not checkable."
+    "note": "Picture-in-picture opened and closed; what it showed could not be checked."
    }
   },
   "pinned-facts": {
@@ -675,10 +669,10 @@
   },
   "appearance": {
    "pc": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-12-21",
     "source": "docs/FIELD-TEST-2026-12-21.md row 2",
-    "note": "Text size changes on the PC worked and were put back."
+    "note": "Text size changes on the PC worked; other appearance settings were not tried."
    }
   },
   "animal-options": {
@@ -689,10 +683,10 @@
     "note": "Turning \"keep the animal still\" off on the PC was not saved."
    },
    "phone": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-12-21",
     "source": "docs/FIELD-TEST-2026-12-21.md row 4",
-    "note": "Changing \"keep the animal still\" on the phone saved on the PC."
+    "note": "One animal switch saved from the phone; the other options were not tried."
    }
   },
   "calendar": {
@@ -705,10 +699,10 @@
   },
   "backup": {
    "phone": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-10-13",
     "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md N11",
-    "note": "\"Back up now\" asked for the code and wrote nothing when cancelled."
+    "note": "\"Back up now\" showed the code and was cancelled; no backup was made."
    }
   },
   "connection": {
@@ -721,50 +715,12 @@
   }
  },
  "tools": {
-  "set_timer": {
-   "pc": {
-    "result": "passed",
-    "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row typing",
-    "note": "A typed timer request set a real timer."
-   },
-   "phone": {
-    "result": "partly",
-    "date": "2026-12-21",
-    "source": "docs/FIELD-TEST-2026-12-21.md row 10",
-    "note": "A timer was asked for from the phone; its ring was not seen."
-   }
-  },
-  "set_reminder": {
-   "pc": {
-    "result": "passed",
-    "date": "2026-12-07",
-    "source": "docs/field-tests/field-test-0.2.682-results.md row E18",
-    "note": "A daily reminder was set."
-   }
-  },
   "cancel_scheduled": {
    "pc": {
     "result": "failed",
     "date": "2026-11-29",
     "source": "docs/field-tests/2026-11-29-summary.md row 29",
     "note": "Cancel asked for an ID because the tool was switched off then. Not retested."
-   }
-  },
-  "todo_add": {
-   "phone": {
-    "result": "passed",
-    "date": "2026-10-31",
-    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 19",
-    "note": "Added and removed a to-do on the phone."
-   }
-  },
-  "notes_search": {
-   "pc": {
-    "result": "passed",
-    "date": "2026-12-10",
-    "source": "docs/field-tests/field-test-0.2.682-results.md row E9",
-    "note": "Searching notes answered correctly (no match)."
    }
   },
   "github_list": {

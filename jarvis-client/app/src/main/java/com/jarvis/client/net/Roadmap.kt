@@ -136,13 +136,13 @@ object Roadmap {
 
     fun summary(s: Status): String =
         "${s.tried} of ${s.rows.size} features and tools have been tried on a real device " +
-            "(${s.passed} passed, ${s.trouble} failed or blocked). Record checked ${s.checked}."
+            "(${s.passed} passed on every device tried, ${s.trouble} failed or blocked). Record checked ${s.checked}."
 
     /** "PC: passed 2026-12-21"; null when the feature is not on that device. */
     fun deviceWords(row: Row, pc: Boolean): String? {
-        if (row.surface == if (pc) "phone" else "desktop") return null
         val name = if (pc) "PC" else "Phone"
         val seen = if (pc) row.pc else row.phone
+        if (seen == null && row.surface == if (pc) "phone" else "desktop") return null
         return if (seen == null) "$name: not tried" else "$name: ${RESULTS[seen.result]} ${seen.date}"
     }
 

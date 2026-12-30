@@ -105,7 +105,6 @@ it is one `apply-patches.ps1` copies in.
 | 194 | `workout` | the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, a log of what the owner did, by voice or chat, and their bests from that log, kept on this PC and never learned. |
 | 195 | `quotes` | quote notifications: your own list of quotes (pasted, a text or CSV file, or said in chat), sent to your phone as a notification at the times you choose, never repeating until the whole list has been sent once. Off until you turn it on. |
 | 196 | `trash` | Atlas's trash bin: GET/POST /api/trash, so both apps can list what Atlas deleted, restore it, delete it for good (one card listing every item) and set how long things are kept - a default, per type and per item; the hourly look on the scheduler deletes what is due after a heads-up the day before. |
-| 197 | `roadmap` | The roadmap: GET /api/roadmap, so both apps can show the ideas and work list kept in docs/roadmap with its pictures, links and documents. Changes come only from chat, each behind one card. |
 | 197 | `trackers` | the owner's own trackers (gas money, sleep, anything with a number): GET/POST /api/trackers, so both apps can show each tracker's newest entries and this month's plain total, log or remove an entry, rename a tracker, or delete one after an "are you sure?". Kept in schedule.db beside the named lists, never learned, never sent anywhere, and no card. |
 | 198 | `smart-memory` | the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice - GET/POST /api/memory/smart, so Settings on both apps, chat and Atlas Live change the same five yes/no values. No card either way, and no switch removes anything by itself. |
 | 199 | `promise-offer` | Offer a reminder when the owner promises something on a day in chat ("I'll send Sam the file Friday"): GET/POST /api/promise reads that one typed line by plain code and proposes a reminder. Only the owner's tap sets it up. "Not now" keeps quiet for 1, 7, then 30 days, and a switch turns the offers off. |
@@ -122,6 +121,7 @@ it is one `apply-patches.ps1` copies in.
 | 210 | `my-lists` | the PC card for your subscription list and Facebook drafts: see and change them with buttons, the same way as by saying it: GET/POST /api/my_lists. No card, and nothing is sent anywhere. |
 | 211 | `send-copy` | Share a copy of one chat, note, project summary or story page: you see every line first, then save or copy it and send it yourself. Atlas sends nothing. Replies you paste back are kept apart and encrypted. |
 | 212 | `modes` | one mode for both apps: GET/POST /api/modes. Start, edit, hide and remove modes; a mode can change wording, look, model (with its card), hold back tools and only ever raise the security level. |
+| 213 | `roadmap` | The roadmap: GET /api/roadmap, so both apps can show the ideas and work list kept in docs/roadmap with its pictures, links and documents. Changes come only from chat, each behind one card. |
 
 ## What stays in the core
 

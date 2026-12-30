@@ -3427,6 +3427,7 @@
     "surface": "both",
     "covers": [
       "settings.backend-supports",
+      "settings.atlas-status",
       "model-page"
     ],
     "must_mention": [

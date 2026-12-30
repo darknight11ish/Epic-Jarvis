@@ -20033,6 +20033,7 @@ PLUGIN_CATALOGUE = (
     ('read-aloud', 'the automatic read-aloud switch: GET/POST /api/read-aloud, so the Settings switch, the HUD page and chat/Live read and change the one value - ON by default, OFF at once, and a model answer can never toggle it.'),
     ('receipts', 'action receipts and one-click undo: every action that CHANGES something leaves a receipt saying what changed, with one button to put it back.'),
     ('retirement', 'the retirement what-if calculator.'),
+    ('roadmap', 'the ideas and work list kept in the repository, and what is built and tested: GET /api/roadmap, so both apps can show them. Changes come only from chat, each behind one card.'),
     ('sandbox', "the data and maths sandbox's own switch: GET/POST /api/sandbox, so both apps can read it and ask to turn it on (one approval card) or off (at once)."),
     ('screen-attach', '"look at this" can hand the owner the PICTURE, so they can say "look at this" with a chart or an error message and ask about it.'),
     ('secret-handoff', 'the host half of the owner-secret hand-off.'),

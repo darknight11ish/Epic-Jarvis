@@ -57,7 +57,8 @@ internal fun RoadmapPlate() {
         Plate {
             Text(
                 "Every feature and tool, where it works, and what has been tried on a real PC or phone. " +
-                    "Nothing counts as tested without a real run.",
+                    "Nothing counts as tested without a real run. The Atlas Live labels come from " +
+                    "reading the code, not from trying each one by voice.",
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textLo,
             )

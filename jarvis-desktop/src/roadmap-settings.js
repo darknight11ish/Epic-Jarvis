@@ -147,7 +147,7 @@ export function dayWords(iso) {
 export function deviceMark(row, device) {
   const name = device === "pc" ? "PC" : "Phone";
   const only = device === "pc" ? "phone" : "desktop";
-  if (row.surface === only) return null;
+  if (row.surface === only && !row[device]) return null;
   const seen = row[device];
   const known = seen && RESULT_WORDS[seen.result];
   if (!known) return { text: `${name}: not tried`, tone: "" };
@@ -183,7 +183,7 @@ export function summaryWords(view) {
   if (!view || view.ok === false) return (view && view.error) || "The test record could not be read.";
   const t = view.totals || {};
   return `${t.tried} of ${t.all} features and tools have been tried on a real device `
-    + `(${t.passed} passed, ${t.trouble} failed or blocked). Record checked ${dayWords(view.checked)}.`;
+    + `(${t.passed} passed on every device tried, ${t.trouble} failed or blocked). Record checked ${dayWords(view.checked)}.`;
 }
 
 function mark(into, made) {
