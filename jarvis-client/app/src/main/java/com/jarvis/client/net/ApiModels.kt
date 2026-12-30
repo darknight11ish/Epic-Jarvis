@@ -118,6 +118,8 @@ data class StatusInfo(
      * `model_not_running`.
      */
     @SerialName("ollama") val ollama: Boolean? = null,
+    /** Why: "ok", "server_down", "model_missing" or "unknown". Null on an older PC. */
+    @SerialName("ollama_state") val ollamaState: String? = null,
     /**
      * What Atlas is doing right now, in words - "Step 2/3: a click in another
      * program's window" (a step number and a fixed word, never a control's name,

@@ -477,8 +477,24 @@ NOT_A_NAME = ("I cannot tell which program you mean, so nothing was opened. Name
               "\"open notepad\" or \"open Spotify\", and I will open it on this PC.")
 
 
+#: "run a self test" (2026-12-30): it was answered "I have asked this PC to
+#: open self test." A check of Atlas is not a program on this PC.
+_SELF_TEST = re.compile(
+    r"^(?:(?:full|quick|system)\s+)?"
+    r"(?:self[\s-]?(?:test|check)|diagnostics?|health[\s-]?check|system[\s-]?check|"
+    r"preflight(?:\s+check)?|test)"
+    r"(?:\s+(?:on\s+)?(?:yourself|atlas|the\s+system))?$")
+
+SELF_TEST_HERE = ("I cannot run a self test from chat, so nothing was run or opened. Atlas has "
+                  "one you run yourself on the PC: in PowerShell, from the Atlas code folder, "
+                  "py -3 backend\\selftest.py --preflight (set JARVIS_BACKEND to your backend "
+                  "folder first).")
+
+
 def _refusal(what: str):
     """The `Opened` refusal for words that are not a program's name, or None."""
+    if _SELF_TEST.search(what):
+        return Opened("refused", "", False, SELF_TEST_HERE)
     if _DEICTIC.search(what) and what not in _PC_NAMES:
         return Opened("refused", "", False, NOT_A_NAME)
     if _SHELL_WORDS.search(what):

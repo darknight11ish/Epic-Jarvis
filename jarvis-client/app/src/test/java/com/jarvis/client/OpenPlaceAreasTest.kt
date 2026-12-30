@@ -78,7 +78,6 @@ class OpenPlaceAreasTest {
             "skills" to "skills",
             "people-and-things" to "people-and-things",
             "jobs" to "jobs",
-            "tasks" to "tasks",
             "progress" to "progress",
         )) {
             assertEquals(id, OpenPlace.Where.Go(Screen.BRAIN, key), OpenPlace.whereFor(id))
@@ -199,5 +198,10 @@ class OpenPlaceAreasTest {
             "MainActivity no longer routes answers through OpenPlace.whereFor",
             main.contains("OpenPlace.whereFor(target)"),
         )
+    }
+
+    @Test
+    fun `open my tasks goes to the Tasks page`() {
+        assertEquals(OpenPlace.Where.Go(Screen.TASKS, null), OpenPlace.whereFor("tasks"))
     }
 }

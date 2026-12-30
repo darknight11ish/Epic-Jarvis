@@ -136,7 +136,7 @@ class PhoneCrisisTest {
 
         val typed = rt.substringAfter("if (answer.isNullOrBlank() && !fromPcWait) {")
         assertTrue("typed: before tools, keeping and the cloud",
-            typed.indexOf("phoneCrisisAnswer(message, spoken = false)") in 0 until typed.indexOf("phoneToolAnswer(message)"))
+            typed.indexOf("phoneCrisisAnswer(message, spoken = false)") in 0 until typed.indexOf("phoneToolAnswer(message"))
         assertTrue(typed.indexOf("phoneCrisisAnswer(message") < typed.indexOf("keepForPc("))
         assertTrue(typed.indexOf("phoneCrisisAnswer(message") < typed.indexOf("cloudMayOffer("))
 

@@ -141,7 +141,9 @@ RULES = (
        r"approv(?:e|es|ing|al|als) (?:itself|yourself|things|its own|your own|automatically)|auto.?approv\w*|self.?approv\w*",
        changed=(("2026-12-26", "You added three GitHub shortcuts, each off until you turn it on."),
                 ("2026-12-30", "You let the phone read and scroll your listed apps without a card "
-                               "when you ask. You can have it ask every time.")),
+                               "when you ask. You can have it ask every time."),
+                ("2026-12-30", "Turning that no-card reading and scrolling back on now asks for "
+                               "your fingerprint or PIN on the phone.")),
        why_asks=r"(?:never |not |don't )?approve\b.{0,20}\b(?:yourself|itself|automatically|for me|on your own)"),
     _r("non_commercial", "fixed", "Atlas is not for sale",
        "Atlas is a personal project. It is not sold or listed in the Play Store.",

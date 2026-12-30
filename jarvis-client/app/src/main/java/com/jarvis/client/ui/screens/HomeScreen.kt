@@ -2178,9 +2178,11 @@ private fun ConversationList(
                     }
                 }
             }
+            val waitingIds = state.pending.map { it.id }
             items(state.pending, key = { it.id }) { item ->
                 ApprovalCard(
                     item = item,
+                    positionKey = com.jarvis.client.ui.approval.cardPositionKey(waitingIds, item.id),
                     blocker = actions.blockerFor(item),
                     denyBlocker = actions.denyBlockerFor(item),
                     // Outlined, not auto-answered: scrolling to a card and
@@ -2526,7 +2528,8 @@ private fun StatusLine(
             handsfreeLine?.let { add(it) }
             // Last, so the one thing that needs doing is the last word on the
             // line rather than buried in the middle of it.
-            com.jarvis.client.ModelWords.homeSuffix(state.status?.ollama)?.let { add(it) }
+            com.jarvis.client.ModelWords.homeSuffix(state.status?.ollama, state.status?.ollamaState)
+                ?.let { add(it) }
         }.joinToString(" · ")
     } else {
         ""
@@ -2924,6 +2927,13 @@ private fun NavRow(state: HomeState, actions: HomeActions) {
         }
     }
 }
+
+/**
+ * The card waiting that a tap on "Waiting for your yes" should show (the top
+ * one), or null: then the tap goes where [hudCardPlace] says.
+ */
+internal fun hudCardFocus(id: String, waiting: List<String>): String? =
+    if (id == HudLayout.APPROVALS) waiting.firstOrNull() else null
 
 /**
  * Where one of the phone's Home cards opens (2026-11-02).
@@ -6751,6 +6761,21 @@ private fun Composer(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(queueLabel, style = MaterialTheme.typography.labelLarge, color = chrome.surface0)
+            }
+        }
+    }
+    // "/" lists shortcuts; a tap fills the box and sends nothing.
+    val shortcuts = com.jarvis.client.ui.parts.SlashCommands.matches(text)
+    if (shortcuts.isNotEmpty()) {
+        FlowRow(
+            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            for (shortcut in shortcuts) {
+                com.jarvis.client.ui.parts.Secondary("${shortcut.command}  ${shortcut.label}") {
+                    actions.onDraftChange(shortcut.text)
+                }
             }
         }
     }
