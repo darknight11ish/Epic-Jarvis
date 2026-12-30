@@ -206,9 +206,7 @@ DESKTOP_FIXED = {
     "right now": "Right now", "settings": "Settings",
 }
 
-#: `undo_mode` (2026-12-30) is a mode taking back ITS OWN layout change, named by
-#: the command ids it sent; never said by the owner, never sent to the phone.
-VERBS = ("move", "size", "hide", "show", "undo", "redo", "layout", "undo_mode")
+VERBS = ("move", "size", "hide", "show", "undo", "redo", "layout")
 SIZES = ("wider", "narrower", "taller", "shorter", "bigger", "smaller", "full", "half")
 
 
@@ -547,7 +545,10 @@ def submit(cmd: dict, *, now: Optional[float] = None) -> dict:
     layout = str(cmd.get("layout") or "")
     targets = [str(t) for t in (cmd.get("targets") or [])
                if re.fullmatch(r"uc-[0-9]{1,9}", str(t))]
-    if verb == "undo_mode" and (not targets or "phone" in devices):
+    # `targets` (2026-12-30): an undo that is a mode taking back ITS OWN change,
+    # named by the command ids it sent. The verb stays "undo", so a desktop app
+    # from before this still takes the mode's layout back.
+    if cmd.get("targets") is not None and (verb != "undo" or not targets or "phone" in devices):
         raise ValueError("unknown layout command")
     if verb == "layout":
         if layout not in LAYOUTS:
@@ -580,7 +581,7 @@ def submit(cmd: dict, *, now: Optional[float] = None) -> dict:
                "region": region, "phone_region": pregion,
                "size": size, "layout": layout, "devices": devices, "created": now, "expires": now + LIFETIME_S,
                "results": {}}
-        if verb == "undo_mode":
+        if targets:
             row["targets"] = targets
         data["next"] += 1
         data["commands"] = (data["commands"] + [row])[-MAX_KEPT:]
@@ -670,16 +671,16 @@ def _what(cmd: dict, device: str = "desktop") -> str:
     if verb == "layout":
         return f"switched to the {LAYOUTS.get(cmd.get('layout'), ('that',))[0]} layout"
     if verb == "undo":
+        if cmd.get("targets"):
+            return "put the screen back as it was before the mode"
         return "put the last layout change back"
-    if verb == "undo_mode":
-        return "put the screen back as it was before the mode"
     return "redone the layout change"
 
 
 def _hint_for(cmd: dict, done: list) -> str:
     """The one line that says how to take the change back, naming the device(s)."""
     where = " and ".join(done)
-    if cmd.get("verb") in ("undo", "undo_mode"):
+    if cmd.get("verb") == "undo":
         return f"Say \"redo that layout change\" to do it again on your {where}."
     if cmd.get("verb") == "redo":
         return f"Say \"undo that layout change\" to take it back on your {where}."
@@ -704,7 +705,7 @@ def words_for(cmd: dict, *, waited: bool = True, hint: bool = True) -> str:
             parts.append(_hint_for(cmd, done))
     for d, why in refused:
         # The desktop and the phone word "nothing to take back" differently.
-        if cmd.get("verb") in ("undo", "redo", "undo_mode") and any(
+        if cmd.get("verb") in ("undo", "redo") and any(
                 x in str(why) for x in ("no layout change", "nothing of mine to undo",
                                         "nothing to redo")):
             parts.append(f"Your {d} had no change of mine to "
@@ -745,7 +746,7 @@ def handle(text: str, *, wait: float = WAIT_S, made: Optional[list] = None,
     if cmd["problem"]:
         return cmd["problem"]
     if targets is not None and cmd["verb"] == "undo":
-        cmd = {**cmd, "verb": "undo_mode", "targets": list(targets)}
+        cmd = {**cmd, "targets": list(targets)}
     asked = list(cmd["devices"])
     live = _live_devices(asked)
     notes = []

@@ -24,8 +24,8 @@
  * session and is cleared whenever edit mode opens) and it refuses, in plain
  * words, when the layout has been changed some other way since - putting back
  * an older whole layout would quietly throw that newer change away. A mode
- * turning off sends `undo_mode` with the ids of ITS commands, so it can never
- * take back a change the owner made (2026-12-30).
+ * turning off sends `undo` with `targets`, the ids of ITS commands, so it can
+ * never take back a change the owner made (2026-12-30).
  *
  * Pure parts are exported for the tests; `mountChatLayout` is the only part
  * that touches the page.
@@ -35,7 +35,7 @@ import { CHAT_SIZE_WORDS, EDIT_REGIONS } from "./hud-edit.js";
 import { CARD_REGISTRY, PROTECTED_IDS } from "./hud-layout.js";
 
 /** The verbs a command may carry. Anything else is refused. */
-export const CHAT_VERBS = Object.freeze(["move", "size", "hide", "show", "undo", "redo", "layout", "undo_mode"]);
+export const CHAT_VERBS = Object.freeze(["move", "size", "hide", "show", "undo", "redo", "layout"]);
 
 /** The whole layouts chat may switch to: the built-in ids (`hud-presets.js`'s
  * LAYOUT_CHOICES, `contract/hud-presets.json`) and the words chat says back. */
@@ -71,11 +71,10 @@ export function actionFor(command) {
   const cmd = command && typeof command === "object" ? command : {};
   const verb = String(cmd.verb || "");
   if (!CHAT_VERBS.includes(verb)) return { said: "I do not know that screen change." };
-  if (verb === "undo" || verb === "redo") return { history: verb };
-  if (verb === "undo_mode") {
-    const targets = Array.isArray(cmd.targets) ? cmd.targets.filter((t) => typeof t === "string") : [];
-    return { history: verb, targets };
+  if (verb === "undo" && Array.isArray(cmd.targets)) {
+    return { history: "undo_mode", targets: cmd.targets.filter((t) => typeof t === "string") };
   }
+  if (verb === "undo" || verb === "redo") return { history: verb };
   if (verb === "layout") {
     const layoutId = String(cmd.layout || "");
     if (!Object.prototype.hasOwnProperty.call(CHAT_LAYOUTS, layoutId)) {

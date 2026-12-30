@@ -379,6 +379,7 @@ def note_hand(key: str) -> None:
     try:
         path = _hand_path(key)
         with _LOCK:
+            _let_go(key)
             keys = _hand_keys(path)
             if key in keys:
                 return
@@ -388,6 +389,18 @@ def note_hand(key: str) -> None:
             os.replace(tmp, path)
     except Exception:                                 # noqa: BLE001 - never breaks a setter
         pass
+
+
+def _let_go(key: str) -> None:
+    """The owner chose the very value the mode that is on had set: it is theirs
+    now, so ending the mode leaves it. (A different value is seen by `_by_hand`.)"""
+    data = _load()
+    active = data.get("active") or {}
+    wrote = active.get("wrote") or {}
+    if key in wrote and read_now().get(key) == wrote[key]:
+        wrote.pop(key)
+        (active.get("snapshot") or {}).pop(key, None)
+        _save(data)
 
 
 def _set_by_hand(key: str, now: dict) -> bool:
@@ -687,6 +700,8 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
         # always goes back to how it was before any mode, not to the previous mode.
         snapshot = dict(prior["snapshot"]) if prior and isinstance(prior.get("snapshot"), dict) else {}
         layout_ids = list(prior.get("layout_ids") or []) if prior else []
+        # Turned on before the ids were kept: only "undo the last one" is left.
+        old_layout = bool(prior and prior.get("layout_changed"))
         wrote = dict(prior.get("wrote") or {}) if prior else {}
     changed, failed, kept = [], [], []
     # What the last mode set and this one does not goes back first, unless the
@@ -708,7 +723,8 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
             continue
         if before.get(key) == want:
             continue
-        if by_rule and _set_by_hand(key, before):
+        mine = key in wrote and before.get(key) == wrote[key]   # the mode's, not the owner's
+        if by_rule and not mine and _set_by_hand(key, before):
             kept.append(key)
             continue
         ok, why = _write_one(key, want)
@@ -726,14 +742,16 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
         layout_said = layout_handler(f"switch to the {LAYOUT_NAMES[values['layout']]} layout",
                                      made=made) or ""
         layout_ids += made
-    elif layout_ids:
-        layout_said = layout_handler(_LAYOUT_UNDO, targets=layout_ids) or ""
+    elif layout_ids or old_layout:
+        layout_said = layout_handler(_LAYOUT_UNDO, targets=layout_ids or None) or ""
         if layout_said.startswith("Done"):
-            layout_ids = []
+            layout_ids, old_layout = [], False
     with _LOCK:
         data = _load()
         data["active"] = {"name": name, "snapshot": snapshot, "layout_ids": layout_ids,
                           "wrote": wrote, "at": _clock(), "by_rule": by_rule}
+        if old_layout:
+            data["active"]["layout_changed"] = True
         _save(data)
     # After the mode is saved: its tools are held back from this moment on.
     preset_said = ""
@@ -791,8 +809,9 @@ def undo(*, layout_handler: Optional[Callable[[str], Optional[str]]] = None,
         ok, why = _write_one(key, snapshot[key])
         (back if ok else failed).append(_LABEL[key] if ok else f"{_LABEL[key]} ({why})")
     layout_said = ""
-    if active.get("layout_ids"):
-        layout_said = layout_handler(_LAYOUT_UNDO, targets=list(active["layout_ids"])) or ""
+    ids = list(active.get("layout_ids") or [])
+    if ids or active.get("layout_changed"):
+        layout_said = layout_handler(_LAYOUT_UNDO, targets=ids or None) or ""
     with _LOCK:
         data = _load()
         data["active"] = None
@@ -1113,8 +1132,10 @@ def save_mode(name: str, values, new_name: str = "") -> str:
         said = _store(slug, cleaned, f"Saved {slug.title()} mode.")
         if not said.startswith("Saved"):
             return said
-    if (_load().get("active") or {}).get("name") == slug:
-        said += " " + apply(slug)
+    active = _load().get("active") or {}
+    if active.get("name") == slug:
+        # Editing a mode is not starting it: a rule's mode stays the rule's.
+        said += " " + apply(slug, by_rule=str(active.get("by_rule") or ""))
     return said
 
 

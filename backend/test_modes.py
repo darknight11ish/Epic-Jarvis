@@ -136,14 +136,14 @@ check("... and that sentence never touches the phone's Home",
       UI.parse(LAYOUTS[-1])["devices"] == ["desktop"])
 check("... naming only the change the mode itself sent (never one of the owner's)",
       TARGETS[-1] == [f"uc-{len(LAYOUTS) - 1}"])
-# the real sentence handler: a mode's undo goes to the desktop as `undo_mode`
+# the real sentence handler: a mode's undo is an "undo" naming its own commands
 made = []
 UI.handle("switch to the Simple layout", wait=0, made=made)
 UI.handle(LAYOUTS[-1], wait=0, targets=made)
 queued = UI.pending_for("desktop")
-check("the queued command is undo_mode with the switch's id",
-      [c["verb"] for c in queued[-2:]] == ["layout", "undo_mode"] and queued[-1]["targets"] == made
-      and not any(c["verb"] == "undo_mode" for c in UI.pending_for("phone")))
+check("the queued command is an undo with the switch's id (old desktops still undo it)",
+      [c["verb"] for c in queued[-2:]] == ["layout", "undo"] and queued[-1]["targets"] == made
+      and not any(c.get("targets") for c in UI.pending_for("phone")))
 LAYOUTS.clear()
 X._layout_handle = lambda text, **kw: "Your desktop did not answer yet."
 X.handle("start travel mode")
@@ -529,6 +529,38 @@ X.tick(base + 5, "desktop")
 A2._write({"style": "prose"})                          # set before hand marks existed
 X.tick(base + 10, "phone")
 check("a value that is not the default counts as the owner's own", A2.current() == "prose")
+# the same value chosen by hand while a mode is on: ending the mode keeps it
+X.handle("start study mode")
+M.set_dial("brevity", "thorough")
+X.handle("undo that mode")
+check("choosing the mode's own value by hand makes it the owner's",
+      M.dials()["brevity"] == "thorough")
+reset()
+
+# editing a rule's mode does not turn it into one the owner started
+X.handle_post({"action": "save", "name": "nightly", "values": {"brevity": "concise"}})
+X.handle("when I am on my phone use nightly mode")
+X.tick(base, "phone")
+SL_STATE["level"] = "moderate"
+X.handle_post({"action": "save", "name": "nightly",
+               "values": {"brevity": "thorough", "security": "maximum"}})
+active = X._load()["active"]
+check("editing a rule's mode keeps it the rule's, applies the edit and raises no security",
+      bool(active["by_rule"]) and M.dials()["brevity"] == "thorough" and SL_STATE["level"] == "moderate")
+X.tick(base + 5, "desktop")
+check("... so it still turns itself off", X._load()["active"] is None)
+reset()
+
+# a mode turned on before the command ids were kept still gives the screen back
+X.handle("start study mode")
+data = X._load()
+data["active"]["layout_changed"] = True
+X._save(data)
+calls = []
+X._layout_handle = lambda text, **kw: calls.append((text, kw.get("targets"))) or "Done - put it back."
+X.handle("undo that mode")
+check("an older mode's layout is still undone",
+      calls == [("undo that layout change on my desktop", None)])
 del sys.modules["jarvis_security_level"]
 reset()
 

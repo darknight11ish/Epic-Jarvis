@@ -117,8 +117,8 @@ const verb = (name, card = "") => ({ id: "uc-1", verb: name, card, region: "", s
 
 /* ------------------------ 2. a command is ONE editor action --------------- */
 {
-  check("the verbs are the backend's eight",
-    CHAT_VERBS.join() === "move,size,hide,show,undo,redo,layout,undo_mode");
+  check("the verbs are the backend's seven",
+    CHAT_VERBS.join() === "move,size,hide,show,undo,redo,layout");
   const m = actionFor(move("calendar", "right_rail"));
   check("move becomes moveCard with the id and region",
     m.action && m.action.type === "moveCard" && m.action.id === "calendar" && m.action.region === "right_rail");
@@ -282,7 +282,7 @@ const verb = (name, card = "") => ({ id: "uc-1", verb: name, card, region: "", s
 /* ------------------ 5b. a mode takes back only its own change ------------- */
 {
   const to = (id, layout) => ({ id, verb: "layout", layout });
-  const off = (...targets) => ({ id: "uc-99", verb: "undo_mode", targets });
+  const off = (...targets) => ({ id: "uc-99", verb: "undo", targets });
   const mine = MOVABLE_IDS.find((id) => cardOf(presetLayout("simple"), id) && !PROTECTED_IDS.includes(id));
   const hide = { id: "uc-2", verb: "hide", card: mine };
 
