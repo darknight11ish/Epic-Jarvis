@@ -44600,9 +44600,9 @@ program folder only to that commit and only when the signature checks out;
 otherwise nothing runs. This run hands the commit to the backend tool
 (`JARVIS_UPDATE_RELEASE_COMMIT`), and `update-jarvis.ps1` then pulls nothing.
 A run started by hand at the PC is not checked. Someone who can merge into
-`main` still gets a signed release. The desktop's quiet install also runs at
-most once a week and waits for a press when `release_source.rs` finds a
-change on its list (a backstop, not proof).
+`main` still gets a signed release. Since 2026-12-30 nothing installs without the owner's tap: the desktop's quiet
+install is gone, and the switch `updates.auto_install_signed` only keeps Atlas
+checking every few hours and telling him.
 
 ### 226.5 Honest limits
 
