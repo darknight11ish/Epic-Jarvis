@@ -4959,7 +4959,7 @@ object JarvisRuntime {
      */
     suspend fun refreshModelState() {
         if (_link.value != LinkState.CONNECTED) return
-        api.status().onOk { s -> _status.value = _status.value?.copy(ollama = s.ollama) ?: s }
+        api.status().onOk { s -> _status.value = _status.value?.copy(ollama = s.ollama, ollamaState = s.ollamaState) ?: s }
     }
 
     /**
