@@ -281,6 +281,9 @@ details.sw-card[open] > summary { margin-bottom: 8px; }
 .sw-chip { border-radius: var(--radius-chip); font-size: var(--text-sm); }
 .sw-chip.on,
 .sw-help .st-btn.on { border-color: var(--accent); background: var(--accent-faint); }
+/* A suggested button keeps its solid fill when pressed: its words are light, so a
+   faint fill behind them left the button looking blank. */
+.sw-help .st-btn.st-primary.on { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-faint); }
 .sw-talk.on { border-color: var(--bad); background: var(--bad-faint); color: var(--text); }
 .sw-saved { color: var(--text-muted); font-size: var(--text-sm); }
 .sw-saved.bad { color: var(--bad); }

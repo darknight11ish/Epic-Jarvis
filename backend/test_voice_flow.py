@@ -478,7 +478,10 @@ def _spoken_turn(waited="480"):
 
 
 def t_one_row_of_numbers_per_spoken_turn():
-    with World():
+    # A slow CI runner can spend more than CHAT_WINDOW (20 s) getting the
+    # chat turn ready; then it takes no mark and chat_ms stays None. This test
+    # is about the numbers, not the window, so it is given a generous one.
+    with World(), mock.patch.object(F, "CHAT_WINDOW", 600.0):
         with mock.patch.object(T, "predict", lambda x, sr=16000: T.Turn(True, complete=True,
                                                                         ms=37.0)):
             h, wav1 = _spoken_turn()

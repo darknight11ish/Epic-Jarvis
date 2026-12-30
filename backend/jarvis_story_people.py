@@ -1011,6 +1011,18 @@ ADD_WHAT = ("person", "idea", "note")
 ADD_LIMITS = {"person": 60, "idea": 600, "note": 4000}
 
 
+def _listed(folders: list) -> list:
+    """Each person's name once. Two who would read the same are told apart by their folder."""
+    out = []
+    for folder in folders:
+        try:
+            called = str(D._notes(folder)["profile"].get("called") or folder.name)
+        except D.Refused:
+            called = folder.name
+        out.append(folder.name if called in out else called)
+    return out
+
+
 def _find_one(who: str) -> tuple:
     """(folder, notes, name) for exactly one person, or D.Refused saying why not."""
     if not D.root(must=False):
@@ -1019,8 +1031,7 @@ def _find_one(who: str) -> tuple:
     if not found and str(who or "").strip().casefold() in ("me", "my", "myself"):
         found = _named("myself")
     if not found:
-        there = ", ".join(n for _p, n, _r in
-                          [row for f in D._person_dirs()[:12] for row in _named(f.name)])
+        there = ", ".join(_listed(D._person_dirs()[:12]))
         raise D.Refused((f"There is nobody called {who} on the Story desk."
                          + (f" It has: {there}." if there else "")) if who else
                         "Say whose story you mean.", 404)

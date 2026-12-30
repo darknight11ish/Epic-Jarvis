@@ -142,7 +142,15 @@ function steps() {
 
 const done = (s) => s.parts.some(([kind, key]) => (kind === "chips" || kind === "text") && !!kept[key]);
 
-async function keep(change) {
+/* The newest save, so "Give me three ideas" waits for the answer still on its way. */
+let saving = Promise.resolve();
+
+function keep(change) {
+  saving = save(change);
+  return saving;
+}
+
+async function save(change) {
   const person = owner;
   if (Object.entries(change).every(([k, v]) => (kept[k] || "") === v)) return true;
   Object.assign(kept, change);
@@ -199,6 +207,7 @@ function ideasBlock() {
     const person = owner;
     go.disabled = true;
     go.textContent = "Thinking…";
+    await saving;                 // typing then pressing this: the save goes first
     const res = await S.do({ do: "cover_ideas", person });
     if (person !== owner) return;
     if (!res.ok) S.say(res);

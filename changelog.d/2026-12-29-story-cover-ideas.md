@@ -1,0 +1,1 @@
+- **Book-cover ideas use what you just typed.** "Give me three ideas" now saves your answer to the picture question first, on the PC and the phone, and says more clearly what is missing when it is empty.

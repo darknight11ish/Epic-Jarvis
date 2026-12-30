@@ -208,6 +208,38 @@ def sent(app):
     return out
 
 
+# "Undo that" after a theme (2026-12-29): the field test's fault.
+class _Sched:
+    def __init__(self, rec=None):
+        self.rec = rec
+
+    def last_set(self, conversation, now):
+        return self.rec
+
+
+def say(said, sched, now, conversation="c-undo", surface="hud"):
+    return Q.run(Q.match(said), sched, now, conversation, client_surface=surface)
+
+
+say("switch to the light theme", _Sched(), 1000.0)
+res = say("undo that", _Sched(), 1010.0)
+check("undo that after a theme change asks the app for the theme from before",
+      res is not None and res.app_setting == {"key": "theme", "value": "previous"})
+res = say("undo that", _Sched(), 1020.0)
+check("... once only", res is not None and res.app_setting is None)
+say("switch to the light theme", _Sched(), 1000.0, surface="phone")
+res = say("cancel that", _Sched({"age": 500.0, "ids": ["x"], "nouns": ("reminder",)}), 1010.0)
+check("a theme newer than a reminder is what 'cancel that' takes back",
+      res is not None and res.app_setting == {"key": "theme", "value": "previous"})
+say("make my switches plain", _Sched(), 2000.0)
+res = say("undo that", _Sched(), 2010.0)
+check("another app setting is answered with how to change it, and nothing else is undone",
+      res is not None and res.app_setting is None and "set " in res.reply
+      and "Nothing else was undone" in res.reply)
+say("switch to the light theme", _Sched(), 3000.0)
+res = say("undo that", _Sched(), 3000.0 + 3600.0)
+check("an old theme change is not taken back", res is None or res.app_setting is None)
+
 js = (REPO / "jarvis-desktop/src/app-settings-route.js").read_text(encoding="utf-8")
 block = js[js.index("export const PC_KEYS"):js.index("});", js.index("export const PC_KEYS"))]
 pc = {k: sorted(re.findall(r'"([a-z0-9_]+)"', v)) for k, v in re.findall(r"(\w+): \[([^\]]*)\]", block)}

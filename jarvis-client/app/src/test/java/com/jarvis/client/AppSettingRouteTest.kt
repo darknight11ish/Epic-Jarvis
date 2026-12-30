@@ -142,4 +142,22 @@ class AppSettingRouteTest {
         assertEquals("That setting is already set that way.",
             AppSettingRoute.alreadyLine(AppSettingRoute.Change("live_look", "full")))
     }
+
+    @Test
+    fun `undo that after a theme is read and only puts back an untouched theme`() {
+        assertEquals(
+            AppSettingRoute.Change("theme", "previous"),
+            AppSettingRoute.fromRoute("""{"app_setting":{"key":"theme","value":"previous"}}"""),
+        )
+        val before = AppSettingRoute.ThemeBefore("reactor", false, "daylight")
+        assertEquals(null, AppSettingRoute.themeUndoRefusal(before, "daylight", false))
+        assertEquals(
+            AppSettingRoute.THEME_MOVED_ON,
+            AppSettingRoute.themeUndoRefusal(before, "contrast", false),
+        )
+        assertEquals(
+            AppSettingRoute.NO_THEME_BEFORE,
+            AppSettingRoute.themeUndoRefusal(null, "daylight", false),
+        )
+    }
 }
