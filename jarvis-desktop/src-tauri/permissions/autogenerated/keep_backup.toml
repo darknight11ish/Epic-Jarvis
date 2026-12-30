@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-keep-backup"
+description = "Enables the keep_backup command without any pre-configured scope."
+commands.allow = ["keep_backup"]
+
+[[permission]]
+identifier = "deny-keep-backup"
+description = "Denies the keep_backup command without any pre-configured scope."
+commands.deny = ["keep_backup"]

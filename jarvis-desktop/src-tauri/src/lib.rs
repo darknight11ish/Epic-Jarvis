@@ -217,6 +217,7 @@ pub mod spec;
 pub mod spec_drift;
 pub mod spending;
 pub mod sse;
+pub mod storage;
 pub mod stories;
 pub mod story_grammar;
 pub mod stream;
@@ -2038,6 +2039,16 @@ pub fn run() {
             backup::delete_older_backups,
             backup::set_backup_stories,
             backup::restore_stories,
+            backup::new_backup_code,
+            backup::confirm_backup_code,
+            backup::set_backup_auto,
+            backup::set_backup_place,
+            backup::clear_backup_place,
+            backup::hide_backup_option,
+            backup::set_backup_before_update,
+            backup::keep_backup,
+            storage::get_storage_plan,
+            storage::clear_storage,
             devices::pair_phone_address,
             devices::pair_start,
             devices::pair_session,

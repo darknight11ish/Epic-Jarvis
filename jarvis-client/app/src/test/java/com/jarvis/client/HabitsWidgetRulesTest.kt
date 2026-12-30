@@ -40,6 +40,16 @@ class HabitsWidgetRulesTest {
     }
 
     @Test
+    fun `the more line counts every habit still to do, not just the three held`() {
+        val p = plan(view(*(1..6).map { habit(it) }.toTypedArray()))
+        assertEquals(3, p.rows.size)
+        assertEquals(3, HabitsWidgetRules.more(p, 3))
+        assertEquals(4, HabitsWidgetRules.more(p, 2))
+        val two = plan(view(habit(1), habit(2)))
+        assertEquals(0, HabitsWidgetRules.more(two, 2))
+    }
+
+    @Test
     fun `when everything is ticked there are no buttons`() {
         val p = plan(view(habit(1, done = true), habit(2, done = true)))
         assertEquals(State.CONTENT, p.state)

@@ -415,6 +415,17 @@ class JarvisApi(
         .callTimeout(180, TimeUnit.SECONDS)
         .build()
 
+    /**
+     * "Back up now" ([backupPrepare]). With one recovery code set up the PC
+     * writes the backup, and copies it to every extra place, before it answers.
+     * That can outlast [shortCall]'s 20 s, and a cut-off answer would look like
+     * a failure for a backup that landed.
+     */
+    private val backupCall: OkHttpClient = client.newBuilder()
+        .readTimeout(300, TimeUnit.SECONDS)
+        .callTimeout(300, TimeUnit.SECONDS)
+        .build()
+
     fun baseUrl(): String? = settings.baseUrl()
 
     /** Why the saved address is refused (off the owner's own networks), or null. */
@@ -2633,9 +2644,14 @@ class JarvisApi(
      * Used by the phone's two BACKUP calls ([Backup.PREPARE_PATH] and
      * [Backup.COMMIT_PATH], `jarvis_backup.py`): the PC's own words are what
      * the screen shows, exactly as it does for every other card and refusal in
-     * this app.
+     * this app. [http] is the short client unless the PC works before it
+     * answers.
      */
-    private suspend fun postExplained(path: String, json: String): ApiResult<JsonObject> =
+    private suspend fun postExplained(
+        path: String,
+        json: String,
+        http: OkHttpClient = shortCall,
+    ): ApiResult<JsonObject> =
         withContext(Dispatchers.IO) {
             val target = url(path) ?: return@withContext ApiResult.Failed(
                 noAddress(),
@@ -2643,7 +2659,7 @@ class JarvisApi(
             val body = json.toRequestBody("application/json".toMediaType())
             val req = Request.Builder().url(target).post(body).authed().build()
             runCatching {
-                shortCall.newCall(req).execute().use { resp ->
+                http.newCall(req).execute().use { resp ->
                     val text = resp.body?.string().orEmpty()
                     val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
                         .getOrNull()
@@ -3268,10 +3284,12 @@ class JarvisApi(
      * `POST /api/backup/prepare {}` - ask the PC for a backup. WRITES NOTHING
      * on the PC; the answer carries this run's one-time recovery code, which
      * [BackupPlate] shows and the owner must keep before anything is written.
+     * With one recovery code set up the PC makes the backup in this call and
+     * sends no code ([Backup.Asked.Done]), hence [backupCall].
      * See [Backup.prepareBody].
      */
     suspend fun backupPrepare(): ApiResult<JsonObject> =
-        postExplained(Backup.PREPARE_PATH, Backup.prepareBody())
+        postExplained(Backup.PREPARE_PATH, Backup.prepareBody(), backupCall)
 
     /**
      * `POST /api/backup/commit {"id","code"}` - say the code is kept. THIS is
@@ -4961,6 +4979,35 @@ class JarvisApi(
             }
         }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
     }
+
+    // ---------------------------------------------------- free up space ----
+
+    /** `GET /api/storage/cleanup/plan` - a dry run; looking at every file can take a while. */
+    suspend fun storagePlan(): ApiResult<JsonObject> = storageCall(FreeSpace.planPath(), null)
+
+    /** `POST /api/storage/cleanup` - the ticked categories; the PC raises ONE card. */
+    suspend fun storageClear(body: String): ApiResult<JsonObject> =
+        storageCall(FreeSpace.APPLY_PATH, body)
+
+    private suspend fun storageCall(path: String, json: String?): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(path) ?: return@withContext ApiResult.Failed(noAddress())
+            val builder = Request.Builder().url(target)
+            if (json == null) builder.get()
+            else builder.post(json.toRequestBody("application/json".toMediaType()))
+            runCatching {
+                client.newCall(builder.authed().build()).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    when {
+                        obj != null && (resp.isSuccessful || obj.containsKey("ok")) -> ApiResult.Ok(obj)
+                        resp.code == 404 -> ApiResult.Failed(ApiError.NotFound)
+                        else -> ApiResult.Failed(errorFor(resp))
+                    }
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
 
     // -------------------------------------------- the setup questionnaire ----
     // JARVIS-API.md section 147. The reading and the READ-ONLY plan; there is

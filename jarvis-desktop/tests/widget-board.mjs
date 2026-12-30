@@ -588,6 +588,56 @@ await check("CONTROL: registered, allowed on the right window only, held in Rust
   }
 });
 
+/* ── A card is up: the buttons stay inside the window ──────────────────── */
+
+async function cardUp(card, choice = W) {
+  const p = await widgetWindow({ ...BOARD, pending: [card] }, choice);
+  await p.setViewportSize({ width: 320, height: 900 });
+  await p.waitForTimeout(300);
+  return p;
+}
+
+await check("widget window: Approve and Deny stay inside the 400px ceiling", async () => {
+  for (const [name, card, ids] of [
+    ["plain", K.APPROVAL_PLAIN, ["#btn-appr-no", "#btn-appr-yes"]],
+    ["raised", K.APPROVAL_RAISED, ["#btn-appr-no", "#btn-appr-yes"]],
+    ["options", K.APPROVAL_WITH_OPTIONS, ["#btn-appr-no"]],
+  ]) {
+    const page = await cardUp(card);
+    for (const id of ids) {
+      const box = await page.locator(id).boundingBox();
+      assert.ok(box && box.y + box.height <= 400, `${name} ${id} ends at ${box && box.y + box.height}`);
+    }
+    assert.equal(await page.locator("#board").isVisible(), false, name);
+    await page.close();
+  }
+});
+
+await check("widget window: e and n are letters in a note box, and Escape only leaves it", async () => {
+  const page = await cardUp(K.APPROVAL_PLAIN, "");
+  await page.locator("#appr-note").click();
+  await page.keyboard.type("one more time");
+  const typed = await page.locator("#appr-note").inputValue();
+  await page.keyboard.press("Escape");
+  const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
+  const open = await page.locator("#widget-tray").isVisible();
+  await page.close();
+  assert.equal(typed, "one more time");
+  assert.notEqual(focused, "appr-note");
+  assert.equal(open, true);
+});
+
+await check("widget window: habit names are read again when the private lists hide", async () => {
+  const rs = readRepo("jarvis-desktop/src/widget.js");
+  assert.match(rs, /listen\("private-hidden", \(\) => \{\s*loadBoard\(\);\s*loadHabitStrip\(\);/);
+});
+
+await check("widget window: Escape is remembered, like the hotkey toggle", () => {
+  const rs = readRepo("jarvis-desktop/src-tauri/src/commands.rs");
+  const body = rs.slice(rs.indexOf("pub fn hide_widget"));
+  assert.match(body.slice(0, 900), /prefs\.visible = false/);
+});
+
 await browser.close();
 await close();
 if (fails.length) {

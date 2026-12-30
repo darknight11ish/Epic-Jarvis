@@ -480,6 +480,10 @@ MENUS: tuple = (
               "bring the window to the front", "leave it where it is")),
     _m("settings.backup", "Backups", "One locked backup file into a folder you pick.",
        names=("backups", "backup settings")),
+    # "Free up space" (2026-12-29, the owner approved the mock-up): both apps.
+    _m("settings.free-space", "Free up space",
+       "Clear temporary files, after one approval card.",
+       names=("free up space", "clear temporary files")),
     # "Updates" (the parity audit of 2026-10-10): the phone HAS its own update
     # card - net/UpdateCheck.kt, platform/UpdateChecker.kt, the "Check for new
     # versions" row on Platform checks (ReadinessScreen.kt, item "this-app"),

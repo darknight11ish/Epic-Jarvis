@@ -2516,6 +2516,7 @@ $SHIPPED = @(
     'jarvis_sayable.py'          # sayable.patch: the fixed list of real sentences Atlas answers without the model
     # --- Backups (2026-09-27, backup.patch) ---
     'jarvis_backup.py'           # one locked backup file with a recovery code shown once; restore is one card plus Windows Hello
+    'jarvis_backup_auto.py'      # beside jarvis_backup.py: one recovery code, daily backups, extra places (no patch; jarvis_backup wires it)
     # --- music and video control (2026-09-27, media.patch) ---
     'jarvis_media.py'            # media.patch: play/pause/next/previous and "what's playing", no card, no model tool
     'jarvis_play_queue.py'       # "play this, then that, then pause": the PC's play queue; no route, no card

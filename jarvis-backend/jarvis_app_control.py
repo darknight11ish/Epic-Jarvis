@@ -151,6 +151,13 @@ ACTIONS = ("tap", "swipe", "type", "back", "home")
 #: planning model is never offered it (ACTIONS above is its whole menu).
 SHORTCUT = "shortcut"
 
+#: Scroll and read, asked for in the owner's own words on the phone
+#: (2026-12-30). Only /run takes them, and only when the phone is set to "every
+#: time"; with "free to scroll" (the phone's default) they never reach the PC.
+SCROLL = "scroll"
+READ = "read"
+SCREEN_VERBS = (SCROLL, READ)
+
 #: A typed value is one field's worth of text, never a document.
 MAX_TEXT = 200
 #: A screen label put into the planner's prompt: capped, never a paragraph.
@@ -726,7 +733,7 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
     if not isinstance(step, dict):
         return None, 400, "Send exactly one step: {action, target, text, why}."
     action = _clean(step.get("action"), 20).lower()
-    if action not in ACTIONS and action != SHORTCUT:
+    if action not in ACTIONS and action != SHORTCUT and action not in SCREEN_VERBS:
         return None, 400, BAD_ACTION.format(action=action or "(empty)")
     why = _clean(step.get("why"), MAX_TEXT)
     target = _target_of(step)
@@ -742,8 +749,14 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
             return None, 400, f"The text to type is longer than {MAX_TEXT} characters."
         if not target.get("id") and not target.get("text"):
             return None, 400, "A type step needs the field to type into."
+    elif action == SCROLL:
+        text = _clean(step.get("text"), 8).lower()
+        if text not in ("up", "down"):
+            return None, 400, "A scroll needs which way: up or down."
     else:
         text = None
+    if action in SCREEN_VERBS:
+        target = {}
     if action in ("tap", "type", "swipe"):
         if not target.get("id") and not target.get("text"):
             return None, 400, "That step needs the control it targets."
@@ -776,7 +789,7 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
         return None, 400, "Send the screen snapshot you just read."
     if _clean(snapshot.get("app"), 200) != app:
         return None, 409, SCREEN_CHANGED
-    if action != "back" and action != "home":
+    if action not in ("back", "home") and action not in SCREEN_VERBS:
         if not _control_present(snapshot, target):
             return None, 409, NOT_FOUND
     plan = {
@@ -789,13 +802,16 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
 
 _VERB_WORDS = {"tap": "tap", "swipe": "swipe", "type": "type into",
                "back": "press Back", "home": "go to the Home screen",
-               SHORTCUT: "run the app's own shortcut"}
+               SHORTCUT: "run the app's own shortcut",
+               SCROLL: "scroll", READ: "read the words on the screen"}
 
 
 def _target_words(plan: dict) -> str:
     step = plan["step"]
     target = step.get("target") or {}
-    if step["action"] in ("back", "home"):
+    if step["action"] == SCROLL:
+        return f" {step.get('text')}"
+    if step["action"] in ("back", "home", READ):
         return ""
     label = target.get("text") or target.get("id") or "(that control)"
     return f' "{label}"'
@@ -817,6 +833,9 @@ def plan_card(plan: dict) -> str:
              f"{_VERB_WORDS.get(action, action)}{_target_words(plan)}.")
     if action == "type":
         first += f'\nThe exact text: "{step.get("text")}"'
+    if action == READ:
+        first += ("\nPasswords are left out. The words go to this PC's own model with your "
+                  "question, and nowhere else.")
     why = step.get("why") or ""
     if plan.get("opens"):
         first += (f"\nYour phone opens {plan['app_name']} first if it is not "
@@ -1722,7 +1741,7 @@ def step(body, *, now: Optional[float] = None,
                 return _stop(run, SCREEN_CHANGED, now)
             if _clean(snapshot.get("app"), 200) != plan["app"]:
                 return _stop(run, SCREEN_CHANGED, now)
-        if action not in ("back", "home", SHORTCUT):
+        if action not in ("back", "home", SHORTCUT) and action not in SCREEN_VERBS:
             live = None
             for candidate in _snapshot_controls(snapshot):
                 if _same_identity(plan["step"]["target"], _target_of({"target": candidate})):
@@ -1743,7 +1762,7 @@ def step(body, *, now: Optional[float] = None,
         step_out = {"action": action}
         if action in ("tap", "type", "swipe", SHORTCUT):
             step_out["target"] = dict(plan["step"]["target"])
-        if action == "type":
+        if action in ("type", SCROLL):
             step_out["text"] = plan["step"]["text"]
         return 200, {"ok": True, "status": "step", "run": run["id"],
                      "step": step_out,

@@ -72,6 +72,22 @@ object LimitsGroups {
     fun isLive(key: String): Boolean = headingFor(key) == LIVE
 
     /**
+     * The Atlas Live rows shown first (2026-12-29, the owner's approved
+     * drawing: a shorter list with the finer settings under Advanced), in the
+     * order drawn. Every other `live_*` row, including a newer PC's, goes
+     * under Advanced, so nothing is ever dropped.
+     */
+    val LIVE_MAIN: List<String> = listOf(
+        "live_speed", "live_idle_seconds", "live_wake_alone_starts", "live_hold_words",
+    )
+
+    /** [items] (all Live rows) as the main ones, in [LIVE_MAIN] order, and the rest. */
+    fun <T> splitLive(items: List<T>, key: (T) -> String): Pair<List<T>, List<T>> {
+        val main = LIVE_MAIN.mapNotNull { k -> items.firstOrNull { key(it) == k } }
+        return main to items.filterNot { key(it) in LIVE_MAIN }
+    }
+
+    /**
      * [items] under their headings, in [ORDER], each heading's items in the
      * order they came. Empty headings are left out.
      */

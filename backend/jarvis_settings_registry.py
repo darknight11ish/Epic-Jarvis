@@ -407,6 +407,7 @@ SECTIONS: tuple = (
     Section("big-model", ("the big model", "big model settings"), app="both"),
     Section("folders", ("folders atlas may look in", "folders", "the notion export")),
     Section("backup", ("backups", "backup settings")),
+    Section("free-space", ("free up space", "the free up space card", "storage cleanup")),
     # "Updates" (corrected 2026-10-10, the parity audit): the phone HAS its own
     # update card - net/UpdateCheck.kt, platform/UpdateChecker.kt and the
     # "Check for new versions" row on Platform checks (ReadinessScreen.kt, item

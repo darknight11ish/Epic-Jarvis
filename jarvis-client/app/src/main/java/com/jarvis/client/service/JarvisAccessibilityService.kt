@@ -14,7 +14,11 @@ import android.view.WindowManager
 import android.widget.Button
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import android.view.inputmethod.InputMethodManager
 import com.jarvis.client.data.AppControl
+import com.jarvis.client.data.ScreenAsk
+import com.jarvis.client.net.ScreenText
 
 /**
  * The phone's hands, and NOTHING ELSE. This is an Android
@@ -24,7 +28,10 @@ import com.jarvis.client.data.AppControl
  * What it will never do, and the reasons are in the code below:
  *  - it never decides anything. [performStep] acts only on a step the PC's
  *    `/api/app-control/step` route returned for a card the owner approved
- *    (the executor, [AppControlExecutor], is the only caller);
+ *    (the executor, [AppControlExecutor], is the only caller). The one
+ *    exception is [scroll] and [readWords] with "free to scroll" (the owner's
+ *    decision of 2026-12-30): his own typed or spoken words are then the yes,
+ *    in a listed app only. Taps and typing always need the card;
  *  - it never reads a password field: a node whose `isPassword` is true is
  *    skipped WHOLE, before its text is ever touched, and so are its children;
  *  - it never reads an invisible control, and it truncates long text
@@ -131,6 +138,191 @@ class JarvisAccessibilityService : AccessibilityService() {
     private var foregroundPackage: String = ""
     private var foregroundTitle: String = ""
 
+    /**
+     * The last app (not Atlas, not the home screen, not the keyboard) that was
+     * in front, so "read my screen" typed in Atlas means the app he was just
+     * in. A package name only, kept in memory.
+     */
+    @Volatile
+    var lastOtherApp: String = ""
+        private set
+
+    private fun noteOtherApp(pkg: String) {
+        if (pkg.isEmpty() || pkg == packageName || pkg == "com.android.systemui") return
+        val pm = packageManager
+        // Only apps he can open himself: not the keyboard or a system sheet.
+        if (runCatching { pm.getLaunchIntentForPackage(pkg) }.getOrNull() == null) return
+        // A keyboard with its own icon is not the app he was in.
+        val keyboard = runCatching {
+            getSystemService(InputMethodManager::class.java)
+                ?.enabledInputMethodList?.any { it.packageName == pkg } == true
+        }.getOrDefault(false)
+        if (!keyboard && pkg != homeScreen()) lastOtherApp = pkg
+    }
+
+    private fun homeScreen(): String? = runCatching {
+        packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+            ?.activityInfo?.packageName
+    }.getOrNull()
+
+    /**
+     * The package of the app he is looking at, when it is not Atlas. Atlas's
+     * floating face and Stop button are overlays, so they are never the answer.
+     * "" when Atlas itself (or the home screen) is what is in front.
+     */
+    fun frontOtherApp(): String = frontApp().takeIf { it != homeScreen() }.orEmpty()
+
+    private fun frontApp(): String {
+        val root = rootInActiveWindow?.packageName?.toString().orEmpty()
+        if (root.isNotEmpty() && root != packageName) return root
+        // The active window is Atlas's own: an overlay over another app, or
+        // Atlas itself. Only an overlay leaves another app's window focused.
+        return runCatching {
+            windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+                .maxByOrNull { it.layer }
+                ?.root?.packageName?.toString()
+        }.getOrNull()?.takeIf { it != packageName }.orEmpty()
+    }
+
+    /** [app]'s own window, even while an Atlas overlay holds the focus. */
+    private fun rootOf(app: String): AccessibilityNodeInfo? {
+        val active = rootInActiveWindow
+        if (active?.packageName?.toString() == app) return active
+        return runCatching {
+            windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+                .sortedByDescending { it.layer }
+                .firstNotNullOfOrNull { w -> w.root?.takeIf { it.packageName?.toString() == app } }
+        }.getOrNull()
+    }
+
+    /**
+     * The words on [app]'s screen, the same way "Look at this" reads them
+     * ([ScreenText]: password boxes skipped whole, capped). Null when that app
+     * gave no window to read. Nothing is logged or kept here.
+     */
+    fun readWords(app: String): ScreenText.Words? {
+        val root = rootOf(app) ?: return null
+        runCatching { root.refresh() }
+        val budget = intArrayOf(ScreenText.MAX_NODES)
+        val node = textNode(root, 0, budget) ?: return null
+        return ScreenText.flattenAll(listOf(node))
+    }
+
+    private fun textNode(n: AccessibilityNodeInfo, depth: Int, budget: IntArray): ScreenText.Node? {
+        if (depth > ScreenText.MAX_DEPTH || budget[0] <= 0) return null
+        budget[0] -= 1
+        // A secret field: nothing is read from it or from anything inside it.
+        if (sensitive(n)) return ScreenText.Node(blocked = false, inputType = PASSWORD_INPUT)
+        val visible = n.isVisibleToUser
+        val children = ArrayList<ScreenText.Node>()
+        for (i in 0 until n.childCount) {
+            val child = runCatching { n.getChild(i) }.getOrNull() ?: continue
+            textNode(child, depth + 1, budget)?.let(children::add)
+        }
+        return ScreenText.Node(
+            text = n.text?.toString(),
+            hint = n.hintText?.toString(),
+            idName = n.viewIdResourceName?.substringAfterLast('/'),
+            inputType = n.inputType,
+            visible = visible,
+            children = children,
+            cls = n.className?.toString(),
+            desc = n.contentDescription?.toString(),
+            clickable = n.isClickable,
+            checkable = n.isCheckable,
+            checked = n.isChecked,
+            enabled = n.isEnabled,
+        )
+    }
+
+    /**
+     * Scrolls [app]'s biggest up-and-down list once, or, when it offers no
+     * scroll action, swipes its middle where no other window sits. Nothing is
+     * tapped. [Outcome.Done] means Android took the scroll, not that the list
+     * moved (it may already be at the end).
+     */
+    fun scroll(app: String, up: Boolean): Outcome {
+        val root = rootOf(app) ?: return Outcome.Refused(AppControl.said(AppControl.Why.TARGET_CHANGED))
+        val named = if (up) {
+            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id
+        } else {
+            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id
+        }
+        val generic = if (up) {
+            AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        } else {
+            AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+        }
+        val lists = ArrayList<Pair<AccessibilityNodeInfo, Long>>()
+        val queue = ArrayDeque<Pair<AccessibilityNodeInfo, Int>>()
+        queue.add(root to 0)
+        var visited = 0
+        val rect = Rect()
+        while (queue.isNotEmpty() && visited < MAX_VISITED) {
+            val (node, depth) = queue.removeFirst()
+            visited += 1
+            if (sensitive(node)) continue
+            if (node.isScrollable && node.isVisibleToUser && !sideways(node)) {
+                node.getBoundsInScreen(rect)
+                lists.add(node to rect.width().toLong() * rect.height().toLong())
+            }
+            if (depth < MAX_DEPTH) {
+                for (i in 0 until node.childCount) {
+                    val child = runCatching { node.getChild(i) }.getOrNull() ?: continue
+                    queue.add(child to depth + 1)
+                }
+            }
+        }
+        val biggest = lists.sortedByDescending { it.second }.map { it.first }
+        // "Down" by name first: it cannot move a list sideways.
+        for (node in biggest) {
+            if (node.actionList.any { it.id == named } && node.performAction(named)) return Outcome.Done
+        }
+        for (node in biggest) {
+            if (node.performAction(generic)) return Outcome.Done
+        }
+        return swipeUpDown(root, up)
+    }
+
+    /** A carousel or pager: scrolling "down" must not move it across. */
+    private fun sideways(node: AccessibilityNodeInfo): Boolean {
+        val cls = node.className?.toString().orEmpty()
+        if (cls.endsWith("Pager") || cls.contains("HorizontalScroll")) return true
+        return node.actionList.any {
+            it.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.id ||
+                it.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.id
+        }
+    }
+
+    private fun swipeUpDown(root: AccessibilityNodeInfo, up: Boolean): Outcome {
+        val area = Rect()
+        root.getBoundsInScreen(area)
+        val metrics = resources.displayMetrics
+        val top = maxOf(area.top.toFloat(), metrics.heightPixels * 0.3f)
+        val bottom = minOf(area.bottom.toFloat(), metrics.heightPixels * 0.7f)
+        if (bottom - top < 100f) return Outcome.Refused(ScreenAsk.NOTHING_TO_SCROLL)
+        // A column no other window (the floating face, a keyboard) crosses.
+        val others = runCatching {
+            windows.filter { it.id != root.windowId }.map { w -> Rect().also(w::getBoundsInScreen) }
+                .filter { it.width() < metrics.widthPixels || it.height() < metrics.heightPixels }
+        }.getOrDefault(emptyList())
+        val x = listOf(0.5f, 0.3f, 0.7f).map { area.left + area.width() * it }.firstOrNull { x ->
+            others.none { it.left <= x && x <= it.right && it.top < bottom && it.bottom > top }
+        } ?: return Outcome.Refused(
+            "Another window covers that part of the screen, so nothing was scrolled.",
+        )
+        val path = Path().apply {
+            // Finger moving up shows what is further down.
+            moveTo(x, if (up) top else bottom)
+            lineTo(x, if (up) bottom else top)
+        }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0L, SWIPE_MS))
+            .build()
+        if (dispatchGesture(gesture, null, null)) return Outcome.Done
+        return Outcome.Refused("Android would not perform that scroll, so nothing ran.")
+    }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         live = this
@@ -152,6 +344,7 @@ class JarvisAccessibilityService : AccessibilityService() {
         if (stopButton != null && event.packageName?.toString() == packageName) return
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+                noteOtherApp(event.packageName?.toString().orEmpty())
                 foregroundPackage = event.packageName?.toString().orEmpty()
                 foregroundTitle = shortClassName(event.packageName?.toString(), event.className?.toString())
             }
@@ -264,6 +457,9 @@ class JarvisAccessibilityService : AccessibilityService() {
             "tap" -> tap(step)
             "type" -> type(step)
             "swipe" -> swipe(step)
+            AppControl.SCROLL -> scroll(planApp, up = step.text == "up")
+            // The read itself happens after the card, in [readWords].
+            AppControl.READ -> Outcome.Done
             else -> Outcome.Refused(AppControl.said(AppControl.Why.VERB))
         }
     }
@@ -517,5 +713,8 @@ class JarvisAccessibilityService : AccessibilityService() {
         private const val MAX_VISITED = 400
         private const val MAX_DEPTH = 25
         private const val SWIPE_MS = 300L
+        /** text + password variation, so [ScreenText] skips the box and counts it. */
+        private const val PASSWORD_INPUT =
+            ScreenText.TYPE_CLASS_TEXT or ScreenText.TEXT_VARIATION_PASSWORD
     }
 }

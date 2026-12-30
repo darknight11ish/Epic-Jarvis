@@ -317,6 +317,30 @@ def t_nothing_runs_before_approval():
     check("exactly one card was raised for the whole run", len(gate.calls) == 1)
 
 
+def t_scroll_and_read_each_raise_one_card():
+    """"Every time" (the owner's decision of 2026-12-30): one card per scroll or read."""
+    for action, words, extra in (("scroll", "scroll down", {"text": "down"}),
+                                 ("read", "read the words on the screen", {})):
+        fresh()
+        gate = Gate(Verdict(True, outcome="approved"))
+        step = dict({"action": action, "why": f"{action} it"}, **extra)
+        code, out = stage(doc(step=step), gate)
+        check(f"{action}: one card, naming it", code == 202 and len(gate.calls) == 1
+              and words in gate.calls[0][2], (code, out))
+        code, got = step_call({"run": out.get("run"), "snapshot": snapshot()})
+        check(f"{action}: the approved step comes back with no target",
+              got.get("step") == dict({"action": action}, **extra), got)
+    fresh()
+    gate = Gate(Verdict(True, outcome="approved"))
+    code, out = stage(doc(step={"action": "scroll", "text": "sideways"}), gate)
+    check("a scroll with no real way is refused before any card",
+          code == 400 and not gate.calls, (code, out))
+    code, out = stage(doc(step={"action": "read"}, app="com.android.settings",
+                          allowed=["com.android.settings"],
+                          snapshot=snapshot(app="com.android.settings")), gate)
+    check("a fixed never-app is refused for a read too", code == 409 and not gate.calls, (code, out))
+
+
 def t_denied_and_timed_out_run_nothing():
     for label, verdict, want in (
             ("denied", Verdict(False, outcome="denied"), "denied"),
@@ -1238,6 +1262,7 @@ if __name__ == "__main__":
                t_what_a_control_does_is_still_refused,
                t_peek_and_the_app_being_opened,
                t_a_shortcut_step_from_a_saved_command,
+               t_scroll_and_read_each_raise_one_card,
                t_patch_is_what_the_stack_applies):
         print(f"\n--- {fn.__name__} ---")
         try:

@@ -13753,6 +13753,59 @@ unwritable therefore cannot leave the last good run's `OK` line standing as if
 nothing had happened.
 ---
 
+### 45.8 One recovery code, daily backups and extra places (added 2026-12-29)
+
+`backend/jarvis_backup_auto.py`; the owner's choices are in
+`decisions.d/2026-12-29-backup-one-code-and-automatic.md`.
+
+**The lock.** Argon2id on the code gives an X25519 private key and a check key.
+The PC keeps the salt, the public key, the signing public key and a check value
+(HMAC under the check key) in `backup-options.state`: nothing there opens a
+file, and the code is never written anywhere. A file is `JBAK2`, encrypted to
+the public key and signed with an Ed25519 key in Credential Manager
+(`Jarvis Backend/backup signing key`). Opening needs only the code and the file
+(a new PC works); a changed or planted file is refused. `.jbak` files from
+before open with their own codes. With a code set up, `POST /api/backup/now`
+answers `recovery_code: ""` and `one_code: true`, and `POST /api/backup/prepare`
+makes the backup at once (`{"one_code": true}`, no code, no commit). The story
+copy gets its own random code kept inside the locked main file.
+
+**Routes** (PC only unless said): `POST /api/backup/code` `{}` shows a new code;
+`/api/backup/code/confirm` `{"code"}` sets it (replacing one takes a card);
+`/api/backup/auto` `{"on"}` (on is one card, off is immediate, any device);
+`/api/backup/place` `{"place": "cloud"|"usb"|"second_pc", "path"}` (one card;
+`""` removes); `/api/backup/options` `{"hide"|"show"}` (any device),
+`{"before_update"}`, `{"keep", "on"}`, `{"keep_days": 7..90}`.
+`POST /api/backup/restore` takes `"program": true` to put Atlas's program files
+back too; without it they are left alone. `GET /api/backup` and `/status` carry
+`one_code` (state, hidden list, warning; paths only from the PC).
+
+**Daily.** A thread looks every 5 minutes. If a day has passed (or an hour after
+a failure) it builds the archive and writes only if its contents changed
+(measurement files are ignored). Atlas must be running. The newest file is then
+copied to every extra place that lacks it, verified by hash; a missing drive is
+said in the warning and tried again. A second PC must be a `.ts.net`, `.nord`
+or 100.64.0.0/10 share. "Before every update" stops the update if the backup
+cannot be made.
+
+**Retention** (with a code): files made with it are kept `keep_days` (14); the
+newest five, anything marked keep, the only copy of the story folder and any
+file that cannot be read right now are always kept. Files with their own codes
+keep the newest 5, as before. **In an extra place Atlas removes only files it
+copied there itself.** Story recordings are not copied to the extra places.
+
+**Failures.** A settings file that cannot be read stops every change and
+deletion (and an update, if it was asked to back up first); a last good copy is
+kept beside it. A backup missing a database is shown as a warning and pushes
+nothing older out. "Nothing has changed" is said only when the last file is
+still there and whole. No backup starts while a restore is replacing files.
+"Turn off" cancels a card still waiting. `POST /api/backup/before-update`
+(this PC only) is the PC app asking before its own update button runs.
+
+**Limits.** A second PC's share must be copied into the backup folder to
+restore from it. Atlas has not been run against a real USB drive, network
+share, cloud program or Windows Credential Manager for this.
+
 ## 46. News headlines in the morning briefing (added 2026-09-27)
 
 The owner's decision (`CLAUDE.md`, feasibility I49; design source
@@ -30326,6 +30379,17 @@ off, all three routes answer `409 {"ok": false, "available": false, "error":
 has no switch yet - nothing was changed."}` - and the planning route calls no
 model at all.
 
+### `scroll` and `read` on `/run` (added 2026-12-30)
+
+Two more `step.action` values that only `/run` takes (the planning model is
+never offered them), used when the phone is set to ask "every time":
+`{"action": "scroll", "text": "up" | "down"}` and `{"action": "read"}`. Neither
+has a `target`; the `snapshot` must be of `app`. The card names the app and the
+action, the allow-list, deny list and tier rules are the same, and `/step`
+returns the same action (with `text` for a scroll). The words a `read` gives are
+not sent on this route: the phone sends them with the owner's question as a
+`screen_text` part (section 62). An older PC answers 400 to both.
+
 ### `POST /api/app-control/run` - start ONE carded action
 
 Same origin and token checks as every other write; body is one JSON object:
@@ -39030,10 +39094,13 @@ no network, no socket, no elevation and no subprocess except that read-only
 `git ls-files`, and `backend/test_storage_health.py` proves the user-data folder
 is byte-identical before and after a cleanup.
 
-**No app screen, said plainly.** Neither app draws a storage page and the HUD's
-fixed read allowlist does not carry the storage routes; the model's tools are the
-owner's door once they are wired (§184.10 says exactly what is and is not built
-on the tree this was written from).
+**Both apps draw it (2026-12-29).** Settings, "Free up space": the desktop
+(`storage.rs`, `free-space-settings.js`) and the phone (`net/FreeSpace.kt`,
+`FreeSpacePlate.kt`) read the dry run with all seven categories and show a size
+per row. Only `temp_files` and `pycache` start ticked. Only the ticked names are
+posted, the POST is held on a stale link, and the PC's one card still decides.
+The phone also clears its own cache (card pictures made for sharing, and upload
+copies left over a day); that never goes to the PC.
 
 ### 184.9 Refreshing its own abilities awareness
 
@@ -39106,16 +39173,9 @@ other tool, and §184.10 says what the shipped list names on this tree.
   behind its ONE `conversation_clear` card. The explainer and `open_area` from
   the first sketch are still NOT built; the portrait's routes and the existing
   `feature_guide` answer that side.
-- **The storage routes have one chat start and no app screen yet** (2026-12-11:
-  "clear my temp files" in chat raises the same ONE `storage_cleanup` card
-  through `POST /api/storage/cleanup`, never anything on its own; no model tool
-  and no app page yet), on the tree
-  this was written from: `/api/storage/scan`, `/api/storage/cleanup/plan` and
-  `/api/storage/cleanup` answer and are fully tested, but no `storage_scan`/
-  `storage_cleanup` model tool is registered and neither app draws a storage
-  page. The storage module itself carries the exact tool names its wiring
-  worker is to add (`TOOL_ROWS`), and its card wording is already built; this
-  section says what is real, not what is next.
+- **The storage routes have a chat start and, since 2026-12-29, a screen in both
+  apps** (184.8), but still no model tool: no `storage_scan`/`storage_cleanup`
+  tool is registered. The module carries the exact tool names (`TOOL_ROWS`).
 - **`refresh_abilities` now ships ON in the shipped `[tools].enabled` list**
   (2026-11-04, Gemini's ruling Q2), beside `self_portrait`,
   `conversation_find`, `conversation_open`, `feature_guide`, `change_setting`,
@@ -39148,7 +39208,7 @@ other tool, and §184.10 says what the shipped list names on this tree.
 | More than one conversation window | **desktop only** - the extra `chat-*` windows | one screen at a time | recorded in `docs/ARCHITECTURE.md` section 8 |
 | Clearing one conversation | the card is answered in any window (Windows Hello where the gate asks) | the card is answered on Home like any card; its History delete keeps its own confirm | one action, one decision, everywhere |
 | The version handshake / Update | **desktop only** | none | a phone cannot patch this PC's backend (the existing one-sided decision, ARCHITECTURE section 8) |
-| Storage scan and cleanup (184.8) | **no screen, no tool on this tree** | **no screen, no tool on this tree** | the routes and the ONE card are built and tested; the door is the model tool the wiring worker adds, never a client-side clear |
+| Storage scan and cleanup (184.8) | Settings, Free up space | the same, plus its own cache | one card, on the PC's files only; no model tool |
 | Refreshing the abilities (184.9) | the `refresh_abilities` tool in either app's chat - it is in the shipped `[tools].enabled` since 2026-11-04, and an existing settings file keeps whatever it had; `POST /api/self/refresh` is a route both apps may call | same | one read of this PC's own modules; no card and nothing restarted |
 
 **Tests.** `backend/test_self_portrait.py` (added with the module; it is what

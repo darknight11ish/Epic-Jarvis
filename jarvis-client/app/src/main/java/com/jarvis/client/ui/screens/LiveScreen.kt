@@ -121,6 +121,9 @@ data class LiveFace(
  */
 private const val LIVE_FACE_WEIGHT = 1.6f
 
+/** The one line that says how to stop (the owner, 2026-12-29: just this). */
+internal const val LIVE_STOP_LINE = "Say \"Okay Atlas, that's all for now\" to stop."
+
 /** The top bar's way to Live's own settings (2026-12-14). */
 internal const val LIVE_SETTINGS = "Live settings"
 
@@ -448,7 +451,6 @@ fun LiveScreen(
         TopBar(
             LiveRules.TITLE,
             onBack = onBack,
-            subtitle = "Talk back and forth - no \"Hey Atlas\" needed",
             trailing = { Quiet(LIVE_SETTINGS, onClick = onOpenLiveSettings) },
         )
         // Full screen only while a session runs HERE and nothing else needs
@@ -567,7 +569,7 @@ fun LiveScreen(
                     if (on && signDetail.isEmpty()) {
                         Gap(4)
                         Text(
-                            LiveRules.SEEN.getValue("end_hint"),
+                            LIVE_STOP_LINE,
                             style = MaterialTheme.typography.bodySmall,
                             color = chrome.textMid,
                         )
@@ -640,29 +642,14 @@ fun LiveScreen(
                             busy = busy,
                             onClick = { act { JarvisRuntime.liveStart(resume = sign.resume); null } },
                         )
-                        Gap(6)
-                        // THE OWNER'S RULE OF 2026-11-03, said ONCE (the audit of
-                        // 2026-11-16, finding 4). This sentence used to promise the
-                        // 2026-11-01 behaviour - "every full sentence is checked
-                        // ... once this session is verified" - which stopped being
-                        // true on 2026-11-03, and never came back. What this screen
-                        // keeps is the two things the owner cannot get by pressing
-                        // Start: when a session ends by itself, and that a start on
-                        // a locked phone checks the voice. The cases - "hi Atlas"
-                        // on a locked phone, the mic press never checking, an
-                        // unlocked start - and the DEF-033 caveat that an unlocked
-                        // "hi Atlas" is still checked are said in full on the
-                        // Voice card (VoiceSwitchesPlate), which also owns the
-                        // button that changes the setting, so this screen points
-                        // there instead of re-telling them. The quiet length is the
-                        // owner's own setting (jarvis_live.quiet_seconds, 30 s to
-                        // 10 min, 90 s by default), so no number is stated here;
-                        // the PC warns before a quiet session ends.
+                        Gap(8)
+                        // ONE line (the owner, 2026-12-29). When a quiet session
+                        // ends and the locked-phone voice check are settings,
+                        // said on the Voice card, which owns them; the PC warns
+                        // before a quiet session ends.
                         Text(
-                            "Atlas listens until you end it, say \"Okay Atlas, that's all for " +
-                                "now\", or it has been quiet for a while. Starting Live on a " +
-                                "locked phone checks your voice; Settings, Voice changes that.",
-                            style = MaterialTheme.typography.labelSmall,
+                            LIVE_STOP_LINE,
+                            style = MaterialTheme.typography.bodySmall,
                             color = chrome.textMid,
                         )
                     } else {
@@ -1098,6 +1085,15 @@ private fun LiveFullStage(
                 }
             }
 
+            Text(
+                LIVE_STOP_LINE,
+                style = MaterialTheme.typography.bodySmall,
+                color = chrome.textMid,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clip(panel).background(glass)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            )
+
             // The round buttons: End Live, the microphone, Stop talking while
             // Atlas talks, and More.
             Row(
@@ -1118,13 +1114,8 @@ private fun LiveFullStage(
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
-                    Text(
-                        LiveRules.SEEN.getValue("end_hint"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = chrome.textMid,
-                    )
-                    notes.forEach { line ->
-                        Gap(6)
+                    notes.forEachIndexed { i, line ->
+                        if (i > 0) Gap(6)
                         Text(line, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
                     }
                     if (cameraShown) {

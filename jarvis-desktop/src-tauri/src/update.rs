@@ -772,6 +772,10 @@ pub async fn install_update(app: AppHandle) -> Result<String, String> {
         say_in_hud(&app, "failed", &why);
         return Err(why);
     }
+    if let Err(why) = crate::backup::before_update(&app).await {
+        say_in_hud(&app, "failed", &why);
+        return Err(why);
+    }
     let backend_commit =
         crate::backend_update::backend_commit(here.repo.as_deref(), here.backend.as_deref());
     // Said before anything is downloaded: on Windows this process ends when the
@@ -2133,6 +2137,11 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
         // nothing has been started, and nothing has been changed.
         return Err(why);
     }
+    // "Before every update" (Settings, Backups): no backup, no update.
+    crate::backup::before_update(&app).await?;
+    if let Some(lock) = crate::backend_update::held_update_lock(&app) {
+        return Err(crate::backend_update::update_running_words(&lock));
+    }
     let (modes, modes_note) = match (here.repo.as_deref(), here.backend.as_deref()) {
         (Some(repo), Some(backend)) => crate::backend_update::mode_plan_for(
             repo,
@@ -2807,6 +2816,11 @@ async fn finish_backend_half(
         say_version_line(app, "failed", &words);
         return;
     };
+    if let Err(why) = crate::backup::before_update(app).await {
+        crate::logfile::log(&format!("[jarvis] automatic backend finish: {why}"));
+        say_version_line(app, "failed", &why);
+        return;
+    }
     if let Some(lock) = crate::backend_update::held_update_lock(app) {
         let words = format!(
             "Atlas Desktop is ahead of the backend, but an Atlas backend update is \

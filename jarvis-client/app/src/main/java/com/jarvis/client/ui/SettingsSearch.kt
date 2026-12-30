@@ -445,11 +445,12 @@ object SettingsSearch {
             label = "control my phone; " +
                 "Accessibility service; let Atlas control this phone; " +
                 "apps Atlas may act in; allow-list; one approval card per step; " +
-                "your own commands; saved commands",
+                "your own commands; saved commands; " +
+                "read my screen; scroll down; scroll and read without asking; free scrolling",
             quotes = listOf(
-                "Off by default. Atlas can only act while this is on, only in the apps " +
-                    "you add below, and only after you approve ONE step on your PC. " +
-                    "Android's own Accessibility switch is separate and must be on too.",
+                "Off by default. Atlas acts only while this is on and only in the apps " +
+                    "you add below. Every tap or typing needs one card. " +
+                    "Android's own Accessibility switch must be on too.",
             ),
             source = SCREEN + listOf(
                 PLATES + "AppControlPlate.kt", PLATES + "AppCommandsPlate.kt",
@@ -767,6 +768,13 @@ object SettingsSearch {
                 "pairing token not included",
             quotes = listOf("Phone settings backup"),
             source = JUMP + listOf(PLATES + "PhoneBackupPlate.kt"),
+        ),
+        Row(
+            key = "free-space", title = "Free up space",
+            label = "storage; clear cache; " +
+                "temporary files; disk space; clean up; logs; Review and clear",
+            quotes = listOf("Free up space"),
+            source = JUMP + listOf("net/FreeSpace.kt"),
         ),
         // "The local model" (2026-10-31, the owner's screenshot): the
         // automatic-restart sentence and switch moved here from the top of Home,

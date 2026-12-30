@@ -2,6 +2,7 @@ package com.jarvis.client.net
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -55,13 +56,23 @@ import kotlinx.serialization.json.intOrNull
  * never logged, and never sent anywhere but back to the PC that minted it.
  * [commitBody]'s own comment says why the hyphens come off on the way back.
  *
+ * ONE RECOVERY CODE (2026-12-29, `jarvis_backup_auto.py`). Once the owner has
+ * set up one code on the PC, every backup opens with that code, so there is
+ * nothing to show and nothing to confirm: the same `prepare` call then WRITES
+ * the backup and answers with the result ([Asked.Done]). Everything above about
+ * two calls is still true for a PC with no such code, or an older PC. What the
+ * PC says about it arrives as [OneCode]; setting any of it up stays on the PC.
+ *
  * Pure Kotlin, no Android types, so it runs on a plain JVM.
  */
 object Backup {
     const val PATH = "/api/backup"
     /** The state of the folder. Read-only, any paired device. */
     const val STATUS_PATH = "/api/backup/status"
-    /** Ask for a backup. Any paired device. WRITES NOTHING. */
+    /**
+     * Ask for a backup. Any paired device. WRITES NOTHING, unless one recovery
+     * code is set up on the PC - then this one call makes the backup.
+     */
     const val PREPARE_PATH = "/api/backup/prepare"
     /**
      * Say the code is kept. THIS is the call that writes the file - on the PC.
@@ -88,6 +99,30 @@ object Backup {
         "Every backup is locked with its own recovery code, and Atlas keeps no copy of it. " +
             "Write the code down or save it somewhere safe - if it is lost, that backup can " +
             "never be opened again, and there is no other way in."
+
+    /** Drawn in place of [CODE_WARNING] once one recovery code is set up. */
+    const val ONE_CODE_NOTE =
+        "Every new backup opens with the one recovery code you set up on your PC. Atlas keeps " +
+            "no copy of it, so keep it somewhere safe."
+
+    /** This PC can use one code for every backup, but none is set up yet. */
+    const val ONE_CODE_NOT_SET =
+        "You can set up one recovery code for every backup on your PC, in Settings, Backups. " +
+            "After that this button needs no code."
+
+    /** Where the choices shown on this screen are changed. */
+    const val CHANGE_ON_PC = "To change these, use Settings, Backups on your PC."
+
+    /** A backup landed and the PC sent no sentence of its own. */
+    const val ONE_CODE_DONE = "Your PC made the backup."
+
+    /**
+     * The ask was sent and no answer came back. With one code set up that ask
+     * writes the file, so "nothing has changed" could be false.
+     */
+    const val NO_ANSWER =
+        "Your PC did not answer in time, so Atlas cannot say whether the backup was made. " +
+            "Tap Refresh in a minute to see."
 
     /** Drawn under the code, before the run can be finished. */
     const val CODE_NOW =
@@ -179,6 +214,8 @@ object Backup {
         val attempt: Attempt?,
         /** A run that is prepared and waiting for the owner to keep its code. */
         val prepared: Boolean,
+        /** The one-code half of Backups, or null on a PC that does not have it. */
+        val oneCode: OneCode? = null,
     ) {
         /**
          * The verification of the newest kept file, as the PC read it. [why] is
@@ -197,6 +234,59 @@ object Backup {
 
         /** The last run THIS PC's Atlas made, remembered in the PC's memory. */
         data class Attempt(val ok: Boolean, val at: Double?, val error: String)
+    }
+
+    /**
+     * The `one_code` object of `GET /api/backup/status`
+     * (`jarvis_backup_auto.view`, `here=False`: no folder paths).
+     */
+    data class OneCode(
+        /** One recovery code is set up, so "Back up now" is a single step. */
+        val ready: Boolean,
+        val auto: Boolean,
+        val beforeUpdate: Boolean,
+        val keepDays: Int?,
+        /** The options the owner asked not to be shown, on either app. */
+        val hidden: Set<String>,
+        /** The last time a backup was made, or was looked at and not needed. */
+        val lastOkAt: Double?,
+        /** The PC's own sentence, or "" when nothing is wrong. */
+        val warning: String,
+        val places: Map<String, Place>,
+    )
+
+    /** One extra place. [status] is "", "ok" or the PC's short reason. */
+    data class Place(val set: Boolean, val status: String)
+
+    /** One line of state; [warn] is true when it reports a problem. */
+    data class StateLine(val words: String, val warn: Boolean = false)
+
+    /** The PC's names for the extra places, in the order they are drawn. */
+    private val PLACE_NAMES = listOf(
+        "cloud" to "Cloud folder",
+        "usb" to "USB drive",
+        "second_pc" to "Second PC",
+    )
+
+    private fun oneCode(o: JsonObject): OneCode {
+        val places = o["places"] as? JsonObject
+        val rows = PLACE_NAMES.mapNotNull { (key, _) ->
+            (places?.get(key) as? JsonObject)?.let { key to it }
+        }
+        val list = (o["hidden"] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+        return OneCode(
+            ready = flag(o, "one_code") ?: false,
+            auto = flag(o, "auto") ?: false,
+            beforeUpdate = flag(o, "before_update") ?: false,
+            keepDays = int(o, "keep_days"),
+            hidden = list.toSet() + rows.filter { flag(it.second, "hidden") == true }.map { it.first },
+            lastOkAt = num(o, "last_ok_at"),
+            warning = str(o, "warning").orEmpty(),
+            places = rows.associate { (key, row) ->
+                key to Place(set = flag(row, "set") ?: false, status = str(row, "status").orEmpty())
+            },
+        )
     }
 
     /** `GET /api/backup/status`, read - or null when it is not one (an older PC). */
@@ -235,6 +325,7 @@ object Backup {
                 )
             },
             prepared = body["prepared"] is JsonObject,
+            oneCode = (body["one_code"] as? JsonObject)?.let { oneCode(it) },
         )
     }
 
@@ -294,6 +385,8 @@ object Backup {
     /** What the PC answered to `prepare` - a [Prepared], or its plain refusal. */
     sealed interface Asked {
         data class Ready(val prepared: Prepared) : Asked
+        /** One recovery code is set up, so the backup is made already. No code, no second step. */
+        data class Done(val words: String) : Asked
         /** The PC's own words, never a status code. */
         data class Refused(val words: String) : Asked
     }
@@ -304,10 +397,16 @@ object Backup {
      * treated as one too, so a proxy's error page can never be mistaken for a
      * prepared run with an empty code - which would put "save this code" over
      * nothing.
+     *
+     * `one_code: true` with `ok: true` is a backup that is MADE ([Asked.Done]).
+     * A missing code without that key is still a refusal, never a success.
      */
     fun asked(body: JsonObject): Asked {
         val ok = flag(body, "ok") ?: false
         val code = str(body, "recovery_code").orEmpty()
+        if (ok && code.isBlank() && flag(body, "one_code") == true) {
+            return Asked.Done(str(body, "message") ?: ONE_CODE_DONE)
+        }
         if (!ok || code.isBlank()) {
             return Asked.Refused(
                 str(body, "error") ?: str(body, "message")
@@ -368,6 +467,13 @@ object Backup {
      */
     fun describeRefusal(error: ApiError): String = commitRefusal(error)
 
+    /**
+     * True when the ask may have reached the PC but its answer did not come
+     * back ([NO_ANSWER]).
+     */
+    fun unclear(error: ApiError): Boolean =
+        error is ApiError.Unreachable && error.network in setOf("read_timeout", "dropped")
+
     private fun plural(n: Int, unit: String) = "$n $unit${if (n == 1) "" else "s"} ago"
 
     /** "3 days ago", "just now" - never a raw timestamp. */
@@ -398,6 +504,12 @@ object Backup {
      */
     fun keptLine(status: Status): String? {
         val kept = status.kept ?: return null
+        val one = status.oneCode
+        if (one != null && one.ready) {
+            // Kept by age, not "the last 5", once one code is set up.
+            val days = one.keepDays ?: return "Kept: $kept."
+            return "Kept: $kept. New ones stay for $days days, and the newest always stays."
+        }
         val keep = status.keep ?: return "Kept: $kept."
         return "Kept: $kept of the last $keep."
     }
@@ -437,6 +549,60 @@ object Backup {
         return "The last backup your PC made finished."
     }
 
+    /** One recovery code is set up: "Back up now" is one step with no code. */
+    fun oneStep(status: Status?): Boolean = status?.oneCode?.ready == true
+
+    /** The PC's warning about its backups, word for word. Null when there is none. */
+    fun warningLine(status: Status): String? =
+        status.oneCode?.warning?.takeIf { it.isNotBlank() }
+
+    /** True when [warningLine] already says why the last attempt failed. */
+    fun warningCoversAttempt(status: Status): Boolean {
+        val why = status.attempt?.error?.takeIf { it.isNotBlank() } ?: return false
+        return warningLine(status)?.contains(why) == true
+    }
+
+    /**
+     * "Last good check: 2 hours ago." - drawn when the PC has looked since the
+     * newest backup and needed no new one, so an older date above it is not
+     * read as a fault.
+     */
+    fun checkedLine(
+        status: Status,
+        nowSeconds: Double = System.currentTimeMillis() / 1000.0,
+    ): String? {
+        val ok = status.oneCode?.lastOkAt ?: return null
+        val made = status.lastBackupAt ?: return null
+        return if (ok > made + 60) "Last good check: ${ago(ok, nowSeconds)}." else null
+    }
+
+    /**
+     * What is switched on, one line each: the automatic backup, each extra
+     * place, and the backup before an update. Read-only here. An option the
+     * owner asked not to be shown is left out, and so is one the PC did not
+     * send. Empty on a PC without the one-code half.
+     */
+    fun optionLines(status: Status): List<StateLine> {
+        val one = status.oneCode ?: return emptyList()
+        return buildList {
+            add(StateLine(if (one.auto) "Automatic backups: on, once a day when something changed."
+                else "Automatic backups: off."))
+            for ((key, name) in PLACE_NAMES) {
+                val p = one.places[key] ?: continue
+                if (key in one.hidden) continue
+                add(when {
+                    !p.set -> StateLine("$name: not set up.")
+                    p.status == "ok" -> StateLine("$name: copied.")
+                    p.status.isBlank() -> StateLine("$name: nothing copied yet.")
+                    else -> StateLine("$name: ${p.status.trimEnd('.')}.", warn = true)
+                })
+            }
+            if ("before_update" !in one.hidden) {
+                add(StateLine("Backup before every update: ${if (one.beforeUpdate) "on" else "off"}."))
+            }
+        }
+    }
+
     /** True when the last check passed AND there is a file it passed on. */
     fun verifies(status: Status): Boolean =
         status.check?.ok == true && status.lastBackupAt != null
@@ -444,7 +610,8 @@ object Backup {
     /**
      * `POST /api/backup/prepare {}` - ask the PC for a backup. It writes
      * NOTHING; the answer carries this run's one-time code, which the screen
-     * must show. An empty object is all this ever sends.
+     * must show. (With one recovery code set up it makes the backup instead,
+     * and the answer carries no code.) An empty object is all this ever sends.
      */
     fun prepareBody(): String = "{}"
 
@@ -468,15 +635,6 @@ object Backup {
      */
     fun commitBody(id: String, code: String): String =
         """{"id":${quote(id)},"code":${quote(code.filter { it.isLetterOrDigit() }.uppercase())}}"""
-
-    /**
-     * The one thing that can still go wrong after this much work, said in
-     * advance rather than discovered: the write happens on the PC, so the PC
-     * has to be reachable for the finish press to land.
-     */
-    const val NEEDS_THE_PC =
-        "Your PC is not answering, so nothing was asked for. Nothing has changed - try again " +
-            "when your PC is reachable."
 
     /**
      * The run's code no longer matches the PC's (it expired, a newer ask

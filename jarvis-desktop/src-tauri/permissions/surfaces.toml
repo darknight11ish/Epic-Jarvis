@@ -1028,6 +1028,23 @@ permissions = [
   # and getting one backup's copy back into a new folder.
   "allow-set-backup-stories",
   "allow-restore-stories",
+  # One recovery code, daily backups, extra places (2026-12-29,
+  # backend/jarvis_backup_auto.py): turning daily backups on, adding a place
+  # and replacing a code raise one card each, held on a stale link; turning
+  # off, hiding, "before every update" and "Keep this one" raise none.
+  "allow-new-backup-code",
+  "allow-confirm-backup-code",
+  "allow-set-backup-auto",
+  "allow-set-backup-place",
+  "allow-clear-backup-place",
+  "allow-hide-backup-option",
+  "allow-set-backup-before-update",
+  "allow-keep-backup",
+  # "Free up space" (storage.rs, 2026-12-29): a read-only dry run (sizes only),
+  # and asking to clear what the owner ticked - one approval card on the PC,
+  # held on a stale link.
+  "allow-get-storage-plan",
+  "allow-clear-storage",
   # "Devices" (docs/PAIRING-DESIGN.md, phase 1, 2026-09-28): pairing a phone
   # by QR code, with a key per device. Starting a pairing is PC only on the
   # backend too; the QR code is drawn in Rust and only the picture reaches
