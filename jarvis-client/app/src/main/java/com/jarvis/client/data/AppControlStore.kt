@@ -32,6 +32,26 @@ class AppControlStore(private val context: Context) {
         prefs.edit { putBoolean(KEY_OPTION, on) }
     }
 
+    /**
+     * "Free to scroll" (the owner's decision of 2026-12-30), ON unless he turns
+     * it off: after he asks, reading and scrolling in a listed app need no card.
+     * Taps, typing, Back and Home keep one card each either way.
+     */
+    fun freeScroll(): Boolean = prefs.getBoolean(KEY_FREE, true)
+
+    fun setFreeScroll(on: Boolean) {
+        prefs.edit { putBoolean(KEY_FREE, on) }
+    }
+
+    /**
+     * Why Atlas may never read or scroll this app, or null. The same "never"
+     * apps as adding one (Atlas, password managers, banks), the owner's "Never
+     * look at" list, and Android's own surfaces the PC also refuses.
+     */
+    fun neverRead(packageName: String, owner: Set<String>): String? =
+        ScreenNever.blocked(packageName, owner, category(packageName))?.let { ScreenNever.said(it) }
+            ?: AppControl.neverSurface(packageName)
+
     /** The owner's list, EMPTY by default; a missing or broken file reads as empty, never everything. */
     fun entries(): List<AppControl.AppEntry> = AppControl.parseStored(prefs.getString(KEY_APPS, null))
 
@@ -140,5 +160,6 @@ class AppControlStore(private val context: Context) {
         const val KEY_OPTION = "option_on"
         const val KEY_APPS = "apps"
         const val KEY_COMMANDS = "commands"
+        const val KEY_FREE = "free_read_scroll"
     }
 }

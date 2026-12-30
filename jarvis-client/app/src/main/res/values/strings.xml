@@ -197,8 +197,8 @@
          so they say plainly what the service may do, that it is off unless the
          owner turns it on, and that the PC asks before every step. -->
     <string name="accessibility_service_label">Atlas app control</string>
-    <string name="accessibility_service_summary">Let Atlas read the screen and perform one approved step</string>
-    <string name="accessibility_service_description">Off unless you turn it on here. When on, Atlas can read the controls in the app in front - never a password field - and send a masked copy to your own PC, so your PC can show you ONE step to approve. Nothing is tapped, typed or swiped until you approve that step on your PC, and a screen that changes stops the run. Atlas never decides anything by itself.</string>
+    <string name="accessibility_service_summary">Let Atlas read and scroll apps you list, and tap with your yes</string>
+    <string name="accessibility_service_description">Off unless you turn it on here. When on, Atlas works only in apps you add in its Settings, never in a password field. When you ask it to read or scroll, it does that and sends the words to your own PC with your question; you can have it ask first every time. Every tap or typing needs your approval on a card, and a screen that changes stops the run. Words on a screen can never start anything.</string>
     <!-- Read aloud that keeps going when the app is not in front (the owner's
          ask of 2026-11-15; service/ReadAloudService.kt). One line while it
          reads, with the same "Stop talking" the app uses, so a read that
