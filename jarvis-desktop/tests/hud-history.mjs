@@ -1116,21 +1116,33 @@ check("pick up where we left off: only the switch the PC sends turns it on", () 
 check("pick up where we left off: the LAST chat only, never an old or archived one", () => {
   const now = 1_800_000_000;
   const rows = [
-    { id: "here", title: "This one", updated: now },
-    { id: "last", title: "Planning the trip", updated: now - 3600 },
-    { id: "older", title: "Older chat", updated: now - 7200 },
+    { id: "here", title: "This one", turns: 6, updated: now },
+    { id: "last", title: "Planning the trip", turns: 6, updated: now - 3600 },
+    { id: "older", title: "Older chat", turns: 6, updated: now - 7200 },
   ];
   assert.deepEqual(H.pickUpRow(rows, "here", now), { id: "last", title: "Planning the trip" });
   // The chat on screen is skipped, then the newest one decides alone.
-  assert.equal(H.pickUpRow([{ id: "a", updated: now - 9 * 86400 }, { id: "b", updated: now }], "", now), null);
-  assert.equal(H.pickUpRow([{ id: "a", archived: true, updated: now }, { id: "b", updated: now }], "", now), null);
-  assert.equal(H.pickUpRow([{ id: "a", continuable: false, updated: now }], "", now), null);
+  assert.equal(H.pickUpRow([{ id: "a", turns: 6, updated: now - 9 * 86400 }, { id: "b", turns: 6, updated: now }], "", now), null);
+  assert.equal(H.pickUpRow([{ id: "a", archived: true, turns: 6, updated: now }, { id: "b", turns: 6, updated: now }], "", now), null);
+  assert.equal(H.pickUpRow([{ id: "a", continuable: false, turns: 6, updated: now }], "", now), null);
   assert.equal(H.pickUpRow([], "", now), null);
-  assert.equal(H.pickUpRow([{ id: "a", kind: "support", updated: now }], "", now), null);
-  assert.equal(H.pickUpRow([{ id: "a", kind: "live", title: "Live", updated: now }], "", now).id, "a");
+  assert.equal(H.pickUpRow([{ id: "a", kind: "support", turns: 6, updated: now }], "", now), null);
+  assert.equal(H.pickUpRow([{ id: "a", kind: "live", title: "Live", turns: 6, updated: now }], "", now).id, "a");
   assert.equal(H.pickUpRow(null, "", now), null);
-  assert.equal(H.pickUpRow([{ id: "a", title: "  ", updated: now }], "", now).title, "(no title)");
-  assert.ok(H.pickUpRow([{ id: "a", title: "x".repeat(200), updated: now }], "", now).title.length <= 60);
+  assert.equal(H.pickUpRow([{ id: "a", title: "  ", turns: 6, updated: now }], "", now).title, "(no title)");
+  assert.ok(H.pickUpRow([{ id: "a", title: "x".repeat(200), turns: 6, updated: now }], "", now).title.length <= 60);
+});
+
+check("pick up where we left off: a quick question is never offered", () => {
+  const now = 1_800_000_000;
+  const sum = { id: "sum", title: "what is five plus three", updated: now };
+  const older = { id: "older", turns: 8, updated: now - 60 };
+  for (const turns of [undefined, 1, 2, 4]) {
+    assert.equal(H.pickUpRow([{ ...sum, turns }, older], "", now), null);
+  }
+  assert.equal(H.pickUpRow([{ ...sum, turns: 5 }], "", now).id, "sum");
+  assert.equal(H.pickUpRow([{ ...sum, turns: 2, pinned: true }], "", now).id, "sum");
+  assert.equal(H.pickUpRow([{ ...sum, turns: 2, tag_id: 3 }], "", now).id, "sum");
 });
 
 check("pick up where we left off: one plain line, drawn as text", () => {

@@ -684,7 +684,7 @@
    },
    {
     "default": true,
-    "detail": "When you start a new chat, one line offers to reopen your last chat. Nothing else changes. On by default.",
+    "detail": "When you start a new chat, one line offers to reopen your last chat, if it was more than a quick question or you pinned or filed it. Nothing else changes. On by default.",
     "id": "pick_up",
     "on": true,
     "title": "Offer to pick up where we left off"
