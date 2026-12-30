@@ -59,7 +59,7 @@ export const SEARCH_WORDS = Object.freeze({
   handoff: "captcha phone does not answer offer",
   "handoff-front": "captcha sign in page window front",
   pictures: "images draw generate art folder",
-  backup: "backups export settings restore recovery code save automatic daily cloud USB drive second PC",
+  backup: "backups export settings restore recovery code check permission save automatic daily cloud USB drive second PC",
   "free-space": "storage disk space clean clear temporary files cache logs",
   "atlas-status": "what is built and tested testing status features tools tried roadmap",
   updates: "upgrade new version check now release notes install",

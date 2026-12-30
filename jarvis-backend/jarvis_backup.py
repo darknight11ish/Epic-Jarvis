@@ -991,8 +991,8 @@ SNAPSHOT_FAILED = "could not be read"
 ATTACHMENT_BODY_REFUSED = ("holds a file attached to a chat, which is never written down")
 ERASE_LIMIT = ("\"Erase the words\" cannot reach into an older backup: an erased fact's "
                "original words may still be readable in a backup made before it was erased, "
-               "until that backup is removed (after two weeks with one recovery code set up, "
-               "though the newest five always stay; otherwise when it leaves the last {keep}). "
+               "until that backup is removed (when it leaves the newest {keep}, unless you marked it "
+               "to keep). "
                "A chat you delete is the same, and so is a review deck or card.").format(keep=KEEP)
 
 #: The phone's run, said before it starts (2026-10-13). What a caller about to
@@ -2255,7 +2255,7 @@ def _retain(folder, keep_name: Optional[str] = None) -> None:
     rows = [r for r in list_backups(folder) if r["complete"]]
     auto = _auto()
     if auto is not None:
-        if not auto.readable():
+        if not auto.readable() or auto.held():
             return
         marked = set(auto.kept_names())
         # Files made with the one code, and marked ones, are never counted here.
@@ -2779,6 +2779,9 @@ def _backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] =
         if story_note is not None:
             manifest = dict(manifest, stories=story_note)
             zip_bytes = _with_manifest(zip_bytes, manifest)
+        if auto is not None:
+            # Before any old copy can go (the owner, 2026-12-30).
+            auto.watch(manifest)
         if one_code:
             if story_tmp is not None:
                 zip_bytes = _with_member(zip_bytes, STORIES_CODE_MEMBER, made_code)
@@ -2833,6 +2836,8 @@ def _backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] =
         if story_tmp is not None:
             story_tmp.unlink(missing_ok=True)
         raise
+    if one_code and auto is not None:
+        auto.note_made(at)
     if story_tmp is not None:
         try:
             os.replace(story_tmp, _stories_beside(real, name))
@@ -2840,7 +2845,8 @@ def _backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] =
             story_tmp.unlink(missing_ok=True)
             manifest["stories"] = {"left_out": f"it could not be saved ({type(exc).__name__})"}
         else:
-            _retain_stories(real)
+            if auto is None or not auto.held():
+                _retain_stories(real)
     if not manifest.get("excluded_dbs"):
         # A backup with a database left out never pushes out an older one: that
         # older file may hold the only copy of what is missing (2026-12-22).
@@ -3474,7 +3480,8 @@ def _delete_older_now(folder: str) -> dict:
     fresh = backup_now(folder)
     deleted = 0
     counts = fresh.get("counts") or {}
-    if counts.get("excluded_dbs") or "left_out" in (counts.get("stories") or {}):
+    if (counts.get("excluded_dbs") or "left_out" in (counts.get("stories") or {})
+            or (_auto() is not None and _auto().held())):
         # The fresh one is not whole, so an older file may be the only copy of
         # what it lacks. Deleting cannot be undone; the owner is told instead.
         return {"fresh": fresh, "deleted": 0, "kept_older": True}
@@ -3556,6 +3563,10 @@ def request_delete_older(body=None, *, peer=None, local=None, here: Optional[boo
     st = _load_settings()
     if not st["folder"]:
         return 409, {"ok": False, "error": NO_FOLDER}
+    if _auto() is not None and _auto().held():
+        return 409, {"ok": False, "error": "Some of your data is much smaller than before, so "
+                                           "the older backups may be the only good ones. "
+                                           "Deal with that warning first."}
     kept = set(_auto().kept_names()) if _auto() is not None else set()
     names = [r["name"] for r in list_backups(st["folder"]) if r["name"] not in kept]
     if not names:
@@ -3713,6 +3724,45 @@ def _without_source(zip_bytes: bytes) -> bytes:
     return buf.getvalue()
 
 
+#: What says what Atlas may do without asking. Left out of a restore unless
+#: the owner ticks them.
+PERMISSION_MEMBERS = ("jarvis-framework.toml",) + tuple(f"settings/{n}" for n in (
+    "asks_first.json", "browser_trust.json", "lockdown.json", "github-prefs.json",
+    "standing_rules.json", "web_search_grant.json", "cloud-session-grants.json",
+    "sandbox.json", "auto-learning.json"))
+
+
+def _without_permissions(zip_bytes: bytes) -> bytes:
+    """The same archive without the permission settings."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as src, \
+            zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as out:
+        for info in src.infolist():
+            if info.filename not in PERMISSION_MEMBERS:
+                out.writestr(info, src.read(info.filename))
+    return buf.getvalue()
+
+
+#: What a restore changes that nobody would expect, and what it cannot bring.
+RESTORE_SIDE_EFFECTS = (
+    "Settings, scheduled jobs and reminders also go back to that day, so something you have "
+    "switched off since may be on again. Check Settings afterwards.")
+RESTORE_NOT_CARRIED = (
+    "Voice training, API keys and phone pairing are not in a backup. If your memory was "
+    "locked, check that it still is.")
+RESTORE_SET_UP_AGAIN = (
+    "Set up your recovery code, daily backups and extra places again (Settings, Backups): "
+    "they are not in a backup.")
+
+
+def _after_restore_words() -> str:
+    words = f"{RESTORE_SIDE_EFFECTS} {RESTORE_NOT_CARRIED}"
+    auto = _auto()
+    if auto is None or not auto.ready():
+        words += f" {RESTORE_SET_UP_AGAIN}"
+    return words
+
+
 def restore_card(name: str, manifest: dict) -> str:
     when = manifest.get("created_at")
     when_text = time.strftime("%Y-%m-%d %H:%M", time.localtime(when)) if when else "an unknown time"
@@ -3745,6 +3795,14 @@ def restore_card(name: str, manifest: dict) -> str:
            "code since. Run apply-patches.ps1 again afterwards if you want those back."]
           if manifest.get("restore_program") else
           ["Atlas's own program files are not changed."]),
+        "",
+        *(["You also ticked the old permission settings (what Atlas may do without asking "
+           "you): that day's version replaces today's."]
+          if manifest.get("restore_permissions") else
+          ["Your permission settings (what Atlas may do without asking you) stay as they are "
+           "now."]),
+        "",
+        _after_restore_words(),
         "",
         "Before doing this, Atlas will back up your CURRENT data first, with a fresh "
         "recovery code shown once, so this restore itself can be undone.",
@@ -4835,7 +4893,8 @@ def _decide_restore(pid: str, name: str, code: str, manifest: dict, zip_bytes: b
     if history_refused:
         extras.append(HISTORY_REFUSED_WARNING)
     warning = " ".join(extras)
-    message = RESTORE_LAST_WORDS["restored"] + (" " + warning if warning else "")
+    message = (RESTORE_LAST_WORDS["restored"] + " " + _after_restore_words()
+               + (" " + warning if warning else ""))
     if lost:
         _audit("backup.restore.safety_lost", {"why": lost})
         warning = (warning + " " + SAFETY_LOST_WARNING).strip()
@@ -4898,7 +4957,11 @@ def request_restore(body, *, peer=None, local=None, here: Optional[bool] = None,
     program = body.get("program") is True
     if not program:
         zip_bytes = _without_source(zip_bytes)
-    manifest = dict(manifest, restore_program=program)
+    # The permission settings go back only when ticked too (the owner, 2026-12-30).
+    permissions = body.get("permissions") is True
+    if not permissions:
+        zip_bytes = _without_permissions(zip_bytes)
+    manifest = dict(manifest, restore_program=program, restore_permissions=permissions)
     # The safety backup skips the story folder: a restore never touches it. It
     # keeps its own one-time code, shown once, so it can be checked and opened
     # before anything is replaced.

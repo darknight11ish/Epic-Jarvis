@@ -445,7 +445,7 @@ class BackupTest {
         Backup.parse(obj(STATUS.trimEnd().dropLast(1) + ""","one_code": $one}"""))!!
 
     private val ONE_CODE = """{"one_code": true, "auto": true, "before_update": false,
-        "keep_days": 14, "hidden": ["second_pc"], "checked_at": 1760007199.0,
+        "keep_newest": 5, "hidden": ["second_pc"], "checked_at": 1760007199.0,
         "last_ok_at": 1760007199.0, "warning": "The backup was not copied to the USB drive.",
         "places": {"cloud": {"set": true, "hidden": false, "status": "ok"},
           "usb": {"set": true, "hidden": false, "status": "not there right now"},
@@ -465,8 +465,8 @@ class BackupTest {
             ),
             Backup.optionLines(s),
         )
-        // Kept by age now, so "of the last 5" would be false.
-        assertEquals("Kept: 3. New ones stay for 14 days, and the newest always stays.",
+        // Marked ones are on top of the newest five, so "of the last 5" would be false.
+        assertEquals("Kept: 3. The newest 5 stay, plus any you chose to keep.",
             Backup.keptLine(s))
         // The PC looked two hours after the newest file and needed no new one.
         assertEquals("Last good check: just now.", Backup.checkedLine(s, 1760007200.0))
@@ -475,7 +475,7 @@ class BackupTest {
     @Test
     fun hidingIsReadFromEitherPlaceAndCoversTheUpdateBackup() {
         val s = withOneCode("""{"one_code": true, "auto": false, "before_update": true,
-            "keep_days": 14, "hidden": ["before_update"], "last_ok_at": null, "warning": "",
+            "keep_newest": 5, "hidden": ["before_update"], "last_ok_at": null, "warning": "",
             "places": {"cloud": {"set": false, "hidden": false, "status": ""},
               "usb": {"set": true, "hidden": false, "status": ""},
               "second_pc": {"set": true, "hidden": true, "status": "not there right now"}}}""")
@@ -499,7 +499,7 @@ class BackupTest {
             assertEquals("Kept: 3 of the last 5.", Backup.keptLine(s))
         }
         val notSet = withOneCode("""{"one_code": false, "auto": false, "before_update": false,
-            "keep_days": 14, "hidden": [], "last_ok_at": null, "warning": "", "places": {}}""")
+            "keep_newest": 5, "hidden": [], "last_ok_at": null, "warning": "", "places": {}}""")
         assertNotNull(notSet.oneCode)
         assertFalse(Backup.oneStep(notSet))
         assertEquals("Kept: 3 of the last 5.", Backup.keptLine(notSet))

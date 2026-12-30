@@ -159,11 +159,11 @@ def _fake(folder, days_ago, record=None, tag=""):
 
 def t_old_copies():
     conf, folder, code = setup()
-    old = [_fake(folder, d) for d in (40, 30, 29, 28)]
-    recent = [_fake(folder, d) for d in (13, 10, 7, 4, 1)]
+    old = [_fake(folder, d) for d in (13, 10, 9, 8)]
+    recent = [_fake(folder, d) for d in (6, 5, 4, 2, 1)]
     A.retain(str(folder))
     names = {r["name"] for r in B.list_backups(str(folder))}
-    check("older than two weeks goes, recent stays", names == set(recent), names)
+    check("only the newest five stay", names == set(recent), names)
     old = [_fake(folder, d) for d in (40, 30)]
     A.request_options({"keep": old[0], "on": True}, here=True)
     A.retain(str(folder))
@@ -171,9 +171,166 @@ def t_old_copies():
     check("one marked keep stays", names == set(recent) | {old[0]}, names)
     A.retain(str(folder), now=time.time() + 400 * 86400)
     names = {r["name"] for r in B.list_backups(str(folder))}
-    check("a wrong clock or a long gap still leaves the newest five", set(recent) <= names, names)
-    st, out = A.request_options({"keep_days": 3}, here=True)
-    check("too few days is refused", st == 400)
+    check("age alone never removes one of the five", set(recent) <= names, names)
+
+
+def _facts(conf, n):
+    import sqlite3
+    db = sqlite3.connect(conf / "memory.db")
+    db.execute("CREATE TABLE IF NOT EXISTS facts (x)")
+    db.execute("DELETE FROM facts")
+    db.executemany("INSERT INTO facts VALUES (?)", [(i,) for i in range(n)])
+    db.commit()
+    db.close()
+
+
+def t_vanished_data_stops_the_cleanup():
+    conf, folder, code = setup()
+    told = []
+    A._notice, real = told.append, A._notice
+    try:
+        _facts(conf, 40)
+        B.backup_now(str(folder))
+        old = [_fake(folder, d) for d in (30, 29, 28, 27, 26, 25)]
+        _facts(conf, 3)
+        B.backup_now(str(folder))
+        rows = {r["name"] for r in B.list_backups(str(folder))}
+        check("data vanished: nothing old is deleted", set(old) <= rows and A.held(), rows)
+        check("it says what, once", len(told) == 1 and "remembers" in A.view()["warning"], told)
+        B.backup_now(str(folder))
+        check("told once, not every time", len(told) == 1 and set(old) <= {
+            r["name"] for r in B.list_backups(str(folder))}, told)
+        st, out = B.request_delete_older(here=True, gate=approve, tier_of=tier_ask,
+                                         spawn=sync_spawn)
+        check("delete-older is refused meanwhile", st == 409, out)
+        check("a phone cannot say it was meant",
+              A.request_options({"accept_shrink": True}, here=False)[0] == 403 and A.held())
+        A.request_options({"accept_shrink": True}, here=True)
+        B.backup_now(str(folder))
+        rows = {r["name"] for r in B.list_backups(str(folder))}
+        check("after the owner says so, old ones go again", not A.held()
+              and len([n for n in old if n in rows]) == 4, rows)
+        _facts(conf, 40)
+        B.backup_now(str(folder))
+        _facts(conf, 3)
+        B.backup_now(str(folder))
+        _facts(conf, 4)
+        B.backup_now(str(folder))
+        check("a trickle of new data does not end the hold", A.held())
+        _facts(conf, 40)
+        B.backup_now(str(folder))
+        check("data that comes back ends the hold by itself", not A.held())
+    finally:
+        A._notice = real
+
+
+def t_presses_do_not_push_out_days():
+    conf, folder, code = setup()
+    days = [_fake(folder, d) for d in (5, 4, 3, 2, 1)]
+    now = [B.backup_now(str(folder))["name"] for _ in range(6)]
+    rows = {r["name"] for r in B.list_backups(str(folder))}
+    check("six presses today keep the four days before", set(days[1:]) <= rows
+          and days[0] not in rows and set(now) <= rows, rows)
+    A.retain(str(folder), now=time.time() + 86400)
+    check("today's copies stay while today is the newest day",
+          set(now) <= {r["name"] for r in B.list_backups(str(folder))})
+
+
+def t_an_unreadable_database_keeps_the_hold():
+    conf, folder, code = setup()
+    _facts(conf, 40)
+    B.backup_now(str(folder))
+    _facts(conf, 0)
+    B.backup_now(str(folder))
+    A.watch({"databases": {}, "excluded_dbs": ["memory.db (could not be read)"]})
+    check("unreadable is not recovered", A.held())
+
+
+def t_emptied_story_recordings_hold():
+    conf, folder, code = setup()
+    A.watch({"databases": {}, "stories": {"files": 12}})
+    A.watch({"databases": {}})
+    check("a run without the stories raises nothing", not A.held())
+    A.watch({"databases": {}, "stories": {"files": 0}})
+    check("emptied recordings stop the cleanup", A.held())
+
+
+def t_a_small_change_is_not_vanishing():
+    conf, folder, code = setup()
+    for n in (4, 0, 30, 20):
+        _facts(conf, n)
+        B.backup_now(str(folder))
+    check("small numbers and normal tidying raise nothing", not A.held())
+
+
+def t_a_failure_and_old_backups_are_told():
+    conf, folder, code = setup()
+    told = []
+    A._notice, real = told.append, A._notice
+    try:
+        A.request_auto({"on": True}, here=True, **SEAMS)
+        check("all well: nothing for the briefing", A.briefing_lines() == [], A.briefing_lines())
+        B._save_settings({"folder": str(folder / "gone")})
+        A.run("auto", force=True)
+        A.run("auto", force=True)
+        check("one notice for a failure, not one an hour", len(told) == 1, told)
+        check("the briefing says it", "failed" in " ".join(A.briefing_lines()))
+        B._save_settings({"folder": str(folder)})
+        B.backup_now(str(folder))
+        check("a good backup clears the failure", A.view()["warning"] == "",
+              A.view()["warning"])
+        for r in B.list_backups(str(folder)):
+            (folder / r["name"]).unlink()
+        stale = _fake(folder, 9)
+        A.save({"last_ok_at": time.time() - 9 * 86400, "checked_at": time.time()})
+        told.clear()
+        A.tick()
+        A.tick()
+        check("an old backup is told once", len(told) == 1 and "3 days" in told[0], told)
+        check("and is in the briefing", "3 days" in " ".join(A.briefing_lines()), stale)
+    finally:
+        A._notice = real
+
+
+def t_checking_the_code():
+    conf, folder, code = setup()
+    check("not due for a new code", not A.code_check_due())
+    later = time.time() + A.CODE_CHECK_EVERY_S + 60
+    check("due after three months", A.code_check_due(later))
+    st, out = A.request_check_code({"code": code}, here=True)
+    check("no backup yet is said", st == 409, out)
+    B.backup_now(str(folder))
+    st, out = A.request_check_code({"code": B.generate_code()}, here=True)
+    check("a wrong code is refused", st == 400 and A.load().get("code_checked_at") is None, out)
+    check("a phone cannot check", A.request_check_code({"code": code}, here=False)[0] == 403)
+    st, out = A.request_check_code({"code": code}, here=True)
+    check("the right code opens the newest", st == 200 and A.load()["code_checked_at"], out)
+    check("the code is not kept", B._clean_code(code) not in
+          B._clean_code(A.state_path().read_text()))
+    A.request_options({"hide": "code_check"}, here=True)
+    check("it can be switched off", not A.code_check_due(later + A.CODE_CHECK_EVERY_S))
+
+
+def t_restore_keeps_permissions_unless_ticked():
+    conf, folder, code = setup()
+    zip_buf = io.BytesIO()
+    with zipfile.ZipFile(zip_buf, "w") as zf:
+        zf.writestr("jarvis-framework.toml", "x")
+        zf.writestr("settings/manner.json", "{}")
+        zf.writestr("settings/asks_first.json", "{}")
+        zf.writestr("manifest.json", "{}")
+    cut = zipfile.ZipFile(io.BytesIO(B._without_permissions(zip_buf.getvalue()))).namelist()
+    check("the permission settings are left out", "jarvis-framework.toml" not in cut and
+          not any("asks_first" in n for n in cut)
+          and "settings/manner.json" in cut, cut)
+    off = B.restore_card("x.jbak", {"restore_permissions": False})
+    on = B.restore_card("x.jbak", {"restore_permissions": True})
+    check("the card says which", "stay as they are now" in off
+          and "replaces today's" in on)
+    check("the card says what is not carried", "Voice training" in off and "Check Settings" in off)
+    A.save({"code": None})
+    check("a PC with no code is told to set it up again",
+          "daily backups" in B.restore_card("x.jbak", {}))
 
 
 def t_an_unreadable_file_is_never_deleted():

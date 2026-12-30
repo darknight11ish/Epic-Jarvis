@@ -509,6 +509,18 @@ def _today(now: float) -> tuple:
     return start, S.wall_to_epoch(y, mo, d, 0, 0)
 
 
+def _backup_section() -> Optional[dict]:
+    """Only when something is wrong with the backups (the owner, 2026-12-30)."""
+    try:
+        import jarvis_backup_auto as A
+        lines = A.briefing_lines()
+    except Exception:
+        return None
+    if not lines:
+        return None
+    return _section("backup", "Backups", "ok", _clean(" ".join(lines), 400))
+
+
 def _section(key: str, title: str, state: str, summary: str, items=None) -> dict:
     return {"key": key, "title": title, "state": state, "summary": summary,
             "items": list(items or [])}
@@ -1724,6 +1736,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     overnight = _overnight_section(now)
     if overnight is not None:
         sections.append(overnight)
+    backup = _backup_section()
+    if backup is not None:
+        sections.append(backup)
     sections.append(approvals)
     if "email" in got:
         sections.append(got["email"])

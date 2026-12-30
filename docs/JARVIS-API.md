@@ -13775,9 +13775,12 @@ copy gets its own random code kept inside the locked main file.
 `/api/backup/auto` `{"on"}` (on is one card, off is immediate, any device);
 `/api/backup/place` `{"place": "cloud"|"usb"|"second_pc", "path"}` (one card;
 `""` removes); `/api/backup/options` `{"hide"|"show"}` (any device),
-`{"before_update"}`, `{"keep", "on"}`, `{"keep_days": 7..90}`.
+`{"before_update"}`, `{"keep", "on"}`, `{"accept_shrink": true}` (PC only);
+`/api/backup/code/check` `{"code"}` (PC only) opens the newest backup made with
+the current code, in memory, and writes nothing back.
 `POST /api/backup/restore` takes `"program": true` to put Atlas's program files
-back too; without it they are left alone. `GET /api/backup` and `/status` carry
+back too, and `"permissions": true` to put the permission settings
+(`jarvis-framework.toml` and the settings files that say what may happen without asking) back; without them both are left alone. `GET /api/backup` and `/status` carry
 `one_code` (state, hidden list, warning; paths only from the PC).
 
 **Daily.** A thread looks every 5 minutes. If a day has passed (or an hour after
@@ -13788,11 +13791,21 @@ said in the warning and tried again. A second PC must be a `.ts.net`, `.nord`
 or 100.64.0.0/10 share. "Before every update" stops the update if the backup
 cannot be made.
 
-**Retention** (with a code): files made with it are kept `keep_days` (14); the
-newest five, anything marked keep, the only copy of the story folder and any
+**Retention** (with a code): one copy for each of the newest five days (every copy of the latest day), anything marked keep, the only copy of the story folder and any
 file that cannot be read right now are always kept. Files with their own codes
 keep the newest 5, as before. **In an extra place Atlas removes only files it
 copied there itself.** Story recordings are not copied to the extra places.
+
+**Vanished data.** Each archive's row counts are compared with the last good
+one (facts, chats, projects, decks, notes, and whole databases). If something
+that mattered is gone or under half, no old copy is removed anywhere and
+"Delete older backups" is refused, until it comes back or the owner presses "I
+meant to remove it". `one_code` carries `data_shrunk`.
+
+**Telling the owner.** A new failure of an automatic run, vanished data, and a
+last good backup more than 3 days old (daily on) each raise one plain notice.
+The briefing gets a "Backups" line only when something is wrong or the
+three-monthly code check is due (`code_check_due`, hideable as `code_check`).
 
 **Failures.** A settings file that cannot be read stops every change and
 deletion (and an update, if it was asked to back up first); a last good copy is

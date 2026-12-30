@@ -34,7 +34,10 @@
  *  - list_backups: the files in the folder, newest first. A read.
  *  - preview_restore(name, code): decrypts to show counts and a date -
  *    never content. Changes nothing.
- *  - restore_backup(name, code, program): ONE approval card that always needs
+ *  - check_backup_code(code) opens the newest backup to prove the code works,
+ *    and accept_backup_shrink() lets old copies go again after data vanished
+ *    (both 2026-12-30).
+ *  - restore_backup(name, code, program, permissions): ONE approval card that always needs
  *    Windows Hello. Its answer may carry a SECOND one-time recovery code -
  *    for the safety backup Atlas makes of the current state first, so
  *    the restore itself can be undone.
@@ -54,15 +57,13 @@ const $ = (id) => document.getElementById(id);
 
 const DETAIL = "Press Back up now to write one encrypted backup to a folder you pick, with " +
   "its own recovery code, shown once. Keeps the newest 5. Weekly snapshots go " +
-  "there too, and those are not encrypted unless you seal them, so a " +
-  "cloud-synced folder will upload them as plain files.";
-/** The same card once ONE code is set up: no code per backup, and copies are
- * kept by age. The weekly snapshots are a separate job and still not locked. */
-const DETAIL_ONE = (days) => "Every backup is locked, and your one recovery code opens it. " +
-  `Atlas keeps ${days} days of copies, always the newest five, and any you choose to keep. ` +
+  "there too, locked with a key kept on this PC.";
+/** The same card once ONE code is set up: no code per backup, and the newest
+ * five copies are kept. The weekly snapshots are a separate job with their own key. */
+const DETAIL_ONE = (newest) => "Every backup is locked, and your one recovery code opens it. " +
+  `Atlas keeps the newest ${newest} copies, and any you choose to keep. ` +
   "Story recordings are not copied to the extra places. " +
-  "Weekly snapshots go to the main folder too, and those are not encrypted unless you seal " +
-  "them, so a cloud-synced folder will upload them as plain files.";
+  "Weekly snapshots go to the main folder too, locked with a key kept on this PC.";
 const SETUP_WARN = "Write this down or save it somewhere safe, then type it back within 15 " +
   "minutes. It opens every backup made from now on. Atlas will not show it again and cannot " +
   "recover it. Nothing is set until you type it back.";
@@ -150,6 +151,15 @@ const el = {
   oldCodes: $("bk-old-codes"),
   programRow: $("bk-program-row"),
   program: $("bk-program"),
+  permissionsRow: $("bk-permissions-row"),
+  permissions: $("bk-permissions"),
+  shrunkRow: $("bk-shrunk-row"),
+  shrunk: $("bk-shrunk"),
+  checkRow: $("bk-check-row"),
+  checkLine: $("bk-check-line"),
+  checkCode: $("bk-check-code"),
+  check: $("bk-check"),
+  checkHide: $("bk-check-hide"),
   stories: $("bk-stories"),
   storiesLine: $("bk-stories-line"),
   phone: $("bk-phone"),
@@ -356,14 +366,24 @@ function paintOne(lastBackup) {
   const code = Boolean(one && one.one_code);
   el.autoRow.hidden = el.oneRow.hidden = el.extras.hidden = !one;
   el.programRow.hidden = !one || backups.length === 0;
+  el.permissionsRow.hidden = el.programRow.hidden;
+  el.shrunkRow.hidden = !(one && one.data_shrunk);
+  el.shrunk.disabled = busy;
+  const hiddenCheck = Boolean(one && (one.hidden || []).includes("code_check"));
+  el.checkRow.hidden = !code || hiddenCheck;
+  el.checkLine.textContent = one && one.code_check_due
+    ? "It has been three months. Type your code to check a backup opens."
+    : "Every three months, type your code to check a backup opens.";
+  el.check.disabled = el.checkHide.disabled = busy;
   el.oldCodes.hidden = !code || backups.length === 0;
-  el.detail.textContent = code ? DETAIL_ONE(one.keep_days || 14) : DETAIL;
+  el.detail.textContent = code ? DETAIL_ONE(one.keep_newest || 5) : DETAIL;
   el.warn.textContent = warningWords(one, lastBackup);
   el.warn.hidden = !el.warn.textContent;
   el.card.textContent = cardWords(one);
   el.card.hidden = !el.card.textContent;
   const hidden = one && Array.isArray(one.hidden)
-    ? EXTRAS.filter((x) => one.hidden.includes(x.id)) : [];
+    ? [...EXTRAS, { id: "code_check", label: "Check my code" }]
+      .filter((x) => one.hidden.includes(x.id)) : [];
   el.hiddenRow.hidden = hidden.length === 0;
   if (!one) return;
   el.autoLine.textContent = one.auto
@@ -739,6 +759,16 @@ async function showHidden() {
   say("Every option is shown again.", "ok");
 }
 
+async function checkCode() {
+  const code = el.checkCode.value.trim();
+  if (!code) {
+    say("Type your recovery code first.", "bad");
+    return;
+  }
+  const out = await act("check_backup_code", { code }, { busyWords: "Opening your backup…" });
+  if (out && out.ok) el.checkCode.value = "";
+}
+
 async function toggleStories() {
   const on = !(view && view.stories && view.stories.on);
   if (on && !live()) {
@@ -835,19 +865,23 @@ async function doRestore(name, code, out) {
     return;
   }
   const program = !el.programRow.hidden && el.program.checked;
+  const permissions = !el.permissionsRow.hidden && el.permissions.checked;
   if (!window.confirm(
     "Restore Atlas from this backup? This replaces your memory, chat history, settings " +
     "and notes with what was saved then. You will need to approve a card with Windows " +
     "Hello. Atlas backs up your current data first, so this can be undone." +
     (program ? "\n\nYou also ticked Atlas's program files, so those go back to that day's " +
-      "version too." : ""))) {
+      "version too." : "") +
+    (permissions ? "\n\nYou also ticked the permission settings, so what Atlas may do " +
+      "without asking goes back to that day's." : ""))) {
     return;
   }
   busy = true;
   out.textContent = "Waiting for your approval, with Windows Hello…";
   paint();
   try {
-    const resp = await TAURI.core.invoke("restore_backup", { name, code, program });
+    const resp = await TAURI.core.invoke("restore_backup",
+      { name, code, program, permissions });
     out.textContent = String((resp && resp.message) || "Waiting for your approval.");
   } catch (error) {
     out.textContent = problemWords(error);
@@ -926,6 +960,15 @@ if (el.section) {
     }
   });
   el.showHidden.addEventListener("click", showHidden);
+  el.check.addEventListener("click", checkCode);
+  el.checkHide.addEventListener("click",
+    () => act("hide_backup_option", { what: "code_check", hide: true }));
+  el.shrunk.addEventListener("click", () => {
+    if (window.confirm("Did you remove that on purpose? Atlas will then remove older " +
+      "backups as usual, including ones that still hold it.")) {
+      act("accept_backup_shrink");
+    }
+  });
 }
 onLink(() => paint());
 // A card answered (or expired): the folder or the last outcome may have

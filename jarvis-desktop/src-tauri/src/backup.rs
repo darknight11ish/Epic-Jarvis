@@ -91,6 +91,7 @@ const COMMIT_PATH: &str = "/api/backup/commit";
 /// (2026-12-29, jarvis_backup_auto.py).
 const CODE_PATH: &str = "/api/backup/code";
 const CODE_CONFIRM_PATH: &str = "/api/backup/code/confirm";
+const CODE_CHECK_PATH: &str = "/api/backup/code/check";
 const AUTO_PATH: &str = "/api/backup/auto";
 const PLACE_PATH: &str = "/api/backup/place";
 const OPTIONS_PATH: &str = "/api/backup/options";
@@ -602,11 +603,17 @@ pub async fn restore_backup(
     name: String,
     code: String,
     program: Option<bool>,
+    permissions: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     post(
         &app,
         RESTORE_PATH,
-        serde_json::json!({ "name": name, "code": code, "program": program == Some(true) }),
+        serde_json::json!({
+            "name": name,
+            "code": code,
+            "program": program == Some(true),
+            "permissions": permissions == Some(true),
+        }),
         RESTORE_TIMEOUT,
     )
     .await
@@ -807,6 +814,32 @@ pub async fn keep_backup(
         &app,
         OPTIONS_PATH,
         serde_json::json!({ "keep": name, "on": on }),
+        READ_TIMEOUT,
+    )
+    .await
+}
+
+/// Types the recovery code to check the newest backup opens. Nothing is
+/// written back and no card is raised.
+#[tauri::command]
+pub async fn check_backup_code(app: AppHandle, code: String) -> Result<serde_json::Value, String> {
+    post(
+        &app,
+        CODE_CHECK_PATH,
+        serde_json::json!({ "code": code }),
+        BACKUP_TIMEOUT,
+    )
+    .await
+}
+
+/// "I meant to remove it": old backups may be cleared again. The owner's own
+/// click on the PC, so no card.
+#[tauri::command]
+pub async fn accept_backup_shrink(app: AppHandle) -> Result<serde_json::Value, String> {
+    post(
+        &app,
+        OPTIONS_PATH,
+        serde_json::json!({ "accept_shrink": true }),
         READ_TIMEOUT,
     )
     .await

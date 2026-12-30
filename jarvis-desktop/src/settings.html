@@ -4124,6 +4124,10 @@
         <p class="state" id="bk-state" role="status">Asking Atlas…</p>
         <div id="bk-body" hidden>
           <p class="sc-line" id="bk-warn" data-tone="warn" role="status" hidden></p>
+          <div class="row" id="bk-shrunk-row" hidden>
+            <span class="note">Only if you removed it on purpose:</span>
+            <button class="btn small" id="bk-shrunk" type="button">I meant to remove it</button>
+          </div>
           <p class="note" id="bk-last"></p>
           <div class="row">
             <button class="btn small" id="bk-now" type="button">Back up now</button>
@@ -4144,6 +4148,15 @@
             <span class="label">Recovery code</span>
             <span class="sc-line" id="bk-one-line"></span>
             <button class="btn small" id="bk-one" type="button">Set up a code</button>
+          </div>
+          <!-- Every three months: type the code, to prove a backup opens. -->
+          <div class="row" id="bk-check-row" hidden>
+            <span class="label">Check my code</span>
+            <span class="sc-line" id="bk-check-line"></span>
+            <input id="bk-check-code" type="text" placeholder="Recovery code"
+                   autocomplete="off" spellcheck="false" aria-label="Recovery code to check">
+            <button class="btn small" id="bk-check" type="button">Check it opens</button>
+            <button class="btn small" id="bk-check-hide" type="button">Don't show me this</button>
           </div>
           <!-- A plain div, not class="card", for the reason given at bk-phone. -->
           <div id="bk-setup" hidden>
@@ -4233,6 +4246,10 @@
           <label class="satellite-switch" id="bk-program-row" hidden>
             <input id="bk-program" class="tick" type="checkbox" />
             <span>When restoring, put back Atlas's program files too (only needed if Atlas itself is broken)</span>
+          </label>
+          <label class="satellite-switch" id="bk-permissions-row" hidden>
+            <input id="bk-permissions" class="tick" type="checkbox" />
+            <span>When restoring, also put back that day's permission settings (what Atlas may do without asking)</span>
           </label>
           <ul class="sc-cards" id="bk-list"></ul>
           <p class="note" id="bk-erase-limit"></p>
