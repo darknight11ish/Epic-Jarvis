@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { buildManifest } from "../scripts/updater-manifest.mjs";
+import { buildManifest, signedSourceText } from "../scripts/updater-manifest.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const fails = [];
@@ -96,6 +96,23 @@ check("the command line reads each .sig beside its installer and writes latest.j
   assert.match(workflow, /--commit "\$GITHUB_SHA" --branch "\$GITHUB_REF_NAME"/,
     "and the notes are written from the same commit");
   assert.doesNotMatch(workflow, /--msi\b/, "the release workflow hands the manifest no MSI");
+});
+
+await check("the source record is signed and carried, for a full commit only", async () => {
+  const sha = "0123456789abcdef0123456789abcdef01234567";
+  assert.equal(signedSourceText("0.2.900", sha),
+    `atlas-source-v1\nversion=0.2.900\ncommit=${sha}\n`);
+  assert.throws(() => signedSourceText("0.2.900", "7a8fe7d"));
+  const nsis = { name: "a-setup.exe", signature: "c2ln" };
+  const m = buildManifest({ version: "0.2.900", baseUrl: BASE, nsis, commit: sha,
+    sourceSignature: "cHJvb2Y=\n" });
+  assert.equal(m.source_signature, "cHJvb2Y=");
+  assert.ok(!("source_signature" in buildManifest({ version: "0.2.900", baseUrl: BASE, nsis })));
+  const workflow = readFileSync(join(HERE, "..", "..", ".github", "workflows",
+    "desktop-release.yml"), "utf8");
+  assert.match(workflow, /npx tauri signer sign source\.txt/);
+  assert.match(workflow, /--source-signature source\.txt\.sig/);
+  assert.match(workflow, /Wait for CI's required checks/);
 });
 
 console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}` : "\nlatest.json is the shape the updater reads");

@@ -462,6 +462,9 @@ SHIPPED = (
     # (default, per type, per item), then goes for good; GET/POST /api/trash from its own install(),
     # called by plugins/ready/trash - no patch; hourly look on jarvis_schedule
     "jarvis_trash.py",
+    # The roadmap (2026-12-16): ideas from docs/roadmap, chat and both apps,
+    # plugins/ready/roadmap, no patch
+    "jarvis_roadmap.py",
     # Memory lock (2026-12-11, DEF-055): memory.db can be locked as a whole file (SQLCipher); off unless
     # `[memory] encrypt` is on; jarvis_memory.py opens through it - no patch
     "jarvis_sealed_db.py",
@@ -758,6 +761,7 @@ SHIPPED = (
     # Backups: one locked backup file, a recovery code shown once, restore
     # with a card plus Windows Hello (backup.patch)
     "jarvis_backup.py",
+    "jarvis_backup_auto.py",
     # music and video control on this PC: play/pause/next/previous and
     # "what's playing", never a card, never a model tool (media.patch)
     "jarvis_media.py",

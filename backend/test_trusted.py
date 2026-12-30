@@ -296,6 +296,78 @@ def t_through_the_real_turn():
         check("and the answer lists it", "trusted mode." in said, said[-600:])
 
 
+def t_the_hour_does_not_send_private_words_or_merge_for_a_stranger():
+    """Audit S2: mail read in the hour must not leave without a card, and a
+    stranger's text must not get a merge through the window."""
+    clean()
+    open_window()
+    got = T.consider(*comment(), "ask", "chat-1", mine=True)
+    check("after reading something private, a comment asks",
+          not got["run"] and "not GitHub" in got["new"], str(got))
+    check("an ordinary comment still needs no card",
+          T.consider(*comment(), "ask", "chat-1")["run"])
+    merge = ("github_merge_pr", {"repo": REPO, "number": "12"},
+             req(expected_sha=SHA))
+    got = T.consider(*merge, "ask", "chat-1", outside=True, asked_merge=False)
+    check("a merge the owner did not ask for, after outside text, asks",
+          not got["run"] and "did not ask" in got["new"], str(got))
+    check("a merge the owner asked for still runs",
+          T.consider(*merge, "ask", "chat-1", outside=True, asked_merge=True)["run"])
+    for words, number, want in (("merge #12 please", "12", True),
+                                ("merge 13", "12", False),
+                                ("merge all the green ones", "12", True),
+                                ("what is new on pull request 12?", "12", False),
+                                ("do not merge it, what did they say on 12?", "12", False),
+                                ("should i merge 12?", "12", False),
+                                ("what does the comment on 12 say about the merge?", "12", False),
+                                ("can you merge 12?", "12", True),
+                                ("ok, merge pull request 12", "12", True)):
+        watch = types.SimpleNamespace(newest_own_words=words)
+        check(f"asked to merge {number!r}: {words!r} -> {want}",
+              AG._asked_to_merge(watch, {"number": number}) is want)
+
+
+def t_a_mail_read_makes_the_hour_ask_through_the_real_turn():
+    clean()
+    open_window()
+    with Fake() as gh:
+        gate = Gate()
+        AG._PRIVATE_CHATS.add("chat-real-1")
+        try:
+            turn([("github_comment", {"repo": REPO, "number": 12, "body": "secret"})], gate)
+        finally:
+            AG._PRIVATE_CHATS.discard("chat-real-1")
+        check("a chat that read private things asks before commenting",
+              gate.actions() == ["github_comment"], str(gate.actions()))
+
+
+def t_history_this_process_did_not_run_counts_as_private():
+    """A turn answered elsewhere, or no chat id, may have shown private words."""
+    AG._MET_CHATS.clear()
+    AG._PRIVATE_CHATS.clear()
+
+    def watch(cid, *said):
+        msgs = []
+        for i, words in enumerate(said):
+            if i:
+                msgs.append({"role": "assistant", "content": "ok"})
+            msgs.append({"role": "user", "content": words, "provenance": "typed"})
+        req = {"messages": msgs, "conversation_id": cid} if cid else {"messages": msgs}
+        return AG._TurnWatch(msgs, req, tainted=False)
+
+    check("a new chat is not private", not AG._private_chat(watch("c1", "hello")))
+    check("the next turn run here is not either",
+          not AG._private_chat(watch("c1", "hello", "and again")))
+    check("a turn answered somewhere else makes it private",
+          AG._private_chat(watch("c1", "hello", "and again", "what is in my mail", "comment")))
+    check("a chat first met part way is private",
+          AG._private_chat(watch("c2", "one", "two")))
+    check("no chat id with earlier turns is private",
+          AG._private_chat(watch("", "one", "two")))
+    AG._MET_CHATS.clear()
+    AG._PRIVATE_CHATS.clear()
+
+
 def t_no_window_creates_a_repository():
     make = ("github_create_repo", {"name": "newthing"}, req(repo="", number=""))
     clean()

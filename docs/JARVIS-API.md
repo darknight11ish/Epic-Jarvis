@@ -2331,7 +2331,7 @@ path ever appears in it (`routes.rs:67-101`).
 | `/api/watch/report` | GET | `routes.rs:27` | **no** | A peek. Marking read is a POST on purpose. **The shape, verified against the owner's running backend and `jarvis_watch.py` on 2026-10-09** (it was unverified before, and both apps guessed wrong): `{available, new, updated, count, topics, note}` - the module splits its rows by `kind`, and its own consumer reads `new` + `updated`, in that order (`jarvis_watch.py:524`). A row is `{topic, kind, repo, url, stars, licence, archived, description, what_changed, at}`: a repository is named **`repo`**, not `full_name`/`name`, and there is no `descr`, no per-row `note`, and no `findings`/`items` anywhere in it. A repository with **no licence file** carries the two words **`"none stated"`** (`jarvis_watch.py:492`), not an empty string - so it draws the warning "no licence stated - no permission to use it", never a settled licence. Both apps read `findings`/`items` until 2026-10-09, so every *successful* read came back empty and both screens drew "Nothing new since you last marked the list read." over a list they had not read, while the badge above could say "Watches · 3 new" at the same moment. Held now by `jarvis-desktop/tests/fixtures/watch-report-cases.json` and the phone's copy under `contract/`, both written from the module by `tools/gen_watch_report_cases.py`; `backend/test_watch_notify.py` fails if either goes stale. |
 | `/api/memory/status` | GET | `routes.rs:28` | `JarvisRuntime.memoryStatus` (`MemoryCounts.STATUS_PATH`; Brain, "What Atlas remembers", `MemoryCountsPlate.kt`) | `{available, db, facts, current, retired, erased, entities, embedder, semantic, vector_search, unembedded, reranker, said_again, sleep_time}` - `MemoryStore.status()` plus the route's own two. `facts` counts retired ones too; `current` is what is in use; `erased` (since 2026-09-24) counts facts whose words were erased; `entities` (since 2026-09-25) counts the people and things facts are linked to (one per group), and `entity_errors` appears only when linking a saved fact failed (the fact is saved either way). `reranker` (since 2026-09-26, §34) is `{"state": "on" \| "loading" \| "off" \| "not started", "model", "why", "used", "slow"?, "quiet_gate"}`, where `quiet_gate` (since 2026-12-06, the memory review's "stay quiet" gate) is `{"on", "min", "dropped", "silenced", "why"?}` - whether facts the re-ranker scored below `min` are held back from a chat, how many were, and on how many questions every fact was (numbers only, never words; off until the PC's self-test chooses `min`); `said_again` (since 2026-09-26, §34) is how many "said again" rows are kept. `embedder` is the meaning model's name as the store keeps it (a model that needs its maker's prefixes carries `+prefixes-1`, e.g. `Qwen/Qwen3-Embedding-0.6B-Q+prefixes-1`); `embedder_refused` (since 2026-09-28, "Model tryouts", `tools/model_tryout/README.md`) appears only when `JARVIS_MEMORY_EMBED_MODEL` named a model that could not be used - why, in plain words, with the default in use - and neither app shows it yet (the backend's window says it once). Both apps show the same rows in the same words (`memory-words.js` `statusRows`, `MemoryWords.statusRows`, one shared fixture - §34 "In the apps"); only the desktop shows `db`, a path on the PC. The phone reads this route too - this table used to say it did not (the memory review's B19, 2026-09-27). |
 | `/api/memory/pending` | GET | `routes.rs` (`memory_pending`), as `?retire_cards=1&sleep_offer=1&merge_cards=1` (the "are these the same?" card, desktop only - below) | via `probe`, as `/api/memory/pending?retire_cards=1&sleep_offer=1` (`MemoryCards.PENDING_PATH`, read by `JarvisRuntime.refreshBrain`/`refreshMemoryQueue`) | The review QUEUE, never the corpus. Both apps ask for retire cards because they label them correctly, and for the overnight-tidy card because they show it - see below. The HUD page reads it for the banner's count and, with both flags, for its Memory tab's list; since 2026-11-09 a plain new fact in that list also carries Keep, which the page sends through the Brain's own `brain_memory_decide` (one integer id, `accept:true`, held on a stale link) - no list form and no other memory write. |
-| `/api/memory/facts` | GET | `routes.rs:32`, `brain.rs:413` | `JarvisApi.kt:429` | Takes `?known_at=<unix seconds>` — "what did I believe then?" Each fact's `current` is judged as Atlas knew it at that moment, not as of today: a fact retired later (`retired_at` after that moment) was current then; `valid_to` counts only while `retired_at` is empty (`bitemporal.patch`). Every row carries `erased_at` (a column since 2026-09-24): a number means "Erase the words" was used on it - its `text` is then only the marker `[erased]`, and both apps show "Erased on <date>" instead, never the marker (`/api/memory/erase`, under Writes). |
+| `/api/memory/facts` | GET | `routes.rs:32`, `brain.rs:413` | `JarvisApi.kt:429` | Takes `?known_at=<unix seconds>` — "what did I believe then?" Each fact's `current` is judged as Atlas knew it at that moment, not as of today: a fact retired later (`retired_at` after that moment) was current then; `valid_to` counts only while `retired_at` is empty (`bitemporal.patch`). Every row carries `erased_at` (a column since 2026-09-24): a number means "Erase the words" was used on it - its `text` is then only the marker `[erased]`, and both apps show "Erased on <date>" instead, never the marker (`/api/memory/erase`, under Writes). Every row's `preference` is 1 or 0: a fact saved before the column existed is given one from its words in this reply (not written to the store; `jarvis_topics.annotate_memory_reply`). |
 | `/api/memory/export` | GET | `brain.rs` `brain_memory_export` | **no** | Everything, current and retired. The desktop saves it to a file the owner picks in the Windows "Save as" dialog - never the clipboard, which Windows can sync to other devices. |
 | `/api/initiative` | GET | `routes.rs:33` | via `probe` | The **only** list route that uses the key `items`. |
 | `/api/attention` | GET | `attention.rs:54`, `routes.rs:34` | `JarvisApi.kt:277` | Nests the budget; the phone flattens it (`ApiModels.kt:366`). |
@@ -13752,6 +13752,59 @@ three ways an unattended run can be: exit code 2, the reason printed, and a
 unwritable therefore cannot leave the last good run's `OK` line standing as if
 nothing had happened.
 ---
+
+### 45.8 One recovery code, daily backups and extra places (added 2026-12-29)
+
+`backend/jarvis_backup_auto.py`; the owner's choices are in
+`decisions.d/2026-12-29-backup-one-code-and-automatic.md`.
+
+**The lock.** Argon2id on the code gives an X25519 private key and a check key.
+The PC keeps the salt, the public key, the signing public key and a check value
+(HMAC under the check key) in `backup-options.state`: nothing there opens a
+file, and the code is never written anywhere. A file is `JBAK2`, encrypted to
+the public key and signed with an Ed25519 key in Credential Manager
+(`Jarvis Backend/backup signing key`). Opening needs only the code and the file
+(a new PC works); a changed or planted file is refused. `.jbak` files from
+before open with their own codes. With a code set up, `POST /api/backup/now`
+answers `recovery_code: ""` and `one_code: true`, and `POST /api/backup/prepare`
+makes the backup at once (`{"one_code": true}`, no code, no commit). The story
+copy gets its own random code kept inside the locked main file.
+
+**Routes** (PC only unless said): `POST /api/backup/code` `{}` shows a new code;
+`/api/backup/code/confirm` `{"code"}` sets it (replacing one takes a card);
+`/api/backup/auto` `{"on"}` (on is one card, off is immediate, any device);
+`/api/backup/place` `{"place": "cloud"|"usb"|"second_pc", "path"}` (one card;
+`""` removes); `/api/backup/options` `{"hide"|"show"}` (any device),
+`{"before_update"}`, `{"keep", "on"}`, `{"keep_days": 7..90}`.
+`POST /api/backup/restore` takes `"program": true` to put Atlas's program files
+back too; without it they are left alone. `GET /api/backup` and `/status` carry
+`one_code` (state, hidden list, warning; paths only from the PC).
+
+**Daily.** A thread looks every 5 minutes. If a day has passed (or an hour after
+a failure) it builds the archive and writes only if its contents changed
+(measurement files are ignored). Atlas must be running. The newest file is then
+copied to every extra place that lacks it, verified by hash; a missing drive is
+said in the warning and tried again. A second PC must be a `.ts.net`, `.nord`
+or 100.64.0.0/10 share. "Before every update" stops the update if the backup
+cannot be made.
+
+**Retention** (with a code): files made with it are kept `keep_days` (14); the
+newest five, anything marked keep, the only copy of the story folder and any
+file that cannot be read right now are always kept. Files with their own codes
+keep the newest 5, as before. **In an extra place Atlas removes only files it
+copied there itself.** Story recordings are not copied to the extra places.
+
+**Failures.** A settings file that cannot be read stops every change and
+deletion (and an update, if it was asked to back up first); a last good copy is
+kept beside it. A backup missing a database is shown as a warning and pushes
+nothing older out. "Nothing has changed" is said only when the last file is
+still there and whole. No backup starts while a restore is replacing files.
+"Turn off" cancels a card still waiting. `POST /api/backup/before-update`
+(this PC only) is the PC app asking before its own update button runs.
+
+**Limits.** A second PC's share must be copied into the backup folder to
+restore from it. Atlas has not been run against a real USB drive, network
+share, cloud program or Windows Credential Manager for this.
 
 ## 46. News headlines in the morning briefing (added 2026-09-27)
 
@@ -26066,7 +26119,7 @@ no-second-copy reason as the numbers below):
 | `say_missed_tool` | whether an answer may end with one line saying a switched-off tool might have helped (at most once a day for each tool, no button, nothing turned on; `[tools].say_missed_tool`, on by default; chat and Atlas Live: "turn off missed tool hints") | neither direction asks - it only says something | both |
 | `web_book_after_search` | whether a browser plan that ends in the click that sends a form may follow a web search or a web page in the same request (`[web_tasks].book_after_search`, off by default; `jarvis_web_tasks.py`; chat and Atlas Live: "turn on forms after a web search"). Only after public web reads (never a mail, a file or a note), only on a site the owner's words or this request's search results named, and the Submit card still asks and says how the site was found | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
 | `web_site_logins` | whether a browser plan may type a login the owner saved for that exact website (`[web_tasks].site_logins`, off by default; `jarvis_web_tasks.py` part 2; chat and Atlas Live: "turn on website logins"). The model writes `<secret>site_username</secret>` / `<secret>site_password</secret>`; the value comes from Credential Manager (`Jarvis/site-login/<site>/username|password`) at the moment of typing, only when the page is on that site (with or without `www.`, never a subdomain) and is `https` (no secret is ever typed on an `http` page), after one `use_site_login` card per site. An `https` `/login`, `/signin`, `/sign-in` or `/log-in` page does not stop the run while a step types that login or is the click directly after; anything else there, a captcha, a second factor, `/auth/`, `/sso/` or another company's sign-in page still stops with `needs_owner`; a missing login raises the PC's connect card (kind `site_login`) and the plan waits for it. "what website logins have you saved", "forget my login for <site>" (at once), "save a login for <site>" (the PC's card). Account by account (2026-12-26): "stop signing in to <site>" / "let Atlas sign in to <site>"; a password the site refuses pauses that site; "stay signed in to <site>" asks its first-use card again and then keeps that site's cookies scrambled in `signed-in/<site>.bin` (key in Credential Manager) until "sign out of <site>", a pause, or 30 days unused; reading such a site always needs a card. "sign me in to <site>" (chat or Atlas Live, only while this is on and browser control is on) is one step run by fixed code, no model: one `use_site_login` card, then it opens `https://<site>/login` (or the address given with "the sign-in page for <site> is <https address>"), types the login once only if the page is on that very site, presses the sign-in button and says what happened; two name or password boxes, or no single button, and it stops rather than guess. Each saved login also has two switches in the answer of `GET /api/limits` (`signin_on:<site>`, `signin_stay:<site>`, made from the login list, neither direction asks: the first-use card still comes before anything is typed or kept) | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
-| `web_auto_tools` | whether a request that needs a switched-off tool gets it (`[web_tasks].auto_tools`, off by default; `jarvis_web_tasks.py` part 3; chat and Atlas Live: "turn on automatic tools"). Read from the owner's own typed or spoken words only (`TASK_TOOLS`): a low-risk tool (`LOW_RISK_TOOLS`) is on for that request only and nothing is written; a tool that touches privacy (`ASK_FIRST_TOOLS`) raises the Tools page's own `enable_reading_tool` card with a line naming the request, at most two per message - a yes keeps it on (`jarvis_asks_first.set_tools_enabled`), a no is remembered for that chat | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
+| `web_auto_tools` | what happens when a request needs a switched-off tool (`[web_tasks].auto_tools`, off by default; `jarvis_web_tasks.py` part 3; chat and Atlas Live: "turn on automatic tools"). Read from the owner's own typed or spoken words only (`TASK_TOOLS`). **Off = ask me first:** every needed tool raises the Tools page's own `enable_reading_tool` card with a line naming the request, at most two per message; a yes keeps it on (`jarvis_asks_first.set_tools_enabled`), a no is remembered for that chat. **On:** a low-risk tool (`LOW_RISK_TOOLS`: web search and page reading, the calculator) is on for that request only and nothing is written; a tool that touches privacy (`ASK_FIRST_TOOLS`) still raises the card. Neither happens under Lockdown, over a mode or a switched-off add-on, with web search switched off, on a private or crisis turn, or on a Live turn the cloud-voice setting narrowed | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
 | `web_live_view` | whether, while a browser plan runs in the visible browser, both apps may show a picture of that tab taken after every step (`[web_tasks].live_view`, off by default; `jarvis_web_tasks.py` part 4; chat and Atlas Live: "turn on the live view"). The picture is taken on the browser's own thread, held in memory for the owner's two apps only (`GET /api/browser/live?picture=1`), never given to a model or saved, and dropped when the plan ends; without it the route still answers the one-line status | turning it ON asks one card (`raise_a_limit`), because a page can show the owner's own details; OFF is at once | both |
 | `web_background` | whether the visible browser starts minimized, so a website job does not take over the PC's screen (`[web_tasks].background`, off by default; chat and Atlas Live: "turn on background mode"). Applies the next time the browser starts; the window can be opened from the taskbar at any time | neither direction asks - it only makes Atlas show less | both |
 | `web_sign_in_warning` | whether the card that saves a website login and the first-use card say that some sites forbid automated sign-in and can lock an account (`[web_tasks].sign_in_warning`, on by default; chat: "turn off the sign-in warning"). Hides that sentence only; both cards stay | turning it OFF asks one card (`raise_a_limit`); ON is at once | both |
@@ -30325,6 +30378,17 @@ off, all three routes answer `409 {"ok": false, "available": false, "error":
 "App control is switched off on this PC. It is off by default, and this build
 has no switch yet - nothing was changed."}` - and the planning route calls no
 model at all.
+
+### `scroll` and `read` on `/run` (added 2026-12-30)
+
+Two more `step.action` values that only `/run` takes (the planning model is
+never offered them), used when the phone is set to ask "every time":
+`{"action": "scroll", "text": "up" | "down"}` and `{"action": "read"}`. Neither
+has a `target`; the `snapshot` must be of `app`. The card names the app and the
+action, the allow-list, deny list and tier rules are the same, and `/step`
+returns the same action (with `text` for a scroll). The words a `read` gives are
+not sent on this route: the phone sends them with the owner's question as a
+`screen_text` part (section 62). An older PC answers 400 to both.
 
 ### `POST /api/app-control/run` - start ONE carded action
 
@@ -39030,10 +39094,13 @@ no network, no socket, no elevation and no subprocess except that read-only
 `git ls-files`, and `backend/test_storage_health.py` proves the user-data folder
 is byte-identical before and after a cleanup.
 
-**No app screen, said plainly.** Neither app draws a storage page and the HUD's
-fixed read allowlist does not carry the storage routes; the model's tools are the
-owner's door once they are wired (§184.10 says exactly what is and is not built
-on the tree this was written from).
+**Both apps draw it (2026-12-29).** Settings, "Free up space": the desktop
+(`storage.rs`, `free-space-settings.js`) and the phone (`net/FreeSpace.kt`,
+`FreeSpacePlate.kt`) read the dry run with all seven categories and show a size
+per row. Only `temp_files` and `pycache` start ticked. Only the ticked names are
+posted, the POST is held on a stale link, and the PC's one card still decides.
+The phone also clears its own cache (card pictures made for sharing, and upload
+copies left over a day); that never goes to the PC.
 
 ### 184.9 Refreshing its own abilities awareness
 
@@ -39106,16 +39173,9 @@ other tool, and §184.10 says what the shipped list names on this tree.
   behind its ONE `conversation_clear` card. The explainer and `open_area` from
   the first sketch are still NOT built; the portrait's routes and the existing
   `feature_guide` answer that side.
-- **The storage routes have one chat start and no app screen yet** (2026-12-11:
-  "clear my temp files" in chat raises the same ONE `storage_cleanup` card
-  through `POST /api/storage/cleanup`, never anything on its own; no model tool
-  and no app page yet), on the tree
-  this was written from: `/api/storage/scan`, `/api/storage/cleanup/plan` and
-  `/api/storage/cleanup` answer and are fully tested, but no `storage_scan`/
-  `storage_cleanup` model tool is registered and neither app draws a storage
-  page. The storage module itself carries the exact tool names its wiring
-  worker is to add (`TOOL_ROWS`), and its card wording is already built; this
-  section says what is real, not what is next.
+- **The storage routes have a chat start and, since 2026-12-29, a screen in both
+  apps** (184.8), but still no model tool: no `storage_scan`/`storage_cleanup`
+  tool is registered. The module carries the exact tool names (`TOOL_ROWS`).
 - **`refresh_abilities` now ships ON in the shipped `[tools].enabled` list**
   (2026-11-04, Gemini's ruling Q2), beside `self_portrait`,
   `conversation_find`, `conversation_open`, `feature_guide`, `change_setting`,
@@ -39148,7 +39208,7 @@ other tool, and §184.10 says what the shipped list names on this tree.
 | More than one conversation window | **desktop only** - the extra `chat-*` windows | one screen at a time | recorded in `docs/ARCHITECTURE.md` section 8 |
 | Clearing one conversation | the card is answered in any window (Windows Hello where the gate asks) | the card is answered on Home like any card; its History delete keeps its own confirm | one action, one decision, everywhere |
 | The version handshake / Update | **desktop only** | none | a phone cannot patch this PC's backend (the existing one-sided decision, ARCHITECTURE section 8) |
-| Storage scan and cleanup (184.8) | **no screen, no tool on this tree** | **no screen, no tool on this tree** | the routes and the ONE card are built and tested; the door is the model tool the wiring worker adds, never a client-side clear |
+| Storage scan and cleanup (184.8) | Settings, Free up space | the same, plus its own cache | one card, on the PC's files only; no model tool |
 | Refreshing the abilities (184.9) | the `refresh_abilities` tool in either app's chat - it is in the shipped `[tools].enabled` since 2026-11-04, and an existing settings file keeps whatever it had; `POST /api/self/refresh` is a route both apps may call | same | one read of this PC's own modules; no card and nothing restarted |
 
 **Tests.** `backend/test_self_portrait.py` (added with the module; it is what
@@ -44533,6 +44593,17 @@ nothing. It sets `JARVIS_INSIDE_PATCHER=1` for its child, which is how
 `backend/run_suites.py` knows a suite sweep belongs to the update that is
 running.
 
+**The release's code is checked first (2026-12-30).** `latest.json` carries
+`source_signature`: CI signs the version and the full commit with the updater
+key. Both doors (this one and the desktop's "Update everything") move the
+program folder only to that commit and only when the signature checks out;
+otherwise nothing runs. This run hands the commit to the backend tool
+(`JARVIS_UPDATE_RELEASE_COMMIT`), and `update-jarvis.ps1` then pulls nothing.
+A run started by hand at the PC is not checked. Someone who can merge into
+`main` still gets a signed release. Since 2026-12-30 nothing installs without the owner's tap: the desktop's quiet
+install is gone, and the switch `updates.auto_install_signed` only keeps Atlas
+checking every few hours and telling him.
+
 ### 226.5 Honest limits
 
 - **The phone's screen is built (2026-12-08).** `net/PhoneUpdate.kt` and
@@ -48481,3 +48552,47 @@ handed to a model, logged or sent anywhere.
 App lock and "Hide memory lists and chat history" leave only file names. A
 place switched off in Search everywhere is off here too. `chats_by_meaning`
 is on unless switched off; off deletes every fingerprint.
+
+## 293. Roadmap (added 2026-12-16)
+
+The ideas and work list in `docs/roadmap/` of this PC's copy of the repository
+(`jarvis_roadmap.py`, plug-in `roadmap`, no patch). Both routes are read-only and
+behind the pairing token and origin checks.
+
+`GET /api/roadmap`
+
+```json
+{"ok": true, "branch": "roadmap/from-atlas",
+ "statuses": [{"id": "in-progress", "label": "In progress"}],
+ "ideas": [{"slug": "price-tracking", "title": "...", "status": "in-progress",
+            "area": "shopping", "aliases": [], "updated": "2026-12-16",
+            "asked": "...", "stands": "...", "decisions": ["..."],
+            "links": [{"label": "...", "url": "https://..."}],
+            "attachments": [{"name": "shot.png", "kind": "picture"}],
+            "pending": false}]}
+```
+
+With no copy of the repository: `{"ok": false, "ideas": [], "error": "<plain words>"}`.
+`kind` is `picture`, `text`, `doc` or `file`. `pending` means an edit Atlas
+pushed is not merged yet.
+
+`GET /api/roadmap/status` - what is built and tested (added 2026-12-30). A read,
+same guards as the list. `{"ok": true, "checked": "YYYY-MM-DD", "totals": {"all",
+"tried", "passed", "trouble"}, "rows": [{"id", "kind": "feature"|"tool",
+"group", "title", "surface": "both"|"desktop"|"phone", "live":
+"same"|"tap"|"file"|"no"|"unchecked", "live_why", "pc": null|{"result":
+"passed"|"partly"|"failed"|"blocked", "date", "source", "note"}, "phone": ...}]}`.
+Features come from the feature guide, tools from the model's tool list, and the
+results from `docs/testing/field-status.json`, which only gets a row after a run
+on a real device. No row means "not tried". `live` comes from reading the code.
+In chat or Atlas Live, "what has been tested?" gives the counts.
+
+`GET /api/roadmap/file?slug=<slug>&name=<file>` - one attachment, at most 2.5 MB.
+`{"ok": true, "name", "kind", "mime", "size"}` plus `text` (md, txt, csv) or
+`data` (base64, everything else). Anything else is `404`.
+
+**Changes have no route.** They come only from the owner's own words in chat
+("add this idea: ...", with or without a photo, link or document; "mark X done";
+"move X to in progress"), and each waits on one `roadmap_push` card (tier `ask`).
+On a yes Atlas commits to the branch `roadmap/from-atlas` and pushes it: never to
+main, never forced, and the owner's working files are not touched.

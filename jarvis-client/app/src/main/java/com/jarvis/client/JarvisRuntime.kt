@@ -904,7 +904,7 @@ object JarvisRuntime {
      * null for an ordinary message. Nothing goes to the chat model; the PC's
      * planner proposes ONE step and its card comes first, as always.
      */
-    fun startScreenTask(text: String?): String? {
+    fun startScreenTask(text: String?, screenAsks: Boolean = true): String? {
         val app = appContext ?: return null
         playQueueCommand(text)?.let { return it }
         // "Search the play store for ..." (the app finder, 2026-12-26): this
@@ -925,7 +925,13 @@ object JarvisRuntime {
                 com.jarvis.client.service.AppControlExecutor.runSaved(app, target, saved, onWaiting)
             }
         }
+        // "Read my screen", "scroll down" (2026-12-30): before the planner, so
+        // "open Chrome and scroll down" is not sent to it. The spoken way in
+        // has its own ([screenAskSpoken]) and passes screenAsks = false.
+        if (screenAsks) screenAskTyped(app, store, text.orEmpty())?.let { return it }
         if (!store.optionOn()) return null
+        // Already handled (or left to the chat) by the spoken way in.
+        if (!screenAsks && com.jarvis.client.data.ScreenAsk.parse(text) != null) return null
         val hit = com.jarvis.client.data.AppControlCommand.match(text, store.entries()) ?: return null
         val c = com.jarvis.client.data.AppControlCommand
         if (hit.want.length > com.jarvis.client.data.AppControl.WANT_MAX) return c.TOO_LONG
@@ -933,6 +939,186 @@ object JarvisRuntime {
         return runScreenTask(hit.want, c.opening(hit.app.label)) { onWaiting ->
             com.jarvis.client.service.AppControlExecutor.askInApp(app, hit.app, hit.want, onWaiting)
         }
+    }
+
+    /** A read or scroll the owner asked for, worked out on this phone. */
+    private sealed interface ScreenWork {
+        /** Not one: the words go on as an ordinary message. */
+        data object NotOne : ScreenWork
+
+        /** Answered with a line alone; nothing is read or scrolled. */
+        data class Say(val line: String) : ScreenWork
+
+        data class Go(
+            val target: com.jarvis.client.data.AppControl.AppEntry,
+            val up: Boolean?,
+            val read: Boolean,
+        ) : ScreenWork
+    }
+
+    /**
+     * What the owner's OWN words ([text]) ask of this phone's screen
+     * ([com.jarvis.client.data.ScreenAsk]), and in which listed app. Turning
+     * free scrolling on or off is done here; reading and scrolling are not.
+     */
+    private fun screenWork(
+        store: com.jarvis.client.data.AppControlStore,
+        text: String,
+    ): ScreenWork {
+        val s = com.jarvis.client.data.ScreenAsk
+        val asked = s.parse(text) ?: return ScreenWork.NotOne
+        if (asked is com.jarvis.client.data.ScreenAsk.Asked.Free) {
+            store.setFreeScroll(asked.on)
+            return ScreenWork.Say(if (asked.on) s.FREE_ON_SAID else s.FREE_OFF_SAID)
+        }
+        if (asked is com.jarvis.client.data.ScreenAsk.Asked.IsFree) {
+            return ScreenWork.Say(if (store.freeScroll()) s.FREE_ON_SAID else s.FREE_OFF_SAID)
+        }
+        // A "Look at this" already held answers a question about the screen.
+        if (asked is com.jarvis.client.data.ScreenAsk.Asked.Read && asked.app.isEmpty() && com.jarvis.client.net.ScreenLook.isHeld()) {
+            return ScreenWork.NotOne
+        }
+        if (!store.optionOn()) {
+            // Without "phone" in it, "what's on my screen" may mean the PC's.
+            return if (s.saysPhone(text)) ScreenWork.Say(s.OFF_SAID) else ScreenWork.NotOne
+        }
+        val name = when (asked) {
+            is com.jarvis.client.data.ScreenAsk.Asked.Read -> asked.app
+            is com.jarvis.client.data.ScreenAsk.Asked.Scroll -> asked.app
+            else -> ""
+        }
+        val entries = store.entries()
+        val target = if (name.isNotEmpty()) {
+            com.jarvis.client.data.AppCommandWords.appNamed(name, entries)
+                ?: return ScreenWork.Say(s.notListed(name))
+        } else {
+            val service = com.jarvis.client.service.JarvisAccessibilityService.instance()
+                ?: return ScreenWork.Say(
+                    com.jarvis.client.data.AppControl.said(
+                        com.jarvis.client.data.AppControl.Why.NO_SERVICE,
+                    ),
+                )
+            val pkg = service.frontOtherApp().ifEmpty { service.lastOtherApp }
+            if (pkg.isEmpty()) return ScreenWork.Say(s.NO_APP)
+            entries.firstOrNull { it.packageName == pkg }
+                ?: return ScreenWork.Say(s.notListed(store.labelOf(pkg)))
+        }
+        if (_screenTask.value.busy) return ScreenWork.Say(s.BUSY)
+        return if (asked is com.jarvis.client.data.ScreenAsk.Asked.Scroll) {
+            ScreenWork.Go(target, asked.up, asked.thenRead)
+        } else {
+            ScreenWork.Go(target, null, true)
+        }
+    }
+
+    /**
+     * Runs one read or scroll. Words that were read are held for the ONE
+     * question that asked ([com.jarvis.client.net.ScreenLook]), which then goes
+     * to the PC as outside text and stays on its own models. Returns the line
+     * to show, or null when the words are held and the question should be sent.
+     */
+    private suspend fun doScreenWork(
+        context: Context,
+        work: ScreenWork.Go,
+        said: String,
+        onWaiting: (String) -> Unit,
+    ): String? {
+        val label = work.target.label
+        _screenTask.value = _screenTask.value.copy(
+            phase = com.jarvis.client.data.AppControl.AskPhase.ASKING,
+            sentence = if (work.up == null) {
+                com.jarvis.client.data.ScreenAsk.reading(label)
+            } else {
+                com.jarvis.client.data.ScreenAsk.scrolling(label, work.up)
+            },
+        )
+        var line: String? = null
+        var phase = com.jarvis.client.data.AppControl.AskPhase.IDLE
+        try {
+            val reply = com.jarvis.client.service.AppControlExecutor.screen(
+                context, work.target, work.up, work.read, said, onWaiting,
+            )
+            when (reply) {
+                is com.jarvis.client.service.AppControlExecutor.Reply.Seen -> {
+                    phase = com.jarvis.client.data.AppControl.AskPhase.DONE
+                    com.jarvis.client.net.ScreenLook.hold(
+                        app = reply.app,
+                        words = reply.words.text,
+                        outline = reply.words.outline,
+                        consume = true,
+                        askedFor = said,
+                    )
+                }
+                is com.jarvis.client.service.AppControlExecutor.Reply.Done -> {
+                    phase = com.jarvis.client.data.AppControl.AskPhase.DONE
+                    line = reply.sentence
+                }
+                is com.jarvis.client.service.AppControlExecutor.Reply.Stopped -> line = reply.sentence
+                is com.jarvis.client.service.AppControlExecutor.Reply.Refused -> {
+                    phase = com.jarvis.client.data.AppControl.AskPhase.REFUSED
+                    line = reply.sentence
+                }
+            }
+        } finally {
+            _screenTask.value = _screenTask.value.copy(phase = phase, sentence = line.orEmpty())
+        }
+        return line
+    }
+
+    /** The typed way in: the line to show at once, or null for an ordinary message. */
+    private fun screenAskTyped(
+        context: Context,
+        store: com.jarvis.client.data.AppControlStore,
+        text: String,
+        provenance: String = com.jarvis.client.net.Provenance.TYPED,
+    ): String? {
+        val work = when (val w = screenWork(store, text)) {
+            ScreenWork.NotOne -> return null
+            is ScreenWork.Say -> return w.line
+            is ScreenWork.Go -> w
+        }
+        // Typed in Atlas with the other app behind it: come back to show the answer.
+        val fromAtlas = com.jarvis.client.service.JarvisAccessibilityService.instance()
+            ?.frontOtherApp().orEmpty().isEmpty()
+        val first = if (work.up == null) {
+            com.jarvis.client.data.ScreenAsk.reading(work.target.label)
+        } else {
+            com.jarvis.client.data.ScreenAsk.scrolling(work.target.label, work.up)
+        }
+        scope.launch {
+            val line = doScreenWork(context, work, text) { setNotice(it) }
+            if (fromAtlas && work.read) {
+                com.jarvis.client.service.JarvisAccessibilityService.instance()
+                    ?.openApp(context.packageName)
+            }
+            if (line == null) {
+                sendTypedChat(text, provenance = provenance)
+            } else {
+                chat.showPhoneAnswer(text, line)
+                setNotice(line)
+            }
+        }
+        return first
+    }
+
+    /**
+     * The spoken way in (Atlas Live and "hey Atlas"): the sentence to say
+     * instead of asking the PC, or null to ask as usual - with the screen's
+     * words held when this was a read. With "every time" the card can wait, so
+     * that runs on its own and the answer arrives in the chat.
+     */
+    suspend fun screenAskSpoken(text: String): String? {
+        val context = appContext ?: return null
+        val store = com.jarvis.client.data.AppControlStore(context)
+        // A command he saved under these words wins.
+        if (com.jarvis.client.data.AppCommands.match(text, store.commands()) != null) return null
+        val work = when (val w = screenWork(store, text)) {
+            ScreenWork.NotOne -> return null
+            is ScreenWork.Say -> return w.line
+            is ScreenWork.Go -> w
+        }
+        if (!store.freeScroll()) return screenAskTyped(context, store, text, com.jarvis.client.net.Provenance.VOICE)
+        return doScreenWork(context, work, text) { setNotice(it) }
     }
 
     /** Saved commands changed by typing or saying it; answered by the phone alone. */
@@ -1018,6 +1204,8 @@ object JarvisRuntime {
                         say(com.jarvis.client.data.AppControl.AskPhase.IDLE, reply.sentence)
                     is com.jarvis.client.service.AppControlExecutor.Reply.Refused ->
                         say(com.jarvis.client.data.AppControl.AskPhase.REFUSED, reply.sentence)
+                    // Only a read asks for words, and it does not come this way.
+                    is com.jarvis.client.service.AppControlExecutor.Reply.Seen -> Unit
                 }
             } finally {
                 // Never left "busy": a failed run must not block the next one.
@@ -3021,7 +3209,10 @@ object JarvisRuntime {
             onPhoneUpdateCommand = { words -> startPhoneUpdate(words) },
             // "update Atlas" with no device named (2026-12-26): the owner's setting.
             onUpdateAtlasCommand = { words -> updateAtlasWords(words) },
-            onScreenTaskCommand = { words -> phoneExtrasCommand(words) ?: startScreenTask(words) },
+            onScreenTaskCommand = { words ->
+                phoneExtrasCommand(words) ?: startScreenTask(words, screenAsks = false)
+            },
+            onScreenAsk = { words -> screenAskSpoken(words) },
             onStatusAnswered = { s ->
                 settings.wakeLastOn = s.wakeWordOn
                 settings.wakeLastThreshold = com.jarvis.client.voice.WakeRules.threshold(s)
@@ -3580,6 +3771,8 @@ object JarvisRuntime {
                 .collect {
                     com.jarvis.client.widget.WidgetRedraw.bump()
                     com.jarvis.client.widget.CalendarWidget().updateAll(app)
+                    // Its "events today" comes from the same calendar.
+                    com.jarvis.client.widget.CountsWidget().updateAll(app)
                 }
         }
         // The Habits widget (Streak step 2): redrawn when the link, a habit change made here
@@ -3633,6 +3826,7 @@ object JarvisRuntime {
                     runCatching { QuickLinkWidget().updateAll(app) }
                     runCatching { com.jarvis.client.widget.CalendarWidget().updateAll(app) }
                     runCatching { com.jarvis.client.widget.HabitsWidget().updateAll(app) }
+                    runCatching { com.jarvis.client.widget.CountsWidget().updateAll(app) }
                     com.jarvis.client.widget.JarvisBoardWidgets.updateAll(app)
                 }
         }
@@ -6143,7 +6337,8 @@ object JarvisRuntime {
     // 2026-10-13. See [com.jarvis.client.net.Backup] and
     // ui/screens/BackupPlate.kt. The ARCHIVE lives on the PC and only on the
     // PC: the phone reads the folder's state, asks the PC to make a backup,
-    // and shows the one-time code the PC minted. The PC writes the file. What
+    // and shows the one-time code the PC minted - or, once one recovery code is
+    // set up there (2026-12-29), just the result. The PC writes the file. What
     // is still the PC's alone: choosing the folder, restoring, and deleting
     // older copies (docs/ARCHITECTURE.md section 8).
 
@@ -6164,6 +6359,28 @@ object JarvisRuntime {
      */
     suspend fun backupStatus(): ApiResult<JsonObject> = api.backupStatus()
 
+    /** "Free up space": the PC's dry run. A read: never held. */
+    suspend fun storagePlan(): ApiResult<JsonObject> = api.storagePlan()
+
+    /** Ask the PC to clear the ticked things: one card. Held on a stale link. */
+    suspend fun storageClear(ticked: Set<String>): String {
+        actionBlocker()?.let { return it }
+        return when (val r = api.storageClear(com.jarvis.client.net.FreeSpace.applyBody(ticked))) {
+            is ApiResult.Ok -> com.jarvis.client.net.FreeSpace.answerWords(r.value)
+            is ApiResult.Failed -> com.jarvis.client.net.FreeSpace.FAILED
+        }
+    }
+
+    /** This phone's own temporary files. Nothing is sent anywhere. */
+    suspend fun phoneTempBytes(): Long = withContext(Dispatchers.IO) {
+        appContext?.cacheDir?.let { com.jarvis.client.net.FreeSpace.phoneBytes(it) } ?: 0L
+    }
+
+    suspend fun clearPhoneTemp(): String = withContext(Dispatchers.IO) {
+        appContext?.cacheDir?.let { com.jarvis.client.net.FreeSpace.clearPhone(it) }
+            ?: com.jarvis.client.net.FreeSpace.FAILED
+    }
+
     /**
      * `GET /api/backup`. A read: never held. Kept for the one line the phone
      * has always supported from it, so an older PC still says something true.
@@ -6173,27 +6390,35 @@ object JarvisRuntime {
     /**
      * `POST /api/backup/prepare` - ask the PC to make a backup.
      *
-     * NOT held on a stale link, and that is not a loophole: this call writes
-     * NOTHING anywhere. It mints a code and answers with it, and it is not an
-     * action in rule 4's sense at all. The write is [commitBackup], which IS
-     * held, and that is where the stale-link rule belongs.
+     * HELD ON A STALE LINK since 2026-12-29. It used to be let through because
+     * it wrote nothing, but once one recovery code is set up on the PC this one
+     * call WRITES the backup. The phone cannot know from an old read whether a
+     * code has been set up since, so it is always held; the older two-step run
+     * loses nothing, because its finish press ([commitBackup]) was held already.
      *
-     * @return the PC's [com.jarvis.client.net.Backup.Asked] - the code to show,
-     *   or the PC's own sentence for why it would not start one.
+     * @return the PC's [com.jarvis.client.net.Backup.Asked] - the backup that
+     *   was made, the code to show, or the PC's own sentence for why it would
+     *   not start one.
      */
-    suspend fun prepareBackup(): com.jarvis.client.net.Backup.Asked =
-        when (val r = api.backupPrepare()) {
-            is ApiResult.Ok -> com.jarvis.client.net.Backup.asked(r.value)
+    suspend fun prepareBackup(): com.jarvis.client.net.Backup.Asked {
+        actionBlocker()?.let { return com.jarvis.client.net.Backup.Asked.Refused(it) }
+        return when (val r = api.backupPrepare()) {
+            is ApiResult.Ok -> com.jarvis.client.net.Backup.asked(r.value).also {
+                if (it is com.jarvis.client.net.Backup.Asked.Done) _backupTick.update { n -> n + 1 }
+            }
             is ApiResult.Failed -> com.jarvis.client.net.Backup.Asked.Refused(
                 when {
                     com.jarvis.client.net.Backup.missing(r.error) ->
                         com.jarvis.client.net.Backup.MISSING
+                    com.jarvis.client.net.Backup.unclear(r.error) ->
+                        com.jarvis.client.net.Backup.NO_ANSWER
                     com.jarvis.client.net.Backup.describeRefusal(r.error).isNotBlank() ->
                         com.jarvis.client.net.Backup.describeRefusal(r.error)
                     else -> describe(r.error)
                 },
             )
         }
+    }
 
     /**
      * `POST /api/backup/commit {"id","code"}` - the owner says the code is
@@ -18427,6 +18652,27 @@ object JarvisRuntime {
                 (com.jarvis.client.net.LockSettings.failure(r.error) ?: describe(r.error))
         }
     }
+
+    /** The Roadmap ([com.jarvis.client.net.Roadmap]) as the PC says it, or null when unreadable. */
+    suspend fun roadmapView(): com.jarvis.client.net.Roadmap.View? =
+        when (val r = api.roadmapView()) {
+            is ApiResult.Ok -> com.jarvis.client.net.Roadmap.read(r.value)
+            is ApiResult.Failed -> null
+        }
+
+    /** What is built and tested, or null when the PC cannot say. */
+    suspend fun testingStatus(): com.jarvis.client.net.Roadmap.Status? =
+        when (val r = api.testingStatus()) {
+            is ApiResult.Ok -> com.jarvis.client.net.Roadmap.readStatus(r.value)
+            is ApiResult.Failed -> null
+        }
+
+    /** One attachment of one idea, or null when it could not be read. */
+    suspend fun roadmapFile(slug: String, name: String): com.jarvis.client.net.Roadmap.File? =
+        when (val r = api.roadmapFile(slug, name)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Roadmap.readFile(r.value)
+            is ApiResult.Failed -> null
+        }
 
     /** Atlas's trash ([com.jarvis.client.net.TrashSettings]) as the PC says it, or null when unreadable. */
     suspend fun trashView(): com.jarvis.client.net.TrashSettings.View? =

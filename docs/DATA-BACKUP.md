@@ -9,6 +9,14 @@ It writes one locked `.jbak` file into a folder you choose, under a recovery
 code shown once. Four of them sat in `C:\Users\alex\Documents\Jarvis
 Backups`, the newest from **2026-10-10 09:49**.
 
+## Since 2026-12-29: one recovery code, and backups that run by themselves
+
+Set up one code (Settings, Backups) and Atlas can back up daily when something
+changed, to your folder and to a cloud folder, USB drive or second PC. See
+`docs/JARVIS-API.md` §45.8. **Not yet run on the owner's PC.** The older
+`Jarvis Personal Data Backup` and `Atlas code copy` tasks stay until a restore of
+a new backup has been tried there.
+
 ## The gap, measured
 
 Your personal data lives in `C:\Users\alex\.openjarvis\`, and **19 SQLite

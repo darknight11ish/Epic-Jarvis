@@ -1,0 +1,8 @@
+    tier = getattr(v, "tier", "unknown")
+    if tier not in ("ask", "never"):
+        return {"ok": False, "installed": False, "report": report,
+                "asked": False, "tier": tier,
+                "reason": f"installing a skill needs a person to answer for it, "
+                          f"and modify_own_code is tier {tier!r}. Set it to 'ask' "
+                          f"in jarvis-framework.toml, or to 'never' to refuse "
+                          f"these outright."}

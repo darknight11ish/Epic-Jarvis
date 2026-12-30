@@ -1,0 +1,1 @@
+- **2026-12-30 — One card for the two phone lines after an update:** the owner pressed "Add that card". It offers only the lines missing from the settings file, as an ordinary loosening card (Windows Hello); a written line, "ask" included, is left alone, and a no is remembered. Loosens nothing without that card. Rules: none.

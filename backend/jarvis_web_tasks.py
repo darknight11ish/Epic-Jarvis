@@ -1263,7 +1263,10 @@ def handle_login_words(text, *, raise_card: Optional[Callable] = None) -> Option
 # "it is switched off, Settings, Tools turns it on", and the owner had to go and
 # do that, then ask again.
 #
-# After, with the switch on, the owner's OWN newest words (typed or said - never
+# Since 2026-12-29 (the owner: "make it a setting", default "ask me first"):
+# with the switch OFF every needed tool, low-risk ones too, gets the Tools
+# page's own card; with it ON the low-risk ones switch on by themselves for one
+# request, as described below. The owner's OWN newest words (typed or said - never
 # pasted text, a page or a mail) are matched against `TASK_TOOLS`:
 #
 #   * a LOW-RISK tool the task needs (`LOW_RISK_TOOLS`: searching or reading the
@@ -1309,6 +1312,15 @@ ASK_FIRST_TOOLS = {
     "my_spending": "read your bank spending",
 }
 
+#: The same plain words for the low-risk tools, for the "ask me first" card.
+LOW_RISK_WORDS = {
+    "web_search": "search the web",
+    "read_web_page": "read a web page",
+    "read_web_pages": "read web pages",
+    "calculator": "work out a sum",
+    "github_search": "search GitHub",
+}
+
 #: What a task's words say it needs. Whole words, plain patterns; the first
 #: tool of each row is the one the task cannot do without.
 TASK_TOOLS = (
@@ -1344,30 +1356,50 @@ def auto_tools_on(cfg: Optional[dict] = None) -> bool:
     return _switch(AUTO_TOOLS_KEY, cfg)
 
 
-def tools_for_task(words) -> list:
+#: "Ask me first" is stricter about what counts, because every match is a card:
+#: "search my notes" is not a web search, and an address in "add the pack at
+#: https://..." is not a request to read it.
+_WEB_WORDS = _re.compile(
+    r"\b(?:web|online|internet|google|latest|news about)\b", _re.I)
+#: "Turn off the lights" switches them; it does not ask to read them.
+_HOME_COMMAND = _re.compile(
+    r"\b(?:turn|switch|set|lock|unlock|open|close|dim|brighten)\b", _re.I)
+
+
+def tools_for_task(words, *, strict: bool = False) -> list:
     """The tools the owner's words say the task needs, in order, once each."""
     text = str(words or "")
+    if strict:
+        text = _re.sub(r"https?://\S+", " ", text)
     out: list = []
     for rx, tools in TASK_TOOLS:
         if rx.search(text):
             for t in tools:
                 if t not in out:
                     out.append(t)
+    if strict and "web_search" in out and not _WEB_WORDS.search(text):
+        out.remove("web_search")
+    if _HOME_COMMAND.search(text) and "home_read" in out:
+        out.remove("home_read")
     return out
 
 
-def plan_auto_tools(words, enabled, known) -> tuple:
-    """(low-risk tools to turn on for this request, private tools to ask about).
+def plan_auto_tools(words, enabled, known, *, ask_all: bool = False) -> tuple:
+    """(low-risk tools to turn on for this request, tools to ask about).
     Only real tools (`known`) that are not on already (`enabled`). A tool in
     neither list - anything that changes the PC or the outside world in a way
-    not listed above - is never turned on here."""
+    not listed above - is never turned on here. `ask_all` (the default
+    setting, "ask me first"): nothing turns on by itself; the low-risk ones are
+    asked about too."""
     on, there = set(enabled or ()), set(known or ())
     low, ask = [], []
-    for t in tools_for_task(words):
+    for t in tools_for_task(words, strict=ask_all):
         if t in on or t not in there:
             continue
-        if t in LOW_RISK_TOOLS:
+        if t in LOW_RISK_TOOLS and not ask_all:
             low.append(t)
+        elif t in LOW_RISK_TOOLS:
+            ask.append(t)
         elif t in ASK_FIRST_TOOLS:
             ask.append(t)
     return low, ask[:MAX_ASKS_PER_MESSAGE]
@@ -1376,7 +1408,7 @@ def plan_auto_tools(words, enabled, known) -> tuple:
 def auto_card_intro(tool: str, words: str) -> str:
     """The line on top of the Tools page's own card, built from the owner's
     own words and this table - never a model's."""
-    what = ASK_FIRST_TOOLS.get(tool, "use this tool")
+    what = ASK_FIRST_TOOLS.get(tool) or LOW_RISK_WORDS.get(tool, "use this tool")
     quoted = " ".join(str(words or "").split())[:160]
     return (f"Your request \"{quoted}\" needs Atlas to {what}, and that is switched off. "
             "Turn it on? A yes keeps it on, as if you switched it on in Settings, Tools.")

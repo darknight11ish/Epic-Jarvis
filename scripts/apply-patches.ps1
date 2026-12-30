@@ -2366,6 +2366,7 @@ $SHIPPED = @(
     'jarvis_screenshot_words.py' # search the words in your screenshots (2026-12-26): a reading-log source, off by default
     'jarvis_screenshot_lock.py'  # screenshots never go to a cloud model (2026-12-27)
     'jarvis_trash.py'            # Atlas's trash bin (2026-12-13): deleted things wait for the owner's keep time; GET/POST /api/trash from its own install(), called by plugins/ready/trash - no patch
+    'jarvis_roadmap.py'          # The roadmap (2026-12-16): docs/roadmap in chat and GET /api/roadmap, called by plugins/ready/roadmap - no patch
     'jarvis_sealed_db.py'        # memory lock (2026-12-11, DEF-055): whole-file lock for memory.db; off unless [memory] encrypt is on
     'jarvis_checkin_list.py'     # check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list from its own install(), called by plugins/ready/checkin-list - no patch; off by default, one card to turn on
 
@@ -2516,6 +2517,7 @@ $SHIPPED = @(
     'jarvis_sayable.py'          # sayable.patch: the fixed list of real sentences Atlas answers without the model
     # --- Backups (2026-09-27, backup.patch) ---
     'jarvis_backup.py'           # one locked backup file with a recovery code shown once; restore is one card plus Windows Hello
+    'jarvis_backup_auto.py'      # beside jarvis_backup.py: one recovery code, daily backups, extra places (no patch; jarvis_backup wires it)
     # --- music and video control (2026-09-27, media.patch) ---
     'jarvis_media.py'            # media.patch: play/pause/next/previous and "what's playing", no card, no model tool
     'jarvis_play_queue.py'       # "play this, then that, then pause": the PC's play queue; no route, no card
@@ -4596,6 +4598,50 @@ function Invoke-Patch {
         else { $env:GIT_CEILING_DIRECTORIES = $prevCeiling }
     }
     return @{ Ok = ($LASTEXITCODE -eq 0); Output = ($out | Out-String).Trim() }
+}
+
+# --- a new PC: the published copy is finished, not patched (2026-12-30) --------
+#
+# On a fresh copy of jarvis-backend\ this list cannot go on: that copy has moved
+# past what many patches expect, and 55 were refused, so setup stopped here on
+# every new PC. tools\finish_new_install.py builds the same result from this
+# folder's own files and checks it first. It only touches a folder whose five
+# patched files are exactly a published copy, or exactly what it left there last
+# time; any other folder (exit 3) goes through the patch list as before.
+$finishTool = Join-Path (Join-Path $RepoRoot 'tools') 'finish_new_install.py'
+$finishPy = $null
+if (-not $Revert -and (Test-Path -LiteralPath $finishTool -PathType Leaf)) { $finishPy = Find-Python }
+if ($finishPy) {
+    function Invoke-Finish {
+        param([switch] $Apply)
+        $finishArgs = @('-B', $finishTool, '--backend-path', $BackendPath)
+        if ($Apply) { $finishArgs += '--apply' }
+        $eapWas = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $lines = @(& $finishPy.Exe @finishArgs 2>&1)
+            return @{ Code = $LASTEXITCODE; Lines = $lines }
+        } finally { $ErrorActionPreference = $eapWas }
+    }
+    $finish = Invoke-Finish
+    if ($finish.Code -eq 1) {
+        Assert-JarvisClosed
+        $finish = Invoke-Finish -Apply
+    }
+    if ($finish.Code -ne 3) {
+        Say ""
+        Say "New PC  : this folder started as this repository's own published copy." Cyan
+        foreach ($line in $finish.Lines) { Say "          $line" }
+        if ($finish.Code -ne 0) {
+            Bad "The published copy could not be finished."
+            Say "  NOTHING HAS BEEN CHANGED." Yellow
+            Add-Problem "The new backend folder could not be finished (tools\finish_new_install.py, above). None of your files were changed. Download Atlas again, or send this log back."
+            Finish-Run
+        }
+        Ok "The five main files are finished and up to date. No patches are needed here."
+        # Not written as @(...): CI empties the list above by matching that shape.
+        $PATCHES = [string[]]@()
+    }
 }
 
 # --- does the backend actually have the files the patches name? --------------
@@ -6695,7 +6741,7 @@ if ($py -and (Test-Path -LiteralPath $repairTool -PathType Leaf)) {
 #
 # Step 3 copied the modules in, but a drop-in feature also needs its folder in
 # jarvis_plugins\, and nothing here made one. The owner's choice: add them all,
-# switched off. The tool does nothing on a PC that is already in use (see its
+# switched off except modes, jarvis-calendar, read-aloud and update (2026-12-30). The tool does nothing on a PC that is already in use (see its
 # own notes for the test), so this is safe on every run.
 $addOnTool = Join-Path (Join-Path $RepoRoot 'tools') 'add_new_pc_plugins.py'
 if ($py -and (Test-Path -LiteralPath $addOnTool -PathType Leaf)) {

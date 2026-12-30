@@ -368,6 +368,12 @@ class WidgetStatesTest {
             "Android will not honour less than 30 minutes, so asking for less is a lie",
             millis("widget_approval_info") >= 1_800_000L,
         )
+        // The connection widget says "Connected"; it must not keep saying so
+        // after Android has killed the app.
+        assertTrue(
+            "the connection widget must be redrawn by the launcher",
+            millis("widget_quicklink_info") >= 1_800_000L,
+        )
         // The board widget has carried this period since it was written, and the
         // two are the same rule now rather than one having it by accident.
         assertTrue(

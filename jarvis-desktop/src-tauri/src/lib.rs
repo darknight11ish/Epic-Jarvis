@@ -80,6 +80,8 @@ pub mod modes;
 // Check-ins you write yourself (2026-12-12; jarvis_checkin_list.py, GET/POST
 // /api/checkin-list): the Settings card. Turning it ON asks for ONE approval card.
 pub mod checkin_list;
+// The Roadmap (2026-12-16; jarvis_roadmap.py): two reads for Settings.
+pub mod roadmap_view;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -92,6 +94,7 @@ pub mod wifi_reconnect;
 pub mod backend_self;
 pub mod backend_update;
 pub mod backup;
+pub mod release_source;
 // Extra chat windows (chat_windows.rs; the owner's ask of 2026-11-03: "have
 // multiple conversation windows open at once").
 pub mod brain;
@@ -217,6 +220,7 @@ pub mod spec;
 pub mod spec_drift;
 pub mod spending;
 pub mod sse;
+pub mod storage;
 pub mod stories;
 pub mod story_grammar;
 pub mod stream;
@@ -1962,6 +1966,9 @@ pub fn run() {
             trash_settings::trash_change,
             checkin_list::get_checkin_list,
             checkin_list::change_checkin_list,
+            roadmap_view::get_roadmap,
+            roadmap_view::get_roadmap_file,
+            roadmap_view::get_testing_status,
             // The auto Wi-Fi reconnect switch (2026-11-08): GET/POST
             // /api/wifi-reconnect through jarvis_wifi.py. A read and ONE change,
             // cardless in both directions: OFF stops the two-hourly attempt at
@@ -2038,6 +2045,16 @@ pub fn run() {
             backup::delete_older_backups,
             backup::set_backup_stories,
             backup::restore_stories,
+            backup::new_backup_code,
+            backup::confirm_backup_code,
+            backup::set_backup_auto,
+            backup::set_backup_place,
+            backup::clear_backup_place,
+            backup::hide_backup_option,
+            backup::set_backup_before_update,
+            backup::keep_backup,
+            storage::get_storage_plan,
+            storage::clear_storage,
             devices::pair_phone_address,
             devices::pair_start,
             devices::pair_session,
@@ -2723,7 +2740,7 @@ pub fn run() {
             // hold up the window, the tray or the event stream.
             update::spawn_startup_check(&handle);
             // The check while running (2026-12-26): does nothing unless the
-            // owner turned quiet installs on.
+            // owner turned its switch on. It tells; it installs nothing.
             update::spawn_running_check(&handle);
 
             // Same shape, a different question: does this build's bundled

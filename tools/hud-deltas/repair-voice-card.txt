@@ -1,0 +1,17 @@
+    # THE VOICE-TRAINING CARD NAMES ITS SUBJECT TOO (field test, 2026-12-13:
+    # its title said only "change one of its settings"). Training a voice is
+    # raised as the shared `change_own_config`; jarvis_voice_enroll.py marks
+    # its detail with the fixed `subject` "owner_voice". Only that exact
+    # marker is compared - no word of the row reaches the title.
+    voice_card = False
+    if action == "change_own_config":
+        try:
+            import json as _json
+            _detail = item.get("detail")
+            if isinstance(_detail, str) and _detail.strip().startswith("{"):
+                _detail = _json.loads(_detail)
+            voice_card = isinstance(_detail, dict) and _detail.get("subject") == "owner_voice"
+        except Exception:
+            voice_card = False
+    if voice_card:
+        title = "Atlas wants to change the voice it listens for"

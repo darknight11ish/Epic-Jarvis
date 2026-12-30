@@ -1,0 +1,11 @@
+                               # The memory review of 2026-12-06 (fix 12):
+                               # remembered facts make a model agree too much
+                               # (PersistBench, PASB, 2026). They are what the
+                               # owner said about himself, not proof about the
+                               # world, and they are no reason to bring his life
+                               # into an answer that does not need it.
+                               "These are what the user has said about "
+                               "themselves, not evidence about the world: if "
+                               "the facts or the user are wrong about something, "
+                               "say so plainly rather than agree. Use a fact only "
+                               "when it really helps answer this question."

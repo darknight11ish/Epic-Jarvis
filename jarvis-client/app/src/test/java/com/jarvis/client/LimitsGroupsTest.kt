@@ -72,6 +72,20 @@ class LimitsGroupsTest {
     }
 
     @Test
+    fun `Live's four main rows come first in their order, everything else is Advanced`() {
+        val live = listOf(
+            "live_idle_seconds", "live_hold_words", "live_hold_seconds", "live_speed",
+            "live_wake_alone_starts", "live_a_newer_row",
+        )
+        val (main, extra) = LimitsGroups.splitLive(live) { it }
+        assertEquals(
+            listOf("live_speed", "live_idle_seconds", "live_wake_alone_starts", "live_hold_words"),
+            main,
+        )
+        assertEquals(listOf("live_hold_seconds", "live_a_newer_row"), extra)
+    }
+
+    @Test
     fun `no rows, no headings`() {
         assertEquals(emptyList<Pair<String, List<String>>>(), LimitsGroups.group(emptyList<String>()) { it })
     }
@@ -82,6 +96,8 @@ class LimitsGroupsTest {
             "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/LimitsPlate.kt",
         )
         assertTrue(plate.contains("LimitsGroups.group(v) { it.key }"))
-        assertTrue(plate.contains("inGroup.forEach { r ->"))
+        assertTrue(plate.contains("splitLive(inGroup) { it.key }"))
+        assertTrue(plate.contains("main.forEach { draw(it) }"))
+        assertTrue(plate.contains("extra.forEach { draw(it) }"))
     }
 }

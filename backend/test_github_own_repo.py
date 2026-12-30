@@ -1084,8 +1084,9 @@ def t_ready_to_merge_on_the_owners_repository_reaches_the_fast_path():
             "created_at": "2026-11-18T10:00:00Z",
             "mergeable": n == numbers[0],
             "mergeable_state": "clean" if n == numbers[0] else "blocked",
-            "draft": False, "head": {"sha": f"{n:040x}", "ref": f"fix/{n}"},
-            "base": {"ref": "main"}} for n in numbers]
+            "draft": False, "head": {"sha": f"{n:040x}", "ref": f"fix/{n}",
+                                     "repo": {"full_name": GH.OWN_REPO}},
+            "base": {"ref": "main", "repo": {"full_name": GH.OWN_REPO}}} for n in numbers]
     green = {"check_runs": [
         {"name": name, "status": "completed", "conclusion": "success"}
         for name in GH.REQUIRED_CHECKS]}

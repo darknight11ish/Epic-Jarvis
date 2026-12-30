@@ -120,9 +120,9 @@ object SettingsJump {
 
     val SAFETY = Group(
         "safety", "Safety and backups",
-        "App lock and backups.",
+        "App lock, backups and space.",
         listOf(
-            "security", "backup", "phone-backup",
+            "security", "backup", "phone-backup", "free-space",
         ),
     )
 
@@ -241,6 +241,8 @@ object SettingsJump {
         Entry("Backups", "backup"),
         // Phone-only: THIS phone's own settings, sealed into one file.
         Entry("Phone settings backup", "phone-backup"),
+        // "Free up space" (2026-12-29): this phone's temporary files and the PC's list.
+        Entry("Free up space", "free-space"),
         // ── Model and updates ──
         Entry("The local model", "model-lane"),
         Entry("On-device AI model", "on-device-model"),

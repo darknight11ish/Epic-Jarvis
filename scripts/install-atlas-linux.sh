@@ -227,6 +227,13 @@ else
     cp -R "$SRC/jarvis-backend/." "$BACKEND/"
     [ -f "$SRC/backend/jarvis-primary.Modelfile" ] && cp "$SRC/backend/jarvis-primary.Modelfile" "$BACKEND/"
     say "  copied to $BACKEND"
+    # Five files of the published copy are finished here, before anything runs
+    # (tools/finish_new_install.py says why). On a failure the main file goes,
+    # so the next run starts from a new copy and not from a half-finished one.
+    "$PY" "$SRC/tools/finish_new_install.py" --backend-path "$BACKEND" --apply || {
+        rm -f "$BACKEND/jarvis_hud.py"
+        fail "The backend's main files could not be finished. Read what is printed above, then run this again."
+    }
 fi
 [ -x "$BACKEND/.venv/bin/python" ] || "$PY" -m venv "$BACKEND/.venv"
 "$BACKEND/.venv/bin/python" -m pip install --quiet --require-hashes -r "$BACKEND/requirements.lock" \

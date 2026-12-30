@@ -1,0 +1,1 @@
+- **One card to stop asking for harmless phone steps:** after an update, a PC whose settings file never got the two lines you chose on 12 December shows one card for them. Nothing changes unless you approve it, and Atlas does not ask again after a no.

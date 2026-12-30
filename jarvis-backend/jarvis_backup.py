@@ -990,10 +990,10 @@ SNAPSHOT_FAILED = "could not be read"
 #: the archive leaves it out AND says so rather than carrying it silently.
 ATTACHMENT_BODY_REFUSED = ("holds a file attached to a chat, which is never written down")
 ERASE_LIMIT = ("\"Erase the words\" cannot reach into an older backup: an erased fact's "
-               "original words may still be readable in a backup kept from before it was "
-               "erased, until that backup ages out of the last {keep} kept. A chat you "
-               "delete is the same, and so is a review deck or card: it can still be in an "
-               "older backup until that backup ages out.").format(keep=KEEP)
+               "original words may still be readable in a backup made before it was erased, "
+               "until that backup is removed (after two weeks with one recovery code set up, "
+               "though the newest five always stay; otherwise when it leaves the last {keep}). "
+               "A chat you delete is the same, and so is a review deck or card.").format(keep=KEEP)
 
 #: The phone's run, said before it starts (2026-10-13). What a caller about to
 #: ask for a backup has to know first: where the file goes, that the code is
@@ -1331,6 +1331,21 @@ def _clean_code(code) -> str:
     return "".join(ch for ch in str(code or "").upper() if ch.isalnum())
 
 
+def _auto():
+    """jarvis_backup_auto.py (one recovery code, daily backups, extra places),
+    or None on an install that does not have it yet."""
+    try:
+        import jarvis_backup_auto
+        return jarvis_backup_auto
+    except Exception:  # pragma: no cover - not shipped yet
+        return None
+
+
+def one_code_ready() -> bool:
+    auto = _auto()
+    return bool(auto is not None and auto.ready())
+
+
 def _require_crypto() -> None:
     if AESGCM is None or Argon2id is None:
         raise BackupUnavailable(NO_CRYPTO)
@@ -1359,6 +1374,10 @@ def decrypt_blob(blob: bytes, code: str) -> bytes:
     """The zip bytes back, or WrongCode - never AESGCM's own exception, so a
     caller never has to know cryptography's exception types to handle it."""
     _require_crypto()
+    auto = _auto()
+    if auto is not None and isinstance(blob, (bytes, bytearray)) and \
+            bytes(blob[:len(auto.MAGIC2)]) == auto.MAGIC2:
+        return auto.unlock_bytes(bytes(blob), code)
     head_len = len(MAGIC) + _HEADER_STRUCT.size + SALT_LEN + NONCE_LEN
     if not isinstance(blob, (bytes, bytearray)) or len(blob) < head_len or \
             bytes(blob[:len(MAGIC)]) != MAGIC:
@@ -2030,6 +2049,13 @@ def _with_manifest(zip_bytes: bytes, manifest: dict) -> bytes:
     return buf.getvalue()
 
 
+def _with_member(zip_bytes: bytes, name: str, text: str) -> bytes:
+    buf = io.BytesIO(zip_bytes)
+    with zipfile.ZipFile(buf, "a", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr(name, text)
+    return buf.getvalue()
+
+
 def _file_name(at: float) -> str:
     return time.strftime("jarvis-backup-%Y%m%d-%H%M%S", time.gmtime(at)) + FILE_SUFFIX
 
@@ -2131,7 +2157,11 @@ def check_file(path) -> dict:
             head = fh.read(len(MAGIC) + _HEADER_STRUCT.size)
     except OSError:
         return {"ok": False, "why": "unreadable", "size": size}
-    if not head.startswith(MAGIC):
+    auto = _auto()
+    if auto is not None and head.startswith(auto.MAGIC2):
+        if size < auto.MIN_FILE_BYTES:
+            return {"ok": False, "why": "too_small", "size": size}
+    elif not head.startswith(MAGIC):
         return {"ok": False, "why": "not_a_backup", "size": size}
     try:
         lanes, memory_kib, iterations = _HEADER_STRUCT.unpack_from(head, len(MAGIC))
@@ -2213,6 +2243,7 @@ def status_view() -> dict:
                           "at": last_attempt.get("at"),
                           "error": last_attempt.get("error") or ""} if last_attempt else None),
         "prepared": prepared,
+        "one_code": _auto().view(here=False) if _auto() is not None else None,
     }
 
 
@@ -2222,6 +2253,14 @@ def _retain(folder, keep_name: Optional[str] = None) -> None:
     as one of the KEEP. A file that is too small to be a backup is not counted
     and not deleted (it may be a sync still in progress)."""
     rows = [r for r in list_backups(folder) if r["complete"]]
+    auto = _auto()
+    if auto is not None:
+        if not auto.readable():
+            return
+        marked = set(auto.kept_names())
+        # Files made with the one code, and marked ones, are never counted here.
+        rows = [r for r in rows if r["name"] not in marked
+                and auto.kind_of(Path(folder) / r["name"]) != "one"]
     others = [r for r in rows if r["name"] != keep_name]
     room = KEEP - (1 if keep_name and any(r["name"] == keep_name for r in rows) else 0)
     # The newest backup with a story copy stays until a newer one has its own (2026-12-27):
@@ -2541,13 +2580,22 @@ def request_restore_stories(body, *, peer=None, local=None,
         return 404, {"ok": False, "error": "There is no story copy beside that backup. Only "
                                            f"the newest {STORIES_KEEP} backups keep one."}
     dest = None
+    code = body["code"]
     try:
+        auto = _auto()
+        main = Path(st["folder"]) / name
+        if auto is not None and auto.is_one_code_file(main):
+            zip_bytes = decrypt_blob(main.read_bytes(), code)
+            with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+                code = zf.read(STORIES_CODE_MEMBER).decode("ascii")
         dest = _restored_folder()
-        count = _unpack_stories(copy, body["code"], dest)
-    except (StoriesUnavailable, BackupUnavailable, OSError, ValueError) as exc:
+        count = _unpack_stories(copy, code, dest)
+    except (StoriesUnavailable, BackupUnavailable, WrongCode, OSError, ValueError,
+            KeyError, zipfile.BadZipFile) as exc:
         if dest is not None:
             shutil.rmtree(dest, ignore_errors=True)    # only the folder made just now
-        words = (str(exc) if isinstance(exc, (StoriesUnavailable, BackupUnavailable))
+        words = (str(exc) if isinstance(exc, (StoriesUnavailable, BackupUnavailable,
+                                              WrongCode))
                  else f"The stories could not be unpacked ({type(exc).__name__}).")
         return 400, {"ok": False, "error": words}
     _audit("backup.stories.unpacked", {"files": count})
@@ -2667,15 +2715,44 @@ def request_set_stories(body, *, peer=None, local=None, here: Optional[bool] = N
                             "the card."}
 
 
+#: The story copy's own random code, kept INSIDE the locked main archive when
+#: one recovery code is set up (the PC cannot use the owner's code to lock it).
+STORIES_CODE_MEMBER = "secrets/stories-code.txt"
+
+#: One write at a time: two at once could pick the same file name.
+_W_LOCK = threading.RLock()
+
+
 def backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] = None,
-               leave_stories: str = "") -> dict:
+               leave_stories: str = "", one_code: Optional[bool] = None,
+               prebuilt: Optional[tuple] = None) -> dict:
+    """`_backup_now`, one at a time."""
+    with _W_LOCK:
+        return _backup_now(folder, code=code, stories=stories, leave_stories=leave_stories,
+                           one_code=one_code, prebuilt=prebuilt)
+
+
+def _backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] = None,
+               leave_stories: str = "", one_code: Optional[bool] = None,
+               prebuilt: Optional[tuple] = None) -> dict:
     """Makes one encrypted backup file in `folder`. `code` lets a caller
     (the restore flow's safety backup) supply its own fresh code; a plain
     "Back up now" leaves it None and gets one made here. Returns
     {"name", "at", "counts", "recovery_code"} - the code is in the return
     value ONLY, never written anywhere by this function. `leave_stories` is a
-    reason not to copy the story folder this time, said in the result."""
+    reason not to copy the story folder this time, said in the result.
+
+    With one recovery code set up (`one_code`, by default whenever there is
+    one) the file is locked for that code instead and `recovery_code` is "".
+    A caller that passes `code` wants its own code. `prebuilt` is an archive
+    already made by `build_archive`."""
     real = check_folder(folder)
+    auto = _auto()
+    if auto is not None and not auto.readable():
+        # Unknown settings mean unknown "keep this one" marks: make and delete nothing.
+        raise BackupUnavailable(auto.UNREADABLE)
+    if one_code is None:
+        one_code = code is None and one_code_ready()
     made_code = code or generate_code()
     wanted = stories_on() if stories is None else stories
     story_tmp, story_note = None, None
@@ -2698,11 +2775,16 @@ def backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] = 
                 story_tmp.unlink(missing_ok=True)
                 raise
     try:
-        zip_bytes, manifest = build_archive()
+        zip_bytes, manifest = prebuilt or build_archive()
         if story_note is not None:
             manifest = dict(manifest, stories=story_note)
             zip_bytes = _with_manifest(zip_bytes, manifest)
-        blob = encrypt_blob(zip_bytes, made_code)
+        if one_code:
+            if story_tmp is not None:
+                zip_bytes = _with_member(zip_bytes, STORIES_CODE_MEMBER, made_code)
+            blob = _auto().lock_bytes(zip_bytes)
+        else:
+            blob = encrypt_blob(zip_bytes, made_code)
     except BaseException:
         if story_tmp is not None:
             story_tmp.unlink(missing_ok=True)
@@ -2736,6 +2818,11 @@ def backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] = 
             # read-back verification is what decides whether it may proceed.
             pass
         os.replace(tmp, dest)
+        if one_code and dest.read_bytes() != blob:
+            # Read back and compared: nobody can open it here to check it any
+            # other way, and a bad write must never read as a good backup.
+            dest.unlink(missing_ok=True)
+            raise OSError("the backup did not read back as written")
     except BaseException:
         # A full disk (or a folder that went away) must not leave a half-written
         # hidden file behind in the owner's backup folder.
@@ -2757,8 +2844,12 @@ def backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] = 
     if not manifest.get("excluded_dbs"):
         # A backup with a database left out never pushes out an older one: that
         # older file may hold the only copy of what is missing (2026-12-22).
-        _retain(real, keep_name=name)
-    return {"name": name, "at": at, "counts": manifest, "recovery_code": made_code,
+        if one_code_ready():
+            _auto().retain(real, keep_name=name)
+        else:
+            _retain(real, keep_name=name)
+    return {"name": name, "at": at, "counts": manifest,
+            "recovery_code": "" if one_code else made_code,
             "size": dest.stat().st_size}
 
 
@@ -2969,7 +3060,7 @@ def manifest_warnings(manifest) -> list:
     return out
 
 
-def backup_message(manifest) -> str:
+def backup_message(manifest, *, one_code: bool = False) -> str:
     """The sentence the owner is shown after a backup, on either app.
 
     NEVER a bare "Backed up." over an archive something is missing from (the
@@ -2986,13 +3077,14 @@ def backup_message(manifest) -> str:
     # Add-on files cut for size (2026-12-15) are said too, never dropped quietly.
     cut = (f" Not carried: {_name_list(addons)}." if addons else "")
     cut += _stories_words(manifest)
+    tail = "" if one_code else f" {LOST_CODE}"
     if not excluded:
-        return f"Backed up.{cut} {LOST_CODE}"
+        return f"Backed up.{cut}{tail}"
     kept = manifest.get("databases")
     n = len(kept) if isinstance(kept, dict) else 0
     return (f"Backed up {n} database{'' if n == 1 else 's'}, except "
-            f"{_name_list(excluded)}, left out to prevent an unreadable backup.{cut} "
-            f"{LOST_CODE}")
+            f"{_name_list(excluded)}, left out to prevent an unreadable backup.{cut}"
+            f"{tail}")
 
 
 def _excludes_chat_history(manifest) -> bool:
@@ -3015,6 +3107,7 @@ def request_backup_now(body=None, *, peer=None, local=None, here: Optional[bool]
     """POST /api/backup/now {}. PC only, no card - the folder was already
     approved. Runs synchronously: a backup is small enough (settings,
     notes, a few SQLite files) that there is nothing to poll for."""
+    default = run is None
     run = run or backup_now
     is_here = bool(here) if here is not None else _from_this_pc(peer, local)
     if not is_here:
@@ -3022,6 +3115,14 @@ def request_backup_now(body=None, *, peer=None, local=None, here: Optional[bool]
     st = _load_settings()
     if not st["folder"]:
         return 409, {"ok": False, "error": NO_FOLDER}
+    if default and one_code_ready():
+        # One code: the same road as the daily run, so the status, the copies
+        # and "nothing changed" all stay true.
+        got = _auto().run("pressed", force=True, copy_now=False)
+        if not got["ok"]:
+            return 503, {"ok": False, "error": got["message"]}
+        return 200, {"ok": True, "name": got["name"], "at": got["at"], "counts": got["counts"],
+                     "recovery_code": "", "one_code": True, "message": got["message"]}
     try:
         out = run(st["folder"])
     except (BackupUnavailable, ValueError) as exc:
@@ -3037,7 +3138,9 @@ def request_backup_now(body=None, *, peer=None, local=None, here: Optional[bool]
     # does not have (F1/F4, 2026-10-28) instead of a flat "Backed up.".
     return 200, {"ok": True, "name": out["name"], "at": out["at"], "counts": out["counts"],
                 "recovery_code": out["recovery_code"],
-                "message": backup_message(out["counts"])}
+                "one_code": not out["recovery_code"],
+                "message": backup_message(out["counts"],
+                                          one_code=not out["recovery_code"])}
 
 
 def request_list(*, peer=None, local=None, here: Optional[bool] = None) -> tuple:
@@ -3123,6 +3226,14 @@ def request_prepare(body=None, *, peer=None, local=None, here: Optional[bool] = 
     st = _load_settings()
     if not st["folder"]:
         return 409, {"ok": False, "error": NO_FOLDER}
+    if one_code_ready():
+        # One recovery code is set up: the file opens with the code the owner
+        # already has, so there is nothing to show and nothing to confirm.
+        out = _auto().phone_backup()
+        if not out["ok"]:
+            return 503, {"ok": False, "error": out["message"]}
+        return 200, {"ok": True, "one_code": True, "pending": False, "name": out["name"],
+                     "message": out["message"]}
     code = generate_code()
     now = time.time()
     pid = uuid.uuid4().hex
@@ -3304,7 +3415,12 @@ KEPT_OLDER_WORDS = (
     "- it is shown once.")
 
 
-def delete_older_card(names: list) -> str:
+def delete_older_card(names: list, *, one_code: bool = False) -> str:
+    tail = ("The fresh backup opens with your recovery code. Copies Atlas made in your extra "
+            "places are deleted too; backups you marked to keep are not."
+            if one_code else
+            "The fresh backup gets a NEW recovery code, shown once; the old codes then open "
+            "nothing.")
     return "\n".join([
         "Delete your older backups?",
         "",
@@ -3315,8 +3431,7 @@ def delete_older_card(names: list) -> str:
         "them. The fresh one is made after, so it does not have them.",
         "",
         "This cannot be undone: a deleted backup is gone, and so is anything only it held. "
-        "The fresh backup gets a NEW recovery code, shown once; the old codes then open "
-        "nothing.",
+        + tail,
         "",
         "If you did not just do this, say no.",
         "",
@@ -3363,16 +3478,18 @@ def _delete_older_now(folder: str) -> dict:
         # The fresh one is not whole, so an older file may be the only copy of
         # what it lacks. Deleting cannot be undone; the owner is told instead.
         return {"fresh": fresh, "deleted": 0, "kept_older": True}
+    kept = set(_auto().kept_names()) if _auto() is not None else set()
     for row in list_backups(folder):
-        if row["name"] == fresh["name"]:
+        if row["name"] == fresh["name"] or row["name"] in kept:
             continue
         deleted += _unlink_backup(folder, row["name"])
-    return {"fresh": fresh, "deleted": deleted}
+    away = _auto().purge_places(fresh["name"]) if one_code_ready() else []
+    return {"fresh": fresh, "deleted": deleted, "away": away}
 
 
 def _decide_delete(pid: str, names: list, folder: str, gate: Callable, tier_of: Callable,
                    do: Callable[[str], dict]) -> None:
-    text = delete_older_card(names)
+    text = delete_older_card(names, one_code=one_code_ready())
     detail = {"text": text, "what": f"delete {len(names)} older backup file(s) after making "
                                     "a fresh one", "setting": "older backups", "to": folder,
               "leaves_this_pc": False}
@@ -3405,7 +3522,15 @@ def _decide_delete(pid: str, names: list, folder: str, gate: Callable, tier_of: 
     # if a database was left out of it, this "done" sentence says so rather
     # than leaving the owner with a backup they believe is complete.
     warns = manifest_warnings(fresh.get("counts"))
-    message = KEPT_OLDER_WORDS if done.get("kept_older") else DELETE_LAST_WORDS["deleted"]
+    if not fresh.get("recovery_code"):
+        message = ("Your older backups were NOT deleted. The fresh backup is missing something, "
+                   "so an older one may be the only copy of it." if done.get("kept_older") else
+                   "Done. Atlas made one fresh backup and deleted the older ones.")
+    else:
+        message = KEPT_OLDER_WORDS if done.get("kept_older") else DELETE_LAST_WORDS["deleted"]
+    if done.get("away"):
+        message += (f" Not reachable right now: {_name_list(done['away'])}. Atlas deletes the "
+                    "older copies there when it can.")
     if warns:
         message = message + " WARNING: " + "; and ".join(warns) + "."
     _delete_finish(pid, "deleted", deleted=done["deleted"],
@@ -3431,7 +3556,8 @@ def request_delete_older(body=None, *, peer=None, local=None, here: Optional[boo
     st = _load_settings()
     if not st["folder"]:
         return 409, {"ok": False, "error": NO_FOLDER}
-    names = [r["name"] for r in list_backups(st["folder"])]
+    kept = set(_auto().kept_names()) if _auto() is not None else set()
+    names = [r["name"] for r in list_backups(st["folder"]) if r["name"] not in kept]
     if not names:
         return 409, {"ok": False, "error": "There are no backups in the folder to delete."}
     t = tier_of(CARD_ACTION)
@@ -3576,6 +3702,17 @@ NO_HISTORY_IN_BACKUP_CARD = ("This backup has no chat history in it (it was left
                              "backup was made), so your chats stay exactly as they are now.")
 
 
+def _without_source(zip_bytes: bytes) -> bytes:
+    """The same archive with Atlas's own program files taken out."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as src, \
+            zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as out:
+        for info in src.infolist():
+            if not info.filename.startswith(SOURCE_PREFIX):
+                out.writestr(info, src.read(info.filename))
+    return buf.getvalue()
+
+
 def restore_card(name: str, manifest: dict) -> str:
     when = manifest.get("created_at")
     when_text = time.strftime("%Y-%m-%d %H:%M", time.localtime(when)) if when else "an unknown time"
@@ -3599,14 +3736,15 @@ def restore_card(name: str, manifest: dict) -> str:
         "",
         "This REPLACES your memory and chat files, your knowledge and trace stores, review "
         "decks, settings, notes, skills, plug-in folders and private add-ons with that day's "
-        "copies, and puts that day's copy of Atlas's own program files (the .py files in the "
-        "folder Atlas runs from) back into it. Anything you added or changed in "
-        "them since is lost - unless it is in the safety backup Atlas makes first. Only files "
-        "the backup does not have at all are left as they are.",
+        "copies. Anything you added or changed in them since is lost - unless it is in the "
+        "safety backup Atlas makes first. Only files the backup does not have at all are left "
+        "as they are.",
         "",
-        "Because the program files are included from 2026-10-05 on, restoring an OLDER backup "
-        "also puts back the older program and undoes any updates applied to the code since. "
-        "Run apply-patches.ps1 again afterwards if you want those back.",
+        *(["You also ticked Atlas's own program files (the .py files in the folder Atlas runs "
+           "from): that day's copies go back into it, which undoes any updates applied to the "
+           "code since. Run apply-patches.ps1 again afterwards if you want those back."]
+          if manifest.get("restore_program") else
+          ["Atlas's own program files are not changed."]),
         "",
         "Before doing this, Atlas will back up your CURRENT data first, with a fresh "
         "recovery code shown once, so this restore itself can be undone.",
@@ -4620,7 +4758,7 @@ def _decide_restore(pid: str, name: str, code: str, manifest: dict, zip_bytes: b
         if outcome in ("denied", "timed_out"):
             return _restore_finish(pid, outcome)
         return _restore_finish(pid, "refused", why=str(getattr(v, "reason", "refused"))[:200])
-    with _R_SWITCH:
+    with _R_SWITCH, _W_LOCK:          # no backup starts while files are being replaced
         with _R_LOCK:
             withdrawn = pid in _R_STATE["withdrawn"]
         if withdrawn:
@@ -4755,8 +4893,16 @@ def request_restore(body, *, peer=None, local=None, here: Optional[bool] = None,
         return 503, {"ok": False, "error": (
             f"{RESTORE_ACTION} is tier {t!r} in jarvis-framework.toml; restoring needs a "
             f"person to say yes, so it must be 'ask'")}
-    # The safety backup skips the story folder: a restore never touches it.
-    safety_fn = safety_fn or (lambda: backup_now(st["folder"], stories=False))
+    # Atlas's own program files go back only when the owner ticked that too
+    # (the owner's choice of 2026-12-29).
+    program = body.get("program") is True
+    if not program:
+        zip_bytes = _without_source(zip_bytes)
+    manifest = dict(manifest, restore_program=program)
+    # The safety backup skips the story folder: a restore never touches it. It
+    # keeps its own one-time code, shown once, so it can be checked and opened
+    # before anything is replaced.
+    safety_fn = safety_fn or (lambda: backup_now(st["folder"], stories=False, one_code=False))
     with _R_LOCK:
         if _R_STATE["pending"]:
             return 409, {"ok": False, "error": "A restore card is already waiting - answer "
@@ -4847,6 +4993,7 @@ def view(*, here: bool = False) -> dict:
            "last_folder_card": last_folder_card, "pending_restore_card": restore_pending,
            "last_restore": last_restore, "recovery_code_pending": recovery_code_pending(),
            "erase_limit": ERASE_LIMIT, "stories": stories_view(),
+           "one_code": _auto().view(here=True) if _auto() is not None else None,
            # A run the PHONE started and the PC has not written yet, so the
            # PC's Backups panel can offer to finish it (2026-10-24). The same
            # two fields the phone reads out of `status_view`, built by the same
@@ -4894,6 +5041,9 @@ def handle_post(route: str, body, *, peer=None, local=None, device=None) -> tupl
     `commit` compares it (the Q-A asker guard). Every other route here ignores
     it, exactly as before."""
     here = _from_this_pc(peer, local)
+    auto = _auto()
+    if auto is not None and route in auto.ROUTES:
+        return auto.handle_post(route, body, here=here)
     if route == FOLDER_ROUTE:
         return request_set_folder(body, peer=peer, local=local, here=here)
     if route == NOW_ROUTE:
@@ -4959,7 +5109,9 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 
     def do_POST(self):
         route = urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
-        if route not in (FOLDER_ROUTE, NOW_ROUTE, PREPARE_ROUTE, COMMIT_ROUTE,
+        auto = _auto()
+        if route not in (auto.ROUTES if auto else ()) + (
+                         FOLDER_ROUTE, NOW_ROUTE, PREPARE_ROUTE, COMMIT_ROUTE,
                          PREVIEW_ROUTE, RESTORE_ROUTE, DISMISS_ROUTE, DELETE_ROUTE,
                          STORIES_ROUTE, STORIES_RESTORE_ROUTE):
             return post0(self)
@@ -4982,6 +5134,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
     _ARMED = True
+    if _auto() is not None:
+        _auto().start()
     return ("  backups    /api/backup, folder, now, list, status, prepare, commit, "
             "restore, dismiss")
 

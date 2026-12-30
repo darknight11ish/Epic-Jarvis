@@ -4871,6 +4871,10 @@ def match(text, now: Optional[float] = None,
             if at >= 0:
                 rule.f["title"] = str(text)[at:at + len(rule.f["title"])]
         return rule
+    # The roadmap (2026-12-16): strict phrases, before the grammar below.
+    got = _roadmap_phrase(text)
+    if got is not None:
+        return got
     got = _match(text, now, conversation, said)
     if got is None:
         # A trailing META-INSTRUCTION ("... One sentence.", "... in one
@@ -13745,7 +13749,34 @@ _BACKUP_WHEN = re.compile(
     r"|how old is (?:my |the )?(?:last |latest )?backup|(?:my |the )?(?:last backup|backup status)")
 
 
+#: The one-code half of Backups (2026-12-29): switches and "don't show me".
+_BACKUP_AUTO = re.compile(
+    r"(?:please )?(?P<verb>turn on|switch on|start|turn off|switch off|stop) "
+    r"(?:the |my )?(?:automatic|daily|auto) backups?(?: please)?")
+_BACKUP_HIDE = re.compile(
+    r"(?:please )?(?:(?P<hide>stop showing(?: me)?|don'?t show(?: me)?|hide)|(?P<show>show(?: me)?|unhide)) "
+    r"(?:the |my |a )?(?P<what>cloud (?:backup|folder)|usb(?: (?:drive|stick|backup|option))?|"
+    r"second (?:pc|computer)(?: (?:backup|option))?|(?:backup )?before(?: every)? updates?(?: (?:backup|option))?)"
+    r"(?: (?:option|backup))?(?: again)?(?: please)?")
+_BACKUP_KEEP = re.compile(
+    r"(?:please )?keep (?:this|the (?:last|latest|newest)|my (?:last|latest)) backup(?: forever)?(?: please)?")
+
+
 def _backup_phrase(s: str) -> Optional[Intent]:
+    m = _BACKUP_AUTO.fullmatch(s)
+    if m:
+        return Intent("backup_auto", {"on": m["verb"] in ("turn on", "switch on", "start")})
+    m = _BACKUP_HIDE.fullmatch(s)
+    # "show me my usb drive" is about the drive, not about a hidden option.
+    if m and m["show"] and not (m["show"] == "unhide" or " again" in s or " option" in s):
+        m = None
+    if m:
+        w = m["what"]
+        what = ("cloud" if w.startswith("cloud") else "usb" if w.startswith("usb")
+                else "second_pc" if w.startswith("second") else "before_update")
+        return Intent("backup_hide", {"what": what, "hide": bool(m["hide"])})
+    if _BACKUP_KEEP.fullmatch(s):
+        return Intent("backup_keep")
     if _BACKUP_NOW.fullmatch(s):
         return Intent("backup_now")
     if _BACKUP_WHEN.fullmatch(s):
@@ -13753,10 +13784,38 @@ def _backup_phrase(s: str) -> Optional[Intent]:
     return None
 
 
-def _run_backup(intent: Intent) -> Result:
-    """Says when the last backup was, and opens Backups for a new one. Chat does
-    NOT make the file: each backup is locked with a one-time recovery code shown
-    once, and a code in a chat would be kept in the chat history."""
+def _run_backup_switch(intent: Intent, peer, local) -> Result:
+    """Automatic backups on/off, hiding an extra option, and "keep this one"."""
+    n = intent.name
+    try:
+        import jarvis_backup as B
+        import jarvis_backup_auto as A
+        here = B._from_this_pc(peer, local)
+        if n == "backup_auto":
+            code, out = A.request_auto({"on": intent.f["on"]}, here=here)
+        elif n == "backup_hide":
+            code, out = A.request_options(
+                {("hide" if intent.f["hide"] else "show"): intent.f["what"]}, here=here)
+        else:
+            folder = B._load_settings()["folder"]
+            rows = B.list_backups(folder) if folder else []
+            if not rows:
+                return Result("There is no backup to keep yet.", n)
+            code, out = A.request_options({"keep": rows[0]["name"], "on": True}, here=here)
+    except Exception:
+        return Result("Atlas could not change that just now. Look in Settings, Backups.",
+                      n, open_settings="backup")
+    words = out.get("message") or out.get("error") or ""
+    if code >= 400:
+        return Result(words, n, open_settings="backup")
+    return Result(words, n)
+
+
+def _run_backup(intent: Intent, peer=None, local=None) -> Result:
+    """Says when the last backup was. With one recovery code set up, "back up
+    now" makes the backup; without it, it opens Backups instead, because each
+    backup is then locked with a code shown once, and a code in a chat would be
+    kept in the chat history."""
     n = intent.name
     try:
         import jarvis_backup as B
@@ -13782,6 +13841,13 @@ def _run_backup(intent: Intent) -> Result:
         return Result(last, n)
     if not st["folder"]:
         return Result(last, n, open_settings="backup")
+    if B.one_code_ready():
+        if B._from_this_pc(peer, local):
+            code, out = B.request_backup_now(here=True)
+        else:                      # from the phone: the story folder is left out
+            code, out = B.request_prepare(here=False)
+        return Result(out.get("message") or out.get("error") or "The backup did not work.", n,
+                      open_settings=None if code == 200 else "backup")
     return Result("I can't make the backup from chat, because it is locked with a recovery code "
                   "that is shown only once and must not stay in a chat. Opening Backups in "
                   "Settings: press \"Back up now\" there and save the code. " + last,
@@ -20051,6 +20117,7 @@ PLUGIN_CATALOGUE = (
     ('read-aloud', 'the automatic read-aloud switch: GET/POST /api/read-aloud, so the Settings switch, the HUD page and chat/Live read and change the one value - ON by default, OFF at once, and a model answer can never toggle it.'),
     ('receipts', 'action receipts and one-click undo: every action that CHANGES something leaves a receipt saying what changed, with one button to put it back.'),
     ('retirement', 'the retirement what-if calculator.'),
+    ('roadmap', 'the ideas and work list kept in the repository, and what is built and tested: GET /api/roadmap, so both apps can show them. Changes come only from chat, each behind one card.'),
     ('sandbox', "the data and maths sandbox's own switch: GET/POST /api/sandbox, so both apps can read it and ask to turn it on (one approval card) or off (at once)."),
     ('screen-attach', '"look at this" can hand the owner the PICTURE, so they can say "look at this" with a chart or an error message and ask about it.'),
     ('secret-handoff', 'the host half of the owner-secret hand-off.'),
@@ -32778,7 +32845,8 @@ _UPDATE_PHONE_START = re.compile(
 #: app also checks while running, and the switch can be changed by chat after
 #: a card). Whole sentences only, like the blocks around it. "auto update",
 #: "auto-update", "automatic updates" and "quiet updates" all name the one
-#: switch: Settings, Updates, "install signed updates quietly".
+#: switch: Settings, Updates, "Check every few hours and tell me" (it never
+#: installs; 2026-12-30).
 _AUTO_UPDATE_NOUN = (r"(?:(?:the\s+)?(?:auto[\s-]?updat(?:e|es|ing)|automatic\s+updates?"
                      r"|quiet\s+(?:updates?|installs?)))")
 _AUTO_UPDATE_ON = re.compile(
@@ -33343,7 +33411,7 @@ def _run_update_start_any(desktop, *, request=None) -> Result:
                   f"Nothing was changed.", kind)
 
 
-#: The PC app's own store key for the quiet-install switch (update.rs
+#: The PC app's own store key for the update-check switch (update.rs
 #: `AUTO_INSTALL`). The card carries it in `detail.setting`, and the app changes
 #: the switch only for a card whose setting is exactly this (update.rs
 #: `auto_update_card_value`).
@@ -33364,45 +33432,49 @@ def _run_auto_update(f: dict, desktop, *, spawn=None, tier_of=None,
     """
     kind = "auto_update"
     facts = desktop if isinstance(desktop, dict) else {}
-    where = "Settings, then Updates, \"Install signed updates quietly\""
+    where = ("Settings, then Updates, Advanced, "
+             "\"Check every few hours and tell me\"")
     if _desktop_build(desktop) is None:
-        return Result("Auto-update is a switch in the Atlas app on the PC, so I can "
-                      "only change it when you ask there. Ask me in the PC app, or "
-                      f"use {where}. Nothing was changed.", kind)
+        return Result("\"Check every few hours and tell me\" is a switch in the Atlas "
+                      "app on the PC, so I can only change it when you ask there. "
+                      f"Ask me in the PC app, or use {where}. Nothing installs by "
+                      "itself. Nothing was changed.", kind)
     now = facts.get("auto_update")
     if now not in (True, False):
-        return Result("This version of the PC app cannot change auto-update from "
+        return Result("This version of the PC app cannot change that switch from "
                       f"chat yet. Use {where}. Nothing was changed.", kind)
     want = f.get("on")
-    on_words = ("Auto-update is on. Atlas installs a signed update by itself when "
-                "it starts, and checks every few hours while it runs, installing "
-                "when you have been away from the PC for 15 minutes.")
-    off_words = ("Auto-update is off. Atlas tells you about an update, and installs "
-                 "it only when you say yes. Say \"turn on auto-update\" to change that.")
+    on_words = ("Atlas checks for a new version every few hours and tells you. It "
+                "never installs one by itself: every update waits for your yes.")
+    off_words = ("The every-few-hours update check is off. Nothing installs by "
+                 "itself. Say \"turn on auto-update\" to have Atlas check and "
+                 "tell you.")
     if want is None:
         return Result(on_words if now else off_words, kind)
     if want == now:
-        return Result(("Auto-update is already on. " if now else
-                       "Auto-update is already off. ") + "Nothing was changed.", kind)
+        return Result(("The every-few-hours update check is already on. " if now else
+                       "The every-few-hours update check is already off. ")
+                      + "Nothing was changed.", kind)
     tier = (tier_of or _update_tier)(AUTO_UPDATE_ACTION)
     if tier != "ask":
         return Result(
-            f"Changing auto-update needs a person to say yes, and settings changes "
+            f"Changing that switch needs a person to say yes, and settings changes "
             f"are set to {tier!r} in What asks first, so I did not raise a card. "
             f"Use {where}. Nothing was changed.", kind)
     if want:
-        text = ("Turn on auto-update: Atlas installs signed updates by itself, at "
-                "start-up and while it runs when you are away from the PC")
-        prompt = ("Atlas wants to turn on auto-update on this PC. After this, a signed "
-                  "update installs by itself when Atlas starts, and Atlas checks every "
-                  "few hours while it runs and installs when nobody has used the PC "
-                  "for 15 minutes. Each install closes and restarts Atlas. Approve it "
-                  "in the Atlas app on this PC; Windows Hello asks too.")
+        text = ("Check every few hours and tell me: Atlas looks for a new version "
+                "while it runs and never installs one by itself")
+        prompt = ("Atlas wants to turn on \"Check every few hours and tell me\" on "
+                  "this PC. After this, Atlas looks for a new version every few hours "
+                  "while it runs and tells you. It installs nothing: every update "
+                  "waits for your yes. Approve it in the Atlas app on this PC; "
+                  "Windows Hello asks too.")
     else:
-        text = "Turn off auto-update: updates install only when you say yes"
-        prompt = ("Atlas wants to turn off auto-update on this PC. After this, Atlas "
-                  "still tells you about an update but installs it only when you say "
-                  "yes. Approve it in the Atlas app on this PC.")
+        text = "Turn off the every-few-hours update check"
+        prompt = ("Atlas wants to turn off \"Check every few hours and tell me\" on "
+                  "this PC. Atlas still looks when it starts, if that is on, and "
+                  "still installs only when you say yes. Approve it in the Atlas app "
+                  "on this PC.")
     detail = {"text": text, "setting": AUTO_UPDATE_SETTING, "value": bool(want),
               "for": "auto-update"}
     gate = gate or _update_gate
@@ -33421,8 +33493,10 @@ def _run_auto_update(f: dict, desktop, *, spawn=None, tier_of=None,
     return Result(
         "One card is waiting for your yes. "
         + ("Approve it in the Atlas app on this PC, and Windows Hello asks too; then "
-           "auto-update turns on. " if want else
-           "Approve it in the Atlas app on this PC, and auto-update turns off. ")
+           "Atlas checks every few hours and tells you. It installs nothing by "
+           "itself. " if want else
+           "Approve it in the Atlas app on this PC, and the every-few-hours check "
+           "turns off. ")
         + "A yes from the phone does not change it. Nothing has been changed yet.",
         kind)
 
@@ -54419,7 +54493,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n.startswith("quiet_time_"):
         return _run_quiet_time(intent)
     if n in ("backup_now", "backup_when"):
-        return _run_backup(intent)
+        return _run_backup(intent, peer, local)
+    if n in ("backup_auto", "backup_hide", "backup_keep"):
+        return _run_backup_switch(intent, peer, local)
     if n == "screenshot_block":
         return _run_screenshot_block(f)
     if n == "screenshot_set":
@@ -54490,6 +54566,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_job_file(intent.f)
     if n in ("trash", "trash_change"):
         return _run_trash(intent.f)
+    if n in ("roadmap", "roadmap_change"):
+        return _run_roadmap(intent.f)
     if n == "phone_updates":
         return _run_phone_updates(intent.f)
     if n in ("bedtime", "bedtime_read"):
@@ -56339,6 +56417,9 @@ READ_ONLY_INTENTS = frozenset({
     # "Catch me up on this chat" (2026-12-26): reads one saved chat for the model on this PC;
     # nothing to take back.
     "chat_catch_up",
+    # The roadmap (2026-12-16): "roadmap" only reads files. "roadmap_change"
+    # (add, move) is deliberately NOT here: a private chat refuses it.
+    "roadmap",
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
@@ -56454,7 +56535,8 @@ READ_ONLY_INTENTS = frozenset({
     # Everyday sentences (2026-12-22): "cancel that" undoes none of these, and
     # each says its own way back.
     "volume_change", "quiet_time_start", "quiet_time_end", "quiet_time_status",
-    "quiet_time_how_long", "backup_now", "backup_when",
+    "quiet_time_how_long", "backup_now", "backup_when", "backup_auto", "backup_hide",
+    "backup_keep",
     # Self-knowledge answers (2026-11-07): all four read fixed words or the
     # shipped record and write nothing, so "cancel that" must not lose its
     # record to them.
@@ -58599,8 +58681,12 @@ def _answer_turn_shown(body, *, sched=None, now: Optional[float] = None,
     except Exception:                       # noqa: BLE001 - no receipts module
         _RC, _bag = None, None
     try:
-        res = _answer_turn(body, sched=sched, now=now, peer=peer, local=local, private=private,
-                           client_surface=client_surface, project=project)
+        # An idea sent with a photo or document: first, or the words alone would
+        # be answered below and the file silently dropped.
+        res = _roadmap_with_files(body, _private_body(body) if private is None else private)
+        if res is None:
+            res = _answer_turn(body, sched=sched, now=now, peer=peer, local=local, private=private,
+                               client_surface=client_surface, project=project)
     finally:
         _made = _RC.watch_end(_bag) if _RC is not None else []
     if res is not None and (_made or getattr(res, "undo", None)):
@@ -62175,6 +62261,83 @@ def _phone_updates_phrase(text) -> Optional[Intent]:
     except Exception:                                        # noqa: BLE001
         return None
     return None
+
+
+# The roadmap (2026-12-16): the phrases live in jarvis_roadmap.parse.
+def _roadmap_phrase(text) -> Optional[Intent]:
+    try:
+        import jarvis_roadmap as RM
+        got = RM.parse(str(text or ""))
+    except Exception:                                        # noqa: BLE001 - older PC
+        return None
+    if got is None:
+        return None
+    what, args = got
+    return Intent("roadmap_change" if what in ("add", "status") else "roadmap",
+                  dict(args, do=what))
+
+
+def _run_roadmap(f: dict) -> Result:
+    """Read the roadmap, or ask (one card) to add to it or move an idea."""
+    f = f or {}
+    do = f.get("do")
+    route = "roadmap_change" if do in ("add", "status") else "roadmap"
+    try:
+        import jarvis_roadmap as RM
+        if do == "list":
+            said = RM.chat_list(f.get("status"), f.get("topic"))
+        elif do == "tested":
+            said = RM.chat_status()
+        elif do == "show":
+            said = RM.chat_show(f.get("name") or "")
+        else:
+            said = RM.chat_change(do, f)
+    except Exception:                                        # noqa: BLE001
+        said = "The roadmap could not be read on this PC, so nothing changed."
+    return Result(said, route)
+
+
+def _roadmap_with_files(body, private) -> Optional[Result]:
+    """"add this idea" sent WITH a photo or document. Every other turn that
+    carries a file goes to the model, so only that one sentence is taken here,
+    from the owner's own typed words, never in a private or temporary chat."""
+    if not isinstance(body, dict) or private or _temporary_body(body):
+        return None
+    msgs = [m for m in (body.get("messages") or []) if isinstance(m, dict)]
+    if not msgs or any(m.get("role") == "system" for m in msgs):
+        return None
+    last = msgs[-1]
+    if last.get("role") != "user" or last.get("provenance") not in _OWN_WORDS:
+        return None
+    if len(msgs) > 1 and msgs[-2].get("role") == "user" \
+            and msgs[-2].get("provenance") in ("shared", "clipboard"):
+        return None
+    content = last.get("content")
+    if isinstance(content, list):
+        words = " ".join(str(p.get("text") or "") for p in content
+                         if isinstance(p, dict) and p.get("type") in (None, "text"))
+    else:
+        words = str(content or "")
+    try:
+        import jarvis_wellbeing
+        if jarvis_wellbeing.crisis_in_turn(body.get("messages")):
+            return None
+    except Exception:                                        # noqa: BLE001
+        pass
+    try:
+        import jarvis_roadmap as RM
+        got = RM.parse(words)
+        if got is None or got[0] != "add":
+            return None
+        try:
+            files = RM.files_of(last)
+        except RM.Refused as exc:
+            return Result(str(exc), "roadmap_change")
+        if not files:
+            return None
+        return Result(RM.chat_change("add", got[1], files), "roadmap_change")
+    except Exception:                                        # noqa: BLE001 - older PC
+        return None
 
 
 # Atlas's trash bin (2026-12-13): strict, whole-sentence phrases, fixed local words.

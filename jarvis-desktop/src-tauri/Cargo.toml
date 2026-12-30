@@ -101,6 +101,10 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tokio = { version = "1", features = ["full"] }
 base64 = "0.22"
+# Checks the signature on the release's source record (release_source.rs), with
+# the same key and format as the installer. Already in the lock file, through
+# tauri-plugin-updater.
+minisign-verify = "0.3"
 # CPU/RAM sampling for the desktop widget's telemetry panel. GPU figures come
 # from `nvidia-smi`, which needs no crate.
 sysinfo = "0.32"

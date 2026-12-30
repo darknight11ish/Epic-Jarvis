@@ -589,10 +589,15 @@ def _write(plan: dict) -> tuple:
     folder = out_dir()
     folder.mkdir(parents=True, exist_ok=True)
     # The file's name says nothing about who or what: only the day and a few random letters.
-    name = f"view-copy-{_dt.date.today().isoformat()}-{secrets.token_hex(3)}.html"
-    with open(folder / name, "x", encoding="utf-8", newline="\n") as handle:
-        handle.write(page)
-    return name, phrase
+    for _ in range(5):
+        name = f"view-copy-{_dt.date.today().isoformat()}-{secrets.token_hex(3)}.html"
+        try:
+            with open(folder / name, "x", encoding="utf-8", newline="\n") as handle:
+                handle.write(page)
+            return name, phrase
+        except FileExistsError:             # those letters are taken: draw again
+            continue
+    raise OSError("no free name for the copy")
 
 
 # --------------------------------------------------------------------------

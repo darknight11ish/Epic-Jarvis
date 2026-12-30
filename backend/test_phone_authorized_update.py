@@ -956,26 +956,89 @@ def t_an_old_program_folder_is_moved_before_the_updater_is_read():
 
     try:
         git, calls = fake({}, {"rev-parse": "aaa\nbbb\n"})
-        said = U.bring_folder_to_release(root, git=git)
+        said = U.bring_folder_to_release(root, git=git, release=lambda: COMMIT)
         check("a clean folder behind the release is moved",
               calls[-1] == "checkout" and "moved to the newest" in said, (calls, said))
         git, calls = fake({}, {"rev-parse": "aaa\nbbb\n", "status": " M x.py\n"})
-        said = U.bring_folder_to_release(root, git=git)
+        said = U.bring_folder_to_release(root, git=git, release=lambda: COMMIT)
         check("an edited folder is never moved, and that is said",
               "checkout" not in calls and "edited files" in said, (calls, said))
         git, calls = fake({"merge-base": 1})
         check("a folder ahead of the release is left alone, silently",
-              U.bring_folder_to_release(root, git=git) == "" and "checkout" not in calls,
+              U.bring_folder_to_release(root, git=git, release=lambda: COMMIT) == "" and "checkout" not in calls,
               calls)
         git, calls = fake({"fetch": 1})
-        said = U.bring_folder_to_release(root, git=git)
+        said = U.bring_folder_to_release(root, git=git, release=lambda: COMMIT)
         check("no network: said, and nothing moved",
               "could not be fetched" in said and calls == ["fetch"], (calls, said))
         (root / ".git").rmdir()
         check("not a git checkout: nothing is run",
-              U.bring_folder_to_release(root, git=fake({})[0]) == "")
+              U.bring_folder_to_release(root, git=fake({})[0], release=lambda: COMMIT) == "")
     finally:
         shutil.rmtree(root, ignore_errors=True)
+
+
+#: A throwaway test key, made only for these vectors; the same ones are in
+#: jarvis-desktop/src-tauri/src/release_source.rs.
+TEST_PUB = (
+            "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IHRlc3QKUldSQlZFeEJVMVJUVkFP"
+            "aEI3L3p6aEMrSFhEZEdPZEx3SmxuNU5Zd202VU5YeDNjaG1RU1ZURzQK")
+TEST_SIG = (
+            "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQlZFeEJV"
+            "MVJUVkxIOFg5Y3hqYmhjRTNrOHNJbkNiRVRRVDc2THRsK1VacVdrcTIyNk1BSWQ1Z2wyUGRFbktxVHVO"
+            "eGM5RGxGWTlHMWYyMUIzZndKSXZXR2MxR0l1VXc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDox"
+            "Nzk4NjAwMDAwCWZpbGU6c291cmNlLnR4dApLTzZZazd0cW1HOEJUWEtBbDYwQ1Jrd3YzS0hGazZFb1JB"
+            "MFBrdllDYlJiaFJHSXR4bVErU1ZialdwNlB2dDFVK05ZUmthdHNWTmVaZHhoVmtkMldCQT09Cg==")
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+
+
+def t_only_a_signed_commit_moves_the_folder():
+    good = {"version": "0.2.900", "commit": COMMIT, "source_signature": TEST_SIG}
+    check("a signed commit is accepted",
+          U.verified_commit(good, pubkey=TEST_PUB) == COMMIT)
+    for name, change in (("another version", {"version": "0.2.901"}),
+                         ("another commit", {"commit": "1" + COMMIT[1:]}),
+                         ("a short commit", {"commit": COMMIT[:7]}),
+                         ("no signature", {"source_signature": ""}),
+                         ("junk", {"source_signature": "bm90IGEgc2lnbmF0dXJl"})):
+        check(f"refused: {name}",
+              U.verified_commit(dict(good, **change), pubkey=TEST_PUB) is None)
+    check("the test key is not the real one",
+          U.verified_commit(good) is None)
+    conf = json.loads((HERE.parent / "jarvis-desktop" / "src-tauri" /
+                       "tauri.conf.json").read_text(encoding="utf-8")) \
+        if (HERE.parent / "jarvis-desktop").is_dir() else None
+    if conf:
+        check("the key copy is the app's own updater key",
+              U.RELEASE_PUBKEY == conf["plugins"]["updater"]["pubkey"])
+    root = Path(tempfile.mkdtemp(prefix="unsigned-"))
+    try:
+        (root / ".git").mkdir()
+        calls = []
+
+        def git(repo, *args):
+            calls.append(args[0])
+        said = U.bring_folder_to_release(root, git=git, release=lambda: None)
+        check("no signed commit: nothing is run and that is said",
+              calls == [] and said == U.NOT_CHECKED, (calls, said))
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def t_an_unchecked_release_runs_nothing():
+    real = (U._published_release, U._updater_argv)
+    ran = []
+    U._published_release = lambda: None
+    U._updater_argv = lambda *a: ran.append(a)
+    try:
+        code = U.helper_main(["--state", str(U.state_path()), "--script", "x.ps1",
+                              "--backend", str(_TMP), "--from", "1", "--to", "2"])
+    finally:
+        U._published_release, U._updater_argv = real
+    state = U.read_state()
+    check("no signed record: nothing from the folder runs, and that is said",
+          code == 1 and ran == [] and state.get("phase") == U.FAILED
+          and "signature" in state.get("reason", ""), (code, ran, state))
 
 
 def t_the_helper_argv_is_fixed_and_owned_by_this_module():
@@ -1047,12 +1110,15 @@ def t_no_child_of_the_updater_is_given_the_pairing_token():
                 "backend": str(Path("C:/fake/backend")),
                 "from": "0.2.456", "to": "0.2.460",
                 "request_id": "req-sentinel"})
+            real_release = U._published_release
+            U._published_release = lambda: ("0.2.460", COMMIT)
             helper_code = U.helper_main([
                 "--state", str(U.state_path()),
                 "--script", str(Path("C:/fake/repo/scripts/update-jarvis.ps1")),
                 "--backend", str(Path("C:/fake/backend"))])
         finally:
             U.subprocess.Popen = real_popen
+            U._published_release = real_release
             clean_files()
     finally:
         for name, value in saved.items():
@@ -1203,7 +1269,8 @@ def t_the_phone_is_told_how_far_the_backend_half_is():
         sys.executable, "-c", "print(%r)" % "\n".join(lines)]
     U._write_state = lambda phase, **kw: (writes.append((phase, kw.get("progress"))),
                                           real[1](phase, **kw))[1]
-    U.bring_folder_to_release = lambda repo: ""
+    U.bring_folder_to_release = lambda repo, **kw: ""
+    pinned, U._published_release = U._published_release, lambda: ("0.2.900", COMMIT)
     U.half_done_words = lambda backend: ""
     try:
         code = U.helper_main(["--state", str(U.state_path()), "--script", "x.ps1",
@@ -1211,6 +1278,7 @@ def t_the_phone_is_told_how_far_the_backend_half_is():
     finally:
         (U._updater_argv, U._write_state, U.bring_folder_to_release,
          U.half_done_words) = real
+        U._published_release = pinned
     check("the run finishes", code == 0, code)
     check("the backend tool's events move the phase to patching, with the count",
           ("patching", "Testing the new backend: 5 of 9 checks done.") in writes, writes)
@@ -1420,13 +1488,15 @@ def t_an_early_unproven_line_survives_the_rest_of_the_run():
     real = (U._updater_argv, U.bring_folder_to_release, U.half_done_words)
     U._updater_argv = lambda script, backend: [
         sys.executable, "-c", "print(%r)" % "\n".join(lines)]
-    U.bring_folder_to_release = lambda repo: ""
+    U.bring_folder_to_release = lambda repo, **kw: ""
+    pinned, U._published_release = U._published_release, lambda: ("0.2.900", COMMIT)
     U.half_done_words = lambda backend: ""
     try:
         U.helper_main(["--state", str(U.state_path()), "--script", "x.ps1",
                        "--backend", str(_TMP), "--from", "1", "--to", "2"])
     finally:
         U._updater_argv, U.bring_folder_to_release, U.half_done_words = real
+        U._published_release = pinned
     state = U.read_state()
     check("the finished state names the check, though the line left the tail",
           state.get("phase") == U.DONE and "failed: schedule" in state.get("reason", "")
@@ -1469,6 +1539,8 @@ if __name__ == "__main__":
             t_a_finished_update_is_reported_from_the_state_file,
             t_the_helper_leaves_the_desktop_apps_job_or_does_not_start,
             t_an_old_program_folder_is_moved_before_the_updater_is_read,
+            t_only_a_signed_commit_moves_the_folder,
+            t_an_unchecked_release_runs_nothing,
             t_the_helper_argv_is_fixed_and_owned_by_this_module,
             t_no_child_of_the_updater_is_given_the_pairing_token,
             t_the_locks_are_shared_and_never_stolen,

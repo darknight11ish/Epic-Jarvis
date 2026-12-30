@@ -821,6 +821,10 @@ fn main() {
             // Turning the list ON only asks; the PC raises one approval card.
             "get_checkin_list",
             "change_checkin_list",
+            // The Roadmap (2026-12-16; jarvis_roadmap.py, GET /api/roadmap): two reads.
+            "get_roadmap",
+            "get_roadmap_file",
+            "get_testing_status",
             // The auto Wi-Fi reconnect (2026-11-08; JARVIS-API section 204,
             // backend/jarvis_wifi.py). Settings only: the switch, the PC's own
             // sentence and its last result. PC-only by the backend's own rule;
@@ -936,6 +940,22 @@ fn main() {
             // held on a stale link; off and unpacking into a new folder are not.
             "set_backup_stories",
             "restore_stories",
+            // One recovery code, daily backups, extra places (2026-12-29,
+            // backend/jarvis_backup_auto.py). Turning daily backups on, adding
+            // a place and replacing a code raise one card each and are held on
+            // a stale link; the rest raise none.
+            "new_backup_code",
+            "confirm_backup_code",
+            "set_backup_auto",
+            "set_backup_place",
+            "clear_backup_place",
+            "hide_backup_option",
+            "set_backup_before_update",
+            "keep_backup",
+            // Settings' "Free up space" (2026-12-29): a dry-run size list and
+            // one approval card for the ticked things only.
+            "get_storage_plan",
+            "clear_storage",
             // Settings' "Devices" (docs/PAIRING-DESIGN.md, phase 1): the
             // address for the QR code, start / watch / cancel a pairing
             // (the QR code drawn in Rust; the window hidden from screen

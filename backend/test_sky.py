@@ -352,13 +352,14 @@ def t_the_temperature_is_for_what_the_face_wears():
     SK.handle_post({"place": "Denver"}, here=True)
     SK.request_weather("open_meteo", gate=APPROVE, tier_of=ASK, spawn=run_now)
     t = [1000.0]
+    # A value no sun time or position in the view can contain by chance (3.4 did).
     cold = json.dumps({"current": {"weather_code": 3, "cloud_cover": 90, "wind_speed_10m": 1.0,
-                                   "wind_direction_10m": 0, "temperature_2m": 3.4}}).encode()
+                                   "wind_direction_10m": 0, "temperature_2m": -38.7}}).encode()
     SK.refresh(SK.Deps(open_meteo_fetch=lambda u: cold, clock=_clock(t), spawn=run_now))
-    check("the temperature is read", SK.outside(_clock(t))["temp_c"] == 3.4, repr(SK.outside(_clock(t))))
-    check("it is in no view and no file", "3.4" not in json.dumps(SK.view())
-          and "3.4" not in SK.settings_path().read_text(encoding="utf-8"))
-    check("and never in the audit log", not any("3.4" in d for _, d in AUDIT))
+    check("the temperature is read", SK.outside(_clock(t))["temp_c"] == -38.7, repr(SK.outside(_clock(t))))
+    check("it is in no view and no file", "-38.7" not in json.dumps(SK.view())
+          and "-38.7" not in SK.settings_path().read_text(encoding="utf-8"))
+    check("and never in the audit log", not any("-38.7" in d for _, d in AUDIT))
     t[0] += SK.STALE_S + 1
     check("weather too old says nothing about now", SK.outside(_clock(t)) == {})
     t[0] -= SK.STALE_S

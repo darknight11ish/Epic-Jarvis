@@ -1,0 +1,1 @@
+- **2026-12-30 — Four drop-ins start on on a new PC:** the owner pressed "Turn all on": modes, jarvis-calendar, read-aloud and update are added switched on by the first setup only. Everything else stays off (his 26 Dec pick), and a PC already set up keeps every switch. Rules: none.

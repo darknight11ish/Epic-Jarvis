@@ -152,6 +152,14 @@ SH.turn_off(path=cfg)
 check("a tick while off looks at nothing", w.tick() == "off")
 check("off keeps what was kept, and says how to delete it", store.count() >= 1
       and "delete my screen history" in SH.turn_off(path=cfg))
+check("off still needs the minute look while anything is kept", w._wanted())
+clock[0] += 8 * 86400
+check("a tick while off still deletes what is past its days", w.tick() == "off" and store.count() == 0)
+check("and then the minute look is no longer needed", not w._wanted())
+clock[0] -= 8 * 86400
+SH.turn_on(path=cfg, gate=yes, tier_of=lambda a: "ask", start=False)
+w.tick()
+SH.turn_off(path=cfg)
 w2 = SH.Watcher(store=store, settings=cfg, parts=lambda: ({}, None, None), clock=lambda: clock[0])
 SH.turn_on(path=cfg, gate=yes, tier_of=lambda a: "ask", start=False)
 check("off Windows a tick says unavailable", w2.tick() == "unavailable")

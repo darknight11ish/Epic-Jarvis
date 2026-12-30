@@ -480,6 +480,10 @@ MENUS: tuple = (
               "bring the window to the front", "leave it where it is")),
     _m("settings.backup", "Backups", "One locked backup file into a folder you pick.",
        names=("backups", "backup settings")),
+    # "Free up space" (2026-12-29, the owner approved the mock-up): both apps.
+    _m("settings.free-space", "Free up space",
+       "Clear temporary files, after one approval card.",
+       names=("free up space", "clear temporary files")),
     # "Updates" (the parity audit of 2026-10-10): the phone HAS its own update
     # card - net/UpdateCheck.kt, platform/UpdateChecker.kt, the "Check for new
     # versions" row on Platform checks (ReadinessScreen.kt, item "this-app"),
@@ -496,6 +500,10 @@ MENUS: tuple = (
        hide=False, collapse=False,
        why="On the phone it is the \"Check for new versions\" row on Platform checks; there is no separate row to hide.",
        names=("updates", "app updates", "update")),
+    _m("settings.atlas-status", "What's built and tested", "Every feature and tool, and what has been tried.",
+       BOTH, hide=False, collapse=False,
+       why="The phone draws it inside the Roadmap plate on Brain, which is always drawn.",
+       names=("built and tested", "testing status")),
     _m("settings.tool-updates", "Check for tool updates", "Outdated packages and tools.",
        (DESKTOP,), names=("tool updates",)),
     _m("settings.more-options", "More options", "Startup, logs and crash notes.", (DESKTOP,),

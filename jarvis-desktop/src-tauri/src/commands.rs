@@ -3890,12 +3890,8 @@ async fn answer_approval(
     // `set_update_auto_install`). Turning it off needs nothing more.
     if set_auto_update == Some(true) {
         if let AnsweredFrom::Window(window) = &from {
-            crate::lock::require_hello(
-                &app,
-                window,
-                "Atlas asks before it installs updates without asking again",
-            )
-            .await?;
+            crate::lock::require_hello(&app, window, "Turning on update checks every few hours")
+                .await?;
         }
     }
     if approved {
@@ -4629,7 +4625,12 @@ pub fn hide_widget(app: AppHandle) -> Result<(), String> {
     // so a window on its way off the screen carries no backdrop
     // (`windows.rs`'s `reveal_quickbar` says why that matters). Still only this
     // window, so the permission described above is unchanged.
-    windows::conceal_widget(&window)
+    windows::conceal_widget(&window)?;
+    // Remembered as hidden, like the hotkey and tray toggle, so it does not
+    // come back at the next launch.
+    app.state::<windows::WidgetState>()
+        .update(|prefs| prefs.visible = false);
+    Ok(())
 }
 
 /// Expands or collapses the widget. `height` carries the frontend's measured

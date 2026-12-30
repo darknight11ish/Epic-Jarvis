@@ -515,6 +515,13 @@ OTHER_ACTIONS = (
 )
 
 
+def _own_cards(gate) -> list:
+    """The cards a tool raised for itself. Without the "switch this tool on?"
+    card (2026-12-29: by default Atlas asks before switching on a tool a request
+    needs), which grants nothing to the call that follows."""
+    return [a for a in gate.actions() if a != "enable_reading_tool"]
+
+
 def t_the_grant_covers_no_other_action():
     if GATE is None:
         skip("jarvis_gate.py is not here, so the real tier table cannot be read")
@@ -586,7 +593,7 @@ def t_the_grant_covers_no_other_action():
                                    "provenance": "typed"}],
                      "conversation_id": "c1"})
         check(f"with a grant live, {tool} still raises its OWN card ({want})",
-              gate.actions() == [want], gate.actions())
+              _own_cards(gate) == [want], gate.actions())
         check(f"... and {tool} did not run", runs == [], runs)
 
 
@@ -755,7 +762,7 @@ def t_booking_a_flight_still_asks():
         request={"messages": [{"role": "user", "content": "book me a flight online",
                                "provenance": "typed"}], "conversation_id": "c1"})
     check("with a grant live, 'book a flight' raises its OWN card (control_computer)",
-          gate.actions() == ["control_computer"], (gate.actions(), _said(model.told())[:200]))
+          _own_cards(gate) == ["control_computer"], (gate.actions(), _said(model.told())[:200]))
     check("... denied: nothing was clicked, and the model is told it was refused",
           "refused" in _said(model.told()) and summary.get("tools_ran") == [],
           (_said(model.told())[:300], summary.get("tools_ran")))

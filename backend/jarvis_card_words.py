@@ -514,6 +514,8 @@ TITLES = {
     "family_book_write": "make a Word draft of a book from transcripts",
     # A locked view copy (jarvis_view_copy.py, 2026-12-26): a file of what was ticked.
     "make_view_copy": "make a locked view copy for someone",
+    # The roadmap (2026-12-16).
+    "roadmap_push": "change the roadmap and push it to GitHub",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -846,6 +848,8 @@ SUMMARY = {
     "family_book_write": "make a Word draft of a book from transcripts",
     # A locked view copy (jarvis_view_copy.py, 2026-12-26): a file of what was ticked.
     "make_view_copy": "make a locked view copy for someone",
+    # The roadmap (2026-12-16).
+    "roadmap_push": "push the roadmap change to GitHub",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above

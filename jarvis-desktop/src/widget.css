@@ -176,6 +176,40 @@ body {
 }
 
 /* --------------------------------------------------------------------------
+   Approval mode (widget.js applyFaceVisibility)
+
+   The window stops at 400px (windows.rs WIDGET_MAX_HEIGHT) and the page does
+   not scroll, so while a card is up the meters, habits and your widget give way (the note
+   row stays: a note can be filed while a card waits). A very
+   long list of options scrolls inside itself, and the tray scrolls as the last
+   resort, so Approve and Deny can always be reached.
+   -------------------------------------------------------------------------- */
+
+.widget-shell.approval-mode {
+  max-height: 400px;
+}
+
+.widget-shell.approval-mode .telemetry-grid,
+.widget-shell.approval-mode #habit-strip,
+.widget-shell.approval-mode #board {
+  display: none !important;
+}
+
+.widget-shell.approval-mode .widget-tray {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.widget-shell.approval-mode .widget-tray > * {
+  flex-shrink: 0;
+}
+
+.widget-shell.approval-mode .appr-options {
+  max-height: 96px;
+  overflow-y: auto;
+}
+
+/* --------------------------------------------------------------------------
    Compact bar
    -------------------------------------------------------------------------- */
 

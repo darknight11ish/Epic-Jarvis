@@ -65,6 +65,8 @@
     {"q": "tailscale", "desktop": "connection", "phone": "devices"},
     {"q": "backup", "desktop": "backup", "phone": "backup"},
     {"q": "export settings", "desktop": "backup", "phone": "phone-backup"},
+    {"q": "disk space", "desktop": "free-space", "phone": "free-space"},
+    {"q": "testing status", "desktop": "atlas-status"},
     {"q": "do not disturb", "desktop": "notifications", "phone": "jarvis-notify"},
     {"q": "quiet hours", "desktop": "notifications", "phone": "jarvis-notify"},
     {"q": "sounds", "desktop": "notifications", "phone": "jarvis-notify"},

@@ -119,7 +119,9 @@ class HabitsWidget : GlanceAppWidget() {
     private fun Card(plan: HabitsWidgetRules.Plan) {
         val heightDp = LocalSize.current.height.value
         val fontScale = LocalContext.current.resources.configuration.fontScale
-        val shown = plan.rows.take(WidgetFit.habitRows(plan.rows.size, heightDp, fontScale))
+        // Fit for every habit still to do, so a line is kept for "+N more" when
+        // some are left out - including those beyond the three the plan holds.
+        val shown = plan.rows.take(WidgetFit.habitRows(plan.total - plan.done, heightDp, fontScale))
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -181,9 +183,10 @@ class HabitsWidget : GlanceAppWidget() {
                         }
                     }
                 }
-                if (plan.rows.size > shown.size) {
+                val more = HabitsWidgetRules.more(plan, shown.size)
+                if (more > 0) {
                     Text(
-                        "+${plan.rows.size - shown.size} more",
+                        "+$more more",
                         maxLines = 1,
                         style = TextStyle(color = HabitsPalette.Accent, fontSize = 11.sp),
                     )

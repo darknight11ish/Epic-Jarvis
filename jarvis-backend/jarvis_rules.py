@@ -139,7 +139,9 @@ RULES = (
        "Say \"which GitHub shortcuts are on\" to see them. Turning one off is instant.",
        ("CLAUDE.md", "The app never acts without the owner's yes"),
        r"approv(?:e|es|ing|al|als) (?:itself|yourself|things|its own|your own|automatically)|auto.?approv\w*|self.?approv\w*",
-       changed=(("2026-12-26", "You added three GitHub shortcuts, each off until you turn it on."),),
+       changed=(("2026-12-26", "You added three GitHub shortcuts, each off until you turn it on."),
+                ("2026-12-30", "You let the phone read and scroll your listed apps without a card "
+                               "when you ask. You can have it ask every time.")),
        why_asks=r"(?:never |not |don't )?approve\b.{0,20}\b(?:yourself|itself|automatically|for me|on your own)"),
     _r("non_commercial", "fixed", "Atlas is not for sale",
        "Atlas is a personal project. It is not sold or listed in the Play Store.",
@@ -366,7 +368,8 @@ RULES = (
        "When something you schedule needs your yes, one card asks as you set it up. "
        "It then runs without asking unless something differs from what you approved; "
        "then it waits and asks. You can allow some differences. A repeat asks again "
-       "after 30 days.",
+       "after 30 days. Daily backups are the one exception: one card turns them on and "
+       "they stay on until you turn them off.",
        "So a plan does not stall at the moment it should run.",
        "you", "You decided it on 27 December 2026.",
        "Delete it under Coming up to stop it. Loosening what may differ takes a card.",
@@ -374,7 +377,9 @@ RULES = (
        r"scheduled (?:modes?|tasks?)|standing approvals?|schedules?|approved? ahead",
        changed=(("2026-12-22", "New: one approval card can cover a scheduled mode."),
                 ("2026-12-27", "You widened it: everything you schedule asks when you set "
-                               "it up, and waits if something differs."))),
+                               "it up, and waits if something differs."),
+                ("2026-12-29", "You chose one approval for daily backups: they stay on "
+                               "until you turn them off."))),
 
     _r("phone_limits", "limits", "The phone may do more than it used to",
        "The phone may browse the model list, edit the memory map and edit deep settings, "

@@ -407,12 +407,16 @@ SECTIONS: tuple = (
     Section("big-model", ("the big model", "big model settings"), app="both"),
     Section("folders", ("folders atlas may look in", "folders", "the notion export")),
     Section("backup", ("backups", "backup settings")),
+    Section("free-space", ("free up space", "the free up space card", "storage cleanup")),
     # "Updates" (corrected 2026-10-10, the parity audit): the phone HAS its own
     # update card - net/UpdateCheck.kt, platform/UpdateChecker.kt and the
     # "Check for new versions" row on Platform checks (ReadinessScreen.kt, item
     # "this-app"), which is where OpenPlace.kt sends "open updates". Each app
     # checks its own release page. `jarvis_menus.py`'s `settings.updates` is
     # both for the same reason. `tool-updates` below really is the PC's.
+    # "What's built and tested" (2026-12-30): desktop Settings; the phone draws it
+    # on Brain (RoadmapPlate.kt).
+    Section("atlas-status", ("what's built and tested", "built and tested", "testing status"), app="both"),
     Section("updates", ("updates", "app updates"), app="both"),
     Section("tool-updates", ("tool updates", "check for tool updates"), app="desktop"),
     Section("more-options", ("more options", "startup and logs"), app="desktop"),
@@ -1696,10 +1700,10 @@ def set_auto_tools(on: bool, *, peer=None, local=None) -> Outcome:
         return _missing("the switch for turning on the tools a request needs")
     code, out = LIM.change({"key": "web_auto_tools", "value": bool(on)},
                            peer=peer, local=local)
-    return _say(code, out, on_ok=("Done. A request that needs a low-risk tool now gets it "
-                                  "for that request, and a tool that touches your privacy "
-                                  "asks you first." if on else
-                                  "Done. Atlas no longer turns on tools by itself."))
+    return _say(code, out, on_ok=("Done. Read-only tools (the web, the calculator) now "
+                                  "switch on by themselves for the request that needs them. "
+                                  "Anything else still asks you first." if on else
+                                  "Done. Atlas asks you first before switching on any tool."))
 
 
 def set_live_view(on: bool, *, peer=None, local=None) -> Outcome:
@@ -4428,7 +4432,8 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("auto_tools",
                ("turning on tools for a request", "automatic tools", "auto tools",
                 "tools turning on by themselves", "turning on the tools a request needs",
-                "tools on demand"),
+                "tools on demand", "switching on read-only tools itself",
+                "switch on read only tools yourself"),
                None, set_auto_tools),
     # Watching a website job, and running it in the background (2026-12-20).
     BoolSetting("live_view",

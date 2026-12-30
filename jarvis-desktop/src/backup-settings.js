@@ -23,10 +23,18 @@
  *    On is ONE approval card and is held on a stale link; off is instant.
  *  - restore_stories(name, code): unpacks that backup's story copy into a NEW
  *    folder. No card: it changes nothing that is already there.
+ *  - One recovery code, daily backups and extra places (2026-12-29, backend
+ *    jarvis_backup_auto.py; the view's `one_code`, missing on an older PC, and
+ *    then none of it is drawn). new_backup_code() shows a code once and
+ *    confirm_backup_code(code, replacing) takes it typed back; replacing one is
+ *    a card. set_backup_auto(on) and set_backup_place(place, path): ONE card,
+ *    held on a stale link. Off, clear_backup_place(place),
+ *    hide_backup_option(what, hide), set_backup_before_update(on) and
+ *    keep_backup(name, on) are instant.
  *  - list_backups: the files in the folder, newest first. A read.
  *  - preview_restore(name, code): decrypts to show counts and a date -
  *    never content. Changes nothing.
- *  - restore_backup(name, code): ONE approval card that always needs
+ *  - restore_backup(name, code, program): ONE approval card that always needs
  *    Windows Hello. Its answer may carry a SECOND one-time recovery code -
  *    for the safety backup Atlas makes of the current state first, so
  *    the restore itself can be undone.
@@ -48,6 +56,29 @@ const DETAIL = "Press Back up now to write one encrypted backup to a folder you 
   "its own recovery code, shown once. Keeps the newest 5. Weekly snapshots go " +
   "there too, and those are not encrypted unless you seal them, so a " +
   "cloud-synced folder will upload them as plain files.";
+/** The same card once ONE code is set up: no code per backup, and copies are
+ * kept by age. The weekly snapshots are a separate job and still not locked. */
+const DETAIL_ONE = (days) => "Every backup is locked, and your one recovery code opens it. " +
+  `Atlas keeps ${days} days of copies, always the newest five, and any you choose to keep. ` +
+  "Story recordings are not copied to the extra places. " +
+  "Weekly snapshots go to the main folder too, and those are not encrypted unless you seal " +
+  "them, so a cloud-synced folder will upload them as plain files.";
+const SETUP_WARN = "Write this down or save it somewhere safe, then type it back within 15 " +
+  "minutes. It opens every backup made from now on. Atlas will not show it again and cannot " +
+  "recover it. Nothing is set until you type it back.";
+const SETUP_REPLACING = " Backups made before still need the code they were made with.";
+const OLD_AFTER_S = 3 * 24 * 3600;
+/** The extras, in the order they are drawn. `idle` says what each one is for. */
+const EXTRAS = [
+  { id: "cloud", label: "Cloud folder", choose: "Choose a folder…",
+    idle: "Off. Pick a folder that OneDrive, NordLocker or a similar program uploads." },
+  { id: "usb", label: "USB drive", choose: "Choose the drive…",
+    idle: "Off. A copy you can unplug and put away." },
+  { id: "second_pc", label: "Second PC", choose: "Use this folder",
+    idle: "Off. A shared folder on your other PC, over Tailscale or Meshnet." },
+  { id: "before_update", label: "Before every update", choose: "Turn on",
+    idle: "Off. A backup just before Atlas updates, so you can go back." },
+];
 /** The folder the picker cannot accept, in the owner's words. The words
  * themselves come from Rust (backup.rs destination_problem), because that is
  * where the rule is checked - this only decides how they are shown. */
@@ -61,8 +92,8 @@ const LOST_CODE_WARN = "Write this down or save it somewhere safe now. Atlas wil
  * time), which nothing else on this panel said - one code per backup is not
  * what "a recovery code" suggests to someone who has not read the design. */
 const WHICH_BACKUP = (at) => "This code opens only the backup made " +
-  (at ? `${when(at)}` : "just now") + ". Every backup has its own code, so write the " +
-  "date down next to it.";
+  (at ? `${when(at)}` : "just now") + ". It is not your everyday recovery code, so write " +
+  "the date down next to it.";
 const NO_FOLDER_WHY = "Choose a folder before backing up.";
 const STALE = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 /** The block a run the PHONE started puts here (2026-10-24). The deadline is
@@ -97,6 +128,28 @@ const el = {
   folderWhy: $("bk-folder-why"),
   now: $("bk-now"),
   last: $("bk-last"),
+  warn: $("bk-warn"),
+  card: $("bk-card"),
+  autoRow: $("bk-auto-row"),
+  autoLine: $("bk-auto-line"),
+  auto: $("bk-auto"),
+  oneRow: $("bk-one-row"),
+  oneLine: $("bk-one-line"),
+  one: $("bk-one"),
+  setup: $("bk-setup"),
+  setupWarn: $("bk-setup-warn"),
+  setupCode: $("bk-setup-code"),
+  setupCopy: $("bk-setup-copy"),
+  setupTyped: $("bk-setup-typed"),
+  setupConfirm: $("bk-setup-confirm"),
+  setupCancel: $("bk-setup-cancel"),
+  extras: $("bk-extras"),
+  hiddenRow: $("bk-hidden-row"),
+  hiddenLine: $("bk-hidden-line"),
+  showHidden: $("bk-show-hidden"),
+  oldCodes: $("bk-old-codes"),
+  programRow: $("bk-program-row"),
+  program: $("bk-program"),
   stories: $("bk-stories"),
   storiesLine: $("bk-stories-line"),
   phone: $("bk-phone"),
@@ -119,6 +172,10 @@ const el = {
 let view = null;
 let backups = [];
 let busy = false;
+/** Whether the code on screen would replace one that is already set. */
+let replacing = false;
+/** What is typed for the second PC, kept across a repaint of its row. */
+let shareTyped = "";
 
 function node(tag, className, text) {
   const n = document.createElement(tag);
@@ -210,6 +267,129 @@ function paintStories() {
   el.stories.disabled = busy || Boolean(info.waiting);
 }
 
+/** Whatever needs saying first, or "". The PC's own warning wins; this adds the
+ * plain "too old" one, which the PC only says while daily backups are on. */
+function warningWords(one, last) {
+  if (!one) return "";
+  if (one.warning) return String(one.warning);
+  const good = Math.max(Number(one.last_ok_at) || 0, last && last.ok ? Number(last.at) || 0 : 0);
+  return good && Date.now() / 1000 - good > OLD_AFTER_S
+    ? "Your last backup is more than 3 days old." : "";
+}
+
+/** " Checked 2 hours ago..." when a later look found nothing new to save. */
+function checkedWords(one, last) {
+  const ok = Number(one && one.last_ok_at) || 0;
+  return ok && last && last.ok && ok > last.at + 60
+    ? ` Checked ${ago(ok)}: nothing had changed.` : "";
+}
+
+/** A card waiting, or one just answered with anything but yes. */
+function cardWords(one) {
+  if (!one) return "";
+  if (one.card_waiting) return `Waiting for your approval on the PC: ${one.card_waiting}.`;
+  const last = one.last_card;
+  if (!last || last.outcome === "approved") return "";
+  if (last.at && Date.now() / 1000 - last.at > 600) return "";
+  const how = { denied: "you said no", timed_out: "the card ran out of time" }[last.outcome]
+    || "the approval did not go through";
+  return `Nothing changed for "${last.what}": ${how}.`;
+}
+
+/** The one line beside an extra. */
+function extraLine(extra, one) {
+  if (extra.id === "before_update") {
+    if (one.before_update) return "On. If that backup fails, Atlas does not update.";
+    return one.one_code ? extra.idle : `${extra.idle} Set up your recovery code first.`;
+  }
+  const place = (one.places || {})[extra.id] || {};
+  if (!place.set) return extra.idle;
+  const where = place.path ? `Copied to ${place.path}.` : "On.";
+  if (place.status === "ok") return `${where} The last copy worked.`;
+  if (extra.id === "usb" && place.status === "not there right now") {
+    return `${where} Not plugged in right now. Atlas copies when it is back.`;
+  }
+  return place.status ? `${where} The last copy did not work: ${place.status}.`
+    : `${where} Nothing copied yet.`;
+}
+
+function extraOn(extra, one) {
+  return extra.id === "before_update" ? Boolean(one.before_update)
+    : Boolean(((one.places || {})[extra.id] || {}).set);
+}
+
+function extraRow(extra, one) {
+  const on = extraOn(extra, one);
+  const row = node("div", "row");
+  row.dataset.extra = extra.id;
+  row.append(node("span", "label", extra.label), node("span", "sc-line", extraLine(extra, one)));
+  if (extra.id === "second_pc" && !on) {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = "\\\\my-pc.tail1234.ts.net\\backups";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.value = shareTyped;
+    input.setAttribute("aria-label", "The other PC's shared folder");
+    input.addEventListener("input", () => { shareTyped = input.value; });
+    row.append(input);
+  }
+  const main = node("button", "btn small",
+    on ? (extra.id === "before_update" ? "Turn off" : "Stop copying") : extra.choose);
+  main.type = "button";
+  // Stopping never waits; adding one does, for the one card there can be.
+  main.disabled = busy || (!on && (extra.id === "before_update"
+    ? !one.one_code : Boolean(one.card_waiting)));
+  main.addEventListener("click", () => pressExtra(extra, on));
+  const hide = node("button", "btn small", "Don't show me this");
+  hide.type = "button";
+  hide.disabled = busy;
+  hide.setAttribute("aria-label", `Don't show me this: ${extra.label}`);
+  hide.addEventListener("click", () => hideExtra(extra, on));
+  row.append(main, hide);
+  return row;
+}
+
+/** Everything the 2026-12-29 backend added. An older PC has no `one_code`. */
+function paintOne(lastBackup) {
+  const one = view.one_code || null;
+  const code = Boolean(one && one.one_code);
+  el.autoRow.hidden = el.oneRow.hidden = el.extras.hidden = !one;
+  el.programRow.hidden = !one || backups.length === 0;
+  el.oldCodes.hidden = !code || backups.length === 0;
+  el.detail.textContent = code ? DETAIL_ONE(one.keep_days || 14) : DETAIL;
+  el.warn.textContent = warningWords(one, lastBackup);
+  el.warn.hidden = !el.warn.textContent;
+  el.card.textContent = cardWords(one);
+  el.card.hidden = !el.card.textContent;
+  const hidden = one && Array.isArray(one.hidden)
+    ? EXTRAS.filter((x) => one.hidden.includes(x.id)) : [];
+  el.hiddenRow.hidden = hidden.length === 0;
+  if (!one) return;
+  el.autoLine.textContent = one.auto
+    ? "On. Once a day, only if something changed."
+    : (!code ? "Off. Set up your recovery code first."
+      : (!view.folder ? "Off. Choose a folder first."
+        : "Off. Atlas asks you once, then backs up once a day if something changed."));
+  el.auto.textContent = one.auto ? "Turn off" : "Turn on";
+  el.auto.disabled = busy || (!one.auto && (!code || !view.folder || Boolean(one.card_waiting)));
+  el.oneLine.textContent = code ? "Set. One code opens every new backup."
+    : "Not set. Set one up once, and it opens every new backup.";
+  el.one.textContent = code ? "Replace the code" : "Set up a code";
+  el.one.disabled = busy || Boolean(one.card_waiting);
+  el.setupConfirm.disabled = busy;
+  // Drawn again only when a press is not in the middle of being typed: the
+  // second PC's box would lose the cursor on every approval-queue update.
+  const typing = el.extras.contains(document.activeElement)
+    && document.activeElement.tagName === "INPUT";
+  if (!typing || busy) {
+    el.extras.replaceChildren(...EXTRAS.filter((x) => !hidden.includes(x))
+      .map((x) => extraRow(x, one)));
+  }
+  el.hiddenLine.textContent = `Hidden: ${hidden.map((x) => x.label.toLowerCase()).join(", ")}.`;
+  el.showHidden.disabled = busy;
+}
+
 function restoreRow(b) {
   const li = node("li", "sc-gpu");
   li.append(node("span", "sc-gpu-name", when(b.at)));
@@ -233,6 +413,16 @@ function restoreRow(b) {
   restore.addEventListener("click", () => doRestore(b.name, codeInput.value, out));
   const row = node("div", "row");
   row.append(codeInput, preview, restore, getStories);
+  const one = view.one_code;
+  if (one && one.one_code) {
+    const kept = Array.isArray(one.kept) && one.kept.includes(b.name);
+    if (kept) li.append(node("span", "sc-gpu-role", "Kept until you say otherwise"));
+    const keep = node("button", "btn small", kept ? "Stop keeping" : "Keep this one");
+    keep.type = "button";
+    keep.disabled = busy;
+    keep.addEventListener("click", () => act("keep_backup", { name: b.name, on: !kept }));
+    row.append(keep);
+  }
   li.append(row, out);
   return li;
 }
@@ -247,7 +437,6 @@ function paint() {
   }
   el.state.hidden = true;
   el.body.hidden = false;
-  el.detail.textContent = DETAIL;
   el.folder.textContent = view.folder || "Not set";
   el.chooseFolder.disabled = busy;
   const pendingFolder = view.pending_folder_card;
@@ -277,9 +466,11 @@ function paint() {
   const lastBackup = view.last_backup || (newest ? { ok: true, at: newest.at } : null);
   el.last.textContent = lastBackup
     ? (lastBackup.ok
-      ? `Last backup: ${ago(lastBackup.at)} (${when(lastBackup.at)}).`
+      ? `Last backup: ${ago(lastBackup.at)} (${when(lastBackup.at)}).` +
+        checkedWords(view.one_code, lastBackup)
       : `Last backup attempt failed: ${lastBackup.error}`)
     : keptWords(backups);
+  paintOne(lastBackup);
   const pendingRestore = view.pending_restore_card;
   const lastRestore = view.last_restore;
   const pendingDelete = view.pending_delete_older_card;
@@ -393,8 +584,9 @@ async function backupNow() {
       showCode("Your new backup's recovery code", out.recovery_code, out.at);
       say(out.message || "Backed up.", "ok");
     } else {
+      // No code of its own once ONE code is set up: just the PC's sentence.
       say(String((out && (out.message || out.error)) || "Could not back up."),
-        out && out.ok === false ? "bad" : "");
+        out && out.ok === false ? "bad" : (out && out.ok ? "ok" : ""));
     }
   } catch (error) {
     say(problemWords(error), "bad");
@@ -444,6 +636,107 @@ async function finishPhone() {
     busy = false;
   }
   await load();
+}
+
+/** One change, the PC's own sentence back, and a fresh read. `card` marks the
+ * direction that raises an approval card: only that one waits for the link. */
+async function act(command, args, { card = false, busyWords = "" } = {}) {
+  if (card && !live()) {
+    say(STALE, "bad");
+    return null;
+  }
+  busy = true;
+  if (busyWords) say(busyWords);
+  paint();
+  let out = null;
+  try {
+    out = await TAURI.core.invoke(command, args);
+    if (out && out.cancelled) {
+      say("");
+    } else if (out && out.refused) {
+      say(`${REFUSED_TITLE} ${out.error}`, "bad");
+    } else {
+      say(String((out && (out.message || out.error)) || "Done."),
+        out && out.ok === false ? "bad" : (out && out.waiting ? "" : "ok"));
+    }
+  } catch (error) {
+    say(problemWords(error), "bad");
+  } finally {
+    busy = false;
+  }
+  await load();
+  return out;
+}
+
+function hideSetup() {
+  el.setup.hidden = true;
+  el.setupCode.textContent = "";
+  el.setupTyped.value = "";
+}
+
+async function newCode() {
+  const out = await act("new_backup_code");
+  if (!out || !out.ok || !out.recovery_code) return;
+  replacing = Boolean(out.replacing);
+  el.setupWarn.textContent = SETUP_WARN + (replacing ? SETUP_REPLACING : "");
+  el.setupCode.textContent = out.recovery_code;
+  el.setupTyped.value = "";
+  el.setup.hidden = false;
+  say("");
+  el.setupTyped.focus();
+}
+
+/** A wrong code leaves the box up, so a slip can be fixed. */
+async function confirmCode() {
+  const code = el.setupTyped.value.trim();
+  if (!code) {
+    say("Type the code back first.", "bad");
+    return;
+  }
+  const out = await act("confirm_backup_code", { code, replacing }, { card: replacing });
+  if (out && out.ok) hideSetup();
+}
+
+async function toggleAuto() {
+  const on = !(view && view.one_code && view.one_code.auto);
+  await act("set_backup_auto", { on }, { card: on });
+}
+
+async function pressExtra(extra, on) {
+  if (extra.id === "before_update") {
+    await act("set_backup_before_update", { on: !on });
+  } else if (on) {
+    await act("clear_backup_place", { place: extra.id });
+  } else if (extra.id === "second_pc") {
+    const path = shareTyped.trim();
+    if (!path) {
+      say("Type the other PC's shared folder first.", "bad");
+      return;
+    }
+    const out = await act("set_backup_place", { place: extra.id, path },
+      { card: true, busyWords: "Looking for that folder…" });
+    if (out && out.ok) shareTyped = "";
+  } else {
+    await act("set_backup_place", { place: extra.id },
+      { card: true, busyWords: "Choose a folder…" });
+  }
+}
+
+async function hideExtra(extra, on) {
+  if (on && !window.confirm(`${extra.label} is on. Hiding it turns it off too. ` +
+    "Backups already made stay where they are.")) {
+    return;
+  }
+  await act("hide_backup_option", { what: extra.id, hide: true });
+}
+
+async function showHidden() {
+  const hidden = (view && view.one_code && view.one_code.hidden) || [];
+  for (const what of [...hidden]) {
+    const out = await act("hide_backup_option", { what, hide: false });
+    if (!out || out.ok === false) return;
+  }
+  say("Every option is shown again.", "ok");
 }
 
 async function toggleStories() {
@@ -541,17 +834,20 @@ async function doRestore(name, code, out) {
       "until it does.";
     return;
   }
+  const program = !el.programRow.hidden && el.program.checked;
   if (!window.confirm(
     "Restore Atlas from this backup? This replaces your memory, chat history, settings " +
     "and notes with what was saved then. You will need to approve a card with Windows " +
-    "Hello. Atlas backs up your current data first, so this can be undone.")) {
+    "Hello. Atlas backs up your current data first, so this can be undone." +
+    (program ? "\n\nYou also ticked Atlas's program files, so those go back to that day's " +
+      "version too." : ""))) {
     return;
   }
   busy = true;
   out.textContent = "Waiting for your approval, with Windows Hello…";
   paint();
   try {
-    const resp = await TAURI.core.invoke("restore_backup", { name, code });
+    const resp = await TAURI.core.invoke("restore_backup", { name, code, program });
     out.textContent = String((resp && resp.message) || "Waiting for your approval.");
   } catch (error) {
     out.textContent = problemWords(error);
@@ -611,6 +907,25 @@ if (el.section) {
     }
   });
   el.codeDone.addEventListener("click", hideCode);
+  el.auto.addEventListener("click", toggleAuto);
+  el.one.addEventListener("click", newCode);
+  el.setupConfirm.addEventListener("click", confirmCode);
+  el.setupTyped.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !busy) confirmCode();
+  });
+  el.setupCancel.addEventListener("click", () => {
+    hideSetup();
+    say("Nothing was changed.");
+  });
+  el.setupCopy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(el.setupCode.textContent || "");
+      say("Copied. Paste it somewhere safe now.", "ok");
+    } catch {
+      say("Could not copy - select the code and copy it by hand.", "bad");
+    }
+  });
+  el.showHidden.addEventListener("click", showHidden);
 }
 onLink(() => paint());
 // A card answered (or expired): the folder or the last outcome may have

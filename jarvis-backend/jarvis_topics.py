@@ -1711,7 +1711,9 @@ def handle_post(route: str, body, store=None, *, outside: bool = False) -> tuple
 def annotate_memory_reply(route: str, obj, store=None):
     """The owner's lists and export, with topics applied: /api/memory/facts
     leaves out the facts of an OFF topic (a count says how many, and the topic
-    view's "Show them" lists them) and gives each fact its topic id;
+    view's "Show them" lists them) and gives each fact its topic id, and a
+    fact saved before the facts/preferences mark existed gets one from its
+    words (the desktop hides its All / Facts / Preferences filter without it);
     /api/memory/export keeps everything and adds the topic column and the list
     of topics. Any failure returns the reply untouched."""
     if not isinstance(obj, dict) or not isinstance(obj.get("facts"), list):
@@ -1728,6 +1730,9 @@ def annotate_memory_reply(route: str, obj, store=None):
             continue
         if isinstance(f, dict) and isinstance(f.get("id"), int):
             f = dict(f, topic=mapping.get(f["id"], UNSORTED))
+            if (route == "/api/memory/facts" and "preference" in f
+                    and f["preference"] is None):
+                f["preference"] = int(_memory().is_preference(f.get("text")))
         facts.append(f)
     out = dict(obj, facts=facts)
     if hide:

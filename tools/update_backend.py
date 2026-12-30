@@ -2388,6 +2388,30 @@ def run_repairs(repo, backend, say) -> None:
         say("NOTE  some repairs could not be made; the lines starting REFUSED say which")
 
 
+#: Phone steps the owner chose to run without a card (docs/DECISIONS.md, 12
+#: December 2026). A settings file from before that has no line for them, and a
+#: missing line means "ask". The update never writes the line: it would loosen a
+#: permission rule in his own file without a card.
+NO_CARD_CHOSEN = {"phone_everyday": "opening an app you named, or play and pause",
+                  "phone_screen_read": "reading the screen of an app you named"}
+
+
+def still_asking_note(backend) -> str:
+    """One line naming the chosen phone steps this PC still asks about, or ""."""
+    tomllib = _toml()
+    try:
+        doc = tomllib.loads((Path(backend) / FRAMEWORK_NAME).read_text(encoding="utf-8"))
+        lines = (doc.get("autonomy") or {}).get("tiers") or {}
+        asked = [words for name, words in NO_CARD_CHOSEN.items() if name not in lines]
+    except (AttributeError, OSError, ValueError):
+        return ""
+    if not asked:
+        return ""
+    return ("NOTE  Atlas still asks before these phone steps: " + "; ".join(asked)
+            + ". Nothing was changed. To stop the cards, open Settings, What asks first, "
+              "Your phone.")
+
+
 def deploy_route(repo, backend, *, say=print, module=None, version_reader=None,
                  desktop_exe=None, skip_plugins=False, show=None,
                  resolve_shas=None, plugin_runner=None, probe_client=None,
@@ -2481,6 +2505,9 @@ def deploy_route(repo, backend, *, say=print, module=None, version_reader=None,
         except OSError:
             pass
     run_repairs(repo, backend, tell)
+    note = still_asking_note(backend)
+    if note:
+        tell(note)
     report["repaired"] = save_repaired(backend, old, tell)
     reseal_manifest(backend, module, before, tell)
     # SUCCESS IS THE SAME PROOF AS TODAY, read back: the bytes are proved by the
@@ -4017,7 +4044,8 @@ def resolve_deploy_commit(repo, *, ref=None, installed="") -> dict:
     if fetch_failed:
         note = (f"the read-only git fetch did not finish ({err or code}), so this "
                 f"run could only use a commit this checkout already had")
-    release = release_pinned_by_app() or read_published_release(repo)
+    pinned = release_pinned_by_app()
+    release = pinned or read_published_release(repo)
     published = ""
     release_why = release["why"]
     if release["commit"]:
@@ -4034,6 +4062,12 @@ def resolve_deploy_commit(repo, *, ref=None, installed="") -> dict:
             release_why = (f"the published release names commit "
                            f"{release['commit'][:12]}, but this checkout does not "
                            f"have it")
+    if pinned and not published:
+        # The app checked this release's signature. Anything else, main
+        # included, is unchecked code, so nothing is deployed instead.
+        return {"commit": "", "from": "", "note": note,
+                "why": (f"nothing could be pinned: {release_why}. Nothing else was "
+                        f"deployed in its place.")}
     origin = _resolve_commit(repo, PIN_BRANCH)
     release_words = PIN_PUBLISHED_WORDS
     if release["version"]:

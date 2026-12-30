@@ -78,6 +78,7 @@ object MenuPlaces {
         "email-sending" to "settings.email-sending",
         "folders" to "settings.folders",
         "backup" to "settings.backup",
+        "free-space" to "settings.free-space",
         "watch-notify" to "settings.watch-notify",
         "phone-notify" to "settings.phone-notify",
         "screen-look" to "settings.screen-look",
@@ -309,6 +310,7 @@ object MenuPlaces {
         "brain.work.quiz.youtube" to "QuizPlate: the YouTube link block",
         "brain.work.quiz.watch" to "QuizPlate: the Watch a video together block (WatchAlongBlock)",
         "settings.focus-presets" to "HardwarePlate: the Focus presets section inside the Hardware plate",
+        "settings.atlas-status" to "RoadmapPlate: the What's built and tested section inside the Roadmap plate",
         "settings.media-index" to "SettingsScreen: the Searchable recordings and videos block inside the Folders row (2026-12-12, read-only)",
         // `settings.notifications` (2026-10-29, the settings wrong-app audit's
         // finding 7): the phone DOES change the PC's own seven kinds, inside its

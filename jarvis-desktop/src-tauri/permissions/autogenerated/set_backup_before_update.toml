@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-backup-before-update"
+description = "Enables the set_backup_before_update command without any pre-configured scope."
+commands.allow = ["set_backup_before_update"]
+
+[[permission]]
+identifier = "deny-set-backup-before-update"
+description = "Denies the set_backup_before_update command without any pre-configured scope."
+commands.deny = ["set_backup_before_update"]

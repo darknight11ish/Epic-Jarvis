@@ -993,7 +993,8 @@ class ChatSession(
         // question is taken now (or the reason there is none is said) - never
         // before, never streamed (ScreenWatch). Not in Live.
         if (!live) ScreenWatch.beforeQuestion()
-        val look = if (live) null else ScreenLook.forQuestion()
+        // (In Live, only the read this very question asked for: ScreenAsk.)
+        val look = ScreenLook.forQuestion(message, live)
         // A picture the owner attached themselves is THEIR photo, not the screen:
         // the held Watch picture is not sent beside it, and the message is not
         // marked as a screen picture (the PC would read only its words and keep
