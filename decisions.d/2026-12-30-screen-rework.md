@@ -1,0 +1,1 @@
+- **2026-12-30 — Privacy page, Help page and tabs:** the owner approved four pictures (screen-rework-2026-12-30): a Privacy page, a Help page with four tabs, and tabs on Memory and on Work. Nothing existing is removed or hidden, and no new ability or route comes with them: the new pages show and open. Tabs are on the PC only (docs/ARCHITECTURE.md section 8). Rules: none.

@@ -126,7 +126,7 @@ object MenuCatalog {
         Menu("brain.tab.work", "Work", "Focus, chatbots, coaches, quiz and the rest.", true, false, "brain", "work", "tab", null, null, true, false, "", listOf("work")),
         Menu("brain.tab.projects", "Projects", "Projects, their notes, benchmarks and goals.", true, true, "brain", "projects", "tab", "group.goals-projects", null, true, false, "", listOf("projects")),
         Menu("brain.tab.privacy", "Privacy", "What Atlas keeps, what may leave this PC, and what it may do.", true, false, "brain", "privacy", "tab", null, null, true, false, "", listOf("privacy", "the privacy page")),
-        Menu("brain.tab.tutorials", "Help", "Start here, everything Atlas can do, the tutorials and FAQ, and the rules.", true, false, "brain", "tutorials", "tab", null, null, true, false, "", listOf("help", "help page", "tutorials", "tutorials and the faq", "faq", "the faq", "frequently asked questions")),
+        Menu("brain.tab.tutorials", "Tutorials and the FAQ", "How Atlas works, step by step, and the answers to the usual questions.", true, false, "brain", "tutorials", "tab", null, null, true, false, "", listOf("tutorials", "tutorials and the faq", "faq", "the faq", "frequently asked questions")),
         Menu("brain.tab.modes", "Modes", "One mode for this PC and the phone.", true, false, "brain", "modes", "tab", null, null, true, false, "", listOf("modes")),
         Menu("brain.tab.galaxy", "Galaxy", "The map of what Atlas knows.", true, false, "brain", "galaxy", "tab", null, null, true, false, "", listOf("galaxy")),
         Menu("brain.tab.now", "Now", "What Atlas is doing right now.", true, false, "brain", "now", "tab", null, null, true, false, "", listOf("now")),

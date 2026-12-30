@@ -4688,7 +4688,8 @@ button.page-row:hover {
   color: var(--bg-window);
   font-weight: 600;
 }
-.tab-off {
+/* `data-tabs="all"` is the tests' way to read every card at once (uikit.mjs). */
+html:not([data-tabs="all"]) .tab-off {
   display: none !important;
 }
 .help-finder {

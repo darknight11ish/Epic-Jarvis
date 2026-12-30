@@ -1985,8 +1985,8 @@ export const MENUS = [
   },
   {
     "id": "brain.tab.tutorials",
-    "title": "Help",
-    "about": "Start here, everything Atlas can do, the tutorials and FAQ, and the rules.",
+    "title": "Tutorials and the FAQ",
+    "about": "How Atlas works, step by step, and the answers to the usual questions.",
     "apps": [
       "desktop"
     ],
@@ -1999,8 +1999,6 @@ export const MENUS = [
     "collapse": false,
     "why": "",
     "names": [
-      "help",
-      "help page",
       "tutorials",
       "tutorials and the faq",
       "faq",
@@ -3582,9 +3580,8 @@ export const ALIASES = {
   "hardware and models": "settings.hardware",
   "headless browser": "settings.browser-engine",
   "heatmap": "brain.projects.progress",
-  "help": "brain.tab.tutorials",
+  "help": "entry.help",
   "help button": "entry.help",
-  "help page": "brain.tab.tutorials",
   "hermes skills": "settings.skills-menu",
   "history": "brain.tab.history",
   "history entry": "entry.history",

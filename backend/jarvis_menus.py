@@ -736,14 +736,14 @@ MENUS: tuple = (
     _m("brain.tab.privacy", "Privacy",
        "What Atlas keeps, what may leave this PC, and what it may do.",
        (DESKTOP,), area="brain", view="privacy", kind="tab", names=("privacy", "the privacy page")),
-    _m("brain.tab.tutorials", "Help",
-       "Start here, everything Atlas can do, the tutorials and FAQ, and the rules.",
+    _m("brain.tab.tutorials", "Tutorials and the FAQ",
+       "How Atlas works, step by step, and the answers to the usual questions.",
        (DESKTOP,), area="brain", view="tutorials", kind="tab",
        # "faq", "the faq" and "frequently asked questions" moved here from the
        # Settings card "Help and FAQ" on 2026-10-08: they are the names the
        # owner already says for Help, and this is the place those names now
        # answer with. Nothing else in the catalogue claims them.
-       names=("help", "help page", "tutorials", "tutorials and the faq", "faq", "the faq",
+       names=("tutorials", "tutorials and the faq", "faq", "the faq",
               "frequently asked questions")),
     _m("brain.tab.modes", "Modes", "One mode for this PC and the phone.", (DESKTOP,),
        area="brain", view="modes", kind="tab", names=("modes",)),

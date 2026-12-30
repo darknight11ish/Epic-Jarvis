@@ -19,7 +19,7 @@ async function check(name, fn) {
 
 const { base, close } = await K.serve();
 const browser = await K.launch();
-const page = await K.open(browser, base, "brain.html", { brain: K.BRAIN }, { width: 1200, height: 860 });
+const page = await K.open(browser, base, "brain.html", { brain: K.BRAIN, viewTabs: true }, { width: 1200, height: 860 });
 const pick = (view) => page.click(`#tab-${view}`);
 const shown = (selector) => page.$eval(selector, (n) => !n.classList.contains("tab-off"));
 
