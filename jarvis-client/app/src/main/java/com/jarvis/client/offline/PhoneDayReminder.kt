@@ -57,8 +57,11 @@ object PhoneDayReminder {
         if (dated.isEmpty()) return if (unclear) refuse(MyDayWords.UNSURE) else null
 
         val days = dated.count { !PART_OF_TODAY.matches(it) }
-        val whenWords = parts.pieces.joinToString(" ")
-        if (unclear || days > 1 || DANGLING.containsMatchIn(parts.task) || TIME.containsMatchIn(parts.task) ||
+        // "3.30" is read as "3:30": the reader of days knows only the colon.
+        val whenWords = DOTTED.replace(parts.pieces.joinToString(" "), "$1:$2")
+        val dangling = DANGLING.containsMatchIn(parts.task) && !PHRASAL.containsMatchIn(parts.task)
+        if (unclear || days > 1 || parts.pieces.size - dated.size > 1 || parts.forAtEnd || dangling ||
+            TIME.containsMatchIn(parts.task) ||
             MIDNIGHT.containsMatchIn(whenWords)
         ) {
             return refuse(MyDayWords.UNSURE)
@@ -71,6 +74,8 @@ object PhoneDayReminder {
         val command = MyDayWords.parse("remind me to $PLACEHOLDER $whenWords", now)
         val read = command as? MyDayWords.Command.AddReminder
             ?: return command as? MyDayWords.Command.Refuse ?: refuse(MyDayWords.UNSURE)
+        // Anything left over means part of the "when" was not understood.
+        if (read.text != PLACEHOLDER) return refuse(MyDayWords.UNSURE)
         // "On Friday", said on a Friday before that time: today or next week?
         val today = now.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }
         if (read.repeat == MyDay.Repeat.NONE &&
@@ -93,13 +98,19 @@ object PhoneDayReminder {
 
     private fun refuse(line: String) = MyDayWords.Command.Refuse(line)
 
-    private data class Parts(val pieces: List<String>, val task: String)
+    /** [forAtEnd]: "buy tickets for Friday", where the day may be the task's. */
+    private data class Parts(val pieces: List<String>, val task: String, val forAtEnd: Boolean)
 
     /** Takes day, time and repeat phrases off the two ends of [body]. */
     private fun split(body: String): Parts {
         val front = mutableListOf<String>()
         val back = mutableListOf<String>()
-        var rest = FILLER.replace(body.trim(' ', ',', '.', '!'), "")
+        var rest = PLEASE.replace(body.trim(' ', ',', '.', '!'), "")
+        // "Thanks" or "ok" is dropped only after a day or time, never from a task.
+        THANKS.find(rest)?.let { m ->
+            val before = rest.substring(0, m.range.first).trimEnd(' ', ',', '.')
+            if (TRAILING.containsMatchIn(before)) rest = before
+        }
         while (true) {
             val m = LEADING.find(rest) ?: break
             front += m.groupValues[1]
@@ -113,7 +124,7 @@ object PhoneDayReminder {
         }
         // "set a reminder for Friday at 3 to call Sam": the "to" came after.
         rest = rest.replace(Regex("^(?:to|that)\\s+", RegexOption.IGNORE_CASE), "")
-        return Parts(front + back, rest.trim())
+        return Parts(front + back, rest.trim(), back.any { it.startsWith("for ", ignoreCase = true) })
     }
 
     /**
@@ -133,10 +144,11 @@ object PhoneDayReminder {
     private const val ORDINAL = "(?:\\d{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|" +
         "eighth|ninth|tenth|eleventh|twelfth|[a-z]+teenth|twentieth|thirtieth|twenty[- ][a-z]+|thirty[- ]first)"
     private const val PART = "(?: (?:morning|afternoon|evening|night))?"
-    private const val COUNT = "(?:\\d+|a|one|two|three|four|five|six)"
+    private const val COUNT = "(?:\\d+|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+    private const val SHORT_MONTHS = "(?:jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)"
 
     private const val CLOCK = "(?:(?:at )?\\d{1,2}(?:[:.]\\d{2})? ?(?:a\\.?m\\.?|p\\.?m\\.?)|" +
-        "at \\d{1,2}(?::\\d{2})?(?: o'?clock)?(?: in the (?:morning|afternoon|evening)| at night)?|" +
+        "at \\d{1,2}(?:[:.]\\d{2})?(?: o'?clock)?(?: in the (?:morning|afternoon|evening)| at night)?|" +
         "at (?:noon|midday|midnight))"
 
     private const val DAY_PHRASE =
@@ -157,12 +169,20 @@ object PhoneDayReminder {
     private val MIDNIGHT = Regex("\\bmidnight\\b", RegexOption.IGNORE_CASE)
     private val TOMORROW = Regex("\\btomorrow\\b(?! (?:morning|afternoon|evening|night))", RegexOption.IGNORE_CASE)
     private val EARLY_NO_AM_PM = Regex("\\bat [1-6](?::\\d{2})?(?: o'?clock)?(?! ?(?:\\d|:|a\\.?m|p\\.?m| in the| at night))\\b", RegexOption.IGNORE_CASE)
-    private val FILLER = Regex("[\\s,]+(?:please|thanks|thank you|okay|ok)$", RegexOption.IGNORE_CASE)
+    private val PLEASE = Regex("[\\s,]+please$", RegexOption.IGNORE_CASE)
+    private val THANKS = Regex("[\\s,]+(?:thanks|thank you|okay|ok)$", RegexOption.IGNORE_CASE)
+    private val DOTTED = Regex("(\\d)\\.(\\d{2})")
+
+    /** "Log in", "turn the oven on": the last word belongs to the verb. */
+    private val PHRASAL = Regex(
+        "\\b(?:log|sign|check|clock|turn|switch|plug)(?: [\\w']+){0,3} (?:in|on)$",
+        RegexOption.IGNORE_CASE,
+    )
 
     /** A word that shows the day taken off the end belonged to the task. */
     private val DANGLING = Regex(
         "\\b(?:a|an|the|his|her|their|my|our|your|about|by|of|for|from|before|after|until|till|through|" +
-            "and|or|with|to|on|at|in|last|every|each|no|than)$",
+            "and|or|with|to|on|at|in|last|every|each|no|than|what'?s|do|does|is|are)$",
         RegexOption.IGNORE_CASE,
     )
 
@@ -175,13 +195,16 @@ object PhoneDayReminder {
             "the \\d{1,2}(?:st|nd|rd|th)$|$MONTHS $ORDINAL$|(?:in|next) $MONTHS$|" +
             "(?<!about )next (?:week|month|year)$|in (?:$COUNT|a couple(?: of)?|a few) (?:days?|weeks?|months?|years?|fortnight)|" +
             "(?:days?|weeks?|months?) (?:from|after) (?:now|today|tomorrow|$DAYS)|day after tomorrow|fortnight|" +
-            "a week(?: today| tomorrow)?$|$DAYS week$|end of (?:the )?(?:week|month|year)$|" +
+            "a week(?: today| tomorrow)?$|$COUNT weeks$|$DAYS week$|end of (?:the )?(?:week|month|year)$|" +
             "later (?:in the|this) week|this coming \\w+|" +
             "(?:every|each) (?:other|\\d+|two|three|second|hour|day|week|month|year|morning|afternoon|evening|night|weekday)|" +
             "in the (?:mornings|afternoons|evenings)|(?:once|twice|\\d+ times) a (?:day|week)|hourly|nightly|" +
             "(?:on|at) (?:christmas|new year'?s?(?: day| eve)?|halloween|easter|valentine'?s?(?: day)?|thanksgiving|my birthday)$|" +
             "$DAYS (?:through|thru|and|or) |(?:through|thru|or|and) (?:on |next )?$DAYS(?!['’])|on $DAYS(?!['’\\w])|" +
-            "on \\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\b",
+            "on \\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|" +
+            "on (?:$SHORT_MONTHS\\.? \\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}(?:st|nd|rd|th)? $SHORT_MONTHS)|" +
+            "weeks? today|the week after|$DAYS after next|$DAYS \\d{1,2}(?:st|nd|rd|th)|next week sometime|" +
+            "every single|(?:$DAYS|$MONTHS \\d{1,2}(?:st|nd|rd|th)?) about)\\b",
         RegexOption.IGNORE_CASE,
     )
 

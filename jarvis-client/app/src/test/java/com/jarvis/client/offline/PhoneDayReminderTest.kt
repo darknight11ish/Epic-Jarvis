@@ -164,6 +164,50 @@ class PhoneDayReminderTest {
     }
 
     @Test
+    fun aDottedTimeIsThatTime() {
+        for (said in listOf("3.30pm", "3.30 p.m.", "15.30", "3:30 pm")) {
+            assertEquals(said, LocalDateTime.of(2027, 1, 1, 15, 30), add("remind me to call Sam on Friday at $said").at)
+        }
+        assertEquals(LocalDateTime.of(2026, 12, 31, 15, 30), add("remind me to call Sam tomorrow at 3.30 pm").at)
+        assertEquals(MyDay.Repeat.DAILY, add("remind me to take my pills every day at 8.30 pm").repeat)
+    }
+
+    @Test
+    fun theTaskKeepsItsOwnWords() {
+        assertEquals("say thank you", add("remind me on Friday to say thank you").text)
+        assertEquals("reply ok", add("remind me on Friday to reply ok").text)
+        assertEquals("call Sam", add("remind me to call Sam on Friday at 3 pm thanks").text)
+        assertEquals("turn the heating on", add("remind me on Friday to turn the heating on").text)
+        assertEquals("log in", add("remind me on Friday to log in").text)
+        for (said in listOf("log in today at 3 pm", "turn the oven on at 5 pm tonight")) {
+            assertNull(said, read("remind me to $said"))
+        }
+    }
+
+    @Test
+    fun moreWaysOfSayingWhenAreRefused() {
+        for (said in listOf(
+            "check what's on Friday at 3 pm",
+            "tell Sam I can't do Friday at 3 pm",
+            "buy tickets for Friday at 3 pm",
+            "call Sam on Jan 5 at 3 pm",
+            "call Sam on 5 Jan at 3 pm",
+            "call Sam two weeks today at 3 pm",
+            "call Sam the week after next at 3 pm",
+            "call Sam the Friday after next at 3 pm",
+            "call Sam Monday 5th at 3 pm",
+            "call Sam next week sometime at 3 pm",
+            "call Sam Friday about the lease at 3 pm",
+            "call Sam on January 5 about rent at 3 pm",
+            "take my pills every single day at 8 pm",
+        )) {
+            val command = read("remind me to $said")
+            assertTrue("$said -> $command", command is MyDayWords.Command.Refuse)
+        }
+        assertTrue(read("remind me at 2 pm to call Sam on Friday at 5 pm") is MyDayWords.Command.Refuse)
+    }
+
+    @Test
     fun noAlarmIsOfferedForAnotherDay() {
         assertTrue(PhoneDayReminder.namesAnotherDay("wake me Friday at 7"))
         assertTrue(PhoneDayReminder.namesAnotherDay("wake me the day after tomorrow at 7"))
