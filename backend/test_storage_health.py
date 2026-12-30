@@ -112,6 +112,7 @@ def build_world(tmp: Path) -> dict:
     write(live / "jarvis-framework.toml", b"[autonomy]\n")
     write(live / "keep-me.txt", b"the owner's own file\n")
     write(live / "__pycache__" / "jarvis_hud.cpython-312.pyc", PYC_LIVE)
+    write(live / "loose.py", b"x = 1\n")
     write(live / "loose.pyc", PYC_LOOSE)
     write(live / "_jarvis-logs" / "hud-2026-11-03.log", LOG_ONE)
     write(live / "_jarvis-logs" / "events.log", LOG_TWO)
@@ -506,6 +507,24 @@ def t_apply_pycache_deletes_exactly_the_plan():
               user_before == user_after)
         check("the same plan cannot be carried out twice",
               H.apply_cleanup(["pycache"], plan["token"], now=NOW + 31)["ok"] is False)
+
+
+def t_only_what_really_rebuilds_or_is_old_is_deleted():
+    with tempfile.TemporaryDirectory() as raw:
+        world = build_world(Path(raw))
+        only = write(world["live"] / "vendor" / "compiled_only.pyc", b"the only copy")
+        deep = world["temp"] / "jarvis-run-123"
+        for i in range(8):
+            deep = deep / "d{0}".format(i)
+        later = NOW + 40 * 24 * 3600
+        fresh = write(deep / "fresh.txt", b"in use")
+        os.utime(fresh, (later - 5, later - 5))
+        plan = H.plan_cleanup(["pycache", "temp_files"], world["roots"], now=later)
+        names = [i["name"] for i in plan["items"]]
+        check("a .pyc with no .py beside it is never planned",
+              only.name not in names, names)
+        check("a temp folder with a new file deep inside is not old",
+              "jarvis-run-123" not in names, names)
 
 
 def t_apply_stops_when_a_planned_file_changed():
@@ -1070,7 +1089,8 @@ def t_a_card_of_long_paths_is_never_cut():
 # ---------------------------------------------------------------------------
 
 def main():
-    for fn in (t_build_cache_search_has_a_total_time_limit,
+    for fn in (t_only_what_really_rebuilds_or_is_old_is_deleted,
+               t_build_cache_search_has_a_total_time_limit,
                t_scan_reports_folders_and_disks,
                t_scan_finds_the_candidate_categories,
                t_scan_skips_links_and_junctions,
