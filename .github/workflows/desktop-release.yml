@@ -15,31 +15,14 @@
 # app cannot verify is worse than no update, so there is no unsigned path to
 # the release.
 #
-# Which branches publish: main and the owner's working branch
-# `claude/admiring-ritchie-5urg5h` only (the owner installs from those, like
-# the phone). Since 2026-09-26 no other branch starts this workflow on a push
-# (other claude/ branches used to, and whichever pushed last replaced the
-# owner's download). "Run workflow" by hand still builds any branch, keeping
-# the installer as a run artifact only. The release notes and latest.json name
-# the branch and commit, so a build from the working branch is never mistaken
-# for one from main.
+# Which branches publish: main only (the owner's old working branch was taken
+# off on 2026-12-30: it no longer exists, and anyone able to create it could
+# publish with no pull request). "Run workflow" by hand still builds any
+# branch, keeping the installer as a run artifact only.
 #
-# TODO (for the owner, not a blocker and not changed here on purpose): the list
-# above names `claude/admiring-ritchie-5urg5h` as the working branch, and that
-# is no longer where the work happens - `fix/2026-10-04-audit-pass` is. A push
-# there starts nothing at all (see `on.push.branches` above), which is the safe
-# default rather than a fault. To get the first signed installer, with the two
-# secrets from INSTALL.md's "The desktop installer, and the update signing
-# key" in place:
-#   * run it by hand from that branch - Actions -> Desktop release -> Run
-#     workflow -> choose the branch. It signs, and publishes nothing, because
-#     publishing is what the list above decides; the installer and its .sig
-#     are still kept with the run. Install that one by hand, once; or
-#   * merge to `main` (the one pull request the owner already planned) and let
-#     the push sign and publish it.
-# Widening the list is a one-line edit here, and it is deliberately left to the
-# owner: whichever branch is named becomes a branch that can replace his own
-# download.
+# It publishes only after CI's required checks pass on the same commit, and it
+# signs a record of that commit (latest.json `source_signature`) that the app
+# checks before it moves the program folder.
 #
 # Where it publishes: the rolling release tagged `desktop-latest`, the exact
 # URL in tauri.conf.json. Not `/releases/latest/`: that is whichever full
@@ -56,9 +39,7 @@ name: Desktop release
 on:
   workflow_dispatch:
   push:
-    # main, and the owner's working branch (the owner installs from those,
-    # as with the phone's client-latest).
-    branches: [main, "claude/admiring-ritchie-5urg5h"]
+    branches: [main]
     # Both halves update together (the owner, 2026-11-30): a change to the
     # backend the app deploys publishes a release too, so "Update everything"
     # is offered for it. Test files alone change nothing on the PC.
@@ -71,6 +52,11 @@ on:
       - "tools/update_backend.py"
       - "tools/reconcile_live_backend.py"
       - "scripts/apply-patches.ps1"
+      # Fixes that live only here reach the PC too (audit B16, 2026-12-30).
+      - "tools/repair_live_backend_gaps.py"
+      - "tools/enable_new_tools.py"
+      - "tools/hud-deltas/**"
+      - "plugins/**"
       - ".github/workflows/desktop-release.yml"
 
 # Read only by default; the one job below, which publishes, may write.
@@ -79,7 +65,9 @@ permissions:
 
 concurrency:
   group: desktop-release-${{ github.ref }}
-  cancel-in-progress: true
+  # Not cancelled: a run waits for CI before publishing, and on a busy day every
+  # newer push would otherwise cancel it before it got there.
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
@@ -88,9 +76,11 @@ env:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 90
+    # The build, then the wait for CI's checks.
+    timeout-minutes: 180
     permissions:
       contents: write
+      checks: read
     defaults:
       run:
         shell: bash
@@ -104,6 +94,9 @@ jobs:
     # tag's commit the same way and change both.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The token is not left in the checkout for the build to read.
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
@@ -124,7 +117,6 @@ jobs:
           # A yes/no only. The key itself is not read here.
           HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
           IS_DEFAULT_BRANCH: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
-          IS_WORK_BRANCH: ${{ github.ref == 'refs/heads/claude/admiring-ritchie-5urg5h' }}
         run: |
           set -euo pipefail
           pubkey=$(node -e 'const c = require("./src-tauri/tauri.conf.json"); const k = ((c.plugins || {}).updater || {}).pubkey || ""; process.stdout.write(k.trim() ? "yes" : "no")')
@@ -143,11 +135,11 @@ jobs:
             why="The signing secret is set, but tauri.conf.json has no public key (plugins.updater.pubkey), so the app could not check a signed download. Nothing is signed or published until it is added."
           else
             sign=true
-            if [ "$IS_DEFAULT_BRANCH" = "true" ] || [ "$IS_WORK_BRANCH" = "true" ]; then
+            if [ "$IS_DEFAULT_BRANCH" = "true" ]; then
               publish=true
               why="Signed, and published to the '$TAG' release as version $version, from $GITHUB_REF_NAME."
             else
-              why="Signed, but $GITHUB_REF_NAME is neither main nor the owner's working branch, so it is not published."
+              why="Signed, but $GITHUB_REF_NAME is not main, so it is not published."
             fi
           fi
 
@@ -232,6 +224,56 @@ jobs:
           # fallback only, so keep a week (package-efficiency ruling, 2026-10-22).
           retention-days: 7
 
+      # Nothing is published for a commit whose required checks did not pass
+      # (the seven that gate a merge, CLAUDE.md).
+      - name: Wait for CI's required checks on this commit
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          required="rust frontend backend backend-windows credential-manager powershell-5 phone-unit-tests"
+          for _ in $(seq 1 180); do
+            runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+              --jq '.check_runs[] | select(.app.slug == "github-actions") | [.name, .status, .conclusion // ""] | @tsv') \
+              || { echo "GitHub did not answer; trying again."; sleep 30; continue; }
+            waiting=""
+            for name in $required; do
+              row=$(printf '%s\n' "$runs" | awk -F'\t' -v n="$name" '$1 == n' | head -1)
+              status=$(printf '%s' "$row" | cut -f2)
+              result=$(printf '%s' "$row" | cut -f3)
+              if [ "$status" != "completed" ]; then
+                waiting="$waiting $name"
+              elif [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
+                echo "::error::The check '$name' ended as '$result', so this build is not published."
+                exit 1
+              fi
+            done
+            if [ -z "$waiting" ]; then
+              echo "All required checks passed."
+              exit 0
+            fi
+            echo "Waiting for:$waiting"
+            sleep 30
+          done
+          echo "::error::CI's checks did not finish in time, so this build is not published."
+          exit 1
+
+      # The same key as the installer, over a few lines naming the version and
+      # the commit. Without it the app will not move the program folder.
+      - name: Sign the source record
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          node scripts/updater-manifest.mjs --source-text source.txt \
+            --version "$VERSION" --commit "$GITHUB_SHA"
+          npx tauri signer sign source.txt
+          test -s source.txt.sig
+
       - name: Write latest.json
         if: steps.plan.outputs.publish == 'true'
         env:
@@ -254,6 +296,7 @@ jobs:
             --base-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}" \
             --nsis "dist/jarvis-desktop_${VERSION}_x64-setup.exe" \
             --notes "$notes" \
+            --source-signature source.txt.sig \
             --out dist/latest.json
           cat dist/latest.json
 

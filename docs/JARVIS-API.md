@@ -44593,6 +44593,17 @@ nothing. It sets `JARVIS_INSIDE_PATCHER=1` for its child, which is how
 `backend/run_suites.py` knows a suite sweep belongs to the update that is
 running.
 
+**The release's code is checked first (2026-12-30).** `latest.json` carries
+`source_signature`: CI signs the version and the full commit with the updater
+key. Both doors (this one and the desktop's "Update everything") move the
+program folder only to that commit and only when the signature checks out;
+otherwise nothing runs. This run hands the commit to the backend tool
+(`JARVIS_UPDATE_RELEASE_COMMIT`), and `update-jarvis.ps1` then pulls nothing.
+A run started by hand at the PC is not checked. Someone who can merge into
+`main` still gets a signed release. The desktop's quiet install also runs at
+most once a week and waits for a press when `release_source.rs` finds a
+change on its list (a backstop, not proof).
+
 ### 226.5 Honest limits
 
 - **The phone's screen is built (2026-12-08).** `net/PhoneUpdate.kt` and

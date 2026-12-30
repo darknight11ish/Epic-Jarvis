@@ -1306,7 +1306,11 @@ if ($isGit -and (Get-Command git -ErrorAction SilentlyContinue)) {
     $ErrorActionPreference = 'Continue'
     try { $up = @(& git -C $RepoRoot rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>$null) } finally { $ErrorActionPreference = $prevEap }
     if ($up -and $up.Count -gt 0) { $upstream = "$($up[0])".Trim() }
-    if (-not $upstream) {
+    if ($env:JARVIS_UPDATE_RELEASE_COMMIT) {
+        # Atlas started this run for one release whose signature it checked, and
+        # has already moved the folder there. Pulling would run unchecked code.
+        Info "this run is for one checked release, so nothing is pulled"
+    } elseif (-not $upstream) {
         Info "this branch has no remote to pull from (it was made on this PC), so the"
         Info "code already in this folder is used"
     } elseif ($Print) {

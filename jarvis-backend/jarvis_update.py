@@ -108,7 +108,9 @@ installs and never starts a PowerShell.
 """
 from __future__ import annotations
 
+import base64
 import collections
+import hashlib
 import json
 import os
 import subprocess
@@ -1784,7 +1786,66 @@ def _git(repo: Path, *args: str):
                        if os.name == "nt" else 0))
 
 
-def bring_folder_to_release(repo, *, git: Optional[Callable] = None) -> str:
+#: `plugins.updater.pubkey` from the desktop's tauri.conf.json: the key the
+#: release's source record is signed with. A copy, so that nothing in the
+#: program folder decides which key is trusted (the suite keeps the two equal).
+RELEASE_PUBKEY = ("dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMwRTM3MDZERTdGQUI0Q0UKUldU"
+                  "T3RQcm5iWERqTUsxQmVreWlJWDRiYWlBR3ZXRXB3ZndRMXljR001ZUw5VDRUM0FCS2thZ2QK")
+NOT_CHECKED = ("The new release's code could not be checked against its signature, so "
+               "the program folder was not moved.")
+
+
+def _signed_source_text(version: str, commit: str) -> bytes:
+    """What CI signs (`updater-manifest.mjs` `signedSourceText`)."""
+    return f"atlas-source-v1\nversion={version}\ncommit={commit}\n".encode()
+
+
+def verified_commit(manifest, *, pubkey: str = RELEASE_PUBKEY) -> Optional[str]:
+    """The commit the release was built from, only when its minisign signature
+    proves it for this version; otherwise None. Fails closed."""
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        commit = str(manifest.get("commit") or "")
+        version = str(manifest.get("version") or "")
+        if len(commit) != 40 or set(commit) - set("0123456789abcdef"):
+            return None
+        key = base64.b64decode(base64.b64decode(pubkey).decode().splitlines()[1])
+        lines = base64.b64decode(str(manifest.get("source_signature") or ""),
+                                 validate=True).decode().splitlines()
+        signed = base64.b64decode(lines[1])
+        trusted = lines[2].split("trusted comment: ", 1)[1]
+        kind, key_id, signature = signed[:2], signed[2:10], signed[10:]
+        if key[:2] != b"Ed" or key_id != key[2:10] or kind not in (b"Ed", b"ED"):
+            return None
+        message = _signed_source_text(version, commit)
+        if kind == b"ED":
+            message = hashlib.blake2b(message).digest()
+        public = Ed25519PublicKey.from_public_bytes(key[10:])
+        public.verify(signature, message)
+        public.verify(base64.b64decode(lines[3]), signature + trusted.encode())
+        return commit
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def _published_release() -> Optional[tuple]:
+    """(version, signed commit) of the newest published release, or None."""
+    try:
+        import jarvis_quick
+        manifest, _why = jarvis_quick._release_manifest()
+    except Exception:                                   # noqa: BLE001
+        return None
+    commit = verified_commit(manifest) if manifest else None
+    return (str(manifest["version"]), commit) if commit else None
+
+
+def _published_commit() -> Optional[str]:
+    release = _published_release()
+    return release[1] if release else None
+
+
+def bring_folder_to_release(repo, *, git: Optional[Callable] = None,
+                            release: Optional[Callable] = None) -> str:
     """Move the program folder forward to the published release, if it is safe.
 
     The updater script that does the work is read FROM that folder. Measured
@@ -1801,13 +1862,19 @@ def bring_folder_to_release(repo, *, git: Optional[Callable] = None) -> str:
         return ""
     run = git or _git
     try:
+        commit = (release or _published_commit)()
+        if not commit:
+            return NOT_CHECKED
+        wanted = commit + "^{commit}"
         if run(repo, "fetch", "--quiet", "origin", RELEASE_REF).returncode != 0:
             return ("The newest code could not be fetched, so the program folder "
                     "was not moved.")
+        if run(repo, "cat-file", "-e", wanted).returncode != 0:
+            run(repo, "fetch", "--quiet", "origin")     # the tag has moved on
         if run(repo, "merge-base", "--is-ancestor", "HEAD",
-               "FETCH_HEAD").returncode != 0:
+               wanted).returncode != 0:
             return ""                       # at it, ahead of it, or another line
-        heads = run(repo, "rev-parse", "HEAD", "FETCH_HEAD").stdout.split()
+        heads = run(repo, "rev-parse", "HEAD", wanted).stdout.split()
         if len(heads) != 2 or heads[0] == heads[1]:
             return ""
         status = run(repo, "status", "--porcelain", "--untracked-files=no")
@@ -1815,7 +1882,7 @@ def bring_folder_to_release(repo, *, git: Optional[Callable] = None) -> str:
             return ("The program folder has edited files, so it was not moved to "
                     "the newest code.")
         if run(repo, "checkout", "--quiet", "--detach",
-               "FETCH_HEAD").returncode != 0:
+               wanted).returncode != 0:
             return ("The program folder could not be moved to the newest code, so "
                     "it stays where it was.")
     except Exception as exc:                            # noqa: BLE001
@@ -1886,17 +1953,30 @@ def helper_main(argv=None) -> int:
                      from_version=args.from_version,
                      to_version=args.to_version, request_id=request_id)
         beat.start()
+        # Checked before anything from the program folder runs: no signed
+        # record of the release's code, no update.
+        release = _published_release()
+        if release is None:
+            phase, reason = FAILED, ("Atlas did not update: the new release's code "
+                                     "could not be checked against its signature. "
+                                     "Nothing was changed.")
+            return 1
         # Before the script is read: an old folder means an old updater.
-        moved = bring_folder_to_release(Path(args.script).parent.parent)
+        moved = bring_folder_to_release(Path(args.script).parent.parent,
+                                        release=lambda: release[1])
         progress = ""
         if moved:
             tail.append(moved)
         # The same allowlist the detached helper itself was given: the script
         # needs PATH and the settings named in `CHILD_ENV_NAMES`, and nothing
         # else this process inherited (`HUD_TOKEN` included) rides along.
+        env = child_env()
+        # The same pin the desktop's own press hands the backend tool, so it
+        # deploys the checked release and nothing newer.
+        env["JARVIS_UPDATE_RELEASE_VERSION"], env["JARVIS_UPDATE_RELEASE_COMMIT"] = release
         proc = subprocess.Popen(
             _updater_argv(Path(args.script), Path(args.backend)),
-            cwd=str(args.backend), env=child_env(),
+            cwd=str(args.backend), env=env,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, errors="replace", bufsize=1,
             creationflags=(getattr(subprocess, "CREATE_NO_WINDOW", 0)
