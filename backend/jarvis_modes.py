@@ -46,7 +46,7 @@ THE SHAPE (nothing is guessed, nothing is applied by a question)
             says what changed and how to put it back.
     "undo that mode" / "turn off study mode" / "back to normal"
          -> puts every setting it changed back to what it was, and asks the
-            desktop to undo its layout change when the mode made one.
+            desktop to undo the mode's own layout change (never one of yours).
     "save this as my reading mode"   -> keeps today's wording settings as a mode.
     "what modes do I have" / "which mode am I in" / "forget my reading mode".
 
@@ -61,6 +61,10 @@ owner's back:
   * it is never silent: when a rule changes the mode, the reply that turn carries
     one line saying which rule did it and how to undo it, and a rule is only
     checked on a turn the quick path answers (so that line has somewhere to be);
+  * what the owner set by hand stays (the owner, 2026-12-30): a rule changes the
+    other things and says what it left (`note_hand`, `_set_by_hand`);
+  * a rule never raises the security level: only a mode the owner starts by hand
+    does (the owner, 2026-12-30);
   * the owner always wins: "undo that mode" while a rule's mode is on switches the
     rule off for the rest of that situation, and a mode the owner started
     themselves is never replaced by a rule;
@@ -340,8 +344,73 @@ def _set_face(value) -> tuple:
     return bool(outcome.ok), "" if outcome.ok else outcome.said
 
 
+# --------------------------------------------------------------------------
+#   What the owner set by hand (2026-12-30): a rule leaves those alone
+# --------------------------------------------------------------------------
+
+#: The settings whose own setters report here. The face has no setter of its
+#: own here: a face that was picked at all is one somebody picked.
+_HAND_KEYS = ("style", "words", "brevity", "formality", "humor")
+HAND_FILE = "hand-settings.json"
+
+#: Set while a mode itself is writing, so its writes are not taken for the owner's.
+_WRITING = threading.local()
+
+
+def _hand_path(key: str) -> Path:
+    """Beside the setting's own file, so it follows that module's folder."""
+    if key in ("style", "words"):
+        return _style_mod().path().parent / HAND_FILE
+    return _manner_mod().settings_path().parent / HAND_FILE
+
+
+def _hand_keys(path: Path) -> set:
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        return {k for k in raw.get("keys", []) if k in _HAND_KEYS}
+    except Exception:
+        return set()
+
+
+def note_hand(key: str) -> None:
+    """A setting's own setter calls this: the owner (not a mode) chose it."""
+    if key not in _HAND_KEYS or getattr(_WRITING, "on", False):
+        return
+    try:
+        path = _hand_path(key)
+        with _LOCK:
+            keys = _hand_keys(path)
+            if key in keys:
+                return
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_name(path.name + ".tmp")
+            tmp.write_text(json.dumps({"keys": sorted(keys | {key})}), encoding="utf-8")
+            os.replace(tmp, path)
+    except Exception:                                 # noqa: BLE001 - never breaks a setter
+        pass
+
+
+def _set_by_hand(key: str, now: dict) -> bool:
+    """True when `key` is the owner's own choice: their setter reported it, or it
+    is not the shipped default (which covers choices made before this existed)."""
+    if key not in now:
+        return False
+    if key == "face":
+        return now[key] is not None
+    try:
+        if key in _HAND_KEYS and key in _hand_keys(_hand_path(key)):
+            return True
+        if key in ("style", "words"):
+            return now[key] != {"style": "auto", "words": "normal"}[key]
+        M = _manner_mod()
+        return now[key] != M._BY_ID[M._DEFAULT_PERSONALITY]["dials"].get(key, now[key])
+    except Exception:                                 # noqa: BLE001 - unsure: leave it alone
+        return True
+
+
 def _write_one(key: str, value) -> tuple:
     """Set ONE setting through the function its own control calls. (ok, why)."""
+    _WRITING.on = True
     try:
         if key == "style":
             _style_mod().set_style(value)
@@ -358,6 +427,8 @@ def _write_one(key: str, value) -> tuple:
         return True, ""
     except Exception as exc:                          # noqa: BLE001 - said, not hidden
         return False, str(exc) or "that setting would not take it"
+    finally:
+        _WRITING.on = False
 
 
 # --------------------------------------------------------------------------
@@ -509,10 +580,13 @@ def _by_hand(key: str, wrote: dict, now: dict) -> bool:
     """True when the owner changed `key` themselves since a mode set it."""
     return key in wrote and key in now and now[key] != wrote[key]
 
-def _layout_handle(text: str) -> Optional[str]:
+def _layout_handle(text: str, *, made: Optional[list] = None,
+                   targets: Optional[list] = None) -> Optional[str]:
+    """`made` collects the id of the command sent; `targets` turns "undo" into
+    "undo only these commands" (a mode never takes back a change of the owner's)."""
     try:
         import jarvis_ui_layout as UI
-        return UI.handle(text)
+        return UI.handle(text, made=made, targets=targets)
     except Exception:                                 # noqa: BLE001 - said, not hidden
         return None
 
@@ -540,6 +614,20 @@ def _load_preset(preset: str) -> str:
 
 def _spawn(run: Callable[[], None]) -> None:
     threading.Thread(target=run, name="jarvis-mode-preset", daemon=True).start()
+
+
+def _would_raise(level: str) -> bool:
+    try:
+        import jarvis_security_level as SL
+        return SECURITY_ORDER.index(level) > SECURITY_ORDER.index(SL.level())
+    except Exception:                           # noqa: BLE001
+        return False
+
+
+def _kept_words(keys: list) -> str:
+    names = [_LABEL[k] for k in keys]
+    listed = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+    return f"I left your {listed} as you set {'it' if len(names) == 1 else 'them'}."
 
 
 def _raise_security(level: str) -> str:
@@ -581,8 +669,11 @@ def tools_off() -> set:
 
 
 def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]] = None,
-          by_rule: str = "") -> str:
-    """Turn a mode on. Remembers what each setting was, so `undo()` can put it back."""
+          by_rule: str = "", notes: Optional[list] = None) -> str:
+    """Turn a mode on. Remembers what each setting was, so `undo()` can put it back.
+
+    `by_rule` means nobody asked just now: what the owner set by hand stays, and
+    security is not raised. Both are said, and added to `notes`."""
     modes = all_modes()
     if name not in modes:
         return f"I do not have a mode called {name}. Say \"what modes do I have\"."
@@ -595,9 +686,9 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
         # Switching from one mode to another keeps the ORIGINAL settings, so "undo"
         # always goes back to how it was before any mode, not to the previous mode.
         snapshot = dict(prior["snapshot"]) if prior and isinstance(prior.get("snapshot"), dict) else {}
-        layout_changed = bool(prior and prior.get("layout_changed"))
+        layout_ids = list(prior.get("layout_ids") or []) if prior else []
         wrote = dict(prior.get("wrote") or {}) if prior else {}
-    changed, failed = [], []
+    changed, failed, kept = [], [], []
     # What the last mode set and this one does not goes back first, unless the
     # owner has changed it by hand since: then it is theirs.
     for key in [k for k in snapshot if k not in values]:
@@ -617,6 +708,9 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
             continue
         if before.get(key) == want:
             continue
+        if by_rule and _set_by_hand(key, before):
+            kept.append(key)
+            continue
         ok, why = _write_one(key, want)
         if ok:
             if _by_hand(key, wrote, before):
@@ -628,14 +722,17 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
             failed.append(f"{_LABEL[key]} ({why})")
     layout_said = ""
     if "layout" in values:
-        layout_said = layout_handler(f"switch to the {LAYOUT_NAMES[values['layout']]} layout") or ""
-        layout_changed = layout_changed or layout_said.startswith("Done")
-    elif layout_changed:
-        layout_said = layout_handler(_LAYOUT_UNDO) or ""
-        layout_changed = not layout_said.startswith("Done")
+        made = []
+        layout_said = layout_handler(f"switch to the {LAYOUT_NAMES[values['layout']]} layout",
+                                     made=made) or ""
+        layout_ids += made
+    elif layout_ids:
+        layout_said = layout_handler(_LAYOUT_UNDO, targets=layout_ids) or ""
+        if layout_said.startswith("Done"):
+            layout_ids = []
     with _LOCK:
         data = _load()
-        data["active"] = {"name": name, "snapshot": snapshot, "layout_changed": layout_changed,
+        data["active"] = {"name": name, "snapshot": snapshot, "layout_ids": layout_ids,
                           "wrote": wrote, "at": _clock(), "by_rule": by_rule}
         _save(data)
     # After the mode is saved: its tools are held back from this moment on.
@@ -643,15 +740,26 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
     if "preset" in values:
         preset_said = (f"Say \"start {name} mode\" to also load its model." if by_rule
                        else _load_preset(values["preset"]))
-    security_said = _raise_security(values["security"]) if "security" in values else ""
+    security_said = ""
+    if "security" in values and not by_rule:
+        security_said = _raise_security(values["security"])
+    elif "security" in values and _would_raise(values["security"]):
+        security_said = ("I did not raise the security level: only a mode you start yourself "
+                         "does that.")
+    left = [p for p in (_kept_words(kept) if kept else "",
+                        security_said if by_rule else "") if p]
+    if notes is not None:
+        notes.extend(left)
     parts = [f"{name.title()} mode is on."]
     if changed:
         parts.append("Changed: " + ", ".join(
             f"{_LABEL[k]} to {_say_value(k, values[k])}" for k in changed) + ".")
-    elif not (preset_said or security_said or values.get("tools_off")):
+    elif not (kept or preset_said or security_said or values.get("tools_off")):
         parts.append("Your settings were already that way.")
     if values.get("tools_off"):
         parts.append(f"Held back while it is on: {_say_value('tools_off', values['tools_off'])}.")
+    if kept:
+        parts.append(_kept_words(kept))
     parts += [p for p in (preset_said, security_said) if p]
     if layout_said:
         parts.append(layout_said.replace(" Say \"undo that layout change\" to put it back.", ""))
@@ -683,8 +791,8 @@ def undo(*, layout_handler: Optional[Callable[[str], Optional[str]]] = None,
         ok, why = _write_one(key, snapshot[key])
         (back if ok else failed).append(_LABEL[key] if ok else f"{_LABEL[key]} ({why})")
     layout_said = ""
-    if active.get("layout_changed"):
-        layout_said = layout_handler(_LAYOUT_UNDO) or ""
+    if active.get("layout_ids"):
+        layout_said = layout_handler(_LAYOUT_UNDO, targets=list(active["layout_ids"])) or ""
     with _LOCK:
         data = _load()
         data["active"] = None
@@ -1056,6 +1164,7 @@ def view() -> dict:
         name = str(active.get("name"))
         values = (modes.get(name) or {}).get("values", {})
         on = {"name": name, "title": name.title(), "colour": values.get("colour", "grey"),
+              "at": active.get("at"),
               "layout": values.get("layout", ""), "by_rule": bool(active.get("by_rule"))}
     choices = {
         "style": [{"id": k, "name": v} for k, v in _VALUE_WORDS["style"].items()],
@@ -1345,8 +1454,10 @@ def tick(now: Optional[float] = None, surface: str = "unknown", *,
                 return f"{str(active['name']).title()} mode turned itself off: that situation is over."
         if not wanted:
             return ""
-        apply(wanted["mode"], layout_handler=layout_handler, by_rule=wanted["id"])
+        notes: list = []
+        apply(wanted["mode"], layout_handler=layout_handler, by_rule=wanted["id"], notes=notes)
         return (f"{wanted['mode'].title()} mode is on because of your rule ({rule_words(wanted)}). "
+                + "".join(n + " " for n in notes) +
                 "Say \"undo that mode\" to turn it off for now.")
     except Exception:                       # noqa: BLE001 - a rule never breaks a reply
         return ""
@@ -1370,8 +1481,9 @@ def add_rule(rule: dict) -> str:
         nid = f"r{int(_clock() * 1000) % 10_000_000}"
         rules.append({**rule, "mode": name, "id": nid})
         _save(data)
-    return (f"Rule saved: {rule_words({**rule, 'mode': name})}. It only turns a mode on, and a mode "
-            "only changes wording and the desktop screen. I tell you each time it does, and "
+    return (f"Rule saved: {rule_words({**rule, 'mode': name})}. It only turns a mode on. It leaves your "
+            "answer length, tone, words, long-answer style, humour and face where you set them, "
+            "and never raises security or loads a model. I tell you each time it does, and "
             "\"undo that mode\" switches it off for that situation. Say \"remove the rule for "
             f"{name} mode\" to end it.")
 

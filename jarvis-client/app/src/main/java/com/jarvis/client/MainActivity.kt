@@ -2203,15 +2203,10 @@ class MainActivity : FragmentActivity() {
         val lockdown by JarvisRuntime.lockdown.collectAsState()
         val modesView by JarvisRuntime.modes.collectAsState()
         // A mode with the Simple screen: Simple Home while it is on (net/Modes.kt).
-        LaunchedEffect(modesView?.active?.layout, modesView == null) {
+        val modeActivation = modesView?.active?.let { "${it.name}@${it.at}" }.orEmpty()
+        LaunchedEffect(modeActivation, modesView?.active?.layout, modesView == null) {
             val view = modesView ?: return@LaunchedEffect
-            val kept = getSharedPreferences("modes", android.content.Context.MODE_PRIVATE)
-            val now = appearance.look.value
-            val step = com.jarvis.client.net.Modes.homeStep(
-                view.active?.layout.orEmpty(), now.simpleHome, kept.getBoolean("set_simple_home", false),
-            ) ?: return@LaunchedEffect
-            appearance.setLook(now.copy(simpleHome = step.first))
-            kept.edit().putBoolean("set_simple_home", step.second).apply()
+            appearance.stepModeHome(modeActivation, view.active?.layout.orEmpty())
         }
         val trusted by JarvisRuntime.trusted.collectAsState()
 

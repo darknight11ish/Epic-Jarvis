@@ -47,6 +47,9 @@ class AppearanceStore(context: Context) {
         .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val offers = OffersPrefs.of(context)
 
+    /** What the mode that is on did to Simple Home ([stepModeHome]). */
+    private val modePrefs = context.applicationContext.getSharedPreferences("modes", Context.MODE_PRIVATE)
+
     private val _chrome = MutableStateFlow(Themes.byId(prefs.getString(KEY_THEME, null)))
     val chrome: StateFlow<Chrome> = _chrome.asStateFlow()
 
@@ -80,6 +83,12 @@ class AppearanceStore(context: Context) {
     val galaxy: StateFlow<GalaxyLook> = _galaxy.asStateFlow()
 
     fun setGalaxy(value: GalaxyLook) {
+        // Constellation is never sent (see [toSyncDocument]), so it is not waiting to be.
+        setUnsent(SHARED_GALAXY, value != GalaxyLook.Constellation)
+        putGalaxy(value)
+    }
+
+    private fun putGalaxy(value: GalaxyLook) {
         prefs.edit { putString(KEY_GALAXY, value.id) }
         _galaxy.value = value
     }
@@ -131,8 +140,37 @@ class AppearanceStore(context: Context) {
      */
     val look: StateFlow<Look> = _look.asStateFlow()
 
-    /** Clamped and saved. Anything out of range is pulled back in, never refused. */
+    /**
+     * A change the owner made (every screen, button and chat command). A Simple
+     * Home set by hand is the owner's: a mode that had turned it on lets go.
+     */
     fun setLook(value: Look) {
+        if (value.simpleHome != _look.value.simpleHome) {
+            modePrefs.edit { putBoolean(KEY_SIMPLE_BY_MODE, false) }
+        }
+        saveLook(value)
+    }
+
+    /** Simple Home for the mode that is on ([com.jarvis.client.net.Modes.homeStep]). */
+    fun stepModeHome(activation: String, layout: String) {
+        val step = com.jarvis.client.net.Modes.homeStep(
+            activation,
+            layout,
+            _look.value.simpleHome,
+            com.jarvis.client.net.Modes.HomeMemory(
+                handled = modePrefs.getString(KEY_SIMPLE_HANDLED, null).orEmpty(),
+                setByMode = modePrefs.getBoolean(KEY_SIMPLE_BY_MODE, false),
+            ),
+        )
+        modePrefs.edit {
+            putString(KEY_SIMPLE_HANDLED, step.memory.handled)
+            putBoolean(KEY_SIMPLE_BY_MODE, step.memory.setByMode)
+        }
+        step.set?.let { saveLook(_look.value.copy(simpleHome = it)) }
+    }
+
+    /** Clamped and saved. Anything out of range is pulled back in, never refused. */
+    private fun saveLook(value: Look) {
         val clamped = value.clamped()
         prefs.edit { putString(KEY_LOOK, encodeLook(clamped)) }
         val was = _look.value
@@ -312,11 +350,21 @@ class AppearanceStore(context: Context) {
     }
 
     fun setFace(id: String) {
+        setUnsent(SHARED_FACE, true)
+        putFace(id)
+    }
+
+    private fun putFace(id: String) {
         prefs.edit { putString(KEY_FACE, id) }
         _faceId.value = id
     }
 
     fun setBindings(value: Bindings) {
+        setUnsent(SHARED_BINDINGS, true)
+        putBindings(value)
+    }
+
+    private fun putBindings(value: Bindings) {
         prefs.edit { putString(KEY_BINDINGS, encode(value)) }
         _bindings.value = value
     }
@@ -330,6 +378,7 @@ class AppearanceStore(context: Context) {
     }
 
     fun resetBindings() {
+        setUnsent(SHARED_BINDINGS, true)
         prefs.edit { remove(KEY_BINDINGS) }
         _bindings.value = Bindings.DEFAULTS
     }
@@ -485,7 +534,9 @@ class AppearanceStore(context: Context) {
 
     /**
      * `POST /api/appearance`'s body, per `docs/APPEARANCE-API.md`: `face`,
-     * `bindings` and `galaxy`, nothing else - the server owns `updated` and
+     * `bindings` and `galaxy`, nothing else, and only those changed ON THIS
+     * PHONE and not yet sent ([SharedLook]): a key left out keeps the PC's
+     * value, so an old copy here never overwrites a newer choice there. The server owns `updated` and
      * stamps it itself, and the theme is deliberately not here. Faces, state
      * colours and the Galaxy's look are a shared vocabulary across the owner's
      * devices; the theme is a per-screen taste the desktop's own CSS and this
@@ -494,13 +545,13 @@ class AppearanceStore(context: Context) {
      */
     fun toSyncDocument(): JSONObject {
         val root = JSONObject()
-        _faceId.value.takeIf { it.isNotBlank() }?.let { root.put("face", it) }
-        root.put("bindings", bindingsToJson(_bindings.value))
+        _faceId.value.takeIf { it.isNotBlank() && unsent(SHARED_FACE) }?.let { root.put("face", it) }
+        if (unsent(SHARED_BINDINGS)) root.put("bindings", bindingsToJson(_bindings.value))
         // The look travels too (2026-10-28). The constellation is left OUT
         // rather than sent as "constellation": it is what the desktop shows
         // when nobody has chosen one, and a phone that has never been near the
         // switch must not overwrite a look chosen on the PC.
-        _galaxy.value.takeIf { it.id != GalaxyLook.Constellation.id }
+        _galaxy.value.takeIf { it.id != GalaxyLook.Constellation.id && unsent(SHARED_GALAXY) }
             ?.let { root.put("galaxy", it.id) }
         return root
     }
@@ -518,10 +569,17 @@ class AppearanceStore(context: Context) {
      * private-language problem in a new place.
      */
     fun applySyncDocument(doc: JSONObject) {
-        doc.optString("face").takeIf { it.isNotEmpty() }?.let { setFace(it) }
-        doc.optJSONObject("bindings")?.let { setBindings(parseBindings(it)) }
+        doc.optString("face").takeIf { it.isNotEmpty() }?.let {
+            putFace(fromPc(SHARED_FACE, _faceId.value, it))
+        }
+        doc.optJSONObject("bindings")?.let {
+            val pc = encode(parseBindings(it))
+            val keep = fromPc(SHARED_BINDINGS, encode(_bindings.value), pc)
+            if (keep == pc) putBindings(parseBindings(it))
+        }
         if (doc.has("galaxy")) {
-            setGalaxy(GalaxyLook.byId(doc.optString("galaxy")))
+            val pc = GalaxyLook.byId(doc.optString("galaxy")).id
+            putGalaxy(GalaxyLook.byId(fromPc(SHARED_GALAXY, _galaxy.value.id, pc)))
         }
         // animal.patch (2026-09-28): the shared animal switches ride along.
         // Never sent back - [toSyncDocument] leaves them out, and the PC
@@ -530,6 +588,33 @@ class AppearanceStore(context: Context) {
             com.jarvis.client.net.AnimalOptions.decode(a.toString())?.let { setAnimal(it) }
         }
     }
+
+    /** The PC has [doc] (a [toSyncDocument] it answered OK to). */
+    fun markSent(doc: JSONObject) {
+        doc.optString("face").takeIf { it.isNotEmpty() }?.let { noteSent(SHARED_FACE, _faceId.value, it) }
+        doc.optJSONObject("bindings")?.let {
+            noteSent(SHARED_BINDINGS, encode(_bindings.value), encode(parseBindings(it)))
+        }
+        doc.optString("galaxy").takeIf { it.isNotEmpty() }?.let { noteSent(SHARED_GALAXY, _galaxy.value.id, it) }
+    }
+
+    private fun unsent(key: String) = prefs.getBoolean("unsent_$key", false)
+
+    private fun setUnsent(key: String, value: Boolean) = prefs.edit { putBoolean("unsent_$key", value) }
+
+    private fun part(key: String, value: String) =
+        SharedLook.Part(value, unsent(key), prefs.getString("seen_$key", null))
+
+    private fun keepPart(key: String, part: SharedLook.Part) = prefs.edit {
+        putBoolean("unsent_$key", part.unsent)
+        putString("seen_$key", part.seen)
+    }
+
+    private fun fromPc(key: String, here: String, pc: String): String =
+        SharedLook.read(part(key, here), pc).also { keepPart(key, it) }.value
+
+    private fun noteSent(key: String, here: String, sent: String) =
+        keepPart(key, SharedLook.sent(part(key, here), sent))
 
     /**
      * The spec's id for a state - lowercase, and checked against the spec's
@@ -700,6 +785,11 @@ class AppearanceStore(context: Context) {
         const val KEY_FACE = "face"
         const val KEY_BINDINGS = "bindings"
         const val KEY_GALAXY = "galaxy"
+        const val KEY_SIMPLE_BY_MODE = "set_simple_home"
+        const val KEY_SIMPLE_HANDLED = "simple_handled"
+        const val SHARED_FACE = "face"
+        const val SHARED_BINDINGS = "bindings"
+        const val SHARED_GALAXY = "galaxy"
         const val KEY_FACE_SIZE = "face_size"
         const val KEY_PALETTE_SCHEME = "palette_scheme"
         const val KEY_LOOK = "look"

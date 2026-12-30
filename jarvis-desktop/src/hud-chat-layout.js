@@ -23,7 +23,9 @@
  * made. It keeps its own short history (the editor's Undo is for the editing
  * session and is cleared whenever edit mode opens) and it refuses, in plain
  * words, when the layout has been changed some other way since - putting back
- * an older whole layout would quietly throw that newer change away.
+ * an older whole layout would quietly throw that newer change away. A mode
+ * turning off sends `undo_mode` with the ids of ITS commands, so it can never
+ * take back a change the owner made (2026-12-30).
  *
  * Pure parts are exported for the tests; `mountChatLayout` is the only part
  * that touches the page.
@@ -33,7 +35,7 @@ import { CHAT_SIZE_WORDS, EDIT_REGIONS } from "./hud-edit.js";
 import { CARD_REGISTRY, PROTECTED_IDS } from "./hud-layout.js";
 
 /** The verbs a command may carry. Anything else is refused. */
-export const CHAT_VERBS = Object.freeze(["move", "size", "hide", "show", "undo", "redo", "layout"]);
+export const CHAT_VERBS = Object.freeze(["move", "size", "hide", "show", "undo", "redo", "layout", "undo_mode"]);
 
 /** The whole layouts chat may switch to: the built-in ids (`hud-presets.js`'s
  * LAYOUT_CHOICES, `contract/hud-presets.json`) and the words chat says back. */
@@ -70,6 +72,10 @@ export function actionFor(command) {
   const verb = String(cmd.verb || "");
   if (!CHAT_VERBS.includes(verb)) return { said: "I do not know that screen change." };
   if (verb === "undo" || verb === "redo") return { history: verb };
+  if (verb === "undo_mode") {
+    const targets = Array.isArray(cmd.targets) ? cmd.targets.filter((t) => typeof t === "string") : [];
+    return { history: verb, targets };
+  }
   if (verb === "layout") {
     const layoutId = String(cmd.layout || "");
     if (!Object.prototype.hasOwnProperty.call(CHAT_LAYOUTS, layoutId)) {
@@ -113,8 +119,8 @@ export function createChatLayout(editor) {
   const past = [];
   const future = [];
 
-  function remember(before, after) {
-    past.push({ before, after });
+  function remember(id, before, after) {
+    past.push({ id, before, after });
     if (past.length > HISTORY_LIMIT) past.shift();
     future.length = 0;
   }
@@ -127,6 +133,26 @@ export function createChatLayout(editor) {
   function handle(command) {
     const plan = actionFor(command);
     if (plan.said) return { ok: false, said: cut(plan.said) };
+    // A mode taking back its own change (2026-12-30): only the commands it
+    // names, newest first, and only while nothing of the owner's lies on top.
+    if (plan.history === "undo_mode") {
+      const mine = new Set(plan.targets);
+      let done = 0;
+      while (past.length) {
+        const entry = past[past.length - 1];
+        if (!mine.has(entry.id) || !sameLayout(editor.layout, entry.after)) break;
+        if (!setWhole(entry.before, "Put the layout back.")) break;
+        future.push(past.pop());
+        done += 1;
+      }
+      if (done) return { ok: true, said: "Put the layout back as it was." };
+      return {
+        ok: false,
+        said: past.some((entry) => mine.has(entry.id))
+          ? "The layout was changed another way since, so I left it as it is."
+          : "I have no layout change of mine to take back.",
+      };
+    }
     if (plan.history === "undo") {
       const entry = past.pop();
       if (!entry) return { ok: false, said: "I have no layout change of mine to take back." };
@@ -162,7 +188,7 @@ export function createChatLayout(editor) {
     if (!result) return { ok: false, said: "The screen did not take that." };
     if (result.refused) return { ok: false, said: cut(result.note || "The screen refused that.") };
     if (!result.changed) return { ok: true, said: cut(result.note || "Nothing needed to change.") };
-    remember(before, editor.layout);
+    remember(command.id, before, editor.layout);
     if (plan.action.type === "usePreset") return { ok: true, said: cut(`Switched to the ${plan.layoutName} layout.`) };
     const label = LABEL.get(plan.action.id);
     if (plan.action.type === "moveCard") return { ok: true, said: cut(`Moved ${label} to ${plan.where}.`) };

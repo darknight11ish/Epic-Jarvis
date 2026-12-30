@@ -117,7 +117,8 @@ const verb = (name, card = "") => ({ id: "uc-1", verb: name, card, region: "", s
 
 /* ------------------------ 2. a command is ONE editor action --------------- */
 {
-  check("the verbs are the backend's seven", CHAT_VERBS.join() === "move,size,hide,show,undo,redo,layout");
+  check("the verbs are the backend's eight",
+    CHAT_VERBS.join() === "move,size,hide,show,undo,redo,layout,undo_mode");
   const m = actionFor(move("calendar", "right_rail"));
   check("move becomes moveCard with the id and region",
     m.action && m.action.type === "moveCard" && m.action.id === "calendar" && m.action.region === "right_rail");
@@ -276,6 +277,46 @@ const verb = (name, card = "") => ({ id: "uc-1", verb: name, card, region: "", s
   const forward = chat.handle({ verb: "redo" });
   check("redo switches again", forward.ok && editor.layout.id === "simple");
   ok("layouts");
+}
+
+/* ------------------ 5b. a mode takes back only its own change ------------- */
+{
+  const to = (id, layout) => ({ id, verb: "layout", layout });
+  const off = (...targets) => ({ id: "uc-99", verb: "undo_mode", targets });
+  const mine = MOVABLE_IDS.find((id) => cardOf(presetLayout("simple"), id) && !PROTECTED_IDS.includes(id));
+  const hide = { id: "uc-2", verb: "hide", card: mine };
+
+  let editor = fakeEditor();
+  let chat = createChatLayout(editor);
+  const start = editor.layout;
+  chat.handle(to("uc-1", "simple"));
+  check("mode off puts the mode's own switch back",
+    chat.handle(off("uc-1")).ok && editor.layout.id === start.id);
+
+  editor = fakeEditor();
+  chat = createChatLayout(editor);
+  chat.handle(to("uc-1", "simple"));
+  chat.handle(hide);
+  const theirs = editor.layout;
+  const out = chat.handle(off("uc-1"));
+  check("a change the owner made since stays, and so does the screen",
+    !out.ok && editor.layout === theirs && /another way/.test(out.said), JSON.stringify(out));
+
+  editor = fakeEditor();
+  chat = createChatLayout(editor);
+  chat.handle(hide.card ? { ...hide, id: "uc-1" } : hide);
+  const hidden = editor.layout;
+  const nothing = chat.handle(off("uc-5"));         // the mode's command changed nothing
+  check("a mode that changed nothing undoes nothing of the owner's",
+    !nothing.ok && editor.layout === hidden && /no layout change of mine/.test(nothing.said));
+
+  editor = fakeEditor();
+  chat = createChatLayout(editor);
+  chat.handle(to("uc-1", "simple"));
+  chat.handle(to("uc-3", "studio"));
+  check("two mode switches both go back, to how it was before either",
+    chat.handle(off("uc-1", "uc-3")).ok && editor.layout.id === start.id);
+  ok("a mode's own change");
 }
 
 /* ------------------------ 6. the wiring, in words that matter ------------- */

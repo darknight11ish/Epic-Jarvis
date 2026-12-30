@@ -4865,6 +4865,8 @@ object JarvisRuntime {
         runCatching { refreshWatchAlong() }
         // The mode that is on, which may have changed on the PC while apart.
         runCatching { refreshModes() }
+        // The face and colours too: an "appearance" event sent while apart is lost.
+        runCatching { refreshAppearance() }
     }
 
     /**
@@ -8497,7 +8499,11 @@ object JarvisRuntime {
                 return
             }
         }
-        val result = api.postAppearance(appearance.toSyncDocument().toString())
+        // Only what was changed on this phone. Nothing changed: nothing to send.
+        val doc = appearance.toSyncDocument()
+        if (doc.length() == 0) return
+        val result = api.postAppearance(doc.toString())
+        if (result is ApiResult.Ok) appearance.markSent(doc)
         // The one line that was the whole bug: the result used to be dropped
         // on the floor. `noteAppearanceRoute` still learns whether the route
         // exists; this learns whether the send arrived, which is a different

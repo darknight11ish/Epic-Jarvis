@@ -1,0 +1,1 @@
+- **Your own choices stick.** A mode rule no longer overwrites a setting you set by hand or raises security; turning a mode off no longer undoes your screen changes; on the phone, turning Simple Home off stays off, and old face colours no longer overwrite newer ones from the PC.

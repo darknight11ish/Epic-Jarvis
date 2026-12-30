@@ -304,7 +304,8 @@ RULES = (
        now=("Quieter recall", _quiet)),
     _r("modes", "memory", "Modes never let me do more",
        "A mode can change how I talk and look, pick a face and a model, hold tools back "
-       "and make security stricter. It can never make me ask less or do more.",
+       "and make security stricter. It can never make me ask less or do more. A rule of yours "
+       "leaves what you set by hand, and never raises security: only a mode you start does.",
        "So switching a mode never loosens anything by accident.",
        "check", "You asked for modes on 8 December 2026, kept to wording and look. On 27 "
        "December 2026 you asked for modes to be a core part of Atlas, shared by both apps "
@@ -314,7 +315,9 @@ RULES = (
        r"modes?(?: (?:changing|touching|and) .*)?",
        changed=(("2026-12-22", "You chose to let a mode pick what memory focuses on. Planned, not built yet."),
                 ("2026-12-27", "A mode can now also pick a colour, face and model, hold tools "
-                               "back and raise security. It still never loosens anything."))),
+                               "back and raise security. It still never loosens anything."),
+                ("2026-12-30", "A mode turned on by a rule now leaves what you set by hand, and "
+                               "never raises security."))),
 
     _r("no_bulk", "asking", "No \"approve all\" button",
        "Each request gets its own yes or no.",

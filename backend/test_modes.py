@@ -45,9 +45,20 @@ def reset():
 
 
 LAYOUTS = []
-X._layout_handle = lambda text: (LAYOUTS.append(text) or
-                                 ("Done - I've switched to the Simple layout on your desktop."
-                                  if text.startswith("switch") else "Done - put it back."))
+TARGETS = []
+
+
+def _layout(text, *, made=None, targets=None):
+    LAYOUTS.append(text)
+    if made is not None:
+        made.append(f"uc-{len(LAYOUTS)}")
+    if targets is not None:
+        TARGETS.append(list(targets))
+    return ("Done - I've switched to the Simple layout on your desktop."
+            if text.startswith("switch") else "Done - put it back.")
+
+
+X._layout_handle = _layout
 
 # --- 1. the guardrail --------------------------------------------------------
 check("a mode can hold exactly these eleven keys (a new one is an owner decision)",
@@ -123,8 +134,18 @@ import jarvis_ui_layout as UI  # noqa: E402
 
 check("... and that sentence never touches the phone's Home",
       UI.parse(LAYOUTS[-1])["devices"] == ["desktop"])
+check("... naming only the change the mode itself sent (never one of the owner's)",
+      TARGETS[-1] == [f"uc-{len(LAYOUTS) - 1}"])
+# the real sentence handler: a mode's undo goes to the desktop as `undo_mode`
+made = []
+UI.handle("switch to the Simple layout", wait=0, made=made)
+UI.handle(LAYOUTS[-1], wait=0, targets=made)
+queued = UI.pending_for("desktop")
+check("the queued command is undo_mode with the switch's id",
+      [c["verb"] for c in queued[-2:]] == ["layout", "undo_mode"] and queued[-1]["targets"] == made
+      and not any(c["verb"] == "undo_mode" for c in UI.pending_for("phone")))
 LAYOUTS.clear()
-X._layout_handle = lambda text: "Your desktop did not answer yet."
+X._layout_handle = lambda text, **kw: "Your desktop did not answer yet."
 X.handle("start travel mode")
 X.handle("undo that mode")
 check("a layout the desktop never applied is not 'undone'", LAYOUTS == [])
@@ -132,7 +153,7 @@ reset()
 
 # --- 5b. switching modes, and hand changes made while a mode is on -----------
 reset()
-X._layout_handle = lambda text: (LAYOUTS.append(text) or "Done - ok.")
+X._layout_handle = _layout
 start = M.dials()
 X.handle("start coding mode")
 X.handle("start study mode")
@@ -297,7 +318,7 @@ check("a window that crosses midnight is right at 23:30, 03:00 and not at noon o
       and not X.rule_matches({"kind": "time", "from": "23:00", "to": "07:00"}, base, "x")
       and not X.rule_matches({"kind": "time", "from": "23:00", "to": "07:00"}, morning, "x"))
 check("no rules, no line, and nothing written", X.tick(night, "phone") == "" and not Path(tmp, "modes.json").exists())
-X._layout_handle = lambda text: ""
+X._layout_handle = lambda text, **kw: ""
 X.handle("from 11pm to 7am use evening mode")
 check("a rule is saved and listed", "Evening" in X.handle("what rules do I have"))
 reset_state = X._clock
@@ -415,7 +436,7 @@ check("... and the model is left as it is (no second card)", APPLIED == [{"prese
 
 # a rule never asks for a model
 APPLIED.clear()
-X.apply("work", by_rule="r1", layout_handler=lambda t: "")
+X.apply("work", by_rule="r1", layout_handler=lambda t, **kw: "")
 check("a rule turning a mode on never asks for its model", APPLIED == [])
 X.undo(by_owner=False)
 
@@ -466,6 +487,50 @@ reset()
 check("a description can hold tools back and pick a colour",
       X.describe("short answers, no email, no web, blue")[0]
       == {"brevity": "concise", "tools_off": ["email", "web"], "colour": "blue"})
+
+# --- 9. what the owner set by hand stays; a rule never raises security --------
+import jarvis_answer_style as A2  # noqa: E402
+
+reset()
+X._layout_handle = lambda text, **kw: ""
+X._clock = _t.time
+SL_STATE["level"] = "moderate"
+sys.modules["jarvis_security_level"] = types.SimpleNamespace(
+    level=lambda: SL_STATE["level"], raise_to=lambda lvl: SL_STATE.update(level=lvl))
+M.set_dial("brevity", "thorough")                     # by hand
+A2.set_words("simple")
+A2.set_words("normal")                                # by hand, back to the default
+X.handle_post({"action": "save", "name": "nightly", "values": {
+    "brevity": "concise", "words": "simple", "formality": "casual", "security": "maximum"}})
+X.handle("when I am on my phone use nightly mode")
+line = X.tick(base, "phone")
+check("a rule leaves what the owner set by hand, and changes the rest",
+      M.dials()["brevity"] == "thorough" and A2.current_words() == "normal"
+      and M.dials()["formality"] == "casual")
+check("... and says which it left", "I left your words and answer length as you set them." in line)
+check("a rule never raises the security level, and says so",
+      SL_STATE["level"] == "moderate" and "only a mode you start yourself" in line)
+X.tick(base + 5, "desktop")
+check("... and ending it keeps the hand settings",
+      M.dials()["brevity"] == "thorough" and A2.current_words() == "normal")
+X.handle("start nightly mode")
+check("a mode the owner starts still sets everything and raises security",
+      M.dials()["brevity"] == "concise" and A2.current_words() == "simple"
+      and SL_STATE["level"] == "maximum")
+X.handle("undo that mode")
+reset()
+X.handle("when I am on my phone use brief mode")
+X.handle("start study mode")
+X.handle("undo that mode")
+X.tick(base, "phone")
+check("a mode's own writes are not taken for the owner's",
+      M.dials()["brevity"] == "concise")
+X.tick(base + 5, "desktop")
+A2._write({"style": "prose"})                          # set before hand marks existed
+X.tick(base + 10, "phone")
+check("a value that is not the default counts as the owner's own", A2.current() == "prose")
+del sys.modules["jarvis_security_level"]
+reset()
 
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
