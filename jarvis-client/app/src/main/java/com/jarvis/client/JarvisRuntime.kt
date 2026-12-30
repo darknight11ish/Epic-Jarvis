@@ -10936,8 +10936,14 @@ object JarvisRuntime {
         tokens.clear()
         // Another PC's reminders must not go on ringing here.
         appContext?.let { runCatching { com.jarvis.client.service.PhoneAlarms.clear(it) } }
-        // Nor may chats and reminders waiting for it go to another one.
+        // Nor may chats, reminders and messages waiting for it go to another one.
         phoneSync.clear()
+        pcWait.clear()
+        // And nothing copied from it stays behind: its "Coming up" list and facts.
+        appContext?.let { app ->
+            runCatching { com.jarvis.client.data.UpcomingCache.clear(app) }
+            runCatching { com.jarvis.client.localai.KeyFactsStore(app).clear() }
+        }
         settings.setHost("")
         settings.clearResumePoint()
         com.jarvis.client.net.KeyRefusal.clear()

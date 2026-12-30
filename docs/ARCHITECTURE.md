@@ -6247,7 +6247,9 @@ what is missing is only the Settings screen agreeing about who turned it off.
   are the phone's, and that is one-sided on purpose** (2026-11-13, the
   owner-approved copy-over wave; `docs/JARVIS-API.md` section 222;
   `COPY-OVER-SPEC-2026-11-13.md` sections A1-A2). **Backup:** Settings ->
-  "Phone settings backup" seals THIS PHONE'S OWN settings - the face and
+  "Phone settings backup" seals what was made on this phone (notes, reminders,
+  place reminders, calendar and lists; 2026-12-30, `data/PhoneContent.kt`; a
+  restore only adds them) and THIS PHONE'S OWN settings - the face and
   colours, the menus shown, the voice and display switches, which apps Atlas
   may open, and which apps may tell Atlas about a notification - into one
   PBKDF2 -> AES-256-GCM file (`data/EncryptedBackup.kt`,

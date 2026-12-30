@@ -3,7 +3,7 @@
 The owner's feature list, as data: 214 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 d6b183b0ceec3383588a15af79da54b6654905ec0f00c18e591d32c00ace4b67); the apps' Features pages read their own
+`features/features.json` (sha256 63b4bf952a0f78d82bde0f55b18ccea6eac5b09a95f82eed15b85602c3ef1941); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "d6b183b0ceec3383588a15af79da54b6654905ec0f00c18e591d32c00ace4b67"
+SOURCE_SHA256 = "63b4bf952a0f78d82bde0f55b18ccea6eac5b09a95f82eed15b85602c3ef1941"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1553,13 +1553,13 @@ FEATURES = (
         "id": "phone-settings-backup",
         "group": "Phone",
         "title": "Set up a new phone from a settings backup",
-        "what": "One password-locked file that holds this phone's own settings, so a new or wiped phone can be set up without going through every switch again.",
+        "what": "One password-locked file that holds this phone's settings and the notes, reminders, calendar and lists made on it, so a new or wiped phone can be set up again.",
         "where": "Settings, Phone settings backup. Save a backup asks for a password and then opens Android's own file picker; Restore from a backup asks for that password and opens the backup file.",
-        "asks": "No card, and nothing reaches the PC: you choose where the file goes, and a restore changes only this phone's settings.",
-        "limit": "The password is the only thing that opens the file - lose it and Atlas cannot recover the backup. Your pairing token is never in it, and neither are chats, saved memories, pictures or logs, so a restored phone pairs with your PC again. The PC's own backups are a different card, with a different recovery code.",
+        "asks": "No card, and nothing reaches the PC: you choose where the file goes. A restore replaces this phone's settings and only adds the notes, reminders and lists.",
+        "limit": "The password is the only thing that opens the file - lose it and Atlas cannot recover the backup. Your pairing token is never in it, and neither are chats, saved memories, automations, pictures or logs, so a restored phone pairs with your PC again. The PC's own backups are a different card, with a different recovery code.",
         "surface": "phone",
         "surface_reason": "The desktop has no counterpart and none is wanted: the PC's own backup is the Backups card, a different file with a different recovery code, and the phone cannot read or write it (docs/ARCHITECTURE.md section 8).",
-        "aliases": ["back up my phone settings", "restore my phone settings on a new phone", "move my settings to a new phone"],
+        "aliases": ["back up my phone settings", "restore my phone settings on a new phone", "move my settings to a new phone", "back up my notes and reminders"],
         "covers": [],
     },
     {

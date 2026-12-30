@@ -305,7 +305,7 @@ class EncryptedBackupTest {
 
     @Test
     fun `a newer snapshot inside a valid container is refused`() {
-        val json = String(snapshotJson(), Charsets.UTF_8).replace("\"format\":1", "\"format\":2")
+        val json = String(snapshotJson(), Charsets.UTF_8).replace("\"format\":2", "\"format\":3")
         try {
             SettingsBackup.read(json.toByteArray(Charsets.UTF_8))
             fail("a newer snapshot was accepted")
