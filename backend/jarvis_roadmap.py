@@ -822,6 +822,12 @@ def _records(repo: Optional[Path]) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def _table(value) -> dict:
+    """`value` if the record has a table there, else empty: a hand-edit of the
+    wrong shape means "not tested", never a crash."""
+    return value if isinstance(value, dict) else {}
+
+
 def _catalogue() -> tuple:
     """(features, tool names) as this PC's Atlas really has them."""
     features, tools = [], []
@@ -840,14 +846,14 @@ def _catalogue() -> tuple:
 
 def _tried(row) -> Optional[dict]:
     """One device's record, or None (shown as "not tested")."""
-    if not isinstance(row, dict) or row.get("result") not in RESULTS:
+    if not isinstance(row, dict) or str(row.get("result")) not in RESULTS:
         return None
     return {k: str(row.get(k, "")) for k in ("result", "date", "source", "note")}
 
 
 def _live(live: dict, feature_id: str) -> tuple:
     for word in ("tap", "file", "no"):
-        why = (live.get(word) or {}).get(feature_id)
+        why = _table(live.get(word)).get(feature_id)
         if why:
             return word, str(why)
     return ("same", "") if feature_id in (live.get("same") or []) else ("unchecked", "")
@@ -863,11 +869,11 @@ def testing_status(repo: Optional[Path] = None, catalogue: Optional[tuple] = Non
         return {"ok": False, "rows": [], "error":
                 "This PC cannot read the test record yet. Check the repository folder in "
                 "Settings, Updates, then update Atlas."}
-    live = data.get("live") or {}
+    live = _table(data.get("live"))
     rows = []
     for f in features:
         fid = f.get("id", "")
-        seen = (data.get("features") or {}).get(fid) or {}
+        seen = _table(_table(data.get("features")).get(fid))
         surface = f.get("surface") or "both"
         word, why = _live(live, fid)
         rows.append({"id": fid, "kind": "feature", "group": f.get("group", ""),
@@ -875,7 +881,7 @@ def testing_status(repo: Optional[Path] = None, catalogue: Optional[tuple] = Non
                      "live": word, "live_why": why,
                      "pc": _tried(seen.get("pc")), "phone": _tried(seen.get("phone"))})
     for name in tools:
-        seen = (data.get("tools") or {}).get(name) or {}
+        seen = _table(_table(data.get("tools")).get(name))
         # A tool runs on the PC; both apps reach it through the same chat route,
         # and Live never shows the model fewer tools than typed chat.
         rows.append({"id": name, "kind": "tool", "group": "Tools the AI model can use",
@@ -915,7 +921,8 @@ def chat_status() -> str:
              "- %d failed or were blocked" % t["trouble"],
              "- %d have not been tried" % (t["all"] - t["tried"])]
     if bad:
-        lines.append("Failed or blocked: %s." % "; ".join(bad[:8]))
+        more = " and %d more" % (len(bad) - 8) if len(bad) > 8 else ""
+        lines.append("Failed or blocked: %s%s." % ("; ".join(bad[:8]), more))
     lines.append("The full list is on the screen called What's built and tested.")
     return "\n".join(lines)
 

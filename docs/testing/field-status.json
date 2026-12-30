@@ -235,10 +235,10 @@
   },
   "focus": {
    "pc": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-10-13",
     "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row focus",
-    "note": "A one-minute focus session was started on the PC."
+    "note": "A one-minute focus session was started and stopped at once through the web address, not on screen."
    }
   },
   "widgets": {
@@ -259,10 +259,10 @@
   },
   "now": {
    "phone": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-10-30",
     "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 23",
-    "note": "The \"what Atlas is doing\" panel was opened and read on the phone."
+    "note": "The panel was opened while Atlas was idle; it has not been seen showing work."
    }
   },
   "look-at-this": {
@@ -275,10 +275,10 @@
   },
   "watch-with-me": {
    "pc": {
-    "result": "failed",
-    "date": "2026-10-11",
-    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 44; FIELD-TEST-2026-10-31-RUN.md",
-    "note": "The \"watching\" badge stayed on after it ended. Not retested."
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md section 2.1",
+    "note": "The badge cleared 16 seconds after a two-minute session was stopped. The phone half is not recorded here."
    }
   },
   "folders": {
@@ -315,10 +315,10 @@
   },
   "phone-screen-rate": {
    "phone": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-10-30",
     "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 84",
-    "note": "Changed the screen refresh setting and put it back."
+    "note": "The setting changed and was put back; the real screen rate was not measured."
    }
   },
   "find-phone": {
@@ -331,10 +331,10 @@
   },
   "crash-notes": {
    "pc": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md section 4.2",
-    "note": "The crash list opened on the PC and Refresh worked."
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md section 2.2; FIELD-TEST-2026-12-21.md row 1",
+    "note": "The crash list opened and Refresh worked, but a real crash on 21 Dec left no note."
    }
   },
   "models": {
@@ -379,10 +379,10 @@
   },
   "updates": {
    "pc": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-10-31",
-    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 106",
-    "note": "A real PC update ran to the end and the phone stayed paired."
+    "source": "docs/FIELD-TEST-2026-10-31-RUN.md section 3; HANDOFF-2026-12-27.md",
+    "note": "On 31 Oct the update script ran with the back-end part skipped. A PC update on 26 Dec failed and rolled back."
    }
   },
   "backend-supports": {
@@ -443,7 +443,7 @@
    "phone": {
     "result": "partly",
     "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "source": "docs/FIELD-TEST-2026-10-13-PHONE-PASS.md section 2",
     "note": "The screen opened on the phone and was read; its actions were not tried."
    }
   },
@@ -451,7 +451,7 @@
    "phone": {
     "result": "partly",
     "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "source": "docs/FIELD-TEST-2026-10-13-PHONE-PASS.md section 2",
     "note": "The screen opened on the phone and was read; its actions were not tried."
    }
   },
@@ -459,7 +459,7 @@
    "phone": {
     "result": "partly",
     "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "source": "docs/FIELD-TEST-2026-10-13-PHONE-PASS.md section 2",
     "note": "The screen opened on the phone and was read; its actions were not tried."
    }
   },
@@ -467,7 +467,7 @@
    "phone": {
     "result": "partly",
     "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "source": "docs/FIELD-TEST-2026-10-13-PHONE-PASS.md section 2",
     "note": "The screen opened on the phone and was read; its actions were not tried."
    }
   },
@@ -475,7 +475,7 @@
    "phone": {
     "result": "partly",
     "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "source": "docs/FIELD-TEST-2026-10-13-PHONE-PASS.md section 2",
     "note": "The screen opened on the phone and was read; its actions were not tried."
    }
   },
@@ -483,7 +483,7 @@
    "phone": {
     "result": "partly",
     "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "source": "docs/FIELD-TEST-2026-10-13-PHONE-PASS.md section 2",
     "note": "The screen opened on the phone and was read; its actions were not tried."
    }
   },
@@ -491,7 +491,7 @@
    "phone": {
     "result": "partly",
     "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "source": "docs/FIELD-TEST-2026-10-13-PHONE-PASS.md section 2",
     "note": "The screen opened on the phone and was read; its actions were not tried."
    }
   },
@@ -499,7 +499,7 @@
    "phone": {
     "result": "partly",
     "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "source": "docs/FIELD-TEST-2026-10-13-PHONE-PASS.md section 2",
     "note": "The screen opened on the phone and was read; its actions were not tried."
    }
   },
@@ -507,7 +507,7 @@
    "phone": {
     "result": "partly",
     "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "source": "docs/FIELD-TEST-2026-10-13-PHONE-PASS.md section 2",
     "note": "The screen opened on the phone and was read; its actions were not tried."
    }
   },
@@ -515,7 +515,7 @@
    "phone": {
     "result": "partly",
     "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "source": "docs/FIELD-TEST-2026-10-13-PHONE-PASS.md section 2",
     "note": "The screen opened on the phone and was read; its actions were not tried."
    }
   },
@@ -523,7 +523,7 @@
    "phone": {
     "result": "partly",
     "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "source": "docs/FIELD-TEST-2026-10-13-PHONE-PASS.md section 2",
     "note": "The screen opened on the phone and was read; its actions were not tried."
    }
   },
@@ -564,13 +564,13 @@
     "result": "failed",
     "date": "2026-10-14",
     "source": "docs/FIELD-TEST-CLOUD-ESCALATION-2026-10-14.md",
-    "note": "The offer appeared but every cloud answer came back blank. Not retested."
+    "note": "The cloud answer came back blank through the PC's own web address; the app's button was not tried. A later fix has not been retried."
    },
    "phone": {
-    "result": "failed",
+    "result": "partly",
     "date": "2026-10-14",
     "source": "docs/FIELD-TEST-CLOUD-ESCALATION-2026-10-14.md",
-    "note": "The offer appeared but cloud answers came back blank. Not retested."
+    "note": "The cloud offer appeared on the phone. Its button was not pressed, so no cloud answer was tried there."
    }
   },
   "web-search": {
@@ -583,10 +583,10 @@
   },
   "job-helper": {
    "pc": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-12-10",
     "source": "docs/field-tests/field-test-0.2.682-results.md row E3",
-    "note": "A made-up job post was correctly flagged as a scam."
+    "note": "The scam check flagged a made-up job post. The rest of the job helper was not tried."
    }
   },
   "projects": {
@@ -599,10 +599,10 @@
   },
   "undo": {
    "pc": {
-    "result": "passed",
+    "result": "partly",
     "date": "2026-12-10",
     "source": "docs/field-tests/field-test-0.2.682-results.md row E10",
-    "note": "\"Undo that\" removed a new note after a card."
+    "note": "\"Undo that\" removed a new note after a card. Undoing other changes was not tried here."
    }
   },
   "notes-write": {
@@ -700,7 +700,7 @@
   "backup": {
    "phone": {
     "result": "partly",
-    "date": "2026-10-13",
+    "date": "2026-10-14",
     "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md N11",
     "note": "\"Back up now\" showed the code and was cancelled; no backup was made."
    }
