@@ -9824,6 +9824,20 @@ pasted text.
   opening the screen, or an answered card on the desktop) - there is no
   event for it.
 
+### 24.6 What can go out (added 2026-12-30)
+
+The same answer carries `outbound`: `{"title", "detail", "labels", "notes",
+"groups": [{"title", "rows": [{"name", "to", "sends", "why", "asks",
+"offline", "lockdown"}]}]}`. It is FIXED text in `jarvis_reach.py`, checked
+against the code on the date in `detail`, not read from settings: what each
+way out sends, why, whether it asks, and what Offline mode and Lockdown do to
+it. The lines for GitHub library search, watches, flight prices and privacy
+removal follow whether the Lockdown fix for them is installed. Both apps show
+it folded away under "What Atlas can reach"; an older PC sends no `outbound`
+and both apps show nothing extra. **A change to what a feature sends must
+change its line.** It is not a record of what was actually sent; none is kept
+in words, apart from chatbot transcripts.
+
 ## 25. One-time codes and sign-in links hidden in email (added 2026-09-25)
 
 The Muse audit (idea 2). Every subject, preview and sender name
@@ -28599,6 +28613,16 @@ permission model; when a caller is added it goes into BOTH apps on this same
 advisory function, and a cloud turn is still reached only when the owner says
 yes for that one question.
 
+### `GET /api/status`: which server and model `ollama` is about (2026-12-30)
+
+`ollama` is now judged on the server chat really uses (the applied preset's, not
+just `OLLAMA_URL`) and on the model chat asks for. Two fields say why:
+`ollama_state` is `ok`, `server_down` (nothing answered), `model_missing` (it
+answered without that model) or `unknown` (it answered with nothing readable, or
+no model is named); `ollama_model` is the model checked. `ollama` is `true` for
+`ok`, `false` for `server_down` and `model_missing`, and `null` for `unknown`.
+The read is one `/api/tags`; no model is loaded.
+
 ## 137. Starting the local model when it is not running (added 2026-10-13)
 
 **The defect this answers.** On 2026-10-13 both of the owner's Ollama lanes died
@@ -39027,12 +39051,14 @@ The seven categories, and what each does when cleared:
 | Category | What it is | Action | Planned by default |
 |---|---|---|---|
 | `pycache` | `__pycache__` folders and `.pyc`/`.pyo` files | **delete** (they rebuild themselves) | **yes** - the only default |
-| `logs` | Atlas's own `_jarvis-logs` folder | **move to quarantine** - never deleted | no; ask for it by name |
+| `logs` | the log files (`.log`, `.txt`) in Atlas's own `_jarvis-logs` folder, never the update switches and rollback record kept beside them | **move to quarantine** - never deleted | no; ask for it by name |
 | `old_deploy_snapshots` | `_jarvis-deploy-backup-*` folders and `.before-*`/`.backup-*`/`.old-*` copies an update left behind (a plain `.bak` is deliberately NOT on the list: it may be the only copy of something) | **move to quarantine** - never deleted | no; ask for it by name |
 | `temp_files` | scratch files with Atlas's own prefixes (`jarvis-`, `f6-`, `openjarvis-`) in `%TEMP%` | **delete** | no; ask for it by name |
 | `set_aside` | what earlier cleanups moved aside: the `jarvis-quarantine--<date>` folders in `storage-quarantine` (2026-12-22) | **delete** - this is what frees the space | no; ask for it by name |
 | `old_update_backups` | the `_jarvis-backup-<date>` folders `apply-patches.ps1` makes, except those of the newest 3 updates (2026-12-26; in chat: "clear old update backups") | **delete** | no; ask for it by name |
 | `duplicate_call_audio` | a call recording's `audio.pcm`, only when every byte of it is also in the `audio.wav` beside it (2026-12-26; in chat: "clear duplicate call recordings") | **delete** | no; ask for it by name |
+
+Two limits on what is deleted (2026-12-30): a `.pyc`/`.pyo` outside `__pycache__` is offered only when its `.py` is beside it, and a temporary folder's age counts the files at every depth (one too big to check is left alone).
 
 "Free up space" in chat asks for `pycache`, `temp_files` and the last two
 together. Every one of them goes through the same one card, so nothing is

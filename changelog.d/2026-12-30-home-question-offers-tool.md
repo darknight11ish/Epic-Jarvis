@@ -1,0 +1,1 @@
+- **Asking about the house offers the home tool again:** with the home tool switched off, a question such as "what is the thermostat set to?" was taken as a command, so Atlas did not offer to switch the tool on. It does now; commands such as "turn off the lights" still don't.

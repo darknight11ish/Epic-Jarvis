@@ -272,6 +272,16 @@ await check("the app judges the lane where the chat does, not on 11434", async (
   assert.ok(row.includes('None =>'), "the model row has no unknown case");
 });
 
+await check("a server without the chat's model says so, not \"isn't running\"", async () => {
+  const doc = fakePage();
+  paintLaneWarning(doc, false, true, "model_missing");
+  assert.match(doc.at("model-warn-text").textContent, /isn't on your PC's model server/);
+  assert.doesNotMatch(doc.at("model-warn-fix").textContent, /ollama serve/);
+  assert.doesNotMatch(doc.at("model-warn-host").textContent, /is not\./);
+  paintLaneWarning(doc, false, true, "server_down");
+  assert.equal(doc.at("model-warn-text").textContent, LANE_DOWN_WORDS);
+});
+
 if (fails.length) {
   console.log(`\n${fails.length} failed: ${fails.join("; ")}`);
   process.exit(1);

@@ -16,9 +16,12 @@ class PickUpTest {
         title: String = "Planning the trip",
         kind: String = "chat",
         archived: Boolean = false,
+        turns: Int? = 6,
+        pinned: Boolean = false,
+        tagId: Int? = null,
     ) = ChatLog.Summary(
-        id = id, title = title, started = updated, updated = updated, turns = 4, device = null,
-        hasVoice = false, tainted = false, kind = kind, archived = archived,
+        id = id, title = title, started = updated, updated = updated, turns = turns, device = null,
+        hasVoice = false, tainted = false, kind = kind, archived = archived, pinned = pinned, tagId = tagId,
     )
 
     @Test
@@ -47,6 +50,18 @@ class PickUpTest {
         assertEquals("a", PickUp.pick(listOf(row("a", kind = "live")), null, null, now)?.id)
         assertNull(PickUp.pick(emptyList(), null, null, now))
         assertNull(PickUp.pick(listOf(row("a", updated = null)), null, null, now))
+    }
+
+    @Test
+    fun `a quick question is never offered`() {
+        for (turns in listOf(null, 1, 2, 4)) {
+            val quick = row("sum", title = "what is five plus three", turns = turns)
+            // Nor is an older chat offered in its place.
+            assertNull(PickUp.pick(listOf(quick, row("older")), null, null, now))
+        }
+        assertEquals("a", PickUp.pick(listOf(row("a", turns = 5)), null, null, now)?.id)
+        assertEquals("a", PickUp.pick(listOf(row("a", turns = 2, pinned = true)), null, null, now)?.id)
+        assertEquals("a", PickUp.pick(listOf(row("a", turns = 2, tagId = 3)), null, null, now)?.id)
     }
 
     @Test

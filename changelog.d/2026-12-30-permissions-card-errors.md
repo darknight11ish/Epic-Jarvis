@@ -1,0 +1,1 @@
+- **Permissions page on the PC: a refusal now stays on screen.** If "Pause everything" or "Ask me first from now on" is refused (for example because the connection is stale), the reason no longer vanishes at once. The card's buttons now look like the rest of Settings.

@@ -86,7 +86,7 @@ class PhoneOnlyTest {
         assertTrue("straight to the phone, before the PC is tried",
             send.indexOf("phoneOnlyNow()") in 0 until send.indexOf("chat.send("))
         val answer = rt.substringAfter("private suspend fun phoneOnlyAnswer(").substringBefore("\n    }\n")
-        val order = listOf("phoneCrisisAnswer(message", "phoneLocalCommand(message)", "answerPlain(message, phoneOnlySystem())", "PhoneOnlyWords.NO_MODEL")
+        val order = listOf("phoneCrisisAnswer(message", "phoneLocalCommand(message", "answerPlain(message, phoneOnlySystem())", "PhoneOnlyWords.NO_MODEL")
         val at = order.map { answer.indexOf(it) }
         assertTrue("in the documented order: $at", at.all { it >= 0 } && at == at.sorted())
         for (never in listOf("chat.send(", "keepForPc(", "cloudMayOffer(", "cloudOfferOrAnswer(", "mayKeep = true")) {

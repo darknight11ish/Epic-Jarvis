@@ -7,6 +7,7 @@ import com.jarvis.client.data.AppControl
 import com.jarvis.client.data.AppControlCommand
 import com.jarvis.client.data.AppControlStore
 import com.jarvis.client.data.CardShield
+import com.jarvis.client.data.MoneySites
 import com.jarvis.client.data.ScreenAsk
 import com.jarvis.client.net.ScreenText
 import com.jarvis.client.platform.DeviceSecure
@@ -426,6 +427,8 @@ object AppControlExecutor {
     ): Reply? {
         if (stopRequested) return Reply.Stopped(STOPPED)
         screenRefusal(context, store, target)?.let { return Reply.Refused(it) }
+        withContext(Dispatchers.Main.immediate) { service.moneySite(target.packageName) }
+            ?.let { return Reply.Refused(it, MoneySites.CODE) }
         val front = withContext(Dispatchers.Main.immediate) { service.frontOtherApp() }
         return if (front == target.packageName) null
         else Reply.Stopped(AppControl.said(AppControl.Why.TARGET_CHANGED))

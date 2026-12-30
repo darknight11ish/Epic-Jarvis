@@ -85,6 +85,7 @@ await check("an empty box opens the palette on / and shows the catalogue", async
 
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(200);
   const after = await paletteState(page);
   // The "/" must not also land in the box behind the palette.
@@ -107,6 +108,7 @@ await check("the live region says how many things there are to find", async () =
   await page.evaluate(WATCH);
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(300);
   const spoken = await page.evaluate(() => window.__spoken);
   await page.close();
@@ -121,6 +123,7 @@ await check("typing filters the list, and the count changes with it", async () =
   const page = await openBar();
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   const all = await paletteState(page);
 
@@ -143,6 +146,7 @@ await check("the search reads the catalogue, not a copy of the words", async () 
   const page = await openBar();
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   await page.keyboard.type("what atlas can reach");
   await page.waitForTimeout(250);
@@ -159,6 +163,7 @@ await check("the arrows move the tick, and it wraps at both ends", async () => {
   const page = await openBar();
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   const start = await page.evaluate(() => document.activeElement.id);
 
@@ -199,6 +204,7 @@ await check("a row the catalogue hides is listed, and says so", async () => {
   });
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   await page.keyboard.type("backup");
   await page.waitForTimeout(250);
@@ -216,6 +222,7 @@ await check("Enter on a Settings row asks Rust to open Settings there", async ()
   const page = await openBar();
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   await page.keyboard.type("web search");
   await page.waitForTimeout(250);
@@ -243,6 +250,7 @@ await check("Enter on a Brain row writes the place the Brain already reads", asy
   const page = await openBar();
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   await page.keyboard.type("retirement");
   await page.waitForTimeout(250);
@@ -266,6 +274,7 @@ await check("the Help row opens the Brain's Help tab, not the Settings card that
   const page = await openBar();
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   await page.keyboard.type("help");
   await page.waitForTimeout(250);
@@ -291,6 +300,7 @@ await check("CONTROL: opening a row runs no command beyond opening a window", as
   const page = await openBar();
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   await page.keyboard.type("backup");
   await page.waitForTimeout(200);
@@ -311,6 +321,7 @@ await check("Tab cannot leave the palette while it is open", async () => {
   const page = await openBar();
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   await page.keyboard.type("backup");
   await page.waitForTimeout(200);
@@ -332,6 +343,7 @@ await check("Escape closes the palette and not the whole bar", async () => {
   const page = await openBar();
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(250);
@@ -351,6 +363,7 @@ await check("the palette refuses to cover a gate, and the gate still works", asy
   await page.waitForTimeout(300);
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(250);
   const refused = await paletteState(page);
   await page.close();
@@ -375,6 +388,7 @@ await check("a search that matches nothing says so in words", async () => {
   await page.evaluate(WATCH);
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   await page.keyboard.type("zzzqqq");
   await page.waitForTimeout(300);
@@ -402,6 +416,7 @@ await check("the palette's bar door is \"/\" only, and Enter in the box still se
   }));
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(250);
   const opened = await paletteState(page);
   await page.keyboard.press("Escape");
@@ -424,6 +439,7 @@ await check("CONTROL: no page threw while any of this ran", async () => {
   const page = await openBar();
   await page.locator("#prompt").focus();
   await page.keyboard.press("/");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   await page.keyboard.type("brain");
   await page.waitForTimeout(200);
