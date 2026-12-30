@@ -471,7 +471,9 @@ internal fun WakeWordSwitchesCard(
                         "Atlas Live starts on a locked phone. Pressing the mic never checks, " +
                         "and Live started on an unlocked phone does not either. Saying " +
                         "\"${OrtWakeModels.WAKE_PHRASE}\" on an unlocked phone is still " +
-                        "checked for now - a later PC update stops that."
+                        "checked for now - a later PC update stops that. Once you have " +
+                        "trained your voice, Live still ignores a clearly different one, " +
+                        "such as a TV."
                     false -> "Atlas checks your voice every time you say " +
                         "\"${OrtWakeModels.WAKE_PHRASE}\", and every time Atlas Live starts, " +
                         "locked or not. Pressing the mic never checks."

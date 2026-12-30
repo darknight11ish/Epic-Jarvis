@@ -1,0 +1,1 @@
+- **Atlas Live copes with a noisy room and a TV:** a steady fan or engine no longer keeps Atlas listening until it times out, and Live started on an unlocked phone now ignores a clearly different voice (such as a TV) once your voice is trained.

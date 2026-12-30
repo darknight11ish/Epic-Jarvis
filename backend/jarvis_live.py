@@ -1479,12 +1479,15 @@ VOICE_CHECK_TRIGGERS = (TRIGGER_MIC_PRESS, TRIGGER_WAKE, TRIGGER_LIVE_START)
 VOICE_CHECK_CARD = ("Only check your voice when you say \"Hey Atlas\" on a locked phone? "
                     "Starting Atlas Live on an unlocked phone does not ask, and the mic "
                     "button never does. Saying \"Hey Atlas\" on an unlocked phone is still "
-                    "checked for now - a later PC update stops that.")
+                    "checked for now - a later PC update stops that."
+                    " Once you have trained your voice, Live still ignores a clearly "
+                    "different one, such as a TV.")
 VOICE_CHECK_CARD_WHY = ("only check your voice when you say \"Hey Atlas\" on your locked phone")
 VOICE_CHECK_ON_WORDS = ("Your voice is checked when you say \"Hey Atlas\" on a locked phone and "
                         "when Atlas Live starts on a locked phone. Starting Live on an unlocked "
                         "phone does not check it. \"Hey Atlas\" on an unlocked phone is still "
-                        "checked for now.")
+                        "checked for now. Once you have trained your voice, Live still "
+                        "ignores a clearly different one, such as a TV.")
 VOICE_CHECK_OFF_WORDS = ("Your voice is checked every time you say \"Hey Atlas\" and every time "
                          "Atlas Live starts, locked or not. The mic button never checks.")
 
@@ -2490,7 +2493,12 @@ class Live:
         with self._lock:
             if not self._on() or _norm_device(device) != self.device:
                 return {"needed": False}
-            if not self.trust_active:
+            # A session that asks for no check at all (an unlocked phone, the
+            # 2026-11-03 rule) still drops a clearly different voice: the
+            # owner's choice of 2026-12-30. With no voice print there is
+            # nothing to compare with, and `hear` keeps the clip.
+            unchecked = not self.session_voice_check(device)
+            if not (self.trust_active or unchecked):
                 return {"needed": False}
             try:
                 spoken = float(seconds or 0.0)
@@ -2501,7 +2509,7 @@ class Live:
                 # deliberately allowed while latched.
                 return {"needed": False}
             return {"needed": True, "seconds": spoken,
-                    "min_cosine": (RADIO_MIN_COSINE if had_wake
+                    "min_cosine": (RADIO_MIN_COSINE if had_wake or unchecked
                                    else RADIO_MIN_COSINE_NO_WAKE)}
 
     def note_verified(self, device, strictness: str = "", label: str = "") -> dict:

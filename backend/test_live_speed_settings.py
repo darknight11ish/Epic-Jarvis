@@ -16,7 +16,7 @@ What it proves:
   * the words read as a person says them.
 
 Added 2026-12-14 (the owner's picks 1A 2A 3B 5A):
-  * "Live speed" (Fastest / Balanced / Best answers) sets its three rows at
+  * "Live speed" (Fastest / Balanced / Patient) sets its three rows at
     once, reads back from them, and reads "Custom" when one is changed alone;
   * Quick / Balanced / Patient write the same key as the precise pause row;
   * the view sends a name for each choice (`labels`), additively;
@@ -231,7 +231,7 @@ def t_live_speed_sets_and_reads_its_rows():
           "max_pause_ms = 900" in text and "own_model = true" in text, text[-600:])
     check("Live itself now uses the smaller model", LV.own_model_on() is True)
     L.change({"key": "live_speed", "value": 3})
-    check("Best answers: patient pause, the big model",
+    check("Patient: patient pause, the big model",
           (L.value_of(wait), L.value_of(small)) == (2500, False)
           and L.value_of(speed) == 3)
     L.set_limit("live_finish_pause_ms", 1750)
@@ -266,7 +266,7 @@ def t_quick_balanced_patient():
 def t_the_view_names_each_choice():
     rows = {r["key"]: r for r in L.view(app="phone")["limits"]}
     check("the speed row sends its names in order",
-          rows["live_speed"]["labels"] == ["Fastest", "Balanced", "Best answers"]
+          rows["live_speed"]["labels"] == ["Fastest", "Balanced", "Patient"]
           and rows["live_speed"]["choices"] == [1, 2, 3], rows["live_speed"])
     check("a row with no names sends an empty list",
           rows["live_finish_pause_ms"]["labels"] == [])

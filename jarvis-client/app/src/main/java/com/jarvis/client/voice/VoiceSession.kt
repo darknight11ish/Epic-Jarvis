@@ -1169,6 +1169,45 @@ class VoiceSession(
         }
     }
 
+    /**
+     * "Test my microphone" ([MicTest]), through the talk button's own
+     * [recorder], so it hears what Atlas would hear. Not a voice turn: only
+     * loudness is looked at, the clip is dropped here, and nothing is sent.
+     * Refused, like [recordTrainingClip], while something else is recording;
+     * "hey Atlas" on this phone steps aside for it by itself (MicOwner).
+     */
+    suspend fun testMicrophone(
+        stopWhen: () -> Boolean,
+        onNow: (MicTest.Now) -> Unit,
+    ): MicTest.Outcome {
+        if (liveOn()) return MicTest.Outcome(LiveRules.SEEN.getValue("busy_mic") + ".")
+        val recording = MicNow.state.value.capturing == MicOwner.Use.TALK
+        if (recording || _phase.value != Phase.OFF || job?.isCompleted == false) {
+            return MicTest.Outcome("The talk button is using the microphone. Try again in a moment.")
+        }
+        // A "Try it" clip playing would be heard as the room.
+        turnStarting()
+        releasing?.join()
+        onNow(MicTest.Now(MicTest.Part.OPENING))
+        val meter = MicTest.Meter()
+        val result = recorder.record(
+            maxSeconds = MicTest.QUIET_SECONDS + MicTest.TALK_SECONDS + 1f,
+            stopWhen = stopWhen,
+            onBuffer = { buffer, n, _, count, rate ->
+                onNow(meter.push(Wav.rms(buffer, n), count / rate.toFloat()))
+                meter.done
+            },
+        )
+        val why = (result as? Recorder.Result.Refused)?.why
+        return when (why) {
+            null -> meter.outcome()
+            Recorder.Failure.NoPermission ->
+                MicTest.Outcome(MicTest.NEEDS_PERMISSION, needsPermission = true)
+            Recorder.Failure.TooShort -> MicTest.Outcome(MicTest.STOPPED)
+            else -> MicTest.Outcome(describe(why))
+        }
+    }
+
     fun clearNotice() { _notice.value = null }
 
     /** Another message was sent, or another chat is on screen ([HeardLine]). */

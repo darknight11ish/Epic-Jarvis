@@ -7447,10 +7447,12 @@ CHOICE_SETTINGS: tuple = (
         "live_speed",
         ("the live speed", "live speed", "the atlas live speed",
          "how fast live is", "the speed of live"),
-        None, {"fastest": 1, "balanced": 2, "best answers": 3, "best": 3},
+        None, {"fastest": 1, "balanced": 2, "patient": 3,
+               # The name until 2026-12-30; still understood.
+               "best answers": 3, "best": 3},
         set_live_speed,
-        "how Live trades speed for answers: Fastest, Balanced (the default) or Best "
-        "answers, which sets its pause and model at once"),
+        "how Live trades speed for answers: Fastest, Balanced (the default) or "
+        "Patient, which sets its pause and model at once"),
     ChoiceSetting(
         "live_finish_wait",
         ("how quickly live answers after i pause", "the live pause",

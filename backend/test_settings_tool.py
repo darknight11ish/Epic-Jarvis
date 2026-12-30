@@ -2027,7 +2027,7 @@ class _Owners:
         lim = types.ModuleType("jarvis_limits")
         lim_rows = {
             "live_speed": types.SimpleNamespace(key="live_speed", choices=(1, 2, 3),
-                                                labels=("Fastest", "Balanced", "Best answers")),
+                                                labels=("Fastest", "Balanced", "Patient")),
             "live_finish_wait": types.SimpleNamespace(key="live_finish_wait",
                                                       choices=(900, 1500, 2500),
                                                       labels=("Quick", "Balanced", "Patient")),

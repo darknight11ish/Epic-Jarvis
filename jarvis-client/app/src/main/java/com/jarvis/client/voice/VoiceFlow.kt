@@ -282,7 +282,11 @@ class MomentClip {
  * [VoiceFlow.END_QUIET_MS] of quiet ends it sooner. After a clip, a new
  * run begins only after that quiet.
  */
-class SpeechRun(initialFloor: Float = 0.005f) {
+class SpeechRun(
+    initialFloor: Float = 0.005f,
+    /** Read only: whoever owns it pushes the levels. */
+    private val noise: WakeClip.SteadyNoise? = null,
+) {
     enum class Event { NONE, ONSET, CLIP_DUE }
 
     private var floor = initialFloor
@@ -297,7 +301,7 @@ class SpeechRun(initialFloor: Float = 0.005f) {
     private var sent = false
 
     fun step(now: Long, level: Float, stepMs: Long): Event {
-        val voiced = level >= WakeClip.EndOfSpeech.threshold(floor)
+        val voiced = level >= (noise?.bar(floor) ?: WakeClip.EndOfSpeech.threshold(floor))
         if (!voiced) floor = WakeClip.EndOfSpeech.updateFloor(floor, level)
         val begun = startedAt
         if (begun == null) {

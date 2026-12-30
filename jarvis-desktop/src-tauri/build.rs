@@ -1024,6 +1024,11 @@ fn main() {
             "stop_voice_sample",
             "cancel_voice_sample",
             "discard_voice_samples",
+            // "Test my microphone" (mic_test.rs): loudness only, nothing kept
+            // or sent. Settings window only.
+            "start_mic_test",
+            "mic_test_now",
+            "cancel_mic_test",
             "send_voice_training",
             "cancel_voice_training",
             "clear_voice_training",

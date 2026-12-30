@@ -581,6 +581,9 @@ class LiveService : Service() {
         return fallback
     }
 
+    /** Kept across listening windows: a new one lasts about a second, too short to learn a fan. */
+    private val roomNoise = WakeClip.SteadyNoise()
+
     /**
      * One stretch of listening: until the owner has spoken and paused, or
      * [WINDOW_GRACE_SECONDS] of nothing, or Live says the microphone must
@@ -611,6 +614,7 @@ class LiveService : Service() {
             },
             maxSeconds = MAX_SECONDS,
             useModel = turn != null,
+            noise = roomNoise,
         )
         val prefix = ring.snapshot()
         val maxSamples = (MAX_SECONDS * RATE).toInt() + prefix.size
@@ -618,7 +622,7 @@ class LiveService : Service() {
         var count = prefix.size
         val buf = ShortArray(WakeSpotter.CHUNK)
         val stepMs = WakeSpotter.CHUNK * 1000L / RATE
-        val speech = SpeechRun()
+        val speech = SpeechRun(noise = roomNoise)
         var judging: Long? = null
         var heardStart = 0
         var checks = 0

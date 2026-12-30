@@ -908,10 +908,10 @@ The owner asked for a faster Live with the trade-offs left to him, and picked
 (1A 2A 3B 4A 5A):
 
 * **One "Live speed" choice** (`live_speed`): Fastest, Balanced (default) or
-  Best answers. It sets three rows at once and reads back from them; changing
+  Patient (named "Best answers" until 2026-12-30). It sets three rows at once and reads back from them; changing
   any one row alone makes it read Custom. Fastest = Quick pause, early start on,
   the smaller Live model (`[live] own_model`); Balanced = today's 1.5 s pause,
-  early start on, the big model; Best answers = Patient pause, early start on,
+  early start on, the big model; Patient = Patient pause, early start on,
   the big model. None of the three asks a card.
 * **How long Live waits after a pause** (`live_finish_wait`): Quick 0.9 s,
   Balanced 1.5 s, Patient 2.5 s. It writes the same `[live] max_pause_ms` as

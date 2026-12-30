@@ -283,6 +283,8 @@ class TurnEnd(
     private val maxSeconds: Float = 15f,
     private val useModel: Boolean = true,
     initialFloor: Float = 0.005f,
+    /** Pass one that outlives this object to keep what a noisy room taught it. */
+    private val noise: WakeClip.SteadyNoise = WakeClip.SteadyNoise(),
 ) {
     enum class Step { LISTEN, ASK, END }
 
@@ -304,7 +306,13 @@ class TurnEnd(
 
     fun push(level: Float, seconds: Float): Step {
         elapsed += seconds
-        val voiced = level >= WakeClip.EndOfSpeech.threshold(floor)
+        noise.push(level, seconds)
+        // Everything heard so far was one steady noise: none of it was speech.
+        if (noise.steady && elapsed <= WakeClip.SteadyNoise.WINDOW_SECONDS + seconds) {
+            heardSpeech = false
+            voicedSteps = 0
+        }
+        val voiced = level >= noise.bar(floor)
         if (voiced) {
             voicedSteps++
             heardSpeech = true

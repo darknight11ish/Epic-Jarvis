@@ -1620,6 +1620,57 @@ async fn ask_turn(
     Ok(turn.into())
 }
 
+/// Background noise that holds STEADY (a fan, rain), learned even when it is
+/// louder than the speech bar (2026-12-30). The floor only learns from ticks
+/// that are not speech, so such noise counted as speech for ever. Speech swings
+/// between syllables, steady noise does not: levels within `NOISE_RATIO` of
+/// each other for `NOISE_WINDOW` are noise, and a quieter tick lowers it at
+/// once. A TV talking is not covered. The phone's `SteadyNoise` is this rule.
+const NOISE_WINDOW: Duration = Duration::from_millis(1500);
+const NOISE_RATIO: f32 = 1.5;
+const NOISE_ABOVE: f32 = 1.8;
+const NOISE_MAX_BAR: f32 = 0.25;
+
+#[derive(Default)]
+pub(crate) struct SteadyNoise {
+    levels: std::collections::VecDeque<(f32, Duration)>,
+    held: Duration,
+    noise: f32,
+}
+
+impl SteadyNoise {
+    pub(crate) fn push(&mut self, level: f32, length: Duration) {
+        self.levels.push_back((level, length));
+        self.held += length;
+        while self.levels.len() > 1 {
+            let first = self.levels[0].1;
+            if self.held.saturating_sub(first) < NOISE_WINDOW {
+                break;
+            }
+            self.held -= first;
+            self.levels.pop_front();
+        }
+        let low = self.levels.iter().fold(f32::MAX, |m, l| m.min(l.0));
+        let high = self.levels.iter().fold(0.0, |m: f32, l| m.max(l.0));
+        if self.held >= NOISE_WINDOW && low >= VAD_MIN_RMS && high <= low * NOISE_RATIO {
+            self.noise = low;
+        } else if level < self.noise {
+            self.noise = level;
+        }
+    }
+
+    /// The speech bar for this floor: the usual one, or higher in noise.
+    pub(crate) fn bar(&self, floor: f32) -> f32 {
+        start_threshold(floor).max((self.noise * NOISE_ABOVE).min(NOISE_MAX_BAR))
+    }
+}
+
+/// The speech bar once a steady noise of this level has been learned, for
+/// Settings' microphone test (mic_test.rs). The phone's `SteadyNoise.barFor`.
+pub(crate) fn bar_in_noise(noise: f32) -> f32 {
+    start_threshold(noise).max((noise * NOISE_ABOVE).min(NOISE_MAX_BAR))
+}
+
 /// The level a chunk must reach to count as speech, given the background.
 pub(crate) fn start_threshold(noise_floor: f32) -> f32 {
     (noise_floor * VAD_FLOOR_FACTOR).clamp(VAD_MIN_RMS, VAD_MAX_RMS)
@@ -2530,6 +2581,7 @@ fn run_vad_loop(
     let mut read_to: usize = 0;
     let mut phase = VadPhase::Silence;
     let mut floor = VAD_INITIAL_FLOOR;
+    let mut room = SteadyNoise::default();
 
     loop {
         match stop_rx.recv_timeout(VAD_POLL_INTERVAL) {
@@ -2567,11 +2619,12 @@ fn run_vad_loop(
         // used to throw it away once it had. One number, never the audio.
         crate::emit_all(app, VOICE_LEVEL, level_from_rms(level));
         let now = Instant::now();
-        let voiced = level >= start_threshold(floor);
         // How much audio this tick looked at: the new samples, as time.
         let chunk = Duration::from_millis(
             ((buf.len() - read_to) as u128 / samples_per_ms.max(1)).min(u64::MAX as u128) as u64,
         );
+        room.push(level, chunk);
+        let voiced = level >= room.bar(floor);
         // Set when the buffer grew during a Smart Turn round trip, so the
         // next tick still looks at the audio that arrived meanwhile.
         let mut analysed_to: Option<usize> = None;
@@ -3447,6 +3500,23 @@ mod wake_tests {
         assert_eq!(start_threshold(0.0), VAD_MIN_RMS);
         assert!((start_threshold(0.004) - 0.012).abs() < 1e-6);
         assert_eq!(start_threshold(1.0), VAD_MAX_RMS);
+        // Steady loud noise is learned; speech over it still counts; a quiet
+        // tick forgets it at once.
+        let tick = Duration::from_millis(100);
+        let mut room = SteadyNoise::default();
+        for _ in 0..20 {
+            room.push(0.03, tick);
+        }
+        assert!(0.033 < room.bar(VAD_INITIAL_FLOOR));
+        assert!(0.09 >= room.bar(VAD_INITIAL_FLOOR));
+        room.push(0.002, tick);
+        assert!(room.bar(0.002) <= 0.007);
+        // Speech swings too much to be taken for noise.
+        let mut talking = SteadyNoise::default();
+        for i in 0..40 {
+            talking.push(if i % 3 == 0 { 0.02 } else { 0.08 }, tick);
+        }
+        assert_eq!(talking.bar(0.004), start_threshold(0.004));
         // A quiet room settles low...
         let mut f = VAD_INITIAL_FLOOR;
         for _ in 0..200 {

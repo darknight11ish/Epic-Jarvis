@@ -18370,6 +18370,7 @@
       "options": {
         "fastest": 1,
         "balanced": 2,
+        "patient": 3,
         "best answers": 3,
         "best": 3
       },

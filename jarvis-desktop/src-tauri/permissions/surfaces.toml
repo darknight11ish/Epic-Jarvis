@@ -1214,6 +1214,11 @@ permissions = [
   "allow-stop-voice-sample",
   "allow-cancel-voice-sample",
   "allow-discard-voice-samples",
+  # "Test my microphone" (mic_test.rs): loudness numbers only; no sound is
+  # kept, written or sent. Refused while anything else has the microphone.
+  "allow-start-mic-test",
+  "allow-mic-test-now",
+  "allow-cancel-mic-test",
   "allow-send-voice-training",
   "allow-cancel-voice-training",
   # Clearing every saved voice file (voice_training.rs): ONE approval card

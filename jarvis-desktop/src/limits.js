@@ -55,7 +55,7 @@ export function normaliseLimits(body) {
         words: String(r.words || ""),
         choices: Array.isArray(r.choices) ? r.choices.map(Number) : [],
         // A name for each choice, in the same order ("Fastest", "Balanced",
-        // "Best answers"; additive since 2026-12-14). A list that does not
+        // "Patient"; additive since 2026-12-14). A list that does not
         // match the choices one for one is dropped, so the chips fall back to
         // the number and unit as before.
         labels: Array.isArray(r.labels) && Array.isArray(r.choices)

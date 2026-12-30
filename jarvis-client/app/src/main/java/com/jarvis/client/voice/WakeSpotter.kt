@@ -201,6 +201,60 @@ object WakeClip {
     }
 
     /**
+     * Background noise that holds STEADY (a fan, an engine, rain), learned even
+     * when it is louder than the speech bar (2026-12-30).
+     *
+     * The floor above only learns from steps that are not speech, so noise
+     * above the bar counted as speech for ever and the clip ran to its cap.
+     * Speech swings widely between syllables; steady noise does not. Levels
+     * that stay within [RATIO] of each other for [WINDOW_SECONDS] are noise,
+     * and the bar becomes [ABOVE_NOISE] times it. Any step quieter than the
+     * learned noise lowers it at once, so a wrong guess heals at the next
+     * pause. Talking (a TV) is not steady and is not covered.
+     * The desktop has the same rule (`SteadyNoise` in voice.rs).
+     */
+    class SteadyNoise {
+        private val levels = ArrayDeque<Pair<Float, Float>>()
+        private var held = 0f
+
+        /** The learned noise level (RMS), 0 while none has been heard. */
+        var noise = 0f
+            private set
+
+        /** True when the last [WINDOW_SECONDS] were all one steady noise. */
+        var steady = false
+            private set
+
+        fun push(level: Float, seconds: Float) {
+            levels.addLast(level to seconds)
+            held += seconds
+            while (levels.size > 1 && held - levels.first().second >= WINDOW_SECONDS) {
+                held -= levels.removeFirst().second
+            }
+            val low = levels.minOf { it.first }
+            val high = levels.maxOf { it.first }
+            steady = held >= WINDOW_SECONDS - 0.01f && low >= MIN_NOISE && high <= low * RATIO
+            if (steady) noise = low else if (level < noise) noise = level
+        }
+
+        /** The speech bar for this [floor]: the usual one, or higher in noise. */
+        fun bar(floor: Float): Float =
+            maxOf(EndOfSpeech.threshold(floor), minOf(noise * ABOVE_NOISE, MAX_BAR))
+
+        companion object {
+            const val WINDOW_SECONDS = 1.5f
+            const val RATIO = 1.5f
+            const val ABOVE_NOISE = 1.8f
+            const val MIN_NOISE = 0.006f
+            const val MAX_BAR = 0.25f
+
+            /** The speech bar once a steady noise of this level is learned ([MicTest]). */
+            fun barFor(noise: Float): Float =
+                maxOf(EndOfSpeech.threshold(noise), minOf(noise * ABOVE_NOISE, MAX_BAR))
+        }
+    }
+
+    /**
      * When the owner has finished speaking, from per-step loudness (RMS,
      * 0..1). Loudness only: the PC's Silero VAD trims the result and drops
      * anything that holds no speech, so this errs on the side of a little too
@@ -214,6 +268,7 @@ object WakeClip {
         private val silenceSeconds: Float = 1.0f,
         private val maxSeconds: Float = 15f,
         initialFloor: Float = 0.005f,
+        private val noise: SteadyNoise = SteadyNoise(),
     ) {
         private var floor = initialFloor
         private var elapsed = 0f
@@ -224,7 +279,10 @@ object WakeClip {
         /** Feeds one step of [seconds] at [level]. True when the clip should end. */
         fun push(level: Float, seconds: Float): Boolean {
             elapsed += seconds
-            val voiced = level >= threshold(floor)
+            noise.push(level, seconds)
+            // Everything heard so far was one steady noise: none of it was speech.
+            if (noise.steady && elapsed <= SteadyNoise.WINDOW_SECONDS + seconds) heardSpeech = false
+            val voiced = level >= noise.bar(floor)
             if (voiced) {
                 heardSpeech = true
                 quietFor = 0f

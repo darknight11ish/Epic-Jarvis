@@ -416,6 +416,8 @@ fun SettingsScreen(
      * a desktop, so this is null until one is paired.
      */
     voiceSwitches: (@Composable () -> Unit)? = null,
+    /** "Test my microphone" ([MicTestPlate]), drawn under Voice; paired or not. */
+    micTest: (@Composable () -> Unit)? = null,
     /**
      * Opens the Security screen at its "Looking at your screen" switch, from
      * Picture mode (which also needs it). Null hides the button.
@@ -749,6 +751,10 @@ fun SettingsScreen(
                                     color = chrome.textLo,
                                 )
                             }
+                        }
+                        micTest?.let {
+                            Gap(12)
+                            it()
                         }
                         // "Hey Atlas" and how this phone listens: moved here from
                         // Platform checks, next to the other voice settings.

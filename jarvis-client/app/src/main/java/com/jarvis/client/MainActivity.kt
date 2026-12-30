@@ -134,6 +134,7 @@ import com.jarvis.client.ui.screens.FeaturesScreen
 import com.jarvis.client.ui.screens.HistoryScreen
 import com.jarvis.client.ui.screens.HomeActions
 import com.jarvis.client.ui.screens.HomeScreen
+import com.jarvis.client.ui.screens.MicTestPlate
 import com.jarvis.client.ui.screens.PhotoReminderDialog
 import com.jarvis.client.ui.screens.HomeState
 import com.jarvis.client.ui.screens.InboxScreen
@@ -5185,6 +5186,17 @@ class MainActivity : FragmentActivity() {
                                 pendingSectionScreen = screen.name
                                 nav.go(screen)
                             }
+                        },
+                        // Works with no PC too: it only uses this phone's microphone.
+                        micTest = {
+                            MicTestPlate(
+                                test = { stop, onNow -> JarvisRuntime.voice.testMicrophone(stop, onNow) },
+                                onAskMicrophone = {
+                                    // Never starts the test on the grant: the owner taps again.
+                                    micGrantedCallback = null
+                                    micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                                },
+                            )
                         },
                         // The "hey Atlas" switches, moved here from Platform
                         // checks (settings audit 2026-09-30): they need a

@@ -1,0 +1,1 @@
+- **The Live speed choice "Best answers" is now called "Patient":** it waits longer for you to finish than Balanced does, and answers with the same model. Nothing about how it works changed, a PC already on it stays on it, and asking for "best answers" still works.

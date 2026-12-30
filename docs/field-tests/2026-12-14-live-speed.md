@@ -26,7 +26,7 @@ Only if A2 and A4 pass may Auto become ON by default. If the card is slower, Aut
 
 | # | Where | Do this | You should see | Result |
 |---|---|---|---|---|
-| B1 | Phone | Settings: Live speed reads "Balanced". | Chips named Fastest, Balanced, Best answers (names, not numbers). | NOT RUN |
+| B1 | Phone | Settings: Live speed reads "Balanced". | Chips named Fastest, Balanced, Patient (names, not numbers). | NOT RUN |
 | B2 | Phone | Pick Fastest. | "How long Live waits" reads Quick, the smaller Live model is on, early start is on. | NOT RUN |
 | B3 | Phone | Change "How long Live waits" to Patient alone. | Live speed reads Custom. | NOT RUN |
 | B4 | Phone, Live | Say "set the live speed to balanced". | Atlas says it is set; Settings shows Balanced. | NOT RUN |

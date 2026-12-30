@@ -182,7 +182,7 @@ object Limits {
         /**
          * A name for each of [choices], in the same order, when the PC gives
          * one (`labels`, additive since 2026-12-14: "Fastest", "Balanced",
-         * "Best answers" for Live speed). Empty, or the wrong length, means
+         * "Patient" for Live speed). Empty, or the wrong length, means
          * the chips show the number and unit as before.
          */
         val labels: List<String> = emptyList(),

@@ -135,6 +135,9 @@ pub(crate) const NOT_HELD: &str =
 pub struct SampleState {
     active: Mutex<Option<ActiveSample>>,
     held: Mutex<HashMap<String, HeldClip>>,
+    /// "Test my microphone" (mic_test.rs). Here, so everything that asks
+    /// [`SampleState::recording`] before opening the microphone sees it too.
+    pub(crate) mic_test: crate::mic_test::MicTest,
 }
 
 struct ActiveSample {
@@ -153,8 +156,13 @@ struct HeldClip {
 }
 
 impl SampleState {
-    /// A Settings recording holds the microphone right now.
+    /// Settings holds the microphone right now: a recording or the test.
     pub(crate) fn recording(&self) -> bool {
+        self.sampling() || self.mic_test.running()
+    }
+
+    /// A Settings recording (not the microphone test) holds the microphone.
+    pub(crate) fn sampling(&self) -> bool {
         self.active
             .lock()
             .map(|g| g.is_some())
@@ -239,6 +247,9 @@ pub fn start_voice_sample(
         return Err(
             "The Atlas bar's talk button is using the microphone. Let go of it first.".to_string(),
         );
+    }
+    if state.mic_test.running() {
+        return Err("The microphone test is running. Wait for it to finish.".to_string());
     }
     if state.recording() {
         return Err("Already recording. Press Stop first.".to_string());

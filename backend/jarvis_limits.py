@@ -360,8 +360,10 @@ LIVE_SPEEDS: dict = {
                     "live_early_start": True}),
     2: ("Balanced", {"live_finish_wait": 1500, "live_smaller_model": False,
                      "live_early_start": True}),
-    3: ("Best answers", {"live_finish_wait": 2500, "live_smaller_model": False,
-                         "live_early_start": True}),
+    # Named "Best answers" until 2026-12-30: it waits longer than Balanced but
+    # answers with the same model, so the old name promised too much.
+    3: ("Patient", {"live_finish_wait": 2500, "live_smaller_model": False,
+                    "live_early_start": True}),
 }
 
 
@@ -387,7 +389,7 @@ class _LiveSpeed:
 
     def check(self, value) -> None:
         if value not in LIVE_SPEEDS:
-            raise SettingsFileError("Choose Fastest, Balanced or Best answers.")
+            raise SettingsFileError("Choose Fastest, Balanced or Patient.")
 
     def write(self, value) -> None:
         self.check(value)
@@ -505,7 +507,7 @@ class Limit:
     loosens_at: object = None
 
     #: A NAME for each of `choices`, in the same order (2026-12-14, the owner's
-    #: "Quick, Balanced and Patient" and "Fastest, Balanced, Best answers").
+    #: "Quick, Balanced and Patient" and "Fastest, Balanced, Patient").
     #: Sent to both apps as the view's additive `labels`; an app that does not
     #: know the field draws the numbers, as it always has. Empty on every older
     #: row.
@@ -1242,11 +1244,11 @@ LIMITS: tuple = (
     # None of them loosens anything: Live must already be running, and none
     # opens a microphone, reads or sends anything new.
     Limit("live_speed", "", "", "Live speed", "int", 2,
-          choices=(1, 2, 3), labels=("Fastest", "Balanced", "Best answers"),
+          choices=(1, 2, 3), labels=("Fastest", "Balanced", "Patient"),
           app="both", source=LIVE_SPEED_SOURCE,
           note="Sets the three Live settings below at once. Fastest: quick pause and "
-               "the smaller model. Balanced: today's pause and the big model. Best "
-               "answers: a patient pause and the big model. Each can still be "
+               "the smaller model. Balanced: today's pause and the big model. Patient: "
+               "a longer pause and the same big model. Each can still be "
                "changed on its own, and this then reads Custom.",
           says=_live_speed_says),
     Limit("live_finish_wait", "live", "max_pause_ms",

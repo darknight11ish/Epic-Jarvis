@@ -1111,6 +1111,10 @@
           <p class="sc-line" id="voice-vad" hidden></p>
         </div>
 
+        <!-- "Test my microphone" (mic-test.js; mic_test.rs measures loudness
+             only). Needs nothing from the server, so it is always here. -->
+        <div id="mic-test"></div>
+
         <!-- A setting of this PC's, not the server's, so it works whether
              or not Atlas answered above (live-rules.js, barge-in.js; the
              phone has the same setting for its own microphone). ONE
@@ -5388,6 +5392,7 @@
     <script type="module" src="calendar-settings.js"></script>
     <script type="module" src="voiceprint-settings.js"></script>
     <script type="module" src="voice-words-settings.js"></script>
+    <script type="module" src="mic-test.js"></script>
     <script type="module" src="idle-new-settings.js"></script>
     <script type="module" src="chat-fullness-settings.js"></script>
 <script type="module" src="todo-carryover-settings.js"></script>

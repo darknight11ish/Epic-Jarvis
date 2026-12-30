@@ -127,7 +127,7 @@ class LimitsTest {
             """
             {"ok":true,"available":true,"limits":[
               {"key":"live_speed","title":"Live speed","kind":"int","value":2,
-               "words":"Balanced","choices":[1,2,3],"labels":["Fastest","Balanced","Best answers"],
+               "words":"Balanced","choices":[1,2,3],"labels":["Fastest","Balanced","Patient"],
                "low":0,"high":3,"unit":"","note":"","loosen_up":false,"pc_only":false},
               {"key":"bad_names","title":"Odd","kind":"int","value":1,"words":"1",
                "choices":[1,2],"labels":["Only one"],"low":1,"high":2,"unit":"steps",
@@ -136,7 +136,7 @@ class LimitsTest {
             """.trimIndent(),
         ) as JsonObject
         val speed = Limits.offered(named).first { it.key == "live_speed" }
-        assertEquals(listOf("Fastest", "Balanced", "Best answers"), speed.labels)
+        assertEquals(listOf("Fastest", "Balanced", "Patient"), speed.labels)
         assertEquals("Fastest", Limits.choiceName(speed, 1))
         assertEquals("Live speed: Balanced, in use", Limits.choiceWords(speed, 2))
         // A list of names that does not match the choices is not trusted.

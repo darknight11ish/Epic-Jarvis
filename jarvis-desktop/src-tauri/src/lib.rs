@@ -234,6 +234,7 @@ pub mod view_copy;
 // (GET /api/schedule's todo_mode + todo_modes) and the one change
 // (POST /api/schedule/act {"do": "todo_mode", "mode": ...}). It moves no
 // item, re-stamps no day and raises no card either way.
+mod mic_test;
 pub mod tidy;
 pub mod todo_carryover;
 pub mod tray;
@@ -2327,6 +2328,10 @@ pub fn run() {
             voice_training::stop_voice_sample,
             voice_training::cancel_voice_sample,
             voice_training::discard_voice_samples,
+            // Settings -> Voice: "Test my microphone" (mic_test.rs).
+            mic_test::start_mic_test,
+            mic_test::mic_test_now,
+            mic_test::cancel_mic_test,
             voice_training::send_voice_training,
             voice_training::cancel_voice_training,
             voice_training::clear_voice_training,

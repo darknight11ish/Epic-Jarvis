@@ -16,6 +16,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import com.jarvis.client.voice.WakeClip
 import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.abs
@@ -134,7 +135,9 @@ class SmartTurnTest {
         return t to asks
     }
 
-    private fun speech(seconds: Float) = List((seconds / step).roundToInt()) { loud }
+    // Real speech swings between syllables; a level held flat is taken for noise.
+    private fun speech(seconds: Float) =
+        List((seconds / step).roundToInt()) { if (it % 4 == 3) loud * 0.4f else loud }
     private fun silence(seconds: Float) = List((seconds / step).roundToInt()) { quiet }
 
     @Test
@@ -203,5 +206,21 @@ class SmartTurnTest {
     fun `the hard cap holds while someone keeps talking`() {
         val (t, _) = run(TurnEnd(maxSeconds = 5f), speech(20f)) { false }
         assertTrue("ended at $t", abs(t - 5f) < 0.1f)
+    }
+
+    @Test
+    fun steadyLoudNoiseEndsTheWaitInsteadOfRunningToTheCap() {
+        val room = WakeClip.SteadyNoise()
+        val first = TurnEnd(graceSeconds = 1.0f, maxSeconds = 25f, noise = room)
+        var seconds = 0f
+        while (first.push(0.03f, 0.08f) != TurnEnd.Step.END) seconds += 0.08f
+        assertTrue(seconds < 2f)
+        assertFalse(first.heardSpeech)
+        // Speech over the same noise is still heard by the next window.
+        val next = TurnEnd(graceSeconds = 1.0f, noise = room)
+        next.push(0.03f, 0.08f)
+        assertFalse(next.heardSpeech)
+        next.push(0.1f, 0.08f)
+        assertTrue(next.heardSpeech)
     }
 }
