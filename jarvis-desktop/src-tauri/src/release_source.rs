@@ -57,138 +57,75 @@ pub fn verified_commit(
     Ok(commit.to_string())
 }
 
-/// Parts of a path that make a change wait for a press: approvals, the gate,
-/// what may leave the PC, the updater itself, permissions, dependencies and the
-/// scripts that change the owner's files.
+/// Parts of a path that make a change wait for a press. The owner chose "only
+/// rule changes" (2026-12-30): approval rules and permissions, the updater, and
+/// the add-ons Atlas depends on wait; new features install by themselves.
 const ASK_PATHS: &[&str] = &[
-    ".github/",
+    // Approval rules and permissions.
     "jarvis_rules",
     "jarvis_gate",
     "jarvis_asks_first",
     "jarvis_preapproval",
     "jarvis_agent",
-    "jarvis_mcp",
     "jarvis_token",
     "jarvis_owner_check",
+    "jarvis-framework.toml",
+    "tauri.conf.json",
+    "capabilities/",
+    "permissions/",
+    "src/commands.rs",
+    "src/lock.rs",
+    // What may leave the PC.
     "egress",
     "outside_log",
+    // The updater, and the scripts and tools it runs on this PC.
     "jarvis_update",
     "release_source",
     "src/update.rs",
     "backend_update.rs",
-    "tauri.conf.json",
-    "capabilities/",
-    "permissions/",
+    "update_backend.py",
+    "update_checks.py",
+    "update_rollback.py",
+    "reconcile_live_backend",
+    "repair_live_backend",
+    "enable_new_tools",
+    "hud-deltas",
+    "scripts/",
+    ".patch",
+    "desktop-release.yml",
+    // Add-ons: other people's code Atlas runs or depends on.
+    "jarvis_mcp",
+    "jarvis_packs",
+    "jarvis_plugins",
+    "plugins/loader",
     "Cargo.toml",
     "Cargo.lock",
     "package.json",
     "package-lock.json",
     "requirements",
-    "jarvis-framework.toml",
     "build.rs",
-    ".gitattributes",
-    "src/commands.rs",
-    "src/lock.rs",
-    ".patch",
-    "tools/",
-    "scripts/",
-    "plugins/",
 ];
 
-/// Code whose new files, or new lines, are looked at.
-const CODE_ROOTS: &[&str] = &[
-    "backend/",
-    "jarvis-backend/",
-    "jarvis-desktop/src-tauri/src/",
-    "jarvis-desktop/src/",
-];
-
-/// Words in an added line that may mean new network, program or code loading.
-const ASK_WORDS: &[&str] = &[
-    // Split so the plain-words check does not read this search pattern as
-    // something shown to the owner.
-    concat!("sock", "et"),
-    "urlopen",
-    "urllib.request",
-    "requests.",
-    "http://",
-    "https://",
-    "subprocess",
-    "ctypes",
-    "__import__",
-    "importlib",
-    "eval(",
-    "exec(",
-    "reqwest",
-    "TcpStream",
-    "Command::new",
-    "std::process",
-    "fetch(",
-    "XMLHttpRequest",
-    "WebSocket",
-];
-
-/// Tests that never run on the owner's PC. The backend's suites DO run there
-/// during an update, so they are looked at like any other code.
-fn is_test(path: &str) -> bool {
+/// Tests and documents change no rule.
+fn is_test_or_doc(path: &str) -> bool {
     path.starts_with("jarvis-desktop/tests/")
-}
-
-fn is_doc(path: &str) -> bool {
-    path.starts_with("docs/") || path.ends_with(".md")
+        || path.starts_with("backend/test_")
+        || path.starts_with("jarvis-backend/test_")
+        || path.starts_with("docs/")
+        || path.ends_with(".md")
 }
 
 /// Why this change needs the owner's press, or `None` when nothing listed was
-/// found. `None` is not "safe": it only means no listed change.
+/// found. `None` is not "safe": it only means no listed file changed.
 ///
-/// `name_status` is `git diff --name-status --no-renames` and `added` is
-/// `git diff --unified=0` over [`CODE_ROOTS`].
-pub fn needs_a_press(name_status: &str, added: &str) -> Option<String> {
-    for line in name_status.lines() {
-        let Some((status, path)) = line.split_once('\t') else {
-            continue;
-        };
-        if is_test(path) || is_doc(path) {
-            continue;
-        }
-        if ASK_PATHS.iter().any(|part| path.contains(part)) {
-            return Some(format!("it changes {path}"));
-        }
-        if status == "A" && CODE_ROOTS.iter().any(|root| path.starts_with(root)) {
-            return Some(format!("it adds a new program file, {path}"));
-        }
-    }
-    let mut file = "";
-    // File headers are read only outside a hunk: an added line can look like one.
-    let mut in_hunk = false;
-    for line in added.lines() {
-        if line.starts_with("diff --git ") {
-            in_hunk = false;
-            continue;
-        }
-        if line.starts_with("@@") {
-            in_hunk = true;
-            continue;
-        }
-        if !in_hunk {
-            if let Some(path) = line.strip_prefix("+++ b/") {
-                file = path;
-            }
-            continue;
-        }
-        let Some(code) = line.strip_prefix('+') else {
-            continue;
-        };
-        if is_test(file) || is_doc(file) || !CODE_ROOTS.iter().any(|r| file.starts_with(r)) {
-            continue;
-        }
-        if ASK_WORDS.iter().any(|word| code.contains(word)) {
-            return Some(format!(
-                "it adds code to {file} that can reach the network or run programs"
-            ));
-        }
-    }
-    None
+/// `name_status` is `git diff --name-status --no-renames`.
+pub fn needs_a_press(name_status: &str) -> Option<String> {
+    name_status
+        .lines()
+        .filter_map(|line| line.split_once('\t').map(|(_, path)| path))
+        .filter(|path| !is_test_or_doc(path))
+        .find(|path| ASK_PATHS.iter().any(|part| path.contains(part)))
+        .map(|path| format!("it changes {path}"))
 }
 
 #[cfg(test)]
@@ -222,27 +159,25 @@ mod tests {
     }
 
     #[test]
-    fn listed_changes_wait_for_a_press() {
-        assert_eq!(
-            needs_a_press("M\tdocs/a.md\nM\tjarvis-desktop/tests/x.mjs", ""),
-            None
-        );
-        assert_eq!(needs_a_press("M\tbackend/jarvis_quick.py", ""), None);
+    fn only_rule_updater_and_add_on_changes_wait_for_a_press() {
+        // New features, even ones that add files or reach the internet, install.
+        for row in [
+            "A\tbackend/jarvis_new.py",
+            "M\tbackend/jarvis_quick.py",
+            "A\tplugins/ready/new/plugin.json",
+            "M\tdocs/a.md",
+            "M\tbackend/test_jarvis_gate.py",
+        ] {
+            assert_eq!(needs_a_press(row), None, "{row}");
+        }
         for row in [
             "M\tbackend/jarvis_rules.py",
             "M\tjarvis-desktop/src-tauri/capabilities/default.json",
             "M\ttools/repair_live_backend_gaps.py",
             "M\tbackend/requirements.lock",
-            "A\tbackend/jarvis_new.py",
+            "M\tjarvis-desktop/src-tauri/src/update.rs",
         ] {
-            assert!(needs_a_press(row, "").is_some(), "{row}");
+            assert!(needs_a_press(row).is_some(), "{row}");
         }
-        let diff = "+++ b/backend/jarvis_quick.py\n@@ -1 +1 @@\n+import socket\n";
-        assert!(needs_a_press("M\tbackend/jarvis_quick.py", diff).is_some());
-        let test_only = "+++ b/jarvis-desktop/tests/x.mjs\n@@ -1 +1 @@\n+fetch(x)\n";
-        assert_eq!(needs_a_press("", test_only), None);
-        // An added line that looks like a file header does not change the file.
-        let spoof = "+++ b/backend/a.py\n@@ -1 +2 @@\n+++ b/docs/x.md\n+import socket\n";
-        assert!(needs_a_press("", spoof).is_some());
     }
 }
