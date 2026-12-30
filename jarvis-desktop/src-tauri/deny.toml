@@ -62,23 +62,6 @@ ignore = [
   # and its local index cache knew only up to 0.18.2. Bump it on the next
   # dependency refresh that has a working registry, and this line comes out.
   "RUSTSEC-2026-0594",
-  # Reviewed 2026-12-30. Both crates below arrive only through harper-core (the
-  # writing checker), whose newest release (3.2.0) still asks for them, so there
-  # is nothing to upgrade to yet. Remove these when harper-core moves.
-  # bincode 2.0.1: unmaintained, not a vulnerability.
-  "RUSTSEC-2025-0141",
-  # zip 8.6.0 (fixed in 9.x): every notice is about unpacking a ZIP file. The
-  # only code in harper-core that opens one is its rule-pack loader
-  # (weirpack), and Atlas never calls it: nothing in src/ names zip or
-  # Weirpack. If that changes, these lines must come out.
-  "RUSTSEC-2026-0367",
-  "RUSTSEC-2026-0368",
-  "RUSTSEC-2026-0369",
-  "RUSTSEC-2026-0429",
-  "RUSTSEC-2026-0545",
-  "RUSTSEC-2026-0546",
-  "RUSTSEC-2026-0547",
-  "RUSTSEC-2026-0548",
 ]
 
 [sources]
