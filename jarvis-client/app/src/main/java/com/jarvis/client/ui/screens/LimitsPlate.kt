@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,6 +72,10 @@ internal const val LIVE_SECTION_DETAIL =
 /** Live's two switches that are this phone's own, and where they are drawn. */
 internal const val LIVE_SECTION_VOICE =
     "Interrupting Atlas while it talks, and starting Live on a locked phone, are under Voice."
+
+/** The button that opens and closes Live's finer settings (2026-12-29). */
+internal const val LIVE_ADVANCED = "Advanced settings"
+internal const val LIVE_ADVANCED_HIDE = "Hide advanced settings"
 
 /** Older PCs send no `live_*` rows: said plainly rather than an empty card. */
 internal const val LIVE_SECTION_EMPTY = "Your PC has no Atlas Live settings to change yet."
@@ -163,6 +168,8 @@ internal fun LimitsSection(canAct: Boolean, liveOnly: Boolean = false) {
     var saidFailed by remember { mutableStateOf(false) }
     /** The key of the clock row whose picker is open, if any. */
     var picking by remember { mutableStateOf<String?>(null) }
+    /** Atlas Live's finer settings are folded away until asked for. */
+    var advanced by rememberSaveable { mutableStateOf(false) }
     /** The PC offered at least one of its own notification rows here. */
     var notifMoved by remember { mutableStateOf(false) }
     /** The PC offered Atlas Live rows, which the Atlas Live section draws instead. */
@@ -280,7 +287,14 @@ internal fun LimitsSection(canAct: Boolean, liveOnly: Boolean = false) {
                         )
                         Gap(4)
                     }
-                    inGroup.forEach { r ->
+                    // Atlas Live's section shows the four rows people reach for;
+                    // the rest sit under Advanced (LimitsGroups.LIVE_MAIN).
+                    val (main, extra) = if (liveOnly) {
+                        com.jarvis.client.ui.LimitsGroups.splitLive(inGroup) { it.key }
+                    } else {
+                        inGroup to emptyList()
+                    }
+                    val draw: @Composable (Limits.Row) -> Unit = { r ->
                         LimitRow(
                             row = r,
                             enabled = canAct && !busy,
@@ -292,6 +306,15 @@ internal fun LimitsSection(canAct: Boolean, liveOnly: Boolean = false) {
                             onChange = { value -> change(r.key, value) },
                             onPickTime = { picking = r.key },
                         )
+                    }
+                    main.forEach { draw(it) }
+                    if (extra.isNotEmpty()) {
+                        Gap(8)
+                        Quiet(
+                            if (advanced) LIVE_ADVANCED_HIDE else "$LIVE_ADVANCED (${extra.size})",
+                            onClick = { advanced = !advanced },
+                        )
+                        if (advanced) extra.forEach { draw(it) }
                     }
                 }
             }

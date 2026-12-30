@@ -179,6 +179,47 @@ class CalendarWidgetTest {
     }
 
     @Test
+    fun finishedEventsAreLeftOffTheWidget() {
+        val at = today.atTime(12, 0)
+        val lines = Calendar.widgetLines(three, today, hidden = false, now = at)
+        assertEquals(listOf("All day  Holiday", "14:30  Dentist"), lines)
+        // All three are over in the evening, and the all-day one is not.
+        assertEquals(
+            listOf("All day  Holiday"),
+            Calendar.widgetLines(three, today, hidden = false, now = today.atTime(23, 0)),
+        )
+        val morning = view(
+            """{"id":"c0000000001","title":"Standup","date":"2026-11-03","time":"09:00","end_time":"09:15","all_day":false}""",
+        )
+        assertEquals(
+            listOf(Calendar.NOTHING_LEFT),
+            Calendar.widgetLines(morning, today, hidden = false, now = at),
+        )
+        // Just after midnight the widget still draws the PC's last day whole.
+        assertEquals(
+            3,
+            Calendar.widgetLines(three, today, hidden = false, now = today.plusDays(1).atTime(0, 5)).size,
+        )
+    }
+
+    @Test
+    fun anEventThatRunsPastMidnightOrIsStillGoingStays() {
+        val late = view(
+            """{"id":"c0000000001","title":"Night shift","date":"2026-11-03","time":"23:00","end_time":"01:00","all_day":false},
+               {"id":"c0000000002","title":"Lunch","date":"2026-11-03","time":"11:30","all_day":false}""",
+        )
+        // No end time: an hour is assumed, as the PC's card does.
+        assertEquals(
+            listOf("11:30  Lunch", "23:00  Night shift"),
+            Calendar.widgetLines(late, today, hidden = false, now = today.atTime(12, 0)),
+        )
+        assertEquals(
+            listOf("23:00  Night shift"),
+            Calendar.widgetLines(late, today, hidden = false, now = today.atTime(23, 30)),
+        )
+    }
+
+    @Test
     fun theBrainRowsOneLineSaysWhatIsOnNowAndHowManyMore() {
         assertEquals(
             "All day  Holiday (+2 more today)",

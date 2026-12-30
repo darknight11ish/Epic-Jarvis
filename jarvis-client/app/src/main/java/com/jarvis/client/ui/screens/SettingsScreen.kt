@@ -171,12 +171,13 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "security" to 43,
     "backup" to 44,
     "phone-backup" to 45,
+    "free-space" to 46,
     // ── Model and updates ──
-    "model-lane" to 46,
-    "on-device-model" to 47,
-    "car-reader" to 48,
-    "limits" to 49,
-    "all-features" to 50,
+    "model-lane" to 47,
+    "on-device-model" to 48,
+    "car-reader" to 49,
+    "limits" to 50,
+    "all-features" to 51,
 )
 
 /**
@@ -1269,6 +1270,12 @@ fun SettingsScreen(
                     onSave = onSavePhoneBackup ?: {},
                     onRestore = onRestorePhoneBackup ?: {},
                 )
+            }
+
+            // "Free up space" (2026-12-29, the owner approved the mock-up):
+            // this phone's temporary files, and the PC's list with its card.
+            if (menus.shows("settings.free-space")) if (drawn("free-space")) if (menus.shows("settings.free-space")) item(key = "free-space") {
+                MenuFrame(menus, "settings.free-space") { FreeSpaceSection(canAct = canAct) }
             }
 
             settingsHeading(SettingsJump.MODEL)

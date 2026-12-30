@@ -81,8 +81,16 @@ pub(crate) const ACTIONS: &[(&str, &str)] = &[
 ];
 
 /// The sources whose words are the owner's own (or another program's).
-pub(crate) const PRIVATE_SOURCES: &[&str] =
-    &["now_playing", "reminders", "timers", "today", "todo"];
+pub(crate) const PRIVATE_SOURCES: &[&str] = &[
+    "current_task",
+    "events",
+    "jobs_tracked",
+    "now_playing",
+    "reminders",
+    "timers",
+    "today",
+    "todo",
+];
 
 /// The timer button's words - the phone's `QuickTiles.TIMER_SET`.
 pub(crate) const TIMER_SET: &str = "10-minute timer set on your PC.";
@@ -244,12 +252,16 @@ fn block_private(o: &serde_json::Map<String, serde_json::Value>) -> bool {
     let source = o.get("source").and_then(|s| s.as_str()).unwrap_or("");
     let known = PRIVATE_SOURCES.contains(&source)
         || [
+            "approvals_count",
             "disk_free",
             "email_count",
             "events_count",
             "focus",
+            "gpu_memory",
+            "habits_today",
             "reminders_count",
             "todo_count",
+            "tokens_per_second",
         ]
         .contains(&source);
     o.get("private") != Some(&serde_json::Value::Bool(false))
@@ -683,6 +695,28 @@ mod tests {
         assert_eq!(r["blocks"][3]["value"], "");
         assert_eq!(r["blocks"][1]["note"], PRIVATE_HIDDEN);
         assert_eq!(r["blocks"][4]["label"], "10-min timer");
+    }
+
+    #[test]
+    fn plain_counts_stay_visible_while_words_are_hidden() {
+        for source in [
+            "approvals_count",
+            "gpu_memory",
+            "tokens_per_second",
+            "habits_today",
+        ] {
+            let shown = serde_json::json!({"blocks": [
+                {"type": "number", "source": source, "private": false, "value": "3"}]});
+            assert_eq!(redact_show(shown)["blocks"][0]["value"], "3", "{source}");
+        }
+        for source in ["current_task", "events", "jobs_tracked"] {
+            let shown = serde_json::json!({"blocks": [
+                {"type": "list", "source": source, "private": false, "items": [{"text": "secret"}]}]});
+            assert!(
+                !redact_show(shown).to_string().contains("secret"),
+                "{source}"
+            );
+        }
     }
 
     #[test]

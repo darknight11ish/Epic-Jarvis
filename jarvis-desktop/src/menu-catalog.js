@@ -1227,6 +1227,27 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.free-space",
+    "title": "Free up space",
+    "about": "Clear temporary files, after one approval card.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "free up space",
+      "clear temporary files"
+    ]
+  },
+  {
     "id": "settings.updates",
     "title": "Updates",
     "about": "New versions of this app.",
@@ -3438,6 +3459,7 @@ export const ALIASES = {
   "check an add-on": "settings.skills-menu",
   "check for tool updates": "settings.tool-updates",
   "choose a focus preset": "settings.focus-presets",
+  "clear temporary files": "settings.free-space",
   "coming up": "brain.work.coming-up",
   "compute": "brain.model.compute",
   "connection": "settings.connection",
@@ -3488,6 +3510,7 @@ export const ALIASES = {
   "folders": "settings.folders",
   "folders atlas may look in": "settings.folders",
   "forget a time frame": "brain.history.forget-range",
+  "free up space": "settings.free-space",
   "frequently asked questions": "brain.tab.tutorials",
   "galaxy": "brain.tab.galaxy",
   "getting started with atlas": "settings.first-run",

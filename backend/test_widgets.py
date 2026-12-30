@@ -697,6 +697,15 @@ def t_filling_in():
     check("email: the count only, never who from", b["value"] == "4" and "Alex" not in json.dumps(b), b)
     b = fill({"type": "number", "source": "events_count"})
     check("events: the count only, never titles", b["value"] == "2" and "Standup" not in json.dumps(b))
+    busy = readers(briefing=lambda: {"made": NOW - 3600, "sections": [
+        {"key": "calendar", "state": "ok", "summary": "12 events today.",
+         "items": [f"{h:02d}:00 Event {h}" for h in range(9, 17)] + ["... and 4 more"]}]})
+    b = fill({"type": "number", "source": "events_count"}, busy)
+    check("busy day: the count includes the events the briefing cut", b["value"] == "12", b)
+    b = fill({"type": "list", "source": "events", "max": 5}, busy)
+    check("busy day: five shown, seven more, the tail is not an event",
+          len(b["items"]) == 5 and b["more"] == 7
+          and not any("more" in i["text"] for i in b["items"]), b)
     old = readers(briefing=lambda: {"made": NOW - 86400, "sections": []})
     b = fill({"type": "number", "source": "email_count"}, old)
     check("yesterday's briefing is not used", b["value"] == "" and b["note"] == W.NO_BRIEFING, b)

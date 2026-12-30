@@ -513,6 +513,7 @@ LESSON_EXEMPT = {
     # tutorial page for a lesson to live on yet, so a lesson now would
     # paraphrase the card the owner is already reading; it lands with the
     # phone's field-test pass, if it is still wanted then.
+    "free-space": "one Settings card whose own lines say what is ticked, what is deleted for good and that one approval card comes first; a lesson would paraphrase the card",
     "phone-settings-backup": "one Settings card whose own lines say what goes in, what never goes in and that the password is the only way back; the dialogs repeat the one warning, so a lesson would paraphrase the card",
     # The picture conversion (2026-11-18) is one sentence in a chat and its own
     # approval card: "make one pdf from these pictures", or "save this picture

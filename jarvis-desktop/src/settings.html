@@ -232,6 +232,7 @@
             <span class="settings-jump-place-label">Safety and backups</span>
             <a href="#security">Security</a>
             <a href="#backup">Backups</a>
+            <a href="#free-space">Free up space</a>
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Model and updates</span>
@@ -3991,7 +3992,7 @@
       </section>
 
       <h2 class="settings-group-heading">Safety and backups</h2>
-      <p class="note settings-group-hint">App lock and backups.</p>
+      <p class="note settings-group-hint">App lock, backups and space.</p>
 
       <!-- ── Security ──────────────────────────────────────────────────────
            Windows Hello (src-tauri/src/lock.rs; the words are in
@@ -4238,6 +4239,27 @@
             <button class="btn small danger" id="bk-delete-older" type="button" disabled>Delete older backups now</button>
           </div>
         </div>
+      </section>
+
+      <!-- ── Free up space ──────────────────────────────────────────────────
+           The owner approved the mock-up on 2026-12-29. free-space-settings.js
+           over src-tauri/src/storage.rs and backend jarvis_storage_health.py.
+           Only ticked things are sent; the PC then raises ONE approval card. -->
+      <section class="card" id="free-space">
+        <h2>Free up space</h2>
+        <p class="note">Free the space Atlas's own files take on this PC. Nothing goes by itself.</p>
+        <p class="state" id="fs-state" role="status" hidden></p>
+        <h3 class="subhead">Safe to clear</h3>
+        <div id="fs-safe"></div>
+        <h3 class="subhead">Only if you tick them</h3>
+        <div id="fs-other"></div>
+        <p class="note" id="fs-never"></p>
+        <div class="row">
+          <button class="btn" id="fs-go" type="button" disabled>Review and clear</button>
+          <button class="btn small" id="fs-again" type="button">Check sizes again</button>
+        </div>
+        <p class="note" id="fs-after"></p>
+        <p class="status" id="fs-status" role="status"></p>
       </section>
 
       <h2 class="settings-group-heading">Model and updates</h2>
@@ -5318,6 +5340,7 @@
 <script type="module" src="handoff-mode.js"></script>
     <script type="module" src="handoff-front.js"></script>
     <script type="module" src="backup-settings.js"></script>
+    <script type="module" src="free-space-settings.js"></script>
     <script type="module" src="devices.js"></script>
     <script type="module" src="devices-mint.js"></script>
     <script type="module" src="tool-updates-settings.js"></script>

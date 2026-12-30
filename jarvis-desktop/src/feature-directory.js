@@ -2662,6 +2662,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "free-space",
+      "title": "Free up space",
+      "group": "The PC itself",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "clear my temp files",
+      "example_ok": true,
+      "where": "desktop Settings: free-space; phone: free-space",
+      "where_desktop": "free-space",
+      "where_phone": "free-space",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "accounts",
       "title": "Accounts and keys",
       "group": "The PC itself",

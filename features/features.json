@@ -3498,6 +3498,26 @@
     "lesson_id": "backups"
   },
   {
+    "id": "free-space",
+    "group": "The PC itself",
+    "title": "Free up space",
+    "what": "Clear temporary files Atlas made on the PC, and the phone app's own temporary files. Only what you tick goes.",
+    "where": "Settings, Free up space. On the phone too, in Settings.",
+    "asks": "Clearing on the PC raises one approval card that lists every file. Clearing the phone's own temporary files asks nothing.",
+    "limit": "Only temporary files and rebuildable cache start ticked. Old backups, logs and copies are ticked by you, and some are deleted for good. Your memory, chats, recordings and your own files are never touched.",
+    "surface": "both",
+    "aliases": [
+      "free up space",
+      "clear temporary files"
+    ],
+    "covers": [
+      "settings.free-space"
+    ],
+    "gate": [
+      "storage_cleanup"
+    ]
+  },
+  {
     "id": "accounts",
     "group": "The PC itself",
     "title": "Accounts and keys",

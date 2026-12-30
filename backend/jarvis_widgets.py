@@ -1263,6 +1263,24 @@ def _section(b: dict, key: str) -> Optional[dict]:
     return None
 
 
+_AND_MORE = re.compile(r"^\.\.\. and (\d+) more$")
+
+
+def _briefing_lines(sec: dict) -> tuple:
+    """A briefing section's event lines, and how many its "... and N more"
+    tail says were cut. The tail is not an event."""
+    lines, cut = [], 0
+    for x in sec.get("items") or []:
+        if not isinstance(x, str):
+            continue
+        m = _AND_MORE.match(x)
+        if m:
+            cut += int(m.group(1))
+        else:
+            lines.append(x)
+    return lines, cut
+
+
 _UNREAD = re.compile(r"^(\d+) unread email")
 
 NO_BRIEFING = "No briefing yet today."
@@ -1294,6 +1312,7 @@ def fill(block: dict, r: Readers) -> dict:
         if t == "list":
             n = int(block.get("max") or 3)
             items: list = []
+            cut = 0  # entries the source itself left out, counted in "more"
             if key == "reminders":
                 jobs = [j for j in _jobs(r) if j.get("kind") in _REMINDER_KINDS
                         and j.get("state") == "active" and j.get("due") is not None]
@@ -1335,16 +1354,17 @@ def fill(block: dict, r: Readers) -> dict:
                     out["note"] = "Not in today's briefing."
                 else:
                     # The briefing's own lines; its "... and N more" tail is
-                    # not an event, so it is left out (the count says "more").
-                    items = [_item(x) for x in (sec.get("items") or [])
-                             if isinstance(x, str) and not x.startswith("... and ")]
+                    # not an event, so it is left out of the list and added to
+                    # the "more" count below.
+                    lines, cut = _briefing_lines(sec)
+                    items = [_item(x) for x in lines]
             elif key == "current_task":
                 st = r.task() or {}
                 desc = st.get("description") or st.get("task") or st.get("name")
                 if desc:
                     items = [_item(str(desc), "(running)" if st.get("running", True) else None)]
             out["items"] = items[:n]
-            out["more"] = max(0, len(items) - n)
+            out["more"] = max(0, len(items) - n) + cut
             out["empty"] = src.empty
             return out
         if t == "number":
@@ -1377,7 +1397,8 @@ def fill(block: dict, r: Readers) -> dict:
                     m = _UNREAD.match(str(sec.get("summary") or ""))
                     out["value"] = m.group(1) if m else "0"
                 else:
-                    out["value"] = str(len(sec.get("items") or []))
+                    lines, cut = _briefing_lines(sec)
+                    out["value"] = str(len(lines) + cut)
             return out
         if t == "progress":
             if key == "disk_free":

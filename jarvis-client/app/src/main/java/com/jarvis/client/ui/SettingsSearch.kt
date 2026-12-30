@@ -768,6 +768,13 @@ object SettingsSearch {
             quotes = listOf("Phone settings backup"),
             source = JUMP + listOf(PLATES + "PhoneBackupPlate.kt"),
         ),
+        Row(
+            key = "free-space", title = "Free up space",
+            label = "storage; clear cache; " +
+                "temporary files; disk space; clean up; logs; Review and clear",
+            quotes = listOf("Free up space"),
+            source = JUMP + listOf("net/FreeSpace.kt"),
+        ),
         // "The local model" (2026-10-31, the owner's screenshot): the
         // automatic-restart sentence and switch moved here from the top of Home,
         // so "The local model" must be findable by the names the card and the

@@ -172,7 +172,13 @@ class CalendarWidget : GlanceAppWidget() {
         val fontScale = LocalContext.current.resources.configuration.fontScale
         // As many of today's events as the widget's height holds, and the rest counted.
         val all = if (state == WidgetStates.Cal.CONTENT && view != null) {
-            Calendar.widgetLines(view, today, hidden = false, max = Int.MAX_VALUE)
+            Calendar.widgetLines(
+                view, today, hidden = false, max = Int.MAX_VALUE,
+                // The phone's clock, in the zone the dates are read in. A redraw
+                // comes at least every half hour, so a finished event can linger
+                // until the next one.
+                now = java.time.LocalDateTime.now(),
+            )
         } else {
             emptyList()
         }

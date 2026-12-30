@@ -819,7 +819,13 @@ function applyFaceVisibility() {
   // 50% sits on this shell's 86%, which composites to 93%. Only while the tray
   // is open - collapsed, the widget is not on screen and the pill keeps its
   // backdrop - and it is a class, so every other state is untouched.
-  if (dom.shell) dom.shell.classList.toggle("board-mode", state.expanded && drawn);
+  if (dom.shell) {
+    dom.shell.classList.toggle("board-mode", state.expanded && drawn && !state.approval);
+    // A card is up: the meters, habits and your widget make way,
+    // so Approve and Deny stay inside the window's 400px ceiling (widget.css
+    // `.approval-mode`).
+    dom.shell.classList.toggle("approval-mode", Boolean(state.approval));
+  }
   if (dom.faceWrap) dom.faceWrap.hidden = !show;
   // `feed=parent`: this window tells the face what to wear and what state to
   // show, the way the HUD does. The frame used to ask for the owner's face
@@ -2116,12 +2122,26 @@ dom.captureInput.addEventListener("keydown", (event) => {
  * two shortcuts for the things that are otherwise a hunt through eight
  * unlabelled icon buttons.
  */
+function isTextEntry(el) {
+  return Boolean(el && el.closest && el.closest("input, textarea, select, [contenteditable]"));
+}
+
 window.addEventListener("keydown", (event) => {
   // The capture field owns its own Escape (clear, then blur), so a person
   // mid-note is not thrown out of the window by the key that means "undo the
   // last thing I typed".
   if (event.target === dom.captureInput) return;
   if (event.altKey || event.ctrlKey || event.metaKey) return;
+  // Typing in a note box, or choosing in a list, is typing: "e" and "n" are
+  // letters there, not shortcuts. Escape leaves the box and keeps the widget,
+  // so a half-typed note is never lost with the window.
+  if (isTextEntry(event.target)) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.target.blur();
+    }
+    return;
+  }
 
   if (event.key === "Escape") {
     event.preventDefault();
@@ -2177,8 +2197,14 @@ listen("approval-resolved", (event) => {
     applyAppLock(event.payload && event.payload.appLock);
     // Rust decides again whether the widget's private words come back.
     loadBoard();
+    loadHabitStrip();
   });
-  listen("private-hidden", () => loadBoard());
+  // Habit names are private words too: read them again now, not at the next
+  // minute's tick.
+  listen("private-hidden", () => {
+    loadBoard();
+    loadHabitStrip();
+  });
   board.id = boardChoice();
 
   // Restore the mode the user left the widget in.

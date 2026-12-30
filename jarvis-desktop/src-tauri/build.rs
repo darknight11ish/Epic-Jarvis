@@ -948,6 +948,10 @@ fn main() {
             "hide_backup_option",
             "set_backup_before_update",
             "keep_backup",
+            // Settings' "Free up space" (2026-12-29): a dry-run size list and
+            // one approval card for the ticked things only.
+            "get_storage_plan",
+            "clear_storage",
             // Settings' "Devices" (docs/PAIRING-DESIGN.md, phase 1): the
             // address for the QR code, start / watch / cancel a pairing
             // (the QR code drawn in Rust; the window hidden from screen

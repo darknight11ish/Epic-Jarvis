@@ -3580,6 +3580,8 @@ object JarvisRuntime {
                 .collect {
                     com.jarvis.client.widget.WidgetRedraw.bump()
                     com.jarvis.client.widget.CalendarWidget().updateAll(app)
+                    // Its "events today" comes from the same calendar.
+                    com.jarvis.client.widget.CountsWidget().updateAll(app)
                 }
         }
         // The Habits widget (Streak step 2): redrawn when the link, a habit change made here
@@ -3633,6 +3635,7 @@ object JarvisRuntime {
                     runCatching { QuickLinkWidget().updateAll(app) }
                     runCatching { com.jarvis.client.widget.CalendarWidget().updateAll(app) }
                     runCatching { com.jarvis.client.widget.HabitsWidget().updateAll(app) }
+                    runCatching { com.jarvis.client.widget.CountsWidget().updateAll(app) }
                     com.jarvis.client.widget.JarvisBoardWidgets.updateAll(app)
                 }
         }
@@ -6164,6 +6167,28 @@ object JarvisRuntime {
      * A read: never held (rule 4 is about actions, and this is not one).
      */
     suspend fun backupStatus(): ApiResult<JsonObject> = api.backupStatus()
+
+    /** "Free up space": the PC's dry run. A read: never held. */
+    suspend fun storagePlan(): ApiResult<JsonObject> = api.storagePlan()
+
+    /** Ask the PC to clear the ticked things: one card. Held on a stale link. */
+    suspend fun storageClear(ticked: Set<String>): String {
+        actionBlocker()?.let { return it }
+        return when (val r = api.storageClear(com.jarvis.client.net.FreeSpace.applyBody(ticked))) {
+            is ApiResult.Ok -> com.jarvis.client.net.FreeSpace.answerWords(r.value)
+            is ApiResult.Failed -> com.jarvis.client.net.FreeSpace.FAILED
+        }
+    }
+
+    /** This phone's own temporary files. Nothing is sent anywhere. */
+    suspend fun phoneTempBytes(): Long = withContext(Dispatchers.IO) {
+        appContext?.cacheDir?.let { com.jarvis.client.net.FreeSpace.phoneBytes(it) } ?: 0L
+    }
+
+    suspend fun clearPhoneTemp(): String = withContext(Dispatchers.IO) {
+        appContext?.cacheDir?.let { com.jarvis.client.net.FreeSpace.clearPhone(it) }
+            ?: com.jarvis.client.net.FreeSpace.FAILED
+    }
 
     /**
      * `GET /api/backup`. A read: never held. Kept for the one line the phone
