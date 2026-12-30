@@ -1,0 +1,8 @@
+                # f01-manual-lane-gate.patch, 2026-12-12 (the quiet offer's
+                # tap): the app sends back the local answer that FAILED its
+                # quick check, so choose() re-checks it on this PC before an
+                # easy question may leave. It is read for that check only and
+                # sent nowhere; a cloud_yes WITHOUT it keeps an easy question
+                # here, so the HUD's standing box cannot send one.
+                local_answer=(body.get("local_answer") if isinstance(body.get("local_answer"), str) else None),
+                local_finish=str(body.get("local_finish") or "")[:40],

@@ -2860,6 +2860,28 @@ def t_the_deploy_route_also_runs_the_repairs():
     check("... and says what it added", "applied  example: jarvis_hud.py" in said, said[-4:])
 
 
+def t_the_update_says_which_chosen_phone_steps_still_ask():
+    # It must say so and write nothing: a new "auto" line in the owner's own
+    # settings file is a loosened permission, and that needs his card.
+    root = _make_root()
+    toml = root / "jarvis-framework.toml"
+    shipped = U._toml().loads((Path(__file__).resolve().parents[1] / "jarvis-backend"
+                               / "jarvis-framework.toml").read_text(encoding="utf-8"))
+    for name in U.NO_CARD_CHOSEN:
+        check(f"the shipped settings really have no card for {name}",
+              shipped["autonomy"]["tiers"].get(name) == "auto")
+    text = '[autonomy.tiers]\nphone_everyday = "ask"\n'
+    toml.write_text(text, encoding="utf-8")
+    note = U.still_asking_note(root)
+    check("a missing line is named in plain words, a present one is not",
+          "reading the screen" in note and "play and pause" not in note, note)
+    check("... and the settings file is untouched", toml.read_text(encoding="utf-8") == text)
+    toml.write_text(text + 'phone_screen_read = "ask"\n', encoding="utf-8")
+    check("nothing is said when both lines are there", U.still_asking_note(root) == "")
+    toml.write_text("not [toml", encoding="utf-8")
+    check("... or when the file cannot be read", U.still_asking_note(root) == "")
+
+
 def t_the_repairs_do_not_fail_the_updates_own_file_check():
     # The repairs edit files the deploy has just recorded in DEPLOY-MANIFEST.
     # The record must follow them, or every update undoes itself (field test,

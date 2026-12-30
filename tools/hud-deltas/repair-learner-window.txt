@@ -1,0 +1,29 @@
+#: How long the learner waits for a model that is NOT loaded right now. A
+#: cold load of the 26B everyday model across three cards takes well over the
+#: 60 s a loaded model is given (2026-12-08: 22 "took too long" passes in two
+#: days, nothing saved since about 2026-11-29).
+COLD_LOAD_TIMEOUT = 240.0
+
+
+def _lane_window(model: str):
+    """(window, loaded): the context `model` is loaded at on this Ollama, and
+    whether it is loaded right now. (None, False) when nothing can say.
+
+    WHY (2026-12-08). A /api/generate that names no `options.num_ctx` makes
+    Ollama size the runner from its own default (8,192 here), NOT from the
+    lane's window. With the everyday model now a 26B spread over three cards at
+    a long window, every learning pass therefore asked Ollama to reload the
+    model smaller - a load that outlasts a 60 s wait, and one that pushes the
+    chat's own model out. Naming the window the model already runs at keeps the
+    resident runner. Read only, loopback only, never raises."""
+    try:
+        import jarvis_power_switch as _ps
+        lane = _ps.EverydayOllama(OLLAMA)
+        names = lane.ps()
+        loaded = any(_ps._same(n, model) for n in (names or []))
+        win = lane.context_for(model)
+        return (int(win) if win else None), loaded
+    except Exception:
+        return None, False
+
+

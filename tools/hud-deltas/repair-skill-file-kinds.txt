@@ -1,0 +1,13 @@
+#: Suffixes that are a program, a script, or a binary that carries one. This
+#: list is deliberately the same set `jarvis_packs.CODE_SUFFIXES` holds. It
+#: used to be much shorter, and the gap was a real hole (2026-11-06): a
+#: `.vbs`, `.hta`, `.scr`, `.jar`, `.pyc`, `.wasm`, `.mjs`, `.ts` or `.class`
+#: file the pack manager's scan refused was not even flagged by the second vet
+#: here. `jarvis_packs.code_suffixes()` reads THIS tuple and unions it with its
+#: own, so the scan can never again be the narrower of the two.
+EXEC_SUFFIXES = (".sh", ".ps1", ".psm1", ".psd1", ".bat", ".cmd", ".com",
+                 ".py", ".pyw", ".pyc", ".pyo", ".pyd", ".js", ".mjs", ".cjs",
+                 ".ts", ".exe", ".dll", ".msi", ".scr", ".cpl", ".hta",
+                 ".vbs", ".vbe", ".wsf", ".wsh", ".jse", ".jar", ".class",
+                 ".war", ".wasm", ".so", ".dylib", ".dmg", ".pkg", ".bin",
+                 ".apk", ".dex", ".elf", ".bash", ".zsh", ".fish", ".command")

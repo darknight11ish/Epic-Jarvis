@@ -1,0 +1,38 @@
+        # projects.patch build step 4 (2026-11-19): a chat that belongs to a
+        # project. The request may carry `project`: the project's id, or the
+        # project's own name, resolved by jarvis_projects' store lookup -
+        # never guessed, never a prefix. No key at all is every caller before
+        # this existed: no scope, no context, byte for byte the same turn.
+        # A reference that names nothing, or names two projects, is REFUSED
+        # here with one plain sentence, before a quick answer, a model or any
+        # write - so a bad id can change nothing.
+        _project = {"given": False, "ok": True, "project": None, "id": None,
+                    "name": "", "error": ""}
+        try:
+            import jarvis_projects as _projects
+        except Exception:                       # noqa: BLE001 - an older PC
+            _projects = None
+        if _projects is not None:
+            try:
+                _project = _projects.chat_scope(body)
+            except Exception:                   # noqa: BLE001 - fail closed
+                _project = {"given": True, "ok": False, "project": None, "id": None,
+                            "name": "", "error": (
+                                "The projects store could not be read, so the project "
+                                "this chat names cannot be resolved. Nothing was "
+                                "changed.")}
+        elif isinstance(body, dict) and body.get("project") not in (None, ""):
+            _project = {"given": True, "ok": False, "project": None, "id": None,
+                        "name": "", "error": (
+                            "This PC's Jarvis cannot keep projects yet, so this chat "
+                            "cannot belong to one - run apply-patches.ps1 on the PC. "
+                            "Nothing was changed.")}
+        if _project.get("given") and not _project.get("ok"):
+            return self._send(400, {"error": _project.get("error")
+                                    or "that project cannot be found",
+                                    "project": None})
+        # Why no remembered fact was used on a project-scoped turn ("" when
+        # facts were used, or when this is an ordinary turn) - carried out in
+        # X-Jarvis-Route so the app can say plainly what was held back.
+        _project_memory_why = ""
+        _project_context_added = False

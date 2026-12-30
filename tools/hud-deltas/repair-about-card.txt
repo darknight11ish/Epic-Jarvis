@@ -1,0 +1,35 @@
+        # about-you-card (the owner's choice, 2026-12-06): the short card the
+        # owner approved - a few plain lines about them - as ONE more `system`
+        # message just before the newest question, on a LOCAL turn only (the
+        # same rule the project block above keeps: `inject_memory` is False
+        # for a cloud lane, so no cloud turn ever builds it, and a cloud cut
+        # strips a system message anyway). Off by default: while the owner's
+        # switch is off `message()` is None and the request is byte for byte
+        # what it was. A temporary or private chat and MEMORY_K=0 get none.
+        # Built AFTER `payload`, for the same reason as the project block: the
+        # card is Jarvis's own turn, not text the app sent. A line whose fact
+        # was forgotten or marked wrong is dropped first (reconcile_store).
+        _about_added = False
+        if decision.inject_memory and MEMORY and MEMORY_K > 0 \
+                and not _temporary_chat(body):
+            try:
+                import jarvis_about_card as _about
+                if _about.enabled():
+                    _about.reconcile_store(jarvis_memory.store())
+                    # Core always, the other lines only when this question
+                    # is about them (the memory review, Decision 1 "B"). A
+                    # card built before message() took a question: the whole
+                    # card, as before.
+                    try:
+                        _about_msg = _about.message(query)
+                    except TypeError:
+                        _about_msg = _about.message()
+                    if _about_msg:
+                        messages = (messages[:-1] + [_about_msg, messages[-1]]
+                                    if messages else [_about_msg])
+                        _about_added = True
+            except Exception:                       # noqa: BLE001 - no card, no crash
+                _about_added = False
+        if _about_added:
+            route_header["about_card"] = "added"
+
