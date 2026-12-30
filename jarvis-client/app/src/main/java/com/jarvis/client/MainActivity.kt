@@ -936,9 +936,8 @@ class MainActivity : FragmentActivity() {
                     }
                 }
                 outcome.fold(
-                    onSuccess = { count ->
-                        phoneBackupLine.value = "Saved $count settings. Keep this file and its " +
-                            "password together - the password is the only thing that opens it."
+                    onSuccess = { line ->
+                        phoneBackupLine.value = line
                         phoneBackupLineIsWarning.value = false
                     },
                     onFailure = { failure ->

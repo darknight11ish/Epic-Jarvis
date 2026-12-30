@@ -70,16 +70,17 @@ internal fun PhoneBackupSection(
     Section("Phone settings backup") {
         Plate {
             Text(
-                "Save this phone's own settings into one file, locked with a password you choose. " +
-                    "On a new or wiped phone, restore that file instead of setting everything up again.",
+                "Save this phone's settings, notes, reminders, calendar and lists into one file, " +
+                    "locked with a password you choose. On a new or wiped phone, restore that file.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,
             )
             Gap(6)
             Text(
                 "What goes in: the face and colours, which menus are shown, the voice and display " +
-                    "switches, which apps Atlas may open, and which apps may tell Atlas about a " +
-                    "notification.",
+                    "switches, which apps Atlas may open, which apps may tell Atlas about a " +
+                    "notification, and the notes, reminders, place reminders (with their spots), " +
+                    "calendar and lists kept on this phone. Restoring only adds them: nothing is removed.",
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textLo,
             )
@@ -87,7 +88,8 @@ internal fun PhoneBackupSection(
             // Said as loudly as the good part, because this is the promise the
             // whole feature rests on.
             Text(
-                "What never goes in: your pairing token, chats, saved memories, pictures or logs. " +
+                "What never goes in: your pairing token, chats, saved memories, automations, " +
+                    "pictures or logs. " +
                     "A restored phone pairs with your PC again.",
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textLo,
@@ -119,7 +121,7 @@ internal fun PhoneBackupSection(
                 Gap(6)
                 Text(
                     "Nothing is saved or changed until you pick a file. The PC's own backups are " +
-                        "on the row above - this card is this phone's settings.",
+                        "on the row above - this card is this phone's own.",
                     style = MaterialTheme.typography.labelSmall,
                     color = chrome.textLo,
                 )

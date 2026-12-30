@@ -10,7 +10,7 @@ import java.io.File
  * phone ([PhoneTools.Action.Note]).
  *
  * One private file in the app's own files folder (`phone_notes.json`): not on
- * shared storage, not backed up by Atlas anywhere, never sent. A note is not in
+ * shared storage, never sent, and in a backup only when the owner saves one. A note is not in
  * the PC's notes until something sends it there, and every sentence that
  * mentions these notes says so.
  *
@@ -37,6 +37,10 @@ class PhoneNotes(private val file: File) {
         write(next)
         return next.size
     }
+
+    /** Writes [notes] as the whole list (a restore, which only ever adds). */
+    @Synchronized
+    fun replaceAll(notes: List<Note>) = write(notes.take(MAX_NOTES))
 
     /** Removes the notes whose [Note.savedAtMillis] and text match exactly; returns how many went. */
     @Synchronized
