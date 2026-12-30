@@ -21,4 +21,4 @@ On 30 December Mark decided that reminders, memory and voice are core, always on
 ## Open decisions
 
 - What switching a part off does on a new PC.
-- The features not sorted yet, and whether the draft is right.
+- Whether the older draft split (121 core features) is right.

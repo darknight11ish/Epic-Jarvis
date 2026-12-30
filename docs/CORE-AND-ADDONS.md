@@ -9,6 +9,7 @@ Written 30 December 2026 from the draft map in `tools/addon_map.json`. Changing 
 
 - Reminders, memory and voice are core: always on, with no off switch (Mark, 30 December 2026).
 - Flagging and asking about old pull requests is core (Mark, 28 December 2026).
+- The newer features, sorted by him on 30 December 2026. Core: Modes; Ask again, reply, or start a side chat from an answer; Charts, flashcards and guides in chat; Free up space; See what Atlas is allowed to do; Work while you sleep; Read only new or changed things; Share a copy and paste the reply; View copy. Add-ons: Make your own; File cleaner; Screenshot search; Screenshots on this phone; Facebook posts kept ready; Job helper; Stress-test a decision; Your subscription list; Read your text messages.
 
 Everything below this line is a **draft he has not confirmed**.
 
@@ -173,24 +174,3 @@ Everything below this line is a **draft he has not confirmed**.
 **Phone senses:** Let Atlas read phone notifications; Smartwatch notifications; Open an app on your phone; Record a phone call and file it as a note.
 
 **Big-hardware extras:** The second graphics card; The big model (slow).
-
-## Not sorted yet (18)
-
-- Modes
-- Ask again, reply, or start a side chat from an answer
-- Work while you sleep
-- Make your own
-- Charts, flashcards and guides in chat
-- Share a copy and paste the reply
-- Read only new or changed things
-- File cleaner
-- Screenshot search
-- Screenshots on this phone
-- Facebook posts kept ready
-- View copy
-- Job helper
-- Stress-test a decision
-- Your subscription list
-- Read your text messages
-- Free up space
-- See what Atlas is allowed to do
