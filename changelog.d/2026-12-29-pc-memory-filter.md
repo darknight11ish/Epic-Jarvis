@@ -1,0 +1,1 @@
+- **The All / Facts / Preferences filter shows on the PC again.** Facts saved before Atlas started marking them now get a mark from their words when the PC lists them, so the filter is no longer hidden on an older memory.

@@ -52,5 +52,17 @@ check("no such fact is said", M.handle_feedback({"id": 99999, "kind": "preferenc
 check("on must be a yes or no",
       M.handle_feedback({"id": new, "kind": "preference", "on": "yes"})[0] == 400)
 
+# The PC's memory list: items saved before the mark existed still get one.
+import jarvis_topics as T  # noqa: E402
+
+old = [{"id": fid, "text": "The owner likes tea", "preference": None},
+       {"id": new, "text": "The owner lives in Leeds", "preference": None},
+       {"id": 3, "text": "The owner likes jazz", "preference": 0}]
+got = [f["preference"] for f in
+       T.annotate_memory_reply("/api/memory/facts", {"facts": old}, s)["facts"]]
+check("the PC list marks old items from their words", got == [1, 0, 0], got)
+got = T.annotate_memory_reply("/api/memory/export", {"facts": old}, s)["facts"][0]
+check("the export is left as stored", got["preference"] is None, got)
+
 print(f"{PASSED} passed, {FAILED} failed")
 sys.exit(1 if FAILED else 0)
