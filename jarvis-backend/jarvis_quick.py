@@ -22199,6 +22199,8 @@ def _run_price_radar_flight(f: dict) -> "Result":
         answer = _price_radar_engine_lookup(origin, dest, depart, ret)
     except Exception:                       # noqa: BLE001 - network/page/parse
         return Result(PRICE_RADAR_NOTICE + " " + PRICE_RADAR_DISCLAIMER, "price_radar_flight")
+    if (answer or {}).get("reason") == "lockdown":
+        return Result(str(answer.get("why") or "Lockdown is on."), "price_radar_flight")
     body = _price_radar_fares(answer, origin, dest, depart, ret)
     return Result(body + " " + PRICE_RADAR_DISCLAIMER, "price_radar_flight")
 

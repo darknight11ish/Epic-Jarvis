@@ -397,6 +397,9 @@ def chat(do: str, query: str = "", *, framework: Optional[dict] = None, spawn: b
                        if e.extra.get("folder") == str(root)]
         except RL.LogError as exc:
             return str(exc), False
+        # Blocked since it was read: its words are not said either.
+        import jarvis_photo_search as PS
+        entries = [e for e in entries if not PS.off_limits(root / e.item)]
         total = len(entries)
         if since_days:
             floor = time.time() - since_days * 86400

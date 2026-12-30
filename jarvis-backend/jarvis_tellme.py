@@ -3821,7 +3821,7 @@ class _IdleWatch:
                 return
             if time.monotonic() - listed >= IDLE_LIST_SECONDS:
                 listed = time.monotonic()
-                if not _email_jobs(sched):
+                if not _email_jobs(sched) or _lockdown_on():
                     self._set(ev, "off")
                     return
             if nudge_at is not None and time.monotonic() - nudge_at >= IDLE_DEBOUNCE:
@@ -3854,6 +3854,16 @@ class _IdleWatch:
 
 
 IDLE = _IdleWatch()
+
+
+def stop_for_lockdown() -> Optional[str]:
+    """Lockdown was just turned on (jarvis_asks_first.request_lockdown): close
+    the instant email connection now. No look runs while Lockdown is on, so
+    nothing opens it again until the first look after Lockdown is off."""
+    if IDLE.stop("off"):
+        return "The instant email watch closed its connection to your mail server."
+    return None
+
 
 try:
     import jarvis_stop_all as _STOP_ALL

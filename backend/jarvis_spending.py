@@ -2682,7 +2682,16 @@ CAND_SECONDS = 5.0
 
 
 def _candidates(roots: list) -> list:
-    """Bank-export-looking files inside the listed folders: [(real, name)]."""
+    """Bank-export-looking files inside the listed folders that may be read:
+    [(real, name)]. `allowed_path` is asked every time, not only when the walk
+    is fresh: the picker opens the top of each CSV it shows, and the walk alone
+    does not know what the owner protected."""
+    docs = _docs()
+    return [(real, name) for real, name in _walk_candidates(roots)
+            if docs.allowed_path(real, roots) is not None]
+
+
+def _walk_candidates(roots: list) -> list:
     now = time.monotonic()
     key = tuple(roots)
     with _CAND_LOCK:

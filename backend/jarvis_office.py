@@ -106,6 +106,10 @@ def folder_check(path: Path) -> Optional[str]:
             return "I will not write into a system or program folder."
         if len(parts) <= 3 and parts[-1] in ("users", "home"):
             return "I will not write straight into the whole user folder."
+        import jarvis_documents
+        why = jarvis_documents.off_limits(str(p), write=True)
+        if why:
+            return why
     except Exception:                               # noqa: BLE001
         return "That folder is not usable."
     return None

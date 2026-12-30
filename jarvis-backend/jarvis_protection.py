@@ -116,6 +116,13 @@ every caller does, before it acts). Each point has its own test in
   11. ``jarvis_pictures.save_picture`` / ``picture_path`` (a generated picture
       written into, or read from, a protected folder).
 
+ALSO ASKED (2026-12-30, ``backend/test_protection_every_door.py``), through
+``jarvis_documents.off_limits`` - the doors that take a file or folder without
+going through ``allowed_path``, or that WRITE into a folder it lets them read:
+photo search and screenshot words (the walk, and what an old index would say),
+the bank-file picker, Office files, transcripts and their names, clean copies
+and books, the Story desk, and the Notion import and sync.
+
 NAMED GAPS, WRITTEN DOWN RATHER THAN LEFT SILENT (v1):
 
   * ``shell_exec``, ``run_data_script`` and ``rea_investigate`` run programs or

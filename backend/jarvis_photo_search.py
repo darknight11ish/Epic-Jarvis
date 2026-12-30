@@ -109,6 +109,17 @@ def enabled(framework: Optional[dict] = None) -> bool:
     return str(raw if raw is not None else "").strip().lower() in ("on", "true", "yes", "1")
 
 
+def off_limits(path) -> bool:
+    """On the owner's "Protected from Atlas" list as Blocked. The photos folder
+    is a line in the settings file, so nothing else asks. Also used by
+    jarvis_screenshot_words.py. True when it cannot be checked."""
+    try:
+        import jarvis_documents
+        return bool(jarvis_documents.off_limits(str(path)))
+    except Exception:                                       # noqa: BLE001
+        return True
+
+
 def folder_problem(raw) -> str:
     """'' when `raw` names a usable photo folder on this PC, else why not, in plain words."""
     s = str(raw or "").strip()
@@ -121,6 +132,8 @@ def folder_problem(raw) -> str:
         return "the photos folder must be a full path, like D:/Photos"
     if not p.is_dir():
         return f"the photos folder {s} does not exist"
+    if off_limits(p):
+        return f"the photos folder {s} is on your Protected from Atlas list"
     return ""
 
 
@@ -234,16 +247,22 @@ def forget_index(log=None, path: Optional[Path] = None) -> str:
 # --------------------------------------------------------------------------
 
 def list_photos(root: Path, limit: int = MAX_PHOTOS, errors: Optional[list] = None) -> list:
-    """Photo files under `root`, as paths relative to it, never following a link out of it."""
+    """Photo files under `root`, as paths relative to it, never following a link
+    out of it and never one the owner blocked (its old index entry then goes too)."""
     out = []
     root = Path(root).resolve()
     on_error = errors.append if errors is not None else None
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False, onerror=on_error):
+        if off_limits(dirpath):
+            dirnames[:] = []
+            continue
         dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
         for name in sorted(filenames):
             if not name.lower().endswith(EXTENSIONS) or name.startswith("."):
                 continue
             full = Path(dirpath) / name
+            if off_limits(full):
+                continue
             try:
                 if full.is_symlink() or root not in full.resolve().parents:
                     continue
@@ -482,6 +501,9 @@ def chat(do: str, query: str = "", *, framework: Optional[dict] = None, spawn: b
             return str(exc)
         if doc.get("folder") and doc.get("folder") != str(root):
             return "The photo index is for a different folder. Say \"index my photos\" to build it again."
+        # Blocked since it was indexed: its description is not said either.
+        doc = dict(doc, photos={rel: rec for rel, rec in (doc.get("photos") or {}).items()
+                                if not off_limits(root / rel)})
         return format_hits(query, search(query, doc), len(doc.get("photos") or {}))
     if do == "correct":
         return correct(query, deps.get("text", ""), log=log)

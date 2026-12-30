@@ -513,6 +513,22 @@ _DAMAGED = ("the list of folders is damaged, so Atlas looks in none of them - ad
             "again on the PC")
 
 
+def off_limits(path, *, write: bool = False) -> str:
+    """Why "Protected from Atlas" refuses this path, else "". For a module that
+    opens files without going through `allowed_path()` (a folder named in the
+    settings file), and for every WRITE: `allowed_path()` asks only whether a
+    path may be READ, so a read-only folder passes it. A check that fails
+    refuses; only an install without the list at all is let through, as in
+    `_protection()`."""
+    guard = _protection()
+    if guard is None:
+        return ""
+    try:
+        return str(guard.path_refusal(path, write=write) or "")
+    except Exception:                                       # noqa: BLE001
+        return "The Protected from Atlas list could not be checked, so nothing was done."
+
+
 def _norm(path: str) -> str:
     """A folder as it is kept: the real place, links followed."""
     return os.path.realpath(os.path.expanduser(str(path)))

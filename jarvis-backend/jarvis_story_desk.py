@@ -337,6 +337,7 @@ def _id(kind: str, name: str) -> str:
 def _free_path(folder: Path, stem: str, ext: str, beside: Optional[Path] = None) -> Path:
     """A name nothing has yet, here or in `beside`: a mark belongs to a file's NAME, so a new
     recording must not take the name of one that was put aside."""
+    _may_write(folder)
     for n in range(1, 1000):
         path = folder / (f"{stem}{ext}" if n == 1 else f"{stem} ({n}){ext}")
         if not os.path.lexists(path) and not (beside and os.path.lexists(beside / path.name)):
@@ -367,6 +368,15 @@ def _inside(path: Path) -> Path:
     return Path(got[0])
 
 
+def _may_write(path: Path) -> None:
+    """`_allowed` asks only whether a path may be READ, so a folder the owner made
+    read-only ("Protected from Atlas") passes it. Every writer here asks this."""
+    import jarvis_documents
+    why = jarvis_documents.off_limits(str(path), write=True)
+    if why:
+        raise Refused(why, 403)
+
+
 def setup(folder=None) -> dict:
     """Make "Family stories" in ONE of the folders already on the owner's list."""
     listed = _folders()
@@ -385,6 +395,7 @@ def setup(folder=None) -> dict:
     desk = Path(base) / DESK_FOLDER
     if not _allowed(str(desk)):
         raise Refused("Atlas may not use that folder.", 403)
+    _may_write(desk)
     desk.mkdir(exist_ok=True)
     _write_json(_config_dir() / FILE_NAME, {"folder": str(desk)})
     return {"said": f"Made \"{DESK_FOLDER}\" in {os.path.basename(base) or base}. Now add the first person."}
@@ -422,6 +433,7 @@ def _notes(folder: Path) -> dict:
 
 
 def _save_notes(folder: Path, notes: dict) -> None:
+    _may_write(folder / NOTES_FILE)
     path = folder / NOTES_FILE
     if path.is_file():                                      # one step back, if a file is ever spoiled
         shutil.copy2(path, folder / ".story-notes-before.json")
@@ -437,6 +449,7 @@ def person_add(body: dict) -> dict:
     folder = root() / name
     if os.path.lexists(folder):
         raise Refused(f"There is already a folder called {name}.", 409)
+    _may_write(folder)
     (folder / RECORDINGS).mkdir(parents=True)
     (folder / WRITING).mkdir()
     notes = {"form": "other", "share": "us", "consent": "unasked"}
@@ -608,6 +621,8 @@ def recording_aside(body: dict) -> dict:
     path = _recording(folder, body.get("rec"), here)
     if not back and _job_of(path).get("state") in ("waiting", "working"):
         raise Refused("It is being turned into a transcript right now. Wait until that is done.", 409)
+    _may_write(folder / there)
+    _may_write(path)
     (folder / there).mkdir(exist_ok=True)
     _inside(folder / there)
     moving = [path]
@@ -661,6 +676,7 @@ def upload_start(body: dict) -> dict:
         raise Refused("That recording is bigger than 1 GB. Copy it into the person's recordings folder "
                       "yourself, and it will show up here.", 413)
     base = folder / (_who().FILES if files else RECORDINGS)
+    _may_write(base)
     base.mkdir(exist_ok=True)
     _inside(base)
     if size and shutil.disk_usage(base).free < size + 200 * 1024 * 1024:

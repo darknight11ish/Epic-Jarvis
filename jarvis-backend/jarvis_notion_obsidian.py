@@ -254,6 +254,14 @@ def _protected(path) -> bool:
     return True                                   # fail closed
 
 
+def _off_limits(path, *, write: bool = False) -> str:
+    """The owner's "Protected from Atlas" list (`_protected` above is Atlas's own
+    fixed one). "" when the path may be read, or with `write` changed."""
+    if docs is None:
+        return "Atlas cannot check that place"
+    return docs.off_limits(str(path), write=write)
+
+
 def _tier(action: str) -> str:
     try:
         return str(fw.action_tier(action)) if fw is not None else "ask"
@@ -530,7 +538,7 @@ def _copy_tree(src: str, dest: str, counts: dict) -> None:
                              if not _is_link(os.path.join(dirpath, d)))
         for name in sorted(filenames):
             full = os.path.join(dirpath, name)
-            if _is_link(full):
+            if _is_link(full) or _off_limits(full):
                 counts["skipped"] += 1
                 continue
             parts = docs.safe_parts(os.path.relpath(full, real_src).replace(os.sep, "/"))
@@ -580,6 +588,9 @@ def extract(source: str, dest: str,
     folder that was already unzipped - there are no declared sizes to report.
     """
     counts = {"files": 0, "skipped": 0, "bytes": 0}
+    why = _off_limits(source)                     # again: the list may have changed since the plan
+    if why:
+        raise _refused(why)
     if os.path.isdir(source):
         _copy_tree(source, dest, counts)
     elif source.lower().endswith(".zip") and os.path.isfile(source):
@@ -1098,6 +1109,9 @@ def _vault_or_refuse(vault) -> Path:
         raise _refused(f"there is no folder at {path}")
     if _protected(str(path)):
         raise _refused("Atlas does not write in that place")
+    why = _off_limits(path, write=True)
+    if why:
+        raise _refused(why)
     if not (path / ".obsidian").is_dir():
         raise _refused(f"{path} is not an Obsidian vault - it has no .obsidian folder")
     return path
@@ -1127,6 +1141,9 @@ def plan_import(source: str, vault=None, *, today: Optional[str] = None,
         raise _refused("there is nothing at that path to import")
     if _protected(src):
         raise _refused("Atlas does not open files in that place")
+    why = _off_limits(src)
+    if why:
+        raise _refused(why)
     target = _vault_or_refuse(vault)
     name = _name_for_export(src, today)
     staging = tempfile.mkdtemp(prefix="jarvis-notion-plan-")
@@ -2009,6 +2026,8 @@ def _scan_vault(vault: Path) -> tuple:
                 continue
             rel = f"{rel_dir}/{fname}" if rel_dir else fname
             files.add(rel.casefold())
+            if _off_limits(full):
+                continue                          # its name only, so nothing lands on it
             if fname.lower().endswith(".md"):
                 if len(notes) >= SYNC_MAX_NOTES:
                     raise _refused("that vault has too many notes to compare in one "
@@ -2081,6 +2100,9 @@ def plan_sync(source: str, vault=None, *, today: Optional[str] = None) -> SyncPl
         raise _refused("there is nothing at that path to sync")
     if _protected(src):
         raise _refused("Atlas does not open files in that place")
+    why = _off_limits(src)
+    if why:
+        raise _refused(why)
     target = _vault_or_refuse(_sync_vault(vault))
     name = _name_for_export(src, today)
     plan = SyncPlan(source=src, vault=str(target))
@@ -2243,6 +2265,9 @@ def run_sync(p: SyncPlan, choices: Optional[dict] = None, *, approved: bool = Fa
             src = built[it.rel]
             if it.status == "new":
                 dest = _unique_file(str(vault / (landing + "/" + it.rel if landing else it.rel)))
+                if _off_limits(dest, write=True):
+                    out["skipped"] += 1
+                    continue
                 _atomic_copy(src, dest)
                 created.append(dest)
                 out["added"] += 1
@@ -2257,6 +2282,9 @@ def run_sync(p: SyncPlan, choices: Optional[dict] = None, *, approved: bool = Fa
                 out["kept"] += 1
                 continue
             vpath = vault / it.vault_rel
+            if _off_limits(vpath, write=True):
+                out["skipped"] += 1               # the owner made this note read-only
+                continue
             try:
                 now_sha = _sha_text(_read_text(str(vpath)) or "")
             except OSError:
@@ -2280,7 +2308,7 @@ def run_sync(p: SyncPlan, choices: Optional[dict] = None, *, approved: bool = Fa
             if rel.lower().endswith(".md"):
                 continue
             dest = vault / (landing + "/" + rel if landing else rel)
-            if dest.exists():
+            if dest.exists() or _off_limits(dest, write=True):
                 continue
             _atomic_copy(built[rel], str(dest))
             created.append(str(dest))
@@ -2310,7 +2338,7 @@ def run_sync(p: SyncPlan, choices: Optional[dict] = None, *, approved: bool = Fa
             + (f", kept both versions of {out['both']:,}" if out["both"] else "")
             + (f"; {out['waiting']:,} changed note(s) wait for your choice"
                if out["waiting"] else "")
-            + (f"; {out['skipped']:,} were edited since the preview and were left alone"
+            + (f"; {out['skipped']:,} were edited since the preview, or are protected, and were left alone"
                if out["skipped"] else "") + ".")
     return {"ok": True, "receipt_id": receipt_id, "said": said, **out}
 

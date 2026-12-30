@@ -18308,10 +18308,19 @@ loosen what asks first", which covers both uses of that card.
   weather (`jarvis_sky`) reads neither Open-Meteo nor Home Assistant while
   Lockdown is on, drops the weather already drawn, and says why under the
   setting; it reads again as soon as Lockdown is off.
+- **Work that goes out by itself, or with no card** (added 2026-12-30,
+  `backend/test_lockdown_workers.py`): the pull request worker (its full look and
+  its fast watch) and merging by itself read and change nothing; the repository,
+  topic and pull request check watches do not ask GitHub, and mark nothing as
+  looked at, so the first look afterwards catches up; the instant email watch
+  closes its open connection at once (`jarvis_tellme.stop_for_lockdown`); a flight
+  price lookup, the data broker list and the removal-reply mailbox check answer
+  that Lockdown is on. The GitHub library search asks with a card.
 - **Refused while on**: loosening any action (409), and turning the lights
   setting on (409).
 
-**Not covered, said plainly.** The ntfy push (ARCHITECTURE section 4, "ntfy
+**Not covered, said plainly.** "Is there an update?" still reads the published
+version number from GitHub; nothing of the owner's is in that request. The ntfy push (ARCHITECTURE section 4, "ntfy
 push"; text made from Atlas's own tables, never payload) is sent from the
 owner's `jarvis_gate.py`. Since 2026-12-11 (PR 1939) it stops while Lockdown is
 on, but only on a PC that has the published base's `jarvis_gate.py`; the patcher
