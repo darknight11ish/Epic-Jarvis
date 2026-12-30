@@ -46608,9 +46608,10 @@ def _run_connected(intent: Intent) -> Result:
         plugins_bit = f" Plug-ins installed on this PC: {plugins}."
     else:
         plugins_bit = " No plug-ins are installed on this PC."
-    return Result(head + plugins_bit + " Anything not on this list stays on this "
-                  "PC. This list is written by the PC from its settings, not by "
-                  "the AI model.", intent.name)
+    return Result(head + plugins_bit + " These are the ways out Atlas knows of. "
+                  "Programs it starts, and web pages you open, make their own "
+                  "connections. This list is written by the PC from its settings, "
+                  "not by the AI model.", intent.name)
 
 
 def _github_tools_words() -> str:

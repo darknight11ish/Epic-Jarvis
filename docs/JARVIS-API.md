@@ -9824,6 +9824,20 @@ pasted text.
   opening the screen, or an answered card on the desktop) - there is no
   event for it.
 
+### 24.6 What can go out (added 2026-12-30)
+
+The same answer carries `outbound`: `{"title", "detail", "labels", "notes",
+"groups": [{"title", "rows": [{"name", "to", "sends", "why", "asks",
+"offline", "lockdown"}]}]}`. It is FIXED text in `jarvis_reach.py`, checked
+against the code on the date in `detail`, not read from settings: what each
+way out sends, why, whether it asks, and what Offline mode and Lockdown do to
+it. The lines for GitHub library search, watches, flight prices and privacy
+removal follow whether the Lockdown fix for them is installed. Both apps show
+it folded away under "What Atlas can reach"; an older PC sends no `outbound`
+and both apps show nothing extra. **A change to what a feature sends must
+change its line.** It is not a record of what was actually sent; none is kept
+in words, apart from chatbot transcripts.
+
 ## 25. One-time codes and sign-in links hidden in email (added 2026-09-25)
 
 The Muse audit (idea 2). Every subject, preview and sender name

@@ -80,7 +80,8 @@ WHERE_LABEL = "Goes to"
 ASKS_LABEL = "Asks you first"
 TOOLS_TITLE = "Tools the AI model is offered"
 TOOLS_NONE = "None: the AI model is offered no tools, so it can only write answers."
-EVERYTHING_ELSE = "Anything not on this list stays on this PC."
+EVERYTHING_ELSE = ("These are the ways out Atlas knows of. Programs it starts, and web pages "
+                   "you open, make their own connections.")
 
 #: How each state is shown.
 STATE_WORDS = {
@@ -1783,6 +1784,209 @@ KINDS = (
 )
 
 
+# --------------------------------------------------------------------------
+#   "What can go out" (the owner, 2026-12-30: "Is atlas transparent where
+#   data goes for what tools and for what purposes?")
+#
+#   FIXED text, not read from settings: what each way out sends, why, whether
+#   it asks, and what Offline mode and Lockdown do to it, checked against the
+#   code on OUTBOUND_CHECKED. The rows above say which are on. A change to
+#   what a feature sends changes its line here.
+# --------------------------------------------------------------------------
+
+OUTBOUND_TITLE = "What can go out"
+OUTBOUND_CHECKED = "30 December 2026"
+OUTBOUND_DETAIL = ("Each way something can leave your PC or phone: what is sent, why, whether "
+                   "Atlas asks first, and what stops it. Checked against Atlas's code on "
+                   + OUTBOUND_CHECKED + ". It does not change with your settings.")
+OUTBOUND_NOTES = (
+    "Atlas keeps no list of the exact words it sent, apart from chatbot conversations in History.",
+    "Cloud chat and Live questions are sent without asking OpenRouter to keep nothing; only "
+    "chatbot conversations ask that.",
+    "\"What left this PC\" shows the time, feature, website and size. It misses web searches "
+    "through SearXNG, chatbot website windows, Atlas's own browser, commands, plug-ins, code "
+    "pushes and model downloads. Switching the \"answer style\" plug-in off stops it recording.",
+    "Every website also sees your internet address. What Windows, Android, Ollama, Docker, "
+    "SearXNG and each company do by themselves is not covered here.",
+)
+OUTBOUND_LABELS = (("to", "Goes to"), ("sends", "Sends"), ("why", "Why"), ("asks", "Asks first"),
+                   ("offline", "Offline mode"), ("lockdown", "Lockdown"))
+
+
+def _lockdown_fix_installed() -> bool:
+    """True once the Lockdown fixes for the GitHub library search, watches, flight
+    prices, privacy removal and the email watch are on this PC, so their lines
+    say what is true here."""
+    try:
+        import jarvis_asks_first
+        return "github_search_run" in jarvis_asks_first.LOCKDOWN_ACTIONS
+    except Exception:                                       # noqa: BLE001
+        return False
+
+
+def _f(name, to, sends, why, asks, offline="Stops it", lockdown="Stops it") -> dict:
+    return {"name": name, "to": to, "sends": sends, "why": why, "asks": asks,
+            "offline": offline, "lockdown": lockdown}
+
+
+def outbound_groups() -> list:
+    fixed = _lockdown_fix_installed()
+
+    def lk(after: str, now: str) -> str:
+        return after if fixed else now
+
+    return [
+        {"title": "Can happen as Atlas is shipped", "rows": [
+            _f("Web search in chat",
+               "SearXNG on this PC, which passes the words to search engines, or the search "
+               "service you chose",
+               "Search words Atlas writes; your town for \"near me\"", "To answer with current facts",
+               "No for an ordinary question. Yes if private things could slip in, or you chose "
+               "to be asked every time", "Stops it", "Asks"),
+            _f("Opening the top 2 search results", "Those websites", "The page address",
+               "Better answers", "No"),
+            _f("\"Find me an app\"", "Your search service", "What you said the app should do "
+               "(3 searches)", "To find apps", "No", "Stops it",
+               "Does NOT stop it"),
+            _f("Parking prices", "OpenStreetMap and Seattle's map service",
+               "The place you typed", "To answer the question", "No"),
+            _f("Wi-Fi test", "Microsoft's connection-test page", "Nothing of yours",
+               "To notice broken Wi-Fi", "No"),
+            _f("Update and new-model checks", "GitHub, Hugging Face, Ollama",
+               "Nothing of yours", "To tell you about new versions",
+               "No for app updates (there is a switch); the model check is your press",
+               "Stops them", "Does NOT stop them"),
+            _f("First download of a missing memory-search or voice-check model", "Hugging Face",
+               "The model's name", "A one-time download", "No", "Stops it", "Does NOT stop it"),
+            _f("Installing an Atlas update", "GitHub, sometimes PyPI", "Nothing of yours",
+               "To update", "Your press", "Does NOT stop it once an update was found",
+               "Does NOT stop it"),
+        ]},
+        {"title": "Cloud AI (off until you set it up)", "rows": [
+            _f("One chat question to a cloud model", "The company you chose",
+               "Your newest question and a fixed instruction. No history, memory, files or "
+               "pictures", "For an answer the PC model cannot give",
+               "Yes, showing the question (the card does not name the company). \"Yes for this "
+               "session\" lasts 2 hours"),
+            _f("Chatbot conversation (by key, your ChatGPT plan, or its website)",
+               "That company",
+               "Your goal, Atlas's follow-ups and that conversation", "To talk to it for you",
+               "One card for the whole conversation"),
+            _f("Atlas Live's cloud brain", "Groq or OpenRouter",
+               "Your spoken question as text, and results of web, sums, timers and reminders. "
+               "Email and file results only if you turn that on", "To answer in Live",
+               "Each time, once per session, or never: your setting. Email or file results: a "
+               "card every time"),
+            _f("Grade this better, cloud code review, mini agents' cloud help",
+               "The named company", "The quiz answers, the code change or that piece of the job",
+               "A second opinion", "A card every time, with the words"),
+        ]},
+        {"title": "Your accounts (off until you set them up)", "rows": [
+            _f("Reading email", "Your mail server", "Your sign-in and searches",
+               "To read and watch your mail", "No for reading; one card for each watch",
+               "Stops it", "Asks or stops"),
+            _f("Sending or tidying email", "Your mail server", "The message, or which mails move",
+               "Because you asked", "A card every time", "Stops it", "Asks"),
+            _f("Calendar by private link or CalDAV", "Your calendar server",
+               "Your sign-in or secret link, dates", "To read your calendar", "No", "Stops it", "Asks"),
+            _f("Google Calendar and Tasks, reading", "Google", "Your access key, dates",
+               "To read your day", "No", "Stops it", "Does NOT stop it"),
+            _f("Google Calendar and Tasks, changing", "Google", "Title, time, place, notes",
+               "Because you asked", "A card every time", "Stops it", "Asks"),
+            _f("Checking an account works", "That service", "That account's own key",
+               "You asked", "No", "Stops it", "Does NOT stop it"),
+            _f("GitHub, reading (a plain question works even with GitHub tools off)", "GitHub",
+               "Your GitHub key and project name", "To answer", "No", "Stops it", "Asks"),
+            _f("GitHub library search", "GitHub", "A few words about the idea, and your key",
+               "To find code", "No", "Stops it", lk("Asks", "Does NOT stop it")),
+            _f("GitHub, changing things", "GitHub", "The text or code, in your name",
+               "Because you asked",
+               "A card every time, except shortcuts you switch on", "Stops it",
+               "Asks; shortcuts stop"),
+            _f("GitHub watches and the pull request worker", "GitHub",
+               "Your key, project and topic words", "To tell you what changed",
+               "One card, then by themselves", "Stops it",
+               lk("Stops them", "Stops merging, not reading")),
+            _f("Slack message", "Slack", "The message", "Because you asked",
+               "A card every time", "Stops it", "Asks"),
+            _f("Privacy removal", "Data brokers, through Gmail",
+               "Your name, home address, phone and email", "To ask for removal",
+               "One card for each batch", "Stops it",
+               lk("Asks or stops", "Asks; reading replies is NOT stopped")),
+            _f("Smart home", "Your own Home Assistant (home network)", "Device and command",
+               "To run your home", "Reading no; changing yes", "Allowed (home network)", "Asks"),
+            _f("Phone \"doorbell\" for cards", "A server you choose", "A fixed line, never the "
+               "details", "So your phone knows a card waits", "No, once set up",
+               "Stops it unless the server is private"),
+        ]},
+        {"title": "Web pages, watches and downloads (when you ask or switch on)", "rows": [
+            _f("Reading a web page, old page or YouTube captions", "That site, archive.org or "
+               "YouTube", "The address", "To read it", "A card each", "Stops it", "Asks"),
+            _f("Research: deep, overnight, mini agents", "Your search service, then pages",
+               "Search words, then page addresses", "To research for you",
+               "One or two cards, then it runs by itself"),
+            _f("News, \"tell me when\" and price watches", "Sites you added, your search service",
+               "The address or product words, again and again", "To watch for you",
+               "One card for each, then none"),
+            _f("Flight prices", "Google Flights (looks like an ordinary Chrome browser)",
+               "Route, dates, cabin", "To check fares", "One card to switch on", "Stops it",
+               lk("Stops it", "Does NOT stop it")),
+            _f("Weather behind the face", "Open-Meteo or your Home Assistant",
+               "Location rounded to about 11 km", "To draw the weather", "One card for Open-Meteo"),
+            _f("Downloading a model, skill or tool update", "Ollama, Hugging Face, ClawHub, "
+               "GitHub, PyPI, crates.io", "The name", "Because you asked",
+               "A card (tool update checks only the first time)", "Stops or pauses it", "Asks"),
+            _f("Building an Android app", "Gradle, Google and Maven",
+               "Nothing of yours is meant to go, but it runs other people's build code",
+               "To build it", "A card each", "Does NOT stop it", "Asks"),
+        ]},
+        {"title": "Programs Atlas can drive (off as shipped; anything could leave)", "rows": [
+            _f("Atlas's browser and support chats", "The websites on the card",
+               "What is typed into them", "Because you asked",
+               "A card with the steps; another before a form or offer", "Stops it", "Asks"),
+            _f("A command on this PC", "Wherever the command goes", "Anything it does",
+               "Because you asked", "A card every time, showing it",
+               "Stops only simple commands", "Asks"),
+            _f("Plug-in programs", "Whatever the program decides", "Whatever it decides",
+               "What you added it for", "A card to add one and for each use",
+               "Refuses new uses", "Asks"),
+            _f("Extra backup places", "A cloud folder, USB stick or second PC",
+               "One encrypted file", "To keep a copy", "One card for each place, then daily",
+               "Does NOT stop it", "Does NOT stop it"),
+            _f("Links and music in your own apps", "Your browser or player",
+               "The address or search words", "Because you asked",
+               "Your tap or sentence; queued music opens by itself",
+               "Does NOT stop it", "Does NOT stop it"),
+        ]},
+        {"title": "Your phone", "rows": [
+            _f("Everyday use", "Your own PC, over Tailscale, Meshnet or your home network",
+               "Chat, voice clips, photos and files you send", "To work with your PC", "-",
+               "-", "-"),
+            _f("Free cloud when the PC is off (off as shipped)",
+               "Groq, then Cerebras, then OpenRouter: up to three on one yes",
+               "Your question, up to 2,000 characters. The card names only the first company "
+               "and shows only the first 160 characters", "To answer without the PC",
+               "A card for each question, or a 2-hour yes. On \"Just this phone\" with \"Cloud "
+               "first\", no card", "Phone Offline stops it", "As last heard from the PC"),
+            _f("Model and app update downloads", "Hugging Face, GitHub, or a link you paste",
+               "The address", "To get them", "Your tap (the update check is automatic)",
+               "Phone Offline stops it", "Does NOT stop it"),
+            _f("Text messages", "Your mobile network", "The words and number",
+               "Because you asked", "A card on the PC", "Does NOT stop it",
+               "Asks"),
+            _f("Sharing and opening other apps", "The app you pick",
+               "What you share or search", "Because you asked", "Your tap or sentence",
+               "Does NOT stop it", "Does NOT stop it"),
+        ]},
+    ]
+
+
+def outbound_view() -> dict:
+    return {"title": OUTBOUND_TITLE, "detail": OUTBOUND_DETAIL,
+            "labels": {k: v for k, v in OUTBOUND_LABELS},
+            "notes": list(OUTBOUND_NOTES), "groups": outbound_groups()}
+
+
 def tools_offered(ctx: Ctx) -> list:
     """[{"id", "name"}] - the tools the model is offered, in TOOLS order."""
     ag = _agent()
@@ -1819,6 +2023,7 @@ def view(ctx: Optional[Ctx] = None) -> dict:
             "tools": tools, "tools_title": TOOLS_TITLE,
             "tools_none": TOOLS_NONE, "everything_else": EVERYTHING_ELSE,
             "where_label": WHERE_LABEL, "asks_label": ASKS_LABEL,
+            "outbound": outbound_view(),
             "on": sum(1 for r in rows if r["on"]),
             "written_by": "code"}
 
