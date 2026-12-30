@@ -1372,6 +1372,14 @@ CLOUD_CONCISE_INSTRUCTION = (
     "as the answer allows."
 )
 
+#: The fixed sentence jarvis_hud.py's relay puts first on a cloud question
+#: (`cloud-turn-identity.patch`), word for word. The one system message this
+#: module carries over: any other is not Atlas's fixed text and is dropped.
+CLOUD_IDENTITY = (
+    "You are Atlas, answering an escalated complex question via "
+    "the user's configured cloud provider with no local tools or "
+    "private files.")
+
 #: The most word-pieces one cloud answer may ask for. A SAFETY CEILING, not a
 #: target: the measured escalated turn wrote 2,152 and was not cut short by
 #: either number. The deep ceiling is for coding and deep-analysis turns, whose
@@ -1566,8 +1574,10 @@ def cloud_request_body(body: dict, state: Optional[dict] = None, *,
     if users:
         # The instruction is the request's one system message; the owner's
         # newest question follows it, byte for byte.
-        out["messages"] = ([{"role": "system", "content": CLOUD_CONCISE_INSTRUCTION}]
-                           + users[-1:])
+        said = CLOUD_CONCISE_INSTRUCTION
+        if {"role": "system", "content": CLOUD_IDENTITY} in messages:
+            said = CLOUD_IDENTITY + " " + said
+        out["messages"] = [{"role": "system", "content": said}] + users[-1:]
     try:
         lane["max_tokens_ceiling"] = bound
         if state is not None:
