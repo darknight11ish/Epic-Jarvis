@@ -61,13 +61,16 @@ function view(extra = {}) {
 const { base, close } = await K.serve();
 const browser = await K.launch();
 
+/** The commands this page's Backups card can send (anything else the Settings
+ *  page reads while it loads is not the backup card's business). */
+const NAMES = ["new_backup_code", "confirm_backup_code", "set_backup_auto",
+  "set_backup_place", "clear_backup_place", "hide_backup_option",
+  "set_backup_before_update", "keep_backup", "backup_now", "restore_backup"];
+
 /** Settings with a scripted read, and every other backup command recorded. */
 async function open(answer, answers = {}) {
   const page = await K.open(browser, base, "settings.html", {}, { width: 900, height: 2400 });
-  await page.addInitScript(({ answer, answers, file, at }) => {
-    const names = ["new_backup_code", "confirm_backup_code", "set_backup_auto",
-      "set_backup_place", "clear_backup_place", "hide_backup_option",
-      "set_backup_before_update", "keep_backup", "backup_now", "restore_backup"];
+  await page.addInitScript(({ answer, answers, file, at, names }) => {
     const wrap = () => {
       const core = window.__TAURI__ && window.__TAURI__.core;
       if (!core) return false;
@@ -90,10 +93,11 @@ async function open(answer, answers = {}) {
     if (!wrap()) {
       const iv = setInterval(() => { if (wrap()) clearInterval(iv); }, 1);
     }
-  }, { answer, answers, file: FILE, at: NOW - 3600 });
+  }, { answer, answers, file: FILE, at: NOW - 3600, names: NAMES });
   await page.reload();
   await page.waitForTimeout(900);
-  page.calls = () => page.evaluate(() => window.__calls);
+  page.calls = () => page.evaluate(
+    (names) => window.__calls.filter(([cmd]) => names.includes(cmd)), NAMES);
   page.said = async () => (await page.locator("#bk-status").innerText()).trim();
   page.extra = (id) => page.locator(`#bk-extras [data-extra="${id}"]`);
   page.press = async (where) => { await where.click(); await page.waitForTimeout(400); };
@@ -109,7 +113,9 @@ await check("an older PC draws none of it, and Back up now still works", async (
     }
     assert.equal(await page.locator("#bk-now").isEnabled(), true);
     assert.match(await page.locator("#bk-detail").innerText(), /newest 5/);
-    assert.equal(await page.getByRole("button", { name: "Keep this one" }).count(), 0);
+    // Voice training further down the page has a button with the same words.
+    assert.equal(await page.locator("#bk-list")
+      .getByRole("button", { name: "Keep this one" }).count(), 0);
     assert.deepEqual(page.__errors, []);
     await page.close();
   }
