@@ -987,6 +987,121 @@ def last_answer_note(rows: list) -> Optional[str]:
     return None
 
 
+# ==========================================================================
+#   How Atlas has been doing over time (the trends pages, 2026-12-30)
+# ==========================================================================
+#
+# Totals only: nothing here returns a row, a chat id or a time of day. Only
+# answers the AI model wrote are recorded, so quick commands, private turns,
+# cut-off answers and the phone's own answers are not counted - a screen must
+# say so. Every speed leaves out answers that used tools, because their time
+# includes the tools and any wait for the owner's yes.
+
+#: A week is compared with the one before only when both have this many
+#: answers that needed no tools.
+COMPARE_MIN = 10
+#: Fewer than this and "the slowest 1 in 20" means nothing.
+SLOW_TAIL_MIN = 20
+#: A change smaller than this is "about the same".
+SAME_PERCENT = 10.0
+
+
+def _day(at: float) -> str:
+    """The PC's own calendar day."""
+    return time.strftime("%Y-%m-%d", time.localtime(at))
+
+
+def _figures(rows: list) -> dict:
+    plain = [r for r in rows if not r.get("tools")]
+    firsts = _usable(r.get("first_word_ms") for r in plain)
+    gpu = [r.get("on_gpu_percent") for r in rows
+           if isinstance(r.get("on_gpu_percent"), (int, float))]
+    return {
+        "answers": len(rows),
+        "plain_answers": len(plain),
+        "first_word_ms": _median(firsts),
+        "slow_first_word_ms": (percentiles(firsts, points=(95,)).get("p95")
+                               if len(firsts) >= SLOW_TAIL_MIN else None),
+        "total_ms": _median(r.get("total_ms") for r in plain),
+        "words_per_s": _median(r.get("words_per_s") for r in plain),
+        "reused_percent": _median(reused_percent(r) for r in rows),
+        # Answers during which the model did not fully fit the graphics card.
+        "not_fully_on_gpu": sum(1 for g in gpu if g < 100),
+        "gpu_known": len(gpu),
+    }
+
+
+def _sentence(now_week: dict, before: dict, model_changed: bool) -> str:
+    a, b = now_week["first_word_ms"], before["first_word_ms"]
+    if (now_week["plain_answers"] < COMPARE_MIN or before["plain_answers"] < COMPARE_MIN
+            or not a or not b):
+        return "Not enough answers yet to compare this week with last week."
+    change = (a - b) * 100.0 / b
+    if abs(change) < SAME_PERCENT:
+        said = "Atlas started writing about as soon as last week."
+    elif change < 0:
+        said = "Atlas started writing sooner than last week."
+    else:
+        said = "Atlas took longer to start writing than last week."
+    if model_changed:
+        said += " You used a different model this week, which can be the reason."
+    return said
+
+
+def trends(rows: list, now: float, *, days: int = 7, model: Optional[str] = None,
+           tools: Optional[bool] = None) -> dict:
+    """Totals for the trends pages. `rows` is every record; `days` the range
+    shown; `model` and `tools` filter the range (not the week comparison)."""
+    answers = [r for r in rows or ()
+               if r.get("kind") == "answer" and isinstance(r.get("at"), (int, float))
+               and r["at"] <= now]
+    today = time.localtime(now)
+    # Noon, so a clock change never skips or repeats a day.
+    noon = time.mktime((today.tm_year, today.tm_mon, today.tm_mday, 12, 0, 0, 0, 0, -1))
+    days = max(1, min(int(days), 366))
+    names = [_day(noon - 86400 * i) for i in range(days - 1, -1, -1)]
+    week = {_day(noon - 86400 * i) for i in range(7)}
+    earlier = {_day(noon - 86400 * i) for i in range(7, 14)}
+    this_rows = [r for r in answers if _day(r["at"]) in week]
+    last_rows = [r for r in answers if _day(r["at"]) in earlier]
+    changed = ({r.get("model") for r in this_rows if r.get("model")}
+               - {r.get("model") for r in last_rows if r.get("model")})
+
+    shown = [r for r in answers if _day(r["at"]) in set(names)]
+    all_models = sorted({r["model"] for r in shown if r.get("model")})
+    if model:
+        shown = [r for r in shown if r.get("model") == model]
+    if tools is not None:
+        shown = [r for r in shown if bool(r.get("tools")) is tools]
+
+    by_day: dict = {}
+    by_model: dict = {}
+    by_tool: dict = {}
+    for r in shown:
+        by_day.setdefault(_day(r["at"]), []).append(r)
+        if r.get("model"):
+            by_model.setdefault(r["model"], []).append(r)
+        for t in r.get("tools_used") or ():
+            by_tool.setdefault(t, []).append(r)
+    this_week, last_week = _figures(this_rows), _figures(last_rows)
+    first = min((r["at"] for r in answers), default=None)
+    return {
+        "records_start": _day(first) if first is not None else None,
+        "today": names[-1],
+        "this_week": this_week,
+        "last_week": last_week,
+        "sentence": _sentence(this_week, last_week, bool(changed and last_rows)),
+        # An empty day has no speeds, so a chart shows a gap, not a zero.
+        "days": [dict(_figures(by_day.get(d, [])), day=d) for d in names],
+        "models": [dict(_figures(rs), model=m) for m, rs in
+                   sorted(by_model.items(), key=lambda kv: -len(kv[1]))],
+        "model_names": all_models,
+        "tools": [{"tool": t, "answers": len(rs),
+                   "total_ms": _median(r.get("total_ms") for r in rs)}
+                  for t, rs in sorted(by_tool.items(), key=lambda kv: (-len(kv[1]), kv[0]))],
+    }
+
+
 def view(limit: int = 20, log: Optional[SpeedLog] = None,
          current: Optional[str] = None) -> dict:
     """The `speed` block of GET /api/models. Numbers only, never raises."""
