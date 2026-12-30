@@ -220,6 +220,31 @@ if (ROOT / R.STATUS_FILE).is_file():
           == sum(1 for r in view_["rows"] if r["pc"] or r["phone"]))
     check("asking in chat or Live finds it", R.parse("what has been tested?") == ("tested", {}))
 
+    shaped = Path(tempfile.mkdtemp(prefix="roadmap-shape-"))
+    (shaped / "docs" / "testing").mkdir(parents=True)
+    one = ([{"id": "typing", "title": "Typing"}], [])
+    wrong = []
+    for bad in ('{"features": [1]}', '{"features": {"typing": "x"}}', '{"live": [1]}',
+                '{"live": {"tap": [1]}}', '{"features": {"typing": {"pc": {"result": [1]}}}}'):
+        (shaped / "docs" / "testing" / "field-status.json").write_text(bad, encoding="utf-8")
+        try:
+            got = R.testing_status(shaped, one)
+            if not got["ok"] or got["totals"]["tried"]:
+                wrong.append(bad)
+        except Exception as exc:  # noqa: BLE001
+            wrong.append("%s: %r" % (bad, exc))
+    check("a record of the wrong shape reads as not tried, never a crash", not wrong, wrong)
+
+    failed = {"result": "failed", "date": "2026-01-01", "source": "x", "note": "x"}
+    real, R.testing_status = R.testing_status, lambda *a, **k: {
+        "ok": True, "checked": "2026-01-01", "totals": {"all": 10, "tried": 10, "passed": 0, "trouble": 10},
+        "rows": [{"title": "F%d" % n, "pc": failed, "phone": None} for n in range(10)]}
+    try:
+        said = R.chat_status()
+    finally:
+        R.testing_status = real
+    check("a long list of failures says how many it left out", "and 2 more." in said, said)
+
 print()
 print("FAILED: %s" % FAILS if FAILS else "all roadmap checks passed")
 sys.exit(1 if FAILS else 0)

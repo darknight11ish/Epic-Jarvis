@@ -520,6 +520,13 @@ def t_a_superseded_patch_is_dropped_whole_only_when_nothing_survives():
               f"rebuilt modules replace",
               bool(targets) and not survivors,
               f"it edits {sorted(targets)}; {survivors} would have no half to go on")
+    # Such a patch is INSTALLED (by the rebuilt module), so the run must not put
+    # it under "NOT FULLY INSTALLED ... these are NOT there" (2026-12-30).
+    swap = PS1.read_text(encoding="utf-8-sig")
+    swap = swap[swap.index("substitute the split patches, if the rebuilt"):]
+    swap = swap[:swap.index("$PATCHES = $swapped")]
+    check("a superseded patch with no half is not recorded as left out",
+          "Add-LeftOut $" not in swap, "the swap calls Add-LeftOut")
     check("some superseded patch still has a half, so the loop above is not all skips",
           halves, f"with a half: {halves}; dropped whole: {dropped}")
     print(f"        [{len(halves)} superseded patch(es) have a rebuilt half; "

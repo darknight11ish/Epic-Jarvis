@@ -1364,6 +1364,24 @@ _WEB_WORDS = _re.compile(
 #: "Turn off the lights" switches them; it does not ask to read them.
 _HOME_COMMAND = _re.compile(
     r"\b(?:turn|switch|set|lock|unlock|open|close|dim|brighten)\b", _re.I)
+#: ...but "what is the thermostat set to?" is a question, and does read them.
+_HOME_QUESTION = _re.compile(
+    r"^\W*(?:what|which|how|is|are|was|were|did|does|do|has|have)\b", _re.I)
+
+
+#: "Book" and "booking" as THINGS, taken out before asking whether the words want
+#: a booking: "recommend me a good book" must not raise the card for working
+#: websites. Only these noun shapes are removed, so "book it", "book me in" and
+#: "book dinner for Friday" still ask.
+_BOOK_THING = _re.compile(
+    r"\b(?:a|an|the|my|your|his|her|their|this|that|good|great|new|next|favou?rite)\s+book\b|"
+    r"\b(?:my|your|the|that) booking (?:number|reference|confirmation)\b|"
+    r"\breserve judg(?:e)?ment\b", _re.I)
+#: A sum has a number in it, written as digits or as words.
+_SUM_WORDS = _re.compile(
+    r"\d|\b(?:calculate|half|percent|twice|times|plus|minus|divided|two|three|four|five|"
+    r"six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|"
+    r"eighty|ninety|hundred|thousand|million|dozen)\b", _re.I)
 
 
 def tools_for_task(words, *, strict: bool = False) -> list:
@@ -1377,9 +1395,17 @@ def tools_for_task(words, *, strict: bool = False) -> list:
             for t in tools:
                 if t not in out:
                     out.append(t)
+    if strict and "browser_control" in out:
+        said = _BOOK_THING.sub(" ", text)
+        if not any(rx.search(said) for rx, tools in TASK_TOOLS if "browser_control" in tools):
+            out.remove("browser_control")
     if strict and "web_search" in out and not _WEB_WORDS.search(text):
         out.remove("web_search")
-    if _HOME_COMMAND.search(text) and "home_read" in out:
+    # "How much is too much coffee" is no sum.
+    if strict and "calculator" in out and not _SUM_WORDS.search(text):
+        out.remove("calculator")
+    if (_HOME_COMMAND.search(text) and not _HOME_QUESTION.match(text)
+            and "home_read" in out):
         out.remove("home_read")
     return out
 

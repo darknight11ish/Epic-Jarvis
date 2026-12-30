@@ -60,7 +60,9 @@ object ScreenAsk {
     /** "Open Chrome and scroll down" / "open Chrome and read it". */
     private const val OPEN = "(?:open up|open|go to|go into|pull up) (?:the )?(?<app>(?!my |the )[\\w .&'+-]{1,40}?)(?: app)?" +
         "$PHONE(?:,? and then|,? and|,? then|,) "
-    private val OPEN_SCROLL = Regex("${OPEN}scroll (?<dir>down|up)(?: a (?:bit|little)| once)?$PHONE$THEN_READ")
+    private val OPEN_SCROLL = Regex(
+        "${OPEN}scroll (?<dir>down|up)(?: a (?:bit|little)| some(?: more)?| more| once| again)?$PHONE$THEN_READ",
+    )
     private val OPEN_READ = Regex(
         "${OPEN}(?:read(?: (?:it|me|the screen|the page|what'?s there))?|tell me what(?:'s| is) (?:there|on it))(?: to me| out loud)?$PHONE",
     )
@@ -87,7 +89,6 @@ object ScreenAsk {
         if (FREE_ON.matches(rest)) return Asked.Free(true)
         if (FREE_OFF.matches(rest)) return Asked.Free(false)
         if (IS_FREE.matches(rest)) return Asked.IsFree
-        OPEN_READ.matchEntire(rest)?.let { return Asked.Read(it.groups["app"]!!.value.trim()) }
         for (shape in listOf(SCROLL, IN_APP_FIRST, OPEN_SCROLL)) {
             shape.matchEntire(rest)?.let { m ->
                 return Asked.Scroll(
@@ -97,6 +98,9 @@ object ScreenAsk {
                 )
             }
         }
+        // After OPEN_SCROLL: "open Chrome and scroll down and read it" also ends
+        // in "read it", and here the app would be "chrome and scroll down".
+        OPEN_READ.matchEntire(rest)?.let { return Asked.Read(it.groups["app"]!!.value.trim()) }
         KEEP.matchEntire(rest)?.let { m ->
             return Asked.Scroll(false, m.groups["app"]?.value?.trim().orEmpty(), m.groups["read"] != null)
         }
