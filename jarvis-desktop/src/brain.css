@@ -4752,3 +4752,7 @@ button.page-row:hover {
 .feat-field .feat-value {
   margin: 0;
 }
+/* Scrolling to a card leaves the tab bar above it on screen. */
+.view .panes > [data-tab] {
+  scroll-margin-top: 72px;
+}
