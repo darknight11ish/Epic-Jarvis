@@ -650,6 +650,7 @@ if __name__ == "__main__":
         for fn in (t_approved_happens_exactly_once,
                    t_denied_never_happens_and_is_not_claimed,
                    t_the_run_claim_check_leaves_true_sentences_alone,
+                   t_other_ways_of_saying_the_command_ran,
                    t_a_denied_command_is_not_claimed_because_something_else_worked,
                    t_an_expired_card_does_nothing,
                    t_the_same_request_after_a_no_needs_a_new_card,
