@@ -1366,6 +1366,16 @@ _HOME_COMMAND = _re.compile(
     r"\b(?:turn|switch|set|lock|unlock|open|close|dim|brighten)\b", _re.I)
 
 
+#: "book" is only a request to book when something is being booked: "recommend
+#: me a good book" must not raise the card for working websites.
+_BOOK_ASK = _re.compile(
+    r"\b(?:book|reserve)\s+(?:(?:me|us)\s+)?(?:a|an|the|my|our|two|three|four|\d+|"
+    r"tickets?|tables?|rooms?|flights?|hotels?)\b|\bmake (?:an?|the) (?:appointment|booking|"
+    r"reservation)\b|\bschedule (?:a|an|my) (?:haircut|appointment|visit|table)\b|"
+    r"\bsign me up\b|\bregister (?:me )?for\b|\bfill (?:in|out) (?:the|a|this) form\b|"
+    r"\bcheck (?:me )?in online\b", _re.I)
+
+
 def tools_for_task(words, *, strict: bool = False) -> list:
     """The tools the owner's words say the task needs, in order, once each."""
     text = str(words or "")
@@ -1377,8 +1387,15 @@ def tools_for_task(words, *, strict: bool = False) -> list:
             for t in tools:
                 if t not in out:
                     out.append(t)
+    if strict and "browser_control" in out and not _BOOK_ASK.search(text) \
+            and not any(rx.search(text) for rx, tools in TASK_TOOLS[1:]
+                        if "browser_control" in tools):
+        out.remove("browser_control")
     if strict and "web_search" in out and not _WEB_WORDS.search(text):
         out.remove("web_search")
+    # "How much is too much coffee" is no sum.
+    if strict and "calculator" in out and not _re.search(r"\d|\bcalculate\b", text, _re.I):
+        out.remove("calculator")
     if _HOME_COMMAND.search(text) and "home_read" in out:
         out.remove("home_read")
     return out

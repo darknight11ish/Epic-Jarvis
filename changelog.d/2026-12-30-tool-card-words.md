@@ -1,0 +1,1 @@
+- **No "switch on the browser?" card for a book you are only talking about (2026-12-30).** With "ask me first", "recommend me a good book" or "how much is too much coffee" raised a card. A card now needs something being booked, or a sum with a number in it. Not tried on a PC or phone.
