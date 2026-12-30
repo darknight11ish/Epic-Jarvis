@@ -259,6 +259,21 @@ await check("Keep this one, and the program files only when ticked", async () =>
   await kept.close();
 });
 
+await check("vanished data and the three-monthly code check", async () => {
+  const page = await open(view({ one_code: one({ data_shrunk: true, code_check_due: true }) }), {
+    check_backup_code: [{ ok: true, message: "That code opens your newest backup." }],
+  });
+  page.on("dialog", (d) => d.accept());
+  assert.match(await page.locator("#bk-check-line").innerText(), /three months/);
+  await page.locator("#bk-check-code").fill(CODE);
+  await page.press(page.locator("#bk-check"));
+  assert.equal(await page.locator("#bk-check-code").inputValue(), "");
+  await page.press(page.locator("#bk-shrunk"));
+  assert.deepEqual(await page.calls(), [["check_backup_code", { code: CODE }],
+    ["accept_backup_shrink", {}]]);
+  await page.close();
+});
+
 await browser.close(); close();
 
 await check("every new command is registered, allowed and declared", async () => {
@@ -284,21 +299,6 @@ await check("only the direction that raises a card is held on a stale link", asy
     const call = js.split(`act("${cmd}"`)[1].split(";")[0];
     assert.ok(!call.includes("card:"), `${cmd} must not be held: ${call}`);
   }
-});
-
-await check("vanished data and the three-monthly code check", async () => {
-  const page = await open(view({ one_code: one({ data_shrunk: true, code_check_due: true }) }), {
-    check_backup_code: [{ ok: true, message: "That code opens your newest backup." }],
-  });
-  page.on("dialog", (d) => d.accept());
-  assert.match(await page.locator("#bk-check-line").innerText(), /three months/);
-  await page.locator("#bk-check-code").fill(CODE);
-  await page.press(page.locator("#bk-check"));
-  assert.equal(await page.locator("#bk-check-code").inputValue(), "");
-  await page.press(page.locator("#bk-shrunk"));
-  assert.deepEqual(await page.calls(), [["check_backup_code", { code: CODE }],
-    ["accept_backup_shrink", {}]]);
-  await page.close();
 });
 
 if (fails.length) {
