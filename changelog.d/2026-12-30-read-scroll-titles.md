@@ -1,0 +1,1 @@
+- **"Ask me every time" no longer refuses a read or scroll for a harmless page title (2026-12-30).** A title with "post", "share" or "delete" in it, or Pinterest (seen as "PIN"), was refused. Money, PIN, password and code screens are still refused. Not tried on a phone.
