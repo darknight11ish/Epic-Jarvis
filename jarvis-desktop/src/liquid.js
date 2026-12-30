@@ -1,0 +1,368 @@
+/**
+ * The Liquid Glass theme on this computer (2026-12-30, the owner: "I want a
+ * true quality liquid glass with adjustable transparency as a UI theme in
+ * atlas").
+ *
+ * WHAT IT IS. An optional material that goes on top of the theme in use
+ * (Reactor or Daylight, so it comes in dark and light): see-through panels, a
+ * lit rim, a soft colour field behind the app's own windows, and - on the bars
+ * that float over content - real refraction, the backdrop bending at the edges
+ * of the glass. Atlas's own drawing: no Apple asset, icon or font.
+ *
+ * OFF BY DEFAULT. While it is off no attribute is set, so every window is the
+ * page it always was. It is separate from the Glass look (glass-look.js),
+ * which keeps its own On/Off and strength.
+ *
+ * WHAT IT CANNOT DO. A page cannot read the Windows desktop behind the bar or
+ * the widget, so nothing there bends: Windows' own Acrylic blurs it, and those
+ * two stay more solid than the panels inside Atlas's windows.
+ *
+ * WHERE IT IS KEPT. localStorage `jarvis.liquid` (off/on) and
+ * `jarvis.liquidClear` (0-100, how see-through).
+ *
+ * Pure apart from what it is handed, so node runs it (tests/liquid-glass.mjs);
+ * only `followLiquid` touches a real document.
+ */
+
+export const LIQUID_KEY = "jarvis.liquid";
+export const LIQUID_CLEAR_KEY = "jarvis.liquidClear";
+export const LIQUID_MODES = Object.freeze(["off", "on"]);
+export const LIQUID_CLEAR_DEFAULT = 50;
+/** One "more see-through" or "less see-through" asked in chat. */
+export const LIQUID_CLEAR_STEP = 25;
+
+export const LIQUID_INFO = Object.freeze({
+  off: Object.freeze({ label: "Off", line: "Solid panels, or the Glass look if that is on." }),
+  on: Object.freeze({
+    label: "On",
+    line: "See-through panels with a lit edge that bends what is behind it. Works with Reactor and Daylight.",
+  }),
+});
+
+/** Said under the control while High Contrast is the theme. */
+export const LIQUID_CONTRAST_NOTE =
+  "High Contrast keeps solid panels, so Liquid Glass waits until you pick another theme.";
+
+/**
+ * How much of a panel's own colour is kept, from the least see-through
+ * (slider 0, `solid`) to the most (slider 100, `clear`). liquid.css is
+ * given these as variables by `paintLiquid`, and tests/liquid-glass.mjs
+ * measures text contrast at both ends.
+ *
+ * `bar` sits straight on the Windows desktop, so it can only go a little
+ * see-through (and less on Daylight). `board` is the widget window. `nav` is a
+ * rail or a tab bar inside Atlas's windows. `card` holds the words.
+ */
+export const LIQUID_RANGES = Object.freeze({
+  bar: Object.freeze({ solid: 0.97, clear: 0.84 }),
+  barDaylight: Object.freeze({ solid: 0.98, clear: 0.89 }),
+  board: Object.freeze({ solid: 0.97, clear: 0.84 }),
+  nav: Object.freeze({ solid: 0.92, clear: 0.34 }),
+  card: Object.freeze({ solid: 0.94, clear: 0.56 }),
+});
+
+/** From this "see-through" value up, muted text is drawn as full text. */
+export const LIQUID_FULL_TEXT_AT = 75;
+
+export function normaliseLiquid(value) {
+  return value === "on" ? "on" : "off";
+}
+
+export function normaliseClear(value) {
+  const n = typeof value === "string" && value.trim() === "" ? NaN : Number(value);
+  if (value === null || value === undefined || !Number.isFinite(n)) return LIQUID_CLEAR_DEFAULT;
+  return Math.min(100, Math.max(0, Math.round(n)));
+}
+
+/** The slider after "more" or "less" asked in chat. */
+export function stepClear(now, word) {
+  const step = word === "more" ? LIQUID_CLEAR_STEP : word === "less" ? -LIQUID_CLEAR_STEP : 0;
+  return normaliseClear(normaliseClear(now) + step);
+}
+
+/** The panel strength for one surface at one slider value. */
+export function keepAt(surface, clear) {
+  const r = LIQUID_RANGES[surface];
+  const t = normaliseClear(clear) / 100;
+  return Math.round((r.solid + (r.clear - r.solid) * t) * 1000) / 1000;
+}
+
+export function readLiquid(storage = globalThis.localStorage) {
+  try {
+    return storage ? normaliseLiquid(storage.getItem(LIQUID_KEY)) : "off";
+  } catch {
+    return "off";
+  }
+}
+
+export function readClear(storage = globalThis.localStorage) {
+  try {
+    return normaliseClear(storage ? storage.getItem(LIQUID_CLEAR_KEY) : null);
+  } catch {
+    return LIQUID_CLEAR_DEFAULT;
+  }
+}
+
+/** Sets or clears the look on <html>. Off leaves no trace. */
+export function paintLiquid(mode, clear, root = globalThis.document?.documentElement) {
+  if (!root) return;
+  const vars = ["bar", "barDaylight", "board", "nav", "card"];
+  const name = (s) => `--lg-keep-${s === "barDaylight" ? "bar-day" : s}`;
+  if (normaliseLiquid(mode) !== "on") {
+    root.removeAttribute("data-liquid");
+    root.removeAttribute("data-liquid-text");
+    for (const s of vars) root.style?.removeProperty(name(s));
+    return;
+  }
+  const c = normaliseClear(clear);
+  root.setAttribute("data-liquid", "on");
+  if (c >= LIQUID_FULL_TEXT_AT) root.setAttribute("data-liquid-text", "full");
+  else root.removeAttribute("data-liquid-text");
+  for (const s of vars) root.style?.setProperty(name(s), `${Math.round(keepAt(s, c) * 1000) / 10}%`);
+}
+
+function save(key, value, storage) {
+  try {
+    if (!storage) return false;
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function saveLiquid(mode, storage = globalThis.localStorage, root = globalThis.document?.documentElement) {
+  if (!LIQUID_MODES.includes(mode)) return false;
+  if (!save(LIQUID_KEY, mode, storage)) return false;
+  paintLiquid(mode, readClear(storage), root);
+  return true;
+}
+
+export function saveClear(value, storage = globalThis.localStorage, root = globalThis.document?.documentElement) {
+  const c = normaliseClear(value);
+  if (!save(LIQUID_CLEAR_KEY, String(c), storage)) return false;
+  paintLiquid(readLiquid(storage), c, root);
+  return true;
+}
+
+/* ---------------------------------------------------------------- refraction */
+
+/** The width of the curved edge that bends light, and how far it pulls. */
+export const BEZEL_PX = 22;
+export const MAX_SHIFT_PX = 18;
+/** A surface bigger than this keeps the blur and the rim but does not bend. */
+export const MAX_REFRACT_PIXELS = 900_000;
+
+/**
+ * The displacement map for a rounded rectangle: an RGBA picture where red is
+ * how far to look sideways and green how far up or down, 128 meaning "here".
+ * Only the curved edge is non-neutral, and it always looks INWARD, so nothing
+ * is fetched from outside the pane.
+ */
+export function displacementMap(width, height, radius, bezel = BEZEL_PX) {
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+  const b = Math.max(1, Math.min(bezel, w / 2, h / 2));
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const px = x + 0.5 - w / 2;
+      const py = y + 0.5 - h / 2;
+      // Signed distance to the rounded rectangle, and its outward direction.
+      const qx = Math.abs(px) - (w / 2 - r);
+      const qy = Math.abs(py) - (h / 2 - r);
+      let dist;
+      let nx = 0;
+      let ny = 0;
+      if (qx > 0 && qy > 0) {
+        const len = Math.hypot(qx, qy) || 1;
+        dist = r - len;
+        nx = qx / len;
+        ny = qy / len;
+      } else if (qx > qy) {
+        dist = r - qx;
+        nx = 1;
+      } else {
+        dist = r - qy;
+        ny = 1;
+      }
+      // A quarter-circle bevel: strongest at the very edge, gone at the bezel.
+      let m = 0;
+      if (dist >= 0 && dist < b) {
+        const t = 1 - dist / b;
+        m = 1 - Math.sqrt(1 - t * t);
+      }
+      const i = (y * w + x) * 4;
+      data[i] = Math.round(128 - Math.sign(px) * nx * m * 127);
+      data[i + 1] = Math.round(128 - Math.sign(py) * ny * m * 127);
+      data[i + 2] = 128;
+      data[i + 3] = 255;
+    }
+  }
+  return data;
+}
+
+/** The floating and navigation surfaces that bend light. Cards never do. */
+export const REFRACT_SELECTOR =
+  ".shell, .widget-shell, .rail, .settings-rail, .settings-jump, #hud-stage-nav";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function calm(doc) {
+  const html = doc.documentElement;
+  if (html.getAttribute("data-motion") === "still") return true;
+  return Boolean(doc.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+}
+
+/**
+ * Builds one SVG filter per surface and hands it to the stylesheet as
+ * `--lg-refract`. A filter is rebuilt only when its surface changes size.
+ */
+export function createRefraction(doc) {
+  const win = doc.defaultView;
+  const seen = new Map();
+  let defs = null;
+  let next = 0;
+  let queued = 0;
+
+  const ensureDefs = () => {
+    if (defs) return defs;
+    const svg = doc.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    svg.style.position = "absolute";
+    defs = doc.createElementNS(SVG_NS, "defs");
+    svg.appendChild(defs);
+    doc.body.appendChild(svg);
+    return defs;
+  };
+
+  const drop = (el) => {
+    const entry = seen.get(el);
+    if (!entry) return;
+    entry.filter?.remove();
+    el.style.removeProperty("--lg-refract");
+    entry.key = "";
+  };
+
+  const build = (el) => {
+    const entry = seen.get(el);
+    const rect = el.getBoundingClientRect();
+    const w = Math.round(rect.width);
+    const h = Math.round(rect.height);
+    if (w < 24 || h < 24 || w * h > MAX_REFRACT_PIXELS) return drop(el);
+    const radius = parseFloat(win.getComputedStyle(el).borderTopLeftRadius) || 0;
+    const key = `${w}x${h}r${radius}`;
+    if (entry.key === key) return;
+    const canvas = doc.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.putImageData(new win.ImageData(displacementMap(w, h, radius), w, h), 0, 0);
+    const id = `lg-${(next += 1)}`;
+    const filter = doc.createElementNS(SVG_NS, "filter");
+    const attrs = {
+      id, x: 0, y: 0, width: w, height: h,
+      filterUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB",
+    };
+    for (const [k, v] of Object.entries(attrs)) filter.setAttribute(k, String(v));
+    const image = doc.createElementNS(SVG_NS, "feImage");
+    for (const [k, v] of Object.entries({ x: 0, y: 0, width: w, height: h, preserveAspectRatio: "none", result: "map" })) {
+      image.setAttribute(k, String(v));
+    }
+    image.setAttribute("href", canvas.toDataURL("image/png"));
+    const bend = doc.createElementNS(SVG_NS, "feDisplacementMap");
+    for (const [k, v] of Object.entries({ in: "SourceGraphic", in2: "map", scale: MAX_SHIFT_PX * 2, xChannelSelector: "R", yChannelSelector: "G" })) {
+      bend.setAttribute(k, String(v));
+    }
+    filter.append(image, bend);
+    ensureDefs().appendChild(filter);
+    entry.filter?.remove();
+    entry.filter = filter;
+    entry.key = key;
+    el.style.setProperty("--lg-refract", `url(#${id})`);
+  };
+
+  const sizes = win.ResizeObserver
+    ? new win.ResizeObserver(() => schedule())
+    : null;
+
+  function run() {
+    queued = 0;
+    const html = doc.documentElement;
+    const on = html.getAttribute("data-liquid") === "on" &&
+      html.getAttribute("data-theme") !== "high-contrast" && !calm(doc);
+    for (const el of doc.querySelectorAll(REFRACT_SELECTOR)) {
+      if (!seen.has(el)) {
+        seen.set(el, { key: "", filter: null });
+        sizes?.observe(el);
+      }
+    }
+    for (const el of seen.keys()) {
+      if (on && el.isConnected) build(el);
+      else drop(el);
+    }
+  }
+
+  // Only once things have been still for a moment: the bar grows many times
+  // while an answer streams, and each new map costs work.
+  function schedule() {
+    win.clearTimeout(queued);
+    queued = win.setTimeout(run, 280);
+  }
+
+  const attrs = new win.MutationObserver(schedule);
+  attrs.observe(doc.documentElement, { attributes: true, attributeFilter: ["data-liquid", "data-theme", "data-motion"] });
+  // A tab bar made after the page loaded is picked up too.
+  const late = new win.MutationObserver((list) => {
+    for (const m of list) {
+      for (const node of m.addedNodes) {
+        if (node.nodeType === 1 && (node.matches(REFRACT_SELECTOR) || node.querySelector(REFRACT_SELECTOR))) {
+          schedule();
+          return;
+        }
+      }
+    }
+  });
+  late.observe(doc.body, { childList: true, subtree: true });
+  run();
+  return { run, schedule };
+}
+
+/** The soft light that follows the pointer over a pane of glass. */
+function followPointer(doc) {
+  let frame = 0;
+  doc.addEventListener("pointermove", (event) => {
+    if (frame || doc.documentElement.getAttribute("data-liquid") !== "on" || calm(doc)) return;
+    const el = event.target?.closest?.(REFRACT_SELECTOR);
+    if (!el) return;
+    frame = doc.defaultView.requestAnimationFrame(() => {
+      frame = 0;
+      const rect = el.getBoundingClientRect();
+      el.style.setProperty("--lg-x", `${Math.round(event.clientX - rect.left)}px`);
+      el.style.setProperty("--lg-y", `${Math.round(event.clientY - rect.top)}px`);
+    });
+  }, { passive: true });
+}
+
+/** Keeps an open window in step, as glass-look.js's followGlass does. */
+export function followLiquid(win = globalThis.window, storage = globalThis.localStorage) {
+  if (!win?.document) return () => {};
+  const root = win.document.documentElement;
+  const repaint = () => paintLiquid(readLiquid(storage), readClear(storage), root);
+  const onStorage = (event) => {
+    if (!event || event.key === null || event.key === LIQUID_KEY || event.key === LIQUID_CLEAR_KEY) repaint();
+  };
+  win.addEventListener("storage", onStorage);
+  win.addEventListener("focus", repaint);
+  repaint();
+  createRefraction(win.document);
+  followPointer(win.document);
+  return () => {
+    win.removeEventListener("storage", onStorage);
+    win.removeEventListener("focus", repaint);
+  };
+}

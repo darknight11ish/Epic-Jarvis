@@ -1,0 +1,1 @@
+- **Liquid Glass theme:** an optional see-through look with a lit edge and a "How see-through" slider, on top of Reactor or Daylight, off to start. Turn it on in Appearance, or say "turn on liquid glass". On the PC the bars and tab rails inside Atlas windows also bend what is behind them; the phone does not do that yet. Approval cards and High Contrast stay solid.

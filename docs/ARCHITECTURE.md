@@ -3166,6 +3166,12 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+**One-sided for now: the Liquid Glass theme's bend** (2026-12-30). Both apps have the theme and
+its slider. Only the desktop bends what is behind the glass, and only on its bars and tab rails
+inside Atlas's own windows (Windows does not let a page read the desktop behind the Atlas bar).
+The phone has see-through cards with a lit rim over a soft colour field, without the bend; an
+AGSL bend there is the next step, after it has been looked at on a real phone.
+
 **The notice for a late update check (2026-12-27, JARVIS-API §158.6) is the PC's only.** It is about the PC's own update; the phone hears of it through the progress updates, when those are on.
 
 **Play queue (2026-12-27, JARVIS-API §291), on both sides**, with one difference: the phone lists a running queue on Home with Up, Remove, Skip and Stop, while the desktop lists and edits its queue by chat only ("what's in the queue", "remove number 2 from the queue"). Each device plays its own queue; a phone's sentence ending "on my PC" goes to the PC.

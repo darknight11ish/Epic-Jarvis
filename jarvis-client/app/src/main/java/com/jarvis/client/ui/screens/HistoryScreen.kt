@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
 import com.jarvis.client.net.ShareCopy
 import com.jarvis.client.net.ChatFile
 import kotlinx.coroutines.Dispatchers
@@ -801,7 +803,7 @@ fun HistoryScreen(
     }
 
     CompositionLocalProvider(LocalUndoMinutes provides status?.undoMinutes) {
-    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk).navigationBarsPadding()) {
         TopBar(
             if (open != null) "Conversation" else if (editorOpen) ChatTags.EDITOR_TITLE else "History",
             onBack = { if (openId != null) openId = null else if (editorOpen) editorOpen = false else onBack() },

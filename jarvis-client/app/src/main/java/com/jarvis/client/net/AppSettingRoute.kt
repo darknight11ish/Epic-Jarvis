@@ -36,6 +36,9 @@ object AppSettingRoute {
         // The glass look (2026-12-19): Look.glass, by its GlassPref id.
         // low/medium/high/more/less set Look.glassLevel and turn it on.
         "glass" to listOf("off", "on", "low", "medium", "high", "more", "less"),
+        // The Liquid Glass theme (2026-12-30): Look.liquid; more/less move
+        // Look.liquidClear a step and turn it on.
+        "liquid_glass" to listOf("off", "on", "more", "less"),
         // The one Motion setting (2026-12-21): Look.motionChoice.
         "motion" to listOf("still", "calm", "standard", "lively", "liquid", "scifi", "custom"),
         "motion_faces" to ON_OFF,
@@ -183,7 +186,7 @@ object AppSettingRoute {
 
     /** Every [alreadyLine]: news that nothing changed, not a fault. */
     private val ALREADY_LINES: Set<String> by lazy {
-        listOf("theme", "text_size", "text_font", "glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "quick_tile_1", "unlock_method", "other")
+        listOf("theme", "text_size", "text_font", "glass", "liquid_glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "quick_tile_1", "unlock_method", "other")
             .flatMap { key -> listOf("on", "off", "bigger", "smaller").map { alreadyLine(Change(key, it)) } }
             .toSet()
     }
@@ -197,6 +200,7 @@ object AppSettingRoute {
         "text_size" -> "The text is already that size. Nothing changed."
         "text_font" -> "That font is already on. Nothing changed."
         "glass" -> "The glass look is already set that way."
+        "liquid_glass" -> "Liquid Glass is already set that way."
         "toggle_style" -> "Switches already move that way."
         "motion" -> "Motion is already set that way."
         "pip" -> "Picture in picture is already set that way."

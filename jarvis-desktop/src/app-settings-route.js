@@ -15,6 +15,7 @@
  */
 
 import { nextGlassLevel, readGlassLevel, saveGlass, saveGlassLevel } from "./glass-look.js";
+import { readClear, saveClear, saveLiquid, stepClear } from "./liquid.js";
 import { saveMotionArea, saveMotionStyle } from "./motion.js";
 import { setFont } from "./font-choice.js";
 import { saveSwitchStyle } from "./switch-style.js";
@@ -53,6 +54,9 @@ export const PC_KEYS = Object.freeze({
   // The glass look (2026-12-19): this computer's own, in glass-look.js.
   // low/medium/high/more/less set how see-through it is, and turn it on.
   glass: ["off", "on", "low", "medium", "high", "more", "less"],
+  // The Liquid Glass theme (2026-12-30): liquid.js. more/less move
+  // its slider a step, and turn it on.
+  liquid_glass: ["off", "on", "more", "less"],
   // The floating "Atlas needs you" card (2026-12-19): needs-you-card.js.
   needs_you_card: ["on", "off"],
   // "A new conversation starts after ..." (2026-12-20, the settings review):
@@ -369,6 +373,16 @@ export async function applyAppSetting(change, deps) {
         const readLevel = typeof deps.readGlassLevel === "function" ? deps.readGlassLevel : readGlassLevel;
         const want = nextGlassLevel(change.value, readLevel());
         return level(want) && save("on") ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "liquid_glass": {
+        const save = typeof deps.saveLiquid === "function" ? deps.saveLiquid : saveLiquid;
+        const refused = () => failedLine(new Error("this computer would not save it"));
+        if (change.value === "on" || change.value === "off") {
+          return save(change.value) ? "" : refused();
+        }
+        const clear = typeof deps.saveClear === "function" ? deps.saveClear : saveClear;
+        const read = typeof deps.readClear === "function" ? deps.readClear : readClear;
+        return clear(stepClear(read(), change.value)) && save("on") ? "" : refused();
       }
       case "idle_new":
         // saveIdleNewChoice answers with what was really saved.

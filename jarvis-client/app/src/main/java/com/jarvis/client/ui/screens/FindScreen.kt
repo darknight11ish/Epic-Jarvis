@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -129,7 +131,7 @@ fun FindScreen(
     Column(
         modifier
             .fillMaxSize()
-            .background(chrome.surface0)
+            .background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk)
             .imePadding(),
     ) {
         TopBar(FindWords.TITLE, onBack)

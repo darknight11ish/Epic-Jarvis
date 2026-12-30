@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -158,7 +160,7 @@ fun ScreenshotsScreen(
         return
     }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0)) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk)) {
         TopBar(
             ScreenshotWords.TITLE,
             onBack,
@@ -358,7 +360,7 @@ private fun ScreenshotDetail(shot: Shot, all: List<Shot>, onBack: () -> Unit, mo
         newName = ""
     }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0)) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk)) {
         TopBar(day(shot.takenAt), onBack)
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),

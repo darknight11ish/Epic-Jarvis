@@ -5454,7 +5454,7 @@ APP_SETTINGS: tuple = (
                ("the glass look", "glass look", "glass", "the glass style",
                 "glass style", "the glass effect", "glass effect", "glass mode",
                 "the frosted glass look", "frosted glass", "the frosted look",
-                "frosted look", "liquid glass", "the liquid glass look",
+                "frosted look",
                 "the glass widgets", "glass widgets", "the glass widget", "glass widget",
                 "the glass transparency", "glass transparency", "the glass strength",
                 "glass strength"),
@@ -5469,6 +5469,22 @@ APP_SETTINGS: tuple = (
                         ("less transparent", "less"), ("less see through", "less")),
                on_value="on", off_value="off",
                noun="the glass look"),
+    # The Liquid Glass theme (2026-12-30, the owner: "I want a true quality
+    # liquid glass with adjustable transparency as a UI theme in atlas").
+    # Off by default, each app's own (desktop: liquid.js; phone:
+    # Look.liquid). "More" or "less" moves its slider a step and turns it on.
+    # Paint only, like the glass look above.
+    AppSetting("liquid_glass", "Liquid Glass theme", (APP_PC, APP_PHONE),
+               ("liquid glass", "the liquid glass", "the liquid glass theme",
+                "liquid glass theme", "the liquid glass look", "liquid glass look",
+                "the liquid glass transparency", "liquid glass transparency"),
+               choices=(("off", "off"), ("on", "on"),
+                        ("more transparent", "more"), ("more see through", "more"),
+                        ("clearer", "more"),
+                        ("less transparent", "less"), ("less see through", "less"),
+                        ("more solid", "less")),
+               on_value="on", off_value="off",
+               noun="Liquid Glass"),
     # The floating "Atlas needs you" card (2026-12-19, the owner, of Claude
     # Duet's floating "Claude needs you" card: "I like this mini screen
     # preview that's interactive ... Can you integrate it into atlas for
@@ -5637,6 +5653,8 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
     shown = setting.value_words(value)
     if setting.key == "glass":
         return _glass_words(value, place), {"key": setting.key, "value": value}
+    if setting.key == "liquid_glass":
+        return _liquid_words(value, place), {"key": setting.key, "value": value}
     if setting.key == "floating_size":
         return _floating_size_words(value, surface, place), {"key": setting.key, "value": value}
     if setting.key == "text_size":
@@ -5696,6 +5714,20 @@ def _glass_words(value: str, place: str) -> str:
                 f"\"make the glass {back} transparent\".")
     return (f"On {place}, turning on the glass look with {value} transparency. To change it, "
             f"say \"set glass transparency to low\" (or medium or high). {off}")
+
+
+def _liquid_words(value: str, place: str) -> str:
+    """The answer for the Liquid Glass theme (2026-12-30)."""
+    if value == "off":
+        return f"On {place}, turning off Liquid Glass. To undo it, say \"turn on liquid glass\"."
+    if value in ("more", "less"):
+        back = "less" if value == "more" else "more"
+        return (f"On {place}, turning on Liquid Glass and making it one step {value} "
+                f"see-through, if there is a step left. To change it back, say "
+                f"\"make the liquid glass {back} transparent\".")
+    return (f"On {place}, turning on Liquid Glass. For how see-through it is, say "
+            f"\"make the liquid glass more transparent\" (or less). To undo it, say "
+            f"\"turn off liquid glass\".")
 
 
 def _text_size_words(value: str, place: str) -> str:

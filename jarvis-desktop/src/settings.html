@@ -33,6 +33,7 @@
     <link rel="stylesheet" href="motion.css" />
     <script type="module" src="motion-on.js"></script>
     <link rel="stylesheet" href="font-choice.css" />
+    <link rel="stylesheet" href="liquid.css" />
     <script type="module" src="font-choice.js"></script>
   </head>
   <body>
@@ -3415,6 +3416,26 @@
           </p>
         </div>
 
+        <!-- The Liquid Glass theme (2026-12-30, liquid.js): this
+             computer's own, off to start. -->
+        <div class="field">
+          <span class="label" id="liquid-label">Liquid Glass theme</span>
+          <div class="choices" id="liquid-look" role="group" aria-labelledby="liquid-label"></div>
+          <p class="note" id="liquid-note">
+            See-through panels with a lit edge that bends what is behind it, on
+            top of Reactor or Daylight. Approval cards stay solid. Off to start.
+            Or ask Atlas: "turn on liquid glass".
+          </p>
+          <label class="label" for="liquid-clear">How see-through: <output id="liquid-clear-value" for="liquid-clear">50%</output></label>
+          <input type="range" id="liquid-clear" min="0" max="100" step="5" />
+          <p class="note">
+            Left is almost solid, right is the clearest. Small text is drawn
+            stronger as the glass gets clearer, so it stays readable. The bar and
+            the widget stay more solid than the rest, because your desktop is
+            behind them.
+          </p>
+        </div>
+
         <!-- The one Motion setting (2026-12-21, motion.js): this computer's own
              choice. Built by settings.js from MOTION_INFO. The area buttons
              show only in Custom. -->
@@ -5417,5 +5438,6 @@
     <script type="module" src="setup-settings.js"></script>
     <script type="module" src="welcome-settings.js"></script>
     <script type="module" src="skills-menu-settings.js"></script>
+    <script type="module" src="liquid-follow.js"></script>
   </body>
 </html>

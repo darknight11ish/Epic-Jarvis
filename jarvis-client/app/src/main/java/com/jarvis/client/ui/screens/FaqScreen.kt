@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.animateContentSize
@@ -351,7 +353,7 @@ fun FaqScreen(
     val chrome = LocalChrome.current
     val listState = rememberLazyListState()
     ScrollToKeyOnce(listState, initialSection, onDone = onSectionConsumed)
-    Column(modifier.fillMaxSize().background(chrome.surface0)) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk)) {
         // Titled with the word on the button that opened it. Home's nav says
         // "Help", and a beginner who taps "Help" and lands on "Frequently
         // asked questions" has to work out that they are the same place
