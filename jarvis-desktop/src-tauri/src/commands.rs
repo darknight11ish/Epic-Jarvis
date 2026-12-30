@@ -3890,12 +3890,8 @@ async fn answer_approval(
     // `set_update_auto_install`). Turning it off needs nothing more.
     if set_auto_update == Some(true) {
         if let AnsweredFrom::Window(window) = &from {
-            crate::lock::require_hello(
-                &app,
-                window,
-                "Atlas asks before it installs updates without asking again",
-            )
-            .await?;
+            crate::lock::require_hello(&app, window, "Turning on update checks every few hours")
+                .await?;
         }
     }
     if approved {

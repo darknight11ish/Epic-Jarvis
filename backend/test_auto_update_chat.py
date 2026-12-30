@@ -105,8 +105,11 @@ def t_no_change_raises_nothing():
     for on, now in [(True, True), (False, False), (None, True), (None, False)]:
         out, cards, started = run(on, facts(now))
         check(f"on={on} with switch {now}: no card", not cards and not started, cards)
-    check("state on is said", "Auto-update is on" in run(None, facts(True))[0].reply)
-    check("state off is said", "Auto-update is off" in run(None, facts(False))[0].reply)
+    on = run(None, facts(True))[0].reply
+    check("state on is said, and that nothing installs",
+          "every few hours" in on and "never installs" in on, on)
+    off = run(None, facts(False))[0].reply
+    check("state off is said", "is off" in off and "Nothing installs" in off, off)
 
 
 def t_no_app_facts_raises_nothing_and_says_where():
