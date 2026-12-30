@@ -735,6 +735,12 @@ function renderListenSide() {
   renderLog();
 }
 
+// Never two voices at once: playing a recording (button, space bar, "Hear it")
+// ends the read-back, as on the phone.
+P.on((st) => {
+  if (st.playing && W.reading) stopReading();
+});
+
 /* -- space bar ------------------------------------------------------------ */
 
 document.addEventListener("keydown", (e) => {

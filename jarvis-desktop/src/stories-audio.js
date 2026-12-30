@@ -829,8 +829,12 @@
       return new Promise((done) => {
         const end = () => {
           clearInterval(watch);
-          sound.onended = null;
-          sound.onerror = null;
+          // Only take back our own handlers: after a jump the next piece may
+          // already be playing on this element, with its own.
+          if (sound.onended === end) {
+            sound.onended = null;
+            sound.onerror = null;
+          }
           done();
         };
         const watch = setInterval(() => {
