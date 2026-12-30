@@ -941,6 +941,47 @@ object JarvisRuntime {
         }
     }
 
+    /** "Scroll and read without asking": on waits for the phone's check. */
+    private val freeScrollGate = com.jarvis.client.data.FreeScrollGate()
+
+    /** A request to turn it on that the screen should show a check for. */
+    val freeScrollAsked = freeScrollGate.asked
+
+    /** Counts saves, so the Settings switch reads the store again. */
+    private val _freeScrollChanges = MutableStateFlow(0)
+    val freeScrollChanges: StateFlow<Int> = _freeScrollChanges
+
+    /**
+     * The one way free scrolling is changed, by the switch, typing or speech.
+     * Off is saved at once. On is only asked for: MainActivity runs the check.
+     * Returns the line to show.
+     */
+    fun setFreeScroll(store: com.jarvis.client.data.AppControlStore, on: Boolean): String {
+        val s = com.jarvis.client.data.ScreenAsk
+        if (!on) {
+            freeScrollGate.cancel()
+            store.setFreeScroll(false)
+            _freeScrollChanges.value += 1
+            return s.FREE_OFF_SAID
+        }
+        if (store.freeScroll()) return s.FREE_ON_SAID
+        if (screenLocked()) return s.FREE_LOCKED
+        freeScrollGate.request(android.os.SystemClock.elapsedRealtime())
+        return s.FREE_ASK_SAID
+    }
+
+    /** True when the check for [ask] should be shown now (once, fresh, unlocked). */
+    fun takeFreeScrollAsk(ask: com.jarvis.client.data.FreeScrollGate.Ask): Boolean =
+        freeScrollGate.take(ask, android.os.SystemClock.elapsedRealtime(), screenLocked())
+
+    /** Only after a passed fingerprint or PIN check. */
+    fun freeScrollConfirmed(context: Context, ask: com.jarvis.client.data.FreeScrollGate.Ask) {
+        if (!freeScrollGate.stillWanted(ask)) return
+        com.jarvis.client.data.AppControlStore(context).setFreeScroll(true)
+        _freeScrollChanges.value += 1
+        setNotice(com.jarvis.client.data.ScreenAsk.FREE_ON_SAID)
+    }
+
     /** A read or scroll the owner asked for, worked out on this phone. */
     private sealed interface ScreenWork {
         /** Not one: the words go on as an ordinary message. */
@@ -968,8 +1009,7 @@ object JarvisRuntime {
         val s = com.jarvis.client.data.ScreenAsk
         val asked = s.parse(text) ?: return ScreenWork.NotOne
         if (asked is com.jarvis.client.data.ScreenAsk.Asked.Free) {
-            store.setFreeScroll(asked.on)
-            return ScreenWork.Say(if (asked.on) s.FREE_ON_SAID else s.FREE_OFF_SAID)
+            return ScreenWork.Say(setFreeScroll(store, asked.on))
         }
         if (asked is com.jarvis.client.data.ScreenAsk.Asked.IsFree) {
             return ScreenWork.Say(if (store.freeScroll()) s.FREE_ON_SAID else s.FREE_OFF_SAID)

@@ -125,11 +125,22 @@ object ScreenAsk {
     const val FREE_TITLE = "Scroll and read without asking"
     const val FREE_DETAIL =
         "On: after you ask, Atlas reads or scrolls in your listed apps with no card. " +
-            "Off: one card every time. Taps, typing, Back and Home always need a card."
+            "Off: one card every time. Taps, typing, Back and Home always need a card. " +
+            "Turning it on asks for your fingerprint or PIN."
     const val FREE_ON_SAID =
         "Free scrolling is on. When you ask, I read and scroll in your listed apps with no " +
             "card. Taps and typing still need one."
     const val FREE_OFF_SAID = "Free scrolling is off. Every read and scroll now needs a card first."
+
+    // Turning it on waits for this phone's own check ([FreeScrollGate]).
+    const val FREE_CHECK_TITLE = "Scroll and read without asking?"
+    const val FREE_CHECK_DETAIL =
+        "After you ask, Atlas reads and scrolls your listed apps with no card."
+    const val FREE_CHECK_STAYS = "free scrolling is still off"
+    const val FREE_ASK_SAID =
+        "Nothing has changed yet. To turn free scrolling on, pass the fingerprint or PIN " +
+            "check in Atlas on this phone."
+    const val FREE_LOCKED = "Your phone is locked, so free scrolling is still off."
     const val OFF_SAID =
         "App control is off on this phone, so nothing was read. Turn on \"${AppControl.OPTION_TITLE}\" " +
             "in Settings first."
