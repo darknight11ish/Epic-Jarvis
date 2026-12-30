@@ -16,6 +16,8 @@ Overhaul the whole interface, carefully planned and researched, without losing e
 
 A first plan is written (no app code changed). The default look is to be full, polished and lively, with a simpler look as a choice.
 
+On 30 December Mark picked the screen rework pictures: a Privacy page, a Help page, and tabs on Memory and Work, with nothing existing removed. Not built yet.
+
 ## Open decisions
 
 - What to build first.

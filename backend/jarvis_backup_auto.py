@@ -31,9 +31,16 @@ DAILY, ONLY IF CHANGED
   fingerprint of its contents and writes a file only if something changed.
 
 OLD COPIES
-  With one code set up, `.jbak` files made with it are kept for `keep_days`
-  (14), the newest one always, and any the owner marked "keep this one".
-  Older files made with their own codes keep the old newest-5 rule.
+  With one code set up, the newest five `.jbak` files made with it are kept,
+  and any the owner marked "keep this one" (the owner's choice of 2026-12-30,
+  replacing two weeks of daily copies). Older files made with their own codes
+  keep the old newest-5 rule.
+
+WHAT THE OWNER IS TOLD (his four picks of 2026-12-30)
+  If data that mattered vanishes, nothing old is deleted until it comes back
+  or he says he removed it. A failed or old backup raises one notice and a
+  briefing line. Every three months he is asked to type the code, to check a
+  backup opens.
 
 EXTRA PLACES (all off until turned on, all hideable)
   cloud folder, USB drive, second PC over Tailscale or NordVPN Meshnet, and a
@@ -88,11 +95,18 @@ CHECK_LABEL = b"atlas-backup-check"
 #: on this PC that mean nothing in a restore.
 STATE_FILE = "backup-options.state"
 
-KEEP_DAYS = 14
-KEEP_DAYS_MIN, KEEP_DAYS_MAX = 7, 90
-#: However old they are, this many of the newest one-code files always stay, so
-#: a long gap or a wrong clock can never leave a single copy.
-MIN_KEEP = 5
+#: The newest backups made with the one code that are kept. Older ones go,
+#: unless marked "keep this one" (the owner, 2026-12-30: keep the newest five).
+KEEP_NEWEST = 5
+#: How often the owner is asked to type the code, to check a backup opens.
+CODE_CHECK_EVERY_S = 90 * 24 * 3600
+#: The tables whose sudden emptying means something went wrong. Other tables
+#: (queues, search indexes) empty by themselves and are not watched.
+WATCHED = {"memory.db": ("facts", "entities"), "chat-history.db": ("conversations", "turns"),
+           "projects.db": ("projects",), "study.db": ("decks", "cards")}
+WATCH_WORDS = {"memory.db": "what Atlas remembers", "chat-history.db": "your chats",
+               "projects.db": "your projects", "study.db": "your study decks",
+               "notes": "your notes", "stories": "your story recordings"}
 #: "Only if changed" - but a look is due this often.
 CHECK_EVERY_S = 24 * 3600
 #: A failed run is tried again after this long.
@@ -106,9 +120,10 @@ NOISE = ("manifest.json", "settings/speed.jsonl", "settings/bench.jsonl")
 
 PLACES = ("cloud", "usb", "second_pc")
 #: Everything a person can ask not to be shown.
-HIDEABLE = ("cloud", "usb", "second_pc", "before_update")
+HIDEABLE = ("cloud", "usb", "second_pc", "before_update", "code_check")
 PLACE_WORDS = {"cloud": "the cloud folder", "usb": "the USB drive",
-               "second_pc": "the second PC", "before_update": "a backup before every update"}
+               "second_pc": "the second PC", "before_update": "a backup before every update",
+               "code_check": "the three-monthly code check"}
 
 CARD_ACTION = B.CARD_ACTION
 
@@ -243,13 +258,6 @@ def hidden() -> list:
 def kept_names() -> list:
     got = load().get("keep")
     return [n for n in (got if isinstance(got, list) else []) if isinstance(n, str)]
-
-
-def keep_days() -> int:
-    got = load().get("keep_days")
-    if isinstance(got, int) and not isinstance(got, bool):
-        return min(max(got, KEEP_DAYS_MIN), KEEP_DAYS_MAX)
-    return KEEP_DAYS
 
 
 def auto_on() -> bool:
@@ -419,43 +427,287 @@ def is_one_code_file(path) -> bool:
     return kind_of(path) == "one"
 
 
+def made_here(path) -> bool:
+    """Whether this PC made the file, so cleanup may remove it. A new PC
+    pointed at the old PC's backup folder must delete none of them.
+
+    A one-code file carries the public half of the signing key kept in this
+    PC's Credential Manager. A file with its own code carries nothing of the
+    kind, so only the names noted when they were written count."""
+    kind = kind_of(path)
+    if kind == "own":
+        got = load().get("made_own")
+        return Path(path).name in (got if isinstance(got, list) else [])
+    rec = _code_record()
+    if kind != "one" or rec is None:
+        return False
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(_HEAD_LEN)
+    except OSError:
+        return False
+    at = _HEAD_LEN - CHECK_LEN - 32
+    return head[at:at + 32].hex() == rec["sign_public"]
+
+
+def note_own(name: str) -> None:
+    """A file with its own code was written here."""
+    try:
+        if readable():
+            got = load().get("made_own")
+            got = got if isinstance(got, list) else []
+            save({"made_own": [n for n in got if n != name][-499:] + [name]})
+    except (OSError, B.BackupUnavailable):
+        pass          # not noted only means it is never cleaned up
+
+
+def story_places() -> list:
+    """The extra places whose approval card said story recordings go there."""
+    got = load().get("stories_to")
+    return [p for p in (got if isinstance(got, list) else []) if p in PLACES]
+
+
+def cover_stories(names) -> None:
+    save({"stories_to": sorted(set(story_places()) | set(names))})
+
+
+def _newest_days(rows: list) -> set:
+    """The names to keep out of `rows` (newest first): one copy for each of the
+    newest `KEEP_NEWEST` days, a whole one if the day has one, and every copy
+    of the newest day, so pressing "Back up now" never pushes history out."""
+    partial = set(load().get("incomplete") or [])
+    days: dict = {}
+    for row in rows:
+        days.setdefault(time.localtime(row["at"])[:3], []).append(row["name"])
+    kept: set = set()
+    for i, names in enumerate(list(days.values())[:KEEP_NEWEST]):
+        kept.update(names if i == 0 else
+                    [next((n for n in names if n not in partial), names[0])])
+    return kept
+
+
 def retain(folder, keep_name: Optional[str] = None, *, now: Optional[float] = None,
            only: Optional[set] = None, incomplete_only: bool = False) -> int:
-    """Time-based cleanup of one-code files. Returns how many were removed.
+    """Cleanup of one-code files. Returns how many were removed.
 
-    Kept: the newest `MIN_KEEP` one-code files, the file just written, anything
-    marked "keep this one", everything made in the last `keep_days`, the only
-    copy of the story folder, and anything that cannot be read. Files with their
-    own codes keep the old newest-`KEEP` rule, never age. `only` limits it to
-    names Atlas itself put there (an extra place); `incomplete_only` to backups
-    that were missing something."""
+    Kept: the newest five daily copies (`_newest_days`), the file just written,
+    anything marked "keep this one", the only copy of the story folder, and
+    anything that cannot be read. While data has vanished (`held`), nothing
+    goes. Files with their own codes keep the old newest-`KEEP` rule. `only`
+    limits it to names Atlas itself put there (an extra place);
+    `incomplete_only` to backups that were missing something."""
     if not readable():
         return 0          # "keep this one" marks cannot be read: delete nothing
+    if held():
+        return 0          # data vanished: the older copies may be the only good ones
     now = time.time() if now is None else now
     rows = [r for r in B.list_backups(folder, now=now) if r["complete"]]
     if only is not None:
         rows = [r for r in rows if r["name"] in only]
     kinds = {r["name"]: kind_of(Path(folder) / r["name"]) for r in rows}
-    ours = [r for r in rows if kinds[r["name"]] == "one"]
+    mine = {r["name"] for r in rows if made_here(Path(folder) / r["name"])}
+    ours = [r for r in rows if kinds[r["name"]] == "one" and r["name"] in mine]
     kept = set(kept_names()) | {keep_name}
     last_copy = next((r["name"] for r in B.list_backups(folder, now=now)
                       if B._stories_beside(folder, r["name"]).is_file()), None)
     kept.add(last_copy)
-    kept.update(r["name"] for r in ours[:MIN_KEEP])
-    cutoff = now - keep_days() * 86400
+    kept.update(_newest_days(ours))
     partial = set(load().get("incomplete") or [])
     removed = 0
     for row in ours:
-        if row["name"] in kept or row["at"] >= cutoff:
+        if row["name"] in kept:
             continue
         if incomplete_only and row["name"] not in partial:
             continue
         removed += B._unlink_backup(folder, row["name"])
     if only is None and not incomplete_only:
-        for row in [r for r in rows if kinds[r["name"]] == "own"][B.KEEP:]:
+        for row in [r for r in rows if kinds[r["name"]] == "own"
+                    and r["name"] in mine][B.KEEP:]:
             if row["name"] not in kept:
                 removed += B._unlink_backup(folder, row["name"])
     return removed
+
+
+# ---------------------------------------------------------------------------
+#   Data that vanished
+# ---------------------------------------------------------------------------
+
+
+def _counts(manifest: dict) -> dict:
+    """What the next backup is compared with: the watched numbers only."""
+    out = {}
+    for name, tables in (manifest.get("databases") or {}).items():
+        tables = tables if isinstance(tables, dict) else {}
+        row = {t: int(tables.get(t) or 0) for t in WATCHED.get(name, ())}
+        row["_total"] = sum(int(v or 0) for v in tables.values())
+        out[name] = row
+    out["notes"] = {"files": int(manifest.get("notes_files") or 0)}
+    stories = manifest.get("stories")
+    if isinstance(stories, dict) and "files" in stories:
+        out["stories"] = {"files": int(stories.get("files") or 0)}
+    return out
+
+
+def _lost(had: int, now: int) -> bool:
+    return (had >= 5 and now * 5 < had) or (had >= 10 and now * 2 < had)
+
+
+def _rows(row: dict) -> dict:
+    """The numbers that matter in one entry: its watched tables."""
+    return {t: int(v or 0) for t, v in row.items() if t != "_total"}
+
+
+def _vanished(before: dict, now: dict, left_out: set) -> list:
+    lost = []
+    for name, row in before.items():
+        if name in left_out or not isinstance(row, dict):
+            continue                  # "could not be read" is said on its own
+        got = now.get(name)
+        if name == "stories":
+            # Absent means not copied this time (a phone's run), not gone.
+            if got is not None and row.get("files", 0) > 0 and got["files"] * 2 < row["files"]:
+                lost.append(name)
+            continue
+        if got is None:
+            if row.get("_total", 0) > 0:
+                lost.append(name)
+            continue
+        if any(_lost(had, int(got.get(t) or 0)) for t, had in _rows(row).items()):
+            lost.append(name)
+    return lost
+
+
+def _back(row: dict, got: Optional[dict]) -> bool:
+    """Whether what vanished is there again: nine tenths of it, not a trickle."""
+    if got is None:
+        return False
+    had = _rows(row) or {"_total": row.get("_total", 0)}
+    return all(int(got.get(t) or 0) * 10 >= n * 9 for t, n in had.items())
+
+
+def held() -> bool:
+    """Data vanished and the owner has not dealt with it: delete no old backup."""
+    return isinstance(load().get("shrunk"), dict)
+
+
+def shrunk_words() -> str:
+    got = load().get("shrunk")
+    if not isinstance(got, dict):
+        return ""
+    return B._name_list([WATCH_WORDS.get(n, n) for n in got.get("what") or []])
+
+
+def watch(manifest: dict) -> None:
+    """Called with every archive's manifest before any old copy is removed."""
+    if not readable():
+        return
+    st = load()
+    before = st.get("baseline") if isinstance(st.get("baseline"), dict) else {}
+    now = _counts(manifest)
+    left_out = {str(e).split(" (", 1)[0] for e in manifest.get("excluded_dbs") or []}
+    was = st.get("shrunk") if isinstance(st.get("shrunk"), dict) else {}
+    lost = _vanished(before, now, left_out)
+    # Once held, it takes what vanished coming back (or the owner) to let go.
+    lost += [n for n in was.get("what") or []
+             if n not in lost and isinstance(before.get(n), dict)
+             and not _back(before[n], now.get(n))]
+    if lost:
+        save({"shrunk": {"what": lost, "now": now, "at": time.time()}})
+        if not was:
+            _notice("Some of your data is much smaller than before, so Atlas has stopped "
+                    "removing old backups. Open Settings, Backups on your PC.")
+    else:
+        # What could not be read this time keeps its old numbers.
+        for name, row in before.items():
+            if name in left_out or name not in now and name == "stories":
+                now[name] = row
+        save({"baseline": now, "shrunk": None})
+
+
+def accept_shrink() -> None:
+    """The owner removed it on purpose: only what he was told about moves."""
+    got = load().get("shrunk")
+    if not isinstance(got, dict):
+        return
+    base = dict(load().get("baseline") or {})
+    now = got.get("now") or {}
+    for name in got.get("what") or []:
+        if name in now:
+            base[name] = now[name]
+        else:
+            base.pop(name, None)
+    save({"baseline": base, "shrunk": None})
+
+
+def note_made(at: float) -> None:
+    """A good backup was written, however it was asked for."""
+    if readable() and ready():
+        save({"last_ok_at": at, "last_error": "", "told_failed": False})
+
+
+def _notice(words: str) -> None:
+    """A plain notification on the PC and the phone. Never raises."""
+    try:
+        import jarvis_schedule as S
+        sched = S.get()
+        sched.add_at(S.NOTICE_KIND, sched.now() + 2.0, words, source="atlas")
+    except Exception as exc:                                       # noqa: BLE001
+        B._audit("backup.notice_failed", {"why": type(exc).__name__})
+
+
+# ---------------------------------------------------------------------------
+#   Checking the code
+# ---------------------------------------------------------------------------
+
+
+def code_check_due(now: Optional[float] = None) -> bool:
+    rec = _code_record()
+    if rec is None or "code_check" in hidden():
+        return False
+    now = time.time() if now is None else now
+    last = max(_past(rec.get("since"), now) or 0, _past(load().get("code_checked_at"), now) or 0)
+    return now - last >= CODE_CHECK_EVERY_S
+
+
+def request_check_code(body, *, here: bool) -> tuple:
+    """POST /api/backup/code/check {"code"}: opens the newest backup made with
+    the code now set, in memory, and writes nothing back. PC only. The code is
+    never kept or logged."""
+    if not here:
+        return 403, {"ok": False, "error": B.PC_ONLY, "pc_only": True}
+    code = body.get("code") if isinstance(body, dict) else None
+    if not isinstance(code, str) or not code.strip():
+        return 400, {"ok": False, "error": "Type your recovery code."}
+    rec = _code_record()
+    if rec is None:
+        return 409, {"ok": False, "error": NO_CODE}
+    folder = B._load_settings()["folder"]
+    if not folder:
+        return 409, {"ok": False, "error": B.NO_FOLDER}
+    salt = bytes.fromhex(rec["salt"])
+    for row in B.list_backups(folder):
+        path = Path(folder) / row["name"]
+        if not row["complete"] or kind_of(path) != "one":
+            continue
+        try:
+            blob = path.read_bytes()
+            if _parse(blob)["salt"] != salt:
+                continue              # made with an earlier code
+            data = unlock_bytes(blob, code)
+            with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                if zf.testzip() is not None:
+                    raise zipfile.BadZipFile("a file inside is damaged")
+        except B.WrongCode as exc:
+            return 400, {"ok": False, "error": str(exc), "wrong_code": True}
+        except (OSError, zipfile.BadZipFile) as exc:
+            return 500, {"ok": False, "error": "Atlas could not read your newest backup "
+                                               f"({type(exc).__name__}). Make a new one."}
+        save({"code_checked_at": time.time()})
+        B._audit("backup.code_checked", {"ok": True})
+        return 200, {"ok": True, "message": "That code opens your newest backup, and every "
+                                            "file in it reads back."}
+    return 409, {"ok": False, "error": "There is no backup made with your code yet. Press "
+                                       "Back up now first."}
 
 
 # ---------------------------------------------------------------------------
@@ -530,7 +782,8 @@ def copied_names(place: str) -> list:
 def mirror(folder: Optional[str] = None) -> dict:
     """Copies the newest backup to every extra place that lacks it, checks it by
     its contents, then tidies only the copies Atlas itself put there, by the same
-    rule. Story recordings are not copied. Returns {place: "ok" | a reason}."""
+    rule. The story copy goes along only to a place whose approval said so.
+    Returns {place: "ok" | a reason}."""
     with _MIRROR_LOCK:
         folder = folder or B._load_settings()["folder"]
         out: dict = {}
@@ -539,7 +792,8 @@ def mirror(folder: Optional[str] = None) -> dict:
         # Only files the everyday code opens: a restore's safety copy has its own
         # one-time code and stays in the main folder.
         rows = [r for r in B.list_backups(folder)
-                if r["complete"] and kind_of(Path(folder) / r["name"]) == "one"]
+                if r["complete"] and kind_of(Path(folder) / r["name"]) == "one"
+                and made_here(Path(folder) / r["name"])]
         if not rows:
             return out
         name = rows[0]["name"]
@@ -588,6 +842,8 @@ def mirror(folder: Optional[str] = None) -> dict:
                     stored = dict(stored) if isinstance(stored, dict) else {}
                     stored[place] = path
                     save({"copied": copied, "copied_path": stored})
+                if B.stories_on() and place in story_places():
+                    _mirror_stories(folder, dest_dir, rows, seen, place)
                 _purge_due(place, dest_dir, name)
                 retain(dest_dir, name, only=set(copied_names(place)),
                        incomplete_only=not whole)
@@ -598,6 +854,34 @@ def mirror(folder: Optional[str] = None) -> dict:
                 out[place] = f"could not copy ({type(exc).__name__})"
         save({"mirrors": out, "verified": seen, "copied": copied})
         return out
+
+
+def _mirror_stories(folder, dest_dir: Path, rows: list, seen: dict, place: str) -> None:
+    """The newest story copy, beside its backup, in one extra place."""
+    name = next((r["name"] for r in rows
+                 if B._stories_beside(folder, r["name"]).is_file()), None)
+    if name is None or name not in copied_names(place) or not (dest_dir / name).is_file():
+        return
+    src = B._stories_beside(folder, name)
+    dest = B._stories_beside(dest_dir, name)
+    key = place + ".stories"
+    st = dest.stat() if dest.is_file() else None
+    if st is None or seen.get(key) != [name, st.st_size, st.st_mtime_ns]:
+        want = _digest(src)
+        if st is None or _digest(dest) != want:
+            tmp = dest_dir / f".jarvis-backup-stories.{uuid.uuid4().hex[:8]}.tmp"
+            try:
+                shutil.copyfile(src, tmp)
+                if _digest(tmp) != want:
+                    raise OSError("the copy did not match")
+                os.replace(tmp, dest)
+            finally:
+                if tmp.exists():
+                    tmp.unlink()
+        st = dest.stat()
+        seen[key] = [name, st.st_size, st.st_mtime_ns]
+    if not held():
+        B._retain_stories(dest_dir, only=set(copied_names(place)))
 
 
 def _same(a, b) -> bool:
@@ -697,8 +981,13 @@ def run(reason: str = "auto", *, force: bool = False, copy_now: bool = True,
         except Exception as exc:                                       # noqa: BLE001
             words = str(exc) if isinstance(exc, (B.BackupUnavailable, ValueError)) else (
                 f"the backup could not be written ({type(exc).__name__})")
+            tell = reason == "auto" and not load().get("told_failed")
+            if tell:
+                _notice("Atlas could not back up. Open Settings, Backups on your PC to see "
+                        "why.")
             try:
-                save({"failed_at": now, "last_error": words})
+                save({"failed_at": now, "last_error": words,
+                      **({"told_failed": True} if tell else {})})
             except (OSError, B.BackupUnavailable):
                 pass
             B._record_backup_outcome(False, error=words)
@@ -768,14 +1057,52 @@ def tick(now: Optional[float] = None) -> Optional[dict]:
         return None
     if auto_on() and due(now):
         return run("auto")
+    _tell_if_old(time.time() if now is None else now)
     if places():
         mirror()
     return None
 
 
+def _last_good() -> float:
+    """When Atlas last had a good backup: a run that checked, or the newest file."""
+    last = _past(load().get("last_ok_at"), time.time()) or 0.0
+    folder = B._load_settings()["folder"]
+    try:
+        rows = [r for r in B.list_backups(folder) if r["complete"]] if folder else []
+    except OSError:
+        rows = []
+    return max(last, rows[0]["at"] if rows else 0.0)
+
+
+def _tell_if_old(now: float) -> None:
+    """One notice for each good backup that has gone stale."""
+    if not auto_on():
+        return
+    good = _last_good()
+    if good and now - good > WARN_AFTER_S and load().get("told_old") != good:
+        _notice("Your last good backup is more than 3 days old. Open Settings, Backups on "
+                "your PC.")
+        save({"told_old": good})
+
+
+def briefing_lines() -> list:
+    """What the briefing says about backups: nothing when all is well."""
+    if not B._load_settings()["folder"]:
+        return []
+    out = []
+    warning = view()["warning"]
+    if warning:
+        out.append(warning)
+    if code_check_due():
+        out.append("It has been three months: type your recovery code in Settings, Backups "
+                   "to check a backup opens.")
+    return out
+
+
 def _loop(stop: threading.Event) -> None:
     while not stop.wait(TICK_S):
         try:
+            B.clean_temp_leftovers()
             tick()
         except Exception as exc:                                       # noqa: BLE001
             B._audit("backup.auto.error", {"why": type(exc).__name__})
@@ -820,25 +1147,35 @@ def view(*, here: bool = False) -> dict:
     st = load()
     hide = hidden()
     last_ok = st.get("last_ok_at")
-    old = isinstance(last_ok, (int, float)) and time.time() - last_ok > WARN_AFTER_S
+    good = _last_good()
+    # By hand, a week; by itself, three days.
+    old = bool(good) and time.time() - good > (WARN_AFTER_S if auto_on() else 7 * 24 * 3600)
     mirrors = st.get("mirrors") if isinstance(st.get("mirrors"), dict) else {}
     failed = [PLACE_WORDS[p] for p, v in mirrors.items() if v != "ok" and p in places()]
     warning = ""
     if not readable():
         warning = UNREADABLE
+    elif held():
+        warning = (f"Much less is there than before in {shrunk_words()}, so Atlas has stopped "
+                   "removing old backups. If you meant to remove it, or restored an older "
+                   "backup, press \"I meant to remove it\" on the PC. If not, restore a "
+                   "backup.")
     elif st.get("last_error"):
         warning = f"The last backup failed: {st['last_error']}"
     elif st.get("last_warning"):
         warning = f"The last backup is missing something: {st['last_warning']}."
-    elif auto_on() and old:
+    elif old:
         warning = "Your last good backup is more than 3 days old."
     elif failed:
         warning = f"The backup was not copied to {B._name_list(failed)}."
     out = {"one_code": ready(), "auto": auto_on(), "before_update": before_update_on(),
-           "keep_days": keep_days(), "hidden": hide, "checked_at": st.get("checked_at"),
+           "keep_newest": KEEP_NEWEST, "data_shrunk": held(),
+           "code_check_due": code_check_due(), "code_checked_at": st.get("code_checked_at"),
+           "hidden": hide, "checked_at": st.get("checked_at"),
            "last_ok_at": last_ok, "warning": warning,
            "places": {p: {"set": p in places(), "hidden": p in hide,
-                          "status": mirrors.get(p, "")} for p in PLACES}}
+                          "status": mirrors.get(p, ""),
+                           "stories": p in story_places()} for p in PLACES}}
     if here:
         for p, path in places().items():
             out["places"][p]["path"] = path
@@ -914,8 +1251,7 @@ AUTO_CARD = (
     "Atlas wants to back up by itself, every day, without asking again.\n\n"
     "If you say yes: once a day (and after a missed day when Atlas starts), if anything "
     "changed, Atlas writes one locked backup into your backup folder and copies it to the "
-    "extra places you turned on. It keeps the last two weeks of daily copies, and always the "
-    "newest one. It stays on until you turn it off in Settings, Backups - turning it off needs "
+    "extra places you turned on. It keeps the newest five, and any you marked to keep. It stays on until you turn it off in Settings, Backups - turning it off needs "
     "no card.\n\n"
     "It opens nothing and sends nothing by itself. Only your recovery code opens a backup.\n\n"
     "If you say no: nothing changes."
@@ -1014,7 +1350,7 @@ def request_place(body, *, here: bool, **seams) -> tuple:
     if not path.strip():
         _withdraw(f"copy backups to {PLACE_WORDS[place]}")
         current.pop(place, None)
-        save({"places": current})
+        save({"places": current, "stories_to": [p for p in story_places() if p != place]})
         return 200, {"ok": True, "message": f"Atlas no longer copies to {PLACE_WORDS[place]}. "
                                             "The copies already there stay."}
     try:
@@ -1041,6 +1377,7 @@ def request_place(body, *, here: bool, **seams) -> tuple:
                 old = load().get(key)
                 if isinstance(old, dict):
                     changes[key] = {k: v for k, v in old.items() if k != place}
+        changes["stories_to"] = sorted(set(story_places()) | {place})
         save(changes)
         B._spawn(lambda: mirror())
 
@@ -1050,9 +1387,9 @@ def request_place(body, *, here: bool, **seams) -> tuple:
         f"copy backups to {PLACE_WORDS[place]}",
         f"Atlas wants to copy each backup to {PLACE_WORDS[place]}, {where}:\n\n{real}\n\n"
         "Only the locked backup file goes there, and only your recovery code opens it. A cloud "
-        "program that syncs that folder will upload it. Story recordings are not copied there. "
-        "After two weeks Atlas removes the older copies it made there, always keeping the newest "
-        "five; it never touches other files.\n\nIf you say no: nothing changes.",
+        "program that syncs that folder will upload it. If you also back up your story folders, "
+        "their locked copy (your family's recordings) goes there too. Atlas keeps the newest five copies it made there and removes the older ones; it never "
+        "touches other files.\n\nIf you say no: nothing changes.",
         {"what": f"copy backups to one more place", "setting": "backup place", "to": real}, add,
         **seams)
 
@@ -1060,7 +1397,7 @@ def request_place(body, *, here: bool, **seams) -> tuple:
 def request_options(body, *, here: bool) -> tuple:
     """No card: each only narrows what Atlas does, or changes which copies stay.
     {"hide": x} | {"show": x} | {"before_update": bool} | {"keep": name,
-    "on": bool} | {"keep_days": n}. Hiding also turns the thing off."""
+    "on": bool} | {"accept_shrink": true}. Hiding also turns the thing off."""
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "nothing to change"}
     if "hide" in body or "show" in body:
@@ -1078,10 +1415,15 @@ def request_options(body, *, here: bool) -> tuple:
             got = places()
             got.pop(what)
             changes["places"] = got
+            changes["stories_to"] = [p for p in story_places() if p != what]
             off = " It is off now; the copies already there stay."
         if hiding and what in PLACES:
             _withdraw(f"copy backups to {PLACE_WORDS[what]}")
         save(changes)
+        if off and not here:
+            _notice(f"From your phone, {PLACE_WORDS[what]} was hidden and switched off for "
+                    "backups. If that was not you, set it up again in Settings, Backups on "
+                    "your PC.")
         return 200, {"ok": True, "message": (f"Atlas will not show {PLACE_WORDS[what]} again."
                                              f"{off}" if hiding else
                                              f"{PLACE_WORDS[what][:1].upper()}{PLACE_WORDS[what][1:]} is shown "
@@ -1106,13 +1448,10 @@ def request_options(body, *, here: bool) -> tuple:
         got = [n for n in kept_names() if n != name]
         save({"keep": got + [name] if on else got})
         return 200, {"ok": True, "message": "That backup will be kept." if on
-                     else "That backup follows the usual two-week rule again."}
-    if "keep_days" in body:
-        n = body["keep_days"]
-        if not isinstance(n, int) or isinstance(n, bool) or not KEEP_DAYS_MIN <= n <= KEEP_DAYS_MAX:
-            return 400, {"ok": False, "error": f"choose {KEEP_DAYS_MIN} to {KEEP_DAYS_MAX} days"}
-        save({"keep_days": n})
-        return 200, {"ok": True, "message": f"Daily copies are kept for {n} days."}
+                     else "That backup follows the usual newest-five rule again."}
+    if body.get("accept_shrink") is True:
+        accept_shrink()
+        return 200, {"ok": True, "message": "Atlas will remove old backups as usual again."}
     return 400, {"ok": False, "error": "nothing to change"}
 
 
@@ -1123,8 +1462,9 @@ PLACE_ROUTE = "/api/backup/place"
 OPTIONS_ROUTE = "/api/backup/options"
 #: The PC app's own update button asks this before it touches anything.
 BEFORE_UPDATE_ROUTE = "/api/backup/before-update"
+CODE_CHECK_ROUTE = "/api/backup/code/check"
 ROUTES = (AUTO_ROUTE, CODE_NEW_ROUTE, CODE_CONFIRM_ROUTE, PLACE_ROUTE, OPTIONS_ROUTE,
-          BEFORE_UPDATE_ROUTE)
+          BEFORE_UPDATE_ROUTE, CODE_CHECK_ROUTE)
 
 
 def handle_post(route: str, body, *, here: bool) -> tuple:
@@ -1140,6 +1480,8 @@ def _post(route: str, body, *, here: bool) -> tuple:
             return 403, {"ok": False, "error": B.PC_ONLY, "pc_only": True}
         stop = before_update()
         return (200, {"ok": True}) if stop is None else (503, {"ok": False, "error": stop})
+    if route == CODE_CHECK_ROUTE:
+        return request_check_code(body, here=here)
     if route == AUTO_ROUTE:
         return request_auto(body, here=here)
     if route == CODE_NEW_ROUTE:
@@ -1156,7 +1498,7 @@ def _post(route: str, body, *, here: bool) -> tuple:
 def _purge_due(place: str, dest_dir: Path, fresh: str) -> None:
     """A "delete older backups" that was asked while this place was away."""
     due_at = load().get("purge")
-    if not (isinstance(due_at, dict) and place in due_at):
+    if held() or fresh in (load().get("incomplete") or []) or not (isinstance(due_at, dict) and place in due_at):
         return
     kept = set(kept_names()) | {fresh}
     for name in copied_names(place):

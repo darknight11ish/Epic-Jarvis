@@ -8,7 +8,10 @@ from __future__ import annotations
 import io
 import json
 import os
+import shutil
+import sqlite3
 import sys
+import tempfile
 import time
 import zipfile
 from pathlib import Path
@@ -159,11 +162,11 @@ def _fake(folder, days_ago, record=None, tag=""):
 
 def t_old_copies():
     conf, folder, code = setup()
-    old = [_fake(folder, d) for d in (40, 30, 29, 28)]
-    recent = [_fake(folder, d) for d in (13, 10, 7, 4, 1)]
+    old = [_fake(folder, d) for d in (13, 10, 9, 8)]
+    recent = [_fake(folder, d) for d in (6, 5, 4, 2, 1)]
     A.retain(str(folder))
     names = {r["name"] for r in B.list_backups(str(folder))}
-    check("older than two weeks goes, recent stays", names == set(recent), names)
+    check("only the newest five stay", names == set(recent), names)
     old = [_fake(folder, d) for d in (40, 30)]
     A.request_options({"keep": old[0], "on": True}, here=True)
     A.retain(str(folder))
@@ -171,9 +174,166 @@ def t_old_copies():
     check("one marked keep stays", names == set(recent) | {old[0]}, names)
     A.retain(str(folder), now=time.time() + 400 * 86400)
     names = {r["name"] for r in B.list_backups(str(folder))}
-    check("a wrong clock or a long gap still leaves the newest five", set(recent) <= names, names)
-    st, out = A.request_options({"keep_days": 3}, here=True)
-    check("too few days is refused", st == 400)
+    check("age alone never removes one of the five", set(recent) <= names, names)
+
+
+def _facts(conf, n):
+    import sqlite3
+    db = sqlite3.connect(conf / "memory.db")
+    db.execute("CREATE TABLE IF NOT EXISTS facts (x)")
+    db.execute("DELETE FROM facts")
+    db.executemany("INSERT INTO facts VALUES (?)", [(i,) for i in range(n)])
+    db.commit()
+    db.close()
+
+
+def t_vanished_data_stops_the_cleanup():
+    conf, folder, code = setup()
+    told = []
+    A._notice, real = told.append, A._notice
+    try:
+        _facts(conf, 40)
+        B.backup_now(str(folder))
+        old = [_fake(folder, d) for d in (30, 29, 28, 27, 26, 25)]
+        _facts(conf, 3)
+        B.backup_now(str(folder))
+        rows = {r["name"] for r in B.list_backups(str(folder))}
+        check("data vanished: nothing old is deleted", set(old) <= rows and A.held(), rows)
+        check("it says what, once", len(told) == 1 and "remembers" in A.view()["warning"], told)
+        B.backup_now(str(folder))
+        check("told once, not every time", len(told) == 1 and set(old) <= {
+            r["name"] for r in B.list_backups(str(folder))}, told)
+        st, out = B.request_delete_older(here=True, gate=approve, tier_of=tier_ask,
+                                         spawn=sync_spawn)
+        check("delete-older is refused meanwhile", st == 409, out)
+        check("a phone cannot say it was meant",
+              A.request_options({"accept_shrink": True}, here=False)[0] == 403 and A.held())
+        A.request_options({"accept_shrink": True}, here=True)
+        B.backup_now(str(folder))
+        rows = {r["name"] for r in B.list_backups(str(folder))}
+        check("after the owner says so, old ones go again", not A.held()
+              and len([n for n in old if n in rows]) == 4, rows)
+        _facts(conf, 40)
+        B.backup_now(str(folder))
+        _facts(conf, 3)
+        B.backup_now(str(folder))
+        _facts(conf, 4)
+        B.backup_now(str(folder))
+        check("a trickle of new data does not end the hold", A.held())
+        _facts(conf, 40)
+        B.backup_now(str(folder))
+        check("data that comes back ends the hold by itself", not A.held())
+    finally:
+        A._notice = real
+
+
+def t_presses_do_not_push_out_days():
+    conf, folder, code = setup()
+    days = [_fake(folder, d) for d in (5, 4, 3, 2, 1)]
+    now = [B.backup_now(str(folder))["name"] for _ in range(6)]
+    rows = {r["name"] for r in B.list_backups(str(folder))}
+    check("six presses today keep the four days before", set(days[1:]) <= rows
+          and days[0] not in rows and set(now) <= rows, rows)
+    A.retain(str(folder), now=time.time() + 86400)
+    check("today's copies stay while today is the newest day",
+          set(now) <= {r["name"] for r in B.list_backups(str(folder))})
+
+
+def t_an_unreadable_database_keeps_the_hold():
+    conf, folder, code = setup()
+    _facts(conf, 40)
+    B.backup_now(str(folder))
+    _facts(conf, 0)
+    B.backup_now(str(folder))
+    A.watch({"databases": {}, "excluded_dbs": ["memory.db (could not be read)"]})
+    check("unreadable is not recovered", A.held())
+
+
+def t_emptied_story_recordings_hold():
+    conf, folder, code = setup()
+    A.watch({"databases": {}, "stories": {"files": 12}})
+    A.watch({"databases": {}})
+    check("a run without the stories raises nothing", not A.held())
+    A.watch({"databases": {}, "stories": {"files": 0}})
+    check("emptied recordings stop the cleanup", A.held())
+
+
+def t_a_small_change_is_not_vanishing():
+    conf, folder, code = setup()
+    for n in (4, 0, 30, 20):
+        _facts(conf, n)
+        B.backup_now(str(folder))
+    check("small numbers and normal tidying raise nothing", not A.held())
+
+
+def t_a_failure_and_old_backups_are_told():
+    conf, folder, code = setup()
+    told = []
+    A._notice, real = told.append, A._notice
+    try:
+        A.request_auto({"on": True}, here=True, **SEAMS)
+        check("all well: nothing for the briefing", A.briefing_lines() == [], A.briefing_lines())
+        B._save_settings({"folder": str(folder / "gone")})
+        A.run("auto", force=True)
+        A.run("auto", force=True)
+        check("one notice for a failure, not one an hour", len(told) == 1, told)
+        check("the briefing says it", "failed" in " ".join(A.briefing_lines()))
+        B._save_settings({"folder": str(folder)})
+        B.backup_now(str(folder))
+        check("a good backup clears the failure", A.view()["warning"] == "",
+              A.view()["warning"])
+        for r in B.list_backups(str(folder)):
+            (folder / r["name"]).unlink()
+        stale = _fake(folder, 9)
+        A.save({"last_ok_at": time.time() - 9 * 86400, "checked_at": time.time()})
+        told.clear()
+        A.tick()
+        A.tick()
+        check("an old backup is told once", len(told) == 1 and "3 days" in told[0], told)
+        check("and is in the briefing", "3 days" in " ".join(A.briefing_lines()), stale)
+    finally:
+        A._notice = real
+
+
+def t_checking_the_code():
+    conf, folder, code = setup()
+    check("not due for a new code", not A.code_check_due())
+    later = time.time() + A.CODE_CHECK_EVERY_S + 60
+    check("due after three months", A.code_check_due(later))
+    st, out = A.request_check_code({"code": code}, here=True)
+    check("no backup yet is said", st == 409, out)
+    B.backup_now(str(folder))
+    st, out = A.request_check_code({"code": B.generate_code()}, here=True)
+    check("a wrong code is refused", st == 400 and A.load().get("code_checked_at") is None, out)
+    check("a phone cannot check", A.request_check_code({"code": code}, here=False)[0] == 403)
+    st, out = A.request_check_code({"code": code}, here=True)
+    check("the right code opens the newest", st == 200 and A.load()["code_checked_at"], out)
+    check("the code is not kept", B._clean_code(code) not in
+          B._clean_code(A.state_path().read_text()))
+    A.request_options({"hide": "code_check"}, here=True)
+    check("it can be switched off", not A.code_check_due(later + A.CODE_CHECK_EVERY_S))
+
+
+def t_restore_keeps_permissions_unless_ticked():
+    conf, folder, code = setup()
+    zip_buf = io.BytesIO()
+    with zipfile.ZipFile(zip_buf, "w") as zf:
+        zf.writestr("jarvis-framework.toml", "x")
+        zf.writestr("settings/manner.json", "{}")
+        zf.writestr("settings/asks_first.json", "{}")
+        zf.writestr("manifest.json", "{}")
+    cut = zipfile.ZipFile(io.BytesIO(B._without_permissions(zip_buf.getvalue())[0])).namelist()
+    check("the permission settings are left out", "jarvis-framework.toml" not in cut and
+          not any("asks_first" in n for n in cut)
+          and "settings/manner.json" in cut, cut)
+    off = B.restore_card("x.jbak", {"restore_permissions": False})
+    on = B.restore_card("x.jbak", {"restore_permissions": True})
+    check("the card says which", "stay as they are now" in off
+          and "replace today's" in on)
+    check("the card says what is not carried", "Voice training" in off and "Check Settings" in off)
+    A.save({"code": None})
+    check("a PC with no code is told to set it up again",
+          "daily backups" in B.restore_card("x.jbak", {}))
 
 
 def t_an_unreadable_file_is_never_deleted():
@@ -489,6 +649,296 @@ def t_a_safety_copy_is_not_sent_to_places():
     A.mirror()
     check("only one-code files are copied", not (usb / safety["name"]).exists()
           and B.list_backups(str(usb)))
+
+
+# ---------------------------------------------------- the 2026-12-30 weaknesses
+
+PERMISSION_FILES = ("approvals-mode.json", "live-cloud.json", "folders.json",
+                    "mcp-approved.json", "private-plugins-approved.json",
+                    "escalate-cloud.json", "a-file-added-next-year.json")
+
+
+def _db(path, *sql):
+    db = sqlite3.connect(path)
+    for s in sql:
+        db.execute(s)
+    db.commit()
+    db.close()
+
+
+def _one(path, sql):
+    db = sqlite3.connect(path)
+    try:
+        return db.execute(sql).fetchone()[0]
+    finally:
+        db.close()
+
+
+def _permission_world():
+    conf, folder, code = setup()
+    for name in PERMISSION_FILES:
+        (conf / name).write_text('{"was": "loose"}', encoding="utf-8")
+    (conf / "chatbot").mkdir()
+    (conf / "chatbot" / "api-money.json").write_text('{"limit": 999}', encoding="utf-8")
+    (conf / "skills" / "old-skill").mkdir(parents=True)
+    (conf / "skills" / "old-skill" / "SKILL.md").write_text("x", encoding="utf-8")
+    _db(conf / "schedule.db", "CREATE TABLE jobs (id TEXT, approval TEXT)",
+        "INSERT INTO jobs VALUES ('a', '{\"status\": \"approved\"}')")
+    _db(conf / "jobs.db", "CREATE TABLE job_grants (id TEXT, state TEXT)",
+        "INSERT INTO job_grants VALUES ('g', 'granted')")
+    _db(conf / "projects.db", "CREATE TABLE projects (id TEXT, shareable INTEGER, "
+        "auto_route_cloud INTEGER)", "INSERT INTO projects VALUES ('p', 1, 1)")
+    zip_bytes = B.build_archive()[0]
+    for name in PERMISSION_FILES:
+        (conf / name).write_text('{"now": "strict"}', encoding="utf-8")
+    (conf / "chatbot" / "api-money.json").write_text('{"limit": 1}', encoding="utf-8")
+    (conf / "skills" / "old-skill" / "SKILL.md").unlink()
+    (conf / "skills" / "old-skill").rmdir()
+    (conf / "manner.json").write_text('{"a": 9}', encoding="utf-8")
+    return conf, folder, zip_bytes
+
+
+def _restore(folder, zip_bytes, permissions):
+    name = "jarvis-backup-20260101-000000.jbak"
+    code = B.generate_code()
+    (folder / name).write_bytes(B.encrypt_blob(zip_bytes, code))
+    st, out = B.request_restore({"name": name, "code": code, "permissions": permissions},
+                                here=True, gate=approve, tier_of=tier_ask, spawn=sync_spawn,
+                                armed=lambda: True,
+                                safety_fn=lambda: B.backup_now(str(folder), stories=False,
+                                                               one_code=False))
+    assert st == 202, out
+    got = B.take_restore_result() or {}
+    B.dismiss_restore_result()
+    assert got.get("outcome") == "restored", got
+    return got
+
+
+def t_restore_brings_back_no_permission_unless_ticked():
+    conf, folder, zip_bytes = _permission_world()
+    got = _restore(folder, zip_bytes, False)
+    for name in PERMISSION_FILES:
+        check(f"{name} stays as it is today", "strict" in (conf / name).read_text(), name)
+    check("the spending limit is not raised",
+          "999" not in (conf / "chatbot" / "api-money.json").read_text())
+    check("a removed skill does not come back", not (conf / "skills" / "old-skill").exists())
+    check("harmless settings do come back", (conf / "manner.json").read_text() == '{"a": 1}')
+    check("a scheduled job comes back without its saved yes",
+          _one(conf / "schedule.db", "SELECT approval FROM jobs") is None)
+    check("no job grant comes back", _one(conf / "jobs.db", "SELECT COUNT(*) FROM job_grants") == 0)
+    check("a project's cloud sharing is off", _one(
+        conf / "projects.db", "SELECT shareable + auto_route_cloud FROM projects") == 0)
+    check("the owner is told what was left alone",
+          "a-file-added-next-year.json" in got["message"]
+          and "approvals-mode.json" in got["message"], got["message"])
+
+    conf, folder, zip_bytes = _permission_world()
+    _restore(folder, zip_bytes, True)
+    check("ticked: the old permission files come back",
+          all("loose" in (conf / n).read_text() for n in PERMISSION_FILES))
+    check("ticked: the saved yeses come back", _one(
+        conf / "schedule.db", "SELECT approval FROM jobs") is not None
+        and _one(conf / "jobs.db", "SELECT COUNT(*) FROM job_grants") == 1
+        and (conf / "skills" / "old-skill").exists())
+
+
+def t_held_names_however_windows_would_read_them():
+    for name in ("addons/private/Skills/x/SKILL.md", "addons/private/plugins./p/plugin.json",
+                 "ADDONS/skills/x", "settings/checkin_list.json", "settings/jobs.json",
+                 "db/approvals.db", "db/anything.json"):
+        check(f"{name} is held back without the tick", B.held_without_tick(name))
+    for name in ("db/memory.db", "db/medical/health.db", "db/privacy/tracker.db",
+                 "addons/private/notes.txt", "settings/manner.json", "notes/a.md"):
+        check(f"{name} still comes back", not B.held_without_tick(name))
+    buf = io.BytesIO()
+    with tempfile.TemporaryDirectory(dir=str(T.TMP)) as tmp:
+        path = Path(tmp) / "a.db"
+        _db(path, "CREATE TABLE job_grants (id)", "INSERT INTO job_grants VALUES (1)")
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.write(path, "db/Jobs.db")
+        out, _held = B._without_permissions(buf.getvalue())
+        with zipfile.ZipFile(io.BytesIO(out)) as zf:
+            path.write_bytes(zf.read("db/Jobs.db"))
+        check("a differently cased database is still cleared",
+              _one(path, "SELECT COUNT(*) FROM job_grants") == 0)
+
+
+def t_repeating_and_running_jobs_come_back_stopped():
+    import jarvis_schedule as S
+    with tempfile.TemporaryDirectory(dir=str(T.TMP)) as tmp:
+        path = Path(tmp) / "schedule.db"
+        S.Scheduler(path)._db().close()
+        row = ("INSERT INTO jobs (id, kind, text, state, due, rule, action, created, changed) "
+               "VALUES ('%s', '%s', '', '%s', 1, %s, %s, 1, 1)")
+        rule = "'{\"every\": \"day\", \"at\": \"09:00\"}'"
+        _db(path, row % ("watch", "tell_me", "active", rule, "NULL"),
+            row % ("runs", "reminder", "active", "NULL", "'{\"quick\": \"x\"}'"),
+            row % ("plain", "reminder", "active", rule, "NULL"),
+            row % ("asking", "reminder", "waiting", "NULL", "NULL"))
+        path.write_bytes(B._without_saved_yes(path.read_bytes(),
+                                              B.PERMISSION_RESETS["db/schedule.db"]))
+        conn = sqlite3.connect(path)
+        got = dict(conn.execute("SELECT id, state FROM jobs").fetchall())
+        conn.close()
+        check("a repeating job a card allowed comes back paused", got.get("watch") == "paused", got)
+        check("a reminder that runs something comes back paused", got.get("runs") == "paused", got)
+        check("a plain repeating reminder keeps running", got.get("plain") == "active", got)
+        check("a request still waiting on its card is dropped", "asking" not in got, got)
+
+        path = Path(tmp) / "jobs.db"
+        _db(path, "CREATE TABLE jobs (id, state)",
+            "INSERT INTO jobs VALUES ('a','queued'), ('b','done')")
+        path.write_bytes(B._without_saved_yes(path.read_bytes(),
+                                              B.PERMISSION_RESETS["db/jobs.db"]))
+        check("an unfinished background job does not run again",
+              _one(path, "SELECT state FROM jobs WHERE id='a'") == "cancelled"
+              and _one(path, "SELECT state FROM jobs WHERE id='b'") == "done")
+
+
+def t_leftover_unlocked_copies_are_removed():
+    root = Path(tempfile.mkdtemp(dir=str(T.TMP)))
+    old = time.time() - 3600
+
+    def folder(name, *files, age=old):
+        d = root / name
+        d.mkdir()
+        for f in files:
+            (d / f).write_bytes(b"secret")
+            os.utime(d / f, (age, age))
+        os.utime(d, (age, age))
+        return d
+
+    mine = folder("jarvis-backup-tmp-abcd1234", "memory.db", "memory.db-wal")
+    before_change = folder("jarvis-backup-zz_zz999", "chat-history.db")
+    running = folder("jarvis-backup-tmp-running1", "memory.db", age=time.time())
+    foreign = folder("jarvis-backup-tmp-foreign1", "memory.db", "thesis.docx")
+    other = folder("jarvis-backup-my-own-stuff", "memory.db")
+    outside = Path(tempfile.mkdtemp(dir=str(T.TMP)))
+    (outside / "memory.db").write_bytes(b"keep me")
+    os.utime(outside / "memory.db", (old, old))
+    link = root / "jarvis-backup-tmp-linked12"
+    try:
+        if os.name == "nt":
+            import _winapi
+            _winapi.CreateJunction(str(outside), str(link))
+        else:
+            link.symlink_to(outside, target_is_directory=True)
+    except OSError:
+        print("SKIPPED the link check: no link could be made here")
+    removed = B.clean_temp_leftovers(root)
+    check("leftover working folders are removed",
+          removed == 2 and not mine.exists() and not before_change.exists(), removed)
+    check("one still in use, a foreign one and another name stay",
+          running.exists() and foreign.exists() and other.exists())
+    check("a link is never followed", (outside / "memory.db").read_bytes() == b"keep me")
+    with tempfile.TemporaryDirectory(prefix=B.TEMP_PREFIX) as real:
+        check("the name a backup really uses is one the cleanup knows",
+              bool(B._TEMP_NAME.fullmatch(Path(real).name)), real)
+
+    called, saved = [], B.clean_temp_leftovers
+    B.clean_temp_leftovers = lambda *a, **k: called.append(1)
+    started = A.start
+    A.start = lambda: None
+    try:
+        class H:
+            def do_GET(self):
+                pass
+
+            def do_POST(self):
+                pass
+        B.install(H, origin_ok=None, token_ok=None, read_body=None)
+    finally:
+        B.clean_temp_leftovers, A.start = saved, started
+    check("it runs when Atlas starts", called == [1])
+
+
+def t_story_copies_go_to_the_extra_places():
+    conf, folder, code = setup()
+    desk = T._a_desk()
+    cloud = Path(tempfile.mkdtemp(dir=str(T.TMP), prefix="cloud-"))
+    saved = B._story_root
+    B._story_root = lambda: desk
+    try:
+        B.set_stories(True)
+        A.save({"places": {"cloud": str(cloud)}})
+        B.backup_now(str(folder))
+        A.mirror()
+        check("a place approved with the old card gets no recordings",
+              list(cloud.glob("*.jbak")) and not list(cloud.glob("*.stories")))
+        A.request_place({"place": "cloud", "path": ""}, here=True)
+        real, A.check_place = A.check_place, lambda place, path: str(path)
+        try:
+            st, out = A.request_place({"place": "cloud", "path": str(cloud)}, here=True, **SEAMS)
+        finally:
+            A.check_place = real
+        copies = list(cloud.glob("*.stories"))
+        check("set up again, the story copy is there beside its backup",
+              st == 202 and len(copies) == 1
+              and copies[0].read_bytes() == (folder / copies[0].name).read_bytes(), out)
+        for _ in range(B.STORIES_KEEP + 1):
+            time.sleep(1.05)
+            B.backup_now(str(folder))
+            A.mirror()
+        check("the place keeps only the newest story copies",
+              len(list(cloud.glob("*.stories"))) == B.STORIES_KEEP, list(cloud.iterdir()))
+    finally:
+        B._story_root = saved
+    check("the card says recordings go there",
+          "recordings) goes there too" in Path(A.__file__).read_text(encoding="utf-8"))
+
+
+def t_a_new_pc_deletes_none_of_the_old_pcs_backups():
+    conf, folder, code = setup()
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    other = b"\x05" * 32
+    rec = A.make_record(B.generate_code(), sign_key=lambda: other)
+    theirs = []
+    for d in (60, 50, 40, 30, 25, 20, 15):
+        name = B._file_name(time.time() - d * 86400)
+        (folder / name).write_bytes(A.lock_bytes(b"x" * 8, rec, sign_key=lambda: other))
+        theirs.append(name)
+    for d in range(100, 108):
+        name = B._file_name(time.time() - d * 86400)
+        (folder / name).write_bytes(B.MAGIC + b"x" * 200)
+        theirs.append(name)
+    for d in (9, 8, 7, 6, 5, 4, 3):
+        _fake(folder, d)
+    A.retain(str(folder))
+    B._retain(str(folder))
+    left = {r["name"] for r in B.list_backups(str(folder))}
+    check("none of the other PC's files are removed", set(theirs) <= left,
+          sorted(set(theirs) - left))
+    check("this PC's own older ones still are", len(left - set(theirs)) == A.KEEP_NEWEST,
+          len(left - set(theirs)))
+
+
+def t_hiding_a_place_from_a_phone_is_told():
+    conf, folder, code = setup()
+    cloud = Path(tempfile.mkdtemp(dir=str(T.TMP), prefix="cloud-"))
+    told = []
+    real, A._notice = A._notice, told.append
+    try:
+        A.save({"places": {"cloud": str(cloud)}})
+        A.request_options({"hide": "cloud"}, here=False)
+        check("the PC is told", len(told) == 1 and "cloud folder" in told[0]
+              and "switched off" in told[0], told)
+        A.request_options({"hide": "usb"}, here=False)
+        A.save({"places": {"cloud": str(cloud)}})
+        A.request_options({"hide": "cloud"}, here=True)
+        check("nothing switched off, or done at the PC: no notice", len(told) == 1, told)
+    finally:
+        A._notice = real
+
+
+def t_the_copy_buttons_warn_about_the_clipboard():
+    html = (Path(__file__).resolve().parent.parent / "jarvis-desktop" / "src" / "settings.html")
+    if not html.is_file():
+        print("SKIPPED: the desktop files are not beside this copy")
+        return
+    text = html.read_text(encoding="utf-8")
+    for button in ("bk-code-copy", "bk-setup-copy"):
+        before = text[:text.index(f'id="{button}"')][-600:]
+        check(f"a clipboard warning sits beside {button}", "clipboard history" in before)
 
 
 def main():

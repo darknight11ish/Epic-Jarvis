@@ -13829,7 +13829,12 @@ def _run_backup(intent: Intent, peer=None, local=None) -> Result:
         elif days >= 14 and n == "backup_when":
             last += " It is time for a new one: say \"back up now\"."
     if n == "backup_when":
-        return Result(last, n)
+        try:
+            import jarvis_backup_auto as A
+            warning = A.view()["warning"] if st["folder"] else ""
+        except Exception:
+            warning = ""
+        return Result(f"{last} {warning}".strip(), n)
     if not st["folder"]:
         return Result(last, n, open_settings="backup")
     if B.one_code_ready():

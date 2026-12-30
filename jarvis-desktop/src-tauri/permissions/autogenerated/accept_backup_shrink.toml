@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-accept-backup-shrink"
+description = "Enables the accept_backup_shrink command without any pre-configured scope."
+commands.allow = ["accept_backup_shrink"]
+
+[[permission]]
+identifier = "deny-accept-backup-shrink"
+description = "Denies the accept_backup_shrink command without any pre-configured scope."
+commands.deny = ["accept_backup_shrink"]

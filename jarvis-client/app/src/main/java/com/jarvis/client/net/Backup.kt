@@ -245,7 +245,8 @@ object Backup {
         val ready: Boolean,
         val auto: Boolean,
         val beforeUpdate: Boolean,
-        val keepDays: Int?,
+        /** The newest copies the PC keeps, besides ones marked to keep. */
+        val keepNewest: Int?,
         /** The options the owner asked not to be shown, on either app. */
         val hidden: Set<String>,
         /** The last time a backup was made, or was looked at and not needed. */
@@ -279,7 +280,7 @@ object Backup {
             ready = flag(o, "one_code") ?: false,
             auto = flag(o, "auto") ?: false,
             beforeUpdate = flag(o, "before_update") ?: false,
-            keepDays = int(o, "keep_days"),
+            keepNewest = int(o, "keep_newest"),
             hidden = list.toSet() + rows.filter { flag(it.second, "hidden") == true }.map { it.first },
             lastOkAt = num(o, "last_ok_at"),
             warning = str(o, "warning").orEmpty(),
@@ -506,9 +507,9 @@ object Backup {
         val kept = status.kept ?: return null
         val one = status.oneCode
         if (one != null && one.ready) {
-            // Kept by age, not "the last 5", once one code is set up.
-            val days = one.keepDays ?: return "Kept: $kept."
-            return "Kept: $kept. New ones stay for $days days, and the newest always stays."
+            // Ones marked to keep are on top of the newest, so never "of 5".
+            val newest = one.keepNewest ?: return "Kept: $kept."
+            return "Kept: $kept. The newest $newest stay, plus any you chose to keep."
         }
         val keep = status.keep ?: return "Kept: $kept."
         return "Kept: $kept of the last $keep."

@@ -17,6 +17,16 @@ changed, to your folder and to a cloud folder, USB drive or second PC. See
 `Jarvis Personal Data Backup` and `Atlas code copy` tasks stay until a restore of
 a new backup has been tried there.
 
+Since 2026-12-30 (his picks): one backup for each of the newest five days is kept (and all of the latest day), plus any marked
+"Keep this one". Nothing old is removed while data that mattered has vanished.
+A failed or old backup is told (a notice and a briefing line). Every three
+months he is asked to type the code to check a backup opens. A restore says what
+it changes and leaves the permission settings alone unless he ticks them. Without
+the tick, any settings file not on a short list of harmless ones, the skills and
+plug-ins, and saved yeses for scheduled jobs and project sharing are left out.
+Repeating jobs (other than plain alarms and reminders) and reminders that run
+something come back paused, and unfinished background jobs are cancelled.
+
 ## The gap, measured
 
 Your personal data lives in `C:\Users\alex\.openjarvis\`, and **19 SQLite
