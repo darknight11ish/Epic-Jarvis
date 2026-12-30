@@ -296,6 +296,46 @@ def t_through_the_real_turn():
         check("and the answer lists it", "trusted mode." in said, said[-600:])
 
 
+def t_the_hour_does_not_send_private_words_or_merge_for_a_stranger():
+    """Audit S2: mail read in the hour must not leave without a card, and a
+    stranger's text must not get a merge through the window."""
+    clean()
+    open_window()
+    got = T.consider(*comment(), "ask", "chat-1", mine=True)
+    check("after reading something private, a comment asks",
+          not got["run"] and "not GitHub" in got["new"], str(got))
+    check("an ordinary comment still needs no card",
+          T.consider(*comment(), "ask", "chat-1")["run"])
+    merge = ("github_merge_pr", {"repo": REPO, "number": "12"},
+             req(expected_sha=SHA))
+    got = T.consider(*merge, "ask", "chat-1", outside=True, asked_merge=False)
+    check("a merge the owner did not ask for, after outside text, asks",
+          not got["run"] and "did not ask" in got["new"], str(got))
+    check("a merge the owner asked for still runs",
+          T.consider(*merge, "ask", "chat-1", outside=True, asked_merge=True)["run"])
+    for words, number, want in (("merge #12 please", "12", True),
+                                ("merge 13", "12", False),
+                                ("merge all the green ones", "12", True),
+                                ("what is new on pull request 12?", "12", False)):
+        watch = types.SimpleNamespace(newest_own_words=words)
+        check(f"asked to merge {number!r}: {words!r} -> {want}",
+              AG._asked_to_merge(watch, {"number": number}) is want)
+
+
+def t_a_mail_read_makes_the_hour_ask_through_the_real_turn():
+    clean()
+    open_window()
+    with Fake() as gh:
+        gate = Gate()
+        AG._PRIVATE_CHATS.add("chat-real-1")
+        try:
+            turn([("github_comment", {"repo": REPO, "number": 12, "body": "secret"})], gate)
+        finally:
+            AG._PRIVATE_CHATS.discard("chat-real-1")
+        check("a chat that read private things asks before commenting",
+              gate.actions() == ["github_comment"], str(gate.actions()))
+
+
 def t_no_window_creates_a_repository():
     make = ("github_create_repo", {"name": "newthing"}, req(repo="", number=""))
     clean()

@@ -1,0 +1,1 @@
+- **Safety fixes for GitHub work:** the pull request worker now only touches pull requests you opened from your own repository, runs their tests only inside Atlas's locked box, and does nothing during Lockdown. A trusted hour no longer sends words to GitHub after Atlas has read your mail, files or notes, and no longer merges on the say-so of text it read.

@@ -6934,9 +6934,54 @@ def _github_window(watch, name: str, args: dict, state, action_name: str) -> dic
                                        # The card warns about it, so there is
                                        # a card (SECRET_READ_LINE).
                                        secret=bool(getattr(watch, "secrets", None)),
-                                       private=_github_private_turn(watch))
+                                       private=_github_private_turn(watch),
+                                       mine=_private_chat(watch),
+                                       asked_merge=_asked_to_merge(watch, args),
+                                       outside=bool(getattr(watch, "tainted", False)
+                                                    or getattr(watch, "read", None)))
     except Exception:                                   # noqa: BLE001 - ask as usual
         return none
+
+
+#: Conversations that have read something of the owner's that is not GitHub
+#: (mail, files, notes, saved facts, bank figures, pasted or app text). In memory
+#: only: after a restart a chat this process has not met counts as one if it
+#: read outside text before (see _TurnWatch). Used by the trusted hour, which a
+#: restart ends anyway.
+_PRIVATE_CHATS: set = set()
+_MET_CHATS: set = set()
+
+
+def _note_private_chat(watch) -> None:
+    cid = getattr(watch, "conversation_id", "")
+    if cid:
+        _PRIVATE_CHATS.add(cid)
+
+
+def _private_chat(watch) -> bool:
+    """Whether words going out from this chat could carry something of the
+    owner's that is not GitHub. Narrower than _github_private_turn: reading
+    GitHub does not count. Cannot tell: yes."""
+    try:
+        cid = watch.conversation_id
+        return bool(watch.memory or watch.money or watch.app_context
+                    or watch.provenance or (cid and cid in _PRIVATE_CHATS)
+                    or any(not str(n).startswith("github_") for n in watch.read))
+    except Exception:                                   # noqa: BLE001
+        return True
+
+
+def _asked_to_merge(watch, args: dict) -> bool:
+    """Whether the owner's own newest message asked to merge this pull request.
+    A merge prompted only by text Atlas read must not use the trusted hour."""
+    try:
+        words = str(watch.newest_own_words or "")
+        if not re.search(r"\bmerge\b", words):
+            return False
+        named = set(re.findall(r"\d+", words))
+        return not named or str((args or {}).get("number") or "") in named
+    except Exception:                                   # noqa: BLE001
+        return False
 
 
 def _github_private_turn(watch) -> bool:
@@ -16339,6 +16384,16 @@ class _TurnWatch:
         # block), not off the request as the app sent it.
         self.memory = recalled_memory(messages)
         self.facts = recalled_facts(messages)   # the facts themselves (web search)
+        # For the trusted hour (_private_chat): a chat with earlier turns that
+        # this process has not met and that read outside text may have read
+        # something private before a restart.
+        cid = self.conversation_id
+        if cid:
+            if (self.memory or self.money or self.app_context or self.provenance
+                    or (cid not in _MET_CHATS and self.tainted
+                        and _has_earlier_turn(raw))):
+                _PRIVATE_CHATS.add(cid)
+            _MET_CHATS.add(cid)
         # "Stop everything" (jarvis_stop_all.py): the mark run_local_turn
         # takes when the answer starts. None - a watch made outside a turn -
         # is never stopped.
@@ -16430,6 +16485,8 @@ class _TurnWatch:
             result = {k: v for k, v in result.items() if k != "_product_report"}
         if name not in _NOT_READING and not _phone_read_nothing(name, result):
             self.read[name] = self.read.get(name, 0) + 1
+            if not str(name).startswith("github_"):
+                _note_private_chat(self)
             self._note_outside_now()
             # `read` IS THE THIS-TURN SIGNAL. `tainted` IS THE CONVERSATION'S.
             #
