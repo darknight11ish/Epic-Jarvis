@@ -39,7 +39,9 @@ object Reach {
             "the PC."
     const val TOOLS_TITLE = "Tools the AI model is offered"
     const val TOOLS_NONE = "None: the AI model is offered no tools, so it can only write answers."
-    const val EVERYTHING_ELSE = "Anything not on this list stays on this PC."
+    const val EVERYTHING_ELSE =
+        "These are the ways out Atlas knows of. Programs it starts, and web pages " +
+            "you open, make their own connections."
     const val WHERE_LABEL = "Goes to"
     const val ASKS_LABEL = "Asks you first"
 
@@ -58,6 +60,21 @@ object Reach {
 
     data class Tool(val id: String, val name: String)
 
+    /** One way out in "What can go out": its name and its labelled lines. */
+    data class Out(val name: String, val lines: List<String>)
+
+    data class OutGroup(val title: String, val rows: List<Out>)
+
+    /** "What can go out": fixed text from the PC, shown as it is. */
+    data class Outbound(
+        val title: String,
+        val detail: String,
+        val notes: List<String>,
+        val groups: List<OutGroup>,
+    )
+
+    private val OUTBOUND_KEYS = listOf("to", "sends", "why", "asks", "offline", "lockdown")
+
     data class View(
         val title: String,
         val detail: String,
@@ -69,6 +86,8 @@ object Reach {
         val whereLabel: String,
         val asksLabel: String,
         val on: Int,
+        /** Null from a PC that does not send it yet. */
+        val outbound: Outbound? = null,
     )
 
     /** `GET /api/reach`, read - or null when it is not one (an older PC). */
@@ -107,7 +126,31 @@ object Reach {
             whereLabel = body.text("where_label") ?: WHERE_LABEL,
             asksLabel = body.text("asks_label") ?: ASKS_LABEL,
             on = rows.count { it.on },
+            outbound = outbound(body["outbound"] as? JsonObject),
         )
+    }
+
+    private fun outbound(o: JsonObject?): Outbound? {
+        if (o == null) return null
+        val labels = o["labels"] as? JsonObject
+        val groups = (o["groups"] as? JsonArray)?.mapNotNull { g ->
+            val group = g as? JsonObject ?: return@mapNotNull null
+            val rows = (group["rows"] as? JsonArray)?.mapNotNull row@{ el ->
+                val r = el as? JsonObject ?: return@row null
+                val name = r.text("name") ?: return@row null
+                val lines = OUTBOUND_KEYS.mapNotNull { k ->
+                    val v = r.text(k)?.takeIf { it != "-" } ?: return@mapNotNull null
+                    "${labels?.text(k) ?: k}: $v"
+                }
+                Out(name, lines)
+            } ?: emptyList()
+            if (rows.isEmpty()) null else OutGroup(group.text("title") ?: "", rows)
+        } ?: emptyList()
+        if (groups.isEmpty()) return null
+        val notes = (o["notes"] as? JsonArray)?.mapNotNull { n ->
+            (n as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+        } ?: emptyList()
+        return Outbound(o.text("title") ?: "", o.text("detail") ?: "", notes, groups)
     }
 
     /** A read that failed because this PC cannot list what it can reach. */

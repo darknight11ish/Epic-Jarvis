@@ -4414,7 +4414,8 @@ def t_a_deploy_managed_install_takes_reconcile_first_with_no_patch_run():
           and "guaranteed refusal is skipped" in tail, said[-10:])
     check("... the bounded proof then ran on the deployed bytes, as the app path",
           fake.state.get("import_calls") == 1
-          and fake.state.get("suite_names") == list(U.BOUNDED_INVARIANT_SUITES),
+          # Sorted: the suites run beside each other, so their order is chance.
+          and sorted(fake.state.get("suite_names") or []) == sorted(U.BOUNDED_INVARIANT_SUITES),
           fake.state.get("suite_names"))
     check("... and the bounded ending is the deploy route's own",
           "proven by the bounded checks (14 of 14)" in tail

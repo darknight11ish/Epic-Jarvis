@@ -17,7 +17,7 @@
  *      from the one measurement every surface calls;
  *   5. the help and palette the panel used to carry are still reachable, by
  *      the doors that really exist: Settings' Brain tab reuses sayable.js's
- *      HELP_TITLE/HELP_BODY, and "/" in an empty box still opens the palette;
+ *      HELP_TITLE/HELP_BODY, and "/" in an empty box still leads to the palette;
  *   6. Esc still hides the bar - through the document keydown handler, which
  *      is what the removed badge only *named*;
  *   7. the note-prefix feature the panel explained still works: the note chip
@@ -109,8 +109,8 @@ check("the help words still have a home outside the bar", () => {
 });
 
 check("the palette still has its keyboard door", () => {
-  assert.match(paletteUi, /event\.key === "\/"/,
-    "typing \"/\" no longer opens the palette, and the removed Find button was its other door");
+  assert.match(read(join(SRC, "slash-commands.js")), /command: "\/find", label: "Find anything"/,
+    "\"/\" no longer leads to the finder, and the removed Find button was its other door");
   assert.match(mainJs, /mountPalette\(\{/,
     "the palette is no longer mounted, so \"/\" has nothing to open");
 });

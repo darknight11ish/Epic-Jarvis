@@ -60,7 +60,9 @@ object ScreenAsk {
     /** "Open Chrome and scroll down" / "open Chrome and read it". */
     private const val OPEN = "(?:open up|open|go to|go into|pull up) (?:the )?(?<app>(?!my |the )[\\w .&'+-]{1,40}?)(?: app)?" +
         "$PHONE(?:,? and then|,? and|,? then|,) "
-    private val OPEN_SCROLL = Regex("${OPEN}scroll (?<dir>down|up)(?: a (?:bit|little)| once)?$PHONE$THEN_READ")
+    private val OPEN_SCROLL = Regex(
+        "${OPEN}scroll (?<dir>down|up)(?: a (?:bit|little)| some(?: more)?| more| once| again)?$PHONE$THEN_READ",
+    )
     private val OPEN_READ = Regex(
         "${OPEN}(?:read(?: (?:it|me|the screen|the page|what'?s there))?|tell me what(?:'s| is) (?:there|on it))(?: to me| out loud)?$PHONE",
     )
@@ -87,7 +89,6 @@ object ScreenAsk {
         if (FREE_ON.matches(rest)) return Asked.Free(true)
         if (FREE_OFF.matches(rest)) return Asked.Free(false)
         if (IS_FREE.matches(rest)) return Asked.IsFree
-        OPEN_READ.matchEntire(rest)?.let { return Asked.Read(it.groups["app"]!!.value.trim()) }
         for (shape in listOf(SCROLL, IN_APP_FIRST, OPEN_SCROLL)) {
             shape.matchEntire(rest)?.let { m ->
                 return Asked.Scroll(
@@ -97,6 +98,9 @@ object ScreenAsk {
                 )
             }
         }
+        // After OPEN_SCROLL: "open Chrome and scroll down and read it" also ends
+        // in "read it", and here the app would be "chrome and scroll down".
+        OPEN_READ.matchEntire(rest)?.let { return Asked.Read(it.groups["app"]!!.value.trim()) }
         KEEP.matchEntire(rest)?.let { m ->
             return Asked.Scroll(false, m.groups["app"]?.value?.trim().orEmpty(), m.groups["read"] != null)
         }
@@ -121,11 +125,22 @@ object ScreenAsk {
     const val FREE_TITLE = "Scroll and read without asking"
     const val FREE_DETAIL =
         "On: after you ask, Atlas reads or scrolls in your listed apps with no card. " +
-            "Off: one card every time. Taps, typing, Back and Home always need a card."
+            "Off: one card every time. Taps, typing, Back and Home always need a card. " +
+            "Turning it on asks for your fingerprint or PIN."
     const val FREE_ON_SAID =
         "Free scrolling is on. When you ask, I read and scroll in your listed apps with no " +
             "card. Taps and typing still need one."
     const val FREE_OFF_SAID = "Free scrolling is off. Every read and scroll now needs a card first."
+
+    // Turning it on waits for this phone's own check ([FreeScrollGate]).
+    const val FREE_CHECK_TITLE = "Scroll and read without asking?"
+    const val FREE_CHECK_DETAIL =
+        "After you ask, Atlas reads and scrolls your listed apps with no card."
+    const val FREE_CHECK_STAYS = "free scrolling is still off"
+    const val FREE_ASK_SAID =
+        "Nothing has changed yet. To turn free scrolling on, pass the fingerprint or PIN " +
+            "check in Atlas on this phone."
+    const val FREE_LOCKED = "Your phone is locked, so free scrolling is still off."
     const val OFF_SAID =
         "App control is off on this phone, so nothing was read. Turn on \"${AppControl.OPTION_TITLE}\" " +
             "in Settings first."

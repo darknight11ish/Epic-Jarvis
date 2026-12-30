@@ -1,0 +1,1 @@
+- **"Old logs" no longer resets your update choices (2026-12-30).** Free up space used to move Atlas's whole log folder aside, and with it the update switches and the record used to undo a failed update. It now moves only the log files, and leaves a file that is open where it is.

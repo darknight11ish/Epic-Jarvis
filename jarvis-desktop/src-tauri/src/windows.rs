@@ -306,7 +306,9 @@ fn reveal_quickbar(window: &WebviewWindow) -> Result<(), String> {
     }
     window
         .show()
-        .map_err(|e| format!("unable to show the quickbar: {e}"))
+        .map_err(|e| format!("unable to show the quickbar: {e}"))?;
+    crate::draw_sleep::wake(window);
+    Ok(())
 }
 
 /// Hides the quickbar, taking its Acrylic off first.
@@ -328,7 +330,9 @@ fn reveal_widget(window: &WebviewWindow) -> Result<(), String> {
     let _ = apply_widget_effects(window);
     window
         .show()
-        .map_err(|e| format!("unable to show the widget: {e}"))
+        .map_err(|e| format!("unable to show the widget: {e}"))?;
+    crate::draw_sleep::wake(window);
+    Ok(())
 }
 
 /// Hides the desktop widget, taking its Acrylic off first. `pub(crate)` because

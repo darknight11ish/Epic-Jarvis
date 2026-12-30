@@ -127,6 +127,7 @@ fun ApprovalCard(
     moreLabel: String = CardSummary.MORE_LABEL,
     lessLabel: String = CardSummary.LESS_LABEL,
     cardLook: CardSummary.Look = CardSummary.Look(),
+    positionKey: String = "",
 ) = ApprovalCard(
     item = item,
     blocker = blocker,
@@ -146,6 +147,7 @@ fun ApprovalCard(
     moreLabel = moreLabel,
     lessLabel = lessLabel,
     cardLook = cardLook,
+    positionKey = positionKey,
 )
 
 @Composable
@@ -250,6 +252,7 @@ fun ApprovalCard(
     lessLabel: String = CardSummary.LESS_LABEL,
     /** Where the risk rating sits, its reasons and the text size (2026-12-27). */
     cardLook: CardSummary.Look = CardSummary.Look(),
+    positionKey: String = "",
 ) {
     // Nothing may sit over a card while it can be seen (2026-12-24).
     ShieldApprovalCard()
@@ -303,8 +306,12 @@ fun ApprovalCard(
     var decided by remember(item.id) { mutableStateOf(false) }
 
     // Accidental touch-through guard when a card slides under the thumb after another card resolves.
+    // [positionKey] changes when this card has been moved by something else (a
+    // card above it came or went), so the guard starts again (2026-12-30: it
+    // ran only when the card was first drawn). Scrolling does not change it.
     var swapGuardElapsed by remember(item.id) { mutableStateOf(false) }
-    LaunchedEffect(item.id) {
+    LaunchedEffect(item.id, positionKey) {
+        swapGuardElapsed = false
         delay(350)
         swapGuardElapsed = true
     }
@@ -1368,3 +1375,11 @@ private fun RaisedChip(
         }
     }
 }
+
+/**
+ * What decides where the card [id] sits among [waiting] (their ids, in the
+ * order drawn): the cards above it, and whether the "N waiting on you" heading
+ * is there. Read by [ApprovalCard]'s mis-tap guard.
+ */
+internal fun cardPositionKey(waiting: List<String>, id: String): String =
+    waiting.takeWhile { it != id }.joinToString(",") + "|" + (waiting.size > 1)

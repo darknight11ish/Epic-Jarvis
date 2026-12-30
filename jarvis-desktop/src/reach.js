@@ -29,7 +29,9 @@ export const MISSING =
   "the PC.";
 export const TOOLS_TITLE = "Tools the AI model is offered";
 export const TOOLS_NONE = "None: the AI model is offered no tools, so it can only write answers.";
-export const EVERYTHING_ELSE = "Anything not on this list stays on this PC.";
+export const EVERYTHING_ELSE =
+  "These are the ways out Atlas knows of. Programs it starts, and web pages " +
+  "you open, make their own connections.";
 export const WHERE_LABEL = "Goes to";
 export const ASKS_LABEL = "Asks you first";
 
@@ -91,6 +93,39 @@ export function readReach(answer) {
       };
     })(),
     on: rows.filter((r) => r.on).length,
+    outbound: readOutbound(a.outbound),
+  };
+}
+
+/** The order of the lines under each way out. */
+const OUTBOUND_KEYS = Object.freeze(["to", "sends", "why", "asks", "offline", "lockdown"]);
+
+/**
+ * "What can go out": fixed text from the PC (jarvis_reach.outbound_view) -
+ * what each way out sends and why, shown as it is. null for an older PC.
+ */
+export function readOutbound(o) {
+  if (!o || typeof o !== "object" || !Array.isArray(o.groups)) return null;
+  const labels = o.labels && typeof o.labels === "object" ? o.labels : {};
+  const groups = o.groups
+    .filter((g) => g && Array.isArray(g.rows))
+    .map((g) => ({
+      title: text(g.title),
+      rows: g.rows
+        .filter((r) => r && text(r.name))
+        .map((r) => ({
+          name: text(r.name),
+          lines: OUTBOUND_KEYS.filter((k) => text(r[k]) && text(r[k]) !== "-")
+            .map((k) => `${text(labels[k]) || k}: ${text(r[k])}`),
+        })),
+    }))
+    .filter((g) => g.rows.length);
+  if (!groups.length) return null;
+  return {
+    title: text(o.title),
+    detail: text(o.detail),
+    notes: (Array.isArray(o.notes) ? o.notes : []).map(text).filter(Boolean),
+    groups,
   };
 }
 

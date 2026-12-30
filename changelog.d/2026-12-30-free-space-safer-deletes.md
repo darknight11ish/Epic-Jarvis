@@ -1,0 +1,1 @@
+- **Free up space is more careful about what it deletes (2026-12-30).** It no longer offers a compiled file that is the only copy of that code, and a temporary folder with anything new deep inside it now counts as new and is left alone.
