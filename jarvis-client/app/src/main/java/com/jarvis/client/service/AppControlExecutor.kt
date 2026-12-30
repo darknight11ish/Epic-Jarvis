@@ -7,6 +7,9 @@ import com.jarvis.client.data.AppControl
 import com.jarvis.client.data.AppControlCommand
 import com.jarvis.client.data.AppControlStore
 import com.jarvis.client.data.CardShield
+import com.jarvis.client.data.ScreenAsk
+import com.jarvis.client.net.ScreenText
+import com.jarvis.client.platform.DeviceSecure
 import com.jarvis.client.platform.OtherAppShortcuts
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.NonCancellable
@@ -43,6 +46,9 @@ object AppControlExecutor {
 
         /** Nothing ran, or the run stopped; [sentence] says why. */
         data class Stopped(val sentence: String) : Reply
+
+        /** The words on [app]'s screen, read because the owner asked. */
+        data class Seen(val app: String, val words: ScreenText.Words) : Reply
 
         /** Nothing ran, and the reason is one of the fixed refusals. */
         data class Refused(val sentence: String, val code: String = "") : Reply
@@ -321,6 +327,142 @@ object AppControlExecutor {
         }
     }
 
+    /**
+     * The owner's own "read my screen" or "scroll down" ([com.jarvis.client.data.ScreenAsk])
+     * in the listed app [target]. With free scrolling (the default, his
+     * decision of 2026-12-30) there is no card: his words are the yes, and
+     * nothing is sent to the PC to do it. With "every time", the PC raises one
+     * card for the scroll and one for the read, exactly like any other step.
+     * Either way: the listed app only, never a fixed "never" app, not on a
+     * locked phone, not on a stale link, and Stop is on screen.
+     *
+     * [up] null means no scroll. [read] reads the words afterwards.
+     */
+    suspend fun screen(
+        context: Context,
+        target: AppControl.AppEntry,
+        up: Boolean?,
+        read: Boolean,
+        said: String,
+        onWaiting: (String) -> Unit = {},
+    ): Reply {
+        if (!running.compareAndSet(false, true)) return Reply.Refused(ScreenAsk.BUSY)
+        return try {
+            stopRequested = false
+            val service = JarvisAccessibilityService.instance()
+            withStopOnScreen(service) { screenSteps(context, target, up, read, said, onWaiting) }
+        } finally {
+            running.set(false)
+        }
+    }
+
+    private suspend fun screenSteps(
+        context: Context,
+        target: AppControl.AppEntry,
+        up: Boolean?,
+        read: Boolean,
+        said: String,
+        onWaiting: (String) -> Unit,
+    ): Reply {
+        val store = AppControlStore(context)
+        val service = JarvisAccessibilityService.instance()
+        screenRefusal(context, store, target)?.let { return Reply.Refused(it) }
+        if (service == null) return Reply.Refused(AppControl.said(AppControl.Why.NO_SERVICE))
+        val free = store.freeScroll()
+        bringToFront(service, target)?.let { return Reply.Stopped(it) }
+        if (up != null) {
+            val step = AppControl.Step(AppControl.SCROLL, null, if (up) "up" else "down")
+            val scrolled = if (free) {
+                screenStillOk(context, store, service, target)?.let { return it }
+                when (val o = withContext(Dispatchers.Main.immediate) { service.scroll(target.packageName, up) }) {
+                    JarvisAccessibilityService.Outcome.Done ->
+                        Reply.Done(ScreenAsk.scrolled(target.label, up))
+                    is JarvisAccessibilityService.Outcome.Refused -> Reply.Refused(o.sentence, o.code)
+                }
+            } else {
+                carded(store, service, target, step, said, "scroll ${step.text}", onWaiting)
+            }
+            if (scrolled !is Reply.Done) return scrolled
+            if (!read) return Reply.Done(ScreenAsk.scrolled(target.label, up))
+            delay(SETTLE_MS)
+        }
+        if (!free) {
+            val allowed = carded(
+                store, service, target, AppControl.Step(AppControl.READ, null), said,
+                "read the screen", onWaiting,
+            )
+            if (allowed !is Reply.Done) return allowed
+        }
+        screenStillOk(context, store, service, target)?.let { return it }
+        // Off the main thread: a long page is thousands of calls into the other app.
+        val words = withContext(Dispatchers.Default) { service.readWords(target.packageName) }
+        if (words == null || words.text.isBlank()) {
+            return Reply.Refused(AppControl.BLANK_TREE, AppControl.CODE_BLANK_TREE)
+        }
+        return Reply.Seen(target.label, words)
+    }
+
+    /** Every check, without acting: why this phone may not read or scroll [target] now. */
+    private fun screenRefusal(context: Context, store: AppControlStore, target: AppControl.AppEntry): String? {
+        AppControl.whyNotAllowed(
+            optionOn = store.optionOn(),
+            android = store.androidState(),
+            allowed = store.entries(),
+            foreground = target.packageName,
+            stale = JarvisRuntime.stale.value,
+            serviceConnected = JarvisAccessibilityService.instance() != null,
+        )?.let { return AppControl.said(it) }
+        store.neverRead(target.packageName, JarvisRuntime.settings.security.value.neverApps)
+            ?.let { return it }
+        return if (DeviceSecure.isLocked(context)) ScreenAsk.LOCKED else null
+    }
+
+    /** Looked again just before acting: Stop, the checks, and the same app still in front. */
+    private suspend fun screenStillOk(
+        context: Context,
+        store: AppControlStore,
+        service: JarvisAccessibilityService,
+        target: AppControl.AppEntry,
+    ): Reply? {
+        if (stopRequested) return Reply.Stopped(STOPPED)
+        screenRefusal(context, store, target)?.let { return Reply.Refused(it) }
+        val front = withContext(Dispatchers.Main.immediate) { service.frontOtherApp() }
+        return if (front == target.packageName) null
+        else Reply.Stopped(AppControl.said(AppControl.Why.TARGET_CHANGED))
+    }
+
+    /** One card on the PC for one scroll or read ("every time"). */
+    private suspend fun carded(
+        store: AppControlStore,
+        service: JarvisAccessibilityService,
+        target: AppControl.AppEntry,
+        step: AppControl.Step,
+        said: String,
+        what: String,
+        onWaiting: (String) -> Unit,
+    ): Reply {
+        bringToFront(service, target)?.let { return Reply.Stopped(it) }
+        val seen = withContext(Dispatchers.Main.immediate) { service.readScreen() }
+        val snapshot = when (seen) {
+            is JarvisAccessibilityService.Read.Seen -> seen.snapshot
+            is JarvisAccessibilityService.Read.Unreadable -> return Reply.Refused(seen.sentence, seen.code)
+        }
+        if (snapshot.app != target.packageName) {
+            return Reply.Refused(AppControl.said(AppControl.Why.TARGET_CHANGED))
+        }
+        if (stopRequested) return Reply.Stopped(STOPPED)
+        val body = AppControl.runBody(
+            store.entries(), snapshot.app, target.label, step, snapshot, why = said,
+        )
+        val (status, answer) = JarvisRuntime.api.appControlRun(body)
+        val run = when (val first = AppControl.parseRun(status, answer)) {
+            is AppControl.RunReply.Pending -> first
+            else -> return runRefusal(first)
+        }
+        onWaiting(ScreenAsk.waitingCard(target.label, what))
+        return waitForStep(run.runId, snapshot.app, step, service, target)
+    }
+
     private fun runRefusal(reply: AppControl.RunReply): Reply = when (reply) {
         is AppControl.RunReply.Off ->
             Reply.Refused(reply.sentence.ifBlank { AppControl.said(AppControl.Why.OPTION_OFF) })
@@ -576,6 +718,7 @@ object AppControlExecutor {
     private fun saneStep(step: AppControl.Step): Boolean {
         if (!AppControl.ACTIONS.contains(step.action)) return false
         if (step.action == "type" && step.text.isNullOrEmpty()) return false
+        if (step.action == AppControl.SCROLL || step.action == AppControl.READ) return true
         if (step.action != "back" && step.action != "home") {
             if (step.target == null) return false
             if (step.target.id.isBlank() && step.target.text.isBlank()) return false

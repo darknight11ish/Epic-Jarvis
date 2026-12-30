@@ -74,6 +74,14 @@ object AppControl {
     /** The only actions the phone will ever perform for a step. */
     val ACTIONS = listOf("tap", "swipe", "type", "back", "home")
 
+    /**
+     * Scroll and read, asked for in the owner's own words ([ScreenAsk]), never
+     * planned by the model. They reach the PC only when the owner chose "every
+     * time", to raise one card each.
+     */
+    const val SCROLL = "scroll"
+    const val READ = "read"
+
     /** An app's own shortcut, from a saved command only ([AppCommands]); never planned by the model. */
     const val SHORTCUT = "shortcut"
 
@@ -82,12 +90,12 @@ object AppControl {
     const val OPTION_TITLE = "Let Atlas control this phone"
 
     const val OPTION_DETAIL =
-        "Off by default. Atlas can only act while this is on, only in the apps " +
-            "you add below, and only after you approve ONE step on your PC. " +
-            "Android's own Accessibility switch is separate and must be on too."
+        "Off by default. Atlas acts only while this is on and only in the apps " +
+            "you add below. Every tap or typing needs one card. " +
+            "Android's own Accessibility switch must be on too."
 
     /** The option is stored on THIS phone and never synced, like the notification list. */
-    const val OPTION_STORED = "Saved on this phone only. Your PC is asked before every single step."
+    const val OPTION_STORED = "Saved on this phone only. Your PC is asked before every tap or typing."
 
     const val ANDROID_TITLE = "Android accessibility service"
 
@@ -254,6 +262,37 @@ object AppControl {
                 part.all { it.isLetterOrDigit() || it == '_' }
         }
     }
+
+    /**
+     * Android's own surfaces, the dialer, the messages apps and the owner's
+     * private link: the PC's hard list (`jarvis_app_control.DENY_*`) refuses a
+     * step in them, so the phone refuses a no-card read or scroll there too.
+     */
+    fun neverSurface(packageName: String): String? {
+        val p = packageName.trim().lowercase()
+        val hit = p in NEVER_SURFACES || NEVER_LINKS.any { p.contains(it) }
+        return if (hit) "Atlas never reads or scrolls that app. That is a fixed rule." else null
+    }
+
+    private val NEVER_SURFACES = setOf(
+        "com.android.settings",
+        "com.android.settings.intelligence",
+        "com.google.android.settings",
+        "com.android.permissioncontroller",
+        "com.google.android.permissioncontroller",
+        "com.android.packageinstaller",
+        "com.google.android.packageinstaller",
+        "com.android.providers.settings",
+        "com.android.systemui",
+        "com.android.phone",
+        "com.google.android.dialer",
+        "com.android.server.telecom",
+        "com.google.android.apps.messaging",
+        "com.samsung.android.messaging",
+        "com.android.mms",
+    )
+
+    private val NEVER_LINKS = listOf("tailscale", "nordvpn", "wireguard", "openvpn", "authenticator")
 
     fun labelFor(packageName: String, label: String?): String =
         label?.trim()?.takeIf { it.isNotEmpty() } ?: packageName
@@ -640,6 +679,8 @@ object AppControl {
             })
         }
         if (step.action == "type") put("text", step.text.orEmpty().take(MAX_TEXT))
+        // Which way: "up" or "down" (ScreenAsk, 2026-12-30).
+        if (step.action == SCROLL) put("text", step.text.orEmpty())
     }
 
     /** `POST /api/app-control/run`'s body. The allow-list rides with every request. */
@@ -704,6 +745,10 @@ object AppControl {
      */
     fun matches(planned: Step, returned: Step): Boolean {
         if (planned.action != returned.action) return false
+        if (planned.action == SCROLL || planned.action == READ) {
+            // No control to name: the way of the scroll must be the same.
+            return returned.target == null && planned.text.orEmpty() == returned.text.orEmpty()
+        }
         if (planned.action == "back" || planned.action == "home") {
             return planned.target == null && returned.target == null
         }

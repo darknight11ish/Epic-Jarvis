@@ -445,11 +445,12 @@ object SettingsSearch {
             label = "control my phone; " +
                 "Accessibility service; let Atlas control this phone; " +
                 "apps Atlas may act in; allow-list; one approval card per step; " +
-                "your own commands; saved commands",
+                "your own commands; saved commands; " +
+                "read my screen; scroll down; scroll and read without asking; free scrolling",
             quotes = listOf(
-                "Off by default. Atlas can only act while this is on, only in the apps " +
-                    "you add below, and only after you approve ONE step on your PC. " +
-                    "Android's own Accessibility switch is separate and must be on too.",
+                "Off by default. Atlas acts only while this is on and only in the apps " +
+                    "you add below. Every tap or typing needs one card. " +
+                    "Android's own Accessibility switch must be on too.",
             ),
             source = SCREEN + listOf(
                 PLATES + "AppControlPlate.kt", PLATES + "AppCommandsPlate.kt",

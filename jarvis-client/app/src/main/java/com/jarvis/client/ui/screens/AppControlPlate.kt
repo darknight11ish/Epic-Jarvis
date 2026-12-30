@@ -27,6 +27,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.AppControl
 import com.jarvis.client.data.AppControlCommand
 import com.jarvis.client.data.AppControlStore
+import com.jarvis.client.data.ScreenAsk
 import com.jarvis.client.service.AppControlExecutor
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -62,6 +63,7 @@ internal fun AppControlSection(stale: Boolean) {
     Section("App control", trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
             AppControlSwitch(refresh = reads)
+            FreeScrollSwitch(refresh = reads)
             Gap(12)
             AndroidAccessibilityRow(refresh = reads)
             Gap(12)
@@ -98,6 +100,24 @@ private fun AppControlSwitch(refresh: Int) {
             // and turning it off can only ever make Atlas do less, so neither
             // needs a card. The PC still asks before every step.
             store.setOption(wanted)
+            on = wanted
+        },
+    )
+}
+
+/** "Free to scroll" (the owner's decision of 2026-12-30); by chat and Live too ([ScreenAsk]). */
+@Composable
+private fun FreeScrollSwitch(refresh: Int) {
+    val context = LocalContext.current
+    val store = remember { AppControlStore(context) }
+    var on by remember { mutableStateOf(store.freeScroll()) }
+    LaunchedEffect(refresh) { on = store.freeScroll() }
+    SwitchRow(
+        title = ScreenAsk.FREE_TITLE,
+        detail = ScreenAsk.FREE_DETAIL,
+        checked = on,
+        onChange = { wanted ->
+            store.setFreeScroll(wanted)
             on = wanted
         },
     )

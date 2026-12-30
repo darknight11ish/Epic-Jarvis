@@ -166,6 +166,8 @@ class AssistPanelActivity : ComponentActivity() {
             return null
         }
         JarvisRuntime.phoneLocalCommand(words)?.let { return it }
+        // Screen reading, scrolling and app steps work here as they do on Home.
+        JarvisRuntime.startScreenTask(words)?.let { return it }
         JarvisRuntime.sendTypedChatSoon(words)
         return null
     }

@@ -144,6 +144,8 @@ class VoiceSession(
      * say when the phone has taken it on, null for an ordinary question.
      */
     private val onScreenTaskCommand: ((String) -> String?)? = null,
+    /** "Read my screen" / "scroll down": see JarvisRuntime.screenAskSpoken. */
+    private val onScreenAsk: (suspend (String) -> String?)? = null,
     /**
      * Every status the PC ANSWERED: the phone remembers whether "Hey Atlas"
      * was on and its threshold, for starting while the PC is away
@@ -2036,6 +2038,16 @@ class VoiceSession(
         }
         // "update Atlas" with no device named (2026-12-26): the owner's setting.
         onUpdateAtlasCommand?.invoke(text)?.let { line ->
+            setPhase(turn, Phase.THINKING)
+            speaker.arm()
+            runCatching { sayLine(line) }
+            setPhase(turn, Phase.OFF)
+            return heard
+        }
+        // "Read my screen", "scroll down" (2026-12-30). A line back ends the
+        // turn here; null goes on, with the screen's words held for this
+        // question when it was a read.
+        onScreenAsk?.invoke(text)?.let { line ->
             setPhase(turn, Phase.THINKING)
             speaker.arm()
             runCatching { sayLine(line) }

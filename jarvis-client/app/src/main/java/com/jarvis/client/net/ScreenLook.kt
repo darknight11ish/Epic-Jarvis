@@ -54,6 +54,11 @@ object ScreenLook {
         val consume: Boolean,
         /** The same screen sorted, for "Show what Atlas sees". Never sent on its own. */
         val outline: ScreenText.Outline? = null,
+        /**
+         * The question that asked for this read (ScreenAsk), or null for any
+         * other look. It goes with that question only, in Live too.
+         */
+        val askedFor: String? = null,
     )
 
     /**
@@ -105,9 +110,10 @@ object ScreenLook {
         shown: Boolean = true,
         consume: Boolean = picture != null,
         outline: ScreenText.Outline? = null,
+        askedFor: String? = null,
     ) {
         val name = app.trim().ifEmpty { "your screen" }
-        val h = Held(name, words, picture, clock(), shown, consume, outline)
+        val h = Held(name, words, picture, clock(), shown, consume, outline, askedFor?.trim())
         held = h
         _line.value = note(name, picture != null)
         _seen.value = outline?.takeUnless { it.isEmpty }
@@ -140,8 +146,16 @@ object ScreenLook {
 
     /** The held look for the next question, or null. A picture is used up by it. */
     @Synchronized
-    fun forQuestion(): Held? {
+    fun forQuestion(question: String = "", live: Boolean = false): Held? {
         val h = held ?: return null
+        // In Live only a read this very question asked for; and one asked for
+        // by another question is thrown away, never sent with this one.
+        if (h.askedFor == null) {
+            if (live) return null
+        } else if (h.askedFor != question.trim()) {
+            drop()
+            return null
+        }
         if (!alive(h, clock())) {
             drop()
             return null

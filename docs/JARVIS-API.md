@@ -30379,6 +30379,17 @@ off, all three routes answer `409 {"ok": false, "available": false, "error":
 has no switch yet - nothing was changed."}` - and the planning route calls no
 model at all.
 
+### `scroll` and `read` on `/run` (added 2026-12-30)
+
+Two more `step.action` values that only `/run` takes (the planning model is
+never offered them), used when the phone is set to ask "every time":
+`{"action": "scroll", "text": "up" | "down"}` and `{"action": "read"}`. Neither
+has a `target`; the `snapshot` must be of `app`. The card names the app and the
+action, the allow-list, deny list and tier rules are the same, and `/step`
+returns the same action (with `text` for a scroll). The words a `read` gives are
+not sent on this route: the phone sends them with the owner's question as a
+`screen_text` part (section 62). An older PC answers 400 to both.
+
 ### `POST /api/app-control/run` - start ONE carded action
 
 Same origin and token checks as every other write; body is one JSON object:
