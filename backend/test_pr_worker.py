@@ -87,10 +87,14 @@ def sha(n):
     return f"{n:040x}"
 
 
+OWNER = "owner-login"
+
+
 def pr(n, **kw):
     doc = {"number": n, "title": f"PR {n}", "draft": False, "labels": [],
-           "base": {"ref": "main"}, "head": {"sha": sha(n)},
-           "mergeable_state": "clean"}
+           "base": {"ref": "main", "repo": {"full_name": REPO}},
+           "head": {"sha": sha(n), "repo": {"full_name": REPO}},
+           "user": {"login": OWNER}, "mergeable_state": "clean"}
     doc.update(kw)
     return doc
 
@@ -126,6 +130,8 @@ class FakeGitHub:
         base = f"/repos/{REPO}"
         if method != "GET":
             return 405, "{}"
+        if path == "/user":
+            return 200, json.dumps({"login": OWNER})
         if path == f"{base}/pulls":
             per = int(q.get("per_page", ["30"])[0])
             page = int(q.get("page", ["1"])[0])
@@ -362,7 +368,7 @@ def t_fix_tries_per_commit_then_needs_you():
     news = W.take_news()
     check("... and files one needs-you inbox line",
           any("#4 needs you" in n for n in news), str(news))
-    gh.prs[4] = pr(4, head={"sha": sha(0xABC)})
+    gh.prs[4] = pr(4, head={"sha": sha(0xABC), "repo": {"full_name": REPO}})
     gh.runs[0xABC] = green_runs(0xABC, fail=(name,))
     W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c,
             merger=lambda *a, **k: {"ok": True}, fixer=fixer)
@@ -392,7 +398,7 @@ def t_a_pushed_fix_is_reported_and_announced():
     gh = FakeGitHub([pr(4)], runs={4: green_runs(4, fail=(name,))})
 
     def fixer(repo, doc, failing):
-        gh.prs[4] = pr(4, head={"sha": sha(0xABC)})
+        gh.prs[4] = pr(4, head={"sha": sha(0xABC), "repo": {"full_name": REPO}})
         gh.runs[0xABC] = green_runs(0xABC, fail=(name,))
         return {"answer": "Let me read the failing test first. " * 80
                           + "\n\nI changed the allowlist and pushed commit abc.",
@@ -680,6 +686,71 @@ def t_fix_with_model_passes_the_gate():
     out = W.fix_with_model(REPO, pr(9), [], turn=boom)
     check("a crashed model turn is a note, not a crash",
           any("RuntimeError" in n for n in out["notes"]))
+
+
+def t_only_your_own_pull_requests():
+    """A stranger's pull request is never merged, rerun or fixed (audit S1)."""
+    fork = {"sha": sha(1), "repo": {"full_name": "total-stranger/Epic-Jarvis"}}
+    stranger = pr(1, head=fork, user={"login": "total-stranger"})
+    other = pr(2, user={"login": "someone-with-write"})
+    gone = pr(3, head={"sha": sha(3)})
+    green = {"mergeable_state": "clean"}
+    for doc, why in ((stranger, "a fork"), (other, "another account"),
+                     (gone, "a deleted copy"), (dict(pr(4), base={"ref": "main"}),
+                                                "no repository named")):
+        word = W.verdict(doc, {"rust": "passed"}, {"owner_login": OWNER})[0]
+        check(f"{why} is blocked, not ready", word == "blocked", word)
+    check("an unreadable account name blocks everything",
+          W.verdict(pr(5), {"rust": "passed"}, {"owner_login": ""})[0] == "blocked")
+    check("your own pull request is still ready",
+          W.verdict(pr(6), {"rust": "passed"}, {"owner_login": OWNER})[0] == "ready")
+    fresh_state()
+    gh = FakeGitHub([stranger, other, pr(7)])
+    merged = []
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+            merger=lambda repo, doc, fetch=None: merged.append(doc["number"])
+            or {"ok": True}, fixer=lambda *a, **k: {}, now=lambda: 1.0)
+    check("a sweep merges only your own", merged == [7], merged)
+    out = W.merge(REPO, stranger, fetch=gh)
+    check("the merge itself refuses a stranger's pull request",
+          out.get("ok") is False and out.get("error") == W.NOT_YOURS, out)
+
+
+def t_lockdown_stops_the_worker():
+    fresh_state()
+    real = W._lockdown_on
+    W._lockdown_on = lambda: True
+    try:
+        gh = FakeGitHub([pr(1), pr(2)], runs={2: green_runs(2, fail=("rust",))})
+        merged, fixed = [], []
+        W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+                merger=lambda repo, doc, fetch=None: merged.append(doc["number"])
+                or {"ok": True},
+                fixer=lambda *a, **k: fixed.append(1) or {}, now=lambda: 1.0)
+        check("Lockdown: nothing merged or fixed", not merged and not fixed,
+              (merged, fixed))
+        check("Lockdown: the merge itself refuses",
+              W.merge(REPO, pr(1), fetch=gh).get("ok") is False)
+        gate = W.worker_gate(REPO, 1, [], tier_of=lambda a: "ask")
+        check("Lockdown: the worker's gate refuses",
+              gate("github_fix_and_push", {"text": "x"}, f"{REPO} #1").allowed is False)
+    finally:
+        W._lockdown_on = real
+
+
+def t_worker_checks_only_in_the_locked_box():
+    import jarvis_code_box as BOX
+    notes = []
+    gate = W.worker_gate(REPO, 4, notes, tier_of=lambda a: "ask")
+    here = f"fix {REPO} #4"
+    card = "\n".join([here, GH.FIX_CHECK_TOUCHES, "The locked box is not ready, so these "
+                      "checks run with your own Windows permissions."])
+    check("checks outside the box are refused",
+          gate("github_fix_and_push", {"text": card}, here).allowed is False)
+    check("... and noted for the owner", bool(notes))
+    card = "\n".join([here, GH.FIX_CHECK_TOUCHES, BOX.TEST_BOXED_LINE])
+    check("checks inside the box run",
+          gate("github_fix_and_push", {"text": card}, here).allowed is True)
 
 
 class V:
@@ -1161,7 +1232,7 @@ def t_fast_watch_checks_only_running_rows_and_merges_a_finished_one():
                   or {"ok": True},
                   fixer=lambda *a, **k: fixed.append("watch") or {"answer": "x"},
                   now=lambda: 2000.0)
-    paths = [urlparse(u).path for _m, u in gh.calls]
+    paths = [urlparse(u).path for _m, u in gh.calls if urlparse(u).path != "/user"]
     check("the fast watch read only the two running rows",
           all(("/pulls/1" in p or "/pulls/5" in p
                or f"/commits/{sha(1)}" in p or f"/commits/{sha(5)}" in p)
@@ -1494,7 +1565,7 @@ def t_a_pushed_fix_is_followed_by_the_fast_watch_and_merged_when_green():
     gh = FakeGitHub([pr(4)], runs={4: green_runs(4, fail=(name,))})
 
     def fixer(repo, doc, failing):
-        gh.prs[4] = pr(4, head={"sha": new_sha}, mergeable=True)
+        gh.prs[4] = pr(4, head={"sha": new_sha, "repo": {"full_name": REPO}}, mergeable=True)
         gh.runs[0xABC] = green_runs(0xABC)
         return {"answer": "pushed", "tools_ran": ["github_fix_and_push"], "notes": []}
 
@@ -1524,7 +1595,7 @@ def t_a_pushed_fix_is_followed_by_the_fast_watch_and_merged_when_green():
           (merged, out2["rows"]))
     check("... reading only that pull request",
           all("/pulls/4" in url or f"/commits/{new_sha}" in url
-              for _m, url in gh.calls), gh.calls)
+              for _m, url in gh.calls if not url.endswith("/user")), gh.calls)
     W.take_news()
 
 

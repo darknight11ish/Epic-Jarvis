@@ -1936,6 +1936,78 @@ def t_the_rea_tool_card_turns_both_rea_switches_in_one_write():
     check("any other tool leaves [rea] alone", "[rea]" not in other.read_text(encoding="utf-8"))
 
 
+def t_the_phone_steps_card():
+    """One card after an update for the two missing phone lines (2026-12-30)."""
+    f = TMP / "phone.toml"
+    base = "[autonomy.tiers]\nread_something = \"auto\"\n"
+    state = AF._phone_card_path()
+    yes = lambda a, d, p: Verdict(True, "ask", "approved")
+    no = lambda a, d, p: Verdict(False, "ask", "denied")
+    silent = lambda a, d, p: Verdict(False, "ask", "timed_out")
+    kw = dict(tier_of=lambda a: "ask", armed=lambda: True, classified=lambda a: True, path=f)
+
+    def fresh(text=base):
+        AF._reset_for_tests()
+        state.unlink(missing_ok=True)
+        f.write_text(text, encoding="utf-8")
+
+    fresh()
+    seen = []
+    got = AF.offer_phone_card(gate=lambda a, d, p: seen.append((a, p)) or yes(a, d, p), **kw)
+    text = f.read_text(encoding="utf-8")
+    check("approved writes both lines", got == "approved"
+          and 'phone_everyday = "auto"' in text and 'phone_screen_read = "auto"' in text, (got, text))
+    check("it is one loosening card naming both", len(seen) == 1
+          and seen[0][0] == AF.LOOSEN_ACTION and "phone_screen_read" in seen[0][1])
+    check("the card names no settings file", "jarvis-framework" not in seen[0][1])
+    check("never offered again", AF.offer_phone_card(gate=yes, **kw) == "done")
+    fresh()
+    check("no: nothing written, and never again",
+          AF.offer_phone_card(gate=no, **kw) == "denied" and f.read_text(encoding="utf-8") == base
+          and AF.offer_phone_card(gate=yes, **kw) == "done")
+    fresh()
+    for _ in range(AF.PHONE_CARD_TRIES):
+        AF.offer_phone_card(gate=silent, **kw)
+    check("unanswered cards stop after a few, nothing written",
+          AF.offer_phone_card(gate=yes, **kw) == "done" and f.read_text(encoding="utf-8") == base)
+    fresh(base + 'phone_everyday = "ask"\nphone_screen_read = "ask"\n')
+    check("a line the owner wrote is left alone", AF.offer_phone_card(gate=yes, **kw) == "set")
+    fresh(base + 'phone_everyday = "ask"\n')
+    AF.offer_phone_card(gate=yes, **kw)
+    text = f.read_text(encoding="utf-8")
+    check("only the missing line is added", 'phone_everyday = "ask"' in text
+          and 'phone_screen_read = "auto"' in text, text)
+    fresh()
+    check("no Windows Hello check: no card",
+          AF.offer_phone_card(gate=yes, **dict(kw, armed=lambda: False)) == "later"
+          and f.read_text(encoding="utf-8") == base)
+    real = AF.lockdown_on
+    AF.lockdown_on = lambda: True
+    try:
+        check("Lockdown: no card", AF.offer_phone_card(gate=yes, **kw) == "later")
+    finally:
+        AF.lockdown_on = real
+    fresh()
+
+    def tighten_then_yes(a, d, p):
+        AF.request_tier({"action": "phone_everyday", "ask": True}, here=True,
+                        tier_of=lambda x: "ask", write=lambda x, t: None)
+        return yes(a, d, p)
+
+    AF.offer_phone_card(gate=tighten_then_yes, **kw)
+    text = f.read_text(encoding="utf-8")
+    check("Ask me first while the card waits wins for that line",
+          "phone_everyday" not in text and 'phone_screen_read = "auto"' in text, text)
+    fresh("name = 1\n")
+    check("no tiers table: no card", AF.offer_phone_card(gate=yes, **kw) == "set")
+    fresh()
+    check("an answer that is not a person's writes nothing",
+          AF.offer_phone_card(gate=lambda a, d, p: Verdict(True, "auto", "auto"), **kw) == "unanswered"
+          and f.read_text(encoding="utf-8") == base)
+    AF._reset_for_tests()
+    state.unlink(missing_ok=True)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

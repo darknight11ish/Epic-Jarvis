@@ -6934,9 +6934,68 @@ def _github_window(watch, name: str, args: dict, state, action_name: str) -> dic
                                        # The card warns about it, so there is
                                        # a card (SECRET_READ_LINE).
                                        secret=bool(getattr(watch, "secrets", None)),
-                                       private=_github_private_turn(watch))
+                                       private=_github_private_turn(watch),
+                                       mine=_private_chat(watch),
+                                       asked_merge=_asked_to_merge(watch, args),
+                                       outside=bool(getattr(watch, "tainted", False)
+                                                    or getattr(watch, "read", None)))
     except Exception:                                   # noqa: BLE001 - ask as usual
         return none
+
+
+#: Conversations that have read something of the owner's that is not GitHub
+#: (mail, files, notes, saved facts, bank figures, pasted or app text). In memory
+#: only: after a restart a chat this process has not met counts as one if it
+#: read outside text before (see _TurnWatch). Used by the trusted hour, which a
+#: restart ends anyway.
+_PRIVATE_CHATS: set = set()
+#: conversation id -> the newest question this process last saw in it. A turn
+#: answered somewhere else (a fixed command, another lane) shows up as a
+#: different question before the newest one.
+_MET_CHATS: dict = {}
+
+
+def _note_private_chat(watch) -> None:
+    cid = getattr(watch, "conversation_id", "")
+    if cid:
+        _PRIVATE_CHATS.add(cid)
+
+
+def _private_chat(watch) -> bool:
+    """Whether words going out from this chat could carry something of the
+    owner's that is not GitHub. Narrower than _github_private_turn: reading
+    GitHub does not count. Cannot tell: yes."""
+    try:
+        cid = watch.conversation_id
+        return bool(watch.memory or watch.money or watch.app_context
+                    or watch.provenance or (cid and cid in _PRIVATE_CHATS)
+                    or (not cid and watch.unseen_history)
+                    or any(not str(n).startswith("github_") for n in watch.read))
+    except Exception:                                   # noqa: BLE001
+        return True
+
+
+_MERGE_ASK = re.compile(
+    r"(?:(?:ok|okay|yes|yeah|please|now|then|and|atlas|go ahead|can you|could you|will you)"
+    r"\b[\s,.!:]*)*(?:and\s+)?merge\b")
+_MERGE_NOT = re.compile(r"\b(?:not|don't|dont|never|no|without|until|unless)\b")
+
+
+def _asked_to_merge(watch, args: dict) -> bool:
+    """Whether the owner's own newest message asked to merge this pull request.
+    A merge prompted only by text Atlas read must not use the trusted hour. The
+    message has to be an instruction starting with "merge": a question about
+    merging, or "do not merge", asks."""
+    try:
+        words = str(watch.newest_own_words or "").strip()
+        if not _MERGE_ASK.match(words) or _MERGE_NOT.search(words):
+            return False
+        if words.endswith("?") and not re.match(r"(?:atlas,?\s+)?(?:can|could|will) you\b", words):
+            return False
+        named = set(re.findall(r"\d+", words))
+        return not named or str((args or {}).get("number") or "") in named
+    except Exception:                                   # noqa: BLE001
+        return False
 
 
 def _github_private_turn(watch) -> bool:
@@ -16339,6 +16398,21 @@ class _TurnWatch:
         # block), not off the request as the app sent it.
         self.memory = recalled_memory(messages)
         self.facts = recalled_facts(messages)   # the facts themselves (web search)
+        # For the trusted hour (_private_chat): a chat with earlier turns that
+        # this process has not met and that read outside text may have read
+        # something private before a restart.
+        cid = self.conversation_id
+        said = [_text_of(m.get("content")) for m in users]
+        # Earlier turns this process did not run itself: what they read is
+        # unknown, so their words count as private.
+        self.unseen_history = _has_earlier_turn(raw) and (
+            not cid or cid not in _MET_CHATS
+            or len(said) < 2 or said[-2] != _MET_CHATS[cid])
+        if cid:
+            if (self.memory or self.money or self.app_context or self.provenance
+                    or self.unseen_history):
+                _PRIVATE_CHATS.add(cid)
+            _MET_CHATS[cid] = said[-1] if said else ""
         # "Stop everything" (jarvis_stop_all.py): the mark run_local_turn
         # takes when the answer starts. None - a watch made outside a turn -
         # is never stopped.
@@ -16430,6 +16504,8 @@ class _TurnWatch:
             result = {k: v for k, v in result.items() if k != "_product_report"}
         if name not in _NOT_READING and not _phone_read_nothing(name, result):
             self.read[name] = self.read.get(name, 0) + 1
+            if not str(name).startswith("github_"):
+                _note_private_chat(self)
             self._note_outside_now()
             # `read` IS THE THIS-TURN SIGNAL. `tainted` IS THE CONVERSATION'S.
             #
@@ -25178,11 +25254,15 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
     if _seen_ok and not watch.crisis:
+        _plain = convo
         convo = _with_project_block(convo)
+        if convo is not _plain:          # project notes are the owner's own
+            _note_private_chat(watch)
     if _seen_ok:
         convo, _seen_tainted, _seen = with_seen_note(convo, _seen_id)
         if _seen:
             watch.tainted = watch.tainted or _seen_tainted
+            _note_private_chat(watch)
             for code, why in outside_flags(_seen).items():
                 watch.flags.setdefault(code, why)
     _seen_before = {id(m) for m in convo}

@@ -80,12 +80,15 @@ def t_a_new_pc(tmp):
     check("a new PC: a folder for every feature no patch wires",
           folders(be) == sorted(set(READY) - set(wired_too)),
           f"{len(folders(be))} of {len(READY)}")
-    check("a new PC: every one is switched off",
-          all((be / "jarvis_plugins" / n / "disabled").is_file() for n in folders(be)))
+    on = sorted(n for n in folders(be) if not (be / "jarvis_plugins" / n / "disabled").is_file())
+    want = sorted(n for n in A.ON_ON_A_NEW_PC if n in folders(be))
+    check("a new PC: only modes, calendar, read aloud and update start on",
+          on == want and len(want) == 4, on)
     found = jarvis_plugins.discover(be / "jarvis_plugins")
-    check("the loader sees every folder and would start none",
-          len(found) == len(folders(be)) and all(e.get("disabled") for e in found),
-          [e for e in found if not e.get("disabled")][:3])
+    check("the loader sees every folder and would start only those four",
+          len(found) == len(folders(be))
+          and sum(not e.get("disabled") for e in found) == 4,
+          [e for e in found if not e.get("disabled")])
     check("the run says how to switch one on",
           "turn on plugin" in said and "-All -Enable" in said, said[-400:])
 
@@ -124,6 +127,16 @@ def t_later_runs(tmp):
           (be / "jarvis_plugins" / later / "disabled").is_file(), said)
 
 
+def t_a_pc_set_up_before_keeps_its_switches(tmp):
+    be = backend(tmp)
+    (be / "jarvis_plugins").mkdir()
+    (be / "jarvis_plugins" / A.MARKER).write_text("set up before\n", encoding="utf-8")
+    code, said = run(be, False)
+    check("a PC set up before gets new folders switched off, even these four",
+          code == 0 and all((be / "jarvis_plugins" / n / "disabled").is_file()
+                            for n in folders(be)), said)
+
+
 def t_a_missing_module_and_a_stopped_run(tmp):
     be = backend(tmp)
     name = READY[2]
@@ -157,6 +170,7 @@ def main():
         t_a_new_pc(tmp)
         t_a_pc_already_in_use(tmp)
         t_later_runs(tmp)
+        t_a_pc_set_up_before_keeps_its_switches(tmp)
         t_a_missing_module_and_a_stopped_run(tmp)
         t_the_setup_script_calls_it()
     finally:

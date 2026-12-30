@@ -299,8 +299,8 @@ W.list_open_prs = lambda repo, fetch, token: ([
 
 def read_pr(repo, number, fetch, token):
     READS.append((number, fetch is not None, token))
-    doc = {"number": number, "title": f"PR {number}", "base": {"ref": "main"},
-           "head": {"sha": "s"}, "mergeable_state": "clean"}
+    doc = {"number": number, "title": f"PR {number}", "base": {"ref": "main", "repo": mine},
+           "head": {"sha": "s", "repo": mine}, "mergeable_state": "clean"}
     return doc, {"rust": "failed" if number == 3 else "passed"}, ""
 
 

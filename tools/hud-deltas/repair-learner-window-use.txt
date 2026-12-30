@@ -1,0 +1,7 @@
+    # Name the window the model already runs at (no reload), and give a model
+    # that is not loaded the time a cold load needs. See _lane_window.
+    _win, _loaded = _lane_window(body["model"])
+    if _win:
+        body["options"]["num_ctx"] = _win
+    if not _loaded and timeout < COLD_LOAD_TIMEOUT:
+        timeout = COLD_LOAD_TIMEOUT

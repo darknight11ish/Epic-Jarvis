@@ -62,9 +62,14 @@
   Passed to apply-patches.ps1: do not install the Python packages. The features
   that need them stay off until you install them.
 
+.PARAMETER RunTests
+  Also run the backend's own test suites. They take hours, and some of them are
+  written for the author's PC and fail on a new one, which stops the setup. So
+  they are left out unless you ask, as scripts\install-atlas.ps1 leaves them
+  out; the patcher says so in its own words when it finishes.
+
 .PARAMETER SkipTests
-  Passed to apply-patches.ps1: do not run the test suites. Quicker, and less
-  proven - the patcher says so in its own words when it finishes.
+  Kept so an older command still works. Skipping the tests is the default now.
 
 .PARAMETER Force
   Passed to both scripts this one runs, where it means two different things:
@@ -84,9 +89,9 @@
   powershell -ExecutionPolicy Bypass -File .\scripts\setup-jarvis.ps1 -Print
 
 .EXAMPLE
-  Somewhere else, and without the long test run:
+  Somewhere else:
 
-  powershell -ExecutionPolicy Bypass -File .\scripts\setup-jarvis.ps1 -BackendPath "D:\jarvis" -SkipTests
+  powershell -ExecutionPolicy Bypass -File .\scripts\setup-jarvis.ps1 -BackendPath "D:\jarvis"
 
 .EXAMPLE
   The backend only, no desktop app:
@@ -102,6 +107,7 @@ param(
     [switch] $SkipDesktop,
     [switch] $FromSource,
     [switch] $SkipPackages,
+    [switch] $RunTests,
     [switch] $SkipTests,
     [switch] $Force
 )
@@ -182,7 +188,7 @@ if (-not $Print) {
 Step 3 "Python packages, the settings file, and the tests (scripts\apply-patches.ps1)"
 $patchArgs = @()
 if ($SkipPackages) { $patchArgs += '-SkipPackages' }
-if ($SkipTests)    { $patchArgs += '-SkipTests' }
+if ($SkipTests -or -not $RunTests) { $patchArgs += '-SkipTests' }
 if ($Force)        { $patchArgs += '-Force' }
 $patchLine = "powershell -ExecutionPolicy Bypass -File `"$patchScript`" -BackendPath `"$BackendPath`""
 if ($patchArgs.Count -gt 0) { $patchLine += ' ' + ($patchArgs -join ' ') }

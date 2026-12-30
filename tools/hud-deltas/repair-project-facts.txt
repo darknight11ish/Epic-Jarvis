@@ -1,0 +1,42 @@
+            # projects.patch step 4 (2026-11-19): a project-scoped turn's
+            # remembered facts are SCOPED, read-only. `recall_for_project` (a
+            # shipped, tested function) drops every fact labelled to ANOTHER
+            # project - the control that keeps two projects' facts apart -
+            # keeps unlabelled personal facts exactly as an ordinary turn
+            # would, and ADDS this project's own labelled facts. The labels
+            # are ids only; the words come from jarvis_memory's own
+            # `used_view`, which already leaves an Off topic out and blanks
+            # an erased fact. A temporary or private chat recalls nothing and
+            # skips this whole branch (`_temporary_chat` is true for both).
+            # Any failure to prove the labels means NO facts, never a guess.
+            if _project.get("given") and _project.get("ok") \
+                    and not _temporary_chat(body):
+                try:
+                    import jarvis_quick as _jq
+                    if MEMORY_K <= 0:
+                        chosen_facts = []
+                        _project_memory_why = "memory is switched off"
+                    else:
+                        _labels = _projects.fact_scope(_project["id"])
+                        _own_rows = []
+                        if _labels.get("ok") and _labels.get("own"):
+                            try:
+                                import jarvis_memory as _mem
+                                _own_rows = (_mem.used_view(_labels["own"]).get("facts")
+                                             or [])
+                            except Exception:   # noqa: BLE001 - fail closed
+                                _labels = {"ok": False, "own": [], "others": [],
+                                           "why": ("this project's own facts could not "
+                                                   "be read, so no remembered facts were "
+                                                   "used")}
+                        _scoped = _jq.recall_for_project(
+                            chosen_facts, _project,
+                            own_ids=(_labels.get("own") if _labels.get("ok") else None),
+                            other_ids=(_labels.get("others") if _labels.get("ok") else None),
+                            own_rows=_own_rows, limit=MEMORY_K)
+                        chosen_facts = _scoped["facts"]
+                        _project_memory_why = _scoped.get("why") or ""
+                except Exception:               # noqa: BLE001 - fail closed
+                    chosen_facts = []
+                    _project_memory_why = ("the project's facts could not be scoped, so "
+                                           "no remembered facts were used")

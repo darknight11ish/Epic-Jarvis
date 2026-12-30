@@ -506,24 +506,36 @@ def _merge_state(request: Any) -> tuple:
         return "", False
 
 
+#: Writes that send words or files out to GitHub.
+SENDS_WORDS = frozenset({"comment", "open_issue", "review", "edit_pr", "labels",
+                         "issue_state", "push_fix", "open_pr"})
+PRIVATE_ASKS = ("Atlas has read something of yours that is not GitHub in this "
+                "chat, so anything that sends words still asks.")
+OUTSIDE_MERGE_ASKS = ("Something Atlas read came from outside, and you did not ask "
+                      "to merge this one, so it asks.")
+
+
 def consider(name: str, args: dict, request: Any, tier: str, job: str,
-             secret: bool = False, private: bool = False) -> dict:
+             secret: bool = False, private: bool = False, mine: bool = False,
+             asked_merge: bool = True, outside: bool = False) -> dict:
     """Whether this prepared call may run without its own card: a plan or
     trusted window, the job the owner approved in one card, or their "skip
     cards for low-risk steps" setting. `private`: this turn read something of
     the owner's that is not GitHub, so words going out ask again."""
-    got = _consider_windows(name, args, request, tier, job, secret)
+    got = _consider_windows(name, args, request, tier, job, secret, mine,
+                            asked_merge or not outside)
     if got["run"]:
         return got
     for check in (_job_cover, _low_risk):
-        more = check(name, args, request, tier, job, secret, private)
+        more = check(name, args, request, tier, job, secret, private or mine)
         if more:
             return more
     return got
 
 
 def _consider_windows(name: str, args: dict, request: Any, tier: str, job: str,
-                      secret: bool = False) -> dict:
+                      secret: bool = False, mine: bool = False,
+                      may_merge: bool = True) -> dict:
     """Whether an open window covers this prepared call.
 
     -> {"run": True, "grant_id", "line"} to run with no card, or
@@ -531,7 +543,14 @@ def _consider_windows(name: str, args: dict, request: Any, tier: str, job: str,
        `new` to put at the top of it when an approved plan did not name it.
 
     `secret`: this turn read what looks like a password or key. That warning is
-    printed on a card, so no window may cover a write and skip it."""
+    printed on a card, so no window may cover a write and skip it.
+
+    `mine`: this chat read something of the owner's that is not GitHub, so the
+    trusted hour may not send words. `may_merge` False: outside text was read
+    and the owner did not ask for this merge, so the hour may not merge. A plan
+    card showed a comment's or title's exact words, so it still covers those;
+    it showed only file names for a push or a new pull request, so `mine` holds
+    those under a plan too."""
     no = {"run": False, "new": ""}
     write = write_of(name, args, request)
     now = _now()
@@ -561,7 +580,13 @@ def _consider_windows(name: str, args: dict, request: Any, tier: str, job: str,
         targs["checks_passed"] = green
     else:
         live, green = "", False
+    held = ""
     if window is not None:
+        if mine and write["kind"] in SENDS_WORDS:
+            held = PRIVATE_ASKS
+        elif not may_merge and write["kind"] == "merge":
+            held = OUTSIDE_MERGE_ASKS
+    if window is not None and not held:
         decision = G.consult(window, tool, targs, now, stream_fresh=fresh, tier=tier,
                              pending_cards=cards, lockdown=lockdown_on())
         if not fresh:
@@ -572,7 +597,9 @@ def _consider_windows(name: str, args: dict, request: Any, tier: str, job: str,
             return {"run": True, "grant_id": window.grant_id,
                     "line": _said(write) + TRUSTED_MARK, "kind": write["kind"]}
     if plan is None:
-        return no
+        return {"run": False, "new": held} if held else no
+    if mine and write["kind"] in ("push_fix", "open_pr"):
+        return {"run": False, "new": PRIVATE_ASKS}
     why = ""
     lines = _PLANS.get(job) or []
     named_here = [ln for ln in lines if ln["kind"] == write["kind"]
@@ -1009,6 +1036,9 @@ OPEN_CARD = (
     "each time: merging a pull request, pushing to a pull request's branch, "
     "comments, new issues, re-runs, reviews, labels, PR titles, closing one issue. "
     "Creating a repository always asks by itself. "
+    "If Atlas has read something of yours that is not GitHub (mail, files, notes) "
+    "in a chat, anything that sends words from it still asks, and so does a merge "
+    "you did not ask for after it read outside text. "
     "GitHub only \u2014 nothing else on this PC. It never "
     "approves anything already waiting for you, it ends by itself in 60 minutes or "
     "if Atlas restarts, and it ends the moment you say 'trusted mode off'. Every "
