@@ -40,7 +40,7 @@ function one(extra = {}) {
   const { places = {}, ...rest } = extra;
   const off = { set: false, hidden: false, status: "" };
   return {
-    one_code: true, auto: false, before_update: false, keep_days: 14, hidden: [],
+    one_code: true, auto: false, before_update: false, keep_newest: 5, data_shrunk: false, code_check_due: false, hidden: [],
     checked_at: null, last_ok_at: null, warning: "",
     places: { cloud: off, usb: off, second_pc: off, ...places },
     kept: [], card_waiting: null, last_card: null, ...rest,
@@ -65,7 +65,7 @@ const browser = await K.launch();
  *  page reads while it loads is not the backup card's business). */
 const NAMES = ["new_backup_code", "confirm_backup_code", "set_backup_auto",
   "set_backup_place", "clear_backup_place", "hide_backup_option",
-  "set_backup_before_update", "keep_backup", "backup_now", "restore_backup"];
+  "set_backup_before_update", "keep_backup", "backup_now", "restore_backup", "check_backup_code", "accept_backup_shrink"];
 
 /** Settings with a scripted read, and every other backup command recorded. */
 async function open(answer, answers = {}) {
@@ -108,7 +108,7 @@ await check("an older PC draws none of it, and Back up now still works", async (
   for (const extra of [{}, { one_code: null }]) {
     const page = await open(view(extra));
     for (const id of ["bk-auto-row", "bk-one-row", "bk-setup", "bk-extras", "bk-hidden-row",
-      "bk-program-row", "bk-warn", "bk-card", "bk-old-codes"]) {
+      "bk-program-row", "bk-permissions-row", "bk-shrunk-row", "bk-check-row", "bk-warn", "bk-card", "bk-old-codes"]) {
       assert.equal(await page.locator(`#${id}`).isHidden(), true, `#${id} is shown`);
     }
     assert.equal(await page.locator("#bk-now").isEnabled(), true);
@@ -248,8 +248,8 @@ await check("Keep this one, and the program files only when ticked", async () =>
     await page.press(row.getByRole("button", { name: "Restore…" }));
   }
   assert.deepEqual(await page.calls(), [["keep_backup", { name: FILE, on: true }],
-    ["restore_backup", { name: FILE, code: CODE, program: false }],
-    ["restore_backup", { name: FILE, code: CODE, program: true }]]);
+    ["restore_backup", { name: FILE, code: CODE, program: false, permissions: false }],
+    ["restore_backup", { name: FILE, code: CODE, program: true, permissions: false }]]);
   assert.ok(!/program files/.test(texts[0]) && /program files/.test(texts[1]), texts.join("|"));
   await page.close();
 
@@ -257,6 +257,21 @@ await check("Keep this one, and the program files only when ticked", async () =>
   assert.equal(await kept.getByRole("button", { name: "Stop keeping" }).count(), 1);
   if (process.env.SHOT) await kept.locator("#backup").screenshot({ path: process.env.SHOT });
   await kept.close();
+});
+
+await check("vanished data and the three-monthly code check", async () => {
+  const page = await open(view({ one_code: one({ data_shrunk: true, code_check_due: true }) }), {
+    check_backup_code: [{ ok: true, message: "That code opens your newest backup." }],
+  });
+  page.on("dialog", (d) => d.accept());
+  assert.match(await page.locator("#bk-check-line").innerText(), /three months/);
+  await page.locator("#bk-check-code").fill(CODE);
+  await page.press(page.locator("#bk-check"));
+  assert.equal(await page.locator("#bk-check-code").inputValue(), "");
+  await page.press(page.locator("#bk-shrunk"));
+  assert.deepEqual(await page.calls(), [["check_backup_code", { code: CODE }],
+    ["accept_backup_shrink", {}]]);
+  await page.close();
 });
 
 await browser.close(); close();
@@ -267,7 +282,8 @@ await check("every new command is registered, allowed and declared", async () =>
   const surfaces = read("src-tauri/permissions/surfaces.toml");
   for (const cmd of ["new_backup_code", "confirm_backup_code", "set_backup_auto",
     "set_backup_place", "clear_backup_place", "hide_backup_option",
-    "set_backup_before_update", "keep_backup"]) {
+    "set_backup_before_update", "keep_backup", "check_backup_code",
+    "accept_backup_shrink"]) {
     assert.ok(lib.includes(`backup::${cmd},`), `${cmd} in lib.rs`);
     assert.ok(build.includes(`"${cmd}",`), `${cmd} in build.rs`);
     assert.ok(surfaces.includes(`"allow-${cmd.replaceAll("_", "-")}",`), `${cmd} allowed`);
