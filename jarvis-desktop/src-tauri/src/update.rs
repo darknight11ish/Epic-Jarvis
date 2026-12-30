@@ -308,12 +308,8 @@ pub async fn set_update_auto_install(
     enabled: bool,
 ) -> Result<bool, String> {
     if enabled {
-        crate::lock::require_hello(
-            &app,
-            &window,
-            "Atlas asks before it installs updates without asking again",
-        )
-        .await?;
+        crate::lock::require_hello(&app, &window, "Turning on update checks every few hours")
+            .await?;
     }
     write_auto_install(&app, enabled)?;
     Ok(enabled)
