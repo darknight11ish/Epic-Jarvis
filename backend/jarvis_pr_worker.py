@@ -263,6 +263,11 @@ CARD_TEXT = "\n".join([
     "ones whose checks failed by changing files on that pull request's own "
     "branch and pushing them. Both happen in your name with no card each time.",
     "",
+    "It only touches pull requests you opened from a branch in your own "
+    "repository, never one from someone else or from a fork. It runs a pull "
+    "request's tests only inside Atlas's locked box. While Lockdown is on it "
+    "does nothing.",
+    "",
     "A model fix attempt that runs past its time limit is stopped and marked "
     "fix timed out; the fast watch keeps checking other pull requests while it "
     "waits, and the queue is never left stuck on one.",
@@ -898,6 +903,43 @@ def required_checks(runs: list, statuses: list) -> dict:
     return out
 
 
+NOT_YOURS = ("It comes from someone else or from a copy (fork) of the project, "
+             "so Atlas leaves it alone. You can merge it yourself on GitHub.")
+
+
+def _is_own_pr(doc: dict, login: Optional[str] = None) -> bool:
+    """True only for a pull request from a branch of this repository, and, when
+    `login` is given, opened by that account. Anything it cannot tell is False.
+    `login=None` skips the author half (callers that only describe)."""
+    head = ((doc.get("head") or {}).get("repo") or {}).get("full_name")
+    base = ((doc.get("base") or {}).get("repo") or {}).get("full_name")
+    if not head or not base or str(head).casefold() != str(base).casefold():
+        return False
+    if login is None:
+        return True
+    return bool(login) and str((doc.get("user") or {}).get("login") or "") == login
+
+
+def _login(repo: str, *, fetch: Callable, token: str) -> str:
+    """The account the saved token belongs to, or "" when GitHub will not say."""
+    GH = _gh()
+    try:
+        me, err = GH._read(fetch, "/user", GH._headers(token), token)
+    except Exception:                                    # noqa: BLE001
+        return ""
+    return "" if err else str((me or {}).get("login") or "")
+
+
+def _lockdown_on() -> bool:
+    """Lockdown means "ask me about everything", so the worker does nothing that
+    changes GitHub. Cannot tell counts as on."""
+    try:
+        import jarvis_asks_first
+        return bool(jarvis_asks_first.lockdown_on())
+    except Exception:                                    # noqa: BLE001
+        return True
+
+
 def verdict(doc: dict, checks: dict, cfg: dict, default_branch: str = "main",
             *, runs_count: Optional[int] = None) -> tuple:
     """(word, one plain sentence) for one pull request. First match wins.
@@ -918,6 +960,8 @@ def verdict(doc: dict, checks: dict, cfg: dict, default_branch: str = "main",
         return "held", "It is on hold, so Atlas leaves it alone."
     if doc.get("draft") and not cfg.get("include_drafts"):
         return "draft", "It is a draft, so Atlas leaves it alone."
+    if not _is_own_pr(doc, cfg.get("owner_login")):
+        return "blocked", NOT_YOURS
     base = str((doc.get("base") or {}).get("ref") or "")
     if base != default_branch:
         return "blocked", f"It merges into {base or 'an unknown branch'}, not {default_branch}."
@@ -1001,6 +1045,14 @@ def merge(repo: str, doc: dict, *, fetch: Optional[Callable] = None) -> dict:
     `jarvis_github`'s own merge plans and runs it, so a head that moved, a
     required check that is not a success or a protected base still refuses."""
     GH = _gh()
+    if _lockdown_on():
+        return {"ok": False, "error": "Lockdown is on, so nothing was merged."}
+    try:
+        login = _login(repo, fetch=fetch or GH._default_fetch, token=GH._token())
+    except Exception:                                    # noqa: BLE001
+        login = ""
+    if not _is_own_pr(doc, login):
+        return {"ok": False, "error": NOT_YOURS}
     try:
         r = GH.plan_merge_pr({"repo": repo, "number": str(doc.get("number")),
                               "head_sha": str((doc.get("head") or {}).get("sha") or ""),
@@ -1026,6 +1078,8 @@ def rerun_cancelled(repo: str, number, check: str, *,
                     fetch: Optional[Callable] = None) -> dict:
     """Ask GitHub to run one cancelled check's workflow again, through the
     same `github_rerun_workflow` planner the chat uses. It changes no code."""
+    if _lockdown_on():
+        return {"ok": False, "error": "Lockdown is on, so nothing was rerun."}
     GH = _gh()
     try:
         r = GH.plan_rerun({"repo": repo, "pr": str(number),
@@ -1073,6 +1127,15 @@ class _No:
         self.reason = reason
 
 
+def _says_boxed(card: str) -> bool:
+    """Whether the check card's own words say the run happens in the locked box."""
+    try:
+        import jarvis_code_box
+        return jarvis_code_box.TEST_BOXED_LINE in card.split("\n")
+    except Exception:                                    # noqa: BLE001
+        return False
+
+
 def worker_gate(repo: str, number, notes: list, *,
                 tier_of: Optional[Callable[[str], str]] = None) -> Callable:
     """The approval checker one fix turn runs under. Nobody can answer a card
@@ -1093,6 +1156,14 @@ def worker_gate(repo: str, number, notes: list, *,
         action = str(action or "")
         words = f"{json.dumps(detail, default=str) if detail else ''}\n{prompt or ''}"
         if action in ("github_fix_and_push", GH.ACTION_FIX_WRITE):
+            if _lockdown_on():
+                return _No(action, "Lockdown is on, so the worker changes nothing")
+            card = str((detail or {}).get("text") or "") if isinstance(detail, dict) else ""
+            if GH.FIX_CHECK_TOUCHES in card and not _says_boxed(card):
+                notes.append("the checks need the locked box, which is not ready")
+                return _No(action, "the checks would run this pull request's code "
+                                   "outside Atlas's locked box, so the worker did not "
+                                   "run them. Stop and say so.")
             if repo_l not in words.lower() or not own.search(words):
                 return _No(action, "the pull request worker only changes the pull "
                                    "request it is fixing")
@@ -1304,7 +1375,10 @@ def _new_zero_jargon_evidence(worktree: str) -> str:
     """Run the zero-jargon scanner in the scratch copy and name only new lines."""
     try:
         root = Path(worktree)
-        script = root / "tools" / "check_zero_jargon.py"
+        # The copy that came with Atlas, never the branch's: a pull request must
+        # not get to run its own program on this PC.
+        script = (Path(__file__).resolve().parent.parent / "tools"
+                  / "check_zero_jargon.py")
         baselines = sorted((root / "docs").glob(
             "REVIEW-8-ZERO-JARGON-BASELINE-*.json"))
         if not worktree or not script.is_file() or not baselines:
@@ -1312,7 +1386,7 @@ def _new_zero_jargon_evidence(worktree: str) -> str:
         report = Path(tempfile.gettempdir()) / f"jarvis-zj-{uuid.uuid4().hex}.json"
         try:
             subprocess.run(
-                [sys.executable, "-B", str(script), "--root", str(root),
+                [sys.executable, "-I", "-B", str(script), "--root", str(root),
                  "--report", str(report), "--quiet"],
                 capture_output=True, text=True, timeout=180,
                 env=jarvis_child_env.inherited())
@@ -2183,6 +2257,13 @@ def _act(rows: list, record: dict, state: dict, plan: list, cfg: dict, *,
     reruns = state["reruns"]
     waits = state["waits"]
 
+    if _lockdown_on():
+        for r in rows:
+            if r.get("word") in ("ready", "waiting", "failing"):
+                skipped_extra.append({"number": r.get("number"),
+                                      "why": "not acted on: Lockdown is on"})
+        return actions
+
     def candidates(word: str) -> list:
         picked = [r for r in rows if r.get("word") == word]
         if only is not None:
@@ -2670,6 +2751,7 @@ def _sweep(cfg, repo, fetch, token, fixer, merger, rerunner, now,
                             "could not read anything.")
         _save(record)
         return {"ok": False, "error": record["error"]}
+    cfg["owner_login"] = _login(repo, fetch=fetch, token=token)
     prs, err = list_open_prs(repo, fetch=fetch, token=token)
     record["error"] = err
     rows: list = []
@@ -2958,6 +3040,7 @@ def _watch_locked(cfg, repo, fetch, token, fixer, merger, rerunner, now,
                             "could not read anything.")
         _save(record)
         return {"ok": False, "error": record["error"]}
+    cfg["owner_login"] = _login(repo, fetch=fetch, token=token)
     checked: list = []
     extra_skipped: list = []
     for number in _ordered_numbers(active, cfg):
@@ -3092,7 +3175,9 @@ def overview(*, fetch: Optional[Callable] = None, token: Optional[str] = None,
         return {"ok": False, "error": err}
     at = now()
     data = _load()
-    cfg = config()
+    cfg = dict(config())
+    # Unknown here only hides the label; this look changes nothing.
+    cfg["owner_login"] = _login(repo, fetch=fetch, token=token) or None
     fresh: dict = {}
     finished = data.get("finished_at")
     if (isinstance(finished, (int, float)) and at - finished < OVERVIEW_FRESH_S
@@ -3173,7 +3258,8 @@ ABOUT_WORDS = (
     "about every 20 minutes, and checks the ones whose tests are still running every "
     "minute or so so a finished check is merged promptly. It merges each one whose "
     "seven required checks all passed, and tries to fix failing ones by changing files "
-    "on their own branches. A pull request whose checks have not started at all is "
+    "on their own branches. Only pull requests you opened from your own repository "
+    "count, and nothing happens while Lockdown is on. A pull request whose checks have not started at all is "
     "called stalled, not running, and is not retried on its own. Its priority list "
     "(`[pr_worker] priority`) decides the order failing ones are handled in; ready "
     "merges always go first. While it is on, both happen in your name with no card "

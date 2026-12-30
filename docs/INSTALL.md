@@ -338,7 +338,7 @@ before starting an assistant that cannot answer.
 it would run, with your own paths in it. One exception, because there is nothing
 else it could do: if Ollama or the model is missing, the model line is printed as
 two commands for **you** to run, in the same words a real run would use. The
-other switches: `-SkipTests` skips the suite run, `-BackendPath` puts the folder
+other switches: `-RunTests` also runs the long test suites (off by default), `-BackendPath` puts the folder
 somewhere else, `-SkipDesktop` leaves the desktop app alone, `-NoStart` starts
 nothing and prints the start line instead, and `-FromSource` builds the desktop
 app from this folder instead of downloading the published installer.
@@ -395,13 +395,15 @@ the new setting is picked up.
 powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\jarvis-backend"
 ```
 
-**On the published folder this script changes nothing, and that is the correct
-result.** Run against a copy of `jarvis-backend/` on 2026-10-06 it exited 0,
-left `jarvis_hud.py`'s SHA-256 identical, and reported `Checked again on the
-real files: all 120 patches are on` and `All 160 modules this repository ships
-are there and up to date`: the published folder is the state *after* the
-patches, so a fresh copy never needs them applied. It still does its other
-work — the Python packages, the settings file, and the test suites.
+**On a fresh copy of the published folder it does not use the patches.** Five
+main files in that copy are finished by `tools/finish_new_install.py` instead:
+the log says `New PC  : this folder started as this repository's own published
+copy`, then `The five main files are finished and up to date`. It checks the
+result before it writes, and keeps the old files in a `_jarvis-backup-...`
+folder. A PC that is already in use is patched as before. The script then does
+its other work — the Python packages, the settings file, and the test suites
+(add `-SkipTests` to leave those out: they take hours, and some of them fail on
+a fresh copy).
 
 (If it stops and says an Atlas program is running, close Atlas first —
 right-click the tray icon and choose "Stop the backend" — then run the line

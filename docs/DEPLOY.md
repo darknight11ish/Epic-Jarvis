@@ -22,6 +22,22 @@ py -3 -B tools\update_backend.py --rollback --backend "<your backend folder>"
 
 The desktop app itself is not rolled back.
 
+## 0b. How a change to the five big files reaches a PC (added 2026-12-30)
+
+`jarvis_hud.py`, `jarvis_gate.py`, `jarvis_extract.py`, `jarvis_models.py` and
+`jarvis_skills.py` are never copied whole onto a PC in use. So:
+
+- **A PC in use** gets a change to them only through a patch rule or a `Repair`
+  in `tools/repair_live_backend_gaps.py` (its long blocks are in
+  `tools/hud-deltas/repair-*.txt`). Editing a patch that is already on does not
+  carry the new lines: add a `Repair` for them too.
+  `backend/test_old_install_gets_todays_pieces.py` fails when one is missing.
+- **A new PC** starts from `jarvis-backend/`, and `tools/finish_new_install.py`
+  adds what the patches would have added, from `backend/new-install/`.
+  `backend/test_fresh_install.py` fails when a change to `jarvis-backend/` stops
+  that fitting; the tool's `--refresh --from-ref <commit>` carries most changes
+  across, and its header says how.
+
 ## 1. `tools/check_field_test_binaries.py` - Step 0 of every field test
 
 A field-test row is only evidence for the build it ran on. This tool records

@@ -1,0 +1,15 @@
+    # A pack the pack manager installed keeps a SHA-256 manifest in
+    # jarvis-packs.json, and EVERY door that writes a skill's files comes
+    # through this function: the pack manager's own install, the Skills
+    # screen's edit and its import, and turning a skill back on. The manifest
+    # is re-taken HERE, after the person said yes and after the copy, so an
+    # ordinary approved edit cannot leave the ledger holding the old hashes and
+    # reading as `tampered` (2026-11-06). A file that changes any other way still
+    # fails the pack manager's check. A skill the ledger does not know is
+    # unaffected, and when the pack module is not beside this file this door is
+    # exactly as it was.
+    try:
+        import jarvis_packs as _packs
+        _packs.repin_after_install(skill.name)
+    except Exception:
+        pass

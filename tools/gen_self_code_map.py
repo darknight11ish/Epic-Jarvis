@@ -843,6 +843,7 @@ SUBSYSTEMS = (
         "modules": (),
         "paths": ("tools/*", "scripts/*", ".github/*", "docker/*", "keystore/*",
                   "backend/*.patch", "backend/rebuilt-patches/*",
+                  "backend/new-install/*",
                   "backend/README.md", "backend/requirements.txt",
                   "backend/requirements.lock", "backend/pyrightconfig.json",
                   "backend/.gitignore", ".gitignore", ".gitattributes",

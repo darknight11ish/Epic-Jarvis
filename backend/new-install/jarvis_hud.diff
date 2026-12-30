@@ -1,0 +1,2962 @@
+--- a/jarvis_hud.py
++++ b/jarvis_hud.py
+@@ -83,6 +83,61 @@
+ CONFIG_DIR = Path(os.environ.get("OPENJARVIS_CONFIG_DIR", Path.home() / ".openjarvis"))
+ HERE = Path(__file__).resolve().parent
+ 
++# --------------------------------------------------------------------------
++#   The active chat lane (presets.patch, 2026-10-18)
++#
++#   The chat lane is chosen per request from ONE file, not from a module
++#   constant. No preset has ever been applied -> the file is absent and every
++#   URL below is exactly OLLAMA_URL, byte-for-byte the behaviour before this
++#   patch. A file naming a non-loopback address is ignored: this is a choice
++#   between LANES ON THIS PC, never a way to send chat off the machine.
++# --------------------------------------------------------------------------
++
++PRESETS_LANE_FILE = CONFIG_DIR / "presets-active-lane.json"
++
++
++def active_ollama_url() -> str:
++    """The chat lane's address, from the owner's applied preset; OLLAMA_URL when
++    there is no file (the default), the file is unreadable, or it names anything
++    that is not a loopback address. Never raises.
++
++    Q4 (2026-11-08): a file naming the ON-DEMAND pooled lane (11450) whose
++    server is gone is repaired HERE. The shipped helper proves the port with
++    ONE sub-second TCP connect, atomically puts the file back on the
++    configured lane (OLLAMA_URL) and returns it, so a chat turn answers
++    instead of failing "The local model is not running". It starts nothing,
++    pauses nothing and loads nothing - a HUD/status poll calls this.
++    """
++    try:
++        import jarvis_presets
++        return jarvis_presets.active_chat_url(OLLAMA_URL)
++    except Exception:
++        pass
++    try:
++        doc = json.loads(PRESETS_LANE_FILE.read_text(encoding="utf-8"))
++        url = str(doc.get("base_url") or "").strip().rstrip("/")
++    except Exception:
++        return OLLAMA_URL
++    if url.startswith(("http://127.0.0.1:", "http://localhost:")):
++        return url
++    return OLLAMA_URL
++
++
++def set_active_ollama_url(base_url: str) -> bool:
++    """Persist the lane the next chat request talks to. Written beside the
++    other settings, atomically; False (and nothing changed) on any error."""
++    url = str(base_url or "").strip().rstrip("/")
++    if not url.startswith(("http://127.0.0.1:", "http://localhost:")):
++        return False
++    try:
++        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
++        tmp = PRESETS_LANE_FILE.with_suffix(".json.tmp")
++        tmp.write_text(json.dumps({"base_url": url}, indent=2) + "\n", encoding="utf-8")
++        tmp.replace(PRESETS_LANE_FILE)
++        return True
++    except Exception:
++        return False
++
+ FACTS_FILE = CONFIG_DIR / "memory_facts.jsonl"
+ DOCS_DB = CONFIG_DIR / "memory.db"
+ KG_DB = CONFIG_DIR / "knowledge_graph.db"
+@@ -242,26 +297,74 @@
+ 
+ 
+ def _refuse_every_interface(bind):
+-    """Stop before listening on every network interface.
++    """Stop before listening anywhere but this PC or the private mesh.
+ 
+     JARVIS_HUD_BIND and [security].bind_address exist so a phone can reach
+     this over a private mesh (Tailscale, NordVPN Meshnet). Every interface
+     also means the home Wi-Fi, the cafe Wi-Fi and whatever else this machine
+-    is plugged into. The desktop app refuses to save such an address; this is
+-    the same refusal for a backend started by hand.
++    is plugged into; so does a hand-set LAN or public address, which the
++    desktop already refuses to save. This is the same refusal for a backend
++    started by hand, and it uses the same accepted set as the desktop's
++    validator: loopback (127.0.0.1, localhost, ::1) or the carrier-grade
++    100.64.0.0/10 mesh range. The desktop's empty string means "no explicit
++    address, use the default"; the backend's `_bind_address()` resolves that
++    before this is called, and a literal "" is still refused here because
++    binding it means every interface.
+     """
+-    if not _binds_every_interface(bind):
++    if _binds_every_interface(bind):
++        print()
++        print(f"  bind       {bind!r} means EVERY network interface on this machine -")
++        print("             the home or cafe Wi-Fi too, not just your private mesh.")
++        print("  Refusing to start. Set JARVIS_HUD_BIND (or [security].bind_address)")
++        print("  to this computer's own Tailscale or Meshnet address (100.x.x.x),")
++        print("  or leave it at 127.0.0.1 for this machine only.")
++        print()
++        raise SystemExit(2)
++    bad = _bind_scope_problem(bind)
++    if not bad:
+         return
+     print()
+-    print(f"  bind       {bind!r} means EVERY network interface on this machine -")
+-    print("             the home or cafe Wi-Fi too, not just your private mesh.")
+-    print("  Refusing to start. Set JARVIS_HUD_BIND (or [security].bind_address)")
+-    print("  to this computer's own Tailscale or Meshnet address (100.x.x.x),")
+-    print("  or leave it at 127.0.0.1 for this machine only.")
++    print(f"  bind       {bind!r} is {bad} - hand-set, and not this PC or your mesh.")
++    print("             The home or cafe Wi-Fi could reach Jarvis over plain HTTP.")
++    print("  Refusing to start. Use 127.0.0.1 for this machine only, or this")
++    print("  computer's own Tailscale/Meshnet address (100.x.x.x).")
+     print()
+     raise SystemExit(2)
+ 
+ 
++def _bind_scope_problem(bind):
++    """The address a hand-set `bind` resolves to when it is NOT this PC or the
++    private mesh, else "". None of the resolver's answers may be a LAN, public,
++    link-local or multicast address.
++
++    The accepted set is the desktop's own (`bind-address-cases.json`): loopback,
++    and 100.64.0.0/10 (Tailscale and NordVPN Meshnet share that block). A name
++    that does not resolve is left alone - the bind itself will fail, and
++    inventing a refusal for a typo would hide the real error. A wildcard is
++    `_binds_every_interface` above, checked separately for its own message.
++    """
++    import ipaddress
++    import socket
++    if not str(bind or "").strip():
++        return ""
++    try:
++        infos = socket.getaddrinfo(str(bind), None, 0, socket.SOCK_STREAM)
++    except (OSError, UnicodeError, ValueError):
++        return ""
++    mesh = ipaddress.ip_network("100.64.0.0/10")
++    for info in infos:
++        try:
++            ip = ipaddress.ip_address(str(info[4][0]).split("%")[0])
++        except ValueError:
++            continue
++        if ip.is_loopback:
++            continue
++        if ip.version == 4 and ip in mesh:
++            continue
++        return str(ip)
++    return ""
++
++
+ def _loopback_companion(bind, port, handler):
+     """Also answer on 127.0.0.1 when the main listener is bound elsewhere.
+ 
+@@ -295,6 +398,100 @@
+     return companion
+ 
+ 
++_HUD_HEADER_TIMEOUT_SECONDS = 10.0
++_HUD_REQUEST_TIMEOUT_SECONDS = 600.0
++
++
++def _request_gate(base):
++    """Header deadline and request slots, at the server seam (SECPRIV N3).
++
++    `setup()` runs before the request line and headers are read, so the 10 s
++    deadline there is the slow-header defence. `parse_request()` then extends
++    the socket deadline to ten minutes, so SSE keepalives and slow model turns
++    are NOT cut; the socket deadline only matters again for a long-bodied
++    request. `_send` is the one place a 401 becomes the rate bucket's 429 -
++    routes are untouched. The class is built once, before the server starts.
++    """
++
++    class Gated(base):
++        def setup(self):
++            super().setup()
++            try:
++                self.connection.settimeout(_HUD_HEADER_TIMEOUT_SECONDS)
++            except OSError:
++                pass
++
++        def parse_request(self):
++            ok = super().parse_request()
++            if ok:
++                try:
++                    self.connection.settimeout(_HUD_REQUEST_TIMEOUT_SECONDS)
++                except OSError:
++                    pass
++            return ok
++
++        def _send(self, code, body, ctype="application/json; charset=utf-8",
++                  extra_headers=None):
++            try:
++                # sys.modules, not an import statement: test_devices pins the ORDER of
++                # the owner-check module-load in main(), and a second load
++                # before it would move that landmark. The module is loaded at boot before
++                # the server starts; if it is not, the bucket is simply off.
++                _oc = sys.modules.get("jarvis_owner_check")
++                peer = (self.client_address or ("",))[0]
++                if _oc is not None and code == 401 and _oc.TOKEN_FAILURES.blocked(peer):
++                    code = 429
++                    body = {"ok": False, "refused": True,
++                            "error": "too many bad tokens - wait a minute",
++                            "words": "Too many bad tokens were sent, so this "
++                                     "PC is refusing for a minute. Nothing was "
++                                     "read and nothing was changed."}
++                    extra_headers = list(extra_headers or []) + [
++                        ("Retry-After", "60")]
++            except Exception:
++                pass
++            return super()._send(code, body, ctype, extra_headers)
++
++    return Gated
++
++
++def _wait_for_bind_address(bind, limit=300.0, step=5.0, sleep=None):
++    """Waits for the address the HUD listens on to exist (field test 2026-12-12).
++
++    At boot the backend can start before Tailscale or Meshnet has given this
++    PC its private address. Binding it then fails with WinError 10049 (errno
++    99 on Linux, 49 on macOS): "the address is not valid in its context" -
++    and the backend died there. This tries the address on a throwaway socket
++    with port 0 (so the HUD's own port is never held) and waits, saying so
++    once, for up to five minutes. Any other error is left for the real bind
++    to raise, so a taken port or a refused address still stops at once.
++    """
++    import time as _time
++    sleep = sleep or _time.sleep
++    waited, said = 0.0, False
++    while True:
++        try:
++            family = socket.AF_INET6 if ":" in str(bind) else socket.AF_INET
++            probe = socket.socket(family, socket.SOCK_STREAM)
++            try:
++                probe.bind((bind, 0))
++                return waited
++            finally:
++                probe.close()
++        except OSError as exc:
++            gone = (getattr(exc, "winerror", None) == 10049
++                    or exc.errno in (99, 49, 10049))
++            if not gone or waited >= limit:
++                return waited
++            if not said:
++                print(f"  waiting for {bind} to come up (the private network is still "
++                      f"starting) - trying every {int(step)} s for up to "
++                      f"{int(limit // 60)} minutes")
++                said = True
++            sleep(step)
++            waited += step
++
++
+ HUD_TOKEN = _resolve_token()
+ 
+ # Passwords, keys and the pairing token are taken out of everything this
+@@ -520,6 +717,53 @@
+     return {}
+ 
+ 
++def _galaxy_looks() -> list:
++    """The Galaxy's look ids, from the desktop page module that builds them.
++
++    "Galaxy models" (the owner, 2026-10-28) are the looks the HUD's switch
++    offers - `galaxy-presets.js`'s `BUILT_PRESETS` - plus the default
++    `constellation`, which is not a flat layout but is a look the owner can
++    choose. They are READ FROM THAT MODULE rather than typed here, because a
++    list of another component's contents kept by hand is the thing in this
++    system that has rotted most reliably (the face list was the last one).
++
++    The module is the one the server already serves to the HUD, so a machine
++    running the HUD has it. No module, no list: the id is then stored
++    unvalidated and the save says so, exactly as an absent visual spec does -
++    a server that refused every look could not have its own page tell it what
++    looks exist.
++    """
++    # Imported here rather than added to the file's import block: a hunk in
++    # that block is the one part of this patch that has to match a file other
++    # patches also edit, and it is what stopped this patch being replaceable
++    # on the owner's PC (2026-10-28).
++    import re
++    for candidate in (
++            CONFIG_DIR / "galaxy-presets.js",
++            HERE / "galaxy-presets.js",
++            HERE / "static" / "galaxy-presets.js",
++            HERE / "src" / "galaxy-presets.js",
++            HERE / "jarvis-desktop" / "src" / "galaxy-presets.js",
++            HERE.parent / "jarvis-desktop" / "src" / "galaxy-presets.js",
++    ):
++        try:
++            if not candidate.is_file():
++                continue
++            text = candidate.read_text(encoding="utf-8", errors="replace")
++        except Exception:
++            continue
++        default = re.search(r'DEFAULT_PRESET\s*=\s*"([a-z0-9-]+)"', text)
++        block = re.search(r'BUILT_PRESETS\s*=\s*Object\.freeze\(\[(.*?)\]\)',
++                          text, re.S)
++        out = [default.group(1)] if default else []
++        if block:
++            for look in re.findall(r'id:\s*"([a-z0-9-]+)"', block.group(1)):
++                if look not in out:
++                    out.append(look)
++        return out
++    return []
++
++
+ def _appearance_view() -> dict:
+     """The stored appearance, or an empty document.
+ 
+@@ -543,8 +787,13 @@
+         if APPEARANCE_FILE.is_file():
+             stored = json.loads(APPEARANCE_FILE.read_text(encoding="utf-8"))
+             if isinstance(stored, dict):
+-                doc.update({k: stored[k] for k in ("face", "bindings", "updated")
++                doc.update({k: stored[k] for k in ("face", "bindings", "galaxy",
++                                                   "updated")
+                             if k in stored})
++        # The look is always in the document, even on a machine nobody has
++        # edited: absent and null both mean "no look chosen", and a client
++        # that had to tell those apart is a client that can get it wrong.
++        doc.setdefault("galaxy", None)
+     except Exception as exc:
+         # A corrupt file must not take the whole surface down with it. Report
+         # it and hand back the empty document, which is recoverable by saving.
+@@ -565,6 +814,16 @@
+     face = body.get("face")
+     if face is not None and not isinstance(face, str):
+         return "face must be a string or null"
++    # The Galaxy's look (2026-10-28): one id from `galaxy-presets.js`. It is
++    # checked exactly like the face, and for the same reason - a look id no
++    # renderer knows would draw the constellation everywhere while the switch
++    # showed something else, which is a choice "in effect nowhere".
++    galaxy = body.get("galaxy")
++    if galaxy is not None and not isinstance(galaxy, str):
++        return "galaxy must be a string or null"
++    looks = _galaxy_looks() if galaxy else []
++    if looks and galaxy and galaxy not in looks:
++        return f"no galaxy look named {galaxy!r}"
+     bindings = body.get("bindings", {})
+     if not isinstance(bindings, dict):
+         return "bindings must be an object"
+@@ -652,6 +911,33 @@
+     The server stamps `updated`, not the client - two devices with two clocks
+     are exactly the case the field exists to arbitrate, so the one machine both
+     of them talk to owns it.
++
++    A key that is PRESENT replaces its stored value; a key that is ABSENT
++    keeps it. That is a correctness rule rather than a convenience: three
++    writers send three different shapes. The phone sends `bindings` on every
++    push and a `face` only once its owner has picked one
++    (`AppearanceStore.toSyncDocument` leaves a blank face out); the Faces
++    window sends a fresh document; and a change made by asking sends ONE key
++    (`_appearance_set_face` below). Replacing the whole document meant any
++    writer erased whatever it left out - a fresh phone pushing its colours
++    cleared the face the desktop was wearing.
++
++    Clearing is explicit, and it has to be: `"face": null` (or "") clears the
++    face, and `"bindings": {}` clears every state binding so each client goes
++    back to the spec's defaults. There is no other way to say "forget this",
++    because an absent key no longer means it.
++
++    TWO KNOWN LIMITS, written down rather than claimed away (independent
++    review, 2026-10-26). The read-modify-write below has no lock, and this
++    server is a ThreadingHTTPServer: two saves that overlap inside ONE server
++    can still read the same old document and lose one side. And
++    `_appearance_view` cannot tell a corrupt file from one that is unreadable
++    FOR A MOMENT, so a save made in that moment merges onto an empty document
++    and can lose the rest. Both windows are small (one owner, two devices)
++    and neither is the ordinary partial-document shape this merge fixes - the
++    phone's bindings-only push and the desktop's face-only write. A lock, or
++    a "could not read just now" refusal, would close them and is the obvious
++    next change if either is ever seen.
+     """
+     problem = _appearance_check(body)
+     if problem:
+@@ -675,8 +961,29 @@
+         if safe is not params:
+             bindings[state] = dict(binding, params=safe)
+             clamped.append(state)
+-    doc = {"face": body.get("face") or None,
+-           "bindings": bindings,
++    # What is already stored, read the same tolerant way `_appearance_view`
++    # reads it, then the request overlaid key by key. Only the REQUEST is
++    # validated above: a document already on disk that a newer spec would
++    # refuse must not make a colour change fail.
++    stored = _appearance_view()
++    face = stored.get("face")
++    if not isinstance(face, str):
++        face = None
++    galaxy = stored.get("galaxy")
++    if not isinstance(galaxy, str):
++        galaxy = None
++    kept = stored.get("bindings")
++    if not isinstance(kept, dict):
++        kept = {}
++    if "face" in body:
++        face = body.get("face") or None
++    if "galaxy" in body:
++        galaxy = body.get("galaxy") or None
++    if "bindings" in body:
++        kept = bindings
++    doc = {"face": face,
++           "bindings": dict(kept),
++           "galaxy": galaxy,
+            "updated": time.time()}
+     try:
+         APPEARANCE_FILE.parent.mkdir(parents=True, exist_ok=True)
+@@ -704,9 +1011,49 @@
+     elif not spec_seen:
+         out["note"] = ("stored without checking it against the visual spec: no "
+                        "jarvis-visual-spec.json on this machine")
++    elif "galaxy" in body and body.get("galaxy") and not _galaxy_looks():
++        out["note"] = ("stored without checking the galaxy look: no "
++                       "galaxy-presets.js on this machine")
+     return 200, out
+ 
+ 
++def _appearance_faces() -> list:
++    """[{id, name}] from the visual spec, or [] when this machine has none.
++
++    The ONE list the face is checked and spoken against, named from the spec
++    rather than typed here: a face added to `jarvis-visual-spec.json` appears
++    in the chat answer and in the refusal without editing Python.
++    """
++    spec = _visual_spec()
++    rows = spec.get("faces") if isinstance(spec, dict) else None
++    out = []
++    for row in rows if isinstance(rows, list) else []:
++        if not isinstance(row, dict) or not row.get("id"):
++            continue
++        out.append({"id": str(row["id"]),
++                    "name": str(row.get("name") or row["id"])})
++    return out
++
++
++def _appearance_set_face(face_id: str) -> tuple[int, dict]:
++    """ONE face - `face` and nothing else.
++
++    `_appearance_save`'s merge keeps the state colours exactly as they are, so
++    a change made by asking cannot erase what either app owns. Refuses when
++    this machine has no spec: a guessed id would be stored and then drawn as
++    nothing.
++    """
++    faces = _appearance_faces()
++    if not faces:
++        return 503, {"error": "no face list on this machine",
++                     "reason": "jarvis-visual-spec.json was not found, so the "
++                               "face cannot be checked and nothing was changed"}
++    if str(face_id) not in {row["id"] for row in faces}:
++        return 400, {"error": f"no face named {face_id!r}",
++                     "faces": [row["name"] for row in faces]}
++    return _appearance_save({"face": str(face_id)})
++
++
+ def _desktop_action(route: str, body: dict):
+     """Returns (http_status, payload). Every branch calls the module and
+     returns what the module said - including its refusals."""
+@@ -788,6 +1135,25 @@
+         ok = jarvis_jobs.cancel(job, by=str(body.get("by") or "hud"))
+         return (200 if ok else 409), {"ok": ok, "id": job}
+ 
++    if route in ("/api/jobs", "/api/jobs/answer"):
++        # jobs-routes.patch: the way IN to Long Fuse, and the way OUT of a
++        # parked grant. /api/jobs is a POST because it creates a row; the GET
++        # of the same path stays the read it always was.
++        #
++        # Creating is an owner-present call, which is what create() needs: the
++        # capabilities the request names become the row's frozen set - his yes -
++        # and nothing else is approved by it. Answering decides ONE grant for
++        # ONE job; a grant is one shot and a denial leaves no rule behind (see
++        # jarvis_jobs.answer). Neither branch can widen a capability set, and
++        # neither is reachable through the Brain's read allow-list.
++        import jarvis_jobs
++        if route == "/api/jobs":
++            code, out = jarvis_jobs.handle_create(
++                body, ticking=bool(_ENGINE and getattr(_ENGINE, "running", False)))
++        else:
++            code, out = jarvis_jobs.handle_answer(body)
++        return code, out
++
+     if route == "/api/holds/cancel":
+         # Stopping a message inside its window. This is why the hold queue is
+         # in SQLite rather than in memory: the send happens in one process and
+@@ -857,6 +1223,37 @@
+         import jarvis_arbiter
+         return 200, jarvis_arbiter.unmute()
+ 
++    if route == "/api/attention/settings":
++        # The interruption budget the Brain shows (2026-10-08): POST
++        # {"spoken_per_day": 6} or {"digest_hour": 9}. Lowering it, and moving
++        # the brief's hour, apply at once; RAISING it is a loosening, so
++        # jarvis_arbiter puts one approval card to the owner first and writes
++        # nothing until it is approved. The module owns that rule - this route
++        # only hands it the body - so the voice lane and both apps get the same
++        # answer as this one.
++        import jarvis_arbiter
++        return jarvis_arbiter.handle_post(route, body)
++
++    if route == "/api/limits/settings":
++        # The limits and frequencies the owner can change (2026-10-08):
++        # POST {"key": "jobs_per_tick", "value": 8}. Lowering a number, and
++        # anything that is not a loosening, applies at once; RAISING one that
++        # lets Jarvis do more is a loosening, so jarvis_limits puts one
++        # approval card to the owner first and writes nothing until it is
++        # approved. ONE route for every limit, because a new patch costs this
++        # repository real work and the next limit is a line in that table.
++        import jarvis_limits
++        return jarvis_limits.handle_post(route, body)
++
++    if route == "/api/phone/apps":
++        # phone-apps.patch (2026-11-02): ONE app, added to or removed from the
++        # phone's app allow-list. Every write raises ONE change_own_config card
++        # naming the app and the exact package, and nothing is written until a
++        # person approves it - jarvis_phone_apps.change() owns that rule, and
++        # its answer is returned whole, in the owner's words.
++        import jarvis_phone_apps
++        return jarvis_phone_apps.handle_post(route, body)
++
+     if route == "/api/digest/seen":
+         # Marking the digest read is not approving anything in it. There is
+         # deliberately no route that decides an approval in bulk; each one
+@@ -1279,18 +1676,25 @@
+             # card only when it passes every check in jarvis_auto_learn.py
+             # (the owner's own words, seen live by this PC, on a local
+             # model, nothing sensitive unless allowed); the rest stay cards,
+-            # each with its reason. Never the reason a pass fails.
++            # each with its reason.
++            _auto, _why = {}, ""
+             try:
+                 import jarvis_auto_learn
+                 _auto = jarvis_auto_learn.after_pass(
+                     out, convo, conversation_id=said_cid, model=model,
+                     ollama=jarvis_extract.OLLAMA, learning_on=learning_enabled())
+-            except Exception:
+-                _auto = {}
++                _why = str((_auto or {}).get("error") or "")
++            except Exception as _exc:
++                _auto, _why = {}, type(_exc).__name__
+             _saved = len((_auto or {}).get("saved") or [])
+             if _saved:
+                 print(f"  memory     {_saved} fact(s) saved automatically")
+-            if len(out) > _saved:
++            if _why:
++                # Honest errors: a pass that raised did NOT leave its
++                # proposals waiting for review (2026-10-06).
++                print(f"  memory     the learning pass failed ({_why}) - nothing was "
++                      f"saved or carded for it")
++            elif len(out) > _saved:
+                 print(f"  memory     {len(out) - _saved} proposal(s) waiting for review")
+         return True
+ 
+@@ -1330,6 +1734,56 @@
+         pass
+ 
+ 
++def _activity_status() -> dict:
++    """What /api/status says Jarvis is doing, and how long since progress.
++
++    activity-turn-guard.patch (2026-11-06): read-only and additive. The age is
++    the diagnostic half - "thinking" written four hours ago is the leftover
++    this patch exists for, and the next time something leaves one behind a
++    status call says so without reading this file. `age_s` is None when the
++    bus cannot be read, and the state word is "" then, never a guess.
++    """
++    try:
++        import jarvis_events
++        mark = jarvis_events.activity() or {}
++        age = jarvis_events.activity_age()
++        state = str(mark.get("state") or "")
++    except Exception:
++        return {"state": "", "age_s": None}
++    return {"state": state,
++            "age_s": None if age is None else round(float(age), 1)}
++
++
++def _activity_touch() -> None:
++    """One sign of progress from a streamed chunk: keep the mark fresh.
++
++    activity-turn-guard.patch (2026-11-06): jarvis_events.touch_activity()
++    stamps the mark without announcing anything, and is called for every chunk
++    the local answering loop and the cloud relay write - so a real long turn
++    can never look like the five-minute-old leftover the stale lease clears.
++    """
++    try:
++        import jarvis_events
++        jarvis_events.touch_activity()
++    except Exception:
++        pass
++
++
++def _busy_reason_for_status():
++    """Why the model is held right now, or None - for /api/status.
++
++    The same plain sentence the benchmark's 409 body carries. Reading it also
++    runs jarvis_power.in_flight(), which clears a stale activity mark, so a
++    status poll can heal a stuck mark as well as show it (read-only: no
++    setting, card or permission is touched).
++    """
++    try:
++        import jarvis_power
++        return jarvis_power.in_flight()
++    except Exception:
++        return None
++
++
+ def _abort(resp) -> None:
+     """Kill an upstream response now, rather than closing it politely.
+ 
+@@ -1581,51 +2035,33 @@
+ 
+ 
+ def _token_ok(handler) -> bool:
+-    """A shared secret on the way IN, not just on the way out.
++    """The token decision, behind the N3 failure-rate bucket.
+ 
+-    JARVIS_API_KEY only ever authenticated this proxy TO Jarvis; the port
+-    itself took anything that arrived. That is survivable while the bind is
+-    loopback, but _origin_ok deliberately allows same-host access so the phone
+-    can reach this over Tailscale - and on a tailnet "any device that can
+-    route to me" is not an acceptable definition of "me". Set HUD_TOKEN to
+-    require a matching X-Jarvis-Token; leave it unset and the check is skipped
+-    with a warning at boot, so the loopback-only setup still just works.
+-    """
+-    if not HUD_TOKEN:
+-        # No secret configured, so the only caller we are willing to believe is
+-        # one on this machine. The bind is already loopback, but that is a
+-        # single line away from being changed for phone access, and the origin
+-        # check alone lets any LOCAL process through with one header. Make the
+-        # weak configuration fail closed at the edge instead of relying on the
+-        # bind address to be right.
+-        peer = (handler.client_address or ("",))[0]
+-        return peer in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+-
+-    # Three ways to present it, because a header alone locks out the very UI
+-    # this server ships. Setting HUD_TOKEN used to 401 every request the HUD
+-    # made - the page has no field for a token and no way to attach one - so
+-    # the only way to use the HUD was to turn the token off. A protection you
+-    # have to disable to get any work done is not a protection.
+-    #
+-    #   X-Jarvis-Token   scripts, the phone client, curl
+-    #   jarvis_token=    cookie set on first load; SameSite=Strict, so a
+-    #                    cross-site request does NOT carry it and the CSRF
+-    #                    property the origin check gives us is preserved
+-    #   ?token=          the one-time bootstrap that plants that cookie
+-    # compare_digest refuses non-ASCII str with a TypeError, and headers
+-    # arrive latin-1 decoded, so an attacker-chosen byte crashed the handler
+-    # and printed a traceback with local paths. Compare bytes; any failure
+-    # to even compare is a refusal.
+-    try:
+-        want = HUD_TOKEN.encode("utf-8")
+-        for cand in (handler.headers.get("X-Jarvis-Token") or "",
+-                     _cookie(handler, "jarvis_token"),
+-                     _query_token(handler)):
+-            if cand and hmac.compare_digest(cand.encode("utf-8", "replace"), want):
+-                return True
+-    except Exception:
++    `jarvis_owner_check.token_ok` is the pure decision. Before it runs, a peer
++    already over the bucket is refused without touching the token at all; a
++    valid token resets that peer. Only requests that PRESENTED a token are
++    counted, so ordinary unauthenticated status polls never fill the bucket.
++    The 429 itself is written by `_request_gate`'s `_send`, not here, so no
++    route changes.
++    """
++    import jarvis_owner_check as _oc
++    peer = (handler.client_address or ("",))[0]
++    if _oc.TOKEN_FAILURES.blocked(peer):
+         return False
+-    return False
++    ok = _oc.token_ok(handler, HUD_TOKEN, _cookie2, _query2)
++    if ok:
++        _oc.TOKEN_FAILURES.succeeded(peer)
++    elif _oc.request_carries_token(handler):
++        _oc.TOKEN_FAILURES.failed(peer)
++    return ok
++
++
++def _cookie2(handler) -> str:
++    return _cookie(handler, "jarvis_token")
++
++
++def _query2(handler) -> str:
++    return _query_token(handler)
+ 
+ 
+ def _cookie(handler, name: str) -> str:
+@@ -1685,9 +2121,19 @@
+ 
+ 
+ def _auth_headers(extra: dict | None = None) -> dict:
++    # The one place a request's Authorization header is built. A cloud lane
++    # carries its own service's key instead of Jarvis's pairing token: the
++    # resolved lane is read back from jarvis_chatbot_api, never a name in this
++    # file - never logged, never on disk (rule 3). A local lane stores nothing,
++    # so this behaves as it did before.
+     headers = dict(extra or {})
+-    if JARVIS_API_KEY:
+-        headers["Authorization"] = f"Bearer {JARVIS_API_KEY}"
++    try:
++        import jarvis_chatbot_api as _api
++        bearer = _api.last_lane_state().get("key") or JARVIS_API_KEY
++    except Exception:
++        bearer = JARVIS_API_KEY
++    if bearer:
++        headers["Authorization"] = f"Bearer {bearer}"
+     return headers
+ 
+ 
+@@ -2395,6 +2841,33 @@
+     return {"hits": pack(hits), "near": pack(near), "available": True}
+ 
+ 
++def _retrieve_counts(query: str) -> dict:
++    """The same search as retrieve(), answered as COUNTS ONLY.
++
++    retrieve-count.patch, the owner's decision of 2026-10-08 (the brief is
++    docs/RETRIEVE-PORT-BRIEF.md, option B). The desktop's own trace prints up
++    to 150 characters of the real matched words - a saved fact, a document,
++    every Logseq page read off disk - which is exactly why the desktop blanks
++    it while the memory lists are hidden. The phone must never be sent a word
++    of that, so it has no path to it: this reply carries no `hits`, no `near`,
++    no id, no kind and no text. The one step in this module that puts matched
++    text into a reply is never reached from here at all.
++
++    The numbers still agree with the desktop's trace exactly, because the
++    scoring is the same call - the words are built on the PC and dropped on
++    the PC, and only these four keys leave."""
++    if not query.strip():
++        return {"available": bool(ROUTING), "count_only": True,
++                "recalled": 0, "near": 0}
++    full = retrieve(query)
++    return {
++        "available": full.get("available") is True,
++        "count_only": True,
++        "recalled": len(full.get("hits") or ()),
++        "near": len(full.get("near") or ()),
++    }
++
++
+ # --------------------------------------------------------------------------
+ # HTTP
+ # --------------------------------------------------------------------------
+@@ -2855,7 +3328,7 @@
+                                         "error": f"{type(exc).__name__}: {exc}"})
+ 
+         if path in ("/api/attention", "/api/digest", "/api/jobs",
+-                    "/api/undo", "/api/ledger"):
++                    "/api/undo", "/api/ledger", "/api/limits"):
+             # Read-only, every one of them. Nothing here decides an approval,
+             # reverts a file or cancels a job on a GET - a state-changing
+             # thing behind a GET is one stray link-preview away from
+@@ -2869,14 +3342,33 @@
+                     import jarvis_arbiter
+                     return self._send(200, {"available": True,
+                                             **jarvis_arbiter.status()})
++                if path == "/api/limits":
++                    # Every limit this app may change, with what the owner's
++                    # file says now and the owner's words for each one. The
++                    # WRITE route is /api/limits/settings; this one only reads,
++                    # like every other route in this block.
++                    import jarvis_limits
++                    return self._send(200, {"available": True,
++                                            **jarvis_limits.view()})
+                 if path == "/api/digest":
+                     import jarvis_arbiter
+                     return self._send(200, {"available": True,
+                                             **jarvis_arbiter.digest()})
+                 if path == "/api/jobs":
+                     import jarvis_jobs
++                    # jobs-routes.patch: the pane can create a job and answer a
++                    # parked grant now, so the read it already makes carries
++                    # the two facts those need - whether anything is ticking
++                    # (a job created with the heartbeat off would never run)
++                    # and the grants a parked job is waiting on (what the
++                    # owner is being asked to allow, and for which job). Both
++                    # are material the list above already carries: an action
++                    # name and a job id, never a param and never a result.
+                     return self._send(200, {"available": True,
+                                             "jobs": jarvis_jobs.jobs(),
++                                            "grants": jarvis_jobs.pending_grants(),
++                                            "ticking": bool(_ENGINE and getattr(
++                                                _ENGINE, "running", False)),
+                                             "status": jarvis_jobs.status()})
+                 if path == "/api/undo":
+                     import jarvis_undo
+@@ -3001,10 +3493,25 @@
+                 from urllib.parse import parse_qs
+                 tid = (parse_qs(self.path.split("?", 1)[1]).get("turn_id") or [""])[0] \
+                     if "?" in self.path else ""
+-                got = jarvis_feedback.mark_of(tid)
+-                if got is None:
++                state = jarvis_feedback.state_of(tid)
++                if state is None:
+                     return self._send(404, {"error": "no answer with that id on this machine"})
+-                return self._send(200, {"turn_id": tid, "mark": got})
++                return self._send(200, {"turn_id": tid, **state})
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++
++        if path == "/api/prompt/coach":
++            # prompt-coach.patch - the prompt coach's own state: whether it is
++            # on, and the words the settings screen shows. It reads one small
++            # file and calls no model, so it is safe to ask for often.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                import jarvis_prompt_coach
++                return self._send(200, jarvis_prompt_coach.status())
+             except Exception as exc:
+                 return self._send(503, {"available": False,
+                                         "error": f"{type(exc).__name__}: {exc}"})
+@@ -3023,6 +3530,25 @@
+                 return self._send(503, {"available": False,
+                                         "error": f"{type(exc).__name__}: {exc}"})
+ 
++        if path == "/api/tasks":
++            # tasks.patch - the job list: work that outlives one chat turn.
++            # Counted only: ids, tool names, states and step counts, never
++            # the text of a note - the same rule jarvis_task_control above
++            # follows, so this cannot become a new way for private words to
++            # reach a lock screen. The readable feed for the PC's own window
++            # is jarvis_tasks.JobList().feed().
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                import jarvis_tasks
++                jarvis_tasks.boot_once()
++                return self._send(200, jarvis_tasks.JobList().status())
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++
+         if path == "/api/notes/capture":
+             # note-capture.patch - how a note the owner filed ended (waiting,
+             # filed, not filed and why, failed), never its text; with no id,
+@@ -3074,6 +3600,74 @@
+                 return self._send(503, {"available": False,
+                                         "error": f"{type(exc).__name__}: {exc}"})
+ 
++        if path == "/api/bench":
++            # bench.patch (2026-11-04): the self-benchmark's controls screen
++            # (jarvis_bench.py; DESIGN.md sections 3 and 6). READ-ONLY: the two
++            # cards, what each lane has installed, the ladders the controls
++            # snap to, whether a run is in flight, and the last run. It starts
++            # and loads NOTHING. `?model=` adds that model's layer count and
++            # trained context; that is one /api/show round trip and is paid
++            # only when a model is actually picked.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                from urllib.parse import parse_qs
++                qs = (parse_qs(self.path.split("?", 1)[1])
++                      if "?" in self.path else {})
++                pick = (qs.get("model") or [""])[0]
++                lane = (qs.get("lane") or ["everyday"])[0]
++                import jarvis_bench
++                return self._send(200, jarvis_bench.controls_view(model=pick,
++                                                                 lane=lane))
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++
++        if path.startswith("/api/bench/run/"):
++            # bench.patch (2026-11-04): how the run is going, and its numbers
++            # when it is done. A screen polls this; a two-minute benchmark never
++            # holds a request thread. 200 {state: running|done|failed, step, of,
++            # partial, result?}; 404 when no run has that id.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                import jarvis_bench
++                code, out = jarvis_bench.view(path[len("/api/bench/run/"):])
++                return self._send(code, out)
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++
++        if path == "/api/bench/history":
++            # bench.patch (2026-11-04): the benchmark history, newest first -
++            # its OWN file (`bench.jsonl`), never the chat history and never
++            # `/api/history`. ?limit=&model=&lane=&preset=. Numbers, model and
++            # lane names, and a short machine reason; never a word the owner
++            # said and never a prompt. This route is the read half; deleting a
++            # row arrives with the history window (DESIGN.md phase 3).
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                from urllib.parse import parse_qs
++                qs = (parse_qs(self.path.split("?", 1)[1])
++                      if "?" in self.path else {})
++                limit = (qs.get("limit") or ["20"])[0]
++                import jarvis_bench
++                return self._send(200, jarvis_bench.history(
++                    limit=int(limit) if str(limit).isdigit() else 20,
++                    model=(qs.get("model") or [""])[0],
++                    lane=(qs.get("lane") or [""])[0],
++                    preset=(qs.get("preset") or [""])[0]))
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++
+         if path == "/api/search":
+             # web-search.patch - web search (jarvis_search.py, the owner's
+             # decisions of 2026-09-25): which of the five providers is chosen,
+@@ -3149,6 +3743,23 @@
+                 # The exception's NAME only: its message could quote a setting.
+                 return self._send(503, {"available": False, "error": type(exc).__name__})
+ 
++        if path == "/api/big-coder":
++            # big-coder.patch - the 30B coder: both cards, with Jarvis paused
++            # (jarvis_big_coder.py, JARVIS-API section 126). READ-ONLY: the
++            # opt-in switch, what is loaded where right now, and what a start
++            # would touch. It changes nothing, loads nothing, downloads
++            # nothing, and every call is loopback.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                import jarvis_big_coder
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++            code, out = jarvis_big_coder.handle_get()
++            return self._send(code, out)
+         if path == "/api/data-health":
+             # data-health.patch - "Data health in the preflight" (feasibility
+             # I97, docs/FEASIBILITY-AUDIT-2026-09-26.md: "Small, read-only" /
+@@ -3191,6 +3802,25 @@
+                 # The exception's NAME only: its message could quote a setting.
+                 return self._send(503, {"available": False, "error": type(exc).__name__})
+ 
++        if path == "/api/phone/apps":
++            # phone-apps.patch (2026-11-02): the apps Jarvis may open on the
++            # owner's phone - the [phone_apps] allow-list (see the settings file),
++            # by the names the owner wrote and the packages they chose.
++            # READ-ONLY: no app is added or removed here. Adding and removing
++            # is the POST half below, and every one of those raises ONE
++            # approval card before anything is written.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                import jarvis_phone_apps
++                code, out = jarvis_phone_apps.handle_get()
++                return self._send(code, out)
++            except Exception as exc:
++                # The exception's NAME only: its message could quote a setting.
++                return self._send(503, {"available": False, "error": type(exc).__name__})
++
+         if path == "/api/manner":
+             # manner.patch - how Jarvis words things (jarvis_manner.py, the
+             # owner's decision of 2026-09-25): "warm" (the default) or
+@@ -3271,6 +3901,31 @@
+             except Exception as exc:
+                 # The exception's NAME only: its message could quote a setting.
+                 return self._send(503, {"available": False, "error": type(exc).__name__})
++        if path == "/api/accounts/addresses":
++            # accounts.patch - the ADDRESSES of the owner's accounts
++            # (jarvis_accounts.py; the owner's decision of 2026-10-06:
++            # "anything needing a key or a sign-in should be settable in the
++            # Jarvis app itself"). The eight addresses and choices the
++            # desktop's Settings -> Accounts card collects: the mail server,
++            # its port and its mailbox; the sending server, its port and how
++            # the email is encrypted; the Home Assistant address; and the
++            # calendar's CalDAV address - each with whether it is already set
++            # as a Windows environment variable, which still wins on every
++            # read. NEVER a key, a password, a token or the private calendar
++            # link: those are written straight into Windows Credential
++            # Manager by the desktop's own Rust and never travel over HTTP
++            # (CLAUDE.md rule 3), and the POST below refuses to carry one.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                import jarvis_accounts
++                code, out = jarvis_accounts.handle_get()
++                return self._send(code, out)
++            except Exception as exc:
++                # The exception's NAME only: its message could quote a setting.
++                return self._send(503, {"available": False, "error": type(exc).__name__})
+ 
+         if path == "/api/schedule":
+             # schedule.patch - "Coming up": the timers, alarms, reminders and
+@@ -3292,6 +3947,26 @@
+                 # The exception's NAME only: its message could quote a row.
+                 return self._send(503, {"available": False, "error": type(exc).__name__})
+ 
++        if path == "/api/schedule/upcoming":
++            # schedule-upcoming.patch (PR-S2, 2026-11-30): ONE read for both
++            # apps' "Coming up" (jarvis_schedule_upcoming.py) - today /
++            # tomorrow / this week / overdue, bounded, read-only. The phone
++            # keeps a cached copy of this answer for an offline read; neither
++            # app re-implements the scheduler's grouping. Behind the token like
++            # /api/schedule: a reminder's words are the owner's own.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                import jarvis_schedule_upcoming
++                code, out = jarvis_schedule_upcoming.handle_get(
++                    self.path.split("?", 1)[1] if "?" in self.path else "")
++                return self._send(code, out)
++            except Exception as exc:
++                # The exception's NAME only, as for /api/schedule.
++                return self._send(503, {"available": False, "error": type(exc).__name__})
++
+         if path == "/api/briefing":
+             # briefing.patch - the morning briefing (jarvis_briefing.py): the
+             # latest one (kept in memory only, never on disk), whether one is
+@@ -3309,6 +3984,27 @@
+                 # The exception's NAME only, as for /api/schedule.
+                 return self._send(503, {"available": False, "error": type(exc).__name__})
+ 
++        if path == "/api/work":
++            # work.patch - the work setups: five combinations of local models,
++            # each for a kind of work, each explained in plain words before the
++            # owner starts (jarvis_work.py, and its design note
++            # .dsh-scratch/android-verify/WORK-SETUPS-DESIGN-2026-10-10.md).
++            # Reads only: which setups exist for this PC's own cards, which of
++            # their models are downloaded, which one is running now, and which
++            # one the owner chose. It starts nothing, loads nothing, downloads
++            # nothing and changes no model. Model names and measured numbers;
++            # never a token.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                import jarvis_work
++                return self._send(200, jarvis_work.status())
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++
+         if path in ("/api/wiki", "/api/wiki/ingest"):
+             # wiki.patch - the wiki builder (jarvis_wiki.py). GET /api/wiki:
+             # whether it can run (it needs the second card's "wiki" lane),
+@@ -3426,13 +4122,17 @@
+                 return self._send(500, {"error": type(exc).__name__})
+             return self._send(code, out)
+ 
+-        if path in ("/api/memory/learning", "/api/memory/auto"):
++        if path in ("/api/memory/learning", "/api/memory/auto",
++                    "/api/memory/fault"):
+             # auto-learn.patch - automatic learning (jarvis_auto_learn.py,
+             # docs/JARVIS-API.md section 19). /api/memory/learning: both
+             # switches, whether a card for either is waiting, and background
+             # learning's own switch as `enabled`. /api/memory/auto: the facts
+-            # saved without a card, newest first (?limit=&before=). Read-only,
+-            # behind the token like every memory route.
++            # saved without a card, newest first (?limit=&before=). And since
++            # 2026-11-09 /api/memory/fault: the ONE fault banner both apps
++            # read - the PC's own reason, sentence, count and times, never a
++            # fact's words. All three are reads, behind the token like every
++            # memory route.
+             if not _origin_ok(self):
+                 return self._send(403, {"error": "cross-origin request refused"})
+             if not _token_ok(self):
+@@ -3718,7 +4418,19 @@
+                         pass
+                     if card:
+                         items.append(card)
+-                    return self._send(200, {"available": bool(_ENGINE), "items": items})
++                    # The phone's "Findings" note reads a `checks` count out of
++                    # this body - top-level, or under a "status" object
++                    # (jarvis-client BrainScreen.kt:2503-2509) - and it never
++                    # found one, so it went on saying "no background checks
++                    # have been built" whether the engine had one registered
++                    # or none. `watchers` is the engine's own list of checks
++                    # (`Engine.checks`), the same length the boot banner
++                    # prints. Nothing else about the body changes: the HUD
++                    # already draws `items`, and only the note was wrong.
++                    return self._send(200, {"available": bool(_ENGINE),
++                                            "checks": (len(_ENGINE.watchers)
++                                                       if _ENGINE else 0),
++                                            "items": items})
+                 if path == "/api/compute":
+                     return self._send(200, jarvis_compute.plan().as_dict())
+             except Exception as exc:
+@@ -3746,7 +4458,15 @@
+ 
+         if path == "/api/retrieve":
+             from urllib.parse import parse_qs, urlparse
+-            q = (parse_qs(urlparse(self.path).query).get("q") or [""])[0]
++            params = parse_qs(urlparse(self.path).query)
++            q = (params.get("q") or [""])[0]
++            # retrieve-count.patch: `count=1` is the phone's read. The owner's
++            # decision of 2026-10-08 was "just the number": the phone shows how
++            # many were recalled and how many were near misses, and never a word
++            # of any of them. Answered by _retrieve_counts above, which has no
++            # way to put text in a reply at all.
++            if (params.get("count") or [""])[0].strip().lower() in ("1", "true", "yes", "on"):
++                return self._send(200, _retrieve_counts(q))
+             if not q.strip():
+                 return self._send(200, {"hits": [], "near": [], "available": ROUTING})
+             return self._send(200, retrieve(q))
+@@ -3824,6 +4544,16 @@
+                 # answer, and the named list of configured-but-down pieces.
+                 "phone_listener": phone_listener,
+                 "degraded": degraded,
++                # activity-turn-guard.patch (2026-11-06): READ-ONLY, additive,
++                # and deliberately the same words as /api/version's `activity`,
++                # so a client that ignores both behaves exactly as before (the
++                # desktop's own connect-time fallback already looks for
++                # `status.activity`). The age and the hold reason are the
++                # diagnostic half: a busy state that has not moved for hours is
++                # the leftover the benchmark used to mistake for a live turn.
++                "activity": str(_activity_status().get("state") or ""),
++                "activity_age_s": _activity_status().get("age_s"),
++                "busy_reason": _busy_reason_for_status(),
+             })
+ 
+         return self._send(404, {"error": "not found"})
+@@ -3831,6 +4561,44 @@
+     # -- POST --------------------------------------------------------------
+ 
+     def do_POST(self):
++        """Run one POST. A /api/chat turn cannot leave "thinking" behind.
++
++        activity-turn-guard.patch (2026-11-06): every OTHER exit from a chat
++        turn already reports "idle" (the `finally` round the answer path), but
++        that block starts a long way DOWN the handler: a turn answered by the
++        quick fast path returns before it, and anything that raises while the
++        lane, the memory and the payload are being chosen never reaches it -
++        so the mark stayed on "thinking" for ever. Measured 2026-11-06: the
++        benchmark then refused with "Jarvis is answering" for over four hours,
++        and only restarting the desktop app (and with it this backend) cleared
++        it. This wrapper is the one place every /api/chat request passes
++        through and every way out of it returns to, so the mark is cleared
++        here - and jarvis_bench's exact in-process "an answer is streaming"
++        count is set and cleared on the same path, so a real turn still
++        refuses the benchmark however long it runs.
++
++        A busy mark is not trusted forever on its own: jarvis_events clears
++        one that shows no progress for five minutes (`clear_if_stale`), and
++        the heartbeats below keep a REAL turn's mark fresh.
++        """
++        if self.path.split("?", 1)[0] != "/api/chat":
++            return self._do_post()
++        try:
++            import jarvis_bench
++            jarvis_bench.note_answer_start()
++        except Exception:
++            pass
++        try:
++            return self._do_post()
++        finally:
++            try:
++                import jarvis_bench
++                jarvis_bench.note_answer_end()
++            except Exception:
++                pass
++            _activity("idle")
++
++    def _do_post(self):
+         self._headers_sent = False
+         route = self.path.split("?", 1)[0]
+ 
+@@ -4031,9 +4799,13 @@
+         if route in ("/api/models/install", "/api/models/switch",
+                      "/api/models/rollback", "/api/config", "/api/skills/decide",
+                      "/api/appearance",
+-                     "/api/undo/revert", "/api/jobs/cancel", "/api/holds/cancel",
++                     "/api/undo/revert", "/api/jobs/cancel",
++                     "/api/jobs", "/api/jobs/answer", "/api/holds/cancel",
+                      "/api/attention/mute", "/api/attention/unmute",
++                     "/api/phone/apps",
++                     "/api/limits/settings",
+                      "/api/digest/seen", "/api/watch/add", "/api/watch/remove",
++                     "/api/attention/settings",
+                      "/api/watch/seen", "/api/voice/wake"):
+             if not _origin_ok(self):
+                 return self._send(403, {"error": "cross-origin request refused"})
+@@ -4078,8 +4850,11 @@
+             # One turn id, one mark. There is deliberately no list form -
+             # jarvis_feedback.mark() refuses anything but a single id - so no
+             # client can build a "mark all": that would move every counter at
+-            # once on one tap. A mark never changes memory; at most it raises
+-            # ONE "retire this?" card in the ordinary review queue.
++            # once on one tap. A mark never changes memory by itself: a wrong
++            # one may carry a why tag and the owner's own correction words, and
++            # that asks for ONE card in the ordinary memory review queue - an
++            # UPDATE card when words were typed, a FORGET card when not. Nothing
++            # changes until a person answers the card.
+             if not _origin_ok(self):
+                 return self._send(403, {"error": "cross-origin request refused"})
+             if not _token_ok(self):
+@@ -4092,7 +4867,9 @@
+                 return self._send(400, {"error": "need an object"})
+             try:
+                 import jarvis_feedback
+-                out = jarvis_feedback.mark(body.get("turn_id"), body.get("mark"))
++                out = jarvis_feedback.mark(body.get("turn_id"), body.get("mark"),
++                                           reason=body.get("reason"),
++                                           correction=body.get("correction"))
+             except Exception as exc:
+                 return self._send(503, {"error": f"{type(exc).__name__}: {exc}"})
+             code = int(out.pop("status", 200))
+@@ -4117,6 +4894,70 @@
+                     pass
+             return self._send(code, out)
+ 
++        if route in ("/api/tasks/act", "/api/tasks/input"):
++            # tasks.patch - Pause, Resume, Cancel and Retry a job, and answer
++            # a question it stopped on. The rules are jarvis_tasks.JobList's
++            # own (`_move` and `answer`); this only checks who is asking.
++            # **Nothing here approves anything**: Resume puts a job back in
++            # the queue and every step of it still raises its own card when
++            # its turn comes. Cancel and Pause are immediate, because
++            # stopping is never gated.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                body = json.loads(_read_body(self) or b"{}")
++            except (ValueError, json.JSONDecodeError) as exc:
++                return self._send(400, {"error": str(exc)})
++            try:
++                import jarvis_tasks
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++            jobs = jarvis_tasks.JobList()
++            tid = str(body.get("id") or "")
++            try:
++                if route.endswith("/input"):
++                    got = jobs.answer(tid, str(body.get("answer") or ""))
++                else:
++                    act = str(body.get("act") or "")
++                    if act not in ("pause", "resume", "cancel", "retry"):
++                        return self._send(400, {"error": "act must be pause, resume, "
++                                                         "cancel or retry"})
++                    got = getattr(jobs, act)(tid)
++            except jarvis_tasks.Refused as exc:
++                return self._send(409, {"error": str(exc)})
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++            return self._send(200, {"id": got.id, "state": got.status})
++
++        if route in ("/api/prompt/coach", "/api/prompt/coach/setting"):
++            # prompt-coach.patch - "Coach this", and the switch that turns it
++            # on. **Neither approves anything.** The critique is advice the
++            # owner is free to ignore - a score of 1 out of 10 still sends -
++            # and the switch only reads words the chat is about to send to the
++            # same local model anyway. Neither one reaches the gate.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                body = json.loads(_read_body(self) or b"{}")
++            except (ValueError, json.JSONDecodeError) as exc:
++                return self._send(400, {"error": str(exc)})
++            try:
++                import jarvis_prompt_coach
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++            if route.endswith("/setting"):
++                code, out = jarvis_prompt_coach.handle_setting(body)
++                return self._send(code, out)
++            code, out = jarvis_prompt_coach.handle_post(body)
++            return self._send(code, out)
++
+         if route in ("/api/task/pause", "/api/task/resume", "/api/task/stop",
+                      "/api/task/note") or (route.startswith("/api/pending/")
+                                            and route.endswith("/amend")):
+@@ -4250,14 +5091,16 @@
+             return self._send(code, out)
+ 
+         if route == "/api/asks_first/tools":
+-            # tools-enable.patch - offering a reading tool to the AI model at
++            # tools-enable.patch - offering one named tool to the AI model at
+             # all (jarvis_asks_first.py, the owner's answer of 2026-09-27): a
+             # DIFFERENT thing from /api/asks_first/tier - whether the model is
+             # offered a tool at all ([tools].enabled), never whether it asks
+             # first. {"enabled": true} is the PC only, ONE approval card
+-            # (enable_reading_tool) that needs Windows Hello - jarvis_owner_
+-            # check.PC_ONLY_ACTIONS refuses its approval from any other
+-            # device. {"enabled": false} is instant, from either app.
++            # (enable_reading_tool) and it is a RISKY card: Windows Hello on
++            # this PC, and on the phone that phone's own signed approval (a
++            # fingerprint or PIN) - the owner's ruling of 2026-11-10, "let the
++            # phone approve tool switches too". {"enabled": false} is instant,
++            # from either app, and needs no card and no check.
+             # Desktop only by CLAUDE.md's standing rule; the phone reads the
+             # same GET /api/asks_first and simply does not show the new
+             # "tools" key it now carries.
+@@ -4364,6 +5207,44 @@
+                 code, out = jarvis_hardware.request_measure()
+             return self._send(code, out)
+ 
++        if route in ("/api/bench/run", "/api/bench/cancel"):
++            # bench.patch (2026-11-04): start ONE benchmark, or stop the one
++            # running.
++            #   run    {"model", "lane", "num_ctx", "num_gpu", "num_predict",
++            #           "prefill_tokens", "repeats", "warmup", "unload",
++            #           "confirm": {"model", "lane", "may_evict": true}}
++            #   cancel {"run_id"}
++            # NO APPROVAL CARD, and that is a RECORDED decision, not a shortcut:
++            # decisions.d/2026-11-04-self-benchmark-no-approval-card.md (rolled
++            # into docs/DECISIONS.md) records it and its reasoning. The precedent
++            # is POST /api/hardware/measure, cardless for the same reason - short
++            # prompts, no setting changed - and the owner pressing Measure is
++            # the actor. What a card would buy is bought explicitly: `confirm`
++            # is mandatory and a POST without it measures nothing. The run is
++            # ASYNCHRONOUS, so a two-minute run cannot hang a request thread.
++            # 200 {"ok": true, "run_id", ...}; 400 bad body or no confirm; 409
++            # refused with a sentence; 503 could not start.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                body = json.loads(_read_body(self) or b"{}")
++            except (ValueError, json.JSONDecodeError) as exc:
++                return self._send(400, {"error": str(exc)})
++            if not isinstance(body, dict):
++                return self._send(400, {"error": "body must be an object"})
++            try:
++                import jarvis_bench
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++            if route == "/api/bench/cancel":
++                code, out = jarvis_bench.cancel(str(body.get("run_id") or ""))
++            else:
++                code, out = jarvis_bench.start(body)
++            return self._send(code, out)
++
+         if route in ("/api/search/settings", "/api/search/test"):
+             # web-search.patch - web search (jarvis_search.py).
+             #   settings: ONE change per request - {"provider": id} or
+@@ -4393,6 +5274,31 @@
+             else:
+                 code, out = jarvis_search.handle_test(body)
+             return self._send(code, out)
++        if route == "/api/accounts/addresses":
++            # accounts.patch - ONE change per request: {"imap_host": ...},
++            # {"smtp_tls": "starttls"}, {"home_url": ...} and the rest of
++            # jarvis_accounts.FIELDS; "" clears that one here, and an
++            # environment variable the owner already set still wins on every
++            # read. The value is checked for shape, and a plain http:// one
++            # only on this PC or the owner's own networks. There is NO route
++            # for a key, a password, a token or the private calendar link:
++            # those are typed on the PC and live in Windows Credential
++            # Manager (CLAUDE.md rule 3), and this route refuses every name
++            # but the eight.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                body = json.loads(_read_body(self) or b"{}")
++            except (ValueError, json.JSONDecodeError) as exc:
++                return self._send(400, {"error": str(exc)})
++            try:
++                import jarvis_accounts
++            except Exception as exc:
++                return self._send(503, {"available": False, "error": type(exc).__name__})
++            code, out = jarvis_accounts.handle_settings(body)
++            return self._send(code, out)
+ 
+         if route == "/api/manner":
+             # manner.patch - {"manner": "warm"} or {"manner": "plain"}, at
+@@ -4502,6 +5408,46 @@
+             code, out = jarvis_briefing.handle_senders(body)
+             return self._send(code, out)
+ 
++        if route in ("/api/work/recommend", "/api/work/choose"):
++            # work.patch - the two writes of the work setups (jarvis_work.py).
++            #
++            #   recommend {"words": "<what the owner said>"}: which setup to
++            #     OFFER for those words, and the sentence to say. It is offered
++            #     and nothing else: this call switches no model, loads none and
++            #     writes nothing at all. The answer carries `switched: false`
++            #     and, when the model is already downloaded, the ONE step that
++            #     would switch it - the existing /api/models/switch card, which
++            #     the app raises and the owner decides.
++            #
++            #   choose {"setup": "everyday" | "coding" | "admin" | "long" |
++            #     "specialist" | null}: remembers the owner's choice and
++            #     returns the setup with its step. It changes NO model and no
++            #     setting; the switch is its own card, as always (CLAUDE.md:
++            #     switching a model raises an approval card like any other
++            #     change - so this route raises none and does none).
++            #
++            # 200 {"ok": true, ...}; 400 {"error": "<a plain sentence>"}.
++            # No new gate action, no new tier, no download route: every model
++            # change still goes through the card the owner already knows.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                body = json.loads(_read_body(self) or b"{}")
++            except (ValueError, json.JSONDecodeError) as exc:
++                return self._send(400, {"error": str(exc)})
++            try:
++                import jarvis_work
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++            if route == "/api/work/recommend":
++                code, out = jarvis_work.handle_recommend(body)
++            else:
++                code, out = jarvis_work.handle_choose(body)
++            return self._send(code, out)
++
+         if route == "/api/wiki/ingest":
+             # wiki.patch - "Add to wiki" for one document in Sources. The
+             # second card's model reads it and proposes pages, then ONE
+@@ -4639,10 +5585,15 @@
+ 
+         if route in ("/api/history/delete", "/api/history/settings",
+                      "/api/history/tags", "/api/history/tags/suggest", "/api/history/tag",
+-                     "/api/history/fork", "/api/history/mark", "/api/history/pin"):
++                     "/api/history/fork", "/api/history/mark", "/api/history/pin",
++                     "/api/history/archive"):
+             # chat-history.patch (jarvis_chat_log.py).
+             #   delete {"id": "<conversation id>"}: that one conversation is
+             #   deleted. One per request; there is no delete-all.
++            #   archive {"id": "<conversation id>", "archived": true|false}:
++            #   put one chat away, or take it out again (Unarchive). One chat,
++            #   reversible, metadata only, no card - it reveals nothing and
++            #   sends nothing.
+             #   settings {"enabled": false}: off at once, and a waiting card
+             #   is withdrawn; what is already kept stays. {"enabled": true}:
+             #   ONE approval card (history_enable, tier "ask"), 202
+@@ -4671,12 +5622,14 @@
+                 return self._send(500, {"error": type(exc).__name__})
+             return self._send(code, out)
+ 
+-        if route in ("/api/memory/learning/auto", "/api/memory/learning/sensitive"):
++        if route in ("/api/memory/learning/auto", "/api/memory/learning/sensitive",
++                     "/api/memory/learning/paraphrase", "/api/memory/fault/retry"):
+             # auto-learn.patch (jarvis_auto_learn.py).
+             #   {"enabled": false}: off at once, never a card, and a waiting
+             #   card is withdrawn. {"enabled": true}: ONE approval card
+-            #   (learning_auto_enable / learning_sensitive_enable, tier
+-            #   "ask"), 202 "waiting", on only if it is approved.
++            #   (learning_auto_enable / learning_sensitive_enable /
++            #   learning_paraphrase_enable, tier "ask"), 202 "waiting", on
++            #   only if it is approved.
+             if not _origin_ok(self):
+                 return self._send(403, {"error": "cross-origin request refused"})
+             if not _token_ok(self):
+@@ -4695,7 +5648,14 @@
+             except Exception:
+                 return self._send(503, _NO_AUTO_LEARN)
+             try:
+-                code, out = jarvis_auto_learn.handle_post(route, body)
++                # 2026-11-09: /api/memory/fault/retry re-runs the failed
++                # batch check with the learner's OWN handles - the same
++                # functions and the same model this PC already learns with,
++                # so no new route for the model and nothing off this PC. The
++                # three switches ignore them.
++                code, out = jarvis_auto_learn.handle_post(
++                    route, body, learning_on=learning_enabled(),
++                    model=_extract_model(), ollama=getattr(jarvis_extract, "OLLAMA", None))
+             except Exception as exc:
+                 return self._send(500, {"error": type(exc).__name__})
+             return self._send(code, out)
+@@ -5030,6 +5990,70 @@
+             return self._send(200, {"ok": True, "id": new_id, "replaced": body["id"],
+                                     "was": fact.get("text"), "now": text})
+ 
++        if route == "/api/big-coder":
++            # big-coder.patch - the one write. {"on": true|false} sets the
++            # opt-in switch (ON is ONE approval card, change_own_config, tier
++            # "ask"; OFF is immediate). {"action": "start"|"stop"} runs the
++            # mode: it announces the pause, pauses BOTH live lanes, proves from
++            # /api/ps that they went, loads the model on both cards at the
++            # largest zero-spill context measured, and puts both lanes back
++            # exactly as they were when it stops. A lane that will not pause
++            # means NOTHING is loaded - it never runs beside a lane. No new
++            # gate action, no download, nothing leaves this PC.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                body = json.loads(_read_body(self) or b"{}")
++            except (ValueError, json.JSONDecodeError) as exc:
++                return self._send(400, {"error": str(exc)})
++            try:
++                import jarvis_big_coder
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++            host = str((getattr(self, "client_address", None) or ("",))[0])
++            by = "this PC" if host in ("127.0.0.1", "::1") else "another device"
++            code, out = jarvis_big_coder.handle_post(body, by=by)
++            return self._send(code, out)
++        if route in ("/api/app-control/run", "/api/app-control/step",
++                     "/api/app-control/plan"):
++            # app-control.patch (2026-10-19) - the backend half of the owner's
++            # "fuller automation inside other apps". The PC is the brain and
++            # the gate; the phone is the hands. /run checks the owner's
++            # allow-list and one atomic plan and raises ONE change_own_config
++            # card - it runs nothing. /step is the phone asking for the ONE
++            # approved step, or reporting after it; a changed screen stops the
++            # run. The feature is OFF by default and this patch adds no way to
++            # switch it on, so every refusal says so in plain words. Nothing
++            # here approves anything: the card is the only yes, and
++            # jarvis_app_control.py's own docstring has the whole contract.
++            # /plan is the same card's other way in (2026-10-20): the owner's
++            # words and the phone's masked screen go to the LOCAL model, which
++            # proposes ONE step; that proposal still goes through /run's own
++            # validation and refusal list before a card exists.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                body = json.loads(_read_body(self) or b"{}")
++            except (ValueError, json.JSONDecodeError) as exc:
++                return self._send(400, {"error": str(exc)})
++            try:
++                import jarvis_app_control
++            except Exception as exc:
++                return self._send(503, {"available": False,
++                                        "error": f"{type(exc).__name__}: {exc}"})
++            if route == "/api/app-control/run":
++                code, out = jarvis_app_control.stage_run(body)
++            elif route == "/api/app-control/step":
++                code, out = jarvis_app_control.step(body)
++            else:
++                code, out = jarvis_app_control.plan_round(body)
++            return self._send(code, out)
++
+         if route == "/api/memory/decide":
+             if not _origin_ok(self):
+                 return self._send(403, {"error": "cross-origin request refused"})
+@@ -5129,6 +6153,19 @@
+             return self._send(400, {"error": "bad json"})
+         if not isinstance(body, dict):
+             return self._send(400, {"error": "body must be a JSON object"})
++        # private-chat.patch: read the private flag and release the device
++        # sighting the token check HELD, before anything else in the turn. The
++        # token check writes a device's last_seen before the body exists, so
++        # the devices wrapper holds it; dropping it here (private) or
++        # committing it (ordinary) means no early return or exception below can
++        # leave a private turn's sighting for the wrapper to write. A devices
++        # import failure leaves no wrapper installed, so there is nothing held.
++        _private = _private_chat(body)
++        try:
++            import jarvis_devices
++            (jarvis_devices.drop_seen if _private else jarvis_devices.commit_seen)(self)
++        except Exception:
++            pass
+         # An empty body is a dropped prompt, not an empty conversation. Say so
+         # instead of forwarding a blank turn upstream, which is what happened
+         # before: a chunked request had no Content-Length, read(0) returned
+@@ -5202,7 +6239,18 @@
+         jarvis_side_memory = jarvis_injects_memory()
+ 
+         # ---- pick the lane ------------------------------------------------
+-        if ROUTING and body.get("auto", True):
++        # f01-manual-lane-gate.patch: BOTH ways of picking a lane now come
++        # through the ONE jarvis_router.choose() call below, so a gate added
++        # to it reaches both by construction. They used to have one each: the
++        # automatic path ran every gate, and the manual path (`else:`, below)
++        # built a Decision of its own and ran none - so
++        # `{"lane": "<cloud lane>", "auto": false}` reached a cloud model with
++        # private memory text, a tainted conversation, a picture or the
++        # owner's screen attached (F-01, 2026-10-27). `manual_pick` is the
++        # manual path's own flag; `_manual_decision()` at the bottom applies
++        # the router's answer to it, and the rule is in `_manual_lane()`.
++        if ROUTING:
++            manual_pick = not body.get("auto", True)
+             budget = jarvis_router.Budget.load()
+             tainted = _history_tainted(messages, body)
+             decision = jarvis_router.choose(
+@@ -5210,7 +6258,35 @@
+                 local_model=local_model,
+                 # While Jarvis injects memory itself we cannot escalate safely:
+                 # it would attach your facts to a free-tier cloud request.
+-                lanes=[] if jarvis_side_memory else lanes,
++                # cloud-say-yes.patch: Project Mode's gate, on the SAME line
++                # and never as a second `lanes=` argument - a repeated keyword
++                # argument is a SyntaxError ("keyword argument repeated"), so
++                # the backend would not start at all. `[]` is the one value
++                # that can only ever REMOVE a lane, so empty lanes stay empty
++                # and the lanes that were passed are never added to.
++                #
++                # 2026-11-03 (the owner's decision, after the field test): an
++                # ORDINARY turn with NO project active KEEPS its cloud lanes -
++                # the router's own gates (private, tainted, picture, no-lane,
++                # complexity, budget) and the PC's standing escalation switch
++                # still decide, exactly as they do for every turn, and a lane
++                # is never added here that was not offered before. An ACTIVE
++                # project that is NOT Shareable still zeroes the lanes: that
++                # privacy promise is unchanged (docs/PROJECTS-DESIGN.md).
++                #
++                # THE ID IS TESTED BEFORE IT IS USED, and that is not
++                # tidiness: Projects.get() RAISES KeyError for an id that is
++                # not a string (Projects._project_row: "if not isinstance(pid,
++                # str) ... raise KeyError(pid)"), and active_project_id() is
++                # None on EVERY ordinary turn. Handing that None to get() is
++                # a KeyError out of the chat turn - measured against the real
++                # module, not assumed. A module with no active_project_id at
++                # all answers "local", the direction that cannot send words
++                # anywhere. An id that IS a string but is not a row would
++                # still raise; jarvis_projects' own delete path clears the
++                # mode file when it deletes the active project, so no such id
++                # is left.
++                lanes=[] if jarvis_side_memory else (lambda m: ([] if (not hasattr(m, "active_project_id") or (isinstance((p := m.active_project_id()), str) and bool(p) and not bool((m.get().get(p) or {}).get("shareable")))) else lanes))(__import__("jarvis_projects")),
+                 has_image=bool(body.get("has_image")),
+                 conversation_tainted=tainted,
+                 budget=budget,
+@@ -5224,16 +6300,74 @@
+                 # tainted or picture turn out - it only ever turns gate 6
+                 # from "offer" into "escalate" for a question that had
+                 # already cleared every other gate on its own merits.
+-                owner_said_yes=bool(body.get("cloud_yes")),
++                # f01-manual-lane-gate.patch: a manual pick IS the owner's yes
++                # for THIS one question - choosing the lane in the app is the
++                # same gesture as pressing "Try the cloud model" - and that is
++                # what lets the gates above answer the only question that
++                # matters here: may this turn use a cloud lane AT ALL? Every
++                # gate still runs, in the same order; the pick answers gate 6
++                # and nothing else. Without a pick this is the line
++                # cloud-say-yes.patch added, read exactly as before.
++                # cloud-escalate.patch (2026-10-27): the HUD page sends
++                # `cloud_yes` while the PC's escalation box is on, so from
++                # the HUD it is a STANDING yes and counts only while this
++                # PC's own file still says on - a stale page cannot turn a
++                # switch that has been turned off into a yes for one
++                # question. Another client's `cloud_yes` (the phone's
++                # "Try the cloud model", the desktop window's strip) is the
++                # per-question tap it always was. The standing switch
++                # itself is read by jarvis_router.choose(), never from
++                # anything a client sent.
++                owner_said_yes=(
++                    (bool(body.get("cloud_yes")) and (
++                        str((getattr(self, "headers", None) or {}).get(
++                            "X-Jarvis-Client") or "").strip().lower() != "hud"
++                        or bool(__import__("jarvis_presets").escalate_on())))
++                    or manual_pick),
++                # f01-manual-lane-gate.patch, 2026-12-12 (the quiet offer's
++                # tap): the app sends back the local answer that FAILED its
++                # quick check, so choose() re-checks it on this PC before an
++                # easy question may leave. It is read for that check only and
++                # sent nowhere; a cloud_yes WITHOUT it keeps an easy question
++                # here, so the HUD's standing box cannot send one.
++                local_answer=(body.get("local_answer") if isinstance(body.get("local_answer"), str) else None),
++                local_finish=str(body.get("local_finish") or "")[:40],
+                 # screen.patch: a turn carrying the owner's screen never
+                 # leaves this PC - not when it is long, not when a cloud lane
+                 # is offered, not when the owner said yes to the cloud for
+                 # it. The router's own gate "screen" (test_router_private_terms).
+                 has_screen=_screen_turn(body),
++                # attached-file.patch (2026-10-29): a turn carrying a file the
++                # owner attached never leaves this PC either - not when it is
++                # long, not when a cloud lane is offered, not when the owner
++                # said yes to the cloud for it, and not on the manual pick
++                # (f01-manual-lane-gate comes through this same call). Its own
++                # gate name, "file", so the route header says why, and it is
++                # answered before the private check, the budget and the offer:
++                # there is nothing to ask about a turn that cannot go.
++                has_file=_file_turn(body),
++                # router-strikes.patch: the router keys the 2-strike
++                # fallback on THIS conversation id, so two local failures
++                # in one chat can let a coding turn's third attempt reach
++                # the cloud. A chat with no id shares the empty key; a new
++                # id starts at zero by construction.
++                conversation=body.get("conversation_id") or "",
+             )
+             if jarvis_side_memory and decision.gate == "unavailable":
+                 decision.reason = "escalation off while Jarvis injects memory itself"
+                 decision.gate = "privacy"
++            if manual_pick:
++                # f01-manual-lane-gate.patch: the pick itself, and nothing
++                # else. A pick of the local model is exactly what it was
++                # before this patch. A pick of any other lane is a CLOUD pick
++                # and is used only when the decision above landed on a cloud
++                # lane; otherwise the turn stays on the local model and the
++                # reason says why, in the same `X-Jarvis-Route` field a
++                # refused automatic decision already uses. `_manual_lane()`
++                # is the rule, and it never sends a turn out "just because
++                # the owner picked the lane".
++                decision = _manual_decision(body.get("lane") or local_model,
++                                            local_model, decision, lanes)
+         else:
+             tainted = _history_tainted(messages, body)
+             chosen = body.get("lane") or local_model
+@@ -5614,20 +6748,103 @@
+         if _about_added:
+             route_header["about_card"] = "added"
+ 
+-        def _completions_url(lane: str) -> str:
++        def _completions_url(lane: str, body: dict) -> str:
+             # The local lane talks to Ollama directly, which has spoken this
+             # exact OpenAI-compatible shape for a long time - no separate
+-            # agent process required. A non-local lane (only reachable at
+-            # all when PROXY_FILE lists one - see _lane_names()) still goes
+-            # to JARVIS_URL, because this project has no other cloud-lane
+-            # transport today. That path is therefore unimplemented in
+-            # practice on a machine with no litellm-proxy.yaml, which is
+-            # every machine so far; it is left as-is rather than silently
+-            # papered over, so the day a cloud lane is actually configured
+-            # this is the one place that needs a real answer, not a second
+-            # thing to discover broken.
+-            return (f"{OLLAMA_URL}/v1/chat/completions" if lane == local_model
+-                    else f"{JARVIS_URL}/v1/chat/completions")
++            # agent process required.
++            #
++            # A non-local lane goes to the service behind it: which service,
++            # which model, which key and why it cannot be used are
++            # `lane_state()`'s answer in jarvis_chatbot_api.py, not this file's.
++            # A lane this PC cannot pay for comes back with no address, so the
++            # request goes to the LOCAL endpoint and nothing is spent. The local
++            # lane is passed as the empty name, which clears this thread's
++            # answer - a hop back down cannot leave a cloud key behind (rule 3).
++            #
++            # `body` is the request `_open` is about to send - its own copy of
++            # `payload`, handed in as a parameter on purpose. This function is
++            # nested in do_POST, where a bare `body` is do_POST's PARSED
++            # REQUEST, and `_open`'s copy is a sibling's local, never in scope
++            # here: writing `body["model"]` without the parameter put the
++            # service's model on an object nothing serialises and left the
++            # LANE's own name on the request that went out. The caller passes
++            # the dict it is about to give `json.dumps`, in the same call, so
++            # the address and the model asked of it can never disagree.
++            try:
++                import jarvis_chatbot_api as _api
++                _state = _api.lane_state(lane if lane != local_model else "")
++            except Exception:
++                _state = {}
++            # FAIL CLOSED on a lane this PC cannot place (2026-11-18, the
++            # owner's ruling on the caller half of the rule-1 guard).
++            # `jarvis_chatbot_api.lane_service()` now answers ("", "") for
++            # every name outside `CLOUD_LANES`, and `lane_state()` hands that
++            # back as an empty `pid` and `model`. That is a REFUSAL, not the
++            # local signal: with no address the block below would fall back to
++            # the LOCAL endpoint while `body["model"]` still held a name this
++            # PC has no model for, and the owner would get a 503 from an
++            # endpoint they never chose. So a cloud-intent lane that names no
++            # service is refused here, by name, BEFORE any URL is built. It
++            # travels as a 404 - a client error, deliberately NOT one of
++            # `DEGRADABLE`'s codes, so the degrade loop cannot turn the
++            # refusal into a silent local answer - and the relay's own reader
++            # sends this body straight to the app. The local lane is asked for
++            # as the empty name below, and a local-intent fallback lane is
++            # exempt: that name is a local model, not a lost cloud lane.
++            if (lane != local_model
++                    and not bool(getattr(decision, "inject_memory", False))
++                    and not _state.get("pid")
++                    and not _state.get("model")):
++                label = " ".join(
++                    "".join(c if c.isprintable() else " " for c in str(lane)).split())[:60]
++                refusal = (f'There is no lane called "{label}" on this PC, so '
++                           "nothing was sent. Pick the local model, or a lane "
++                           "this PC offers, and ask again.")
++                import io
++                raise urllib.error.HTTPError(
++                    "jarvis://no-such-lane", 404, "no such lane", None,
++                    io.BytesIO(refusal.encode("utf-8")))
++            # 2026-11-19, the external review's ruling 6.5. The cloud answer is
++            # BOUNDED, not truncated: jarvis_chatbot_api composes ONE body for
++            # every cloud request - the concise-by-default instruction in front
++            # of the owner's newest turn, and max_tokens at the 4,096 / 8,192
++            # ceiling (coding and deep-analysis turns get the larger one). It is
++            # called HERE, in the one function every hop of the degrade loop
++            # builds its request through, so no caller can miss it. It runs
++            # before the cap below on purpose: that call can only LOWER the
++            # bound, never raise it. A local lane, or one this PC cannot pay
++            # for, comes back unchanged.
++            try:
++                body.update(_api.cloud_request_body(
++                    body, _state,
++                    complexity=float(getattr(decision, "complexity", 0.0) or 0.0)))
++            except Exception:
++                pass
++            # A provider's address and key come from ONE call, but the key is
++            # a SECOND read of Credential Manager and can come back empty.
++            # `_auth_headers` would then fall back to Jarvis's own pairing
++            # token, so no key means no address: this PC answers instead.
++            if _state.get("url") and _state.get("key"):
++                body["model"] = _state["model"]
++                # 2026-11-03, the blank-cloud-answer fix. A service whose
++                # hidden reasoning is billed INSIDE max_tokens (DeepSeek today;
++                # `Preset.reasoning == "inside"` in jarvis_chatbot_api) must be
++                # given room for the thinking AND the answer. Measured twice on
++                # this PC - the 2026-10-14 field test and again on 2026-11-03 -
++                # `max_tokens: 2048` was spent entirely on `reasoning_tokens`
++                # and the visible answer came back empty (`finish_reason:
++                # "length"`, `content: ""`). The relay default was never the
++                # lane's own number: `lane_state()`'s `cap` is, and it is what
++                # money_check() priced the worst case with, so sending it can
++                # neither pass the month's limit nor spend money on a blank
++                # answer. `cloud_request_cap` holds the one rule.
++                try:
++                    body["max_tokens"] = _api.cloud_request_cap(
++                        _state, int(body.get("max_tokens") or 0))
++                except Exception:
++                    pass
++                return _state["url"]
++            return f"{active_ollama_url()}/v1/chat/completions"
+ 
+         # A rate-limited lane should step down, not surface a 429 to the user.
+         # jarvis_router.degrade() has always described that chain; nothing
+@@ -5667,6 +6884,17 @@
+             body = {k: v for k, v in body.items() if k not in _CHAT_CLIENT_FIELDS}
+             if "messages" in body:
+                 body["messages"] = _chat_client_fields_off(body["messages"])
++            # attached-file.patch (2026-10-29): the file the owner attached to a
++            # chat never reaches a relay, whatever route brought the turn here.
++            # jarvis_router.choose() answers gate "file" for such a turn, so
++            # this is the belt to that gate: the words cannot be in a cloud
++            # request even if a client forgot its `has_file` flag, because the
++            # field comes off every message on every hop, unconditionally.
++            if isinstance(body.get("messages"), list):
++                body["messages"] = [
++                    ({k: v for k, v in m.items() if k != "attachment"}
++                     if isinstance(m, dict) else m)
++                    for m in body["messages"]]
+             if lane == local_model and isinstance(body.get("messages"), list):
+                 # rules-first-relay.patch. Ollama puts the Modelfile's SYSTEM
+                 # block (the Jarvis rules) in front only when the first
+@@ -5725,13 +6953,14 @@
+                 body["messages"] = [cloud_identity] + said[-1:]
+             return urllib.request.urlopen(
+                 urllib.request.Request(
+-                    _completions_url(lane),
++                    _completions_url(lane, body),
+                     data=json.dumps(body).encode("utf-8"),
+                     headers=_auth_headers({"Content-Type": "application/json"}),
+                     method="POST",
+                 ), timeout=300)
+ 
+         DEGRADABLE = {429, 500, 502, 503, 504}
++        _conversation = body.get("conversation_id") or ""
+         lane = decision.lane
+         upstream = None
+         first_error = None
+@@ -5768,6 +6997,12 @@
+         # before. The `finally` still runs: this PC's record of the turn
+         # (not for a temporary chat) and the learner, which skips a command
+         # like this one (jarvis_intake.owner_turns).
++        # private-chat.patch: a private turn offers NO tool (the one switch
++        # both chat call sites below read) and writes no hud-budget.json.
++        # `_private` itself was read at the top of the turn.
++        _private_turn(cfg, body)
++        if _private:
++            budget = None
+         # briefing.patch: the owner is talking to Jarvis now, so no offer
+         # nobody asked for is put to them for two minutes (jarvis_backoff.py).
+         # The time only, in memory; never the words.
+@@ -5786,7 +7021,8 @@
+                 _local = self.connection.getsockname()[0]
+             except Exception:
+                 _local = None
+-            _quick = jarvis_quick.answer_turn(body, peer=_peer, local=_local)
++            _quick = jarvis_quick.answer_turn(body, peer=_peer, local=_local,
++                                              private=_private)
+         except Exception:
+             _quick = None
+         if _quick is not None:
+@@ -5795,6 +7031,9 @@
+             if _temporary_chat(body) and route_header.get("memory_side") != "jarvis":
+                 route_header["memory_side"] = "none"
+                 route_header["temporary"] = True
++            if _private:
++                # private-chat.patch: said plainly on every private answer.
++                route_header["private"] = True
+             # briefing.patch: a briefing that quotes calendar titles read
+             # outside text, so this PC's record of the turn says the calendar
+             # was read - the conversation then counts as having read outside
+@@ -5824,23 +7063,48 @@
+         # chat bubble, because the header has to go out before run_local_turn
+         # is even called. Absent on every other turn. Never raises: a
+         # missing module changes nothing here.
++        #
++        # cloud-honesty.patch (2026-10-28, the AI-safety audit's M1): ONE rule
++        # with the answering turn. `jarvis_wellbeing.crisis_in_turn` reads the
++        # NEWEST USER MESSAGE, whatever its provenance, and both this header
++        # and jarvis_agent._TurnWatch ask it - so the calm panel these apps
++        # draw and the help line the answer carries can no longer be decided
++        # from different words. This block used to test `messages[-1]` itself
++        # while the turn tested `newest_own_words` (typed/voice only), which
++        # is why a distress message pasted, shared, captioning a picture or
++        # said with a FAILED voice print showed the panel and never the line.
++        # `_crisis_turn` is read by the hunk below, which refuses a cloud lane
++        # for such a turn.
++        _crisis_turn = False
+         try:
+             import jarvis_wellbeing
+-            _wb_last = messages[-1] if messages else {}
+-            _wb_content = _wb_last.get("content") if isinstance(_wb_last, dict) else None
+-            if (isinstance(_wb_last, dict) and _wb_last.get("role") == "user"
+-                    and isinstance(_wb_content, str)
+-                    and jarvis_wellbeing.crisis(_wb_content)):
++            _crisis_turn = bool(jarvis_wellbeing.crisis_in_turn(messages))
++            if _crisis_turn:
+                 route_header["wellbeing"] = "crisis"
++                # crisis-route.patch (2026-11-20, ruling 5.2): the taint gate
++                # already keeps a crisis turn on this PC, and that is NOT
++                # weakened here - but the header only said "taint", so an app
++                # could not say WHY the turn stayed local. The crisis rule is
++                # evaluated independently, on its own check: `crisis` says this
++                # IS a crisis turn (even when taint also fired), and
++                # `cloud_refused: "crisis"` says a cloud lane was in play and is
++                # not being used because of it. Two ADDED header keys only: the
++                # decision, its gate and the lane are untouched, and nothing is
++                # sent anywhere on this path.
++                route_header["crisis"] = True
++                if lane != local_model or getattr(decision, "gate", "") == "taint":
++                    route_header["cloud_refused"] = "crisis"
+         except Exception:
+-            pass
++            _crisis_turn = False
+         # Times this answer: first word, total, words and tokens per second.
+         # Numbers only, to a file on this PC - speed-record.patch and
+         # jarvis_speed.py. None if that module is not there, and every use
+         # below checks, so timing can never be the reason an answer fails.
+         try:
+             import jarvis_speed
+-            _speed = jarvis_speed.start(lane)
++            # private-chat.patch: no speed record for a private turn.
++            _speed = (jarvis_speed.start(lane)
++                      if _persist_ok("speed", body) else None)
+         except Exception:
+             _speed = None
+         # Tools only on the local lane, never on a cloud one - a tool result
+@@ -5868,8 +7132,62 @@
+             _agent_ok = hasattr(jarvis_agent, "content_type")
+         except Exception:
+             _agent_ok = False
+-        use_tools = (lane == local_model
++        # local-model-guard.patch (2026-11-18): a local turn whose SAVED model
++        # cannot run on this lane comes back from jarvis_router.choose() naming
++        # the model the lane IS configured for, with inject_memory=True - every
++        # local decision carries that, and no cloud decision ever does (the
++        # router's own promise: "cloud turns get your raw question and nothing
++        # else"). inject_memory is the signal rather than a new Decision flag:
++        # it already means "this turn is answered on this PC by the local
++        # model", and a second flag would be a second thing to keep in step
++        # with it. Without this line use_tools is False for that turn, so it
++        # falls to the plain relay below - which resolves a lane name it does
++        # not know through jarvis_chatbot_api.lane_service(), and an unknown
++        # name falls back to a CLOUD provider (measured 2026-11-18). A private
++        # prompt must never reach that; a router-only fallback would have been
++        # a privacy hole, not a fix.
++        use_tools = ((lane == local_model or decision.inject_memory)
+                      and _agent_ok)
++        if _crisis_turn and lane != local_model and _agent_ok:
++            # cloud-honesty.patch (2026-10-28, the AI-safety audit's H1 and
++            # M1, the half no correction can fix after the fact). A cloud lane
++            # makes no tool calls and is the one lane where nothing can be
++            # verified - so a distress message sent to one is a distress
++            # message answered by a third party with no help line, on the
++            # turn where the line matters most. Rule 1 of this project says
++            # it does not leave this PC at all, and the router's own private
++            # backstop already refuses it unless a lane was picked BY HAND -
++            # which is exactly the hole F-01 was found in (2026-10-27) and
++            # which must not be the only thing standing between a crisis
++            # message and a cloud provider.
++            #
++            # So the turn is answered HERE. The route header says so rather
++            # than pretending the owner's pick was honoured: `where` is
++            # "local" (set by the local branch below), `lane` names the model
++            # that really answered, and `cloud_refused` says why. The reply
++            # itself carries the fixed help text, because jarvis_agent's own
++            # crisis check runs on these same words.
++            #
++            # `_agent_ok` is required for the rebind to mean anything: without
++            # jarvis_agent.py there is no local answering loop to hand the
++            # turn to, and `use_tools` could not become True. That case is a
++            # backend too old to have the module this whole patch stack
++            # depends on; it keeps the plain local relay, which at least never
++            # sends the words anywhere.
++            lane = local_model
++            route_header["lane"] = lane
++            route_header["cloud_refused"] = "crisis"
++            route_header["reason"] = (str(route_header.get("reason") or "")
++                                      + "; answered on this PC: a message like this is never "
++                                        "sent to a cloud provider")
++            if is_cloud:
++                # The payload was built cloud-shaped (user turns only, no
++                # memory). Rebuild it as a local turn would have been - the
++                # same rebuild the degrade loop makes (body's own transcript).
++                messages = body.get("messages") or []
++                is_cloud = False
++            payload = _build_payload(lane)
++            use_tools = True
+         # The degrade loop below opens its own connection to negotiate a
+         # lane; jarvis_agent.run_local_turn makes its own requests entirely,
+         # so running both would mean two live completions for one turn. Not
+@@ -5950,7 +7268,7 @@
+         # served it. Before, both recorded the pre-degrade lane.
+         if ROUTING and budget is not None and lane in lanes:
+             budget.spend()
+-        if GATING:
++        if GATING and _persist_ok("route_audit", body):
+             try:
+                 import jarvis_framework as _fw
+                 _fw.audit_log("route", {
+@@ -5989,6 +7307,12 @@
+                         route_header["remember_off"] = True
+                 except Exception:
+                     pass
++            if _private:
++                # private-chat.patch: the header says it plainly, whether or
++                # not memory was Jarvis's own (the temporary flag above is
++                # left out in that case; this one never is) - on every answer
++                # the turn actually produces after the body was read.
++                route_header["private"] = True
+             # feedback.patch: give this answer an id the owner can mark right
+             # or wrong, and note which remembered facts went into it - ids
+             # only, never text. Here, AFTER the degrade loop, because
+@@ -5999,8 +7323,11 @@
+             # an answer fails.
+             try:
+                 import jarvis_feedback
+-                route_header["turn_id"] = jarvis_feedback.record_turn(
+-                    route_header.get("injected_ids") or [])
++                # private-chat.patch: a private answer gets no turn id and no
++                # feedback row - it was never recorded anywhere else either.
++                if _persist_ok("feedback_turn", body):
++                    route_header["turn_id"] = jarvis_feedback.record_turn(
++                        route_header.get("injected_ids") or [])
+             except Exception:
+                 pass
+             # second-card-suggest.patch: remember a crisis turn's id (in
+@@ -6068,8 +7395,8 @@
+                 try:
+                     if hasattr(jarvis_agent, "choose_lane"):
+                         _lane2 = jarvis_agent.choose_lane(
+-                            messages, lane, ollama_url=OLLAMA_URL, request=payload,
+-                            enabled_tools=set((cfg.get("tools") or {}).get("enabled") or []))
++                            messages, lane, ollama_url=active_ollama_url(), request=payload,
++                            enabled_tools=jarvis_agent.enabled_tools_for_turn(cfg))
+                 except Exception:
+                     _lane2 = None
+                 if _lane2 is not None:
+@@ -6087,10 +7414,11 @@
+                 try:
+                     import jarvis_agent
+                     _turn = jarvis_agent.run_local_turn(
+-                        messages, lane, ollama_url=OLLAMA_URL,
+-                        enabled_tools=set((cfg.get("tools") or {}).get("enabled") or []),
++                        messages, lane, ollama_url=active_ollama_url(),
++                        enabled_tools=jarvis_agent.enabled_tools_for_turn(cfg),
+                         stream_out=lambda chunk: (self.wfile.write(chunk),
+                                                    self.wfile.flush(),
++                                                   _activity_touch(),
+                                                    _speed.feed(chunk)
+                                                    if _speed is not None else None),
+                         # chat-stream.patch: what the app asked for (stream,
+@@ -6105,6 +7433,14 @@
+                         # that knows the argument.
+                         **({"lane_choice": _lane2}
+                            if hasattr(jarvis_agent, "choose_lane") else {}),
++                        # private-chat.patch: a private turn is told to the
++                        # agent itself - it runs no tool whatever the hud's
++                        # tool list resolved to, records no chain line and
++                        # writes nothing at the end - and its gate refuses
++                        # anything else, so no approvals row, no receipt and no
++                        # card. The model is answered without the tool.
++                        **({"gate_check": _private_gate, "private": True}
++                           if _private else {}),
+                         # The same doorbell every other capability uses to
+                         # say what it is doing while it does it - see
+                         # jarvis_ui_control.py/jarvis_android_control.py's
+@@ -6122,6 +7458,15 @@
+                     # leaving, by returning rather than raising, so only an
+                     # answer that really finished is recorded.
+                     _turn = _turn or {}
++                    # router-strikes.patch (2026-11-20): the local answering
++                    # loop reports a failed turn by RETURNING a summary with no
++                    # finish_reason (Ollama down, model missing, a tool-loop bug),
++                    # and a real answer by returning one. A client that went away
++                    # is neither: nobody is there to record it for.
++                    if _turn.get("finish_reason"):
++                        _clear_local_failures(lane, local_model, _conversation)
++                    elif not _turn.get("client_gone"):
++                        _note_local_failure(lane, local_model, _conversation)
+                     # chat-history.patch: the answer and the tools that ran,
+                     # for this PC's record of the turn (in `finally`, below).
+                     _history["turn"] = _turn
+@@ -6137,10 +7482,13 @@
+                     # and chat works exactly as before this patch.
+                     try:
+                         import jarvis_sources
+-                        jarvis_sources.record(
+-                            route_header.get("turn_id"),
+-                            _turn.get("tool_sources") or [],
+-                            _turn.get("unverified_quotes") or [])
++                        # private-chat.patch: no answer-sources row for a
++                        # private turn (there is no turn id to attach it to).
++                        if _persist_ok("sources", body):
++                            jarvis_sources.record(
++                                route_header.get("turn_id"),
++                                _turn.get("tool_sources") or [],
++                                _turn.get("unverified_quotes") or [])
+                     except Exception:
+                         pass
+                     # second-card-suggest.patch: jarvis_agent's own crisis
+@@ -6255,8 +7603,26 @@
+                     if lane != local_model:
+                         try:
+                             import jarvis_chatbot_api as _api
+-                            _says = _api.CloudAnswer("event-stream" in str(
+-                                upstream.headers.get("Content-Type", "")).lower())
++                            # cloud-escalate.patch (2026-10-27): this turn
++                            # may have been escalated with no click at all -
++                            # the PC's standing switch, or "send this to
++                            # the cloud" typed in the message - and the
++                            # measured behaviour on exactly those questions
++                            # is `finish_reason: "length"` with no answer
++                            # (four of four, the 2026-10-14 field test). So
++                            # the reader is told, and a reply with nothing
++                            # usable in it is answered HERE instead, under
++                            # one honest line, rather than shown as the
++                            # model's private working-out. A turn the owner
++                            # clicked for is untouched - byte for byte what
++                            # the 2026-10-14 decision made it.
++                            _says = _api.CloudAnswer(
++                                "event-stream" in str(
++                                    upstream.headers.get("Content-Type", "")).lower(),
++                                auto=bool(getattr(decision, "auto", False)),
++                                fallback=(lambda: __import__("jarvis_agent").answer_here(
++                                    messages, local_model,
++                                    ollama_url=active_ollama_url())))
+                         except Exception:
+                             _says = None
+                     try:
+@@ -6268,6 +7634,11 @@
+                             chunk = _read(1024)
+                             if not chunk:
+                                 break
++                            # activity-turn-guard.patch (2026-11-06): bytes are
++                            # moving, so this turn is alive - the stale lease
++                            # must never clear a mark that a real answer keeps
++                            # refreshing.
++                            _activity_touch()
+                             # reasoning-fallback: what the reader withholds is
+                             # not dropped - close(), below, writes it. The
+                             # meter is fed the SERVICE's own bytes, in the same
+@@ -6281,7 +7652,37 @@
+                             if _speed is not None:
+                                 _speed.feed(chunk)
+                         if _says is not None:
+-                            _out = _says.close()
++                            # cloud-honesty.patch (2026-10-28, the AI-safety
++                            # audit's H1). This branch used to copy the
++                            # provider's stream straight out, so every honesty
++                            # line a local answer carries was missing here -
++                            # on the one lane where no tool can run and a
++                            # claim of action is therefore unbackable by
++                            # construction ("I've emailed Alex the plan" from
++                            # a model that has no email tool at all).
++                            #
++                            # The lines come from the SAME function the local
++                            # answer uses (`jarvis_agent.postscript_lines`,
++                            # reached through `cloud_postscript`), with an
++                            # empty step list - nothing ran, so nothing can
++                            # back anything - and they are written by
++                            # `CloudAnswer.close(tail=...)` AFTER the model's
++                            # words and BEFORE the events that end the stream,
++                            # which is the only place a reader here still
++                            # reads. A backend whose jarvis_chatbot_api.py
++                            # predates `answer_text()` gets its answer exactly
++                            # as before rather than an error.
++                            _cg_tail = []
++                            try:
++                                if hasattr(_says, "answer_text"):
++                                    import jarvis_agent as _cg_agent
++                                    _cg_tail = [
++                                        line for _kind, line in _cg_agent.cloud_postscript(
++                                            _says.answer_text(), body.get("messages"))]
++                            except Exception:
++                                _cg_tail = []
++                            _out = (_says.close(_cg_tail)
++                                    if hasattr(_says, "answer_text") else _says.close())
+                             if _out:
+                                 self.wfile.write(_out)
+                                 self.wfile.flush()
+@@ -6289,6 +7690,7 @@
+                         # cut off by the phone dropping out never reaches here.
+                         if _speed is not None:
+                             _speed.finish(lane)
++                        _clear_local_failures(lane, local_model, _conversation)
+                     except (BrokenPipeError, ConnectionResetError, TimeoutError, socket.timeout):
+                         # The phone dropped off mid-stream. Headers are already
+                         # sent, so there is nothing to report down a socket that
+@@ -6301,6 +7703,7 @@
+                         _abort(upstream)
+                         return
+         except urllib.error.HTTPError as exc:
++            _note_local_failure(lane, local_model, _conversation)
+             self._send(exc.code, {
+                 "error": exc.read().decode("utf-8", "replace")[:600],
+                 "route": route_header,
+@@ -6309,13 +7712,14 @@
+             return
+         except Exception as exc:
+             try:
++                _note_local_failure(lane, local_model, _conversation)
+                 # chat-stream.patch: what to DO, first. The cloud line used
+                 # to say "Start it with `uv run jarvis serve`" - a program
+                 # this setup never installs.
+                 unreachable_msg = (
+                     f"The local model is not running. Open Ollama on this PC "
+                     f"(or run `ollama serve`), then try again. "
+-                    f"(Details: nothing answered at {OLLAMA_URL}: {exc})"
++                    f"(Details: nothing answered at {active_ollama_url()}: {exc})"
+                     if lane == local_model else
+                     f"The cloud model is not set up on this PC - nothing "
+                     f"answers at {JARVIS_URL}. Pick the local model and ask "
+@@ -6375,8 +7779,12 @@
+             # reproduced against the real jarvis_chat_log.py).
+             try:
+                 import jarvis_chat_log
+-                if (not _temporary_chat(body)
+-                        or getattr(jarvis_chat_log, "TEMPORARY_CHAT", False)):
++                # private-chat.patch: not even the temporary chat's RAM-only
++                # registry call is made - jarvis_chat_log._housekeeping() and
++                # _seed() run before its own temporary early-return, so the
++                # only provable zero-write path is not to call it at all.
++                if (not _private and (not _temporary_chat(body)
++                        or getattr(jarvis_chat_log, "TEMPORARY_CHAT", False))):
+                     jarvis_chat_log.record_turn(
+                         (dict(body, temporary=True) if _temporary_chat(body) else body),
+                         lane=str(route_header.get("lane") or lane),
+@@ -6554,22 +7962,17 @@
+ 
+ 
+ def _origin_ok(handler) -> bool:
+-    """Is this request from a page we serve, or from a non-browser client?
++    """Delegates to jarvis_owner_check.origin_ok (hud-origin-module.patch).
+ 
+-    The first version accepted any Origin that matched the Host header. Both
+-    are supplied by the caller. In a DNS-rebinding attack a page on
+-    attacker.example rebinds that name to 127.0.0.1, sends
+-    Origin: http://attacker.example and Host: attacker.example, they match,
+-    and a page you merely visited was inside the CSRF defence - approving
+-    Jarvis's own pending shell commands. The Host header is not an identity.
+-    Trust is derived from what THIS server was configured to answer on.
+-    """
+-    origin = (handler.headers.get("Origin") or "").rstrip("/")
+-    if origin:
+-        return origin in _served_origins()
+-    # No Origin: require the header the HUD sets, which forces a CORS preflight
+-    # and so cannot be produced by a drive-by simple request.
+-    return handler.headers.get("X-Jarvis-Client") == "hud"
++    The DECISION is production code in the tracked module, tested by
++    backend/test_origin.py on a clean checkout: an Origin must be one this
++    server was configured to serve, and a request with no Origin must carry
++    X-Jarvis-Client: hud (a custom header forces a CORS preflight). What stays
++    here is only the configuration read, _served_origins(), which needs the
++    bind address and HUD_PORT.
++    """
++    import jarvis_owner_check as _oc
++    return _oc.origin_ok(handler, _served_origins())
+ 
+ 
+ # The four /api/voice/* routes answered a missing jarvis_speech in four
+@@ -6618,7 +8021,7 @@
+ # and so does "screen" (a question about the owner's screen, JARVIS-API section
+ # 62: jarvis_agent reads it off the request as the app sent it - it never
+ # reaches a model).
+-_CHAT_CLIENT_FIELDS = ("provenance", "conversation_id", "device", "interrupted", "temporary", "live", "screen")
++_CHAT_CLIENT_FIELDS = ("provenance", "conversation_id", "device", "interrupted", "temporary", "private", "live", "screen")
+ 
+ _NO_CHAT_LOG = {
+     "available": False,
+@@ -6663,7 +8066,143 @@
+ # capabilities.temporary_chat asks the running server for this function by
+ # name (jarvis_events._hud_has), so an app offers the mode only on a PC that
+ # has it.
++# private-chat.patch (2026-10-25, the architect's H10 ruling). A PRIVATE chat -
++# `"private": true` on the /api/chat request - is a temporary chat plus a strict
++# reads-only promise: it recalls nothing, learns nothing, keeps nothing AND
++# every disk write its turn would make is refused. The one gate and the one
++# refusal sentence live in the shipped jarvis_private_chat.py; every helper
++# here FAILS CLOSED - if that module is missing or broken, the strict one-line
++# test is still made and a private request is still refused, so a missing file
++# can never turn a private turn into an ordinary one. Everything that changes
++# something - a timer, a setting, a personality, a note, a tool that needs a
++# card - is refused in one plain sentence before it runs; a private chat runs
++# NO tool at all and its approval gate refuses anything the model still asks
++# for, so no approval row, undo receipt or tool output can be written either.
++# The route header says `"private": true`; /api/version's
++# capabilities.private_chat is true only when the running server has this
++# patch AND the shipped module (jarvis_events probes both). An ordinary chat is
++# exactly what it was.
++_PRIVATE_REFUSAL = ("A private chat can read, search, and answer, but it doesn't change "
++                    "settings, save items, or run actions — switch back to a normal chat "
++                    "to do that.")
++
++
++def _private_chat(body) -> bool:
++    """Is this /api/chat request a private chat? FAIL CLOSED: the canonical
++    reading is jarvis_private_chat.is_private (JSON `true`, nothing else), and
++    when that module cannot be imported the same one-line test is made here
++    rather than answering False."""
++    try:
++        import jarvis_private_chat
++        return bool(jarvis_private_chat.is_private(body))
++    except Exception:
++        return isinstance(body, dict) and body.get("private") is True
++
++
++def _private_refusal() -> str:
++    """The one refusal sentence: the shipped module's copy, or a byte-identical
++    fallback when it is missing (the suite asserts they are equal)."""
++    try:
++        import jarvis_private_chat
++        return jarvis_private_chat.REFUSAL
++    except Exception:
++        return _PRIVATE_REFUSAL
++
++
++def _persist_ok(kind: str, body) -> bool:
++    """The single fail-closed write gate: may this turn write `kind` to disk?
++
++    FALSE first whenever the body says private, whatever happened to the
++    module - that is the fail-closed half. Otherwise the shipped module's own
++    persist() answers (it refuses an unknown kind); with no module and no
++    private flag this is an ordinary chat, which writes as it always did."""
++    if _private_chat(body):
++        return False
++    try:
++        import jarvis_private_chat
++        return bool(jarvis_private_chat.persist(kind, body))
++    except Exception:
++        return True
++
++
++def _private_turn(cfg, body) -> bool:
++    """private-chat.patch: a private chat runs NO tool at all. Empties the
++    tools list both chat call sites below read, and answers whether this turn
++    is private. Stricter than refusing only the mutating/card-gated tools, and
++    that is what makes the zero-write promise provable: no tool means no
++    approval row, no undo receipt, no tool output kept or replayed."""
++    private = _private_chat(body)
++    if private:
++        cfg["tools"] = dict(cfg.get("tools") or {})
++        cfg["tools"]["enabled"] = []
++    return private
++
++
++def _private_gate(action, detail, prompt=""):
++    """private-chat.patch: NOTHING is approved in a private chat. Handed to the
++    agent's tool loop, this answers every `gate_check` call with a refusal and
++    never calls jarvis_gate - so no approvals row is written and no tool runs
++    (hence no undo receipt from a tool-based action either)."""
++    class _Refused:
++        allowed = False
++        tier = "ask"
++        outcome = "denied"
++        request_id = None
++
++        def __init__(self, reason):
++            self.reason = reason
++
++    return _Refused(_private_refusal())
++
++
++def _note_local_failure(lane: str, local_model: str, conversation) -> None:
++    """Record ONE local relay failure for a conversation, and nothing else.
++
++    router-strikes.patch (2026-11-20, external review ruling 6.1's HUD half):
++    `jarvis_router.note_local_failure()` and `choose(conversation=, coding=)`
++    shipped in #1408, and NOTHING CALLED THEM. This is the relay's own
++    local-failure point: a turn the local model could not answer was recorded
++    here, so the THIRD attempt at a coding turn in the same conversation may
++    reach a cloud lane under 0.40 - after every safety gate has still run, and
++    still only with the owner's yes / this PC's standing switch.
++
++    A cloud lane is never recorded: only a local attempt that produced no
++    usable answer is evidence about the local model. Nothing is decided here,
++    nothing is sent, and only the conversation id is kept - `jarvis_router`
++    stores a count, never a word.
++    """
++    if lane != local_model:
++        return
++    try:
++        import jarvis_router
++        jarvis_router.note_local_failure(conversation)
++    except Exception:
++        pass
++
++
++def _clear_local_failures(lane: str, local_model: str, conversation) -> None:
++    """A local turn really produced an answer: forget its conversation's count.
++
++    router-strikes.patch (2026-11-20, ruling 6.1). Two failures are evidence
++    the local model cannot answer a coding question; a later success is
++    evidence it can answer THIS conversation again, so the count starts over.
++    A cloud lane clears nothing, and a failure never clears anything.
++    """
++    if lane != local_model:
++        return
++    try:
++        import jarvis_router
++        jarvis_router.reset_local_failures(conversation)
++    except Exception:
++        pass
++
++
+ def _temporary_chat(body) -> bool:
++    if _private_chat(body):
++        # private-chat.patch: a private chat is a temporary chat too - memory,
++        # history and learning are suppressed by the same call sites - plus
++        # the write gate and the refusal gate, which temporary does not have.
++        return True
+     if not isinstance(body, dict):
+         return False
+     if body.get("temporary") is True:
+@@ -6701,6 +8240,23 @@
+         return False
+ 
+ 
++# attached-file.patch (2026-10-29): does the newest message of this request
++# carry a file the owner attached - the app's `has_file` flag, or the
++# `attachment` field itself? Either one keeps the turn on THIS PC
++# (jarvis_router.choose(has_file=...), gate "file"): a file's words can be
++# anything, and they ride in the NEWEST user turn - the one a cloud request
++# keeps. The flag is a claim and the field is the thing, so both are asked,
++# through jarvis_agent's own one walk. A PC that cannot say stays home.
++def _file_turn(body) -> bool:
++    try:
++        if body.get("has_file") is True:
++            return True
++        import jarvis_agent
++        return bool(jarvis_agent.newest_turn_has_file(body.get("messages")))
++    except Exception:
++        return True
++
++
+ # What the model is told instead of the recalled facts in a temporary chat,
+ # so it never claims to remember or to be saving anything.
+ _TEMPORARY_NOTE = (
+@@ -6785,35 +8341,129 @@
+ 
+ 
+ def _lane_names() -> list:
+-    if not PROXY_FILE.exists():
+-        return []
++    """The cloud lanes this PC has right now: ONE name, or none.
++
++    cloud-escalate.patch (2026-10-27). The owner's decision keeps one cloud
++    lane (`jarvis_router.CLOUD_LANE`) and drops `jarvis-critic` and
++    `jarvis-bulk`, and the list has to come from the provider he CHOSE in the
++    Presets menu rather than from a config file for a proxy that is not
++    installed and never was. This used to read `litellm-proxy.yaml` and hand
++    back three names; `docs/ACCOUNT-KEYS-DESIGN.md` already says that file
++    "is now read by nothing", and until this patch that was not true.
++
++    None is not a hole: `jarvis_router.choose()` answers gate "unavailable",
++    which is the honest answer for a PC where no cloud service has been
++    picked yet, and `main()` prints "lanes: none found" instead of naming
++    three lanes that do not exist. Never raises: a missing or broken
++    `jarvis_presets.py` reads as no lane, the direction that cannot send
++    words anywhere.
++    """
+     try:
+-        raw = PROXY_FILE.read_text(encoding="utf-8", errors="replace")
+-    except OSError:
++        import jarvis_presets
++        return list(jarvis_presets.cloud_lanes())
++    except Exception:
+         return []
+-    return list(dict.fromkeys(
+-        re.findall(r"^\s*-?\s*model_name:\s*([A-Za-z0-9_\-]+)", raw, re.M)
+-    ))
+ 
+ 
+-def _manual_decision(chosen: str, local_model: str):
+-    """You picked the lane yourself. Memory still only rides along locally."""
+-    is_local = chosen == local_model
++def _manual_lane(decide, chosen, local_model: str, lanes=None):
++    """(lane, reason, gate) for a lane the owner picked by hand - THE GATE.
++
++    Pure on purpose: it reads no module, no file and no request, so the rule
++    below is proved by calling it rather than by driving a running HUD
++    (`backend/test_hud_manual_lane_gate.py`).
++
++    A pick of `local_model` is exactly what it was before this existed: that
++    lane, gate "manual", memory riding along as on any local turn.
++
++    A pick of any OTHER lane is a pick of a CLOUD lane, and F-01 (2026-10-27)
++    is why it is not simply obeyed. `{"lane": "<cloud lane>", "auto": false}`
++    used to reach a cloud model with private memory text, a tainted
++    conversation, a picture or the owner's screen attached: the manual path
++    built its Decision itself and ran no gate at all. Such a pick is used
++    ONLY when `decide` - the decision this turn got from the ONE
++    jarvis_router.choose() call in do_POST, with the pick standing in for the
++    owner's yes - landed on a cloud lane (gate "escalate"). Everything the
++    router checks still runs first: the everyday model being one of Ollama's
++    cloud models, no lane offered, Lockdown, a tainted conversation, a
++    picture, the owner's screen, the private-topic backstop, a real secret,
++    the complexity threshold and the cloud budget. If any of them refuses, or
++    `lanes` (the lane names this PC actually offers) does not hold the chosen
++    name, or there is no router at all (`decide` is None), the turn stays on
++    the local model and `reason` says so in one plain sentence. Nothing here
++    can send a turn out "just because the owner picked the lane".
++
++    Returns the three values a Decision is built from, so no caller has to
++    re-derive the rule - and the tests can read the rule without a Decision.
++    """
++    local = str(local_model or "local")
++    pick = str(chosen or local)
++    # The client's own words go into a header: one line, short, printable, no
++    # control characters. Nothing else about the name is trusted (the
++    # membership test below is what decides), so a friendly label is all this
++    # is.
++    label = " ".join(
++        "".join(c if c.isprintable() else " " for c in pick).split())[:60]
++    if pick == local:
++        return local, "you chose this lane", "manual"
++    if decide is None:
++        return local, (f"you chose {label}, but this turn stays local: the "
++                       "routing module is not installed on this PC"), "unavailable"
++    if pick not in [str(n) for n in (lanes or [])]:
++        return local, (f"you chose {label}, but this turn stays local: this PC "
++                       "offers no cloud lane by that name"), "unavailable"
++    gate = str(getattr(decide, "gate", "") or "") or "manual"
++    if gate != "escalate" or str(getattr(decide, "lane", "") or "") == local:
++        if gate == "escalate":
++            # A cloud lane and this PC at once cannot happen; if it ever does,
++            # the header must not say "escalate" - the apps read that value as
++            # "the answer came from the cloud" on a backend without `where`.
++            gate = "manual"
++        why = " ".join(str(getattr(decide, "reason", "") or "").split())
++        return local, (f"you chose {label}, but this turn stays local: "
++                       f"{why or 'the router kept it on this machine'}"), gate
++    return pick, "you chose this lane", "manual"
++
++
++def _manual_decision(chosen: str, local_model: str, decide=None, lanes=None):
++    """You picked the lane yourself. Memory still only rides along locally.
++
++    `decide` is the decision this turn got from the ONE
++    jarvis_router.choose() call in do_POST, or None when there is no router
++    (`ROUTING` is False). `_manual_lane()` is the rule - a cloud pick is used
++    only when that decision landed on a cloud lane - and this function only
++    turns its answer into the Decision the rest of the turn reads. With no
++    router a cloud pick therefore stays local too, which is the fail-closed
++    direction: on its own this function cannot put a turn on a cloud lane.
++    """
++    picked, why, gate_name = _manual_lane(decide, chosen, local_model, lanes)
++    is_local = picked == str(local_model or "local")
++    # The turn's real complexity when there is a decision to read it from: a
++    # refused pick may name gate "complexity", and "complexity": 0.0 beside
++    # that sentence would contradict it. Without a router this keeps the 0.0
++    # the manual path has always reported.
++    complexity_of = 0.0
++    if decide is not None:
++        try:
++            complexity_of = float(getattr(decide, "complexity", 0.0) or 0.0)
++        except (TypeError, ValueError):
++            complexity_of = 0.0
+     if ROUTING:
+         return jarvis_router.Decision(
+-            chosen, "you chose this lane", "manual", 0.0, inject_memory=is_local
++            picked, why, gate_name, complexity_of, inject_memory=is_local,
++            tainted=bool(getattr(decide, "tainted", False)),
+         )
+ 
+     class _D:
+-        lane = chosen
+-        reason = "you chose this lane"
+-        gate = "manual"
+-        complexity = 0.0
++        lane = picked
++        reason = why
++        gate = gate_name
++        complexity = complexity_of
+         inject_memory = is_local
+ 
+         def as_dict(self):
+             return {"lane": self.lane, "reason": self.reason, "gate": self.gate,
+-                    "complexity": 0.0, "inject_memory": self.inject_memory}
++                    "complexity": self.complexity,
++                    "inject_memory": self.inject_memory}
+ 
+     return _D()
+ 
+@@ -6960,6 +8610,19 @@
+                 _ENGINE.start()
+                 print(f"  initiative heartbeat every {_ENGINE.heartbeat_minutes:g} min, "
+                       f"{len(_ENGINE.watchers)} watcher(s)")
++                # jobs-routes.patch: Long Fuse's job bodies register by NAME, so
++                # the create route can only offer a kind that something
++                # registered. jarvis_watch has carried its own register_job()
++                # with no caller at all, which left the ONE production body a
++                # job could run unavailable to every route; this is the caller
++                # it was written for. It approves nothing: the job it registers
++                # checks the owner's GitHub topics and writes its own findings
++                # list, exactly as its own docstring says.
++                try:
++                    import jarvis_watch
++                    jarvis_watch.register_job()
++                except Exception:
++                    pass
+         except Exception as exc:
+             print(f"  memory     layer failed to start: {type(exc).__name__}: {exc}")
+     if ROUTING:
+@@ -6993,6 +8656,14 @@
+     # is what kept that safe; it should never have been load-bearing.
+     try:
+         import jarvis_events as _ev
++        # activity-turn-guard.patch (2026-11-06): a restart already clears the
++        # in-memory activity mark; this makes that reset explicit rather than
++        # incidental, so a process that somehow starts with an old mark cannot
++        # leave the benchmark refusing for hours before anyone notices.
++        try:
++            _ev.reset_activity()
++        except Exception:
++            pass
+         _PUMP = _ev.Pump(engine=_ENGINE)
+         _PUMP.start()
+         print(f"  events     pump on, {len(_ev.POLLERS)} pollers every {_ev.POLL_SECONDS:g}s")
+@@ -7307,8 +8978,9 @@
+     # 2026-09-28; JARVIS-API section 64): GET /api/memory/forget_range and
+     # /preview (what Jarvis learned and the chats from some days, as a list
+     # the owner unticks), POST /api/memory/forget_range (ONE approval card,
+-    # memory_forget_range, listing every item - nothing changes before a
+-    # person approves it) and /undo (one tap, no card, for 10 minutes).
++    # memory_forget_range, carrying their count and the days - nothing
++    # changes before a person approves it) and /undo (one tap, no card, for
++    # 10 minutes).
+     # Wrapped round Handler here, before anything listens, like live above;
+     # every rule is in jarvis_forget_range.py.
+     try:
+@@ -7361,6 +9033,21 @@
+     except Exception as exc:
+         print(f"  animal     NOT ON ({type(exc).__name__}) - the animal options stay as they are")
+         print("             until jarvis_animal.py is back: run apply-patches.ps1 again")
++    # card-prefs.patch (the owner's request of 2026-10-09): GET /api/card-prefs
++    # and POST /api/card-prefs - "Start short" or "Always show everything" for
++    # approval cards, kept in card-prefs.json beside appearance.json and
++    # animal.json so BOTH apps read the one setting. Cosmetic, so it is once,
++    # with no approval card, either way, from either app or by asking Jarvis
++    # ("always show me the whole approval card"). Wrapped round Handler here,
++    # like animal above; the rules and the words are all in
++    # jarvis_card_summary.py.
++    try:
++        import jarvis_card_summary
++        print(jarvis_card_summary.install(Handler, origin_ok=_origin_ok,
++                                          token_ok=_token_ok, read_body=_read_body))
++    except Exception as exc:
++        print(f"  cards      NOT ON ({type(exc).__name__}) - approval cards read as they did")
++        print("             until jarvis_card_summary.py is back: run apply-patches.ps1 again")
+     # inbox-tidy.patch ("Inbox tidy by voice", the owner's decision of
+     # 2026-09-28; JARVIS-API section 95): GET /api/email/tidy (whether it is
+     # set up, and the newest tidy still open to Undo - counts only, never a
+@@ -7561,6 +9248,45 @@
+     except Exception as exc:
+         print(f"  quiz-cloud NOT ON ({type(exc).__name__}) - Grade this better is off")
+         print("             until jarvis_quiz_cloud.py is back: run apply-patches.ps1 again")
++    # chatbot-limits.patch ("Chatbot API keys" in Settings, the owner's approval of
++    # 2026-10-06; docs/ACCOUNT-KEYS-DESIGN.md steps 3-5, JARVIS-API section 87.4.1):
++    # GET /api/chatbot/money reads every service's monthly limit, what is spent, what
++    # is left and its model's price WITH where that number came from; POST sets ONE
++    # change. Raising a limit raises ONE approval card (raise_api_limit, tier ask)
++    # plus Windows Hello on the PC; lowering one, removing one, correcting a price
++    # and resetting one need no card. Both are PC only - a request from any other
++    # device is refused 403 pc_only. Wrapped round Handler here, before anything
++    # listens, like quiz-cloud above; every rule is in jarvis_chatbot_limits.py.
++    # Needs jarvis_chatbot_limits.py copied in and chatbot.patch's
++    # jarvis_chatbot_api.py; without them, or on any error, the banner says so and
++    # the route is simply not there.
++    try:
++        import jarvis_chatbot_limits
++        print(jarvis_chatbot_limits.install(Handler, origin_ok=_origin_ok,
++                                            token_ok=_token_ok, read_body=_read_body))
++    except Exception as exc:
++        print(f"  chatbot money NOT ON ({type(exc).__name__}) - chatbot money limits are off")
++        print("             until jarvis_chatbot_limits.py is back: run apply-patches.ps1 again")
++    # docker.patch ("More Docker integration", the owner's request of
++    # 2026-10-09; docs/DOCKER-INTEGRATION-DESIGN.md sections 3, 4 and 7a): the
++    # containers on Jarvis's OWN list (today SearXNG, the default web-search
++    # provider) are listed, and one can be started or stopped, through
++    # GET /api/docker/containers and POST /api/docker/service. A start is ONE
++    # card (docker_service_start, tier ask) and a stop goes through the same
++    # gate; nothing here pulls, creates, mounts or privileges anything, and a
++    # start is refused unless the pinned image is ALREADY on this PC - every
++    # refusal is in jarvis_docker.py. Wrapped round Handler here, before
++    # anything listens, like chatbot money above. It is written BEFORE
++    # screen-attach.patch on purpose: that patch's own install block must stay
++    # directly above the socket comment, so a new block goes in above it -
++    # between chatbot money's block and tutorials'.
++    try:
++        import jarvis_docker
++        print(jarvis_docker.install(Handler, origin_ok=_origin_ok,
++                                    token_ok=_token_ok, read_body=_read_body))
++    except Exception as exc:
++        print(f"  docker     NOT ON ({type(exc).__name__}) - Docker containers are off")
++        print("             until jarvis_docker.py is back: run apply-patches.ps1 again")
+     # tutorials.patch (the owner's request of 2026-10-05; docs/TUTORIALS-DESIGN.md):
+     # GET /api/tutorials, POST /api/tutorials/progress and GET /api/faq - one catalogue
+     # for both apps, and the owner's reading progress kept on the PC. It writes its own
+@@ -7573,11 +9299,252 @@
+     except Exception as exc:
+         print(f"  tutorials  NOT ON ({type(exc).__name__}) - the tutorials and FAQ are off")
+         print("             until jarvis_tutorials.py is back: run apply-patches.ps1 again")
++    # screen-attach.patch (the owner's decision of 2026-10-07;
++    # .dsh-scratch/SCREEN-ATTACH-DESIGN.md): "look at this" can hand the owner
++    # the CLEANED picture of the look, for the question box. The look itself is
++    # unchanged - the same pause rules, in their one order - and the bytes are
++    # jarvis_picture.clean's own output, never the capture. Wrapped round Handler
++    # here, before anything listens, like tutorials above; it MUST come after
++    # screen.patch, whose own route it takes over so the body is read once.
++    try:
++        import jarvis_screen_attach
++        print(jarvis_screen_attach.install(Handler, origin_ok=_origin_ok,
++                                           token_ok=_token_ok, read_body=_read_body))
++    except Exception as exc:
++        print(f"  screen     NOT ON ({type(exc).__name__}) - a look cannot hand back a picture")
++        print("             until jarvis_screen_attach.py is back: run apply-patches.ps1 again")
++    # uncensored-optins.patch (jarvis_optin_models.py; the owner's OWN decision of
++    # 2026-10-10, Decision 5). GET /api/models/uncensored lists the abliterated and
++    # uncensored .gguf files already on this PC, each labelled with the measured
++    # cost, and POST turns either switch on or off. Turning EITHER one ON is ONE
++    # approval card (uncensored_models_enable / fiction_roleplay_enable, tier
++    # "ask"); OFF is instant. Nothing is downloaded and nothing leaves this PC - the
++    # import uses a local .gguf PATH through the EXISTING models_create route, and
++    # the module refuses outright if the model store is not on this PC. Wrapped
++    # round Handler here, before anything listens, like screen-attach above.
++    #
++    # It sits HERE, just before plugin-loader.patch, and that position is
++    # load-bearing: the loader must stay the LAST entry in apply-patches.ps1's
++    # list, so plugin-loader.patch's own hunk is re-anchored onto this block's
++    # last two printed lines (tools/check_plugins.py derives that anchor).
++    try:
++        import jarvis_optin_models
++        print(jarvis_optin_models.install(Handler, origin_ok=_origin_ok,
++                                          token_ok=_token_ok, read_body=_read_body))
++    except Exception as exc:
++        print(f"  optin      NOT ON ({type(exc).__name__}) - the uncensored model choices are off")
++        print("             until jarvis_optin_models.py is back: run apply-patches.ps1 again")
++    # pictures.patch ("Ask for a picture, and keep it", the owner's decision of
++    # 2026-09-27; docs/JARVIS-API.md section 129): GET /api/pictures,
++    # GET /api/pictures/file and POST /api/pictures. A prompt the owner typed,
++    # drawn by a program on this PC (ComfyUI or stable-diffusion.cpp, a setting),
++    # saved in a folder on this PC with a sidecar holding what made it. Nothing
++    # leaves the PC and no route sends a picture anywhere, so this needs NO
++    # approval card - the same shape as a timer or a note. Off until the owner
++    # turns it on (the second card is shared with the everyday model).
++    #
++    # It joins the install CHAIN, appended to the block above, and sits
++    # immediately BEFORE plugin-loader.patch - which must stay LAST OF ALL
++    # (test_gate_touches.py, test_uncensored_optins.py): every core patch goes
++    # above the loader, and only drop-in folders come after it. Because this
++    # block is appended to another install block, plugin-loader.patch's own hunk
++    # anchors on THIS block's last two lines - which is the patch
++    # tools/check_plugins.py says the hook must anchor on.
++    try:
++        import jarvis_pictures
++        print(jarvis_pictures.install(Handler, origin_ok=_origin_ok,
++                                      token_ok=_token_ok, read_body=_read_body))
++    except Exception as exc:
++        print(f"  pictures   NOT ON ({type(exc).__name__}) - asking for a picture is off")
++        print("             until jarvis_pictures.py is back: run apply-patches.ps1 again")
++    # model-lanes.patch ("Start the local model", the owner's decision of
++    # 2026-10-13, after both of his Ollama lanes were dead for about five
++    # hours): GET /api/model-lanes and POST /api/model-lanes/start. The one
++    # action runs HIS OWN Windows logon task, looked up on this PC by the
++    # stable half of its name - never `ollama serve`, never a task name typed
++    # from memory - and then watches the lane's own /api/tags until it
++    # answers, so "starting" is never reported as "up". One lane, the one
++    # Jarvis talks to (OLLAMA_URL's port, 11436 on his PC), and never both.
++    # POST /api/model-lanes/auto is the third route: his own switch for whether
++    # Jarvis starts a lane that dies by itself.
++    #
++    # It goes into the install CHAIN, appended to the block above, and sits
++    # immediately BEFORE plugin-loader.patch - which must stay LAST OF ALL
++    # (test_gate_touches.py, test_uncensored_optins.py, check_plugins.py):
++    # plugin-loader.patch's own hunk anchors on THIS block's last two lines, so
++    # everything added here goes ABOVE those two prints.
++    try:
++        import jarvis_model_lanes
++        print(jarvis_model_lanes.install(Handler, origin_ok=_origin_ok,
++                                         token_ok=_token_ok, read_body=_read_body))
++        # And ARM the automatic restarter, one beat after start-up (the owner's
++        # decision of 2026-10-14: "Also restart the lane automatically when it
++        # dies"). Deliberately NOT inside install(): installing the routes must
++        # never start a lane as a side effect, so every test that wires the
++        # routes up stays off his PC. It prints its own banner line, and it
++        # says so in words - rather than starting anything - when this is not
++        # Windows.
++        print(jarvis_model_lanes.watch_start())
++    except Exception as exc:
++        print(f"  lanes      NOT ON ({type(exc).__name__}) - starting a model lane is off")
++        print("             until jarvis_model_lanes.py is back: run apply-patches.ps1 again")
++    # presets.patch (2026-10-18, the preset model selector): POST /api/work/apply.
++    # ONE switch_model ask card; the named lane is started on demand; the chat lane
++    # is pointed at it; the chosen preset is saved. Nothing auto-applies, pending
++    # and heavy-mode presets refuse, and any failure rolls lane and preset back.
++    try:
++        import jarvis_presets
++        print(jarvis_presets.install(Handler, origin_ok=_origin_ok,
++                                     token_ok=_token_ok, read_body=_read_body))
++    except Exception as exc:
++        print(f"  presets    NOT ON ({type(exc).__name__}) - the preset apply route is off")
++        print("             until jarvis_presets.py is back: run apply-patches.ps1 again")
++    # setup.patch (the owner's setup questionnaire, 2026-10-20; design
++    # .dsh-scratch/DESIGN-SETUP-QUESTIONNAIRE-2026-10-20.md, docs/JARVIS-API.md
++    # section 147): GET /api/setup, POST /api/setup/plan and POST
++    # /api/setup/apply - a guided path through settings that already exist.
++    # Every option calls the existing setter and its own existing card; the plan
++    # is read-only, and nothing applies before confirm: true.
++    try:
++        import jarvis_setup
++        print(jarvis_setup.install(Handler, origin_ok=_origin_ok,
++                                   token_ok=_token_ok, read_body=_read_body))
++    except Exception as exc:
++        print(f"  setup      NOT ON ({type(exc).__name__}) - the setup questionnaire is off")
++        print("             until jarvis_setup.py is back: run apply-patches.ps1 again")
++    # secret-handoff.patch (2026-10-26): the owner-secret hand-off card. The
++    # rule engine is jarvis_secret_handoff.py; jarvis_secret_handoff_wiring.py
++    # measures a password-masked UIA control and answers the host-only
++    # create/pending/fill/cancel routes. It raises no approval card, never logs
++    # the secret, and types nothing until the owner fills the card on this PC.
++    try:
++        import jarvis_secret_handoff_wiring
++        print(jarvis_secret_handoff_wiring.install(Handler, origin_ok=_origin_ok,
++                                                   token_ok=_token_ok, read_body=_read_body))
++    except Exception as exc:
++        print(f"  handoff    NOT ON ({type(exc).__name__}) - the owner-secret hand-off is off")
++        print("             until jarvis_secret_handoff_wiring.py is back: run apply-patches.ps1 again")
++    # plugin-loader.patch (this branch). One call, once, and after it every
++    # feature whose only wiring was a startup call becomes a folder: put it
++    # in jarvis_plugins\ beside this file and restart, take it out and the
++    # feature is off. The modules it loads are the ones this repository
++    # already ships, and it hands each one's own install() the same three
++    # callbacks the blocks above use - it approves nothing, reaches nothing
++    # and writes nothing. See plugins/README.md; the catalogue of which
++    # features fit is plugins/registry.json.
++    try:
++        import jarvis_plugins
++        print(jarvis_plugins.install(Handler, origin_ok=_origin_ok,
++                                     token_ok=_token_ok, read_body=_read_body))
++    except Exception as exc:
++        print(f"  plugins    NOT ON ({type(exc).__name__}) - drop-in modules are off")
++        print("             until jarvis_plugins.py is back: run apply-patches.ps1 again")
+     # Before the main socket, so the banner lists every address together.
++    # model-recommendations.patch (2026-10-28, the owner's request): ONE check of
++    # the public model catalogues, a bounded benchmark of a model ALREADY on this
++    # PC, and preset changes justified only by measured numbers. Five PC-only
++    # routes: GET /api/models/recommendations, POST /api/models/check,
++    # POST /api/models/benchmark, POST /api/presets/recommend and
++    # POST /api/presets/recommend/opinion. It approves nothing and changes
++    # nothing: a download is the EXISTING /api/models/install card and applying
++    # a preset is the EXISTING /api/work/apply card. See jarvis_model_recommendations.py.
++    try:
++        import jarvis_model_recommendations
++        print(jarvis_model_recommendations.install(Handler, origin_ok=_origin_ok,
++                                                   token_ok=_token_ok,
++                                                   read_body=_read_body))
++    except Exception as exc:
++        print(f"  models     NOT ON ({type(exc).__name__}) - the model recommendations are off")
++        print("             until jarvis_model_recommendations.py is back: run apply-patches.ps1 again")
+     _loopback_companion(bind, HUD_PORT, Handler)
+     print(f"\n  open  ->   http://localhost:{HUD_PORT}\n")
++    # picture-card.patch ("Which card draws the pictures", the owner's decision of
++    # 2026-10-10; docs/PICTURE-CARDS-DESIGN.md, JARVIS-API section 124): GET and POST
++    # /api/picture-card. The three ways of running a picture-maker beside the everyday
++    # chat - pictures on the 12 GB card with the chat stepping aside, pictures on the
++    # 12 GB card with the chat moved to the 8 GB card, small pictures on the 8 GB card
++    # with the chat left alone - each its own switch, all off until the owner turns one
++    # on. It draws nothing itself (asking for a picture is jarvis_pictures.py's route,
++    # section 123) and it starts nothing: D:\Jarvis\ImageGen\Start-Pictures.ps1 starts
++    # the picture-maker on the right card, reading these settings. Wrapped round Handler
++    # here, just before the main socket is built, and on the OWNER's own lines rather
++    # than on another patch's block: every install block above writes into the chain
++    # that ends at `# Before the main socket`, so a block added in the middle of it
++    # leaves the next patch's hunk without its context (measured 2026-10-11 - this one
++    # was anchored on progress.patch's block with topics.patch's banner, a patch that
++    # runs after it, and the whole run would have been refused).
++    try:
++        import jarvis_picture_card
++        print(jarvis_picture_card.install(Handler, origin_ok=_origin_ok,
++                                          token_ok=_token_ok, read_body=_read_body))
++    except Exception as exc:
++        print(f"  picture-card NOT ON ({type(exc).__name__}) - the three ways of making pictures are off")
++        print("             until jarvis_picture_card.py is back: run apply-patches.ps1 again")
++    class _HudServer(ThreadingHTTPServer):
++        """The listener: exclusive port, and at most 32 requests in flight.
++
++        http.server.HTTPServer defaults allow_reuse_address = 1; on Windows
++        SO_REUSEADDR lets a second process bind the same port and race/steal
++        connections. False makes the second bind fail, and SO_EXCLUSIVEADDRUSE
++        closes the hijack window on Windows (SECPRIV audit N4).
++
++        The slots are SECPRIV audit N3: ThreadingHTTPServer starts a thread per
++        request without a ceiling, so a flood could exhaust the process. A
++        request that cannot get a slot within two seconds is answered with a
++        minimal 503 + Retry-After BEFORE a thread is spawned for it, and the
++        slot is released however the handler ends.
++        """
++
++        allow_reuse_address = False
++        max_request_slots = 32
++
++        def __init__(self, *args, **kwargs):
++            super().__init__(*args, **kwargs)
++            self._request_slots = threading.BoundedSemaphore(
++                self.max_request_slots)
++
++        def server_bind(self):
++            if os.name == "nt":
++                self.socket.setsockopt(socket.SOL_SOCKET,
++                                       socket.SO_EXCLUSIVEADDRUSE, 1)
++            super().server_bind()
++
++        def process_request(self, request, client_address):
++            if not self._request_slots.acquire(timeout=2.0):
++                self._refuse_busy(request)
++                return
++            try:
++                super().process_request(request, client_address)
++            except BaseException:
++                self._request_slots.release()
++                raise
++
++        def process_request_thread(self, request, client_address):
++            try:
++                super().process_request_thread(request, client_address)
++            finally:
++                self._request_slots.release()
++
++        def _refuse_busy(self, request):
++            try:
++                request.sendall(
++                    b"HTTP/1.1 503 Service Unavailable\r\n"
++                    b"Retry-After: 2\r\n"
++                    b"Content-Type: text/plain; charset=utf-8\r\n"
++                    b"Content-Length: 4\r\n"
++                    b"Connection: close\r\n\r\nbusy")
++            except OSError:
++                pass
++            finally:
++                try:
++                    request.close()
++                except OSError:
++                    pass
++
++    RequestHandler = _request_gate(Handler)
++    _wait_for_bind_address(bind)
+     httpd = _serve_or_wait_for_phone(
+-        lambda: ThreadingHTTPServer((bind, HUD_PORT), Handler), bind)
++        lambda: _HudServer((bind, HUD_PORT), RequestHandler), bind)
+     # Ruling 5.1: only now is the socket really bound. A loopback bind records
+     # nothing; a non-loopback one is what /api/status will report and probe.
+     _phone_listener_write(bind)

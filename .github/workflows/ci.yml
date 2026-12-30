@@ -2011,6 +2011,25 @@ jobs:
           "the owner's settings file was left alone"
           if (Test-Path -LiteralPath $switchedOn) { throw "the second run switched a feature back off" }
           "a feature switched on stayed on"
+      - name: A new PC in 5.1 - the real patch list on the real published folder
+        run: |
+          # The step above empties the patch list, so it stayed green for ten
+          # weeks while setup refused 55 patches on every new PC (2026-12-30).
+          # This one runs the real script on a copy of the real jarvis-backend,
+          # twice, as scripts\setup-jarvis.ps1 does.
+          $ErrorActionPreference = 'Stop'
+          $be = Join-Path $env:RUNNER_TEMP 'new-pc'
+          $cfg = Join-Path $env:RUNNER_TEMP 'new-pc-cfg'
+          New-Item -ItemType Directory -Force -Path $cfg | Out-Null
+          Copy-Item -Recurse jarvis-backend $be
+          $env:OPENJARVIS_CONFIG_DIR = $cfg
+          foreach ($run in 1, 2) {
+            powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath $be -SkipPackages -SkipTests
+            if ($LASTEXITCODE -ne 0) { throw "run $run on a new PC exited $LASTEXITCODE" }
+          }
+          python -B tools\finish_new_install.py --backend-path $be
+          if ($LASTEXITCODE -ne 0) { throw "the new PC's five main files are not finished" }
+          "a new PC was set up from the published folder"
       - name: apply-patches.ps1 in 5.1 replaces an OLDER version of a patch
         run: |
           # The owner may have run the script before some patches were edited

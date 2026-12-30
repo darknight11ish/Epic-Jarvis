@@ -1,0 +1,1 @@
+- **Screen history still expires when it is off:** switching screen history off stopped old entries from ever being deleted. They now go after their keep time either way.

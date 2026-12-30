@@ -223,13 +223,18 @@ def t_check_names_both_missing_then_apply_fixes_them():
     mod = load_tool()
     live = a_live_folder()
     original_gate = (live / "jarvis_gate.py").read_text(encoding="utf-8")
-    for repair in mod.REPAIRS.values():
+    # The 2026-12-30 set changes the middle of real functions, which this
+    # stand-in does not have. backend/test_old_install_gets_todays_pieces.py
+    # applies each of them to real older copies.
+    later = {repair.name for repair in mod.TODAYS_PIECES} | {"note-delete-words"}
+    repairs = [r for r in mod.REPAIRS.values() if r.name not in later]
+    for repair in repairs:
         check(f"{repair.name}: a fresh live file is reported missing",
               mod.check_one(live, repair) == "missing")
-    for repair in mod.REPAIRS.values():
+    for repair in repairs:
         check(f"{repair.name}: apply writes it",
               mod.apply_one(live, repair, stamp="test") == "applied")
-    for repair in mod.REPAIRS.values():
+    for repair in repairs:
         check(f"{repair.name}: a second apply is a no-op",
               mod.apply_one(live, repair, stamp="test") == "already")
     gate = (live / "jarvis_gate.py").read_text(encoding="utf-8")
