@@ -445,6 +445,7 @@ def typed_save(body: dict) -> dict:
                         "screen: copy them, then open it again.", 409)
     if text == old:
         return {"said": "Saved.", "sha": sha, "marks": marks(text)}
+    D._may_write(path)
     if not D._snapshot(str(path), "corrected a typed page").get("ok"):
         raise D.Refused("A copy of the old version could not be saved first, so nothing was changed.", 409)
     D._tr()._replace_file(str(path), text)

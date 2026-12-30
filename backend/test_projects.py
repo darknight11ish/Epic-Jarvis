@@ -3458,9 +3458,28 @@ def _pm2_owner_store():
 
 def _pm2_link_goal(store, project_id, goal_id):
     import sqlite3
-    with sqlite3.connect(str(store.path)) as c:
-        c.execute("UPDATE projects SET goals = ? WHERE id = ?",
-                  (json.dumps([goal_id]), project_id))
+    # Closed here, not whenever Python gets round to it: a connection left open
+    # folds its write-ahead log into the file later, in the middle of a test
+    # that compares the file's bytes.
+    c = sqlite3.connect(str(store.path))
+    try:
+        with c:
+            c.execute("UPDATE projects SET goals = ? WHERE id = ?",
+                      (json.dumps([goal_id]), project_id))
+    finally:
+        c.close()
+
+
+def _pm2_settled_bytes(path):
+    """The database's bytes once its write-ahead log is folded in, so that the
+    bytes change only when something was really written."""
+    import sqlite3
+    c = sqlite3.connect(str(path))
+    try:
+        c.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
+    finally:
+        c.close()
+    return path.read_bytes()
 
 
 _PM2_GOALS = [{
@@ -3501,7 +3520,7 @@ def t_pm2_the_seed_imports_once_and_invents_no_date():
     old_env = _pm2_use(s)
     try:
         # ---- the DRY RUN: the whole proposal, and not one byte written ----
-        before_bytes = s.path.read_bytes()
+        before_bytes = _pm2_settled_bytes(s.path)
         counts_before = s.plan_counts()
         dry = _PmChecker()
         res, _steps = _pm2_call("project_seed_plan", {"dry_run": True}, dry)
@@ -3513,7 +3532,7 @@ def t_pm2_the_seed_imports_once_and_invents_no_date():
         check("... and raises NO card at all", dry.calls == [], dry.calls)
         check("... and writes nothing: not one plan row, not one byte",
               s.plan_counts() == counts_before
-              and s.path.read_bytes() == before_bytes, s.plan_counts())
+              and _pm2_settled_bytes(s.path) == before_bytes, s.plan_counts())
         check("... and reports how many rows WOULD be imported",
               "5 row(s) would be imported" in str(res.get("message")),
               res.get("message"))

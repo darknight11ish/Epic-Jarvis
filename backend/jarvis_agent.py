@@ -15923,6 +15923,55 @@ TOO_DEEP_RESULT = ("refused: this result was nested too deeply for Atlas to chec
                    "so nothing in it was passed on.")
 
 
+#: The reads whose text is somebody's message or document, so a "send the money
+#: to our new account" in it is meant for the owner. Web pages, GitHub, notes and
+#: old chats are left out: an article ABOUT this scam would warn every time.
+MONEY_MOVED_READS = frozenset({
+    "email_check", "calendar_read", "file_read", "my_files", "read_attached_file",
+    "read_picture_text", "picture_look", "read_screen"})
+#: The newest message's provenance that says "somebody else's text" by itself.
+_HANDED_OVER = ("pasted", "shared", "clipboard")
+
+
+def _money_moved(text) -> bool:
+    """jarvis_injection.money_moved over the parts of `text` the model can be
+    sent. False without the module; never raises."""
+    try:
+        import jarvis_injection
+        return any(jarvis_injection.money_moved(_plain_for_scan(part))
+                   for part in _model_slices(text))
+    except Exception:
+        return False
+
+
+def _money_moved_in_messages(messages) -> bool:
+    """Does the newest question carry a message that moves the owner's money to a
+    new account? Pasted, shared and clipboard text always counts as one; any
+    other tag only when it has a message's own header lines (From:, Subject:),
+    so "my landlord has new bank details", typed, is left alone. Never raises."""
+    try:
+        import jarvis_injection
+        users = [m for m in (messages or ()) if isinstance(m, dict) and m.get("role") == "user"]
+        for i, m in enumerate(reversed(users)):
+            if i and m.get("provenance") not in _SENT_WITH_NEWEST:
+                break
+            text = _text_of(m.get("content"))
+            if ((m.get("provenance") in _HANDED_OVER
+                 or jarvis_injection.looks_like_a_message(text)) and _money_moved(text)):
+                return True
+    except Exception:
+        return False
+    return False
+
+
+def _money_moved_line(spoken: bool = False) -> str:
+    try:
+        import jarvis_injection as J
+        return J.MONEY_MOVED_SPOKEN if spoken else J.MONEY_MOVED_LINE
+    except Exception:
+        return ""
+
+
 def _strings_in(obj, out: list, depth: int = 0) -> list:
     """Every string value inside `obj` (not the keys), in order."""
     if isinstance(obj, str):
@@ -16367,6 +16416,9 @@ class _TurnWatch:
         # owner's own writing.
         self.conversation_id = req.get("conversation_id") \
             if isinstance(req.get("conversation_id"), str) else ""
+        # The newest question brought text saying to pay a new account; took_in
+        # sets it for what a tool read. Only adds a line (postscript_lines).
+        self.money_moved = _money_moved_in_messages(raw)
         for m in raw:
             role = str(m.get("role") or "")
             is_app_system = role == "system"
@@ -16592,6 +16644,8 @@ class _TurnWatch:
             # an instruction at the end of a huge result was read by the model
             # and flagged by neither advisory scanner. The start is scanned
             # exactly as before, so a short result costs the same as before.
+            if name in MONEY_MOVED_READS and not self.money_moved:
+                self.money_moved = any(_money_moved(p) for p in raw_pieces)
             for raw_piece in raw_pieces:
                 for wanted in _model_slices(raw_piece):
                     for code, why in outside_flags(wanted).items():
@@ -25849,6 +25903,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 # search my notes"), and a card claim is false whatever tool
                 # ran before it.
                 if (not _JC.action_succeeded(steps)
+                        or _JC.command_not_run(steps)
                         or _owner_may_expect_a_card(watch.newest_own_words)):
                     claim_gate = _ClaimGate(
                         steps, spoken=watch.spoken,
@@ -26189,6 +26244,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         """A plain line in the answer itself, which both apps show."""
         said["gap"] = True
         emit(line)
+        # ... and the model's own words after it start a new paragraph, or the
+        # answer reads "refused it by itself.OK." (test_safety_journey.py).
+        said["gap"] = True
 
     # A card that expires without a decision puts `expired_card_line()` into the
     # answer through this - the one place every card-waiting path reports the
@@ -26722,6 +26780,21 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 _truth = replaced_claims[0].truth_line()
                 if _truth:
                     tell_owner(_truth)
+            else:
+                # "I ran the command" was taken out while something else did
+                # work. After a Deny the card's own line below says it; an
+                # approved card after it would leave nothing said.
+                try:
+                    import jarvis_claims as _JC_run
+                    if any(g.dropped for g in replaced_claims) \
+                            and _JC_run.command_not_run(steps) \
+                            and not _JC_run.denial_line_owed("".join(model_words), steps) \
+                            and not (card_claims.get("answered")
+                                     and _JC_run.answered_card_line(steps)):
+                        claimed_undone = True
+                        tell_owner(_JC_run.COMMAND_NOT_RUN_LINE)
+                except Exception:                          # noqa: BLE001
+                    pass
         # THE CARD NO ONE RAISED (the owner's ruling Q3, 2026-11-28). The gate
         # above already DROPPED every sentence that claimed a card this answer
         # never raised, or told the owner to approve one in the HUD - so the
@@ -28656,7 +28729,8 @@ def _claim_corrections(text: str, steps: list, watch, enabled=None) -> list:
 #
 #   Each entry is (kind, line). `kind` is "claimed_undone" for the one line the
 #   caller has to report as a fact about the turn (`run_local_turn` returns it
-#   as `claimed_undone`), and "schedule" / "claim" / "crisis" for the rest.
+#   as `claimed_undone`), and "schedule" / "claim" / "money_moved" / "crisis"
+#   and so on for the rest.
 #
 #   THE CRISIS LINE IS PART OF THIS LIST ON PURPOSE. A crisis turn is never
 #   answered by a cloud lane at all (jarvis_hud.py's cloud-honesty hunk forces
@@ -28788,6 +28862,13 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
             kinds.append(("claim", line))
     except Exception:
         pass
+    # 2026-12-30, the field test of 27 December: an email's "send rent to our new
+    # account" came back as a chore. Said by code, whatever the model wrote.
+    # Before the offers, which are less urgent; not on a crisis turn.
+    if getattr(watch, "money_moved", False) and not crisis:
+        line = _money_moved_line(spoken)
+        if line:
+            kinds.append(("money_moved", line))
     if not crisis:
         line = _appointment_line(watch, steps, enabled_tools)
         if line:
@@ -28881,8 +28962,8 @@ def cloud_postscript(answer_text: str, messages=None) -> list:
 
     `answer_text` is the answer as the owner saw it (`CloudAnswer.answer_text`),
     and `messages` is the request's own message list, read only for the newest
-    USER message: its words are what the setting-denial check compares against,
-    and its provenance is how the spoken version of a line is chosen. No step
+    question (`_money_moved_in_messages`, and the newest USER message): its
+    words are what the setting-denial check compares against, and its provenance is how the spoken version of a line is chosen. No step
     list is passed and none can be: a cloud lane offers no tools at all, so
     nothing in such an answer can be backed and `claims_done` alone decides.
 
@@ -28896,20 +28977,25 @@ def cloud_postscript(answer_text: str, messages=None) -> list:
             if isinstance(m, dict) and m.get("role") == "user":
                 newest = m
     except TypeError:
-        newest = {}
+        newest, messages = {}, ()
     content = newest.get("content")
     words = (content if isinstance(content, str) else _text_of(content)).lower()
+    spoken = newest.get("provenance") == "voice"
     try:
-        return postscript_lines(str(answer_text or ""), (),
-                                owner_words=words,
-                                spoken=(newest.get("provenance") == "voice"),
-                                # A cloud lane offers no tools at all, so THIS
-                                # answer cannot raise an approval card: the
-                                # card-claim line is told 0, not "unknown"
-                                # (DEF-089, 2026-11-18).
-                                cards=0)
+        lines = postscript_lines(str(answer_text or ""), (),
+                                 owner_words=words, spoken=spoken,
+                                 # A cloud lane offers no tools at all, so THIS
+                                 # answer cannot raise an approval card: the
+                                 # card-claim line is told 0, not "unknown"
+                                 # (DEF-089, 2026-11-18).
+                                 cards=0)
     except Exception:
-        return []
+        lines = []
+    if _money_moved_in_messages(messages):
+        line = _money_moved_line(spoken)
+        if line:
+            lines.append(("money_moved", line))
+    return lines
 
 
 def _connect_call(args: dict, call: dict, convo: list, steps: list, say_step,

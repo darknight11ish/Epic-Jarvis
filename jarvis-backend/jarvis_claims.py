@@ -686,6 +686,19 @@ _CLAIMS_DRAFTED = re.compile(
     r"|" + _I_DID + r"drafted\s+(?:that|the|your)\s+goal\b", re.I)
 
 
+#: "I ran the command for you." after the owner pressed Deny on that command
+#: (backend/test_safety_journey.py, 2026-12-30): "ran" and "executed" were in no
+#: pattern above, so the false sentence was shown right over the true line.
+#: FIRST PERSON ONLY, and only for a command, script or program by name: "I ran
+#: a search" and "I ran into a problem" are not claims of an action, and "the
+#: script ran" can be a true reading of a log the owner pasted.
+CLAIMS_RAN_COMMAND = re.compile(
+    r"\bi(?:\s+(?:just\s+|now\s+|successfully\s+|went\s+ahead\s+and\s+)?(?:ran|executed)"
+    r"|(?:'ve|\u2019ve|\s+have)\s+(?:just\s+|now\s+|successfully\s+)?(?:run|executed))\s+"
+    r"(?:(?:an?|the|that|this|your|both|all)\s+)?(?:[\w.-]+\s+){0,2}?"
+    r"(?:commands?|scripts?|programs?)\b", re.I)
+
+
 def sentence_claims_action(sentence: str) -> bool:
     """True when ONE sentence says an action was taken.
 
@@ -707,6 +720,7 @@ def sentence_claims_action(sentence: str) -> bool:
             or CLAIMS_SCHEDULE_DONE.search(sentence)
             or _PROPOSED_SCHEDULE.search(sentence)
             or CLAIMS_GITHUB_DONE.search(sentence)
+            or CLAIMS_RAN_COMMAND.search(sentence)
             or _CLAIMS_DRAFTED.search(sentence)
             or delegated
             or _passive_claim(sentence)
@@ -768,11 +782,54 @@ def _card_backs(sentence: str, steps) -> bool:
                 and not _MORE_THAN_THE_CARD.search(sentence))
 
 
+#: The tools that run a command, a script or a program.
+COMMAND_TOOLS = frozenset({"shell_exec", "run_data_script", "rea_investigate"})
+#: Said when such a claim is taken out of an answer in which something else DID
+#: happen, so "nothing was actually done" would be untrue.
+COMMAND_NOT_RUN_LINE = "(The command did not run.)"
+
+
+#: The looser wordings ("I ran it", "the command ran successfully"), read ONLY
+#: when a command was asked for in this answer and none ran.
+_RAN_WHEN_NONE = re.compile(
+    r"\bi(?:'ve|\u2019ve|\s+have)?\s+(?:(?:also|just|now|successfully|(?:gone|went)\s+ahead\s+and)\s+)*"
+    r"(?:ran|run|executed)\s+(?:it\b(?!\s+(?:by|past))|(?:(?:the|that|this|your)\s+)?`"
+    r"|(?:(?:the|that|this|your|both)\s+)?(?:[\w.-]+\s+){0,2}?(?:commands?|scripts?)\b)"
+    r"|\b(?:the|that|your)\s+(?:[\w.-]+\s+){0,2}?(?:command|script)\s+"
+    r"(?:(?:has\s+been|was)\s+(?:successfully\s+)?(?:run|executed)\b"
+    r"|(?:ran|executed)\s+successfully\b)", re.I)
+_NEVER_RAN = re.compile(r"\b(?:not|never|nothing|if|once|when|until|after|before|would|will|couldn't|can't)\b"
+                        r"|n't\b|\?\s*$", re.I)
+
+
+def _says_it_ran(sentence: str) -> bool:
+    return bool(_RAN_WHEN_NONE.search(sentence) and not _NEVER_RAN.search(sentence)
+                and not _EARLIER.search(sentence))
+
+
+def command_not_run(steps) -> bool:
+    """A command was asked for and none ran (Deny, no answer, refused). Then
+    "I ran the command" is false whatever else worked in the same answer."""
+    ran = [bool(s.get("ran")) for s in steps or ()
+           if isinstance(s, dict) and s.get("tool") in COMMAND_TOOLS]
+    return bool(ran) and not any(ran)
+
+
+def _run_backs(sentence: str, steps) -> bool:
+    """A command or script really RAN, even if it failed: "I ran the command,
+    but it stopped with an error" is then true, and is never taken out."""
+    return bool(CLAIMS_RAN_COMMAND.search(sentence)
+                and not command_not_run(steps)
+                and any(isinstance(s, dict) and s.get("ran")
+                        and s.get("tool") not in READ_ONLY_TOOLS for s in steps or ()))
+
+
 def unbacked_claim(text: str, steps) -> bool:
     """True when `text` claims an action and no action tool succeeded."""
     if action_succeeded(steps):
         return False
     return any(sentence_claims_action(m.group(0)) and not _card_backs(m.group(0), steps)
+               and not _run_backs(m.group(0), steps)
                for m in _SENTENCE.finditer(text or ""))
 
 
@@ -860,8 +917,17 @@ def strip_false_completion(text: str, steps) -> tuple:
         backed = action_succeeded(steps)
     except Exception:
         backed = False
+    # Something else worked, but the command did not: then only the sentences
+    # that say it ran are taken out.
+    only_run = False
+    try:
+        no_run = command_not_run(steps)
+    except Exception:
+        no_run = False
     if backed:
-        return original, 0
+        only_run = no_run
+        if not only_run:
+            return original, 0
     # Split KEEPING the separators (a newline is not part of a sentence in
     # _SENTENCE's own reading), so dropping a sentence cannot swallow a
     # paragraph break or the space before the next word.
@@ -869,8 +935,11 @@ def strip_false_completion(text: str, steps) -> tuple:
     kept: list = []
     dropped = 0
     for i, part in enumerate(parts):
-        if i % 2 == 1 and part.strip() and sentence_claims_action(part) \
-                and not _card_backs(part, steps):
+        if i % 2 == 1 and part.strip() \
+                and ((no_run and _says_it_ran(part))
+                     or (sentence_claims_action(part)
+                         and (not only_run or CLAIMS_RAN_COMMAND.search(part))
+                         and not _card_backs(part, steps) and not _run_backs(part, steps))):
             dropped += 1
             continue
         kept.append(part)
@@ -897,6 +966,8 @@ def replace_false_completion(text: str, steps, *, spoken: bool = False,
     if not dropped:
         return str(text or ""), False
     line = bare_yes_nothing_line(spoken) if owner_bare_yes else nothing_done_line(spoken)
+    if action_succeeded(steps):
+        line = COMMAND_NOT_RUN_LINE
     body = kept.strip()
     return ((body + "\n\n" + line) if body else line), True
 

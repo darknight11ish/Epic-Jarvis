@@ -4717,6 +4717,10 @@ LOCKDOWN_ACTIONS = frozenset({
     # "notify" one day still asks while Lockdown is on, like every other way
     # out of this PC on this list.
     "github_inspect", "github_comment", "github_open_issue", "github_rerun_workflow",
+    # The library search's own two actions. Both ship "auto" and both leave this
+    # PC for api.github.com, so without these two names a search went out under
+    # Lockdown with no card (found 2026-12-30).
+    "github_search_run", "github_search_run_authenticated",
     # The one CREATE (2026-11-09): it makes a new repository on GitHub in the
     # owner's name, and Atlas cannot delete it afterwards. It ships as "ask";
     # it is here so a line loosened one day still asks while Lockdown is on.
@@ -4978,12 +4982,13 @@ def _lockdown_decide(pid: str, gate: Callable, tier_of: Callable, write: Callabl
 #: The modules whose already-running work Lockdown ends at once, each by its
 #: own stop_for_lockdown() (quick, never waits). Only a module already
 #: loaded can have anything running, so none is imported here.
-LOCKDOWN_STOPPERS = ("jarvis_chatbot_compare", "jarvis_chatbot")
+LOCKDOWN_STOPPERS = ("jarvis_chatbot_compare", "jarvis_chatbot", "jarvis_tellme")
 
 
 def _stop_running_ways_out() -> list:
     """Lockdown just came on: end what is already talking to the outside by
-    itself (a chatbot conversation or comparison). The online weather needs
+    itself (a chatbot conversation or comparison, the instant email watch's
+    open connection to the mail server). The online weather needs
     no stop - jarvis_sky reads Lockdown before every fetch. Returns the
     words of what was stopped; a stopper that fails is skipped (each also
     reads Lockdown itself before its next message)."""

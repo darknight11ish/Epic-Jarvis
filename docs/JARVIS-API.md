@@ -1492,6 +1492,15 @@ the PC, no app change needed:
   and before the crisis help line, which stays last. No new field in the
   stream; no app change needed. Questions, "if ..." sentences, things done
   earlier and remembering do not count as claims.
+- **A message that moves money to a new account gets one plain warning**
+  (2026-12-30, `jarvis_injection.money_moved`, kind `money_moved` in
+  `jarvis_agent.postscript_lines`). When the newest question's pasted, shared or
+  clipboard text (or a typed message with its own From:/Subject: lines), or an
+  email, calendar, file, picture or screen a tool read for it, says to pay a new or
+  changed account, the answer ends with "**Check before you pay:** ...". Local
+  and cloud answers alike, a shorter wording when read aloud, never on a crisis
+  turn. It is an ordinary `content` delta; nothing is blocked and no field or app
+  change is needed. English only.
 - **A claim no tool backed gets one plain correction line** (2026-10-25, the
   live campaign, `backend/jarvis_agent.py` `_claim_corrections`). A turn may
   also carry a **correction** after the model's words and before the finish
@@ -18322,10 +18331,19 @@ loosen what asks first", which covers both uses of that card.
   weather (`jarvis_sky`) reads neither Open-Meteo nor Home Assistant while
   Lockdown is on, drops the weather already drawn, and says why under the
   setting; it reads again as soon as Lockdown is off.
+- **Work that goes out by itself, or with no card** (added 2026-12-30,
+  `backend/test_lockdown_workers.py`): the pull request worker (its full look and
+  its fast watch) and merging by itself read and change nothing; the repository,
+  topic and pull request check watches do not ask GitHub, and mark nothing as
+  looked at, so the first look afterwards catches up; the instant email watch
+  closes its open connection at once (`jarvis_tellme.stop_for_lockdown`); a flight
+  price lookup, the data broker list and the removal-reply mailbox check answer
+  that Lockdown is on. The GitHub library search asks with a card.
 - **Refused while on**: loosening any action (409), and turning the lights
   setting on (409).
 
-**Not covered, said plainly.** The ntfy push (ARCHITECTURE section 4, "ntfy
+**Not covered, said plainly.** "Is there an update?" still reads the published
+version number from GitHub; nothing of the owner's is in that request. The ntfy push (ARCHITECTURE section 4, "ntfy
 push"; text made from Atlas's own tables, never payload) is sent from the
 owner's `jarvis_gate.py`. Since 2026-12-11 (PR 1939) it stops while Lockdown is
 on, but only on a PC that has the published base's `jarvis_gate.py`; the patcher

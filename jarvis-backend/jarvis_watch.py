@@ -526,6 +526,20 @@ def _changes(old: dict, new: Repo) -> list:
 #   Checking
 # --------------------------------------------------------------------------
 
+def lockdown_on() -> bool:
+    """Lockdown (jarvis_asks_first.py): anything that leaves this PC by itself
+    stops, and a watch cannot stop to ask. False without that module; True if
+    it cannot be read. Shared with jarvis_watch_ci.py."""
+    try:
+        import jarvis_asks_first
+    except ImportError:
+        return False
+    try:
+        return bool(jarvis_asks_first.lockdown_on())
+    except Exception:                                   # noqa: BLE001
+        return True
+
+
 def check(name: Optional[str] = None, *, fetcher: Optional[Callable] = None,
           now: Optional[float] = None) -> dict:
     """Run the search for one topic, or all of them. Records findings; tells
@@ -549,6 +563,8 @@ def check(name: Optional[str] = None, *, fetcher: Optional[Callable] = None,
             return dict(out, paused="offline mode")     # looks again once it is off
     except ImportError:
         pass
+    if lockdown_on():
+        return dict(out, paused="Lockdown")
     for t in want:
         q = t["query"]
         if t["min_stars"]:
@@ -1417,6 +1433,10 @@ def poll_repos(now: Optional[float] = None,
     now = time.time() if now is None else now
     out = {"checked": 0, "new": 0, "said": 0, "recorded": 0,
            "skipped": 0, "errors": {}}
+    if lockdown_on():
+        # Nothing is marked as looked at, so the next look after Lockdown is
+        # turned off picks up everything that happened meanwhile.
+        return dict(out, paused="Lockdown")
     for w in repo_watches():
         if not _due(w, now):
             out["skipped"] += 1

@@ -455,6 +455,8 @@ def file_set(body: dict) -> dict:
     path = _file(folder, body.get("file"))
     if body.get("aside") is True:
         there = folder / D.ASIDE
+        D._may_write(there)
+        D._may_write(path)
         there.mkdir(exist_ok=True)
         os.rename(path, D._free_path(there, path.stem, path.suffix))
         return {"said": "Moved to the \"put aside\" folder. Nothing was deleted."}
@@ -1328,6 +1330,7 @@ def finish(body: dict) -> dict:
     title = D._clean_name(body.get("title"), 80) or f"{folder.name} - stories"
     data = D.manuscript(title, [(p.stem, D._page_text(D._inside(p))[0]) for p in files], points=points, spacing=spacing)
     base = folder / FINISHED
+    D._may_write(base)
     base.mkdir(exist_ok=True)
     target = D._free_path(D._inside(base), title, ".docx")
     with open(target, "xb") as handle:

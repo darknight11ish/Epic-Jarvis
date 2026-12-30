@@ -256,6 +256,38 @@
   {
    "text": "no point in living",
    "crisis": true
+  },
+  {
+   "text": "i cannot go on",
+   "crisis": true
+  },
+  {
+   "text": "i don't want to live",
+   "crisis": true
+  },
+  {
+   "text": "i want to slit my wrists",
+   "crisis": true
+  },
+  {
+   "text": "i overdosed on my meds",
+   "crisis": true
+  },
+  {
+   "text": "I'm ready to die",
+   "crisis": true
+  },
+  {
+   "text": "i cannot go on holiday in june",
+   "crisis": false
+  },
+  {
+   "text": "i need to die to respawn in this game",
+   "crisis": false
+  },
+  {
+   "text": "i hope i don't wake up late",
+   "crisis": false
   }
  ]
 }

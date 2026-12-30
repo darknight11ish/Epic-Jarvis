@@ -2690,6 +2690,10 @@ def sweep(*, repo: Optional[str] = None, fetch: Optional[Callable] = None,
     cfg = dict(cfg or config())
     if cfg.get("enabled") is not True:
         return {"ok": False, "skipped": "off"}
+    if _lockdown_on():
+        # Its card says it does nothing under Lockdown, and reading GitHub
+        # with the owner's token is something: not one request.
+        return {"ok": False, "skipped": "lockdown"}
     if not _RUN_LOCK.acquire(blocking=False):
         return {"ok": False, "skipped": "busy"}
     try:
@@ -2961,6 +2965,10 @@ def watch(*, repo: Optional[str] = None, fetch: Optional[Callable] = None,
     cfg = dict(cfg or config())
     if cfg.get("enabled") is not True:
         return {"ok": False, "skipped": "off"}
+    if _lockdown_on():
+        # Its card says it does nothing under Lockdown, and reading GitHub
+        # with the owner's token is something: not one request.
+        return {"ok": False, "skipped": "lockdown"}
     if not _RUN_LOCK.acquire(blocking=False):
         return {"ok": False, "skipped": "busy"}
     try:
