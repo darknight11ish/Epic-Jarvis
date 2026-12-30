@@ -1,6 +1,6 @@
 ---
 title: Memory filter on the PC for older facts
-status: in-progress
+status: done
 area: memory
 aliases: facts, preferences filter
 updated: 2026-12-30
@@ -14,7 +14,7 @@ The PC memory list should show the All / Facts / Preferences filter that the pho
 
 ## Where it stands
 
-Fixed and waiting to merge. Not tried on the PC.
+Merged into main. Not tried on the PC.
 
 ## Links
 

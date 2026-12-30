@@ -5,7 +5,6 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 ## In progress
 
 - [Floating icon, side panel and pictures-in-picture](floating-icon.md)
-- [Memory filter on the PC for older facts](pc-memory-filter.md)
 - [One backup section, one recovery code](backups-one-code.md)
 - [This roadmap inside Atlas](roadmap-in-atlas.md)
 - [Widget fixes, simpler phone Live screen, Free up space](widgets-live-free-space.md)
@@ -52,6 +51,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 
 ## Done
 
+- [Memory filter on the PC for older facts](pc-memory-filter.md)
 - [A cloud second opinion, with private details kept out](cloud-second-opinion.md)
 - [A document for a friend's Claude: work in progress and planned](friend-handoff.md)
 - [Ask before big tasks when a wrong guess would cost](ask-before-big-tasks.md)
