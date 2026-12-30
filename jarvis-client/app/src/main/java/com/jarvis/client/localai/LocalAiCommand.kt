@@ -167,5 +167,6 @@ object PhoneLocalCommands {
             (text != null && com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(text) != null) ||
             // A timer, alarm, reminder or note: the phone does it itself while
             // the link is down (com.jarvis.client.offline.PhoneTools).
-            com.jarvis.client.offline.PhoneTools.parse(text, java.time.LocalTime.now()) != null
+            com.jarvis.client.offline.PhoneTools.parse(text, java.time.LocalTime.now()) != null ||
+            com.jarvis.client.offline.PhoneDayReminder.read(text, java.time.LocalDateTime.now()) != null
 }

@@ -36,6 +36,15 @@
 export const LANE_DOWN_WORDS = "The local model isn't running on your PC.";
 
 /**
+ * The other way the model can be unusable (2026-12-30): its server answers,
+ * but does not have the model chat asks for. `GET /api/status`'s
+ * `ollama_state` says which; "could not check" sends `ollama: null`, so
+ * nothing is drawn for it.
+ */
+export const MODEL_MISSING_WORDS = "The model Atlas uses isn't on your PC's model server.";
+export const MODEL_MISSING_FIX = "Pick another model in Atlas, or download this one on the PC.";
+
+/**
  * How often a desktop window asks whether the PC's own model is running, in
  * milliseconds. One number for both windows that ask (the widget and the bar),
  * because they are watching one fact between them.
@@ -72,7 +81,10 @@ export const LANE_DOWN_FIX =
  * and a warning that appears whenever a read fails is one more thing the owner
  * learns to ignore.
  */
-export function laneWarning(ollama) {
+export function laneWarning(ollama, state) {
+  if (ollama === false && state === "model_missing") {
+    return { down: true, words: MODEL_MISSING_WORDS, fix: MODEL_MISSING_FIX };
+  }
   if (ollama === false) {
     return { down: true, words: LANE_DOWN_WORDS, fix: LANE_DOWN_FIX };
   }
@@ -114,7 +126,10 @@ export function startHealthBeat(probe, { doc = document, waitMs = HEALTH_BEAT_MS
  * read that succeeded a moment ago, and `null` means the shell has not said
  * yet - which is not a claim that the PC is down, so it is not drawn either.
  */
-export function hostWords(connected) {
+export function hostWords(connected, state) {
+  if (connected === true && state === "model_missing") {
+    return "The PC and its model server are answering.";
+  }
   if (connected === true) return "The PC is answering - Atlas' own model server is not.";
   if (connected === false) return "Atlas is not answering either.";
   return "";
@@ -128,10 +143,10 @@ export function hostWords(connected) {
  * back clears itself and leaves no mark: there is no state kept between calls
  * except the last drawn one.
  */
-export function paintLaneWarning(doc, ollama, connected) {
+export function paintLaneWarning(doc, ollama, connected, state) {
   const root = doc && doc.getElementById ? doc.getElementById("model-warn") : null;
   if (!root) return false;
-  const warn = laneWarning(ollama);
+  const warn = laneWarning(ollama, state);
   const text = doc.getElementById("model-warn-text");
   const fix = doc.getElementById("model-warn-fix");
   const host = doc.getElementById("model-warn-host");
@@ -140,7 +155,7 @@ export function paintLaneWarning(doc, ollama, connected) {
   if (host) {
     // The host's line belongs to the warning, and only to it: with no warning
     // to explain, it is hidden whether or not a host verdict is known.
-    const words = warn.down ? hostWords(connected) : "";
+    const words = warn.down ? hostWords(connected, state) : "";
     host.textContent = words;
     host.hidden = !words;
   }

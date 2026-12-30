@@ -20,6 +20,8 @@ import java.time.LocalTime
  *    the Clock app sets by time of day only - so a time more than a day away,
  *    or "tomorrow at 9" said at 8 in the morning, is refused in words instead
  *    of ringing on the wrong day;
+ *  - a reminder that names a day, date or repeat the Clock app would get wrong
+ *    is kept by Atlas itself instead ([PhoneDayReminder], asked before this);
  *  - a NOTE is kept in a private file on this phone ([PhoneNotes]) and is not
  *    in the PC's notes until it is sent there.
  *

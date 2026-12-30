@@ -1,0 +1,1 @@
+- **2026-12-30 — No reading or scrolling bank websites:** The owner picked "Build all" for the phone screen follow-ups. One of the three: app control refuses bank and money websites in a phone browser, in both the free and the "every time" mode, and refuses when the address bar cannot be read. It is a check on the address (words and a list of names), not a guarantee. Rules: none.

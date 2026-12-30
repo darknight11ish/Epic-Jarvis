@@ -34,6 +34,11 @@ const el = {
   rest: $("reach-rest"),
   enforcement: $("reach-enforcement"),
   refresh: $("reach-refresh"),
+  outbound: $("outbound"),
+  outboundTitle: $("outbound-title"),
+  outboundDetail: $("outbound-detail"),
+  outboundGroups: $("outbound-groups"),
+  outboundNotes: $("outbound-notes"),
 };
 
 function node(tag, className, text) {
@@ -81,6 +86,27 @@ function paint(v) {
   el.toolsNone.textContent = v.toolsNone;
   el.toolsNone.hidden = v.tools.length !== 0;
   el.rest.textContent = v.everythingElse;
+  paintOutbound(v.outbound);
+}
+
+/** "What can go out": the PC's fixed lines, folded away until he opens it. */
+function paintOutbound(o) {
+  if (!el.outbound) return;
+  el.outbound.hidden = !o;
+  if (!o) return;
+  el.outboundTitle.textContent = o.title;
+  el.outboundDetail.textContent = o.detail;
+  el.outboundGroups.replaceChildren(...o.groups.flatMap((g) => {
+    const list = node("ul", "sc-cards");
+    list.append(...g.rows.map((r) => {
+      const li = node("li", "sc-gpu");
+      li.append(node("span", "sc-gpu-name", r.name));
+      for (const line of r.lines) li.append(node("span", "sc-gpu-role", line));
+      return li;
+    }));
+    return [node("h3", "subhead", g.title), list];
+  }));
+  el.outboundNotes.replaceChildren(...o.notes.map((n) => node("p", "note", n)));
 }
 
 let loading = false;

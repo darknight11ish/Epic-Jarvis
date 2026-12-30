@@ -10670,7 +10670,9 @@ async function boot(){
     // the else branch below). Both used to land on the one "demo data"
     // banner, whose first word then lied about a live PC.
     S.ollama = status.ollama;
-    S.online = !!status.ollama;
+    S.ollamaState = status.ollama_state;
+    // "Could not check" is not "down": the chat is still tried.
+    S.online = !!status.ollama || status.ollama_state === "unknown";
     // A string or {mode}, as stream.rs's power_mode reads it.
     const pm = status.power && (typeof status.power === "string" ? status.power : status.power.mode);
     if (typeof pm === "string" && pm) S.power = pm;
@@ -10935,7 +10937,7 @@ async function paintHost(){
       const st = await r.json();
       // Only a read that landed changes anything. A failed read says nothing
       // about the model, so what was last known stands.
-      if(st) S.ollama = st.ollama;
+      if(st){ S.ollama = st.ollama; S.ollamaState = st.ollama_state; }
       // And a landed read now unfreezes the page. Until 2026-11-13 only boot()
       // ever wrote `S.online`, so a window that booted while the model was down
       // stayed on sample replies for the rest of the session however healthy
@@ -10999,7 +11001,7 @@ function hostWarn(){
   if(typeof paintLaneWarning === "function"){
     // The standing line itself follows the PC's own word, always: it is the
     // one thing that has to be true before anything is typed.
-    paintLaneWarning(document, S.ollama, S.linkUp);
+    paintLaneWarning(document, S.ollama, S.linkUp, S.ollamaState);
   }
   // The Connect button follows the same two facts, and is painted again on
   // every beat, so a lane started from the Atlas bar, the phone or the logon
@@ -11350,16 +11352,21 @@ function brandWords(){
     // reported, just inside one element. The compact form says both truths
     // once and fits on one line everywhere; the full sentence, "local first"
     // included, is the row's tooltip (brandTitle) and the Systems card.
-    return (S.ollama === false ? "no model" : "online") + " · " + linkStatus.short;
+    return (S.ollama !== false ? "online"
+      : S.ollamaState === "model_missing" ? "model missing" : "no model")
+      + " · " + linkStatus.short;
   }
   return S.ollama === true ? "online · local first"
-    : S.ollama === false ? "online · model not running"
+    : S.ollama === false
+      ? (S.ollamaState === "model_missing" ? "online · model missing" : "online · model not running")
     : "demo · not connected";
 }
 function brandTitle(){
   if(linkStatus.up === false) return linkStatus.words || "";
   if(linkStatus.up === true && S.ollama !== null && linkStatus.short){
-    return (S.ollama === false ? "no model running on the PC" : "online · local first")
+    return (S.ollama !== false ? "online · local first"
+      : S.ollamaState === "model_missing" ? "the chat's model is not on the PC"
+      : "no model running on the PC")
       + " · " + linkStatus.short;
   }
   return "";

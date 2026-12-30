@@ -675,6 +675,9 @@ import {
   /** How old the last chat may be and still be offered: a week. */
   var PICK_UP_MAX_AGE = 7 * 24 * 3600;
   var PICK_UP_TITLE_MAX = 60;
+  /** Messages (both sides) before an unpinned, unfiled chat is more than a
+   *  quick question. The phone's PickUp.MIN_TURNS. */
+  var PICK_UP_MIN_TURNS = 5;
 
   /** Whether the PC says the touch `id` is on. Off for an older PC. */
   function touchOn(manner, id) {
@@ -688,8 +691,9 @@ import {
   }
 
   /** The chat to offer: the NEWEST row that is not the one on screen, if it
-   *  is not archived, can be carried on and is under a week old. Only the
-   *  newest is ever considered - "the last chat only". Null otherwise. */
+   *  is not archived, can be carried on, is under a week old, and is worth
+   *  going back to (pinned, filed, or PICK_UP_MIN_TURNS messages long). Only
+   *  the newest is ever considered - "the last chat only". Null otherwise. */
   function pickUpRow(rows, current, nowSeconds) {
     var list = Array.isArray(rows) ? rows : [];
     for (var i = 0; i < list.length; i++) {
@@ -701,6 +705,8 @@ import {
       // Only a kind "Continue this chat" may carry on (jarvis_chat_log.CONTINUABLE).
       var kind = text(r.kind) || "chat";
       if (kind !== "chat" && kind !== "live") return null;
+      var filed = typeof r.tag_id === "number";
+      if (r.pinned !== true && !filed && num(r.turns, 0) < PICK_UP_MIN_TURNS) return null;
       var updated = num(r.updated, 0);
       if (!updated || nowSeconds - updated > PICK_UP_MAX_AGE) return null;
       var title = text(r.title).replace(/\s+/g, " ").trim() || "(no title)";
