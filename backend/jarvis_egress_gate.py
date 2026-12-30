@@ -74,7 +74,8 @@ explicit ON from the standing switch.
 WHAT IT NEVER DOES
   * It NEVER RAISES. Every path returns a Decision; a broken cloud setting
     becomes a refusal, never an exception a local caller has to catch.
-  * It opens no socket, sends nothing and writes nothing.
+  * It opens no socket and sends nothing. It writes one thing: a refusal goes on
+    the send record (jarvis_send_record.py) as a feature, a host and a reason code.
   * It keeps nothing of `payload`. The payload is measured (its length is
     carried on the decision for the record) and checked for screenshot words;
     whether the words are private otherwise is decided by the existing checks
@@ -205,7 +206,29 @@ def keep_router_yes():
 
 
 def _refuse(reason: str, words: str, **where) -> Decision:
+    _note_stopped(reason, **where)
     return Decision(False, reason, words, **where)
+
+
+_RECORD_NAMES = {"jarvis_chatbot_api": "Cloud AI chat", "jarvis_search": "Web search",
+                 "jarvis_quiz_cloud": "Quiz marking", "jarvis_cloud_review": "Code review",
+                 "jarvis_chatbot_web": "Chatbot website", "jarvis_live_gemini": "Atlas Live voice",
+                 "jarvis_chatbot_chatgpt_plan": "ChatGPT plan"}
+
+
+def _note_stopped(reason: str, caller: str = "", surface: str = "", target: str = "",
+                  payload_chars: int = 0, **_more) -> None:
+    """A refusal goes on the send record (jarvis_send_record.py, 2026-12-30): the
+    feature, the host and the reason code, never the address or the words.
+    A record that cannot be written never changes the answer."""
+    try:
+        import jarvis_send_record as record
+        record.record(_RECORD_NAMES.get(caller, "Atlas"), target,
+                      "search" if surface == "web_search" else
+                      "voice" if caller == "jarvis_live_gemini" else "question",
+                      payload_chars, "", record.STOPPED, reason)
+    except Exception:
+        pass
 
 
 def _is_loopback(host: str) -> bool:

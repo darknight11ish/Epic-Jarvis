@@ -85,6 +85,35 @@ check("the hook comes out cleanly and the sockets work again", L.view()["running
       and getattr(socket.socket.connect, "__module__", "") != "jarvis_outside_log")
 
 L.path().unlink()
+# -- a reply read after the socket was closed (urllib does this) --------------------
+import http.server  # noqa: E402
+import urllib.request  # noqa: E402
+
+
+class _Big(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Length", "50000")
+        self.end_headers()
+        self.wfile.write(b"z" * 50000)
+
+    def log_message(self, *a):
+        pass
+
+
+web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Big)
+threading.Thread(target=web.serve_forever, daemon=True).start()
+L.where_of = lambda ip: "internet"
+L.start()
+with urllib.request.urlopen(f"http://127.0.0.1:{web.server_port}/") as r:
+    r.read()
+v = L.view()
+got_in = sum(i["bytes_in"] for i in v["items"])
+check("every byte of a reply is counted, not just the first piece", got_in >= 50000, got_in)
+L.where_of = real_where
+L.stop()
+web.shutdown()
+L.path().unlink()
 # -- the reading ------------------------------------------------------------------
 L.record("News", "api.open-meteo.com", "internet", 100, 900, at=1_000_000)
 L.record("News", "api.open-meteo.com", "internet", 50, 100, at=1_000_030)

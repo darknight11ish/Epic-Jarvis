@@ -566,6 +566,13 @@ class GeminiVoice:
                 _op, data = ws.recv_message()
                 if any(e["t"] == "setup_done" for e in parse_server(_loads(data))):
                     self.open = True
+                    try:
+                        # One entry per session: the sound itself is not sized.
+                        import jarvis_send_record as record
+                        record.record("Atlas Live voice", "https://" + HOST, "voice", 0,
+                                      "live", record.SENT)
+                    except Exception:                       # noqa: BLE001
+                        pass
                     return {"ok": True, "said": "", "fallback": False, "card": card}
         except Closed as c:
             self._closed(c)

@@ -1591,6 +1591,7 @@ def _exchange(plan: dict, api_mod, adapter: Optional[Callable],
             raise CloudReviewError("provider_unavailable",
                                    f"DeepSeek could not be started ({type(exc).__name__}); "
                                    "nothing was sent.")
+    ad.record_feature, ad.record_allowed = "Code review", "card"
     deadline = time.monotonic() + max(0.05, float(reply_seconds))
     reply = None
     try:

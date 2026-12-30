@@ -593,6 +593,7 @@ def _exchange(r: dict, lane: dict, message: str) -> tuple:
     preset = api.PRESETS[lane["id"]]
     factory = _dep("adapter", lambda preset, model: api.ApiChatbot(preset, model))
     ad = factory(preset, lane["model"])
+    ad.record_feature, ad.record_allowed = "Quiz marking", "card"
     why = _egress_refusal(api.request_url(preset), message, "quiz_cloud")
     if why:
         raise CloudError("egress_blocked", why=why)

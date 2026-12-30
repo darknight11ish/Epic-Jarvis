@@ -1496,6 +1496,14 @@ def cloud_request_body(body: dict, state: Optional[dict] = None, *,
         # newest question follows it, byte for byte.
         out["messages"] = ([{"role": "system", "content": CLOUD_CONCISE_INSTRUCTION}]
                            + users[-1:])
+        # The main chat sends from jarvis_hud.py straight after this call, so
+        # its entry on the send record is written here (every hop composes).
+        try:
+            import jarvis_send_record as record
+            record.record("Chat", lane.get("url"), "question",
+                          len(json.dumps(out).encode("utf-8")), "cloud_rules", record.SENT)
+        except Exception:
+            pass
     try:
         lane["max_tokens_ceiling"] = bound
         if state is not None:
@@ -1838,6 +1846,29 @@ class ApiChatbot(CB.Adapter):
             self._reply, self._error = reply, err
         self._done.set()
 
+    #: What the send record says (jarvis_send_record.py). A caller with its
+    #: own card (the quiz, the code review) sets both on its adapter.
+    record_feature = "Cloud AI chat"
+    record_allowed = "chatbot"
+
+    def _recorded_http(self, req: urllib.request.Request) -> tuple:
+        """`_http`, with one entry on the send record. Never changes the result."""
+        def note(ok: bool) -> None:
+            try:
+                import jarvis_send_record as record
+                record.record(self.record_feature, req.full_url, "question",
+                              len(req.data or b""), self.record_allowed,
+                              record.SENT if ok else record.FAILED)
+            except Exception:
+                pass
+        try:
+            got = _http(req, self.http_timeout)
+        except BaseException:
+            note(False)
+            raise
+        note(got[0] == 200)
+        return got
+
     def _post(self, messages: list) -> str:
         retried = False
         while True:
@@ -1849,7 +1880,7 @@ class ApiChatbot(CB.Adapter):
             if why:
                 raise ApiUnavailable(why, "egress_blocked")
             try:
-                status, headers, body = _http(req, self.http_timeout)
+                status, headers, body = self._recorded_http(req)
             except _Redirected as exc:
                 raise ApiUnavailable(REDIRECT.format(name=self.name, code=exc.code,
                                                      host=self.host), "redirect") from None

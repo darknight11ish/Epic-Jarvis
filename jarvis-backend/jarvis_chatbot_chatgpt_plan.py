@@ -145,15 +145,28 @@ def _http(url: str, *, data: Optional[bytes] = None, headers: Optional[dict] = N
     if _HTTP is not None:
         return _HTTP(req, timeout)
     import jarvis_local_http as LH
+
+    def note(ok: bool) -> None:
+        try:
+            import jarvis_send_record as record
+            record.record("ChatGPT plan", url,
+                          "question" if (parts.hostname or "") == HOST else "sign_in",
+                          len(data or b""), "plan", record.SENT if ok else record.FAILED)
+        except Exception:
+            pass
+
     try:
         with LH.opener_for(url, _RefuseRedirect).open(req, timeout=timeout) as resp:
+            note(True)
             return resp.status, resp.read(MAX_BODY + 1)
     except urllib.error.HTTPError as exc:
+        note(False)
         try:
             return exc.code, exc.read(MAX_BODY + 1)
         except OSError:
             return exc.code, b""
     except (urllib.error.URLError, OSError, TimeoutError) as exc:
+        note(False)
         raise PlanUnavailable("Atlas could not reach OpenAI "
                               f"({type(exc).__name__}). Nothing more was sent.",
                               "connection") from None

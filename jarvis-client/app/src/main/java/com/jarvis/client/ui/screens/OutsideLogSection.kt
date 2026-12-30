@@ -79,6 +79,31 @@ internal fun OutsideLogSection() {
                             )
                         }
                     }
+                    v.sends?.let { s ->
+                        Gap(12)
+                        Text(s.title, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+                        Text(s.note, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                        if (s.rows.isEmpty()) {
+                            Text(s.none, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                        }
+                        s.rows.take(60).forEach { r ->
+                            Gap(8)
+                            Text(
+                                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(r.at * 1000)),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = chrome.textLo,
+                            )
+                            Text(
+                                "${r.what} → ${r.host}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = chrome.textHi,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            Text(r.detail, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                        }
+                        Gap(4)
+                        Text(s.limits, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
+                    }
                     if (v.cannotSee.isNotEmpty()) {
                         Gap(12)
                         Text(OutsideLog.SEE_TITLE, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)

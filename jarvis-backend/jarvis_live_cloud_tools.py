@@ -340,15 +340,26 @@ class Relay:
             state["url"], data=json.dumps(body).encode("utf-8"), method="POST",
             headers={"Content-Type": "application/json",
                      "Authorization": f"Bearer {state['key']}"})
+        def note(ok: bool) -> None:
+            try:
+                import jarvis_send_record as record
+                record.record("Atlas Live", req.full_url, "question", len(req.data or b""),
+                              "live", record.SENT if ok else record.FAILED)
+            except Exception:                                   # noqa: BLE001
+                pass
+
         try:
             resp = (self._send or (lambda r: _api()._opener(r.full_url).open(r, timeout=TIMEOUT_S)))(req)
         except urllib.error.HTTPError as exc:
+            note(False)
             if exc.code == 429:
                 ra = exc.headers.get("Retry-After") if exc.headers else None
                 LC.note_used_up(state["pid"], retry_after=float(ra) if str(ra or "").isdigit() else None)
             return self._fallback(url, payload, f"the free service answered {exc.code}")
         except (urllib.error.URLError, OSError):
+            note(False)
             return self._fallback(url, payload, "the free service could not be reached")
+        note(True)
         self.used_cloud = True
         return resp
 

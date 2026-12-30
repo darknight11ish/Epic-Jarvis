@@ -618,7 +618,18 @@ class WebAdapter(CB.Adapter):
         if why:
             raise WebUnavailable(why)
         budget = len(text) * self.type_delay_ms / 1000.0 + SENT_WAIT + 60
-        self._call(lambda: self._send_here(text), budget)
+        ok = False
+        try:
+            self._call(lambda: self._send_here(text), budget)
+            ok = True
+        finally:
+            try:
+                import jarvis_send_record as record
+                record.record("Chatbot website", self.start_url, "question",
+                              len(text.encode("utf-8")), "chatbot",
+                              record.SENT if ok else record.FAILED)
+            except Exception:
+                pass
 
     def read_reply(self, timeout: float) -> Optional[str]:
         t = max(0.0, float(timeout))

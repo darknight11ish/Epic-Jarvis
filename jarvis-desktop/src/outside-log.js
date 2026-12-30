@@ -41,6 +41,38 @@ export function rowsOf(view) {
   }));
 }
 
+/** The send record's rows, as words (jarvis_send_record.py). Pure, for tests. */
+export function sendRowsOf(view) {
+  const items = view && view.sends && Array.isArray(view.sends.items) ? view.sends.items : [];
+  return items.map((i) => ({
+    at: Number(i.at) || 0,
+    what: `${String(i.feature || "Atlas")}: ${String(i.kind || "")}`,
+    host: String(i.host || ""),
+    detail: [String(i.status || ""), Number(i.bytes) ? bytesWords(i.bytes) : "",
+             i.allowed ? `Allowed by ${String(i.allowed)}` : ""].filter(Boolean).join(" · "),
+  }));
+}
+
+function paintSends(host, view, doc, mk, now) {
+  const s = view && view.sends;
+  if (!s) return;
+  host.appendChild(mk("h3", "", String(s.title || "")));
+  host.appendChild(mk("p", "note", String(s.note || "")));
+  const rows = sendRowsOf(view);
+  if (!rows.length) host.appendChild(mk("p", "empty", String(s.none || "")));
+  else {
+    const list = mk("ul", "outside-log-list");
+    for (const r of rows) {
+      const li = mk("li", "outside-log-row");
+      li.append(mk("span", "outside-when", whenWords(r.at, now)), mk("span", "outside-feature", r.what),
+                mk("span", "outside-service", r.host), mk("span", "outside-size", r.detail));
+      list.appendChild(li);
+    }
+    host.appendChild(list);
+  }
+  host.appendChild(mk("p", "note", String(s.limits || "")));
+}
+
 export function paintOutsideLog(host, view, doc = globalThis.document, now = Date.now()) {
   host.replaceChildren();
   const mk = (tag, cls, text) => {
@@ -73,6 +105,7 @@ export function paintOutsideLog(host, view, doc = globalThis.document, now = Dat
     }
     host.appendChild(list);
   }
+  paintSends(host, view, doc, mk, now);
   const see = Array.isArray(view && view.cannot_see) ? view.cannot_see : [];
   if (see.length) {
     host.appendChild(mk("h3", "", "What this list cannot see"));

@@ -4,6 +4,7 @@ import com.jarvis.client.net.JarvisJson
 import com.jarvis.client.net.OutsideLog
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -50,5 +51,19 @@ class OutsideLogTest {
         assertEquals("12 B", OutsideLog.bytes(12))
         assertEquals("5.0 MB", OutsideLog.bytes(5L * 1048576))
         assertEquals("120 KB", OutsideLog.bytes(120L * 1024))
+    }
+
+    @Test
+    fun `the send record reads as words, and an older PC has none`() {
+        val v = OutsideLog.view(
+            parse(
+                """{"days":7,"items":[],"sends":{"title":"Sent","note":"n","none":"","limits":"l","items":[
+                {"at":1,"feature":"Web search","host":"api.tavily.com","kind":"search words","bytes":40,"allowed":"the web search rules","status":"Sent"}]}}""",
+            ),
+        )
+        val row = v.sends!!.rows.single()
+        assertEquals("Web search: search words", row.what)
+        assertEquals("Sent · 40 B · Allowed by the web search rules", row.detail)
+        assertNull(OutsideLog.view(parse("""{"days":7,"items":[]}""")).sends)
     }
 }

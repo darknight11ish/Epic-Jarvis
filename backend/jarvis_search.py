@@ -1432,7 +1432,25 @@ def _send(req, *, local: bool, service_host: str = ""):
             # handle travels and the service refuses it, which the caller already
             # reports as a key problem.
             pass
-    return (_HTTP or _http)(req, local=local)
+    if local:
+        return (_HTTP or _http)(req, local=local)
+    ok = False
+    try:
+        got = (_HTTP or _http)(req, local=local)
+        ok = got[0] == 200
+        return got
+    finally:
+        _record_search(req.full_url, len(req.data or b"") or len(req.full_url), ok)
+
+
+def _record_search(url: str, size: int, ok: bool) -> None:
+    """One entry on the send record (jarvis_send_record.py): never the words."""
+    try:
+        import jarvis_send_record as record
+        record.record("Web search", url, "search", size, "search_rules",
+                      record.SENT if ok else record.FAILED)
+    except Exception:
+        pass
 
 
 def _json(body: bytes, who: str):
@@ -1990,9 +2008,12 @@ def _duckduckgo(p: Plan) -> list:
         wait = _DDG_LAST[0] + DDG_GAP - time.monotonic()
         if wait > 0:
             time.sleep(wait)
+        # DuckDuckGo's own library sends this, so the entry is written here.
+        sent_ok = False
         try:
             rows = mod.DDGS(timeout=int(TIMEOUT)).text(
                 p.query, backend="duckduckgo", max_results=MAX_RESULTS)
+            sent_ok = True
         except Exception as exc:
             name = type(exc).__name__
             text = str(exc).lower()
@@ -2018,6 +2039,7 @@ def _duckduckgo(p: Plan) -> list:
                                         f"py -3 -m pip install -U ddgs may fix it.") from None
         finally:
             _DDG_LAST[0] = time.monotonic()
+            _record_search("https://duckduckgo.com/", len(p.query.encode("utf-8")), sent_ok)
     return normalise(rows)
 
 

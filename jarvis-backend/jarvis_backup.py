@@ -820,6 +820,7 @@ NOT_BACKED_UP_PATHS = {
     # restored beside the chats from an earlier backup would claim deletions the
     # restored history contradicts.
     "outside-log.jsonl": "the 30-day list of what left this PC (jarvis_outside_log.py): host names and sizes, never content; it ages out by itself and a restored old list would claim connections this install never made",
+    "send-record.jsonl": "the 30-day record of sends to AI services and web search (jarvis_send_record.py): host names and sizes, never content; it ages out by itself, like the list beside it",
     "voice_fixes.enc": "the tap-to-fix word list (jarvis_voice_fixes.py), encrypted with a key in this PC's Credential Manager that a backup does not carry, so a copy could not be opened",
     "purge-audit.jsonl": "a trail of deletions, never content; a stale one would claim deletions the restored history contradicts",
     # The self-awareness change journal (jarvis_quick.py, Wave 8.2, 2026-11-07):

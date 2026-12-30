@@ -1,0 +1,1 @@
+- **A record of what Atlas sends to AI services and web search.** "What left this PC" (PC and phone) now also lists each send: where, what kind (your question, search words, voice), how big, what allowed it, and whether it was stopped. Never the words. It does not yet check that a send matched what you approved. Also fixed: the list counted only the first piece of many replies.

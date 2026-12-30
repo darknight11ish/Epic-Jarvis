@@ -301,7 +301,12 @@ def view(days: int = DEFAULT_DAYS, now: Optional[float] = None) -> dict:
                       "host": host, "where": where, "connections": m["n"],
                       "bytes_out": m["out"], "bytes_in": m["in"]})
     items.sort(key=lambda i: i["at"], reverse=True)
-    return {"ok": True, "title": TITLE, "note": NOTE, "days": days,
+    try:
+        import jarvis_send_record
+        sends = jarvis_send_record.view(days, now)
+    except Exception:                                    # noqa: BLE001
+        sends = None
+    return {"ok": True, "sends": sends, "title": TITLE, "note": NOTE, "days": days,
             "running": _STARTED, "total": len(items),
             "bytes_out": sum(i["bytes_out"] for i in items),
             "bytes_in": sum(i["bytes_in"] for i in items),
@@ -434,6 +439,11 @@ def _install() -> None:
 
     def close(self):
         try:
+            # urllib closes the socket while a reply is still being read through
+            # its file object; Python then calls close() again when that file
+            # closes. Finishing now would lose everything read in between.
+            if getattr(self, "_io_refs", 0) > 0:
+                return _ORIG["close"](self)
             _finish(_fd(self))
         except Exception:                                # noqa: BLE001
             pass

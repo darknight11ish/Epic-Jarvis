@@ -36,6 +36,12 @@ object OutsideLog {
         val size: String get() = "${bytes(bytesOut)} out, ${bytes(bytesIn)} in"
     }
 
+    /** One entry of the send record (backend/jarvis_send_record.py): words only. */
+    data class Send(val at: Long, val what: String, val host: String, val detail: String)
+
+    /** The send record as the PC wrote it; null from a PC that keeps none. */
+    data class Sends(val title: String, val note: String, val none: String, val limits: String, val rows: List<Send>)
+
     data class View(
         val days: Int,
         val rows: List<Row>,
@@ -44,6 +50,7 @@ object OutsideLog {
         val cannotSee: List<String>,
         val why: String,
         val available: Boolean,
+        val sends: Sends? = null,
     )
 
     fun view(obj: JsonObject): View {
@@ -61,6 +68,28 @@ object OutsideLog {
                 bytesIn = o.long("bytes_in"),
             )
         }
+        val sends = (obj["sends"] as? JsonObject)?.let { s ->
+            Sends(
+                title = s.text("title"),
+                note = s.text("note"),
+                none = s.text("none"),
+                limits = s.text("limits"),
+                rows = (s["items"] as? JsonArray).orEmpty().mapNotNull { raw ->
+                    val o = raw as? JsonObject ?: return@mapNotNull null
+                    val size = o.long("bytes")
+                    Send(
+                        at = o.long("at"),
+                        what = "${o.text("feature").ifEmpty { "Atlas" }}: ${o.text("kind")}",
+                        host = o.text("host"),
+                        detail = listOf(
+                            o.text("status"),
+                            if (size > 0) bytes(size) else "",
+                            o.text("allowed").let { if (it.isEmpty()) "" else "Allowed by $it" },
+                        ).filter { it.isNotEmpty() }.joinToString(" · "),
+                    )
+                },
+            )
+        }
         val see = (obj["cannot_see"] as? JsonArray).orEmpty().mapNotNull {
             (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.contentOrNull
         }
@@ -72,6 +101,7 @@ object OutsideLog {
             cannotSee = see,
             why = obj.text("why"),
             available = (obj["available"] as? JsonPrimitive)?.contentOrNull != "false",
+            sends = sends,
         )
     }
 

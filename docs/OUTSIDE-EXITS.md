@@ -18,6 +18,14 @@ whether a cloud call may go; it records nothing. The list the apps show comes fr
 - `tools/check_egress_gate.py` also reads the phone and desktop sources for AI
   service hosts. It reads text: an address built while running is invisible to it.
 
+## The send record (2026-12-30)
+
+`jarvis_send_record.py` is a second list, written by the code that sends to an AI
+service or a web search (and by the gate when it stops one): feature, host, kind,
+bytes, what allowed it, sent or not. It is how DuckDuckGo searches are listed, since
+that library sends by itself. A new sender must write an entry; nothing enforces that
+yet. See `docs/SEND-RECORD.md`.
+
 ## How the list is made
 
 `jarvis_outside_log.start()` hooks Python's own `socket.connect` in the backend
