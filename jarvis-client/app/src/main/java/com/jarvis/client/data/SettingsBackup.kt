@@ -65,7 +65,7 @@ object SettingsBackup {
     /** The snapshot's own shape. A newer one is refused rather than guessed at. */
     const val FORMAT_VERSION = 2
 
-    /** The most plaintext this will read: every list full is well under half of it. */
+    /** The most plaintext this will read: every list full of long text is under it. */
     const val MAX_SNAPSHOT_BYTES = 4 * 1024 * 1024
 
     /** What the file picker suggests. It is not a security boundary - only the header is. */
@@ -199,9 +199,16 @@ object SettingsBackup {
     fun doneLine(snapshot: Snapshot, added: String = "", didNotFit: Int = 0): String =
         "Restored ${snapshot.settingCount} settings from a backup made on " +
             "${dateText(snapshot.createdAtMillis)} with version ${snapshot.appVersionName}. " +
-            (if (added.isNotEmpty()) "Added $added. Nothing on this phone was removed. " else "") +
+            (if (added.isNotEmpty()) {
+                "Added $added; no note, reminder, calendar entry or list item was removed. "
+            } else {
+                ""
+            }) +
             (if (didNotFit > 0) "$didNotFit did not fit, because that list is full. " else "") +
             "Close and reopen Atlas so every screen picks them up."
+
+    const val PLACES_NEED_LOCATION =
+        "Place reminders can't go off until you allow Location for Atlas in your phone's settings."
 
     /** What a finished save says. */
     fun savedLine(settings: Int, content: PhoneContent): String {
@@ -477,8 +484,12 @@ object SettingsBackupStore {
         val app = context.applicationContext
         for ((name, values) in snapshot.files) {
             // `read` only ever returns names from SettingsBackup.FILES.
-            val editor = app.getSharedPreferences(name, Context.MODE_PRIVATE).edit()
-            editor.clear()
+            val prefs = app.getSharedPreferences(name, Context.MODE_PRIVATE)
+            val editor = prefs.edit()
+            // Never clear(): what a backup leaves out (the PC's address above
+            // all) must survive a restore on a phone that is already paired.
+            val stays = SettingsBackup.EXCLUDED_KEYS[name].orEmpty()
+            for (key in prefs.all.keys) if (key !in stays) editor.remove(key)
             for ((key, value) in values) {
                 when (value) {
                     is SettingsBackup.Value.Text -> editor.putString(key, value.value)
@@ -495,7 +506,11 @@ object SettingsBackupStore {
         }
         val merged = runCatching { restoreContent(app, snapshot.content) }.getOrNull()
             ?: return Restored.Refused(SettingsBackup.WRITE_FAILED)
-        return Restored.Done(SettingsBackup.doneLine(snapshot, merged.added, merged.didNotFit))
+        val silent = snapshot.content.places.isNotEmpty() && !PlaceAlerts.canFindPlaces(app)
+        return Restored.Done(
+            SettingsBackup.doneLine(snapshot, merged.added, merged.didNotFit) +
+                if (silent) " " + SettingsBackup.PLACES_NEED_LOCATION else "",
+        )
     }
 
     /** Adds the backup's notes, reminders, calendar and lists; sets their alarms. */
@@ -503,9 +518,15 @@ object SettingsBackupStore {
         val here = content(app)
         val merged = backup.mergeInto(here)
         val all = merged.content
-        if (all.notes != here.notes) PhoneToolsAndroid.notes(app).replaceAll(all.notes)
+        // Merged again inside each store's own lock, so something added by chat
+        // in this very moment is not lost.
+        if (all.notes != here.notes) {
+            PhoneToolsAndroid.notes(app).update { backup.mergeInto(here.copy(notes = it)).content.notes }
+        }
         // Writing My day sets its alarms again.
-        if (all.myDay != here.myDay) MyDayAndroid.book(app).update { all.myDay }
+        if (all.myDay != here.myDay) {
+            MyDayAndroid.book(app).update { backup.mergeInto(here.copy(myDay = it)).content.myDay }
+        }
         if (all.places != here.places) {
             PlaceReminderStore(app).save(all.places)
             PlaceAlerts.registerAll(app)

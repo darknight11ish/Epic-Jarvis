@@ -38,9 +38,9 @@ class PhoneNotes(private val file: File) {
         return next.size
     }
 
-    /** Writes [notes] as the whole list (a restore, which only ever adds). */
+    /** Reads, changes and writes under one lock (a restore, which only ever adds). */
     @Synchronized
-    fun replaceAll(notes: List<Note>) = write(notes.take(MAX_NOTES))
+    fun update(change: (List<Note>) -> List<Note>) = write(change(read()).take(MAX_NOTES))
 
     /** Removes the notes whose [Note.savedAtMillis] and text match exactly; returns how many went. */
     @Synchronized

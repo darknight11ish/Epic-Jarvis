@@ -56,8 +56,9 @@ data class PhoneContent(
                 reminders = add(here.myDay.reminders, myDay.reminders, MyDay.MAX_EACH) { it.id },
                 events = add(here.myDay.events, myDay.events, MyDay.MAX_EACH) { it.id },
                 items = add(here.myDay.items, myDay.items, MyDay.MAX_EACH) { it.id },
-                // A briefing this phone has not set up takes the backup's.
-                briefing = if (here.myDay.briefing == MyDay.Briefing()) myDay.briefing else here.myDay.briefing,
+                // Only a phone with nothing at all in My day takes the backup's
+                // briefing: one the owner turned off here stays off.
+                briefing = if (here.myDay == MyDay.Data()) myDay.briefing else here.myDay.briefing,
             ),
             places = add(here.places, places, PlaceReminders.MAX) { it.id },
         )

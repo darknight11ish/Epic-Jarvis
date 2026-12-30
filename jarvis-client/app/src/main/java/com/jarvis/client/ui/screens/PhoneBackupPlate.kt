@@ -80,7 +80,7 @@ internal fun PhoneBackupSection(
                 "What goes in: the face and colours, which menus are shown, the voice and display " +
                     "switches, which apps Atlas may open, which apps may tell Atlas about a " +
                     "notification, and the notes, reminders, place reminders (with their spots), " +
-                    "calendar and lists kept on this phone. Restoring only adds them: nothing is removed.",
+                    "calendar and lists kept on this phone. Restoring replaces your settings, and only adds the notes, reminders and lists.",
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textLo,
             )

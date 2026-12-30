@@ -53,10 +53,24 @@ class PhoneContentTest {
         val merged = full.mergeInto(mine)
         assertEquals(listOf("mine", "buy milk"), merged.content.notes.map { it.text })
         assertEquals("the phone's own copy wins", "edited since", merged.content.myDay.reminders.single().text)
-        assertEquals(full.myDay.briefing, merged.content.myDay.briefing)
+        assertEquals("the phone keeps its own briefing", mine.myDay.briefing, merged.content.myDay.briefing)
+        assertEquals("an empty phone takes it", full.myDay.briefing, full.mergeInto(PhoneContent()).content.myDay.briefing)
         assertEquals("1 note, 1 reminder, 1 calendar entry and 1 list item", merged.added)
         assertEquals(0, merged.didNotFit)
         assertEquals("", full.mergeInto(merged.content).added)
+    }
+
+    @Test
+    fun aBriefingTurnedOffHereStaysOff() {
+        val mine = PhoneContent(myDay = MyDay.Data(items = listOf(item)))
+        assertEquals(MyDay.Briefing(), full.mergeInto(mine).content.myDay.briefing)
+    }
+
+    @Test
+    fun aRestoreNeverClearsWhatABackupLeavesOut() {
+        val store = com.jarvis.client.SourceFile.read("jarvis-client/app/src/main/java/com/jarvis/client/data/SettingsBackup.kt")
+        assertTrue("clear() would erase the PC's address", !store.contains("editor.clear()\n"))
+        assertTrue(store.contains("if (key !in stays) editor.remove(key)"))
     }
 
     @Test
