@@ -266,8 +266,8 @@ NOT_ON_PC_LIST = ("{app} ({app_name}) is not on the allowed_packages list in thi
 
 #: Refusal sentences. Fixed here so every refusal is one plain sentence and
 #: the tests can hold each one; never a traceback, never a JSON dump.
-OFF = ("App control is switched off on this PC. It is off by default, and this "
-       "build has no switch yet - nothing was changed.")
+OFF = ("App control is switched off on this PC. It is off by default - you can turn "
+       "it on in Settings, under Limits and frequency. Nothing was changed.")
 EMPTY = ("No apps are allowed yet. Add the apps Atlas may use in the Atlas "
          "app's Settings first; an empty list means nothing is allowed.")
 NOT_ALLOWED = ("{app} is not on the list of apps Atlas may use on this phone. "
@@ -425,8 +425,8 @@ def enabled(framework: Optional[dict] = None) -> bool:
 
     OFF unless the file says `enabled = true` under `[app_control]`. A missing
     section, an unreadable file or a broken value all read as OFF - this is the
-    one answer that can never do harm, and this slice adds no way to switch it
-    on (the owner's option is the NEXT slice; until then it is off, deliberately).
+    one answer that can never do harm. The owner's switch is the `app_control`
+    row in jarvis_limits.py: on asks one card, off is at once.
     """
     try:
         cfg = framework if isinstance(framework, dict) else _fw().load_framework()

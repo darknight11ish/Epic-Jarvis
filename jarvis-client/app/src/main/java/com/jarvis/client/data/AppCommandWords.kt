@@ -102,7 +102,8 @@ object AppCommandWords {
 
     const val SWITCHED_ON =
         "App control is on. Android's own Accessibility switch must be on too, and every step still " +
-            "asks you first."
+            "asks you first. Tapping and typing also need the PC's switch: say \"turn on app control " +
+            "on the PC\"."
     const val SWITCHED_OFF = "App control is off. Atlas cannot act in your apps."
     const val IS_ON_YES = "App control is on. Every step asks you first."
     const val IS_ON_NO = "App control is off."

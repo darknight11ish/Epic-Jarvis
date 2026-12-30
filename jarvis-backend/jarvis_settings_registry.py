@@ -1721,6 +1721,22 @@ def set_live_view(on: bool, *, peer=None, local=None) -> Outcome:
                                   "Done. Website jobs are no longer shown as pictures."))
 
 
+def set_app_control(on: bool, *, peer=None, local=None) -> Outcome:
+    """The PC's App control switch (jarvis_app_control.py): `[app_control]
+    enabled`, through jarvis_limits.change. ON asks its one card there; OFF is
+    at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the App control switch")
+    code, out = LIM.change({"key": "app_control", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. App control is on on this PC. Every tap or typing "
+                                  "still asks with its own card, and your phone's own App "
+                                  "control switch and app list still apply." if on else
+                                  "Done. App control is off on this PC."))
+
+
 def set_background_web(on: bool, *, peer=None, local=None) -> Outcome:
     """Website jobs in the background (2026-12-20): `[web_tasks] background`.
     At once either way: it only changes whether the browser starts minimized."""
@@ -4404,6 +4420,11 @@ BOOL_SETTINGS: tuple = (
                 "the website live view", "watching atlas on a website",
                 "the browser live view"),
                None, set_live_view),
+    # The PC's App control switch (2026-12-30).
+    BoolSetting("app_control_pc",
+               ("app control", "app control on this pc", "app control on the pc",
+                "pc app control", "the pc's app control"),
+               None, set_app_control),
     BoolSetting("background_web_jobs",
                ("website jobs in the background", "background website jobs",
                 "background mode", "the background mode", "running website jobs in the background",
@@ -4829,6 +4850,12 @@ def _one_setting(keys) -> Optional["BoolSetting"]:
     return next((b for b in BOOL_SETTINGS if b.key == key), None)
 
 
+def _lost_control(name: str) -> bool:
+    """True when dropping the filler word "control" leaves one bare word of a
+    longer name ("app control" -> "app"), which must not match on its own."""
+    return "control" in name.lower().split() and len(_setting_words(name).split()) == 1
+
+
 def find_bool_setting_words(words: str) -> Optional["BoolSetting"]:
     """The ONE plain on/off setting `words` names, or None.
 
@@ -4856,6 +4883,8 @@ def find_bool_setting_words(words: str) -> Optional["BoolSetting"]:
     exact: dict = {}
     for b in BOOL_SETTINGS:
         for name in b.names:
+            if _lost_control(name) and "control" not in str(words).lower():
+                continue
             exact.setdefault(_setting_words(name), set()).add(b.key)
     if text in exact:
         return _one_setting(exact[text])
@@ -4888,6 +4917,8 @@ def find_bool_setting_words(words: str) -> Optional["BoolSetting"]:
     for b in BOOL_SETTINGS:
         for name in b.names:
             mine = set(_setting_words(name).split())
+            if _lost_control(name):
+                continue
             if mine and mine <= theirs:
                 found.add(b.key)
                 break
@@ -10403,6 +10434,7 @@ _WEB_LIMIT = {
     "auto_tools": "web_auto_tools",
     "live_view": "web_live_view",
     "background_web_jobs": "web_background",
+    "app_control_pc": "app_control",
     "pay_saved_card": "web_pay_saved_card",
 }
 find_bool_setting_words = _not_a_neighbouring_limit(

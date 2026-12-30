@@ -397,6 +397,9 @@ def t_every_entry_says_which_direction_loosens():
     so ON asks one card and OFF is immediate. Every send still asks its own
     `helpers_cloud_help` card.
 
+    `app_control` joined them on 2026-12-30: the PC's App control switch.
+    ON asks one `change_own_config` card and OFF is immediate.
+
     `bedtime_mode` joined them on 2026-12-27 (jarvis_bedtime.py): only choosing
     Prep plus code asks (`loosens_at`), because it lets a night's work try code
     fixes with nobody there; Safe prep and Just a list are immediate."""
@@ -410,7 +413,7 @@ def t_every_entry_says_which_direction_loosens():
           directions)
     check("... and nothing else does",
           sorted(k for k, d in directions.items() if d == "up")
-          == ["approval_wait", "bedtime_mode", "file_cleaner", "helpers_cloud_help", "memory_people", "model_pick_mode",
+          == ["app_control", "approval_wait", "bedtime_mode", "file_cleaner", "helpers_cloud_help", "memory_people", "model_pick_mode",
               "screenshot_search", "trusted_actions",
               "undo_window", "voice_graphics_card_auto", "voice_on_graphics_card",
               "web_auto_tools", "web_book_after_search", "web_live_view",
