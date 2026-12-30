@@ -47,7 +47,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Making me ask less needs a checked yes.** Making me stricter happens at once. Making me ask less takes one card that you check with Windows Hello on the PC or your fingerprint or PIN on the phone. Turning Lockdown off is done on the PC.  
   *Who and when:* You chose on 26 September 2026 that this is done on the PC only. On 13 December 2026 you let the phone ask too, with a checked card.  
   *Change it:* You can ask in chat to loosen a line; you still have to approve the card.
-- **A schedule asks when you set it up.** When something you schedule needs your yes, one card asks as you set it up. It then runs without asking unless something differs from what you approved; then it waits and asks. You can allow some differences. A repeat asks again after 30 days.  
+- **A schedule asks when you set it up.** When something you schedule needs your yes, one card asks as you set it up. It then runs without asking unless something differs from what you approved; then it waits and asks. You can allow some differences. A repeat asks again after 30 days. Daily backups are the one exception: one card turns them on and they stay on until you turn them off.  
   *Who and when:* You decided it on 27 December 2026.  
   *Change it:* Delete it under Coming up to stop it. Loosening what may differ takes a card.
 
@@ -119,6 +119,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 29 December 2026, A schedule asks when you set it up: You chose one approval for daily backups: they stay on until you turn them off.
 - 27 December 2026, Screenshots never go to a cloud model: You said screenshots are never to be scanned by a cloud model.
 - 27 December 2026, Chores off you, not your choices: You added it.
 - 27 December 2026, Modes never let me do more: A mode can now also pick a colour, face and model, hold tools back and raise security. It still never loosens anything.

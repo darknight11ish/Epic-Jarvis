@@ -1430,6 +1430,20 @@ def _helper_creationflags() -> int:
             | _BREAKAWAY_FROM_JOB)
 
 
+def _backup_before_update() -> Optional[str]:
+    """None to go on, or why not. Nothing to do when the switch is off or this
+    PC has no jarvis_backup_auto.py."""
+    try:
+        import jarvis_backup_auto
+    except Exception:                                       # noqa: BLE001
+        return None
+    try:
+        return jarvis_backup_auto.before_update()
+    except Exception as exc:                                # noqa: BLE001
+        return (f"Atlas could not make the backup you asked for before every update "
+                f"({type(exc).__name__}), so it did not update.")
+
+
 def _start_helper(doc: dict) -> Optional[str]:
     """Start the detached worker that runs the updater.
 
@@ -1450,6 +1464,20 @@ def _start_helper(doc: dict) -> Optional[str]:
         # The desktop's own updater (or another helper) is already patching the
         # PC. Nothing is started and the state says why; this is the arm that
         # stops a PC approval and a phone approval patching twice at once.
+        reason = f"an update was already running: {busy}"
+        _write_state(FAILED, finished_at=time.time(), reason=reason,
+                     from_version=doc.get("from"), to_version=doc.get("to"),
+                     request_id=doc.get("request_id"))
+        return reason
+    # "Before every update" (Settings, Backups): no backup, no update.
+    stop = _backup_before_update()
+    if stop:
+        _write_state(FAILED, finished_at=time.time(), reason=stop,
+                     from_version=doc.get("from"), to_version=doc.get("to"),
+                     request_id=doc.get("request_id"))
+        return stop
+    busy = desktop_lock_words()            # the backup can take minutes: look again
+    if busy:
         reason = f"an update was already running: {busy}"
         _write_state(FAILED, finished_at=time.time(), reason=reason,
                      from_version=doc.get("from"), to_version=doc.get("to"),

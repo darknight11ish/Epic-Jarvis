@@ -46,9 +46,18 @@
 //!   table says. Held on a stale link: it replaces memory, chat history,
 //!   settings and notes.
 //!
+//! **One recovery code, daily backups and extra places** (2026-12-29,
+//! backend/jarvis_backup_auto.py): [`new_backup_code`] and
+//! [`confirm_backup_code`] (shown once, typed back), [`set_backup_auto`],
+//! [`set_backup_place`] / [`clear_backup_place`], [`hide_backup_option`],
+//! [`set_backup_before_update`] and [`keep_backup`]. Only the ones that raise
+//! an approval card are held on a stale link ([`held_when_turning_on`]);
+//! turning something off, hiding it or keeping a copy never is.
+//!
 //! The window never gets a file system of its own: the folder picker runs in
 //! Rust, and only the path the owner chose is sent - to this PC's Atlas,
-//! nowhere else.
+//! nowhere else. The one path he types himself is the second PC's shared folder,
+//! which the backend refuses unless it is on his private network.
 
 use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
@@ -78,6 +87,13 @@ const STORIES_RESTORE_PATH: &str = "/api/backup/restore/stories";
 /// and the write itself is still done here, by the backend, into this PC's
 /// folder.
 const COMMIT_PATH: &str = "/api/backup/commit";
+/// One recovery code for every backup, daily backups, extra places
+/// (2026-12-29, jarvis_backup_auto.py).
+const CODE_PATH: &str = "/api/backup/code";
+const CODE_CONFIRM_PATH: &str = "/api/backup/code/confirm";
+const AUTO_PATH: &str = "/api/backup/auto";
+const PLACE_PATH: &str = "/api/backup/place";
+const OPTIONS_PATH: &str = "/api/backup/options";
 
 /// What a backend without `jarvis_backup.py` / `backup.patch` is told. The
 /// phone says the same about its read-only status line.
@@ -152,6 +168,24 @@ pub(crate) fn held_on_stale(path: &str) -> bool {
     path == FOLDER_PATH || path == RESTORE_PATH || path == DELETE_OLDER_PATH
 }
 
+/// The 2026-12-29 routes raise a card only in one direction: turning daily
+/// backups on, adding a place, or replacing a code that is already set. That
+/// direction waits for a live link; the other one is at once, on any link.
+pub(crate) fn held_when_turning_on(path: &str, turning_on: bool) -> bool {
+    turning_on && (path == AUTO_PATH || path == PLACE_PATH || path == CODE_CONFIRM_PATH)
+}
+
+/// The shared folder typed for the second PC, tidied; a sentence when nothing
+/// was typed. An empty path means "remove this place" to the backend, so it
+/// must never be sent by the button that adds one.
+pub(crate) fn typed_share(path: Option<&str>) -> Result<String, String> {
+    let share = path.unwrap_or("").trim();
+    if share.is_empty() {
+        return Err("Type the other PC's shared folder first.".to_string());
+    }
+    Ok(share.to_string())
+}
+
 fn stale(app: &AppHandle) -> bool {
     app.state::<crate::stream::StreamState>().link().stale
 }
@@ -189,6 +223,57 @@ async fn post(
     let status = response.status().as_u16();
     let text = response.text().await.unwrap_or_default();
     change_answer(status, &text)
+}
+
+/// Where the PC is asked to back up before an update (Settings, Backups,
+/// "before every update"). The PC decides whether that switch is on.
+const BEFORE_UPDATE_PATH: &str = "/api/backup/before-update";
+/// The backup, and its copies to the extra places, finish before the answer.
+const BEFORE_UPDATE_TIMEOUT: Duration = Duration::from_secs(600);
+
+/// What the PC's answer means for the update: `Ok` to go on, `Err` with the
+/// sentence to show when the backup the owner asked for could not be made: a
+/// 503 with the PC's own sentence. Anything else (a PC without the route, an
+/// app on another computer) has no switch this app can act on, so it goes on.
+pub(crate) fn before_update_answer(status: u16, body: &str) -> Result<(), String> {
+    let said = serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|v| v.get("error").and_then(|e| e.as_str()).map(str::to_string));
+    match (status, said) {
+        (503, Some(_)) if !missing(status, body) => Err(backend_refusal(status, body)),
+        _ => Ok(()),
+    }
+}
+
+/// Run before the PC app's own update touches anything. A PC that does not
+/// answer at all cannot say the switch is on, and an update may be the repair
+/// it needs, so that goes on too and is written to the log.
+pub(crate) async fn before_update(app: &AppHandle) -> Result<(), String> {
+    let base = jarvis_base(app);
+    let asked = jarvis_client(Some(BEFORE_UPDATE_TIMEOUT))?
+        .post(format!("{base}{BEFORE_UPDATE_PATH}"))
+        .headers(jarvis_headers(app)?)
+        .json(&serde_json::json!({}))
+        .send()
+        .await;
+    match asked {
+        Ok(response) => {
+            let status = response.status().as_u16();
+            let text = response.text().await.unwrap_or_default();
+            before_update_answer(status, &text)
+        }
+        Err(e) if e.is_timeout() && !e.is_connect() => Err(
+            "The backup before this update did not finish in time, so nothing was updated."
+                .to_string(),
+        ),
+        Err(e) => {
+            crate::logfile::log(&format!(
+                "[jarvis] could not ask for a backup before updating: {}",
+                backend_unreachable(&e, &base)
+            ));
+            Ok(())
+        }
+    }
 }
 
 /// The folder the picker returned while the window asks about the drive it is
@@ -509,17 +594,19 @@ pub async fn preview_restore(
 }
 
 /// Restore from a backup: ONE approval card that always needs Windows
-/// Hello on the PC. Held on a stale link.
+/// Hello on the PC. Held on a stale link. `program` is the owner's tick to put
+/// Atlas's own program files back too; left out, it is off.
 #[tauri::command]
 pub async fn restore_backup(
     app: AppHandle,
     name: String,
     code: String,
+    program: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     post(
         &app,
         RESTORE_PATH,
-        serde_json::json!({ "name": name, "code": code }),
+        serde_json::json!({ "name": name, "code": code, "program": program == Some(true) }),
         RESTORE_TIMEOUT,
     )
     .await
@@ -572,14 +659,177 @@ pub async fn restore_stories(
     .await
 }
 
+/// A fresh recovery code, shown once. Nothing is set until it is typed back
+/// ([`confirm_backup_code`]), so this raises no card and is never held.
+#[tauri::command]
+pub async fn new_backup_code(app: AppHandle) -> Result<serde_json::Value, String> {
+    post(&app, CODE_PATH, serde_json::json!({}), BACKUP_TIMEOUT).await
+}
+
+/// The new code typed back. The first one is set at once; replacing one raises
+/// ONE approval card, so `replacing` is held on a stale link.
+#[tauri::command]
+pub async fn confirm_backup_code(
+    app: AppHandle,
+    code: String,
+    replacing: bool,
+) -> Result<serde_json::Value, String> {
+    if held_when_turning_on(CODE_CONFIRM_PATH, replacing) && stale(&app) {
+        return Err(STALE.to_string());
+    }
+    post(
+        &app,
+        CODE_CONFIRM_PATH,
+        serde_json::json!({ "code": code }),
+        BACKUP_TIMEOUT,
+    )
+    .await
+}
+
+/// Daily backups by themselves: on raises ONE approval card and is held on a
+/// stale link; off is at once.
+#[tauri::command]
+pub async fn set_backup_auto(app: AppHandle, on: bool) -> Result<serde_json::Value, String> {
+    if held_when_turning_on(AUTO_PATH, on) && stale(&app) {
+        return Err(STALE.to_string());
+    }
+    post(
+        &app,
+        AUTO_PATH,
+        serde_json::json!({ "on": on }),
+        BACKUP_TIMEOUT,
+    )
+    .await
+}
+
+/// Adds one extra place for the locked file: ONE approval card, held on a
+/// stale link before the picker even opens.
+///
+/// The cloud folder and the USB drive come from the Windows folder picker and
+/// get the same checks as the main folder - except the question about another
+/// drive, because being on another drive is the point of them. `path` is read
+/// only for the second PC, whose shared folder the owner types; for the others
+/// it is ignored, so the window still cannot name a folder he did not pick.
+#[tauri::command]
+pub async fn set_backup_place(
+    app: AppHandle,
+    place: String,
+    path: Option<String>,
+) -> Result<serde_json::Value, String> {
+    if held_when_turning_on(PLACE_PATH, true) && stale(&app) {
+        return Err(STALE.to_string());
+    }
+    let path = if place == "second_pc" {
+        typed_share(path.as_deref())?
+    } else {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(picker::pick(picker::What::Folder));
+        });
+        let picked = rx
+            .await
+            .map_err(|_| "the dialog closed unexpectedly".to_string())??;
+        let Some(picked) = picked else {
+            return Ok(serde_json::json!({ "cancelled": true }));
+        };
+        if let Err(refusal) = check_chosen_folder(&app, &picked) {
+            return Ok(serde_json::json!({
+                "ok": false, "refused": true, "path": picked, "error": refusal,
+            }));
+        }
+        picked
+    };
+    post(
+        &app,
+        PLACE_PATH,
+        serde_json::json!({ "place": place, "path": path }),
+        BACKUP_TIMEOUT,
+    )
+    .await
+}
+
+/// Stops copying to one extra place. The copies already there stay. No card,
+/// never held.
+#[tauri::command]
+pub async fn clear_backup_place(
+    app: AppHandle,
+    place: String,
+) -> Result<serde_json::Value, String> {
+    post(
+        &app,
+        PLACE_PATH,
+        serde_json::json!({ "place": place, "path": "" }),
+        BACKUP_TIMEOUT,
+    )
+    .await
+}
+
+/// "Don't show me this" on one extra, and bringing it back. Hiding also turns
+/// it off. No card, never held.
+#[tauri::command]
+pub async fn hide_backup_option(
+    app: AppHandle,
+    what: String,
+    hide: bool,
+) -> Result<serde_json::Value, String> {
+    let body = if hide {
+        serde_json::json!({ "hide": what })
+    } else {
+        serde_json::json!({ "show": what })
+    };
+    post(&app, OPTIONS_PATH, body, READ_TIMEOUT).await
+}
+
+/// A backup before every update, on or off. No card: it is the same write as
+/// "Back up now", into the folder already approved.
+#[tauri::command]
+pub async fn set_backup_before_update(
+    app: AppHandle,
+    on: bool,
+) -> Result<serde_json::Value, String> {
+    post(
+        &app,
+        OPTIONS_PATH,
+        serde_json::json!({ "before_update": on }),
+        READ_TIMEOUT,
+    )
+    .await
+}
+
+/// "Keep this one": that backup is left out of the clean-up. No card.
+#[tauri::command]
+pub async fn keep_backup(
+    app: AppHandle,
+    name: String,
+    on: bool,
+) -> Result<serde_json::Value, String> {
+    post(
+        &app,
+        OPTIONS_PATH,
+        serde_json::json!({ "keep": name, "on": on }),
+        READ_TIMEOUT,
+    )
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
-        change_answer, destination_problem, drive_of, held_on_stale, inside, other_drive_note,
-        read_answer, BACKUP_MISSING, COMMIT_PATH, DELETE_OLDER_PATH, FOLDER_PATH, NOW_PATH,
-        RESTORE_PATH,
+        before_update_answer, change_answer, destination_problem, drive_of, held_on_stale,
+        held_when_turning_on, inside, other_drive_note, read_answer, typed_share, AUTO_PATH,
+        BACKUP_MISSING, CODE_CONFIRM_PATH, CODE_PATH, COMMIT_PATH, DELETE_OLDER_PATH, FOLDER_PATH,
+        NOW_PATH, OPTIONS_PATH, PLACE_PATH, RESTORE_PATH,
     };
     use std::path::{Path, PathBuf};
+
+    #[test]
+    fn a_failed_backup_stops_the_update_and_an_old_pc_does_not() {
+        assert!(before_update_answer(200, r#"{"ok":true}"#).is_ok());
+        assert!(before_update_answer(404, "").is_ok());
+        let said = before_update_answer(503, r#"{"ok":false,"error":"no room"}"#);
+        assert!(said.is_err());
+        assert!(before_update_answer(403, r#"{"error":"PC only"}"#).is_ok());
+    }
 
     #[test]
     fn a_pc_without_it_says_so() {
@@ -631,6 +881,51 @@ mod tests {
         // now", so it must not be held: being held would refuse the owner's own
         // click on a link that is merely catching up, for a card that never was.
         assert!(!held_on_stale(COMMIT_PATH));
+    }
+
+    /// Only the direction that raises a card waits for a live link. Turning
+    /// something off must work on any link: it only takes something away.
+    #[test]
+    fn the_new_switches_are_held_only_when_they_raise_a_card() {
+        for path in [AUTO_PATH, PLACE_PATH, CODE_CONFIRM_PATH] {
+            assert!(held_when_turning_on(path, true), "{path}");
+            assert!(!held_when_turning_on(path, false), "{path}");
+        }
+        for path in [CODE_PATH, OPTIONS_PATH, NOW_PATH] {
+            assert!(!held_when_turning_on(path, true), "{path}");
+        }
+        // `post` has its own hold, which cannot tell on from off, so none of
+        // these may be in it.
+        for path in [
+            AUTO_PATH,
+            PLACE_PATH,
+            CODE_CONFIRM_PATH,
+            CODE_PATH,
+            OPTIONS_PATH,
+        ] {
+            assert!(!held_on_stale(path), "{path}");
+        }
+    }
+
+    #[test]
+    fn the_new_routes_are_the_backends_own() {
+        assert_eq!(CODE_PATH, format!("{}/code", super::PATH));
+        assert_eq!(CODE_CONFIRM_PATH, format!("{}/code/confirm", super::PATH));
+        assert_eq!(AUTO_PATH, format!("{}/auto", super::PATH));
+        assert_eq!(PLACE_PATH, format!("{}/place", super::PATH));
+        assert_eq!(OPTIONS_PATH, format!("{}/options", super::PATH));
+    }
+
+    /// An empty path REMOVES a place on the backend, so "Use this folder" with
+    /// nothing typed must stop here.
+    #[test]
+    fn an_empty_shared_folder_is_never_sent() {
+        assert!(typed_share(None).is_err());
+        assert!(typed_share(Some("   ")).is_err());
+        assert_eq!(
+            typed_share(Some("  \\\\my-pc.ts.net\\backups ")).unwrap(),
+            "\\\\my-pc.ts.net\\backups"
+        );
     }
 
     /// The PC finishes a run the PHONE started (2026-10-24). The route is the

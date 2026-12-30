@@ -323,13 +323,13 @@ class BackupTest {
             setOf("/api/backup", "/api/backup/status", "/api/backup/prepare", "/api/backup/commit"),
             Regex("\"(/api/[A-Za-z0-9_/]*)\"").findAll(model).map { it.groupValues[1] }.toSet(),
         )
-        // The two calls are told apart where it matters: the write is held on a
-        // stale link, the ask is not (it writes nothing anywhere).
+        // Both calls are held on a stale link. Until 2026-12-29 the ask was not,
+        // because it wrote nothing; with one recovery code set up it now does.
         val runtime = code(RUNTIME)
         assertTrue("the write is held", runtime.contains("commitBackup") &&
             Regex("suspend fun commitBackup[\\s\\S]{0,200}actionBlocker\\(\\)")
                 .containsMatchIn(runtime))
-        assertFalse("the ask is not held, because it writes nothing",
+        assertTrue("the ask is held too, because it writes when one code is set up",
             Regex("suspend fun prepareBackup[\\s\\S]{0,200}actionBlocker\\(\\)")
                 .containsMatchIn(runtime))
     }
@@ -436,6 +436,133 @@ class BackupTest {
             model.contains("error.code == 403"))
         assertFalse("and the old spinner stays gone:\n$plate",
             plate.contains("Writing it on your PC"))
+    }
+
+    // --------------------------------------- one recovery code (2026-12-29) --
+
+    /** `jarvis_backup_auto.view(here=False)`, inside the phone's status answer. */
+    private fun withOneCode(one: String): Backup.Status =
+        Backup.parse(obj(STATUS.trimEnd().dropLast(1) + ""","one_code": $one}"""))!!
+
+    private val ONE_CODE = """{"one_code": true, "auto": true, "before_update": false,
+        "keep_days": 14, "hidden": ["second_pc"], "checked_at": 1760007199.0,
+        "last_ok_at": 1760007199.0, "warning": "The backup was not copied to the USB drive.",
+        "places": {"cloud": {"set": true, "hidden": false, "status": "ok"},
+          "usb": {"set": true, "hidden": false, "status": "not there right now"},
+          "second_pc": {"set": true, "hidden": true, "status": "ok"}}}"""
+
+    @Test
+    fun theOneCodeStateIsDrawnWithItsWarningAndWithoutHiddenOptions() {
+        val s = withOneCode(ONE_CODE)
+        assertTrue(Backup.oneStep(s))
+        assertEquals("The backup was not copied to the USB drive.", Backup.warningLine(s))
+        assertEquals(
+            listOf(
+                Backup.StateLine("Automatic backups: on, once a day when something changed."),
+                Backup.StateLine("Cloud folder: copied."),
+                Backup.StateLine("USB drive: not there right now.", warn = true),
+                Backup.StateLine("Backup before every update: off."),
+            ),
+            Backup.optionLines(s),
+        )
+        // Kept by age now, so "of the last 5" would be false.
+        assertEquals("Kept: 3. New ones stay for 14 days, and the newest always stays.",
+            Backup.keptLine(s))
+        // The PC looked two hours after the newest file and needed no new one.
+        assertEquals("Last good check: just now.", Backup.checkedLine(s, 1760007200.0))
+    }
+
+    @Test
+    fun hidingIsReadFromEitherPlaceAndCoversTheUpdateBackup() {
+        val s = withOneCode("""{"one_code": true, "auto": false, "before_update": true,
+            "keep_days": 14, "hidden": ["before_update"], "last_ok_at": null, "warning": "",
+            "places": {"cloud": {"set": false, "hidden": false, "status": ""},
+              "usb": {"set": true, "hidden": false, "status": ""},
+              "second_pc": {"set": true, "hidden": true, "status": "not there right now"}}}""")
+        assertEquals(
+            listOf("Automatic backups: off.", "Cloud folder: not set up.",
+                "USB drive: nothing copied yet."),
+            Backup.optionLines(s).map { it.words },
+        )
+        assertNull("no warning is drawn when the PC sends none", Backup.warningLine(s))
+        assertNull(Backup.checkedLine(s))
+    }
+
+    @Test
+    fun aPcWithoutOneCodeKeepsTheTwoStepScreen() {
+        // The key absent (an older PC), null, and present with no code set up.
+        for (s in listOf(Backup.parse(obj(STATUS))!!, withOneCode("null"))) {
+            assertNull(s.oneCode)
+            assertFalse(Backup.oneStep(s))
+            assertTrue(Backup.optionLines(s).isEmpty())
+            assertNull(Backup.warningLine(s))
+            assertEquals("Kept: 3 of the last 5.", Backup.keptLine(s))
+        }
+        val notSet = withOneCode("""{"one_code": false, "auto": false, "before_update": false,
+            "keep_days": 14, "hidden": [], "last_ok_at": null, "warning": "", "places": {}}""")
+        assertNotNull(notSet.oneCode)
+        assertFalse(Backup.oneStep(notSet))
+        assertEquals("Kept: 3 of the last 5.", Backup.keptLine(notSet))
+        assertFalse("nothing is known before the first read", Backup.oneStep(null))
+    }
+
+    @Test
+    fun withOneCodeTheAskIsTheBackupAndShowsNoCode() {
+        val made = Backup.asked(obj("""{"ok":true,"one_code":true,"pending":false,
+            "name":"jarvis-backup-20261229-150000.jbak","message":"Backed up."}"""))
+        assertEquals(Backup.Asked.Done("Backed up."), made)
+        assertEquals(Backup.Asked.Done(Backup.ONE_CODE_DONE),
+            Backup.asked(obj("""{"ok":true,"one_code":true}""")))
+
+        // A failure is never a success, with the key or without it.
+        assertEquals(Backup.Asked.Refused("the disk is full"),
+            Backup.asked(obj("""{"ok":false,"one_code":true,"error":"the disk is full"}""")))
+        assertTrue("ok with no code and no one_code is not a backup",
+            Backup.asked(obj("""{"ok":true,"message":"hello"}""")) is Backup.Asked.Refused)
+        // And a code that did arrive is always shown.
+        assertTrue(Backup.asked(obj("""{"ok":true,"one_code":false,"id":"a",
+            "recovery_code":"4F3DH-P6F4M-BXRS8-9JJT3"}""")) is Backup.Asked.Ready)
+    }
+
+    @Test
+    fun aLostAnswerIsNeverSaidToHaveChangedNothing() {
+        assertTrue(Backup.unclear(ApiError.Unreachable("timeout", "read_timeout")))
+        assertTrue(Backup.unclear(ApiError.Unreachable("reset", "dropped")))
+        assertFalse("it never reached the PC",
+            Backup.unclear(ApiError.Unreachable("refused", "refused")))
+        assertFalse(Backup.unclear(ApiError.BadToken))
+        assertTrue(Backup.NO_ANSWER.contains("cannot say whether"))
+        assertTrue(code(RUNTIME).contains("Backup.NO_ANSWER"))
+        // The write and its copies can take longer than an ordinary 20 s call.
+        assertTrue(code(API).contains("Backup.prepareBody(), backupCall)"))
+    }
+
+    @Test
+    fun aFailureTheWarningAlreadyExplainsIsNotDrawnTwice() {
+        val failed = STATUS.replace("\"ok\": true, \"at\": 1759999999.0, \"error\": \"\"",
+            "\"ok\": false, \"at\": 1759999999.0, \"error\": \"the disk is full\"")
+        fun status(warning: String) = Backup.parse(obj(failed.trimEnd().dropLast(1) +
+            ""","one_code": {"one_code": true, "warning": "$warning"}}"""))!!
+        assertFalse(status("").attempt!!.ok)
+        assertTrue(Backup.warningCoversAttempt(
+            status("The last automatic backup failed: the disk is full")))
+        assertFalse(Backup.warningCoversAttempt(status("")))
+        assertFalse(Backup.warningCoversAttempt(status("Your last good backup is more than 3 days old.")))
+    }
+
+    @Test
+    fun thePlateDrawsTheResultWithoutTheCodeDialog() {
+        val plate = code(PLATE)
+        val atDone = plate.indexOf("is Backup.Asked.Done ->")
+        val atNext = plate.indexOf("is Backup.Asked.Refused ->", atDone)
+        assertTrue(atDone in 0 until atNext)
+        val branch = plate.substring(atDone, atNext)
+        assertTrue("the PC's sentence is drawn", branch.contains("said = a.words"))
+        assertFalse("no run is opened, so no code dialog", branch.contains("run ="))
+        for (drawn in listOf("Backup.warningLine(v)", "Backup.optionLines(v)",
+            "Backup.ONE_CODE_NOTE", "Backup.checkedLine(v)")) {
+            assertTrue("$drawn is drawn", plate.contains(drawn))
+        }
     }
 
     // ------------------------------------------------------------- helpers --

@@ -990,10 +990,10 @@ SNAPSHOT_FAILED = "could not be read"
 #: the archive leaves it out AND says so rather than carrying it silently.
 ATTACHMENT_BODY_REFUSED = ("holds a file attached to a chat, which is never written down")
 ERASE_LIMIT = ("\"Erase the words\" cannot reach into an older backup: an erased fact's "
-               "original words may still be readable in a backup kept from before it was "
-               "erased, until that backup ages out of the last {keep} kept. A chat you "
-               "delete is the same, and so is a review deck or card: it can still be in an "
-               "older backup until that backup ages out.").format(keep=KEEP)
+               "original words may still be readable in a backup made before it was erased, "
+               "until that backup is removed (after two weeks with one recovery code set up, "
+               "though the newest five always stay; otherwise when it leaves the last {keep}). "
+               "A chat you delete is the same, and so is a review deck or card.").format(keep=KEEP)
 
 #: The phone's run, said before it starts (2026-10-13). What a caller about to
 #: ask for a backup has to know first: where the file goes, that the code is
@@ -2253,6 +2253,14 @@ def _retain(folder, keep_name: Optional[str] = None) -> None:
     as one of the KEEP. A file that is too small to be a backup is not counted
     and not deleted (it may be a sync still in progress)."""
     rows = [r for r in list_backups(folder) if r["complete"]]
+    auto = _auto()
+    if auto is not None:
+        if not auto.readable():
+            return
+        marked = set(auto.kept_names())
+        # Files made with the one code, and marked ones, are never counted here.
+        rows = [r for r in rows if r["name"] not in marked
+                and auto.kind_of(Path(folder) / r["name"]) != "one"]
     others = [r for r in rows if r["name"] != keep_name]
     room = KEEP - (1 if keep_name and any(r["name"] == keep_name for r in rows) else 0)
     # The newest backup with a story copy stays until a newer one has its own (2026-12-27):
@@ -2711,8 +2719,20 @@ def request_set_stories(body, *, peer=None, local=None, here: Optional[bool] = N
 #: one recovery code is set up (the PC cannot use the owner's code to lock it).
 STORIES_CODE_MEMBER = "secrets/stories-code.txt"
 
+#: One write at a time: two at once could pick the same file name.
+_W_LOCK = threading.RLock()
+
 
 def backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] = None,
+               leave_stories: str = "", one_code: Optional[bool] = None,
+               prebuilt: Optional[tuple] = None) -> dict:
+    """`_backup_now`, one at a time."""
+    with _W_LOCK:
+        return _backup_now(folder, code=code, stories=stories, leave_stories=leave_stories,
+                           one_code=one_code, prebuilt=prebuilt)
+
+
+def _backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] = None,
                leave_stories: str = "", one_code: Optional[bool] = None,
                prebuilt: Optional[tuple] = None) -> dict:
     """Makes one encrypted backup file in `folder`. `code` lets a caller
@@ -2727,6 +2747,10 @@ def backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] = 
     A caller that passes `code` wants its own code. `prebuilt` is an archive
     already made by `build_archive`."""
     real = check_folder(folder)
+    auto = _auto()
+    if auto is not None and not auto.readable():
+        # Unknown settings mean unknown "keep this one" marks: make and delete nothing.
+        raise BackupUnavailable(auto.UNREADABLE)
     if one_code is None:
         one_code = code is None and one_code_ready()
     made_code = code or generate_code()
@@ -3083,6 +3107,7 @@ def request_backup_now(body=None, *, peer=None, local=None, here: Optional[bool]
     """POST /api/backup/now {}. PC only, no card - the folder was already
     approved. Runs synchronously: a backup is small enough (settings,
     notes, a few SQLite files) that there is nothing to poll for."""
+    default = run is None
     run = run or backup_now
     is_here = bool(here) if here is not None else _from_this_pc(peer, local)
     if not is_here:
@@ -3090,6 +3115,14 @@ def request_backup_now(body=None, *, peer=None, local=None, here: Optional[bool]
     st = _load_settings()
     if not st["folder"]:
         return 409, {"ok": False, "error": NO_FOLDER}
+    if default and one_code_ready():
+        # One code: the same road as the daily run, so the status, the copies
+        # and "nothing changed" all stay true.
+        got = _auto().run("pressed", force=True, copy_now=False)
+        if not got["ok"]:
+            return 503, {"ok": False, "error": got["message"]}
+        return 200, {"ok": True, "name": got["name"], "at": got["at"], "counts": got["counts"],
+                     "recovery_code": "", "one_code": True, "message": got["message"]}
     try:
         out = run(st["folder"])
     except (BackupUnavailable, ValueError) as exc:
@@ -3196,7 +3229,7 @@ def request_prepare(body=None, *, peer=None, local=None, here: Optional[bool] = 
     if one_code_ready():
         # One recovery code is set up: the file opens with the code the owner
         # already has, so there is nothing to show and nothing to confirm.
-        out = _auto().run("asked", force=True)
+        out = _auto().phone_backup()
         if not out["ok"]:
             return 503, {"ok": False, "error": out["message"]}
         return 200, {"ok": True, "one_code": True, "pending": False, "name": out["name"],
@@ -3382,7 +3415,12 @@ KEPT_OLDER_WORDS = (
     "- it is shown once.")
 
 
-def delete_older_card(names: list) -> str:
+def delete_older_card(names: list, *, one_code: bool = False) -> str:
+    tail = ("The fresh backup opens with your recovery code. Copies Atlas made in your extra "
+            "places are deleted too; backups you marked to keep are not."
+            if one_code else
+            "The fresh backup gets a NEW recovery code, shown once; the old codes then open "
+            "nothing.")
     return "\n".join([
         "Delete your older backups?",
         "",
@@ -3393,8 +3431,7 @@ def delete_older_card(names: list) -> str:
         "them. The fresh one is made after, so it does not have them.",
         "",
         "This cannot be undone: a deleted backup is gone, and so is anything only it held. "
-        "The fresh backup gets a NEW recovery code, shown once; the old codes then open "
-        "nothing.",
+        + tail,
         "",
         "If you did not just do this, say no.",
         "",
@@ -3446,12 +3483,13 @@ def _delete_older_now(folder: str) -> dict:
         if row["name"] == fresh["name"] or row["name"] in kept:
             continue
         deleted += _unlink_backup(folder, row["name"])
-    return {"fresh": fresh, "deleted": deleted}
+    away = _auto().purge_places(fresh["name"]) if one_code_ready() else []
+    return {"fresh": fresh, "deleted": deleted, "away": away}
 
 
 def _decide_delete(pid: str, names: list, folder: str, gate: Callable, tier_of: Callable,
                    do: Callable[[str], dict]) -> None:
-    text = delete_older_card(names)
+    text = delete_older_card(names, one_code=one_code_ready())
     detail = {"text": text, "what": f"delete {len(names)} older backup file(s) after making "
                                     "a fresh one", "setting": "older backups", "to": folder,
               "leaves_this_pc": False}
@@ -3484,7 +3522,15 @@ def _decide_delete(pid: str, names: list, folder: str, gate: Callable, tier_of: 
     # if a database was left out of it, this "done" sentence says so rather
     # than leaving the owner with a backup they believe is complete.
     warns = manifest_warnings(fresh.get("counts"))
-    message = KEPT_OLDER_WORDS if done.get("kept_older") else DELETE_LAST_WORDS["deleted"]
+    if not fresh.get("recovery_code"):
+        message = ("Your older backups were NOT deleted. The fresh backup is missing something, "
+                   "so an older one may be the only copy of it." if done.get("kept_older") else
+                   "Done. Atlas made one fresh backup and deleted the older ones.")
+    else:
+        message = KEPT_OLDER_WORDS if done.get("kept_older") else DELETE_LAST_WORDS["deleted"]
+    if done.get("away"):
+        message += (f" Not reachable right now: {_name_list(done['away'])}. Atlas deletes the "
+                    "older copies there when it can.")
     if warns:
         message = message + " WARNING: " + "; and ".join(warns) + "."
     _delete_finish(pid, "deleted", deleted=done["deleted"],
@@ -3510,7 +3556,8 @@ def request_delete_older(body=None, *, peer=None, local=None, here: Optional[boo
     st = _load_settings()
     if not st["folder"]:
         return 409, {"ok": False, "error": NO_FOLDER}
-    names = [r["name"] for r in list_backups(st["folder"])]
+    kept = set(_auto().kept_names()) if _auto() is not None else set()
+    names = [r["name"] for r in list_backups(st["folder"]) if r["name"] not in kept]
     if not names:
         return 409, {"ok": False, "error": "There are no backups in the folder to delete."}
     t = tier_of(CARD_ACTION)
@@ -4711,7 +4758,7 @@ def _decide_restore(pid: str, name: str, code: str, manifest: dict, zip_bytes: b
         if outcome in ("denied", "timed_out"):
             return _restore_finish(pid, outcome)
         return _restore_finish(pid, "refused", why=str(getattr(v, "reason", "refused"))[:200])
-    with _R_SWITCH:
+    with _R_SWITCH, _W_LOCK:          # no backup starts while files are being replaced
         with _R_LOCK:
             withdrawn = pid in _R_STATE["withdrawn"]
         if withdrawn:

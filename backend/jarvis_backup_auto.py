@@ -90,8 +90,13 @@ STATE_FILE = "backup-options.state"
 
 KEEP_DAYS = 14
 KEEP_DAYS_MIN, KEEP_DAYS_MAX = 7, 90
+#: However old they are, this many of the newest one-code files always stay, so
+#: a long gap or a wrong clock can never leave a single copy.
+MIN_KEEP = 5
 #: "Only if changed" - but a look is due this often.
 CHECK_EVERY_S = 24 * 3600
+#: A failed run is tried again after this long.
+RETRY_AFTER_S = 3600
 #: How often the thread wakes (so a USB drive plugged in is noticed soon).
 TICK_S = 300
 #: Say "your backup is old" after this long without a good check.
@@ -115,6 +120,9 @@ NO_KEY = ("Atlas could not use Windows Credential Manager, so it cannot sign bac
 _LOCK = threading.RLock()
 #: Only one write at a time, whoever asked (a press, the timer, an update).
 _RUN_LOCK = threading.Lock()
+_MIRROR_LOCK = threading.Lock()
+#: Cards turned down by a later "off" or "remove": their yes does nothing.
+_WITHDRAWN: set = set()
 _PENDING_CODE: dict = {}   # {"code", "at"} - memory only, 15 minutes
 _CARD: dict = {}           # {"id", "what"} - one card at a time
 _LAST_CARD: dict = {}
@@ -129,23 +137,83 @@ def state_path() -> Path:
     return B._config_dir() / STATE_FILE
 
 
+class StateUnreadable(B.BackupUnavailable):
+    """The settings file is there but cannot be read. Nothing is changed or
+    deleted on a guess."""
+
+
+UNREADABLE = ("Atlas could not read its backup settings, so it changed and deleted nothing. "
+              "Try again; if it keeps happening, restart Atlas.")
+
+
+def _read_state(path: Path) -> Optional[dict]:
+    """{} for no file, None for one that cannot be read or is damaged."""
+    for attempt in range(3):
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            return raw if isinstance(raw, dict) else None
+        except FileNotFoundError:
+            return {}
+        except (OSError, ValueError):
+            if attempt < 2:
+                time.sleep(0.05)
+    return None
+
+
+def _state() -> Optional[dict]:
+    """The settings, falling back to the last good copy; None if neither reads."""
+    with _LOCK:
+        got = _read_state(state_path())
+        if got is None or (got == {} and not state_path().exists()):
+            spare = _read_state(state_path().with_name(STATE_FILE + ".bak"))
+            got = spare or got
+        return got
+
+
+def readable() -> bool:
+    return _state() is not None
+
+
 def load() -> dict:
+    return _state() or {}
+
+
+def _write(path: Path, data: dict) -> None:
+    tmp = path.with_name(path.name + f".{uuid.uuid4().hex[:8]}.tmp")
     try:
-        raw = json.loads(state_path().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        raw = {}
-    return raw if isinstance(raw, dict) else {}
+        with tmp.open("w", encoding="utf-8") as fh:
+            fh.write(json.dumps(data, indent=2))
+            fh.flush()
+            try:
+                os.fsync(fh.fileno())
+            except OSError:
+                pass
+        for attempt in range(5):
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError:          # Windows: someone has it open
+                if attempt == 4:
+                    raise
+                time.sleep(0.1)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
 
 
 def save(changes: dict) -> None:
     with _LOCK:
-        data = load()
+        data = _state()
+        if data is None:
+            raise StateUnreadable(UNREADABLE)
         data.update(changes)
         p = state_path()
         p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_name(p.name + f".{uuid.uuid4().hex[:8]}.tmp")
-        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        os.replace(tmp, p)
+        _write(p, data)
+        try:
+            _write(p.with_name(STATE_FILE + ".bak"), data)
+        except OSError:
+            pass
 
 
 def _code_record() -> Optional[dict]:
@@ -324,38 +392,69 @@ def unlock_bytes(blob: bytes, code: str) -> bytes:
 # ---------------------------------------------------------------------------
 
 
-def is_one_code_file(path) -> bool:
+_KINDS: dict = {}
+
+
+def kind_of(path) -> str:
+    """"one" (made with the one code), "own" (its own code) or "unknown" (it
+    cannot be read right now - a cloud file that is only online, a locked
+    file). An unknown file is never deleted."""
+    path = str(path)
     try:
+        st = os.stat(path)
+        key = (path, st.st_size, st.st_mtime_ns)
+        if key in _KINDS:
+            return _KINDS[key]
         with open(path, "rb") as fh:
-            return fh.read(len(MAGIC2)) == MAGIC2
+            head = fh.read(len(MAGIC2))
     except OSError:
-        return False
+        return "unknown"
+    got = "one" if head == MAGIC2 else "own" if head == B.MAGIC else "unknown"
+    if got != "unknown":
+        _KINDS[key] = got
+    return got
 
 
-def retain(folder, keep_name: Optional[str] = None, *, now: Optional[float] = None) -> int:
+def is_one_code_file(path) -> bool:
+    return kind_of(path) == "one"
+
+
+def retain(folder, keep_name: Optional[str] = None, *, now: Optional[float] = None,
+           only: Optional[set] = None, incomplete_only: bool = False) -> int:
     """Time-based cleanup of one-code files. Returns how many were removed.
 
-    Kept: the newest complete file, the file just written, anything the owner
-    marked "keep this one", and everything made in the last `keep_days`. Files
-    with their own codes (older backups, restore safety copies) are trimmed by
-    the old newest-`KEEP` rule, never by age."""
+    Kept: the newest `MIN_KEEP` one-code files, the file just written, anything
+    marked "keep this one", everything made in the last `keep_days`, the only
+    copy of the story folder, and anything that cannot be read. Files with their
+    own codes keep the old newest-`KEEP` rule, never age. `only` limits it to
+    names Atlas itself put there (an extra place); `incomplete_only` to backups
+    that were missing something."""
+    if not readable():
+        return 0          # "keep this one" marks cannot be read: delete nothing
     now = time.time() if now is None else now
     rows = [r for r in B.list_backups(folder, now=now) if r["complete"]]
-    ours = [r for r in rows if is_one_code_file(Path(folder) / r["name"])]
-    others = [r for r in rows if r not in ours]
-    removed = 0
-    kept = set(kept_names())
-    newest = ours[0]["name"] if ours else None
+    if only is not None:
+        rows = [r for r in rows if r["name"] in only]
+    kinds = {r["name"]: kind_of(Path(folder) / r["name"]) for r in rows}
+    ours = [r for r in rows if kinds[r["name"]] == "one"]
+    kept = set(kept_names()) | {keep_name}
+    last_copy = next((r["name"] for r in B.list_backups(folder, now=now)
+                      if B._stories_beside(folder, r["name"]).is_file()), None)
+    kept.add(last_copy)
+    kept.update(r["name"] for r in ours[:MIN_KEEP])
     cutoff = now - keep_days() * 86400
+    partial = set(load().get("incomplete") or [])
+    removed = 0
     for row in ours:
-        if row["name"] in (keep_name, newest) or row["name"] in kept or row["at"] >= cutoff:
+        if row["name"] in kept or row["at"] >= cutoff:
+            continue
+        if incomplete_only and row["name"] not in partial:
             continue
         removed += B._unlink_backup(folder, row["name"])
-    last_copy = next((r["name"] for r in rows
-                      if B._stories_beside(folder, r["name"]).is_file()), None)
-    for row in others[B.KEEP:]:
-        if row["name"] not in (keep_name, last_copy) and row["name"] not in kept:
-            removed += B._unlink_backup(folder, row["name"])
+    if only is None and not incomplete_only:
+        for row in [r for r in rows if kinds[r["name"]] == "own"][B.KEEP:]:
+            if row["name"] not in kept:
+                removed += B._unlink_backup(folder, row["name"])
     return removed
 
 
@@ -392,48 +491,124 @@ def check_place(place: str, path) -> str:
             raise ValueError("Atlas cannot open that shared folder right now. Check the other "
                              "PC is on and the folder is shared.")
         return raw
-    return B.check_folder(path)
+    raw = str(path or "").strip()
+    if place == "usb" and re.fullmatch(r"[A-Za-z]:[\\/]?", raw):
+        # The stick itself was picked: use a folder on it, made on the yes.
+        if raw[0].upper() == os.environ.get("SystemDrive", "C:")[:1].upper():
+            raise ValueError("that is this PC's own drive, not a USB stick")
+        if not os.path.isdir(raw[0] + ":\\"):
+            raise ValueError("there is no drive with that letter right now")
+        if _network_drive(raw[0] + ":\\"):
+            raise ValueError("that is a network drive. For another computer, choose Second PC.")
+        return raw[0].upper() + ":\\Atlas backups"
+    real = B.check_folder(path)
+    if _network_drive(real):
+        raise ValueError("that is a network drive. For another computer, choose Second PC.")
+    return real
+
+
+def _network_drive(path: str) -> bool:
+    if os.name != "nt" or not re.match(r"[A-Za-z]:", path):
+        return False
+    try:
+        import ctypes
+        return ctypes.windll.kernel32.GetDriveTypeW(path[:2] + "\\") == 4     # DRIVE_REMOTE
+    except Exception:                                                        # noqa: BLE001
+        return False
+
+
+def copied_names(place: str) -> list:
+    """The files Atlas itself put in this place's CURRENT folder."""
+    where = load().get("copied_path")
+    if isinstance(where, dict) and place in where and where[place] != places().get(place):
+        return []
+    got = load().get("copied")
+    got = got.get(place) if isinstance(got, dict) else None
+    return [n for n in (got if isinstance(got, list) else []) if isinstance(n, str)]
 
 
 def mirror(folder: Optional[str] = None) -> dict:
-    """Copies the newest backup to every extra place that lacks it, then tidies
-    that place by the same rule. Returns {place: "ok" | a plain reason}."""
-    folder = folder or B._load_settings()["folder"]
-    out: dict = {}
-    if not folder:
-        return out
-    rows = [r for r in B.list_backups(folder) if r["complete"]]
-    if not rows:
-        return out
-    name = rows[0]["name"]
-    src = Path(folder) / name
-    hide = set(hidden())
-    for place, path in places().items():
-        if place in hide:
-            continue
-        try:
-            dest_dir = Path(path)
-            if not dest_dir.is_dir():
-                out[place] = "not there right now"
+    """Copies the newest backup to every extra place that lacks it, checks it by
+    its contents, then tidies only the copies Atlas itself put there, by the same
+    rule. Story recordings are not copied. Returns {place: "ok" | a reason}."""
+    with _MIRROR_LOCK:
+        folder = folder or B._load_settings()["folder"]
+        out: dict = {}
+        if not folder or not readable():
+            return out
+        # Only files the everyday code opens: a restore's safety copy has its own
+        # one-time code and stays in the main folder.
+        rows = [r for r in B.list_backups(folder)
+                if r["complete"] and kind_of(Path(folder) / r["name"]) == "one"]
+        if not rows:
+            return out
+        name = rows[0]["name"]
+        src = Path(folder) / name
+        hide = set(hidden())
+        whole = name not in (load().get("incomplete") or [])
+        seen = load().get("verified")
+        seen = dict(seen) if isinstance(seen, dict) else {}
+        copied = load().get("copied")
+        copied = dict(copied) if isinstance(copied, dict) else {}
+        for place, path in places().items():
+            if place in hide:
                 continue
-            dest = dest_dir / name
-            if not dest.is_file() or dest.stat().st_size != src.stat().st_size:
-                tmp = dest_dir / f".{name}.{uuid.uuid4().hex[:8]}.tmp"
-                try:
-                    shutil.copyfile(src, tmp)
-                    if _digest(tmp) != _digest(src):
-                        raise OSError("the copy did not match")
-                    os.replace(tmp, dest)
-                finally:
-                    if tmp.exists():
-                        tmp.unlink()
-            if is_one_code_file(dest):
-                retain(dest_dir, name)
-            out[place] = "ok"
-        except OSError as exc:
-            out[place] = f"could not copy ({type(exc).__name__})"
-    save({"mirrors": out})
-    return out
+            try:
+                dest_dir = Path(path)
+                if not dest_dir.is_dir():
+                    out[place] = "not there right now"
+                    continue
+                if _same(dest_dir, folder):
+                    out[place] = "it is the backup folder itself"
+                    continue
+                dest = dest_dir / name
+                st = dest.stat() if dest.is_file() else None
+                checked = st is not None and seen.get(place) == [name, st.st_size, st.st_mtime_ns]
+                if not checked:
+                    want = _digest(src)
+                    mine = copied_names(place)
+                    if st is None or _digest(dest) != want:
+                        for old in dest_dir.glob(".jarvis-backup-*.tmp"):
+                            old.unlink()          # left by a copy that was cut off
+                        tmp = dest_dir / f".{name}.{uuid.uuid4().hex[:8]}.tmp"
+                        try:
+                            shutil.copyfile(src, tmp)
+                            if _digest(tmp) != want:
+                                raise OSError("the copy did not match")
+                            os.replace(tmp, dest)
+                        finally:
+                            if tmp.exists():
+                                tmp.unlink()
+                        if name not in mine:
+                            mine.append(name)
+                        copied[place] = mine
+                    st = dest.stat()
+                    seen[place] = [name, st.st_size, st.st_mtime_ns]
+                    stored = load().get("copied_path")
+                    stored = dict(stored) if isinstance(stored, dict) else {}
+                    stored[place] = path
+                    save({"copied": copied, "copied_path": stored})
+                _purge_due(place, dest_dir, name)
+                retain(dest_dir, name, only=set(copied_names(place)),
+                       incomplete_only=not whole)
+                left = [n for n in copied_names(place) if (dest_dir / n).is_file()]
+                copied[place] = left
+                out[place] = "ok"
+            except OSError as exc:
+                out[place] = f"could not copy ({type(exc).__name__})"
+        save({"mirrors": out, "verified": seen, "copied": copied})
+        return out
+
+
+def _same(a, b) -> bool:
+    return os.path.normcase(os.path.abspath(str(a))) == os.path.normcase(os.path.abspath(str(b)))
+
+
+def _overlaps(a, b) -> bool:
+    """One folder is the other, or inside it."""
+    x = os.path.normcase(os.path.abspath(str(a))).rstrip("\\/") + os.sep
+    y = os.path.normcase(os.path.abspath(str(b))).rstrip("\\/") + os.sep
+    return x.startswith(y) or y.startswith(x)
 
 
 def _digest(path) -> str:
@@ -470,48 +645,121 @@ def fingerprint(zip_bytes: bytes) -> str:
     return h.hexdigest()
 
 
-def run(reason: str = "auto", *, force: bool = False) -> dict:
+def run(reason: str = "auto", *, force: bool = False, copy_now: bool = True,
+        leave_stories: str = "") -> dict:
     """Makes a backup if something changed (or `force`). Records the outcome.
 
-    {"made": bool, "name": str, "message": str, "ok": bool}"""
+    {"made": bool, "name": str, "message": str, "ok": bool}, and for a file
+    made, "at" and "counts". The copies to the extra places are made before
+    returning, unless `copy_now` is False (a press someone is waiting on: a
+    dead network share must not hold up the answer)."""
     with _RUN_LOCK:
         now = time.time()
         folder = B._load_settings()["folder"]
+        if not readable():
+            return {"ok": False, "made": False, "name": "", "message": UNREADABLE}
         if not ready():
             return {"ok": False, "made": False, "name": "", "message": NO_CODE}
         if not folder:
             return {"ok": False, "made": False, "name": "", "message": B.NO_FOLDER}
         try:
-            built = B.build_archive()
-            fp = fingerprint(built[0])
-            have = [r for r in B.list_backups(folder) if r["complete"]
-                    and is_one_code_file(Path(folder) / r["name"])]
-            if not force and have and load().get("fingerprint") == fp:
-                save({"checked_at": now, "last_ok_at": now, "last_error": ""})
-                out = {"ok": True, "made": False, "name": have[0]["name"],
-                       "message": "Nothing has changed since the last backup."}
-            else:
-                made = B.backup_now(folder, one_code=True, prebuilt=built)
-                B._record_backup_outcome(True, name=made["name"], at=made["at"],
-                                         counts=made["counts"])
-                save({"checked_at": now, "last_ok_at": now, "last_error": "", "fingerprint": fp})
-                B._audit("backup.made", {"ok": True, "reason": reason})
-                out = {"ok": True, "made": True, "name": made["name"],
-                       "message": B.backup_message(made["counts"], one_code=True)}
+            with B._W_LOCK:          # never while a restore is replacing files
+                built = B.build_archive()
+                fp = fingerprint(built[0])
+                if not force and _unchanged(folder, fp):
+                    save({"checked_at": now, "last_ok_at": now, "last_error": ""})
+                    out = {"ok": True, "made": False, "name": load()["last_file"][0],
+                           "message": "Nothing has changed since the last backup."}
+                else:
+                    made = B.backup_now(folder, one_code=True, prebuilt=built,
+                                        leave_stories=leave_stories)
+                    B._record_backup_outcome(True, name=made["name"], at=made["at"],
+                                             counts=made["counts"])
+                    missing = B.manifest_warnings(made["counts"])
+                    partial = [n for n in (load().get("incomplete") or []) if n != made["name"]]
+                    if missing:
+                        partial.append(made["name"])
+                        # Older complete copies stay; only older partial ones age out.
+                        retain(folder, made["name"], incomplete_only=True)
+                    path = Path(folder) / made["name"]
+                    story_missed = bool(leave_stories and B.stories_on())
+                    save({"checked_at": now, "last_ok_at": now, "last_error": "",
+                          # A run that left the stories out must not stop the next
+                          # daily run from copying them.
+                          "fingerprint": None if story_missed else fp,
+                          "last_file": [made["name"], path.stat().st_size, _digest(path)],
+                          "incomplete": partial[-200:],
+                          "last_warning": "; and ".join(missing)})
+                    B._audit("backup.made", {"ok": True, "reason": reason})
+                    out = {"ok": True, "made": True, "name": made["name"], "at": made["at"],
+                           "counts": made["counts"],
+                           "message": B.backup_message(made["counts"], one_code=True)}
         except Exception as exc:                                       # noqa: BLE001
             words = str(exc) if isinstance(exc, (B.BackupUnavailable, ValueError)) else (
                 f"the backup could not be written ({type(exc).__name__})")
-            save({"checked_at": now, "last_error": words})
+            try:
+                save({"failed_at": now, "last_error": words})
+            except (OSError, B.BackupUnavailable):
+                pass
             B._record_backup_outcome(False, error=words)
             return {"ok": False, "made": False, "name": "", "message": words}
-    mirror(folder)
+    if copy_now:
+        mirror(folder)
+    else:
+        B._spawn(lambda: mirror(folder))
     return out
+
+
+def _unchanged(folder, fp: str) -> bool:
+    """The contents match AND the file they went into is still there, whole."""
+    st = load()
+    last = st.get("last_file")
+    if st.get("fingerprint") != fp or not (isinstance(last, list) and len(last) == 3):
+        return False
+    path = Path(folder) / str(last[0])
+    try:
+        return path.stat().st_size == last[1] and _digest(path) == last[2]
+    except OSError:
+        return False
+
+
+def _past(value, now: float) -> Optional[float]:
+    """A stored time, or None when missing or in the future (a clock that was
+    wrong once must not stop backups for a year)."""
+    if isinstance(value, (int, float)) and value <= now + B.FUTURE_SLACK_S:
+        return float(value)
+    return None
 
 
 def due(now: Optional[float] = None) -> bool:
     now = time.time() if now is None else now
-    last = load().get("checked_at")
-    return not isinstance(last, (int, float)) or now - last >= CHECK_EVERY_S
+    st = load()
+    last, failed = _past(st.get("checked_at"), now), _past(st.get("failed_at"), now)
+    if failed is not None and (last is None or failed > last):
+        return now - failed >= RETRY_AFTER_S      # a failure is retried the same day
+    return last is None or now - last >= CHECK_EVERY_S
+
+
+#: A second press from a phone this soon after the last one makes no new file.
+PHONE_AGAIN_S = 600
+
+
+def phone_backup() -> dict:
+    """A backup asked for from a phone. The story folder is left out (copying it
+    can take longer than a phone waits), and pressing again and again does not
+    pile up files."""
+    st = load()
+    last = st.get("last_file")
+    asked = _past(st.get("asked_at"), time.time())
+    folder = B._load_settings()["folder"]
+    if (asked is not None and time.time() - asked < PHONE_AGAIN_S and last and folder
+            and (Path(folder) / str(last[0])).is_file()):
+        return {"ok": True, "made": False, "name": last[0],
+                "message": "Atlas made a backup a few minutes ago."}
+    out = run("asked", force=True, copy_now=False, leave_stories=B.STORIES_PHONE)
+    if out["ok"]:
+        save({"asked_at": time.time()})
+    return out
 
 
 def tick(now: Optional[float] = None) -> Optional[dict]:
@@ -549,9 +797,13 @@ def start() -> None:
 def before_update() -> Optional[str]:
     """Called just before Atlas updates itself. None to go on; a sentence to
     stop, because the owner asked to be able to go back."""
+    if not readable():
+        return f"{UNREADABLE} It did not update."
     if not before_update_on():
         return None
-    out = run("before_update", force=True)
+    # The main file is what the owner goes back to; a slow copy to a USB stick or
+    # another PC must not hold the update up (it is caught up after).
+    out = run("before_update", force=True, copy_now=False)
     if out["ok"]:
         return None
     return ("Atlas could not make the backup you asked for before every update, so it did not "
@@ -572,8 +824,12 @@ def view(*, here: bool = False) -> dict:
     mirrors = st.get("mirrors") if isinstance(st.get("mirrors"), dict) else {}
     failed = [PLACE_WORDS[p] for p, v in mirrors.items() if v != "ok" and p in places()]
     warning = ""
-    if st.get("last_error"):
-        warning = f"The last automatic backup failed: {st['last_error']}"
+    if not readable():
+        warning = UNREADABLE
+    elif st.get("last_error"):
+        warning = f"The last backup failed: {st['last_error']}"
+    elif st.get("last_warning"):
+        warning = f"The last backup is missing something: {st['last_warning']}."
     elif auto_on() and old:
         warning = "Your last good backup is more than 3 days old."
     elif failed:
@@ -598,6 +854,12 @@ def view(*, here: bool = False) -> dict:
 # ---------------------------------------------------------------------------
 
 
+def _withdraw(what: str) -> None:
+    with _LOCK:
+        if _CARD.get("what") == what:
+            _WITHDRAWN.add(_CARD["id"])
+
+
 def _raise_card(what: str, text: str, detail: dict, apply: Callable[[], None], *,
                 gate: Optional[Callable] = None, tier_of: Optional[Callable] = None,
                 spawn: Optional[Callable] = None) -> tuple:
@@ -614,6 +876,7 @@ def _raise_card(what: str, text: str, detail: dict, apply: Callable[[], None], *
                                                "first."}
         pid = uuid.uuid4().hex
         _CARD.update(id=pid, what=what)
+        _WITHDRAWN.clear()
 
     def decide() -> None:
         outcome, why = "refused", ""
@@ -621,8 +884,11 @@ def _raise_card(what: str, text: str, detail: dict, apply: Callable[[], None], *
             v = gate(CARD_ACTION, dict(detail, text=text, leaves_this_pc=False), text)
             if (getattr(v, "tier", None) == "ask" and tier_of(CARD_ACTION) == "ask"
                     and B._person_said_yes(v)):
-                apply()
-                outcome = "approved"
+                with _LOCK:
+                    withdrawn = pid in _WITHDRAWN
+                    if not withdrawn:
+                        apply()
+                outcome = "withdrawn" if withdrawn else "approved"
             else:
                 got = getattr(v, "outcome", None)
                 outcome = got if got in ("denied", "timed_out") else "refused"
@@ -661,6 +927,7 @@ def request_auto(body, *, here: bool, **seams) -> tuple:
     if not isinstance(on, bool):
         return 400, {"ok": False, "error": 'need {"on": true or false}'}
     if not on:
+        _withdraw("automatic backups")
         save({"auto": False})
         B._audit("backup.auto.off", {})
         return 200, {"ok": True, "auto": False, "message": "Automatic backups are off."}
@@ -674,7 +941,7 @@ def request_auto(body, *, here: bool, **seams) -> tuple:
         return 200, {"ok": True, "auto": True, "message": "Automatic backups are already on."}
 
     def turn_on() -> None:
-        save({"auto": True, "checked_at": None, "last_error": ""})
+        save({"auto": True, "checked_at": None, "failed_at": None, "last_error": ""})
         B._audit("backup.auto.on", {})
         B._spawn(lambda: run("auto"))
 
@@ -716,7 +983,8 @@ def request_confirm_code(body, *, here: bool, sign_key: Optional[Callable] = Non
         return 503, {"ok": False, "error": str(exc)}
 
     def keep_it() -> None:
-        save({"code": record, "fingerprint": None, "checked_at": None, "last_error": ""})
+        save({"code": record, "fingerprint": None, "checked_at": None, "failed_at": None,
+              "last_error": ""})
         with _LOCK:
             _PENDING_CODE.clear()
         B._audit("backup.code.set", {})
@@ -744,6 +1012,7 @@ def request_place(body, *, here: bool, **seams) -> tuple:
         return 400, {"ok": False, "error": 'need {"place": "cloud"|"usb"|"second_pc", "path": ""}'}
     current = places()
     if not path.strip():
+        _withdraw(f"copy backups to {PLACE_WORDS[place]}")
         current.pop(place, None)
         save({"places": current})
         return 200, {"ok": True, "message": f"Atlas no longer copies to {PLACE_WORDS[place]}. "
@@ -752,11 +1021,27 @@ def request_place(body, *, here: bool, **seams) -> tuple:
         real = check_place(place, path)
     except ValueError as exc:
         return 400, {"ok": False, "error": str(exc)}
+    main = B._load_settings()["folder"]
+    others = [v for k, v in current.items() if k != place] + ([main] if main else [])
+    if any(_overlaps(real, o) for o in others):
+        return 400, {"ok": False, "error": "Atlas already copies backups to that folder, or "
+                                           "one inside it. A second copy there protects "
+                                           "nothing."}
 
     def add() -> None:
+        if place == "usb":
+            os.makedirs(real, exist_ok=True)
         got = places()
         got[place] = real
-        save({"places": got, "hidden": [h for h in hidden() if h != place]})
+        changes = {"places": got, "hidden": [h for h in hidden() if h != place]}
+        stored = load().get("copied_path")
+        if isinstance(stored, dict) and stored.get(place) not in (None, real):
+            # A different folder: nothing in it was put there by Atlas.
+            for key in ("copied", "verified", "purge", "copied_path"):
+                old = load().get(key)
+                if isinstance(old, dict):
+                    changes[key] = {k: v for k, v in old.items() if k != place}
+        save(changes)
         B._spawn(lambda: mirror())
 
     where = ("another computer on your private network" if place == "second_pc"
@@ -765,7 +1050,9 @@ def request_place(body, *, here: bool, **seams) -> tuple:
         f"copy backups to {PLACE_WORDS[place]}",
         f"Atlas wants to copy each backup to {PLACE_WORDS[place]}, {where}:\n\n{real}\n\n"
         "Only the locked backup file goes there, and only your recovery code opens it. A cloud "
-        "program that syncs that folder will upload it.\n\nIf you say no: nothing changes.",
+        "program that syncs that folder will upload it. Story recordings are not copied there. "
+        "After two weeks Atlas removes the older copies it made there, always keeping the newest "
+        "five; it never touches other files.\n\nIf you say no: nothing changes.",
         {"what": f"copy backups to one more place", "setting": "backup place", "to": real}, add,
         **seams)
 
@@ -792,10 +1079,13 @@ def request_options(body, *, here: bool) -> tuple:
             got.pop(what)
             changes["places"] = got
             off = " It is off now; the copies already there stay."
+        if hiding and what in PLACES:
+            _withdraw(f"copy backups to {PLACE_WORDS[what]}")
         save(changes)
         return 200, {"ok": True, "message": (f"Atlas will not show {PLACE_WORDS[what]} again."
                                              f"{off}" if hiding else
-                                             f"{PLACE_WORDS[what].capitalize()} is shown again.")}
+                                             f"{PLACE_WORDS[what][:1].upper()}{PLACE_WORDS[what][1:]} is shown "
+                                             "again.")}
     if not here:
         return 403, {"ok": False, "error": B.PC_ONLY, "pc_only": True}
     if "before_update" in body:
@@ -831,10 +1121,25 @@ CODE_NEW_ROUTE = "/api/backup/code"
 CODE_CONFIRM_ROUTE = "/api/backup/code/confirm"
 PLACE_ROUTE = "/api/backup/place"
 OPTIONS_ROUTE = "/api/backup/options"
-ROUTES = (AUTO_ROUTE, CODE_NEW_ROUTE, CODE_CONFIRM_ROUTE, PLACE_ROUTE, OPTIONS_ROUTE)
+#: The PC app's own update button asks this before it touches anything.
+BEFORE_UPDATE_ROUTE = "/api/backup/before-update"
+ROUTES = (AUTO_ROUTE, CODE_NEW_ROUTE, CODE_CONFIRM_ROUTE, PLACE_ROUTE, OPTIONS_ROUTE,
+          BEFORE_UPDATE_ROUTE)
 
 
 def handle_post(route: str, body, *, here: bool) -> tuple:
+    try:
+        return _post(route, body, here=here)
+    except StateUnreadable as exc:
+        return 503, {"ok": False, "error": str(exc)}
+
+
+def _post(route: str, body, *, here: bool) -> tuple:
+    if route == BEFORE_UPDATE_ROUTE:
+        if not here:
+            return 403, {"ok": False, "error": B.PC_ONLY, "pc_only": True}
+        stop = before_update()
+        return (200, {"ok": True}) if stop is None else (503, {"ok": False, "error": stop})
     if route == AUTO_ROUTE:
         return request_auto(body, here=here)
     if route == CODE_NEW_ROUTE:
@@ -845,7 +1150,34 @@ def handle_post(route: str, body, *, here: bool) -> tuple:
         return request_place(body, here=here)
     if route == OPTIONS_ROUTE:
         return request_options(body, here=here)
-    return 404, {"ok": False, "error": "not found"}
+    return 404, {"ok": False, "error": "Atlas does not have that."}
+
+
+def _purge_due(place: str, dest_dir: Path, fresh: str) -> None:
+    """A "delete older backups" that was asked while this place was away."""
+    due_at = load().get("purge")
+    if not (isinstance(due_at, dict) and place in due_at):
+        return
+    kept = set(kept_names()) | {fresh}
+    for name in copied_names(place):
+        if name not in kept and (dest_dir / name).is_file():
+            B._unlink_backup(dest_dir, name)
+    save({"purge": {k: v for k, v in due_at.items() if k != place}})
+
+
+def purge_places(keep: str) -> list:
+    """"Delete older backups now": the copies Atlas made in the extra places go
+    too, but only once the fresh backup is there. Returns the places that were
+    away; they are cleaned when they come back."""
+    if not places():
+        return []
+    pending = load().get("purge")
+    pending = dict(pending) if isinstance(pending, dict) else {}
+    for place in places():
+        pending[place] = keep
+    save({"purge": pending})
+    got = mirror()                      # copies the fresh file, then cleans
+    return [PLACE_WORDS[p] for p in places() if got.get(p) != "ok"]
 
 
 def _reset_for_tests() -> None:
@@ -853,3 +1185,5 @@ def _reset_for_tests() -> None:
         _PENDING_CODE.clear()
         _CARD.clear()
         _LAST_CARD.clear()
+        _WITHDRAWN.clear()
+    _KINDS.clear()

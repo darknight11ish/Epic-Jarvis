@@ -75,6 +75,13 @@ import kotlinx.coroutines.launch
  * covers a run left waiting (the PC can still finish it from Settings,
  * Backups, typing the same code).
  *
+ * ONE RECOVERY CODE (2026-12-29). When the PC says one code is set up, the same
+ * press makes the backup in one step: no code is shown, nothing is confirmed,
+ * and the screen draws the PC's own sentence ([Backup.Asked.Done]). The PC's
+ * warning is drawn first ([Backup.warningLine]), and the automatic backup and
+ * extra places are listed read-only ([Backup.optionLines]), leaving out what the
+ * owner asked not to be shown. The two calls above stay for a PC without it.
+ *
  * WHY THE CODE IS DRAWN THIS LOUDLY. A backup is locked with its own code, the
  * code is stored nowhere, and a new backup deletes the oldest of five. So a run
  * whose code was never read would not just add a file nobody can open - it
@@ -90,9 +97,9 @@ import kotlinx.coroutines.launch
  * copies (docs/ARCHITECTURE.md section 8). The phone also never holds a code
  * anywhere but this screen's own state, and never logs it.
  *
- * @param canAct the link is up and fresh. [commitBackup] is held on it, because
- *   it is the call that writes into the PC's folder; ASKING for a backup is
- *   not held, because it writes nothing anywhere.
+ * @param canAct the link is up and fresh. Both calls are held on it: the ask
+ *   writes into the PC's folder when one recovery code is set up, and the finish
+ *   press writes when it is not.
  */
 @Composable
 internal fun BackupSection(canAct: Boolean) {
@@ -112,6 +119,8 @@ internal fun BackupSection(canAct: Boolean) {
     // Held HERE and nowhere else - never a store, never a log.
     var run by remember { mutableStateOf<Backup.Prepared?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
+    // True when [said] reports a backup that landed, so it is not drawn as a warning.
+    var saidGood by remember { mutableStateOf(false) }
     val tick by JarvisRuntime.backupTick.collectAsState()
 
     LaunchedEffect(reads, tick) {
@@ -153,6 +162,16 @@ internal fun BackupSection(canAct: Boolean) {
                     color = if (err != null) chrome.warnInk else chrome.textLo,
                 )
                 else -> {
+                    // Anything wrong comes first, in the PC's own words.
+                    Backup.warningLine(v)?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.warnInk,
+                            modifier = Modifier.liveStatus(),
+                        )
+                        Gap(6)
+                    }
                     // When and how much, in the PC's own numbers.
                     Text(
                         Backup.line(v),
@@ -160,6 +179,10 @@ internal fun BackupSection(canAct: Boolean) {
                         color = chrome.textHi,
                         modifier = Modifier.liveStatus(),
                     )
+                    Backup.checkedLine(v)?.let {
+                        Gap(2)
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                    }
                     Backup.folderLine(v)?.let {
                         Gap(2)
                         Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
@@ -191,7 +214,7 @@ internal fun BackupSection(canAct: Boolean) {
                     }
                     // A run that FAILED, said rather than swallowed.
                     val attempt = v.attempt
-                    if (attempt != null && !attempt.ok) {
+                    if (attempt != null && !attempt.ok && !Backup.warningCoversAttempt(v)) {
                         Gap(6)
                         Text(
                             Backup.attemptLine(v).orEmpty(),
@@ -200,28 +223,72 @@ internal fun BackupSection(canAct: Boolean) {
                             modifier = Modifier.liveStatus(),
                         )
                     }
+                    // What is switched on. Read-only: the PC is where it changes.
+                    val options = Backup.optionLines(v)
+                    if (options.isNotEmpty()) {
+                        Gap(6)
+                        options.forEach {
+                            Text(
+                                it.words,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (it.warn) chrome.warnInk else chrome.textMid,
+                            )
+                            Gap(2)
+                        }
+                        Text(
+                            Backup.CHANGE_ON_PC,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo,
+                        )
+                    }
                 }
             }
 
-            Gap(10)
-            Text(
-                Backup.CODE_WARNING,
-                style = MaterialTheme.typography.labelSmall,
-                color = chrome.warnInk,
-            )
+            // Which code opens a backup. Said once the PC has told us, so an
+            // unread screen never claims the wrong one.
+            if (v != null) {
+                Gap(10)
+                if (Backup.oneStep(v)) {
+                    Text(
+                        Backup.ONE_CODE_NOTE,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chrome.textLo,
+                    )
+                } else {
+                    Text(
+                        Backup.CODE_WARNING,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chrome.warnInk,
+                    )
+                    if (v.oneCode != null) {
+                        Gap(4)
+                        Text(
+                            Backup.ONE_CODE_NOT_SET,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo,
+                        )
+                    }
+                }
+            }
 
-            // The one control. It asks; it does not write. The write happens
-            // when the code has been shown and kept, one screen below.
+            // The one control. With one recovery code set up it makes the
+            // backup. Without one it only asks: the write happens when the code
+            // has been shown and kept, one screen below.
             Gap(10)
             Primary(
-                text = if (asking) "Asking your PC…" else "Back up now",
+                text = when {
+                    !asking -> "Back up now"
+                    Backup.oneStep(v) -> "Making the backup…"
+                    else -> "Asking your PC…"
+                },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !asking && !writing && run == null && !missing,
+                enabled = canAct && !asking && !writing && run == null && !missing,
                 busy = asking,
                 onClick = {
                     if (!asking && run == null) {
                         asking = true
                         said = null
+                        saidGood = false
                         scope.launch {
                             try {
                                 when (val a = JarvisRuntime.prepareBackup()) {
@@ -229,7 +296,17 @@ internal fun BackupSection(canAct: Boolean) {
                                         run = a.prepared
                                         wrote = false
                                     }
-                                    is Backup.Asked.Refused -> said = a.words
+                                    is Backup.Asked.Done -> {
+                                        // Made already: the result, and nothing
+                                        // to confirm. The read is refreshed by
+                                        // backupTick.
+                                        said = a.words
+                                        saidGood = true
+                                    }
+                                    is Backup.Asked.Refused -> {
+                                        said = a.words
+                                        reads += 1
+                                    }
                                 }
                             } finally {
                                 asking = false
@@ -239,12 +316,16 @@ internal fun BackupSection(canAct: Boolean) {
                 },
             )
             if (run == null) {
-                Gap(4)
-                Text(
-                    Backup.NEEDS_THE_PC,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = chrome.textLo,
-                )
+                // Only while the button is held: it used to be drawn all the
+                // time, saying the PC was not answering when it was.
+                if (!canAct) {
+                    Gap(4)
+                    Text(
+                        ScreenPlateText.WAITING_LINK,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chrome.textLo,
+                    )
+                }
                 // A run THIS phone started and the PC has not written: said
                 // plainly, because the alternative is a screen that lets the
                 // owner believe a backup exists when nothing has been written
@@ -265,7 +346,7 @@ internal fun BackupSection(canAct: Boolean) {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
-                    color = chrome.warnInk,
+                    color = if (saidGood) chrome.textHi else chrome.warnInk,
                     modifier = Modifier.liveStatus(),
                 )
             }
@@ -285,6 +366,7 @@ internal fun BackupSection(canAct: Boolean) {
                 if (!writing) {
                     writing = true
                     said = null
+                    saidGood = false
                     scope.launch {
                         try {
                             when (val done = JarvisRuntime.commitBackup(
@@ -295,6 +377,7 @@ internal fun BackupSection(canAct: Boolean) {
                                     // screen say so, and the dialog keeps the
                                     // code on screen beside that sentence.
                                     said = done.line
+                                    saidGood = true
                                     wrote = true
                                     // The run is over on the PC, so stop
                                     // offering to finish it while the next
@@ -323,6 +406,7 @@ internal fun BackupSection(canAct: Boolean) {
                 // the run on its own when the next ask arrives or it expires.
                 run = null
                 wrote = false
+                saidGood = false
                 said = "Cancelled. Nothing was written to your PC, and your backups are " +
                     "exactly as they were."
             },

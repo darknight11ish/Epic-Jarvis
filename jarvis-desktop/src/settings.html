@@ -4105,8 +4105,11 @@
            the owner has (shown once) ... Atlas keeps only the last few"
            (backup-settings.js; backup.rs get_backup, set_backup_folder,
            backup_now, finish_phone_backup, list_backups, preview_restore,
-           restore_backup;
-           backend jarvis_backup.py). Setting the folder reuses the Windows
+           restore_backup, and the 2026-12-29 ones: new_backup_code,
+           confirm_backup_code, set_backup_auto, set_backup_place,
+           clear_backup_place, hide_backup_option, set_backup_before_update,
+           keep_backup; backend jarvis_backup.py and jarvis_backup_auto.py).
+           Setting the folder reuses the Windows
            folder picker "Folders Atlas may look in" uses; "Back up now"
            has no card; restore is one card that always needs Windows
            Hello. The phone shows the folder's state and may ASK for a
@@ -4118,16 +4121,58 @@
         <p class="note" id="bk-detail"></p>
         <p class="state" id="bk-state" role="status">Asking Atlas…</p>
         <div id="bk-body" hidden>
+          <p class="sc-line" id="bk-warn" data-tone="warn" role="status" hidden></p>
+          <p class="note" id="bk-last"></p>
+          <div class="row">
+            <button class="btn small" id="bk-now" type="button">Back up now</button>
+          </div>
+          <span class="status" id="bk-status" role="status"></span>
+          <p class="note" id="bk-card" hidden></p>
+
+          <!-- One recovery code and backups that run by themselves (the owner's
+               choices of 2026-12-29, jarvis_backup_auto.py). Buttons, not
+               switches, because turning them on waits for an approval card.
+               Hidden with an older backend, which has no `one_code`. -->
+          <div class="row" id="bk-auto-row" hidden>
+            <span class="label">Every day by itself</span>
+            <span class="sc-line" id="bk-auto-line"></span>
+            <button class="btn small" id="bk-auto" type="button">Turn on</button>
+          </div>
+          <div class="row" id="bk-one-row" hidden>
+            <span class="label">Recovery code</span>
+            <span class="sc-line" id="bk-one-line"></span>
+            <button class="btn small" id="bk-one" type="button">Set up a code</button>
+          </div>
+          <!-- A plain div, not class="card", for the reason given at bk-phone. -->
+          <div id="bk-setup" hidden>
+            <h3 class="subhead">Your recovery code</h3>
+            <p class="note" id="bk-setup-warn"></p>
+            <p class="sc-line" id="bk-setup-code" style="font-family: monospace; font-size: 1.1em"></p>
+            <div class="row">
+              <button class="btn small" id="bk-setup-copy" type="button">Copy</button>
+              <input id="bk-setup-typed" type="text" placeholder="Type the code back"
+                     autocomplete="off" spellcheck="false"
+                     aria-label="Type the recovery code back">
+              <button class="btn small" id="bk-setup-confirm" type="button">Use this code</button>
+              <button class="btn small" id="bk-setup-cancel" type="button">Cancel</button>
+            </div>
+          </div>
+
+          <h3 class="subhead">Where backups go</h3>
           <div class="row">
             <span class="label">Folder</span>
             <span class="sc-line" id="bk-folder"></span>
             <button class="btn small" id="bk-choose-folder" type="button">Choose a folder…</button>
           </div>
           <p class="note" id="bk-folder-why" hidden></p>
-          <div class="row">
-            <button class="btn small" id="bk-now" type="button">Back up now</button>
+          <!-- The extras: cloud folder, USB drive, second PC, before every
+               update. backup-settings.js draws one row each, with its own
+               "Don't show me this". -->
+          <div id="bk-extras" hidden></div>
+          <div class="row" id="bk-hidden-row" hidden>
+            <span class="note" id="bk-hidden-line"></span>
+            <button class="btn small" id="bk-show-hidden" type="button">Show hidden options</button>
           </div>
-          <p class="note" id="bk-last"></p>
 
           <!-- The Story desk's folder (2026-12-27): a second locked file beside
                each backup. A button, not a switch, because turning it on waits
@@ -4182,12 +4227,16 @@
 
           <h3 class="subhead">Kept backups</h3>
           <p class="note" id="bk-empty" hidden>No backups yet.</p>
+          <p class="note" id="bk-old-codes" hidden>Backups made before you set up your code open only with the code shown when each was made.</p>
+          <label class="satellite-switch" id="bk-program-row" hidden>
+            <input id="bk-program" class="tick" type="checkbox" />
+            <span>When restoring, put back Atlas's program files too (only needed if Atlas itself is broken)</span>
+          </label>
           <ul class="sc-cards" id="bk-list"></ul>
           <p class="note" id="bk-erase-limit"></p>
           <div class="row" style="margin-top: 8px;">
             <button class="btn small danger" id="bk-delete-older" type="button" disabled>Delete older backups now</button>
           </div>
-          <span class="status" id="bk-status" role="status"></span>
         </div>
       </section>
 

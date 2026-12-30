@@ -758,6 +758,7 @@ SHIPPED = (
     # Backups: one locked backup file, a recovery code shown once, restore
     # with a card plus Windows Hello (backup.patch)
     "jarvis_backup.py",
+    "jarvis_backup_auto.py",
     # music and video control on this PC: play/pause/next/previous and
     # "what's playing", never a card, never a model tool (media.patch)
     "jarvis_media.py",

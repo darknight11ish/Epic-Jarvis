@@ -13753,6 +13753,59 @@ unwritable therefore cannot leave the last good run's `OK` line standing as if
 nothing had happened.
 ---
 
+### 45.8 One recovery code, daily backups and extra places (added 2026-12-29)
+
+`backend/jarvis_backup_auto.py`; the owner's choices are in
+`decisions.d/2026-12-29-backup-one-code-and-automatic.md`.
+
+**The lock.** Argon2id on the code gives an X25519 private key and a check key.
+The PC keeps the salt, the public key, the signing public key and a check value
+(HMAC under the check key) in `backup-options.state`: nothing there opens a
+file, and the code is never written anywhere. A file is `JBAK2`, encrypted to
+the public key and signed with an Ed25519 key in Credential Manager
+(`Jarvis Backend/backup signing key`). Opening needs only the code and the file
+(a new PC works); a changed or planted file is refused. `.jbak` files from
+before open with their own codes. With a code set up, `POST /api/backup/now`
+answers `recovery_code: ""` and `one_code: true`, and `POST /api/backup/prepare`
+makes the backup at once (`{"one_code": true}`, no code, no commit). The story
+copy gets its own random code kept inside the locked main file.
+
+**Routes** (PC only unless said): `POST /api/backup/code` `{}` shows a new code;
+`/api/backup/code/confirm` `{"code"}` sets it (replacing one takes a card);
+`/api/backup/auto` `{"on"}` (on is one card, off is immediate, any device);
+`/api/backup/place` `{"place": "cloud"|"usb"|"second_pc", "path"}` (one card;
+`""` removes); `/api/backup/options` `{"hide"|"show"}` (any device),
+`{"before_update"}`, `{"keep", "on"}`, `{"keep_days": 7..90}`.
+`POST /api/backup/restore` takes `"program": true` to put Atlas's program files
+back too; without it they are left alone. `GET /api/backup` and `/status` carry
+`one_code` (state, hidden list, warning; paths only from the PC).
+
+**Daily.** A thread looks every 5 minutes. If a day has passed (or an hour after
+a failure) it builds the archive and writes only if its contents changed
+(measurement files are ignored). Atlas must be running. The newest file is then
+copied to every extra place that lacks it, verified by hash; a missing drive is
+said in the warning and tried again. A second PC must be a `.ts.net`, `.nord`
+or 100.64.0.0/10 share. "Before every update" stops the update if the backup
+cannot be made.
+
+**Retention** (with a code): files made with it are kept `keep_days` (14); the
+newest five, anything marked keep, the only copy of the story folder and any
+file that cannot be read right now are always kept. Files with their own codes
+keep the newest 5, as before. **In an extra place Atlas removes only files it
+copied there itself.** Story recordings are not copied to the extra places.
+
+**Failures.** A settings file that cannot be read stops every change and
+deletion (and an update, if it was asked to back up first); a last good copy is
+kept beside it. A backup missing a database is shown as a warning and pushes
+nothing older out. "Nothing has changed" is said only when the last file is
+still there and whole. No backup starts while a restore is replacing files.
+"Turn off" cancels a card still waiting. `POST /api/backup/before-update`
+(this PC only) is the PC app asking before its own update button runs.
+
+**Limits.** A second PC's share must be copied into the backup folder to
+restore from it. Atlas has not been run against a real USB drive, network
+share, cloud program or Windows Credential Manager for this.
+
 ## 46. News headlines in the morning briefing (added 2026-09-27)
 
 The owner's decision (`CLAUDE.md`, feasibility I49; design source

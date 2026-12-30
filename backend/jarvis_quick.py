@@ -13723,7 +13723,34 @@ _BACKUP_WHEN = re.compile(
     r"|how old is (?:my |the )?(?:last |latest )?backup|(?:my |the )?(?:last backup|backup status)")
 
 
+#: The one-code half of Backups (2026-12-29): switches and "don't show me".
+_BACKUP_AUTO = re.compile(
+    r"(?:please )?(?P<verb>turn on|switch on|start|turn off|switch off|stop) "
+    r"(?:the |my )?(?:automatic|daily|auto) backups?(?: please)?")
+_BACKUP_HIDE = re.compile(
+    r"(?:please )?(?:(?P<hide>stop showing(?: me)?|don'?t show(?: me)?|hide)|(?P<show>show(?: me)?|unhide)) "
+    r"(?:the |my |a )?(?P<what>cloud (?:backup|folder)|usb(?: (?:drive|stick|backup|option))?|"
+    r"second (?:pc|computer)(?: (?:backup|option))?|(?:backup )?before(?: every)? updates?(?: (?:backup|option))?)"
+    r"(?: (?:option|backup))?(?: again)?(?: please)?")
+_BACKUP_KEEP = re.compile(
+    r"(?:please )?keep (?:this|the (?:last|latest|newest)|my (?:last|latest)) backup(?: forever)?(?: please)?")
+
+
 def _backup_phrase(s: str) -> Optional[Intent]:
+    m = _BACKUP_AUTO.fullmatch(s)
+    if m:
+        return Intent("backup_auto", {"on": m["verb"] in ("turn on", "switch on", "start")})
+    m = _BACKUP_HIDE.fullmatch(s)
+    # "show me my usb drive" is about the drive, not about a hidden option.
+    if m and m["show"] and not (m["show"] == "unhide" or " again" in s or " option" in s):
+        m = None
+    if m:
+        w = m["what"]
+        what = ("cloud" if w.startswith("cloud") else "usb" if w.startswith("usb")
+                else "second_pc" if w.startswith("second") else "before_update")
+        return Intent("backup_hide", {"what": what, "hide": bool(m["hide"])})
+    if _BACKUP_KEEP.fullmatch(s):
+        return Intent("backup_keep")
     if _BACKUP_NOW.fullmatch(s):
         return Intent("backup_now")
     if _BACKUP_WHEN.fullmatch(s):
@@ -13731,10 +13758,38 @@ def _backup_phrase(s: str) -> Optional[Intent]:
     return None
 
 
-def _run_backup(intent: Intent) -> Result:
-    """Says when the last backup was, and opens Backups for a new one. Chat does
-    NOT make the file: each backup is locked with a one-time recovery code shown
-    once, and a code in a chat would be kept in the chat history."""
+def _run_backup_switch(intent: Intent, peer, local) -> Result:
+    """Automatic backups on/off, hiding an extra option, and "keep this one"."""
+    n = intent.name
+    try:
+        import jarvis_backup as B
+        import jarvis_backup_auto as A
+        here = B._from_this_pc(peer, local)
+        if n == "backup_auto":
+            code, out = A.request_auto({"on": intent.f["on"]}, here=here)
+        elif n == "backup_hide":
+            code, out = A.request_options(
+                {("hide" if intent.f["hide"] else "show"): intent.f["what"]}, here=here)
+        else:
+            folder = B._load_settings()["folder"]
+            rows = B.list_backups(folder) if folder else []
+            if not rows:
+                return Result("There is no backup to keep yet.", n)
+            code, out = A.request_options({"keep": rows[0]["name"], "on": True}, here=here)
+    except Exception:
+        return Result("Atlas could not change that just now. Look in Settings, Backups.",
+                      n, open_settings="backup")
+    words = out.get("message") or out.get("error") or ""
+    if code >= 400:
+        return Result(words, n, open_settings="backup")
+    return Result(words, n)
+
+
+def _run_backup(intent: Intent, peer=None, local=None) -> Result:
+    """Says when the last backup was. With one recovery code set up, "back up
+    now" makes the backup; without it, it opens Backups instead, because each
+    backup is then locked with a code shown once, and a code in a chat would be
+    kept in the chat history."""
     n = intent.name
     try:
         import jarvis_backup as B
@@ -13760,6 +13815,13 @@ def _run_backup(intent: Intent) -> Result:
         return Result(last, n)
     if not st["folder"]:
         return Result(last, n, open_settings="backup")
+    if B.one_code_ready():
+        if B._from_this_pc(peer, local):
+            code, out = B.request_backup_now(here=True)
+        else:                      # from the phone: the story folder is left out
+            code, out = B.request_prepare(here=False)
+        return Result(out.get("message") or out.get("error") or "The backup did not work.", n,
+                      open_settings=None if code == 200 else "backup")
     return Result("I can't make the backup from chat, because it is locked with a recovery code "
                   "that is shown only once and must not stay in a chat. Opening Backups in "
                   "Settings: press \"Back up now\" there and save the code. " + last,
@@ -54335,7 +54397,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n.startswith("quiet_time_"):
         return _run_quiet_time(intent)
     if n in ("backup_now", "backup_when"):
-        return _run_backup(intent)
+        return _run_backup(intent, peer, local)
+    if n in ("backup_auto", "backup_hide", "backup_keep"):
+        return _run_backup_switch(intent, peer, local)
     if n == "screenshot_block":
         return _run_screenshot_block(f)
     if n == "screenshot_set":
@@ -56370,7 +56434,8 @@ READ_ONLY_INTENTS = frozenset({
     # Everyday sentences (2026-12-22): "cancel that" undoes none of these, and
     # each says its own way back.
     "volume_change", "quiet_time_start", "quiet_time_end", "quiet_time_status",
-    "quiet_time_how_long", "backup_now", "backup_when",
+    "quiet_time_how_long", "backup_now", "backup_when", "backup_auto", "backup_hide",
+    "backup_keep",
     # Self-knowledge answers (2026-11-07): all four read fixed words or the
     # shipped record and write nothing, so "cancel that" must not lose its
     # record to them.

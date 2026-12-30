@@ -1,0 +1,1 @@
+- **One Backup section with one recovery code (2026-12-29).** Set a recovery code once and Atlas can back up by itself each day when something changed, to your backup folder and to a cloud folder, USB drive or second PC on your private network, and before every update. "Back up now" in chat now really backs up. Not yet tried on your PC, and no real restore has been run there.

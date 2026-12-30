@@ -936,6 +936,18 @@ fn main() {
             // held on a stale link; off and unpacking into a new folder are not.
             "set_backup_stories",
             "restore_stories",
+            // One recovery code, daily backups, extra places (2026-12-29,
+            // backend/jarvis_backup_auto.py). Turning daily backups on, adding
+            // a place and replacing a code raise one card each and are held on
+            // a stale link; the rest raise none.
+            "new_backup_code",
+            "confirm_backup_code",
+            "set_backup_auto",
+            "set_backup_place",
+            "clear_backup_place",
+            "hide_backup_option",
+            "set_backup_before_update",
+            "keep_backup",
             // Settings' "Devices" (docs/PAIRING-DESIGN.md, phase 1): the
             // address for the QR code, start / watch / cancel a pairing
             // (the QR code drawn in Rust; the window hidden from screen

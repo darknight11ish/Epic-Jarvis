@@ -59,7 +59,7 @@ export const SEARCH_WORDS = Object.freeze({
   handoff: "captcha phone does not answer offer",
   "handoff-front": "captcha sign in page window front",
   pictures: "images draw generate art folder",
-  backup: "backups export settings restore recovery code save",
+  backup: "backups export settings restore recovery code save automatic daily cloud USB drive second PC",
   updates: "upgrade new version check now release notes install",
   "tool-updates": "outdated packages dependencies tools",
   "start-jarvis": "autostart start with Windows boot launch program stop",

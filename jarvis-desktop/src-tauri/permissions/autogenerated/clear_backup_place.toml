@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-clear-backup-place"
+description = "Enables the clear_backup_place command without any pre-configured scope."
+commands.allow = ["clear_backup_place"]
+
+[[permission]]
+identifier = "deny-clear-backup-place"
+description = "Denies the clear_backup_place command without any pre-configured scope."
+commands.deny = ["clear_backup_place"]

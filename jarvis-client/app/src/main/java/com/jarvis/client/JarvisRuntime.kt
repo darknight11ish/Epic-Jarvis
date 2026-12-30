@@ -6143,7 +6143,8 @@ object JarvisRuntime {
     // 2026-10-13. See [com.jarvis.client.net.Backup] and
     // ui/screens/BackupPlate.kt. The ARCHIVE lives on the PC and only on the
     // PC: the phone reads the folder's state, asks the PC to make a backup,
-    // and shows the one-time code the PC minted. The PC writes the file. What
+    // and shows the one-time code the PC minted - or, once one recovery code is
+    // set up there (2026-12-29), just the result. The PC writes the file. What
     // is still the PC's alone: choosing the folder, restoring, and deleting
     // older copies (docs/ARCHITECTURE.md section 8).
 
@@ -6173,27 +6174,35 @@ object JarvisRuntime {
     /**
      * `POST /api/backup/prepare` - ask the PC to make a backup.
      *
-     * NOT held on a stale link, and that is not a loophole: this call writes
-     * NOTHING anywhere. It mints a code and answers with it, and it is not an
-     * action in rule 4's sense at all. The write is [commitBackup], which IS
-     * held, and that is where the stale-link rule belongs.
+     * HELD ON A STALE LINK since 2026-12-29. It used to be let through because
+     * it wrote nothing, but once one recovery code is set up on the PC this one
+     * call WRITES the backup. The phone cannot know from an old read whether a
+     * code has been set up since, so it is always held; the older two-step run
+     * loses nothing, because its finish press ([commitBackup]) was held already.
      *
-     * @return the PC's [com.jarvis.client.net.Backup.Asked] - the code to show,
-     *   or the PC's own sentence for why it would not start one.
+     * @return the PC's [com.jarvis.client.net.Backup.Asked] - the backup that
+     *   was made, the code to show, or the PC's own sentence for why it would
+     *   not start one.
      */
-    suspend fun prepareBackup(): com.jarvis.client.net.Backup.Asked =
-        when (val r = api.backupPrepare()) {
-            is ApiResult.Ok -> com.jarvis.client.net.Backup.asked(r.value)
+    suspend fun prepareBackup(): com.jarvis.client.net.Backup.Asked {
+        actionBlocker()?.let { return com.jarvis.client.net.Backup.Asked.Refused(it) }
+        return when (val r = api.backupPrepare()) {
+            is ApiResult.Ok -> com.jarvis.client.net.Backup.asked(r.value).also {
+                if (it is com.jarvis.client.net.Backup.Asked.Done) _backupTick.update { n -> n + 1 }
+            }
             is ApiResult.Failed -> com.jarvis.client.net.Backup.Asked.Refused(
                 when {
                     com.jarvis.client.net.Backup.missing(r.error) ->
                         com.jarvis.client.net.Backup.MISSING
+                    com.jarvis.client.net.Backup.unclear(r.error) ->
+                        com.jarvis.client.net.Backup.NO_ANSWER
                     com.jarvis.client.net.Backup.describeRefusal(r.error).isNotBlank() ->
                         com.jarvis.client.net.Backup.describeRefusal(r.error)
                     else -> describe(r.error)
                 },
             )
         }
+    }
 
     /**
      * `POST /api/backup/commit {"id","code"}` - the owner says the code is
