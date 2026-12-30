@@ -75,8 +75,8 @@ class PhoneDayReminderTest {
     }
 
     @Test
-    fun onFridaySaidOnFridayIsNextWeek() {
-        val friday = LocalDateTime.of(2027, 1, 1, 8, 0)
+    fun onFridayAfterThatTimeIsNextWeek() {
+        val friday = LocalDateTime.of(2027, 1, 1, 18, 0)
         assertEquals(LocalDateTime.of(2027, 1, 8, 15, 0), add("remind me to call Sam on Friday at 3 pm", friday).at)
     }
 
@@ -95,6 +95,72 @@ class PhoneDayReminderTest {
             val command = read(said)
             assertTrue("$said -> $command", command is MyDayWords.Command.Refuse)
         }
+    }
+
+    @Test
+    fun aDayWordInsideTheTaskIsLeftAlone() {
+        for (said in listOf(
+            "remind me to read the daily report at 3 pm",
+            "remind me to submit the monthly report at 2 pm",
+            "remind me to take out the weekly recycling at 6 pm",
+            "remind me to plan the Friday party at 5 pm",
+            "remind me to book the Monday meeting at 3 pm",
+            "remind me to go to Sunday lunch at 1 pm",
+            "remind me to ask Bob about his May 5 flight at 4 pm",
+            "remind me to buy tickets for the January 5th concert at 4 pm",
+            "remind me to reply to Friday's email at 3 pm",
+            "remind me to take 1/2 a tablet at 8 pm",
+            "remind me to call the 24/7 helpline at 3 pm",
+            "remind me to ask about next year at 5 pm",
+            "remind me to call Sam on Friday's lunch at 1 pm",
+        )) {
+            assertNull(said, read(said))
+        }
+        val r = add("remind me to read the daily report on Friday at 3 pm")
+        assertEquals("read the daily report", r.text)
+        assertEquals(MyDay.Repeat.NONE, r.repeat)
+    }
+
+    @Test
+    fun anUnclearWhenIsRefused() {
+        for (said in listOf(
+            "remind me each morning at 7 to take my pills",
+            "remind me to take my pills at 8 am weekdays",
+            "remind me on Friday the 8th at 3 pm to call Sam",
+            "remind me to stand up Monday through Friday at 9 am",
+            "remind me to stand up Monday, Wednesday at 9 am",
+            "remind me to call Sam a week on Friday at 3 pm",
+            "remind me to call Sam Friday week at 3 pm",
+            "remind me to submit it by Friday at 5 pm",
+            "remind me to call Sam on the third at 3 pm",
+            "remind me to call Sam on the first at 9 am",
+            "remind me to call Sam January fifth at 3 pm",
+            "remind me to pay rent the 1st at 9",
+            "remind me to pay rent at the end of the month at 5 pm",
+            "remind me to call Sam this coming weekend",
+            "remind me to call Sam in a couple days at 3 pm",
+            "remind me to call Sam at Christmas",
+            "remind me to take pills each night at 9 pm",
+            "remind me to stretch every hour at 3",
+            "remind me to water them in the mornings at 8",
+            "remind me to take them twice a day at 8",
+            "remind me to call Sam on Friday at midnight",
+        )) {
+            val command = read(said)
+            assertTrue("$said -> $command", command is MyDayWords.Command.Refuse)
+        }
+    }
+
+    @Test
+    fun itAsksRatherThanPick() {
+        val friday = LocalDateTime.of(2027, 1, 1, 8, 0)
+        for (said in listOf("remind me to call Sam this Friday at 3 pm", "remind me to call Sam on Friday at 3 pm")) {
+            assertEquals(said, MyDayWords.Command.Refuse(PhoneDayReminderWords.todayOrNextWeek("Friday")), read(said, friday))
+        }
+        assertEquals(
+            MyDayWords.Command.Refuse(PhoneDayReminderWords.AM_OR_PM),
+            read("remind me to call Sam tomorrow at 6", wednesday.withHour(20)),
+        )
     }
 
     @Test

@@ -2332,15 +2332,8 @@ object JarvisRuntime {
             val before = book.data().reminders.size
             val line = book.run(add, now)
             if (book.data().reminders.size == before) return@runCatching line
-            // Words this phone heard are never sent to the PC.
-            val toPc = !spoken && !phoneOnlyNow() && add.repeat == com.jarvis.client.offline.MyDay.Repeat.NONE
-            if (toPc) {
-                val due = com.jarvis.client.offline.MyDay.toEpochMillis(add.at, java.time.ZoneId.systemDefault())
-                phoneSync.addRing("reminder", add.text, due)
-                kickPhoneSync()
-            }
             val canRing = androidx.core.app.NotificationManagerCompat.from(app).areNotificationsEnabled()
-            line + com.jarvis.client.offline.PhoneDayReminderWords.kept(toPc, canRing)
+            line + com.jarvis.client.offline.PhoneDayReminderWords.kept(canRing)
         }.getOrNull()
     }
 
