@@ -9,6 +9,7 @@ import android.net.Uri
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.os.Build
+import android.os.SystemClock
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -261,7 +262,27 @@ class JarvisAccessibilityService : AccessibilityService() {
                     typing = node.isFocused,
                 )
             }
-        return MoneySites.refusal(bars)
+        return MoneySites.refusalFor(app, bars, pageTitle(root), SystemClock.elapsedRealtime())
+    }
+
+    /** The title of the web page on screen, or "" when the browser does not give one. */
+    private fun pageTitle(root: AccessibilityNodeInfo): String {
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        var looked = 0
+        while (queue.isNotEmpty() && looked < MAX_TITLE_NODES) {
+            val node = queue.removeFirst()
+            looked += 1
+            if (node.className?.toString() == "android.webkit.WebView") {
+                runCatching { node.refresh() }
+                return node.text?.toString()?.takeIf { it.isNotBlank() }
+                    ?: node.contentDescription?.toString().orEmpty()
+            }
+            for (i in 0 until node.childCount) {
+                runCatching { node.getChild(i) }.getOrNull()?.let(queue::add)
+            }
+        }
+        return ""
     }
 
     private fun insideWebPage(node: AccessibilityNodeInfo): Boolean {
@@ -765,6 +786,7 @@ class JarvisAccessibilityService : AccessibilityService() {
         fun instance(): JarvisAccessibilityService? = live
 
         private const val MAX_VISITED = 400
+        private const val MAX_TITLE_NODES = 200
         private const val MAX_DEPTH = 25
         private const val SWIPE_MS = 300L
         /** text + password variation, so [ScreenText] skips the box and counts it. */

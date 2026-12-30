@@ -64,6 +64,35 @@ object MoneySites {
         else -> null
     }
 
+    /** How long a checked page stays trusted while the browser hides its bar. */
+    const val KEEP_MS = 10 * 60_000L
+
+    /** Per browser: the title of the last page whose address was seen and passed, and when. */
+    private val passed = HashMap<String, Pair<String, Long>>()
+
+    /**
+     * [refusal], for a browser that hides its address bar once a page is
+     * scrolled (Chrome does): with no bar at all, the page is allowed only when
+     * its title is the one that passed here in the last [KEEP_MS]. A new page
+     * brings the bar back, so it is checked again. Kept in memory only.
+     */
+    @Synchronized
+    fun refusalFor(app: String, bars: List<Bar>, pageTitle: String, nowMs: Long): String? {
+        val now = refusal(bars)
+        val title = pageTitle.trim()
+        if (now == null) {
+            if (title.isNotEmpty()) passed[app] = title to nowMs else passed.remove(app)
+            return null
+        }
+        if (now == MONEY) {
+            passed.remove(app)
+            return now
+        }
+        if (bars.isNotEmpty() || title.isEmpty() || looksMoney(title)) return now
+        val last = passed[app] ?: return now
+        return if (last.first == title && nowMs - last.second in 0..KEEP_MS) null else now
+    }
+
     /** Sites whose address says nothing about money. The site and all under it. */
     private val DOMAINS = setOf(
         "chase.com", "wellsfargo.com", "citi.com", "capitalone.com", "capitalone.co.uk",

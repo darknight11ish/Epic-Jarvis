@@ -50,4 +50,24 @@ class MoneySitesTest {
         assertTrue(MoneySites.knownBrowser("org.mozilla.firefox"))
         assertTrue(MoneySites.barIds("com.unknown.browser").isEmpty())
     }
+
+    @Test
+    fun aHiddenBarKeepsOnlyThePageThatWasJustChecked() {
+        val app = "com.android.chrome"
+        val safe = listOf(MoneySites.Bar("example.com/story"))
+        val money = listOf(MoneySites.Bar("chase.com"))
+        val typing = listOf(MoneySites.Bar("example.com", typing = true))
+        fun ask(bars: List<MoneySites.Bar>, title: String, at: Long) =
+            MoneySites.refusalFor(app, bars, title, at)
+
+        assertEquals(MoneySites.CANNOT_TELL, ask(emptyList(), "A story", 0))
+        assertNull(ask(safe, "A story", 1_000))
+        assertNull(ask(emptyList(), "A story", 2_000))
+        assertEquals(MoneySites.CANNOT_TELL, ask(emptyList(), "Sign in", 2_000))
+        assertEquals(MoneySites.CANNOT_TELL, ask(emptyList(), "", 2_000))
+        assertEquals(MoneySites.CANNOT_TELL, ask(typing, "A story", 2_000))
+        assertEquals(MoneySites.CANNOT_TELL, ask(emptyList(), "A story", 1_000 + MoneySites.KEEP_MS + 1))
+        assertEquals(MoneySites.MONEY, ask(money, "A story", 3_000))
+        assertEquals(MoneySites.CANNOT_TELL, ask(emptyList(), "A story", 4_000))
+    }
 }
