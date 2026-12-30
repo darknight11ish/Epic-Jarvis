@@ -22,7 +22,7 @@ export const ROWS = Object.freeze([
     detail: "The recording itself stays. The spare copy is deleted for good." },
 ]);
 
-export const NEVER = "Never touched: your memory, chats, recordings and your own files.";
+export const NEVER = "Never touched: your memory, chats and recordings.";
 export const AFTER = "Then one approval card. Nothing goes until you say yes.";
 
 /** 0 B, 12 KB, 3.4 MB, 1.2 GB. */

@@ -96,6 +96,8 @@ class LimitsGroupsTest {
             "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/LimitsPlate.kt",
         )
         assertTrue(plate.contains("LimitsGroups.group(v) { it.key }"))
-        assertTrue(plate.contains("inGroup.forEach { r ->"))
+        assertTrue(plate.contains("splitLive(inGroup) { it.key }"))
+        assertTrue(plate.contains("main.forEach { draw(it) }"))
+        assertTrue(plate.contains("extra.forEach { draw(it) }"))
     }
 }

@@ -31,7 +31,7 @@ object FreeSpace {
     const val PC_HIDE = "Hide the PC list"
     const val SAFE_HEADING = "Safe to clear"
     const val OTHER_HEADING = "Only if you tick them"
-    const val NEVER = "Never touched: your memory, chats, recordings and your own files."
+    const val NEVER = "Never touched: your memory, chats and recordings."
     const val AFTER = "Then one approval card. Nothing goes until you say yes."
     const val BUTTON = "Review and clear"
     const val MISSING = "Your PC's Atlas cannot clear space yet - run apply-patches.ps1 on the PC."

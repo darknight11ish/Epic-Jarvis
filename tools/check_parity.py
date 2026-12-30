@@ -1465,7 +1465,7 @@ BACKEND_ONLY = {
     # jarvis_self_portrait's installer serves them beside the self routes when
     # it is present; while it is absent nothing is served, so neither app calls
     # one. Its ONE `storage_cleanup` card is that module's own.
-    "/api/storage/scan": "storage self-scan module (jarvis_storage_health.py); routes wired defensively by the self-portrait plugin, no client screen; client wiring is a follow-up",
+    "/api/storage/scan": "storage self-scan module (jarvis_storage_health.py); routes wired defensively by the self-portrait plugin, read by the Free up space plan on both apps (the plan route); the self-scan itself has no screen",
     # The watchers' own accountability log (2026-11-04; JARVIS-API section 186;
     # backend/jarvis_watch_ci.py, plugins/ready/watch-decisions/). ONE read, and
     # it exists to be read BEFORE a watcher is allowed to interrupt, which is

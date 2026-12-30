@@ -115,7 +115,7 @@ class LiveLookTest {
     fun `the same notes are shown in both layouts`() {
         assertEquals("the notes are worked out once", 1, Regex("val notes = buildList \\{").findAll(screen).count())
         assertTrue(screen.contains("notes = notes,"))
-        assertTrue(stage.contains("notes.forEach { line ->"))
+        assertTrue(stage.contains("notes.forEachIndexed { i, line ->"))
     }
 
     @Test
