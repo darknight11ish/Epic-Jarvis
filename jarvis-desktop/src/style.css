@@ -4665,3 +4665,12 @@ thead .st-cell {
 .active-mode[data-colour="rose"] { --mode-colour: var(--mode-rose); }
 .active-mode[data-colour="purple"] { --mode-colour: var(--mode-purple); }
 .active-mode[data-colour="grey"] { --mode-colour: var(--mode-grey); }
+
+/* The bar's and the approval card's own entrances play once and start
+ * invisible (`both`), so the pause motion.css puts on a hidden window left a
+ * new card unseen for up to the 400 ms it takes draw_sleep.rs to notice the
+ * window is back. They are never held. */
+html.jarvis-asleep .shell,
+html.jarvis-asleep .approval {
+  animation-play-state: running !important;
+}

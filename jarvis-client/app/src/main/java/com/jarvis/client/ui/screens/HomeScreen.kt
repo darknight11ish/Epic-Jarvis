@@ -2178,9 +2178,11 @@ private fun ConversationList(
                     }
                 }
             }
+            val waitingIds = state.pending.map { it.id }
             items(state.pending, key = { it.id }) { item ->
                 ApprovalCard(
                     item = item,
+                    positionKey = com.jarvis.client.ui.approval.cardPositionKey(waitingIds, item.id),
                     blocker = actions.blockerFor(item),
                     denyBlocker = actions.denyBlockerFor(item),
                     // Outlined, not auto-answered: scrolling to a card and
@@ -2924,6 +2926,13 @@ private fun NavRow(state: HomeState, actions: HomeActions) {
         }
     }
 }
+
+/**
+ * The card waiting that a tap on "Waiting for your yes" should show (the top
+ * one), or null: then the tap goes where [hudCardPlace] says.
+ */
+internal fun hudCardFocus(id: String, waiting: List<String>): String? =
+    if (id == HudLayout.APPROVALS) waiting.firstOrNull() else null
 
 /**
  * Where one of the phone's Home cards opens (2026-11-02).
