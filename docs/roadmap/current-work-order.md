@@ -14,10 +14,11 @@ Keep the order clear: what comes first and what waits.
 
 ## Where it stands
 
-As of 30 December 2026:
+As of the afternoon of 30 December 2026:
 
-1. Fix what is broken now (the white bar fix is merged and waits for the next release).
-2. Merge the open pull requests. Liquid Glass and the screen-title change wait for Mark's choice.
-3. Field tests, including the ones after the PC and phone are updated.
-4. Then the new work: screen rework, analytics, reply upgrades, risk and confidence marks, grammar coach.
-5. After those: crash alerts and the other ideas here.
+1. Broken things: the white bar fix is merged and waits for the next release. Updating the PC and phone follows.
+2. Open pull requests: the screen-title change is set to merge itself. Liquid Glass waits for Mark's look. The read-aloud draft needs more work.
+3. Field tests after the update.
+4. Being built now: screen rework (Privacy and Help pages, tabs on Memory and Work).
+5. Then: settings tabs, analytics, typing into chat windows, GitHub reads without a card, card labels.
+6. Then: reply upgrades, risk and confidence marks, grammar coach, floating face controls, crash alerts and the other ideas.
