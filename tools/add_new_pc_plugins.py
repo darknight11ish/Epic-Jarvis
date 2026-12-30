@@ -1,4 +1,4 @@
-"""add_new_pc_plugins.py - on a NEW PC, add every drop-in feature, switched off.
+"""add_new_pc_plugins.py - on a NEW PC, add every drop-in feature.
 
     python tools/add_new_pc_plugins.py --backend-path DIR [--first-run]
 
@@ -8,7 +8,10 @@ WHY. A drop-in feature is a folder in `jarvis_plugins\\` beside jarvis_hud.py
 (plugins/README.md). apply-patches.ps1 copied the modules in but never the
 folders, so a new PC was missing every feature that has no patch of its own.
 The owner's choice of 2026-12-26: "Add them all, switched off ... everything is
-there when you want it, and nothing new runs until you turn it on."
+there when you want it, and nothing new runs until you turn it on." Changed on
+2026-12-30 ("Turn all on"): four of them start switched ON on a new PC - modes,
+jarvis-calendar, read-aloud and update. Only the first setup does that; a PC
+that was already set up keeps every switch exactly as it is.
 
 WHICH PC COUNTS AS NEW. Only a backend folder that apply-patches.ps1 has never
 finished a run in (`--first-run`) AND that has no `jarvis_plugins\\` folder.
@@ -40,6 +43,11 @@ FOLDER = "jarvis_plugins"
 MARKER = "_new-pc-setup.txt"
 #: jarvis_plugins.py reads a file of this name beside plugin.json as "off".
 OFF = "disabled"
+#: Start switched on, on a new PC only (the owner, 2026-12-30).
+ON_ON_A_NEW_PC = ("jarvis-calendar", "modes", "read-aloud", "update")
+#: In the marker until the first setup has added everything, so a stopped run
+#: is finished the same way. A marker without it is a PC already set up.
+UNFINISHED = "first setup not finished"
 
 
 def _manifest_module(repo: Path, name: str) -> str:
@@ -66,13 +74,13 @@ def add_switched_off(backend: Path, repo: Path, *, first_run: bool,
     # wires into jarvis_hud.py gets no folder.
     missing, _present, broken, _wired = R.plan_plugins(backend, repo)
     folder.mkdir(parents=True, exist_ok=True)
+    note = ("Atlas was set up on this PC with most drop-in features switched off.\n"
+            "Features that arrive in later updates are added switched off too.\n")
     if not marker.is_file():
-        marker.write_text(
-            "Atlas was set up on this PC with its drop-in features switched off.\n"
-            "Features that arrive in later updates are added switched off too.\n",
-            encoding="utf-8")
+        marker.write_text(note + UNFINISHED + "\n", encoding="utf-8")
+    first_setup = UNFINISHED in marker.read_text(encoding="utf-8")
 
-    added, problems = [], list(broken)
+    added, on, problems = [], [], list(broken)
     for name in missing:
         source = repo / "plugins" / "ready" / name
         staging = folder / f"_adding-{name}"
@@ -84,13 +92,19 @@ def add_switched_off(backend: Path, repo: Path, *, first_run: bool,
             if staging.exists():
                 shutil.rmtree(staging)
             shutil.copytree(source, staging)
-            (staging / OFF).write_bytes(b"")
+            start_on = first_setup and name in ON_ON_A_NEW_PC
+            if not start_on:
+                (staging / OFF).write_bytes(b"")
             os.replace(staging, folder / name)
-            added.append(name)
+            (on if start_on else added).append(name)
         except (OSError, ValueError) as exc:
             problems.append(f"{name}: {type(exc).__name__}: {exc}")
             shutil.rmtree(staging, ignore_errors=True)
 
+    if first_setup and not problems:
+        marker.write_text(note, encoding="utf-8")
+    if on:
+        out(f"Add-ons : switched ON, as you chose for a new PC: {', '.join(on)}.")
     if added:
         out(f"Add-ons : added {len(added)} drop-in feature(s), all switched OFF: "
             f"{', '.join(added)}.")

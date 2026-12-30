@@ -6739,7 +6739,7 @@ if ($py -and (Test-Path -LiteralPath $repairTool -PathType Leaf)) {
 #
 # Step 3 copied the modules in, but a drop-in feature also needs its folder in
 # jarvis_plugins\, and nothing here made one. The owner's choice: add them all,
-# switched off. The tool does nothing on a PC that is already in use (see its
+# switched off except modes, jarvis-calendar, read-aloud and update (2026-12-30). The tool does nothing on a PC that is already in use (see its
 # own notes for the test), so this is safe on every run.
 $addOnTool = Join-Path (Join-Path $RepoRoot 'tools') 'add_new_pc_plugins.py'
 if ($py -and (Test-Path -LiteralPath $addOnTool -PathType Leaf)) {
