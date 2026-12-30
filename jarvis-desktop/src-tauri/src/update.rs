@@ -158,6 +158,15 @@ const AUTO_INSTALL: &str = "updates.auto_install_signed";
 /// Store key: the last version the quiet path tried. One try per version, so a
 /// failing install can never loop.
 const AUTO_INSTALL_TRIED: &str = "updates.auto_install_tried";
+/// When the last quiet install started, in seconds since 1970.
+const AUTO_INSTALL_LAST: &str = "updates.auto_install_last";
+/// At most one quiet install in this long (2026-12-30): releases can be
+/// published many times a day, and each install restarts Atlas.
+const QUIET_EVERY_SECS: u64 = 7 * 24 * 60 * 60;
+
+/// The one version a quiet run may install: the one that was checked. `None`
+/// for a run a person asked for.
+static QUIET_ONLY: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 /// The last version the startup look raised a toast about.
 const UPDATE_ANNOUNCED: &str = "updates.announced_version";
@@ -319,6 +328,7 @@ pub fn quiet_install_decision(
     app_lock_on: bool,
     backend_blocked: Option<&str>,
     last_tried: Option<&str>,
+    since_last_secs: Option<u64>,
 ) -> Result<(), &'static str> {
     if !enabled {
         return Err("the setting is off");
@@ -337,6 +347,9 @@ pub fn quiet_install_decision(
     }
     if last_tried == Some(version) {
         return Err("this version was already tried quietly once");
+    }
+    if since_last_secs.is_some_and(|secs| secs < QUIET_EVERY_SECS) {
+        return Err("Atlas installed by itself less than a week ago");
     }
     // No Windows box to wait for: since 2026-12-19 an update asks Windows
     // nothing, even with an old all-users copy listed (`machine_install.rs`).
@@ -1140,6 +1153,17 @@ fn this_build_pin(app: &AppHandle) -> Option<crate::backend_update::ReleasePin> 
 
 const BACKEND_NOT_STARTED_DETAIL: &str =
     "The backend was not touched, because the new app could not be downloaded first.";
+
+const BACKEND_NOT_CHECKED_DETAIL: &str =
+    "The backend was not touched, because the new release's code could not be checked.";
+
+/// The desktop step when the release's signed record does not check out.
+fn unchecked_release_step(why: &str) -> Step {
+    Step::failed(
+        STEP_DESKTOP,
+        format!("Atlas did not update: {why}. Nothing was changed."),
+    )
+}
 
 /// The desktop step when the download fails before anything has been changed.
 fn desktop_download_failed_step(err: &str) -> Step {
@@ -2166,39 +2190,11 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
             .map(|row| (row.label.clone(), row.workers))
             .unwrap_or_else(|| (mode.clone(), 1))
     };
-    // Bring the program folder up to this app's code first (2026-12-01): the
-    // backend half is patched FROM that folder, and nothing else ever moves it.
-    // One press must finish both halves: the app about to be installed is newer than
-    // the one running, so the folder is moved to the published release, not only to this build.
-    let folder_note = crate::backend_update::bring_repo_to_newest(here.repo.as_deref());
-    if let Some(note) = &folder_note {
-        crate::logfile::log(&format!("[jarvis] update both: {note}"));
-    }
-    // Which source each half is coming from. Read and said, never enforced: an
-    // older program folder still patches the backend, and this sentence is what
-    // stops "both halves" from meaning only "both ran". `here.repo` is the folder
-    // the backend half will be installed from, so git can be asked which of the
-    // two commits contains the other - the difference between "the backend is
-    // newer, which is fine" and "the backend is older, which is the problem".
-    let commit_now =
-        || crate::backend_update::backend_commit(here.repo.as_deref(), here.backend.as_deref());
-    let halves = crate::backend_update::halves_line_in(
-        here.repo.as_deref(),
-        crate::backend_update::app_commit().as_deref(),
-        commit_now().as_deref(),
-    );
+    // THE RELEASE IS CHOSEN ONCE, BEFORE THE BACKEND IS TOUCHED. The app's
+    // package is downloaded and checked first, and the backend half is told to
+    // deploy exactly that release. Asking again after the backend run is how a
+    // release published in between left the halves apart (2026-12-27).
     let mut steps: Vec<Step> = Vec::new();
-
-    // ---- 1. the backend ------------------------------------------------
-    let opening = format!(
-        "{}Patching the backend folder at the {mode_label} pace ({workers} check(s) at a \
-         time). This can take several minutes - it applies every patch and then runs the \
-         test suites. {halves}",
-        folder_note
-            .as_deref()
-            .map(|n| format!("{n} "))
-            .unwrap_or_default()
-    );
     // ONE WINDOW, AND IT OPENS BEFORE THE RUN DOES (DEF-098). It is opened from
     // HERE, not from the Settings page or the tray, so every door that reaches
     // an update - the Settings button, the tray row and an approved
@@ -2206,33 +2202,54 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     // its own. `open` is best-effort and returns nothing: a machine that cannot
     // draw a window must still update, and there is no error here that a later
     // edit could turn into "the update did not start".
-    update_window::open(&app, &opening);
-    announce_step(&app, &step_starting(STEP_BACKEND, Some(&opening)));
-    // The build the desktop is running NOW - the release before this action.
-    // The backend tool needs it to tell the tools THIS release newly ships ON
-    // from one the owner turned off on purpose (never re-enabled), and to hand
-    // only the former to the additive config step after the run proves itself.
-    let previous_release = crate::backend_update::app_commit();
-    // THE RELEASE IS CHOSEN ONCE, BEFORE THE BACKEND IS TOUCHED. The app's
-    // package is downloaded and checked first, and the backend half is told to
-    // deploy exactly that release. Asking again after the backend run is how a
-    // release published in between left the halves apart (2026-12-27).
+    update_window::open(&app, "Downloading and checking the new app first.");
     let early = match pending_path(&app) {
         Some(record) if configured(&app) => Some(verify_desktop_package(&app, &record).await),
         // No key or no record folder: the desktop half below refuses in its own words.
         _ => None,
     };
-    let (package, pin, already_newest) = match early {
+    // `target` is the code the program folder is moved to: the release's, only
+    // when its signature checks out, otherwise the build that is running.
+    let (package, pin, already_newest, target) = match early {
         Some(Ok(package)) => {
-            let commit = package.update.raw_json.get("commit");
-            let pin = crate::backend_update::ReleasePin::new(
-                commit.and_then(|c| c.as_str()),
-                &package.target,
-            );
-            (Some(package), pin, false)
+            let quiet_only = QUIET_ONLY.lock().ok().and_then(|held| held.clone());
+            let checked = match quiet_only {
+                Some(version) if version != package.target => {
+                    Err("a newer release appeared while Atlas was looking, so it will look again")
+                }
+                _ => signed_commit(&app, &package.update),
+            };
+            match checked {
+                Ok(commit) => {
+                    let pin =
+                        crate::backend_update::ReleasePin::new(Some(&commit), &package.target);
+                    (Some(package), pin, false, Some(commit))
+                }
+                Err(why) => {
+                    for step in [
+                        Step::skipped(STEP_BACKEND, BACKEND_NOT_CHECKED_DETAIL),
+                        unchecked_release_step(why),
+                    ] {
+                        announce_step(&app, &step);
+                        steps.push(step);
+                    }
+                    let outcome = BothOutcome {
+                        updated_both: both_updated(&steps),
+                        steps,
+                        restart_needed: false,
+                    };
+                    update_window::ended(&app, &outcome);
+                    return Ok(outcome);
+                }
+            }
         }
         // Nothing newer to install: the backend is brought to THIS build.
-        Some(Err(err)) if err == NO_NEWER_VERSION => (None, this_build_pin(&app), true),
+        Some(Err(err)) if err == NO_NEWER_VERSION => (
+            None,
+            this_build_pin(&app),
+            true,
+            crate::backend_update::app_commit(),
+        ),
         Some(Err(err)) => {
             // Both or neither: with no app package there is nothing to match.
             for step in [
@@ -2250,8 +2267,46 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
             update_window::ended(&app, &outcome);
             return Ok(outcome);
         }
-        None => (None, None, false),
+        None => (None, None, false, crate::backend_update::app_commit()),
     };
+    // Bring the program folder up to the release's code (2026-12-01): the
+    // backend half is patched FROM that folder, and nothing else ever moves it.
+    // Only after the download and the signature checks (2026-12-30).
+    let folder_note =
+        crate::backend_update::bring_repo_to_newest(here.repo.as_deref(), target.as_deref());
+    if let Some(note) = &folder_note {
+        crate::logfile::log(&format!("[jarvis] update both: {note}"));
+    }
+    // Which source each half is coming from. Read and said, never enforced: an
+    // older program folder still patches the backend, and this sentence is what
+    // stops "both halves" from meaning only "both ran". `here.repo` is the folder
+    // the backend half will be installed from, so git can be asked which of the
+    // two commits contains the other - the difference between "the backend is
+    // newer, which is fine" and "the backend is older, which is the problem".
+    let commit_now =
+        || crate::backend_update::backend_commit(here.repo.as_deref(), here.backend.as_deref());
+    let halves = crate::backend_update::halves_line_in(
+        here.repo.as_deref(),
+        crate::backend_update::app_commit().as_deref(),
+        commit_now().as_deref(),
+    );
+
+    // ---- 1. the backend ------------------------------------------------
+    let opening = format!(
+        "{}Patching the backend folder at the {mode_label} pace ({workers} check(s) at a \
+         time). This can take several minutes - it applies every patch and then runs the \
+         test suites. {halves}",
+        folder_note
+            .as_deref()
+            .map(|n| format!("{n} "))
+            .unwrap_or_default()
+    );
+    announce_step(&app, &step_starting(STEP_BACKEND, Some(&opening)));
+    // The build the desktop is running NOW - the release before this action.
+    // The backend tool needs it to tell the tools THIS release newly ships ON
+    // from one the owner turned off on purpose (never re-enabled), and to hand
+    // only the former to the additive config step after the run proves itself.
+    let previous_release = crate::backend_update::app_commit();
     // Marked only around the BACKEND run: a read taken while it works says
     // "Finishing the backend half now" instead of drawing a mismatch that is
     // being fixed at that instant (owner's 2026-11-21 report). The mark is
@@ -3274,7 +3329,14 @@ async fn try_quiet_install(handle: &AppHandle, status: &Status, when: &str) {
         crate::lock::current(handle).app_lock,
         backend_half_blocked(handle).as_deref(),
         tried.as_deref(),
+        since_last_quiet_secs(handle),
     );
+    // The last gate: the release's code is signed, and nothing in it is on the
+    // list that waits for a press. Asked only when everything else said yes.
+    let decision = match decision {
+        Ok(()) => quiet_release_check(handle).await,
+        Err(why) => Err(why.to_string()),
+    };
     match decision {
         Ok(()) => {
             if let (Some(version), Ok(store)) = (
@@ -3285,11 +3347,14 @@ async fn try_quiet_install(handle: &AppHandle, status: &Status, when: &str) {
                     AUTO_INSTALL_TRIED,
                     serde_json::Value::String(version.to_string()),
                 );
+                store.set(AUTO_INSTALL_LAST, serde_json::json!(now_secs()));
                 let _ = store.save();
                 crate::logfile::log(&format!(
                     "[jarvis] quiet update to {version} {when}: setting on, signature checked by the updater"
                 ));
+                set_quiet_only(Some(version.to_string()));
                 run_approved_update(handle.clone()).await;
+                set_quiet_only(None);
             }
         }
         Err(why) => {
@@ -3297,6 +3362,83 @@ async fn try_quiet_install(handle: &AppHandle, status: &Status, when: &str) {
                 crate::logfile::log(&format!("[jarvis] quiet update not started {when}: {why}"));
             }
         }
+    }
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+fn since_last_quiet_secs(handle: &AppHandle) -> Option<u64> {
+    let last = handle
+        .store(commands::SETTINGS_STORE)
+        .ok()?
+        .get(AUTO_INSTALL_LAST)?
+        .as_u64()?;
+    Some(now_secs().saturating_sub(last))
+}
+
+fn set_quiet_only(version: Option<String>) {
+    if let Ok(mut held) = QUIET_ONLY.lock() {
+        *held = version;
+    }
+}
+
+/// The updater's public key, as `tauri.conf.json` holds it.
+fn update_pubkey(app: &AppHandle) -> String {
+    app.config()
+        .plugins
+        .0
+        .get("updater")
+        .and_then(|v| v.get("pubkey"))
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// The commit `update` was built from, only when the release's signature says so.
+fn signed_commit(
+    app: &AppHandle,
+    update: &tauri_plugin_updater::Update,
+) -> Result<String, &'static str> {
+    let field = |name: &str| update.raw_json.get(name).and_then(|v| v.as_str());
+    crate::release_source::verified_commit(
+        &update_pubkey(app),
+        &update.version,
+        field("commit"),
+        field("source_signature"),
+    )
+}
+
+/// Whether the newest release may install with no press: its code is signed and
+/// nothing on `release_source`'s list changed since this build. Anything that
+/// cannot be worked out means "ask".
+async fn quiet_release_check(app: &AppHandle) -> Result<(), String> {
+    let updater = app
+        .updater_builder()
+        .build()
+        .map_err(|e| format!("the updater could not start: {e}"))?;
+    let update = updater
+        .check()
+        .await
+        .map_err(|e| friendly(&e.to_string()))?
+        .ok_or_else(|| NO_NEWER_VERSION.to_string())?;
+    let target = signed_commit(app, &update)?;
+    let unknown = "what this release changes could not be worked out";
+    let from = crate::backend_update::app_commit().ok_or(unknown)?;
+    let repo = crate::backend_update::locate(app).repo.ok_or(unknown)?;
+    let (files, added) = tokio::task::spawn_blocking(move || {
+        crate::backend_update::release_changes(&repo, &from, &target)
+    })
+    .await
+    .ok()
+    .flatten()
+    .ok_or(unknown)?;
+    match crate::release_source::needs_a_press(&files, &added) {
+        Some(why) => Err(format!("{why}, so it waits for your press")),
+        None => Ok(()),
     }
 }
 
@@ -3424,14 +3566,26 @@ mod tests {
     #[test]
     fn the_quiet_install_needs_every_condition() {
         use super::quiet_install_decision as d;
-        assert!(d(true, true, Some("0.3.0"), false, None, None).is_ok());
-        assert!(d(false, true, Some("0.3.0"), false, None, None).is_err());
-        assert!(d(true, false, Some("0.3.0"), false, None, None).is_err());
-        assert!(d(true, true, None, false, None, None).is_err());
-        assert!(d(true, true, Some("0.3.0"), true, None, None).is_err());
-        assert!(d(true, true, Some("0.3.0"), false, Some("no folder"), None).is_err());
-        assert!(d(true, true, Some("0.3.0"), false, None, Some("0.3.0")).is_err());
-        assert!(d(true, true, Some("0.3.1"), false, None, Some("0.3.0")).is_ok());
+        assert!(d(true, true, Some("0.3.0"), false, None, None, None).is_ok());
+        assert!(d(false, true, Some("0.3.0"), false, None, None, None).is_err());
+        assert!(d(true, false, Some("0.3.0"), false, None, None, None).is_err());
+        assert!(d(true, true, None, false, None, None, None).is_err());
+        assert!(d(true, true, Some("0.3.0"), true, None, None, None).is_err());
+        assert!(d(
+            true,
+            true,
+            Some("0.3.0"),
+            false,
+            Some("no folder"),
+            None,
+            None
+        )
+        .is_err());
+        assert!(d(true, true, Some("0.3.0"), false, None, Some("0.3.0"), None).is_err());
+        assert!(d(true, true, Some("0.3.1"), false, None, Some("0.3.0"), None).is_ok());
+        let day = 24 * 60 * 60;
+        assert!(d(true, true, Some("0.3.1"), false, None, None, Some(day)).is_err());
+        assert!(d(true, true, Some("0.3.1"), false, None, None, Some(8 * day)).is_ok());
     }
 
     // ---- the four-state truth (Task-50, Wave 12) ---------------------------
@@ -4931,9 +5085,15 @@ mod tests {
             download < backend,
             "the backend is updated before the release is chosen"
         );
+        let checked = both
+            .find("signed_commit(&app, &package.update)")
+            .expect("the release's signed commit is not checked");
+        let moved = both
+            .find("bring_repo_to_newest(")
+            .expect("update_both no longer moves the program folder");
         assert!(
-            both.contains("raw_json.get(\"commit\")"),
-            "the release's commit is not read"
+            download < checked && checked < moved,
+            "the program folder is moved before the release is checked"
         );
         assert!(
             both.contains("backend_commit, package)"),

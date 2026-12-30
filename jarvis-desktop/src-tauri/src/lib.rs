@@ -92,6 +92,7 @@ pub mod wifi_reconnect;
 pub mod backend_self;
 pub mod backend_update;
 pub mod backup;
+pub mod release_source;
 // Extra chat windows (chat_windows.rs; the owner's ask of 2026-11-03: "have
 // multiple conversation windows open at once").
 pub mod brain;

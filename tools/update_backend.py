@@ -4017,7 +4017,8 @@ def resolve_deploy_commit(repo, *, ref=None, installed="") -> dict:
     if fetch_failed:
         note = (f"the read-only git fetch did not finish ({err or code}), so this "
                 f"run could only use a commit this checkout already had")
-    release = release_pinned_by_app() or read_published_release(repo)
+    pinned = release_pinned_by_app()
+    release = pinned or read_published_release(repo)
     published = ""
     release_why = release["why"]
     if release["commit"]:
@@ -4034,6 +4035,12 @@ def resolve_deploy_commit(repo, *, ref=None, installed="") -> dict:
             release_why = (f"the published release names commit "
                            f"{release['commit'][:12]}, but this checkout does not "
                            f"have it")
+    if pinned and not published:
+        # The app checked this release's signature. Anything else, main
+        # included, is unchecked code, so nothing is deployed instead.
+        return {"commit": "", "from": "", "note": note,
+                "why": (f"nothing could be pinned: {release_why}. Nothing else was "
+                        f"deployed in its place.")}
     origin = _resolve_commit(repo, PIN_BRANCH)
     release_words = PIN_PUBLISHED_WORDS
     if release["version"]:

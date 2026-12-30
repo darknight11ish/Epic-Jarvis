@@ -54,8 +54,21 @@ export function commitField(commit) {
   return sha;
 }
 
+/**
+ * The text CI signs so the app can check which code a release is made of
+ * (src-tauri/src/release_source.rs `signed_text`, and
+ * backend/jarvis_update.py). The full 40-character commit, never a short one.
+ */
+export function signedSourceText(version, commit) {
+  const sha = commitField(commit);
+  if (!SEMVER.test(String(version || "")) || sha.length !== 40) {
+    throw new Error("the source record needs a version and a full 40-character commit");
+  }
+  return `atlas-source-v1\nversion=${version}\ncommit=${sha}\n`;
+}
+
 /** The manifest itself, from values already read. Pure, so it can be tested. */
-export function buildManifest({ version, notes = "", pubDate, baseUrl, nsis, commit }) {
+export function buildManifest({ version, notes = "", pubDate, baseUrl, nsis, commit, sourceSignature }) {
   if (!SEMVER.test(String(version || ""))) {
     throw new Error(`version must look like 1.2.3, got ${JSON.stringify(version)}`);
   }
@@ -90,6 +103,11 @@ export function buildManifest({ version, notes = "", pubDate, baseUrl, nsis, com
   // nothing. The workflow always passes the commit it is building.
   const sha = commitField(commit);
   if (sha) manifest.commit = sha;
+  const proof = String(sourceSignature || "").trim();
+  if (proof) {
+    if (/\s/.test(proof)) throw new Error("the source signature has spaces in it");
+    manifest.source_signature = proof;
+  }
   return manifest;
 }
 
@@ -112,12 +130,20 @@ function installer(path) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const a = args(process.argv.slice(2));
+  // `--source-text <file>` only writes the text to be signed.
+  if (a["source-text"]) {
+    writeFileSync(a["source-text"], signedSourceText(a.version, a.commit));
+    process.exit(0);
+  }
   const manifest = buildManifest({
     version: a.version,
     notes: a.notes || "",
     baseUrl: a["base-url"],
     nsis: installer(a.nsis),
     commit: a.commit,
+    sourceSignature: a["source-signature"]
+      ? readFileSync(a["source-signature"], "utf8")
+      : "",
   });
   const text = `${JSON.stringify(manifest, null, 2)}\n`;
   if (a.out) writeFileSync(a.out, text);

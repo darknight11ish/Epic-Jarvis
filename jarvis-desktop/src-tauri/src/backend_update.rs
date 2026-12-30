@@ -894,7 +894,7 @@ pub fn bring_repo_up_to_date(repo: Option<&str>, build_commit: Option<&str>) -> 
     if repo_is_at_least_build(Some(repo), build_commit) == Some(true) {
         return None;
     }
-    move_repo_to_newest(repo, false)
+    move_repo_to(repo, &normalise_commit(build_commit?)?, false)
 }
 
 /// ONE PRESS, BOTH HALVES AT THE PUBLISHED RELEASE (the owner, 2026-12-02, found on his
@@ -904,12 +904,13 @@ pub fn bring_repo_up_to_date(repo: Option<&str>, build_commit: Option<&str>) -> 
 ///
 /// The same move as [`bring_repo_up_to_date`], but it does not stop when the folder
 /// already matches the app that is running now - that app is about to be replaced.
-/// It fetches the release tag, and moves a clean folder forward when the folder is
+/// It moves a clean folder forward to `commit` - which the caller has checked
+/// against the release's signature (`release_source.rs`) - when the folder is
 /// strictly behind it. A folder that is already at or past the release, one with changes
 /// of its own, or one that cannot be fetched is left alone, with one sentence saying so.
-pub fn bring_repo_to_newest(repo: Option<&str>) -> Option<String> {
+pub fn bring_repo_to_newest(repo: Option<&str>, commit: Option<&str>) -> Option<String> {
     let repo = repo.map(str::trim).filter(|r| !r.is_empty())?;
-    move_repo_to_newest(repo, true)
+    move_repo_to(repo, commit?, true)
 }
 
 /// The rolling tag the desktop release is published under. BOTH HALVES FROM THE
@@ -917,7 +918,89 @@ pub fn bring_repo_to_newest(repo: Option<&str>) -> Option<String> {
 /// the program folder goes to it and not to `main`, which may be further on.
 const RELEASE_REF: &str = "refs/tags/desktop-latest";
 
-fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String> {
+/// Makes sure `commit` is in the folder's git objects: the release tag first,
+/// then everything `origin` has (the tag may have moved on).
+fn have_commit(repo: &str, commit: &str) -> bool {
+    let wanted = format!("{commit}^{{commit}}");
+    let has = || {
+        git_in(
+            repo,
+            &["cat-file", "-e", &wanted],
+            "looking for the release's commit",
+            GIT_LIMIT,
+        )
+        .is_some_and(|o| o.status.success())
+    };
+    for args in [
+        &["fetch", "--quiet", "origin", RELEASE_REF][..],
+        &["fetch", "--quiet", "origin"][..],
+    ] {
+        let fetched = git_in(
+            repo,
+            args,
+            "fetching the published release's code",
+            FETCH_LIMIT,
+        );
+        if fetched.is_some_and(|o| o.status.success()) && has() {
+            return true;
+        }
+    }
+    false
+}
+
+/// What changed between two commits, for `release_source::needs_a_press`:
+/// the file list and the added lines. `None` when git cannot say.
+pub fn release_changes(repo: &str, from: &str, to: &str) -> Option<(String, String)> {
+    if !have_commit(repo, to) {
+        return None;
+    }
+    let range = format!("{from}..{to}");
+    // Written to a file, not read from the pipe: the runner reads the pipe only
+    // after git ends, so a large diff would fill it and hang. The options keep
+    // the owner's own git settings from changing the shape that is read.
+    let text = |args: &[&str], name: &str| {
+        let file =
+            std::env::temp_dir().join(format!("atlas-release-{}-{name}.txt", std::process::id()));
+        let output = format!("--output={}", file.display());
+        let mut all = vec!["-c", "core.quotePath=false", "diff", &output];
+        all.extend_from_slice(args);
+        let out = git_in(
+            repo,
+            &all,
+            "reading what the release changes",
+            GIT_LIMIT * 4,
+        );
+        let read = out
+            .filter(|o| o.status.success())
+            .and_then(|_| std::fs::read(&file).ok());
+        let _ = std::fs::remove_file(&file);
+        read.map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+    };
+    Some((
+        text(&["--name-status", "--no-renames", &range], "files")?,
+        text(
+            &[
+                "--unified=0",
+                "--no-renames",
+                "--no-ext-diff",
+                "--no-textconv",
+                "--no-color",
+                "--text",
+                "--src-prefix=a/",
+                "--dst-prefix=b/",
+                &range,
+                "--",
+                "backend",
+                "jarvis-backend",
+                "jarvis-desktop/src-tauri/src",
+                "jarvis-desktop/src",
+            ],
+            "lines",
+        )?,
+    ))
+}
+
+fn move_repo_to(repo: &str, target: &str, only_if_behind: bool) -> Option<String> {
     // Untracked files are not "changes": git moves the folder around them, and
     // refuses by itself if one of them is in the way (field test 2026-12-23:
     // four untracked notes kept the folder 118 commits behind).
@@ -931,29 +1014,24 @@ fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String
         return None; // not a git checkout: the older behaviour stands
     }
     let edited = !status.stdout.iter().all(|b| b.is_ascii_whitespace());
-    let fetched = git_in(
-        repo,
-        &["fetch", "--quiet", "origin", RELEASE_REF],
-        "fetching the published release's code",
-        FETCH_LIMIT,
-    );
-    if !fetched.is_some_and(|o| o.status.success()) {
+    if !have_commit(repo, target) {
         return Some(
             "The published release's code could not be fetched from GitHub, so the Atlas program              folder stays where it was."
                 .to_string(),
         );
     }
-    if only_if_behind_newest {
-        // Already at the newest code (HEAD == FETCH_HEAD), or ahead of it: nothing to move.
+    let wanted = format!("{target}^{{commit}}");
+    if only_if_behind {
+        // Already at the release's code, or ahead of it: nothing to move.
         let behind = git_in(
             repo,
-            &["merge-base", "--is-ancestor", "HEAD", "FETCH_HEAD"],
+            &["merge-base", "--is-ancestor", "HEAD", &wanted],
             "comparing the program folder with the newest code",
             GIT_LIMIT,
         );
         let same = git_in(
             repo,
-            &["rev-parse", "HEAD", "FETCH_HEAD"],
+            &["rev-parse", "HEAD", &wanted],
             "reading the program folder's commit",
             GIT_LIMIT,
         )
@@ -974,7 +1052,7 @@ fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String
     }
     let moved = git_in(
         repo,
-        &["checkout", "--quiet", "--detach", "FETCH_HEAD"],
+        &["checkout", "--quiet", "--detach", &wanted],
         "moving the program folder to the newest code",
         GIT_LIMIT * 20,
     );
@@ -3859,7 +3937,7 @@ mod tests {
         );
         let repo = clone.to_str().expect("utf8");
         // Already at the release: nothing to say, nothing moves.
-        assert_eq!(bring_repo_to_newest(Some(repo)), None);
+        assert_eq!(bring_repo_to_newest(Some(repo), Some(&first)), None);
         std::fs::write(origin.join("a.txt"), "two").expect("write");
         git_ok(&origin, &["commit", "--quiet", "-am", "two"]);
         let second = git_ok(&origin, &["rev-parse", "HEAD"]);
@@ -3872,7 +3950,7 @@ mod tests {
         // The older build's own check would say the folder is fine ...
         assert_eq!(repo_is_at_least_build(Some(repo), Some(&first)), Some(true));
         // ... but one press moves it to the published release.
-        let said = bring_repo_to_newest(Some(repo)).expect("it moved the folder");
+        let said = bring_repo_to_newest(Some(repo), Some(&second)).expect("it moved the folder");
         assert!(said.contains("published release"), "{said}");
         assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), second);
         // An untracked file is not a change: the folder still moves.
@@ -3883,12 +3961,12 @@ mod tests {
         );
         git_ok(&origin, &["tag", "-f", "desktop-latest"]);
         let next = git_ok(&origin, &["rev-parse", "HEAD"]);
-        let said = bring_repo_to_newest(Some(repo)).expect("it moved the folder");
+        let said = bring_repo_to_newest(Some(repo), Some(&next)).expect("it moved the folder");
         assert!(said.contains("was moved"), "{said}");
         assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), next);
         // Edited, but already at the release: nothing to say.
         std::fs::write(clone.join("a.txt"), "mine").expect("write");
-        assert_eq!(bring_repo_to_newest(Some(repo)), None);
+        assert_eq!(bring_repo_to_newest(Some(repo), Some(&next)), None);
         let second = next;
         // A folder with changes of its own is never moved.
         git_ok(
@@ -3896,8 +3974,9 @@ mod tests {
             &["commit", "--quiet", "--allow-empty", "-m", "three"],
         );
         git_ok(&origin, &["tag", "-f", "desktop-latest"]);
+        let third = git_ok(&origin, &["rev-parse", "HEAD"]);
         std::fs::write(clone.join("a.txt"), "mine").expect("write");
-        let said = bring_repo_to_newest(Some(repo)).expect("it says it left it");
+        let said = bring_repo_to_newest(Some(repo), Some(&third)).expect("it says it left it");
         assert!(said.contains("edited files"), "{said}");
         assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), second);
         let _ = std::fs::remove_dir_all(&root);
