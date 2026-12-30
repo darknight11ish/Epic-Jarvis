@@ -79,7 +79,7 @@ export const SEARCH_WORDS = Object.freeze({
   about: "version licences licenses credits",
   "backend-supports": "capabilities features supported backend",
   "fd-title": "abilities commands what can Atlas do feature list help",
-  "Startup and logs": "autostart start with Windows boot launch log folder",
+  "startup-logs": "autostart start with Windows boot launch log folder",
   "bk-code-box": "recovery code backup",
 });
 
