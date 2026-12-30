@@ -81,7 +81,7 @@ data class GateHistoryItem(
     val title: String
         get() = notice?.title?.takeIf { it.isNotBlank() } ?: CardWords.fallbackTitle(action)
 
-    /** "Approved" / "Denied" / "Timed out" / "Not reported". */
+    /** "Approved" / "Denied" / "Timed out" / "Taken away" / "Not reported". */
     val outcomeLabel: String
         get() = when (state.lowercase()) {
             "approved" -> "Approved"
@@ -93,6 +93,9 @@ data class GateHistoryItem(
             // two - both are accepted since which one the row carries was not
             // possible to confirm here.
             "expired", "timed_out" -> "Timed out"
+            // Stop everything, a restart, or the feature itself took it away
+            // (2026-12-30): neither an answer nor a time-out.
+            "withdrawn" -> "Taken away"
             else -> "Not reported"
         }
 
@@ -140,7 +143,8 @@ private fun normaliseGateHistoryRow(row: JsonElement): GateHistoryItem? {
     val notice = (obj["notice"] as? JsonObject)?.let {
         runCatching { JarvisJson.decodeFromJsonElement(Notice.serializer(), it) }.getOrNull()
     }
-    val summary = textOf(obj["summary"]) ?: notice?.body?.takeIf { it.isNotBlank() } ?: textOf(obj["detail_one_line"]) ?: textOf(obj["what"])
+    // A card that was taken away says why, in the PC's words.
+    val summary = textOf(obj["ended_words"]) ?: textOf(obj["summary"]) ?: notice?.body?.takeIf { it.isNotBlank() } ?: textOf(obj["detail_one_line"]) ?: textOf(obj["what"])
     return GateHistoryItem(
         id = id,
         action = action,

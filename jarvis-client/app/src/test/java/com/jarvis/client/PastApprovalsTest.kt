@@ -79,6 +79,17 @@ class PastApprovalsTest {
     }
 
     @Test
+    fun `a card that was taken away says so and why, never timed out`() {
+        val said = "You pressed Stop everything, so this request was taken away."
+        val row = decode(
+            "[{\"id\": \"a\", \"created\": 1000, \"state\": \"withdrawn\", " +
+                "\"ended\": \"stopped\", \"ended_words\": \"$said\"}]",
+        ).items.single()
+        assertEquals("Taken away", row.outcomeLabel)
+        assertEquals(said, row.summary)
+    }
+
+    @Test
     fun `an outcome this phone does not know is never guessed at`() {
         val read = decode("""[{"id": "a", "created": 1000, "state": "something newer"}]""")
         assertEquals("Not reported", read.items[0].outcomeLabel)

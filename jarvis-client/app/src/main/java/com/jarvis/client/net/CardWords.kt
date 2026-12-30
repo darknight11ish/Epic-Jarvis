@@ -80,6 +80,15 @@ object CardWords {
      */
     const val NO_DETAIL = "Atlas did not describe this change. Refresh, or deny it and ask again."
 
+    /**
+     * What a card says when its text was cut on the way here (2026-12-30): what
+     * is shown is not all of what would run, so it cannot be approved. The
+     * desktop's `CARD_CUT_OFF` (card-words.js), word for word.
+     */
+    const val CUT_OFF =
+        "This request was cut off before it reached this card, so it cannot be approved here - " +
+            "deny it and ask Atlas for a shorter plan."
+
     /** The action drawn in Approve's place on that card - the PC's own word. */
     const val REFRESH = "Refresh"
 
@@ -228,6 +237,51 @@ object CardBodyWords {
             // leave it out rather than print it raw.
             else -> ""
         }
+    }
+
+    /**
+     * True when a card's `detail` was cut on its way here: the PC sends it as
+     * JSON text, so long text that is not whole JSON is missing its end. A cut
+     * card has no closing brace, so [looksMachine] alone took it for a sentence
+     * and the phone offered Approve on it (2026-12-30). The same rule as the
+     * desktop's `cutOff` (jarvis-link.js) and `detail_was_cut_off` (stream.rs).
+     */
+    fun cutOff(text: String?): Boolean {
+        if (text == null || text.length < CUT_MIN) return false
+        val whole = runCatching { JarvisJson.parseToJsonElement(text) }.getOrNull() ?: return true
+        // This reader is lenient: one long unquoted word also "parses".
+        return whole is JsonPrimitive && !whole.isString
+    }
+
+    /** The shortest cut any PC makes. A newer one keeps far more, then cuts. */
+    private const val CUT_MIN = 4000
+
+    /** Longer than this, a card's text is drawn in [pieces]. */
+    const val LONG = 6000
+
+    /**
+     * [text] in pieces of at most [max] characters, broken at line ends where
+     * there is one. A card can carry about 80,000 characters, and one text block
+     * that tall is more than Android can lay out. Joined with nothing between
+     * them, the pieces are [text] again.
+     */
+    fun pieces(text: String, max: Int = 1500): List<String> {
+        val out = ArrayList<String>(text.length / max + 1)
+        var at = 0
+        while (at < text.length) {
+            var end = minOf(at + max, text.length)
+            if (end < text.length) {
+                val line = text.lastIndexOf('\n', end - 1)
+                if (line >= at) {
+                    end = line + 1
+                } else if (text[end - 1].isHighSurrogate()) {
+                    end--
+                }
+            }
+            out += text.substring(at, end)
+            at = end
+        }
+        return out
     }
 
     /** True when [text] is a JSON object or list rather than words a person wrote. */

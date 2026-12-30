@@ -319,7 +319,7 @@ export const SWITCH_DETAIL =
 export const OFF_REPLY =
   "Chat history is off. Nothing new is kept. What is already kept stays until you delete it.";
 export const ON_REPLY = "Chat history is on.";
-export const DENIED_REPLY = "Chat history stays off: the card was denied or ran out of time.";
+export const DENIED_REPLY = "Chat history stays off: the card was denied, ran out of time or was taken away.";
 
 /** "Delete conversations older than", in the order shown. */
 export const KEEP_CHOICES = Object.freeze([

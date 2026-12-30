@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { normaliseApproval, quickActionable, expiryWords } from "../src/jarvis-link.js";
+import { normaliseApproval, quickActionable, expiryWords, goneWords } from "../src/jarvis-link.js";
 import { CARD_NO_DETAIL, CARD_REFRESH } from "../src/card-words.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -31,6 +31,12 @@ const fails = [];
 const check = (name, fn) => {
   try { fn(); console.log(`ok    ${name}`); }
   catch (e) { fails.push(name); console.log(`FAIL  ${name}\n      ${e.message}`); }
+};
+
+const lift = (name) => {
+  const m = HUD.match(new RegExp(`function ${name}\\([^)]*\\)\\{[\\s\\S]*?\\n\\}\\n`));
+  assert.ok(m, `jarvis_hud.html has no function ${name}`);
+  return m[0];
 };
 
 const before = Date.now();
@@ -125,17 +131,51 @@ check("Rust's cut-off limit is the same 4000 as jarvis-link.js's", () => {
     `the desktop would refuse a different length than the pages mark: Rust ${rsLimit[1]}, JS ${jsLimit[1]}`);
 });
 
-check("...and it is the same cut the backend records", () => {
-  // jarvis_gate.py itself is never in this repository (it is the owner's
-  // backend, and backend/.gitignore refuses it), so the number is pinned
-  // against the two places that DO quote it here: agent's own comment and
-  // the plan-length test that exists because of it.
-  const agent = readFileSync(join(HERE, "..", "..", "backend", "jarvis_agent.py"), "utf8");
-  const noted = /json\.dumps\(detail\)\[:(\d+)\]/.exec(agent);
-  assert.ok(noted, "jarvis_agent.py no longer records the gate's detail cut");
+check("...and the phone's, and it still catches the cut of a PC that keeps far more", () => {
+  const kt = readFileSync(join(HERE, "..", "..", "jarvis-client", "app", "src", "main", "java",
+    "com", "jarvis", "client", "net", "CardWords.kt"), "utf8");
   const js = readFileSync(join(HERE, "..", "src", "jarvis-link.js"), "utf8");
-  assert.equal(/const GATE_DETAIL_LIMIT = (\d+);/.exec(js)[1], noted[1],
-    "the pages and the backend's recorded cut disagree about where a card's detail is cut");
+  assert.equal(/CUT_MIN = (\d+)/.exec(kt)[1], /const GATE_DETAIL_LIMIT = (\d+);/.exec(js)[1]);
+  const long = JSON.stringify({ text: "+ a changed line\n".repeat(4400) });
+  assert.ok(long.length > 75_000);
+  const whole = normaliseApproval({ id: "w", detail: long });
+  assert.equal(whole.cutOff, false, "a whole 75,000-character card must stay approvable");
+  assert.ok(whole.detail.text.endsWith("+ a changed line\n"), "its last line did not arrive");
+  assert.equal(normaliseApproval({ id: "c", detail: long.slice(0, 70_000) }).cutOff, true);
+});
+
+check("a card the PC marks cut cannot be approved, however whole its text looks", () => {
+  assert.equal(normaliseApproval({ id: "m", cut: true, detail: '{"text":"hi"}' }).cutOff, true);
+  assert.equal(normaliseApproval({ id: "n", cut: false, detail: '{"text":"hi"}' }).cutOff, false);
+  const hudCut = new Function(`${lift("apprCutOff")} return apprCutOff;`)();
+  assert.equal(hudCut({ cut: true, detail: '{"text":"hi"}' }), true);
+  assert.equal(hudCut({ detail: '{"text":"hi"}' }), false);
+});
+
+check("after Approve the bar says the PC's own undo line, or nothing", () => {
+  assert.equal(normaliseApproval({ id: "u", undo_note: "You have 10 minutes to undo this." }).undoNote,
+    "You have 10 minutes to undo this.");
+  // Empty, or an older PC: no guess, whatever the risk says.
+  for (const row of [{ id: "a", undo_note: "" }, { id: "b" }, { id: "c", undo_note: null }]) {
+    assert.equal(normaliseApproval({ ...row, risk: { reversible: "yes" } }).undoNote, "");
+  }
+  const src = readFileSync(join(HERE, "..", "src", "main.js"), "utf8");
+  assert.ok(!src.includes("Undo is available for this action"), "the untrue sentence is back");
+  assert.ok(!src.includes('"This cannot be undone."'), "the bar guesses again; the PC says this");
+  assert.match(src, /const cue = desktopUndoNotice\(approval\);/);
+});
+
+check("a card that was taken away says why in the PC's words, not \"timed out\"", () => {
+  const error = "Atlas restarted while this was waiting. Nothing was done. Ask again.";
+  const answer = (body) => `the server answered HTTP 409 to /approve: ${JSON.stringify(body)}`;
+  assert.deepEqual(goneWords(answer({ ok: false, owner_check: "gone", error })), { words: error, gone: true });
+  assert.deepEqual(goneWords(answer({ ok: false, owner_check: "cut", error: "Cut." })), { words: "Cut.", gone: false });
+  assert.equal(goneWords(answer({ ok: false, error: "already decided" })), null);
+  assert.equal(goneWords("the server answered HTTP 409 to /approve: not json"), null);
+  assert.equal(goneWords("could not reach the Atlas server"), null);
+  for (const page of ["main.js", "widget.js"]) {
+    assert.match(readFileSync(join(HERE, "..", "src", page), "utf8"), /const said = goneWords\(message\);/);
+  }
 });
 
 check("the Rust command actually consults the cut-off, for Approve only", () => {
@@ -147,11 +187,6 @@ check("the Rust command actually consults the cut-off, for Approve only", () => 
 });
 
 // ---- the HUD's card, lifted out of jarvis_hud.html and run as it is ----------
-const lift = (name) => {
-  const m = HUD.match(new RegExp(`function ${name}\\([^)]*\\)\\{[\\s\\S]*?\\n\\}\\n`));
-  assert.ok(m, `jarvis_hud.html has no function ${name}`);
-  return m[0];
-};
 // The replace-confirm guard block is lifted WHOLE: apprCardHtml() calls
 // apprReplace(), which needs the three constants declared beside it. The
 // block in the page is marked for exactly this (review ruling 8.2).

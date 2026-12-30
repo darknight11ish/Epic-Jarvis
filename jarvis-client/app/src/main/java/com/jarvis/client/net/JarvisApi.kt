@@ -4679,7 +4679,10 @@ class JarvisApi(
                     when {
                         firstYes -> ApiResult.Failed(ApiError.Unreachable(SignedApproval.FIRST_YES))
                         it.isSuccessful -> ApiResult.Ok(Unit)
-                        it.code == 409 -> ApiResult.Failed(ApiError.AlreadyHandled)
+                        it.code == 409 -> {
+                            ApprovalRefusal.noteGone(runCatching { it.peekBody(4_096L).string() }.getOrNull())
+                            ApiResult.Failed(ApiError.AlreadyHandled)
+                        }
                         else -> {
                             if (it.code == 403) {
                                 ApprovalRefusal.note(runCatching { it.peekBody(2_048L).string() }.getOrNull())

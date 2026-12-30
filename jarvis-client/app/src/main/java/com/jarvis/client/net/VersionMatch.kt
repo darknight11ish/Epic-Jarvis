@@ -80,6 +80,7 @@ object VersionMatch {
         "replaces", "replaces_kind", "replaces_heading", "replaces_note", "expires_in",
         "expires_at_ms", "hidden_bytes", "hidden_bytes_more", "cost", "everyday",
         "sign_text", "summary_hidden", "form_picture", "unknown_fields", "rating",
+        "undo_note", "cut",
     )
 
     fun unknownCapabilities(names: Set<String>): Set<String> = names - KNOWN_CAPABILITIES

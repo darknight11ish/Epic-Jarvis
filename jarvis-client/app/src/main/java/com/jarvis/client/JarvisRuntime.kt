@@ -9326,6 +9326,13 @@ object JarvisRuntime {
             _notice.value = msg
             return ApiResult.Failed(ApiError.Unreachable(msg))
         }
+        // The same rule in the one function that sends the answer: a card cut on
+        // its way here is never approved, whichever screen asked (the desktop's
+        // `waiting_cut_off`). Deny still works.
+        if (approve && item.cutOff) {
+            _notice.value = com.jarvis.client.net.CardWords.CUT_OFF
+            return ApiResult.Failed(ApiError.Unreachable(com.jarvis.client.net.CardWords.CUT_OFF))
+        }
         val blocker = decisionBlocker(item, approve = approve)
         if (blocker != null) {
             _notice.value = blocker
@@ -9355,7 +9362,9 @@ object JarvisRuntime {
                         // what a 409 means when the request that raised the card
                         // has finished waiting. "Already handled" was untrue for
                         // the second: nothing had been handled, and nothing ran.
-                        _notice.value = "That card is not waiting any more — it was answered, " +
+                        // The PC's own sentence first: it knows which it was.
+                        val said = if (approve) com.jarvis.client.net.ApprovalRefusal.takeGone() else null
+                        _notice.value = said ?: "That card is not waiting any more — it was answered, " +
                             "or the request that asked has finished. Nothing ran from this tap."
                         refreshPending()
                     } else {
@@ -9377,41 +9386,12 @@ object JarvisRuntime {
         }
     }
 
-    private fun undoNoticeFor(item: PendingItem): String? {
-        if (item.risk.reversible == "no") return "This cannot be undone."
-        return when (item.action) {
-            "tidy_inbox" -> "Inbox tidy: 10 minutes to undo."
-            "forget_time_frame", "forget_fact" -> "Memory: 10 minutes to undo."
-            "reminder_create", "reminder_delete" -> "Reminders: say “cancel that” to undo."
-            "model_switch", "model_install" -> "Model: roll back anytime in settings."
-            "setting_change", "toggle_feature" -> "Settings: turn back off anytime."
-            "write_note", "smart_home_light" -> null
-            // A card that only reads has nothing to undo (2026-12-05).
-            "calendar_read",
-            "email_read",
-            "github_inspect",
-            "github_read",
-            "github_search_run",
-            "github_search_run_authenticated",
-            "home_read",
-            "news_read",
-            "notes_search",
-            "page_read",
-            "phone_notifications_read",
-            "read_calendar",
-            "read_files_readonly",
-            "read_joplin_note",
-            "read_logseq_page",
-            "read_web_page",
-            "read_web_pages",
-            "web_archive",
-            "research_authenticated",
-            "search_the_web",
-            "web_research",
-            "youtube_captions_read" -> null
-            else -> if (item.risk.reversible == "yes") "Undo is available for this action." else null
-        }
-    }
+    /**
+     * The PC's own line about undoing this ([PendingItem.undoNote]), or null.
+     * Never a guess from the card's risk: "reversible" often means a switch in
+     * Settings, not an Undo button (2026-12-30).
+     */
+    private fun undoNoticeFor(item: PendingItem): String? = item.undoNote.trim().takeIf { it.isNotEmpty() }
 
     /**
      * A route this desktop may not have yet is reported as such, not as the

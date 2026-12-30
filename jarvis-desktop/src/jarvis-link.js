@@ -163,13 +163,14 @@ export function normaliseApproval(row) {
   // as the gate's cut: the request was cut off before it reached this card,
   // so what is on screen is not the whole of what would run. Approve is then
   // refused on every surface (ARCHITECTURE §3: every command, in FULL).
-  let cutOff = false;
+  // `cut`: the PC says so itself (2026-12-30).
+  let cutOff = row.cut === true;
   if (typeof row.detail === "string" && row.detail.trim()) {
     try {
       detail = JSON.parse(row.detail);
     } catch (error) {
       detail = row.detail;
-      cutOff = row.detail.length >= GATE_DETAIL_LIMIT;
+      cutOff = cutOff || row.detail.length >= GATE_DETAIL_LIMIT;
     }
   } else if (row.detail && typeof row.detail === "object") {
     detail = row.detail;
@@ -195,6 +196,9 @@ export function normaliseApproval(row) {
   return {
     id,
     cutOff,
+    // The one true line to show after Approve, in the PC's words. Empty, or an
+    // older PC: say nothing about undo rather than guess (2026-12-30).
+    undoNote: typeof row.undo_note === "string" ? row.undo_note.replace(/\s+/g, " ").trim() : "",
     expiresAt: expiryOf(row),
     // The gate's own words for this item (jarvis_gate.notice_for): built from
     // the action name and its risk table, never from the payload.
@@ -310,7 +314,26 @@ export function normaliseApproval(row) {
   };
 }
 
-/** jarvis_gate stores `detail` as `json.dumps(detail)[:4000]`. */
+/**
+ * The PC's own sentence for an Approve it refused because the card is not
+ * there to approve (a 409): Stop everything or a restart took it away, or its
+ * asker finished. `gone` is false when the card still waits but was cut. Null
+ * when the PC sent no such sentence. The phone's `ApprovalRefusal.goneWords`.
+ */
+export function goneWords(message) {
+  const at = /HTTP 409 to \/approve: /.exec(String(message || ""));
+  if (!at) return null;
+  try {
+    const body = JSON.parse(String(message).slice(at.index + at[0].length));
+    const words = typeof body.error === "string" ? body.error.trim() : "";
+    if (!words || !["gone", "cut"].includes(body.owner_check)) return null;
+    return { words, gone: body.owner_check === "gone" };
+  } catch (error) {
+    return null;
+  }
+}
+
+/** The shortest cut any PC makes: an older one kept `json.dumps(detail)[:4000]`. */
 const GATE_DETAIL_LIMIT = 4000;
 /** Longer than this is a wrong unit, not a gate timeout (the shipped one is 600 s). */
 const MAX_EXPIRES_IN_SECONDS = 24 * 3600;

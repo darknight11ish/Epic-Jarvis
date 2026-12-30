@@ -236,7 +236,7 @@ object CardSummary {
         // the card draws them today. Nothing raw: a JSON `detail` becomes a
         // sentence or labelled lines, and unreadable machine text is dropped.
         val fullWords = CardBodyWords.words(full)
-        val detailWords = CardBodyWords.words(detail)
+        val detailWords = CardDetail.words(detail)
         val whole = listOfNotNull(
             fullWords.takeIf { it.isNotBlank() },
             detailWords.takeIf { it.isNotBlank() },

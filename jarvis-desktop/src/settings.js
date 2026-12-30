@@ -4139,7 +4139,7 @@ function cardEndedWords(name, on, last) {
       // Approved, yet off by this read: turned off again since.
       return `"${name}" was approved and turned on, but it is off again now.${because}`;
     default:
-      return `"${name}" was not turned on: the card was denied or ran out of time.`;
+      return `"${name}" was not turned on: the card was denied, ran out of time or was taken away.`;
   }
 }
 

@@ -138,6 +138,54 @@ APPROVAL_NEVER_EXPIRES = frozenset({
     "restore_backup",
 })
 
+# --------------------------------------------------------------------------
+#   The whole card, and what ends one (the owner's choice, 2026-12-30)
+# --------------------------------------------------------------------------
+# "Three fixes". A card used to be cut at 4,000 characters, so a yes could
+# cover words nobody was shown. Now the whole card is kept, and a request too
+# long to show is refused in check(), the one door every caller uses.
+#
+# THIS RUN'S OWN NAME. Made fresh at every start and written on each card. Only
+# the program that raised a card can act on its answer, so a card carrying any
+# other name is dead: it is never approved and never blocks asking again.
+# Every program may see that for itself; only the server CLEARS old cards, once
+# (jarvis_card_life.py), so `jarvis_gate.py --pending` cannot clear a live
+# server's cards.
+RUN_ID = uuid.uuid4().hex
+
+#: The most text one card may hold. The app builder allows a 60,000 character
+#: change on one card (jarvis_app_workspace.py), so this leaves room round it.
+MAX_CARD_CHARS = 80_000
+
+#: How a card can be taken away without anybody answering, and the plain words
+#: for each. The state is 'withdrawn': not 'expired' (nobody ran out of time)
+#: and not 'denied' (nobody said no).
+ENDED_WORDS = {
+    "stopped": ("You pressed Stop everything, so this request was taken away. "
+                "Nothing was done. Ask again if you still want it."),
+    "restarted": ("Atlas restarted while this was waiting. Nothing was done. "
+                  "Ask again if you still want it."),
+    "withdrawn": ("This request was taken away because what it was for had already "
+                  "ended. Nothing was done."),
+}
+
+
+def _card_chars(value: Any) -> int:
+    """How many characters of text `value` holds, counted as a person would read
+    them: JSON's own quotes and escapes are not words on the card."""
+    if isinstance(value, str):
+        return len(value)
+    if isinstance(value, dict):
+        return sum(_card_chars(k) + _card_chars(v) for k, v in value.items())
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return sum(_card_chars(v) for v in value)
+    return 0 if value is None else len(str(value))
+
+
+def card_too_long(detail: Any, prompt: Any = "") -> bool:
+    """True when this request holds more text than one card may show."""
+    return max(_card_chars(detail), _card_chars(prompt)) > MAX_CARD_CHARS
+
 
 def timeout_for(action: Any) -> Optional[float]:
     """How long `action`'s card waits for a person, or None: no deadline.
@@ -190,8 +238,14 @@ def _wait_open(row: Any) -> bool:
     the one the request wrote, and the moment it wrote is the only thing that
     says whether its thread can still run the action. It is read here, never
     stored as an "expired" flag, so no sweep can invent an answer.
+
+    A CARD FROM ANOTHER RUN IS NEVER OPEN (2026-12-30): the thread that asked
+    died with that run, so a yes to it could only do nothing. A row that does
+    not say which run it belongs to is from before this rule, and is dead too.
     """
     try:
+        if (row.get("run") if isinstance(row, dict) else row["run"]) != RUN_ID:
+            return False
         action = row.get("action") if isinstance(row, dict) else row["action"]
         waited_until = (row.get("waited_until") if isinstance(row, dict)
                         else row["waited_until"])
@@ -297,6 +351,8 @@ def _connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(DB_PATH), timeout=10.0, isolation_level=None)
     conn.row_factory = sqlite3.Row
+    # An erased card's words are overwritten in the file, not just unlinked.
+    conn.execute("PRAGMA secure_delete=ON")
     return conn
 
 
@@ -316,7 +372,7 @@ def _init() -> None:
                     tier       TEXT NOT NULL,
                     detail     TEXT,
                     prompt     TEXT,
-                    state      TEXT NOT NULL,     -- pending|approved|denied|expired
+                    state      TEXT NOT NULL,     -- pending|approved|denied|expired|withdrawn
                     created    REAL NOT NULL,
                     decided    REAL,
                     decided_by TEXT
@@ -366,16 +422,55 @@ def _init() -> None:
                 pass                          # already there
             # What approving this card would DO, as a digest computed from the
             # WHOLE request at insert time (2026-10-21 pre-merge audit, F-680-2).
-            # The `detail` column keeps only its first 4000 characters, so a
-            # long request's digest cannot be re-derived from the row; without
-            # this column two identical long requests stacked two cards. Rows
+            # When it was added the `detail` column kept only 4000 characters,
+            # so two identical long requests stacked two cards. Rows
             # written before it existed have NULL here and keep the old
             # parse-the-detail comparison (see _pending_card_id).
             try:
                 c.execute("ALTER TABLE approvals ADD COLUMN target_digest TEXT")
             except sqlite3.OperationalError:
                 pass                          # already there
+            _init_card_endings(c)
         _inited = True
+
+
+def _init_card_endings(c: sqlite3.Connection) -> None:
+    """Which run raised a card, why it was taken away, and the erasing of its
+    words when it ends (2026-12-30).
+
+    THE ERASING IS A RULE OF THE TABLE, NOT OF EACH CALLER. Yes and no erased
+    the words; a card that timed out or was withdrawn kept them, because each
+    ending had to remember to. A trigger cannot be forgotten: any change of
+    state away from 'pending', by any program, empties the card's text and the
+    quoted outside text (`raised`). Nothing reads them afterwards - `history()`
+    and Loose ends use the action, the state and the times.
+    """
+    for column in ("run", "ended"):
+        try:
+            c.execute(f"ALTER TABLE approvals ADD COLUMN {column} TEXT")
+        except sqlite3.OperationalError:
+            pass                              # already there
+    c.execute("""
+        CREATE TRIGGER IF NOT EXISTS erase_ended_card
+        AFTER UPDATE OF state ON approvals WHEN NEW.state <> 'pending'
+        BEGIN
+            UPDATE approvals SET prompt=NULL, detail=NULL, raised=NULL
+            WHERE id=NEW.id;
+        END""")
+    # Cards that ended before this rule. After the first time there are none.
+    old = ("state <> 'pending' AND (prompt IS NOT NULL OR detail IS NOT NULL"
+           " OR raised IS NOT NULL)")
+    if c.execute(f"SELECT 1 FROM approvals WHERE {old} LIMIT 1").fetchone():
+        c.execute("UPDATE approvals SET prompt=NULL, detail=NULL, raised=NULL"
+                  f" WHERE {old}")
+        try:
+            # Words an earlier version removed may still sit in the file's
+            # free space and in its log beside it. Best effort: another
+            # program may have the file open.
+            c.execute("VACUUM")
+            c.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
+        except sqlite3.Error:
+            pass
 
 
 # --------------------------------------------------------------------------
@@ -2284,9 +2379,8 @@ def _pending_card_id(c: sqlite3.Connection, action: str, detail: Any,
     owner's business, not an optimisation.
 
     The comparison is the row's `target_digest` FIRST. That digest was computed
-    over the WHOLE request at insert time, so a detail longer than the 4000
-    characters the `detail` column keeps still dedupes (2026-10-21 pre-merge
-    audit, F-680-2: re-hashing the stored text made two identical long requests
+    over the WHOLE request at insert time (2026-10-21 pre-merge audit, F-680-2:
+    re-hashing stored text that had been cut made two identical long requests
     stack two cards). A row written before the column existed has NULL there;
     its stored `detail` is parsed and compared once, as it always was, and a row
     whose detail no longer parses is skipped rather than guessed at - the
@@ -2301,7 +2395,7 @@ def _pending_card_id(c: sqlite3.Connection, action: str, detail: Any,
     """
     want = _pending_target(action, detail, prompt)
     rows = c.execute(
-        "SELECT id, detail, prompt, target_digest, action, waited_until"
+        "SELECT id, detail, prompt, target_digest, action, waited_until, run"
         " FROM approvals WHERE state='pending' AND action=? ORDER BY created",
         (action,)).fetchall()
     for row in rows:
@@ -2560,6 +2654,17 @@ def check(action: str,
         return Verdict(True, tier, action, "tier is notify; you were told after",
                        outcome="notify")
 
+    # TOO LONG TO SHOW IS TOO LONG TO ASK (2026-12-30). A card keeps every word
+    # of its request, so a yes covers exactly what was on screen. Refused here,
+    # before any row exists, for every caller.
+    if card_too_long(detail, prompt):
+        _audit("gate.too_long", {"action": action, "tier": tier})
+        return Verdict(False, tier, action,
+                       "this request is too long to show in full on one card (the "
+                       f"most is {MAX_CARD_CHARS:,} characters), so it was not "
+                       "asked and nothing was done; split it into smaller parts",
+                       outcome="refused")
+
     # ---- "ask", and anything unrecognised, waits for a human ----
     #
     # ONE CARD PER IDENTICAL REQUEST is guard 1 of the blind-approval ruling
@@ -2595,23 +2700,23 @@ def check(action: str,
                     # assumed from a clock.
                     waited = timeout_for(action) if timeout is None else timeout
                     waited_until = None if waited is None else now + waited
-                    # The digest covers the WHOLE request, including detail
-                    # past the 4000 characters the row keeps (F-680-2).
+                    # The digest covers the WHOLE request (F-680-2), and so
+                    # does the row: nothing is cut (2026-12-30).
                     target_digest = _pending_target(action, detail, prompt)
-                    # `raised` is stored WHOLE, with no length cap, unlike the
-                    # two fields above: it is JSON, and JSON cut mid-string is
+                    # `raised` is stored WHOLE too: it is JSON, and JSON cut
+                    # mid-string is
                     # not JSON - pending() then serves raised=None and every
                     # client reads that as "not raised", leaving the swipe on
                     # the one card the latch exists to slow down. chip_from()
                     # already bounds every value, and the column is TEXT.
                     c.execute(
                         "INSERT INTO approvals (id,action,tier,detail,prompt,state,"
-                        "created,raised,target_digest,waited_until)"
-                        " VALUES (?,?,?,?,?,'pending',?,?,?,?)",
-                        (rid, action, tier, json.dumps(detail)[:4000],
-                         (prompt or "")[:2000], now,
+                        "created,raised,target_digest,waited_until,run)"
+                        " VALUES (?,?,?,?,?,'pending',?,?,?,?,?)",
+                        (rid, action, tier, json.dumps(detail),
+                         prompt or "", now,
                          json.dumps(raised) if raised else None,
-                         target_digest, waited_until))
+                         target_digest, waited_until, RUN_ID))
                 c.execute("COMMIT")
             except Exception:
                 c.execute("ROLLBACK")
@@ -2739,8 +2844,16 @@ def check(action: str,
     # because with its wait over there is no request to act on an answer.
     try:
         with closing(_connect()) as c:
-            row = c.execute("SELECT state,decided_by FROM approvals WHERE id=?",
+            row = c.execute("SELECT state,decided_by,ended FROM approvals WHERE id=?",
                             (rid,)).fetchone()
+            if row and row["state"] == "withdrawn":
+                # Taken away, not timed out. After Stop everything it is a
+                # refusal, so nothing that retries a time-out asks again.
+                _audit("gate.wait_ended", {"id": rid, "action": action,
+                                           "state": row["ended"]})
+                return Verdict(False, tier, action, _ended_words(row["ended"]), rid,
+                               outcome=("refused" if row["ended"] == "stopped"
+                                        else "timed_out"))
             if row and row["state"] == "approved":
                 if not _approval_stamped(rid, action):
                     return _unstamped_approval(rid, tier, action, row)
@@ -2760,6 +2873,7 @@ def check(action: str,
     except Exception:
         pass
     _audit("gate.wait_finished", {"id": rid, "action": action})
+    _settle_later()
     # Refused, because an unanswered request must not run. Recorded as
     # timed_out rather than denied: nobody decided anything here, and a caller
     # that retries on the owner's return is behaving correctly where retrying
@@ -3167,7 +3281,7 @@ def decide(request_id: str, approved: bool, by: str = "hud") -> bool:
     _init()
     with closing(_connect()) as c:
         if approved:
-            row = c.execute("SELECT action, waited_until FROM approvals"
+            row = c.execute("SELECT action, waited_until, run FROM approvals"
                             " WHERE id=? AND state='pending'",
                             (request_id,)).fetchone()
             if row is None or not _wait_open(row):
@@ -3201,7 +3315,7 @@ def still_waiting(request_id: str) -> bool:
     _init()
     try:
         with closing(_connect()) as c:
-            row = c.execute("SELECT action, waited_until FROM approvals"
+            row = c.execute("SELECT action, waited_until, run FROM approvals"
                             " WHERE id=? AND state='pending'",
                             (request_id,)).fetchone()
     except Exception:
@@ -3209,20 +3323,47 @@ def still_waiting(request_id: str) -> bool:
     return row is not None and _wait_open(row)
 
 
+def _ended_words(ended: Any) -> str:
+    return ENDED_WORDS.get(str(ended or ""), ENDED_WORDS["withdrawn"])
+
+
+def closed_words(request_id: str) -> str:
+    """Why a yes to this card can do nothing, in one plain sentence, or "".
+
+    For a card that was taken away, or one left by an earlier run. "" for a
+    card that is live, unknown, answered or simply out of time: those keep the
+    sentences they already had. READ ONLY.
+    """
+    _init()
+    try:
+        with closing(_connect()) as c:
+            row = c.execute("SELECT state, ended, run FROM approvals WHERE id=?",
+                            (str(request_id or "")[:64],)).fetchone()
+    except Exception:
+        return ""
+    if row is None:
+        return ""
+    if row["state"] == "withdrawn":
+        return _ended_words(row["ended"])
+    if row["state"] == "pending" and row["run"] != RUN_ID:
+        return ENDED_WORDS["restarted"]
+    return ""
+
+
 def withdraw(request_id: str, why: str = "") -> bool:
     """Take a card off the list because the work it asked about is gone.
 
-    Not a decision - nobody said yes or no - so the row is recorded exactly as
-    a lapse is (state 'expired', and the waiter it wakes reports timed_out,
-    "nobody answered"), never as a denial: a denial is an answer, it proposes
-    a memory rule, and inventing one would be putting words in the owner's
-    mouth. What this adds is the one thing a card with NO clock cannot do for
+    Not a decision - nobody said yes or no - so it is never recorded as a
+    denial: a denial is an answer, it proposes a memory rule, and inventing one
+    would be putting words in the owner's mouth. Since 2026-12-30 it is not
+    recorded as a time-out either, unless the card's own time really had run
+    out: the state is 'withdrawn', with why in `ended` (ENDED_WORDS), and the
+    waiter it wakes is given those words. What this adds is the one thing a card with NO clock cannot do for
     itself: the four ceremonies have no `waited_until`, so no read-time sweep
     will ever take one off, and a pairing or approval-key card whose session
     was cancelled or replaced would sit in the list for ever, answerable but
     never answerable-to-anything. The pairing and approval-key flows call it
-    when their session is cancelled or replaced; `_expire_overdue` uses the
-    same state on every read for the routine cards; and `jarvis_owner_check`
+    when their session is cancelled or replaced, and `jarvis_owner_check`
     calls it when a late approval finds no request.
 
     The waiting thread polls the row, so the UPDATE below ends its wait on the
@@ -3233,22 +3374,92 @@ def withdraw(request_id: str, why: str = "") -> bool:
     """
     _init()
     with closing(_connect()) as c:
-        cur = c.execute("UPDATE approvals SET state='expired', decided=?"
-                        " WHERE id=? AND state='pending'",
-                        (time.time(), request_id))
-        gone = cur.rowcount > 0
+        gone = _take_away(c, "withdrawn", "id=?", (request_id,)) > 0
     if gone:
         _audit("gate.withdrawn", {"id": request_id, "why": why})
     return gone
+
+
+def _take_away(c: sqlite3.Connection, ended: str, where: str, args: tuple) -> int:
+    """End the waiting cards matching `where`. Returns how many were ended.
+
+    One card per row changed, so the number said to the owner is the number
+    that really went. A card whose own time had already run out is recorded as
+    that ('expired'); the table's trigger erases the words of both.
+    """
+    now = time.time()
+    late = "(waited_until IS NOT NULL AND waited_until <= ?)"
+    return c.execute(
+        f"UPDATE approvals SET decided=?,"
+        f" ended=CASE WHEN {late} THEN NULL ELSE ? END,"
+        f" state=CASE WHEN {late} THEN 'expired' ELSE 'withdrawn' END"
+        f" WHERE state='pending' AND {where}",
+        (now, now, ended, now, *args)).rowcount
+
+
+def withdraw_all(why: str = "") -> int:
+    """Stop everything takes every waiting card away. Returns how many.
+
+    It approves and denies nothing (jarvis_stop_all.py calls it, and says the
+    number). Cards whose time had already run out are settled first, so they
+    are not counted as cards the owner still had waiting.
+    """
+    _init()
+    with closing(_connect()) as c:
+        _take_away(c, "stopped", "waited_until <= ?", (time.time(),))
+        n = _take_away(c, "stopped", "1=1", ())
+    if n:
+        _audit("gate.withdrawn_all", {"count": n, "why": why})
+    return n
+
+
+def clear_earlier_runs() -> int:
+    """Take away the cards an earlier run left waiting. Returns how many.
+
+    FOR THE SERVER ALONE, once, at its own start (jarvis_card_life.py, which
+    first makes sure no other server is running). A second program calling this
+    would clear cards a live server is waiting on.
+    """
+    _init()
+    with closing(_connect()) as c:
+        n = _take_away(c, "restarted", "COALESCE(run,'') <> ?", (RUN_ID,))
+    if n:
+        _audit("gate.cleared_at_start", {"count": n})
+    return n
+
+
+def _settle_later() -> None:
+    """Take an unanswered card off the list a minute from now, so its words are
+    erased even when no app is open to read the queue."""
+    path = DB_PATH
+
+    def settle() -> None:
+        try:
+            if DB_PATH == path and path.is_file():
+                with closing(_connect()) as c:
+                    _expire_overdue(c)
+        except Exception:
+            pass                              # the next read settles it
+
+    timer = threading.Timer(61.0, settle)
+    timer.daemon = True
+    timer.start()
 
 
 def history(limit: int = 50) -> list[dict]:
     _init()
     with closing(_connect()) as c:
         rows = c.execute(
-            "SELECT id,action,tier,state,created,decided,decided_by FROM approvals"
-            " ORDER BY created DESC LIMIT ?", (limit,)).fetchall()
-    return [dict(r) for r in rows]
+            "SELECT id,action,tier,state,created,decided,decided_by,ended"
+            " FROM approvals ORDER BY created DESC LIMIT ?", (limit,)).fetchall()
+    out = []
+    for row in rows:
+        d = dict(row)
+        # Why a card was taken away, and the sentence both apps show for it.
+        d["ended"] = d.get("ended") or ""
+        d["ended_words"] = _ended_words(d["ended"]) if d["state"] == "withdrawn" else ""
+        out.append(d)
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -5013,3 +5224,50 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "roadmap_push": ("yes", "leaves", "commits the roadmap change named on the card (the words, links and files) and pushes it to the branch roadmap/from-atlas of the repository on GitHub, which is public; it never touches main, and saying no changes nothing"),
 })
+
+# --------------------------------------------------------------------------
+#   The cards that said "Unknown action" (the owner's choice, 2026-12-30)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py. Each of these
+# had an "ask" line and a written title but no row, so its card said "Unknown
+# action", whatever it did.
+#
+# NO CHECK IS LOST BY RATING THEM. Without a row each needed Windows Hello or
+# the phone's fingerprint, and could never be loosened below "ask". Both stay:
+# a row that is local and undoable has its action in
+# jarvis_owner_check.ALWAYS_CHECKED_ACTIONS, and _KEEPS_ASKING below holds the
+# tier. backend/test_card_labels.py compares both with how they were.
+_CARDS_RATED_LATE = {
+    "browser_pay_saved_card": ("no", "outbound", "pays the total on the card to the website named there, with the card that website already has saved for you; money leaves your account and only the shop can give it back"),
+    "change_approval_policy": ("yes", "local", "makes Atlas ask less about the one thing named on the card: fewer cards, one yes instead of two, or no Windows Hello; making it strict again is instant"),
+    "chat_notes_on": ("yes", "local", "lets the AI model on this PC read your own messages in saved chats and keep short topic notes from them; nothing is sent anywhere, and turning it off is instant"),
+    "chatbot_terms_warning_off": ("yes", "local", "hides one warning, that a chatbot's terms may not allow a program to use it, from the cards named here; every card still asks, and turning the warning back on is instant"),
+    "control_browser": ("no", "outbound", "clicks and types in a browser as you, on the website named on the card; what a website is sent cannot be taken back"),
+    "docker_service_start": ("yes", "outbound", "starts the one service named on the card on this PC, downloading it from the internet first if it is not here yet; you can stop it again at once"),
+    "email_notes_on": ("yes", "local", "lets the AI model on this PC read your new email and keep a one-line note about each message; nothing is sent anywhere, and turning it off is instant"),
+    "google_calendar_write": ("no", "outbound", "makes the one change on the card to your Google Calendar - adding, changing or deleting an event; anyone invited may be told, and that cannot be taken back"),
+    "google_tasks_write": ("yes", "outbound", "adds the one task on the card to your Google Tasks, or ticks one off; you can remove it or untick it there"),
+    "history_purge": ("no", "local", "deletes the chats from the days you chose from this PC, and erases the words of the facts they taught; there is no Undo and no copy is kept"),
+    "learning_enable": ("yes", "local", "lets Atlas learn facts about you from what you type or say to it, on this PC; sensitive topics still follow your own setting, every fact is listed with Forget, and turning it off is instant"),
+    "lower_the_voice_check_bar": ("yes", "local", "makes the voice check easier to pass, so a voice that is only like yours is more likely to be obeyed; raising the bar again is instant"),
+    "protect_item": ("yes", "local", "stops Atlas from reading or changing the folder, file or program named on the card; taking the protection off again needs its own card"),
+    "storage_cleanup": ("no", "local", "deletes the temporary files listed on the card that Atlas made on this PC, and moves the damaged ones to a quarantine folder; deleted files cannot be brought back"),
+    "unprotect_item": ("yes", "local", "lets Atlas read and change the folder, file or program named on the card again; you can protect it again at any time"),
+    "use_site_login": ("no", "outbound", "types the login you saved for the one website named on the card into that website, and nowhere else, so Atlas can work there as you; a sign-in cannot be taken back"),
+    "vault_put": ("hard", "local", "keeps one password or key in Windows Credential Manager on this PC, under the name on the card; Atlas uses the name and never shows the value, and nothing is sent anywhere now"),
+}
+_RISK.update(_CARDS_RATED_LATE)
+
+#: These could never run without a card while they had no row (check() forces an
+#: unrated action to "ask"). A looser line in the settings file still cannot
+#: change that now they have one.
+_KEEPS_ASKING = frozenset(_CARDS_RATED_LATE)
+_tiers_as_written = _tiers
+
+
+def _tiers(framework: Optional[dict] = None) -> dict:
+    got = _tiers_as_written(framework)
+    if got:                       # an empty table means "unreadable": leave it so
+        got.update({a: "ask" for a in _KEEPS_ASKING if got.get(a) != "never"})
+    return got

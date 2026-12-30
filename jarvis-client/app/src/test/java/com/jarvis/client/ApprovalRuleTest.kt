@@ -102,4 +102,30 @@ class ApprovalRuleTest {
         assertEquals("c3", item.id)
         assertTrue(item.swipeable)
     }
+
+    /** One local, undoable row, with a rating as `jarvis_card_risk` sends it. */
+    private fun rated(level: String?, action: String = "set_budget"): PendingItem {
+        val rating = if (level == null) "" else ",\"rating\":{\"level\":\"$level\",\"reasons\":[]}"
+        return decodePendingRows(
+            listOf(
+                JarvisJson.parseToJsonElement(
+                    "{\"id\":\"r\",\"action\":\"$action\",\"risk\":{\"swipe_ok\":true,\"classified\":true," +
+                        "\"reversible\":\"yes\",\"reach\":\"local\"}$rating}",
+                ),
+            ),
+        ).items.single()
+    }
+
+    @Test
+    fun `a card rated above Low is denied by a swipe but never approved by one`() {
+        assertTrue(rated("low").swipeApproves)
+        assertTrue("an older PC sends no rating and keeps its rule", rated(null).swipeApproves)
+        for (level in listOf("medium", "high", "a level this app does not know")) {
+            assertTrue("$level: a swipe still denies", rated(level).swipeable)
+            assertFalse("$level: only the button approves", rated(level).swipeApproves)
+        }
+        // Whatever an older PC rates them: these hand over lasting power.
+        assertFalse(rated("low", action = "pair_device").swipeApproves)
+        assertFalse(rated(null, action = "register_approval_key").swipeApproves)
+    }
 }

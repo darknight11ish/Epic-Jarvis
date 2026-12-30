@@ -95,6 +95,20 @@ await check("approvals.state's real values map correctly, expired included", asy
   assert.match(text, /Timed out/);
 });
 
+await check("a card that was taken away says so, and why - never \"Timed out\"", async () => {
+  const page = await workTab({
+    gate_history: { available: true, pending: [], history: [
+      { id: "w1", action: "web_research", created: 1_700_000_000, state: "withdrawn",
+        ended: "restarted", ended_words: "Atlas restarted while this was waiting. Nothing was done." },
+    ] },
+  });
+  const text = await page.locator("#activity").innerText();
+  await page.close();
+  assert.match(text, /Taken away/);
+  assert.match(text, /Atlas restarted while this was waiting/);
+  assert.ok(!/Timed out/.test(text), "it was called timed out");
+});
+
 await check("a row naming no device says nothing about one - never a guessed \"this PC\"", async () => {
   const page = await workTab({
     gate_history: { available: true, pending: [], history: [

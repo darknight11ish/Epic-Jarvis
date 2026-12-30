@@ -18,8 +18,8 @@ import org.junit.Test
  * seconds"*.
  *
  * WHAT IT IS. After an approval is sent, `JarvisRuntime.decide` puts one
- * sentence up: "This cannot be undone." for a card whose `risk.reversible` is
- * `no`, and shorter siblings ("Inbox tidy: 10 minutes to undo.") for the rest.
+ * sentence up: the PC's own `undo_note` ("This cannot be undone.", "You have 10
+ * minutes to undo this."), or none.
  * Before this it stayed on screen until something else replaced it.
  *
  * HOW THE 15 SECONDS ARE DRIVEN. Not by sleeping them. `kotlinx-coroutines-test`
@@ -154,6 +154,9 @@ class UndoNoticeTimeoutTest {
             "the undo sentence was set back to a bare _notice write",
             !src.contains("undoNoticeFor(item)?.let { _notice.value = it }"),
         )
+        // The PC says the sentence (`undo_note`); this phone never guesses one.
+        assertTrue(src.contains("item.undoNote.trim().takeIf"))
+        assertTrue(!src.contains("Undo is available for this action"))
     }
 
     /** Walks up from Gradle's working folder (`jarvis-client/app`) to the repository. */

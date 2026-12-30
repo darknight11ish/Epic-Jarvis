@@ -120,7 +120,7 @@ object PastApprovals {
     /**
      * The three outcome words, in the filter's own order. They are the same
      * words [GateHistoryItem.outcomeLabel] produces for `approved`, `denied`
-     * and `expired`/`timed_out` (its fourth, "Not reported", is deliberately
+     * and `expired`/`timed_out` ("Taken away" and "Not reported" are deliberately
      * not here - it is what a row the phone cannot read says, not an outcome a
      * chip may offer). The test holds them together, so a chip can never say
      * something no row can carry.

@@ -202,6 +202,13 @@ internal fun normalisePendingRow(row: JsonElement, nowMs: Long): JsonObject? {
     // read - keep the two-press ask rather than silently dropping it.
     if ("replaces" in out && boolOf(out["replaces"]) == null) out["replaces"] = JsonPrimitive(true)
 
+    // The line for after Approve, and the PC's own "cut" mark. A null must not
+    // fail the row; a mark that cannot be read counts as cut.
+    if ("undo_note" in out && textOf(out["undo_note"]) == null) out["undo_note"] = JsonPrimitive("")
+    if ("cut" in out) {
+        out["cut"] = JsonPrimitive(out["cut"] !is JsonNull && boolOf(out["cut"]) != false)
+    }
+
     // --- detail and summary
     val rawDetail = obj["detail"]
     // The words a signed approval is made over (SignedApproval): from the raw

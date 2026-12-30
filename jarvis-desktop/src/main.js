@@ -109,6 +109,7 @@ import {
   linkWords,
   riskLine,
   expiryWords,
+  goneWords,
   cardHasExpired,
   quickActionable,
   typedDecision,
@@ -3911,46 +3912,13 @@ export function nudgeApprovalClock() {
   approvalClock.wake();
 }
 
-const READ_ONLY_CARDS = new Set([
-  "calendar_read",
-  "email_read",
-  "github_inspect",
-  "github_read",
-  "github_search_run",
-  "github_search_run_authenticated",
-  "home_read",
-  "news_read",
-  "notes_search",
-  "page_read",
-  "phone_notifications_read",
-  "read_calendar",
-  "read_files_readonly",
-  "read_joplin_note",
-  "read_logseq_page",
-  "read_web_page",
-  "read_web_pages",
-  "web_archive",
-  "research_authenticated",
-  "search_the_web",
-  "web_research",
-  "youtube_captions_read",
-]);
-
+/**
+ * The PC's own line about undoing an approved card (its `undo_note`), or "".
+ * Never a guess from the card's risk: "reversible" often means a switch in
+ * Settings, not an Undo button (2026-12-30).
+ */
 function desktopUndoNotice(approval) {
-  if (!approval) return null;
-  const risk = approval.risk || {};
-  if (risk.reversible === "no") return "This cannot be undone.";
-  const action = approval.action;
-  if (action === "tidy_inbox") return "Inbox tidy: 10 minutes to undo.";
-  if (action === "forget_time_frame" || action === "forget_fact") return "Memory: 10 minutes to undo.";
-  if (action === "reminder_create" || action === "reminder_delete") return "Reminders: say “cancel that” to undo.";
-  if (action === "model_switch" || action === "model_install") return "Model: roll back anytime in settings.";
-  if (action === "setting_change" || action === "toggle_feature") return "Settings: turn back off anytime.";
-  if (action === "write_note" || action === "smart_home_light") return null;
-  // A card that only reads has nothing to undo (2026-12-05).
-  if (READ_ONLY_CARDS.has(action)) return null;
-  if (risk.reversible === "yes") return "Undo is available for this action.";
-  return null;
+  return (approval && approval.undoNote) || "";
 }
 
 /**
@@ -4040,8 +4008,10 @@ async function decideApproval(approved, optionId = null) {
     // asker is gone. Say both, and let the queue update close the card. It used
     // to read "Already handled somewhere else", which was untrue for the
     // second case: nothing had been handled.
-    const handled = /409|already/i.test(message);
-    outcomeHint = handled
+    // The PC's own sentence comes first: it knows which it was.
+    const said = goneWords(message);
+    const handled = said ? said.gone : /409|already/i.test(message);
+    outcomeHint = said ? said.words : handled
       ? "That card is not waiting any more — it was answered, or the request that asked has finished. Nothing ran from this tap."
       // "Nothing was approved. Windows Hello is not set up ..." (lock/rules.rs
       // not_approved_words) already says what happened and what to do.

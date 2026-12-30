@@ -175,7 +175,7 @@ await check("the waiting line goes when its card leaves the queue unanswered her
   await page.close();
   assert.match(before, /Waiting for your approval: installing llama3\.1:8b/);
   assert.doesNotMatch(after, /Waiting for your approval/, "the line still claims a card is waiting");
-  assert.match(after, /installing llama3\.1:8b is no longer waiting: it was denied or ran out of time/);
+  assert.match(after, /installing llama3\.1:8b is no longer waiting: it was denied, ran out of time or was taken away/);
 });
 
 await check("a card denied on this PC says denied, at once", async () => {

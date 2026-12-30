@@ -407,9 +407,31 @@ object ApprovalRefusal {
         wantsSignature = word == SignedApproval.REFUSAL_NO_SIGNATURE
     }
 
+    /**
+     * The PC's own sentence for a card that is not there to approve (a 409): it
+     * was taken away by Stop everything, by a restart, or its asker finished.
+     */
+    @Volatile private var gone: String? = null
+
+    fun noteGone(bodyText: String?) {
+        gone = goneWords(bodyText)
+    }
+
+    /** That sentence, or null when the PC sent none. The desktop's `goneWords`. */
+    fun goneWords(bodyText: String?): String? {
+        val obj = runCatching { JarvisJson.parseToJsonElement(bodyText.orEmpty()) as? JsonObject }.getOrNull()
+        fun said(key: String) = (obj?.get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim().orEmpty()
+        if (said("owner_check") !in setOf("gone", "cut")) return null
+        return said("error").takeIf { it.isNotEmpty() }
+    }
+
+    /** The sentence, once. */
+    fun takeGone(): String? = gone.also { gone = null }
+
     fun clear() {
         word = null
         wantsSignature = false
+        gone = null
     }
 
     /** Whether the last refusal was for a missing signature, once. */

@@ -2918,7 +2918,7 @@ function modelAskEndedWords(ask, outcome) {
   if (outcome === "denied") {
     return `You denied ${what}. Nothing changed.`;
   }
-  return `The request for ${what} is no longer waiting: it was denied or ran out of time. Nothing changed.`;
+  return `The request for ${what} is no longer waiting: it was denied, ran out of time or was taken away. Nothing changed.`;
 }
 
 /** Its card left the queue: settle the "Waiting for your approval" line. */
@@ -16477,7 +16477,8 @@ function renderActivity() {
       const outcome = activityOutcome(h);
       const device = decidedWhere(h.decided_by || h.device || h.by);
       const when = activityWhen(h);
-      const summary = (h.notice && h.notice.summary) || h.summary || h.detail_one_line || h.what || "";
+      // A card that was taken away says why, in the PC's words.
+      const summary = h.ended_words || (h.notice && h.notice.summary) || h.summary || h.detail_one_line || h.what || "";
       const meta = [outcome];
       if (summary) meta.push(summary);
       meta.push([device, when ? ago(when) : ""].filter(Boolean).join(" · "));
@@ -16512,6 +16513,8 @@ function activityOutcome(h) {
   if (state === "approved") return "Approved";
   if (state === "denied") return "Denied";
   if (state === "expired" || state === "timed_out") return "Timed out";
+  // Stop everything, a restart, or the feature itself took it away (2026-12-30).
+  if (state === "withdrawn") return "Taken away";
   return "Not reported";
 }
 

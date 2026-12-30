@@ -294,7 +294,7 @@ await check("how the big model's card ended comes from `last` when the backend s
   assert.match(await bmEndedWith({ feature: "master", outcome: "refused", why: "colibri is not installed" }),
     /Atlas refused it\. Colibri is not installed\./);
   assert.match(await bmEndedWith({ feature: "master", outcome: "expired" }), /ran out of time before anyone answered it/);
-  assert.match(await bmEndedWith(null), /"Use the big model" was not turned on: the card was denied or ran out of time\./);
+  assert.match(await bmEndedWith(null), /"Use the big model" was not turned on: the card was denied, ran out of time or was taken away\./);
 });
 
 await check("while a card waits it re-reads gently; with nothing waiting it does not poll", async () => {

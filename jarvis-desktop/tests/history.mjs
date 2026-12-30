@@ -924,7 +924,7 @@ await check("the card leaving the queue unapproved ends the wait and says so", a
   await page.close();
   assert.match(before, /Waiting for your approval/);
   assert.doesNotMatch(after, /Waiting for your approval/, "still claims a card is waiting");
-  assert.match(toast, /Chat history stays off: the card was denied or ran out of time/);
+  assert.match(toast, /Chat history stays off: the card was denied, ran out of time or was taken away/);
 });
 
 await check("turning it OFF is immediate and says so in the contract's words", async () => {

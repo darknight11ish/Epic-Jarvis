@@ -706,12 +706,12 @@ await check("how a card ended comes from the backend's `last`: denied, expired, 
   assert.match(failed, /was approved, but turning it on failed\. Ollama did not start on the second card\./);
   assert.match(await endedWith({ outcome: "withdrawn" }), /the card was withdrawn before it was answered/);
   for (const words of [await endedWith({ outcome: "denied" }), refused, failed]) {
-    assert.doesNotMatch(words, /denied or ran out of time/);
+    assert.doesNotMatch(words, /denied,? (or )?ran out of time/);
   }
 });
 
 await check("CONTROL: with no `last` (an older backend), or one about another switch or an older card, the old words stay", async () => {
-  const OLD = /"Longer conversations" was not turned on: the card was denied or ran out of time\./;
+  const OLD = /"Longer conversations" was not turned on: the card was denied, ran out of time or was taken away\./;
   assert.match(await endedWith(null), OLD);
   assert.match(await endedWith({ outcome: "denied" }, "vision"), OLD);
   assert.match(await endedWith({ outcome: "denied", at: Date.now() / 1000 - 3600 }), OLD);

@@ -11818,6 +11818,7 @@ const APPR_REFRESH = "Refresh";
 /* The gate keeps json.dumps(detail)[:4000]: text that long that no longer
  * parses was cut off on the way here. */
 function apprCutOff(p){
+  if(p.cut === true) return true;   // the PC says so itself
   if(typeof p.detail !== "string" || p.detail.length < 4000) return false;
   try{ JSON.parse(p.detail); return false; }catch(e){ return true; }
 }

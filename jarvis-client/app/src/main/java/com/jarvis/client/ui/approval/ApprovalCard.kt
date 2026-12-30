@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -276,15 +278,18 @@ fun ApprovalCard(
     // A heavy or High card is always open: nothing essential (who it goes to,
     // the amount, attachments) may be folded away.
     val mustStayOpen = item.isHeavy || rating?.level == CardRisk.HIGH
-    val shown = CardSummary.shown(
-        mode = if (mustStayOpen) CardSummary.ALWAYS_FULL else cardMode,
-        summary = item.notice?.summary,
-        full = item.notice?.full,
-        detail = item.detail,
-        expanded = showMore,
-        moreLabel = moreLabel,
-        lessLabel = lessLabel,
-    )
+    // Remembered: a long card is read again only when something it shows changed.
+    val shown = remember(item, mustStayOpen, cardMode, showMore, moreLabel, lessLabel) {
+        CardSummary.shown(
+            mode = if (mustStayOpen) CardSummary.ALWAYS_FULL else cardMode,
+            summary = item.notice?.summary,
+            full = item.notice?.full,
+            detail = item.detail,
+            expanded = showMore,
+            moreLabel = moreLabel,
+            lessLabel = lessLabel,
+        )
+    }
     // The card's OWN first sentence, never blank and never cut mid-word, for a
     // PC whose notice carries no short words yet (an older backend): the same
     // fallback jarvis_card_words.summary_for uses, so the two agree.
@@ -295,7 +300,7 @@ fun ApprovalCard(
     // the drawing and the JVM test cannot disagree: a readable detail keeps the
     // ordinary Approve, and an absent one replaces Approve with Refresh and
     // adds the plain sentence below. Deny is untouched either way.
-    val detailOffers = CardDetail.actions(item.detail)
+    val detailOffers = remember(item) { CardDetail.actions(item.detail, item.cutOff) }
     var showContext by rememberSaveable(item.id) { mutableStateOf(false) }
     var showAmend by rememberSaveable(item.id) { mutableStateOf(false) }
     var amendText by rememberSaveable(item.id) { mutableStateOf("") }
@@ -467,6 +472,9 @@ fun ApprovalCard(
     val swipeThresholdPx = with(LocalDensity.current) { 96.dp.toPx() }
     // The owner's switch comes first: off, the gesture is not there at all.
     val swipeOn = item.swipeable && swipeAllowed
+    // A card that hands over lasting power can be denied by a swipe, but only
+    // its button approves it (2026-12-30).
+    val swipeApproves = item.swipeApproves
     val swipeModifier = if ((canDecide || canDeny) && swipeOn && !decided) {
         // Keyed on every gate the drag-end lambda reads, not just the card id:
         // `pointerInput` keeps the values from the composition that created it,
@@ -475,7 +483,7 @@ fun ApprovalCard(
         // and a stale-link swipe still tried the approve path (the 2026-10-24
         // round-2 audit, M11). A key change restarts the gesture, which is
         // right: the gates moved, so the gesture's answer must too.
-        Modifier.pointerInput(item.id, canApprove, canDeny, replace) {
+        Modifier.pointerInput(item.id, canApprove, canDeny, replace, swipeApproves) {
             detectHorizontalDragGestures(
                 onDragEnd = {
                     scope.launch {
@@ -497,7 +505,7 @@ fun ApprovalCard(
                             // item springs back and does nothing - the same
                             // silent refusal a disabled Approve button already
                             // gives a tap, not a new behaviour invented here.
-                            offset.value > swipeThresholdPx && canApprove && !replace -> {
+                            offset.value > swipeThresholdPx && canApprove && !replace && swipeApproves -> {
                                 approve()
                                 offset.animateTo(0f)
                             }
@@ -724,19 +732,37 @@ fun ApprovalCard(
             // Words the PC wrote for a person read in the ordinary face; a
             // command, a diff or a plan keeps the code face.
             val written = remember(item.detail) { CardBodyWords.isWritten(item.detail) }
-            Text(
-                text = shown.body,
-                style = if (written) {
-                    MaterialTheme.typography.bodyMedium
-                } else {
-                    MaterialTheme.typography.bodySmall.copy(fontFamily = JarvisType.mono)
-                },
-                color = if (written) chrome.textHi else chrome.textMid,
-                modifier = Modifier
-                    .padding(top = 2.dp)
-                    .heightIn(max = 320.dp)
-                    .verticalScroll(rememberScrollState()),
-            )
+            val bodyStyle = if (written) {
+                MaterialTheme.typography.bodyMedium
+            } else {
+                MaterialTheme.typography.bodySmall.copy(fontFamily = JarvisType.mono)
+            }
+            val bodyColor = if (written) chrome.textHi else chrome.textMid
+            if (shown.body.length > CardBodyWords.LONG) {
+                // The same scrolling box, drawn a piece at a time: a card can
+                // carry 80,000 characters, too tall for one Text.
+                val pieces = remember(shown.body) { CardBodyWords.pieces(shown.body) }
+                LazyColumn(
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp),
+                ) {
+                    items(pieces) { piece ->
+                        Text(text = piece.removeSuffix("\n"), style = bodyStyle, color = bodyColor)
+                    }
+                }
+            } else {
+                Text(
+                    text = shown.body,
+                    style = bodyStyle,
+                    color = bodyColor,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(rememberScrollState()),
+                )
+            }
         }
 
         // The choices, when the desktop offers more than one plan. Each is a
@@ -789,6 +815,8 @@ fun ApprovalCard(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = (when {
+                        swipeOn && canApprove && !replace && !swipeApproves ->
+                            "Swipe left to deny. Approve this one with its button — ${item.risk.why}"
                         swipeOn && canApprove && !replace ->
                             "Swipe right to approve, left to deny — ${item.risk.why}"
                         swipeOn && canApprove ->
@@ -926,7 +954,7 @@ fun ApprovalCard(
         if (!expired && detailOffers.refresh) {
             Spacer(Modifier.height(10.dp))
             Text(
-                text = CardDetail.MISSING_LINE,
+                text = CardDetail.missingLine(remember(item) { item.cutOff }),
                 style = MaterialTheme.typography.labelMedium,
                 color = chrome.badInk,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

@@ -562,7 +562,7 @@ await check("a card the PC refused says the PC's plain words - never \"denied or
   await page.close();
   assert.equal(toast, MESSAGE);
   assert.deepEqual(line, [MESSAGE]);
-  assert.doesNotMatch(toast + line.join(" "), /denied or ran out of time|tier/);
+  assert.doesNotMatch(toast + line.join(" "), /denied,? (or )?ran out of time|tier/);
   // The PC's reason is kept for anyone who looks, out of the line itself.
   assert.match(title, /tier 'auto'/);
 });

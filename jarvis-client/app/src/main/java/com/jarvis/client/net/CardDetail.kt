@@ -18,7 +18,8 @@ package com.jarvis.client.net
  *  - the detail is READABLE when [words] can say it in words a person reads -
  *    the same [CardBodyWords] reading the card's body already uses, so a
  *    command, a diff or a sentence is readable word for word, and machine JSON
- *    with nothing sayable in it (or nothing at all) is not;
+ *    with nothing sayable in it (or nothing at all) is not, and neither is a
+ *    detail that was cut on its way here ([CardBodyWords.cutOff]);
  *  - readable: the card offers **Approve** exactly as it always did;
  *  - not readable: the card offers **Refresh** in Approve's place and keeps
  *    **Deny**, and says [MISSING_LINE] in plain words. Approve is NOT drawn
@@ -50,15 +51,19 @@ object CardDetail {
      */
     const val MISSING_LINE: String = CardWords.NO_DETAIL
 
+    /** The line for this card: cut off on its way here, or never described. */
+    fun missingLine(cut: Boolean): String = if (cut) CardWords.CUT_OFF else MISSING_LINE
+
     /** The action drawn in Approve's place on a card with no readable detail. */
     const val REFRESH: String = CardWords.REFRESH
 
     /**
      * A card's `detail` as words a person reads: a command, a diff or a
      * sentence word for word; a JSON object said in plain words; machine text
-     * with nothing sayable in it as "". Never raw JSON.
+     * with nothing sayable in it, or cut on its way here, as "". Never raw JSON.
      */
-    fun words(detail: String?): String = CardBodyWords.words(detail)
+    fun words(detail: String?): String =
+        if (CardBodyWords.cutOff(detail)) "" else CardBodyWords.words(detail)
 
     /** True when this card really says what it would change. */
     fun readable(detail: String?): Boolean = words(detail).isNotBlank()
@@ -73,8 +78,9 @@ object CardDetail {
      */
     data class Actions(val approve: Boolean, val refresh: Boolean, val deny: Boolean)
 
-    fun actions(detail: String?): Actions =
-        if (readable(detail)) {
+    /** [cut]: part of the card is missing ([PendingItem.cutOff]). */
+    fun actions(detail: String?, cut: Boolean = false): Actions =
+        if (!cut && readable(detail)) {
             Actions(approve = true, refresh = false, deny = true)
         } else {
             Actions(approve = false, refresh = true, deny = true)

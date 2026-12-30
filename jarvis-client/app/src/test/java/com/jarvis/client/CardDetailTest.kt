@@ -1,5 +1,6 @@
 package com.jarvis.client
 
+import com.jarvis.client.net.CardBodyWords
 import com.jarvis.client.net.CardDetail
 import com.jarvis.client.net.CardSummary
 import com.jarvis.client.net.PendingItem
@@ -241,6 +242,66 @@ class CardDetailTest {
         )
     }
 
+    /** What an older gate stored: the first 4,000 characters of the JSON, and no more. */
+    private fun longDetail(lines: Int) =
+        "{\"text\": \"" + "+ a changed line\\n".repeat(lines) + "\"}"
+
+    @Test
+    fun aCardThatWasCutNeverOffersApprove() {
+        // 2026-12-30: a cut card has no closing brace, so it read as an ordinary
+        // sentence and the phone offered Approve on two thirds of a change.
+        for (at in listOf(4_000, 70_000)) {
+            val card = item(row("app_merge_change", stored(longDetail(4_400).take(at))))
+            assertTrue("$at: cut", card.cutOff)
+            val actions = CardDetail.actions(card.detail, card.cutOff)
+            assertFalse("$at: no Approve", actions.approve)
+            assertTrue("$at: Refresh instead", actions.refresh)
+            assertTrue("$at: Deny stays", actions.deny)
+            assertEquals("no machine text is drawn", "", CardDetail.words(card.detail))
+        }
+        assertEquals(com.jarvis.client.net.CardWords.CUT_OFF, CardDetail.missingLine(cut = true))
+    }
+
+    @Test
+    fun aCardThePcMarksCutNeverOffersApprove() {
+        val marked = JsonObject(row("run_command", stored(providerDetail())) + ("cut" to JsonPrimitive(true)))
+        assertFalse(item(marked).let { CardDetail.actions(it.detail, it.cutOff) }.approve)
+        // A mark that cannot be read counts as cut; a null or false one does not.
+        val odd = JsonObject(marked + ("cut" to JsonPrimitive("yes")))
+        assertTrue(item(odd).cutOff)
+        for (no in listOf(JsonNull, JsonPrimitive(false))) {
+            assertFalse(item(JsonObject(marked + ("cut" to no))).cutOff)
+        }
+    }
+
+    @Test
+    fun aWholeLongCardIsReadToItsLastLineAndCanBeApproved() {
+        val card = item(row("app_merge_change", stored(longDetail(4_400).replace("line\\n\"}", "line\\nTHE END\"}"))))
+        assertFalse(card.cutOff)
+        assertTrue(CardDetail.actions(card.detail, card.cutOff).approve)
+        val words = CardDetail.words(card.detail)
+        assertTrue(words.length > CardBodyWords.LONG && words.endsWith("THE END"))
+        // Drawn a piece at a time, and nothing is lost between the pieces.
+        val pieces = CardBodyWords.pieces(words)
+        assertEquals(words, pieces.joinToString(""))
+        assertTrue(pieces.all { it.length <= 1_500 })
+        assertTrue("broken at line ends", pieces.dropLast(1).all { it.endsWith("\n") })
+        val oneLine = "\uD83D\uDE00".repeat(4_000)
+        val split = CardBodyWords.pieces(oneLine, 1_501)
+        assertEquals(oneLine, split.joinToString(""))
+        assertTrue("an emoji is never split", split.none { it.last().isHighSurrogate() })
+    }
+
+    @Test
+    fun theUndoLineIsThePcsOrNothing() {
+        val plain = row("run_command", stored("dir"))
+        assertEquals("", item(plain).undoNote)
+        assertEquals("", item(JsonObject(plain + ("undo_note" to JsonNull))).undoNote)
+        val said = JsonObject(plain + ("undo_note" to JsonPrimitive("You have 10 minutes to undo this.")))
+        assertEquals("You have 10 minutes to undo this.", item(said).undoNote)
+        assertTrue("Approve is not paused by it", item(said).unknownFields.isEmpty())
+    }
+
     @Test
     fun aCardWithACommandDetailStillApproves() {
         // The other ordinary shapes - a command, an email, a diff - are exactly
@@ -305,7 +366,7 @@ class CardDetailTest {
         )
         assertTrue(
             "the detail rule is not read from CardDetail at all",
-            src.contains("val detailOffers = CardDetail.actions(item.detail)"),
+            src.contains("CardDetail.actions(item.detail, item.cutOff)"),
         )
 
         val row = buttonRow(src)
@@ -340,7 +401,7 @@ class CardDetailTest {
         // The sentence that says why is drawn from the one shared constant.
         assertTrue(
             "the card no longer says the detail did not arrive",
-            src.contains("CardDetail.MISSING_LINE"),
+            src.contains("CardDetail.missingLine("),
         )
         // And that constant is still the owner's own words, from the PC's one
         // source (jarvis_card_words.NO_DETAIL -> CardWords.NO_DETAIL).

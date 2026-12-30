@@ -1844,11 +1844,15 @@ pub(crate) const GATE_DETAIL_LIMIT: usize = 4000;
 /// it - the way rule 4's staleness check was moved into the command after the
 /// same lesson (see the comment above it in `commands.rs`).
 ///
+/// A row the PC itself marks `cut` is cut, whatever its detail looks like.
 /// An absent `detail`, an object `detail`, and a short unparsed string are
 /// all NOT cut off. A long unparsed string is. Those are the same three cases
 /// `normaliseApproval` distinguishes, so the two sides cannot disagree about
 /// a card.
 pub(crate) fn detail_was_cut_off(item: &serde_json::Value) -> bool {
+    if item["cut"] == true {
+        return true;
+    }
     match &item["detail"] {
         serde_json::Value::String(raw) => {
             raw.len() >= GATE_DETAIL_LIMIT
@@ -2097,6 +2101,14 @@ mod tests {
         // future one that appends must not slip through).
         let longer = "x".repeat(GATE_DETAIL_LIMIT + 1);
         assert!(detail_was_cut_off(&serde_json::json!({ "detail": longer })));
+
+        // The PC's own mark, on a card whose text looks whole.
+        assert!(detail_was_cut_off(
+            &serde_json::json!({ "cut": true, "detail": { "text": "hi" } })
+        ));
+        assert!(!detail_was_cut_off(
+            &serde_json::json!({ "cut": false, "detail": { "text": "hi" } })
+        ));
 
         // A SHORT string that does not parse is an older card's own shape, not
         // a truncation - approving it must stay available.

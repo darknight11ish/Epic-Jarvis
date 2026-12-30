@@ -3795,7 +3795,33 @@ ROADMAP_PUSH_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (ROADMAP_PUSH_RISK, ROADMAP_PUSH_NO_RULE, MISSING_ROUTES, CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
+def _parts_of(name: str) -> tuple:
+    """The (old, new) parts of one tools/hud-deltas/*.diff, as Pieces."""
+    pieces = []
+    for part in _block(name).split("\n@@ part\n")[1:]:
+        lines = part.rstrip("\n").split("\n")
+        pieces.append(Piece("".join(l[1:] + "\n" for l in lines if l[:1] in (" ", "-")),
+                            "".join(l[1:] + "\n" for l in lines if l[:1] in (" ", "+"))))
+    return tuple(pieces)
+
+
+#: "Three fixes" (the owner's choice, 2026-12-30): the whole card is kept, its
+#: words are erased when it ends, a card from an earlier run is dead, Stop
+#: everything takes waiting cards away, and seventeen cards get a rating row.
+#: ONE repair, so a gate can never hold half of it.
+CARD_SAFETY = Repair(
+    name="card-safety",
+    filename="jarvis_gate.py",
+    probes=("MAX_CARD_CHARS = 80_000", "CREATE TRIGGER IF NOT EXISTS erase_ended_card",
+            "target_digest, waited_until, RUN_ID))", "def withdraw_all(",
+            "def clear_earlier_runs(", "_KEEPS_ASKING = frozenset(_CARDS_RATED_LATE)"),
+    pieces=_parts_of("repair-card-safety.diff"),
+    why="long approval cards are cut short, ended cards keep their private words, "
+        "and a card from before a restart still takes a yes",
+)
+
+
+REPAIRS = {r.name: r for r in (CARD_SAFETY, ROADMAP_PUSH_RISK, ROADMAP_PUSH_NO_RULE, MISSING_ROUTES, CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
                               VIEW_COPY_RISK, VIEW_COPY_NO_RULE, FILE_CLEANUP_RISK, FILE_CLEANUP_NO_RULE, STORY_LOOK_RISK, STORY_LOOK_TOOL_ACTION, STORY_ADD_RISK, STORY_ADD_NO_RULE, STORY_ADD_TOOL_ACTION,
                               DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_CLOUD_RISK, HELPERS_CLOUD_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, BEDTIME_RISK, BEDTIME_NO_RULE, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,

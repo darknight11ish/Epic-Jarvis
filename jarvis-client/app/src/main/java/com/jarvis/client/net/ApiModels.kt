@@ -650,6 +650,14 @@ data class PendingItem(
      * never make the whole card fail to read. Null from an older PC.
      */
     val rating: kotlinx.serialization.json.JsonElement? = null,
+    /**
+     * The one true line to show after Approve ("You have 10 minutes to undo
+     * this."), in the PC's words (2026-12-30). Empty, or an older PC: say
+     * nothing about undo rather than guess.
+     */
+    @SerialName("undo_note") val undoNote: String = "",
+    /** The PC says it cannot read this card whole. See [cutOff]. */
+    val cut: Boolean = false,
 ) {
     /**
      * The text under the card's title. A tag-suggestion card carries a chat's
@@ -675,6 +683,9 @@ data class PendingItem(
      */
     val needsChoice: Boolean get() = options.size > 1
 
+    /** Part of this card is missing, so it cannot be approved. Deny still works. */
+    val cutOff: Boolean get() = cut || CardBodyWords.cutOff(detail)
+
     /** [created] as seconds, or null when it is missing or not a number. */
     val createdAt: Double?
         get() = (created as? kotlinx.serialization.json.JsonPrimitive)
@@ -697,6 +708,17 @@ data class PendingItem(
      * a swipe is the gesture people make without reading.
      */
     val swipeable: Boolean get() = risk.swipeOk && raised == null
+
+    /**
+     * Whether a swipe may APPROVE this item; a swipe can still deny it. Only a
+     * card the PC rates Low, and never an [alwaysChecked] one: a card that hands
+     * over lasting power (paying, a new device, approving by phone, loosening)
+     * is rated higher and takes the button (2026-12-30). An older PC that sends
+     * no rating keeps [swipeable]'s own rule.
+     */
+    val swipeApproves: Boolean
+        get() = swipeable && !alwaysChecked &&
+            CardRisk.read(rating)?.level.let { it == null || it == CardRisk.LOW }
 
     /**
      * `notice.weight == "heavy"` - feasibility idea I110, "Slower Approve on
