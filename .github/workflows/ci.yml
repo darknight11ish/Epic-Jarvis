@@ -1990,16 +1990,22 @@ jobs:
           $toml = Join-Path $be 'jarvis-framework.toml'
           if (-not (Test-Path -LiteralPath $toml)) { throw "no jarvis-framework.toml was installed" }
 
-          # A first run on a new folder adds every drop-in, each switched off.
+          # A first run on a new folder adds every drop-in, off except four (below).
           $pl = Join-Path $be 'jarvis_plugins'
           if (-not (Test-Path -LiteralPath $pl)) { throw "no jarvis_plugins folder was made on a first run" }
           $added = @(Get-ChildItem -Directory -LiteralPath $pl)
           if ($added.Count -lt 40) { throw "only $($added.Count) drop-in folders were added" }
+          # The owner's choice (2026-12-30): these four start on, the rest off.
+          $startOn = @('modes', 'jarvis-calendar', 'read-aloud', 'update')
           foreach ($d in $added) {
-            if (-not (Test-Path -LiteralPath (Join-Path $d.FullName 'disabled'))) { throw "$($d.Name) was added switched on" }
+            $off = Test-Path -LiteralPath (Join-Path $d.FullName 'disabled')
+            if ($startOn -contains $d.Name) { if ($off) { throw "$($d.Name) should have been added switched on" } }
+            elseif (-not $off) { throw "$($d.Name) was added switched on" }
           }
-          "$($added.Count) drop-in features were added, all switched off"
-          $switchedOn = Join-Path $added[0].FullName 'disabled'
+          foreach ($n in $startOn) { if (-not ($added.Name -contains $n)) { throw "$n was not added" } }
+          "$($added.Count) drop-in features were added; only the four chosen ones are on"
+          $firstOff = @($added | Where-Object { $startOn -notcontains $_.Name })[0]
+          $switchedOn = Join-Path $firstOff.FullName 'disabled'
           Remove-Item -LiteralPath $switchedOn
 
           # The owner edits it; a second run must leave it exactly as it is.
