@@ -2735,7 +2735,7 @@ pub fn run() {
             // hold up the window, the tray or the event stream.
             update::spawn_startup_check(&handle);
             // The check while running (2026-12-26): does nothing unless the
-            // owner turned quiet installs on.
+            // owner turned its switch on. It tells; it installs nothing.
             update::spawn_running_check(&handle);
 
             // Same shape, a different question: does this build's bundled

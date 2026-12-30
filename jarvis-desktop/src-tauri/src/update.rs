@@ -19,14 +19,12 @@
 //! ## What this does and does not do
 //!
 //! It **checks**. It reports. It installs only when a person presses the
-//! button - **except** for one opt-in added 2026-12-10, `updates.auto_install_signed`
-//! (OFF by default, turned on with Windows Hello, see [`quiet_install_decision`]):
-//! then a signed update found at startup installs without the card. Everything
-//! below describes the default, and the reasoning still holds for it: an update is the single
-//! largest change anything can make to this machine — it replaces the
-//! executable — and "no auto-approve anywhere in Atlas" is a rule the app
-//! applies to sending one email. It would be strange to apply it there and not
-//! here.
+//! button or approves the update card. There is no exception: the opt-in quiet
+//! install of 2026-12-10 was removed on 2026-12-30 (the owner: every update
+//! waits for his tap, even a small fix). Its switch,
+//! `updates.auto_install_signed`, now only keeps Atlas looking every few hours
+//! and telling him. An update is the single largest change anything can make to
+//! this machine — it replaces the executable.
 //!
 //! ## What leaves the machine
 //!
@@ -154,19 +152,6 @@ const CHECK_ON_START: &str = "updates.check_on_start";
 /// owner turns it on (2026-12-10: "is there any way to not need a Windows
 /// approval to update Atlas?").
 const AUTO_INSTALL: &str = "updates.auto_install_signed";
-
-/// Store key: the last version the quiet path tried. One try per version, so a
-/// failing install can never loop.
-const AUTO_INSTALL_TRIED: &str = "updates.auto_install_tried";
-/// When the last quiet install started, in seconds since 1970.
-const AUTO_INSTALL_LAST: &str = "updates.auto_install_last";
-/// At most one quiet install in this long (2026-12-30): releases can be
-/// published many times a day, and each install restarts Atlas.
-const QUIET_EVERY_SECS: u64 = 7 * 24 * 60 * 60;
-
-/// The one version a quiet run may install: the one that was checked. `None`
-/// for a run a person asked for.
-static QUIET_ONLY: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 /// The last version the startup look raised a toast about.
 const UPDATE_ANNOUNCED: &str = "updates.announced_version";
@@ -313,52 +298,9 @@ pub fn auto_install_enabled(app: &AppHandle) -> bool {
         .unwrap_or(false)
 }
 
-/// Whether the quiet path may install now. Pure, so the rule is a test.
-///
-/// `Ok(())` only when: the setting is on, this build can verify a download
-/// (it carries the signing key, so the updater refuses anything not signed by
-/// it, and the endpoint is the one fixed in `tauri.conf.json`), a newer version
-/// exists, App lock is off (with it on, an update still asks Windows Hello at
-/// the tray or Settings), the backend half can run (both halves or neither),
-/// and this version has not been tried quietly before.
-pub fn quiet_install_decision(
-    enabled: bool,
-    supported: bool,
-    available: Option<&str>,
-    app_lock_on: bool,
-    backend_blocked: Option<&str>,
-    last_tried: Option<&str>,
-    since_last_secs: Option<u64>,
-) -> Result<(), &'static str> {
-    if !enabled {
-        return Err("the setting is off");
-    }
-    if !supported {
-        return Err("this build cannot verify a download");
-    }
-    let Some(version) = available else {
-        return Err("there is nothing newer");
-    };
-    if app_lock_on {
-        return Err("App lock is on, so an update still asks Windows Hello");
-    }
-    if backend_blocked.is_some_and(|why| !why.trim().is_empty()) {
-        return Err("the backend half cannot run on this PC");
-    }
-    if last_tried == Some(version) {
-        return Err("this version was already tried quietly once");
-    }
-    if since_last_secs.is_some_and(|secs| secs < QUIET_EVERY_SECS) {
-        return Err("Atlas installed by itself less than a week ago");
-    }
-    // No Windows box to wait for: since 2026-12-19 an update asks Windows
-    // nothing, even with an old all-users copy listed (`machine_install.rs`).
-    Ok(())
-}
-
-/// Turns the quiet install on or off. Turning it ON from a page is the one
-/// change that lets a later update skip the card, so it asks Windows Hello
-/// first (when this PC has it); turning it off is instant.
+/// Turns the every-few-hours check on or off (the switch that used to install
+/// by itself). Turning it ON from a page still asks Windows Hello (when this PC
+/// has it); turning it off is instant.
 #[tauri::command]
 pub async fn set_update_auto_install(
     app: AppHandle,
@@ -2220,38 +2162,28 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     // `target` is the code the program folder is moved to: the release's, only
     // when its signature checks out, otherwise the build that is running.
     let (package, pin, already_newest, target) = match early {
-        Some(Ok(package)) => {
-            let quiet_only = QUIET_ONLY.lock().ok().and_then(|held| held.clone());
-            let checked = match quiet_only {
-                Some(version) if version != package.target => {
-                    Err("a newer release appeared while Atlas was looking, so it will look again")
-                }
-                _ => signed_commit(&app, &package.update),
-            };
-            match checked {
-                Ok(commit) => {
-                    let pin =
-                        crate::backend_update::ReleasePin::new(Some(&commit), &package.target);
-                    (Some(package), pin, false, Some(commit))
-                }
-                Err(why) => {
-                    for step in [
-                        Step::skipped(STEP_BACKEND, BACKEND_NOT_CHECKED_DETAIL),
-                        unchecked_release_step(why),
-                    ] {
-                        announce_step(&app, &step);
-                        steps.push(step);
-                    }
-                    let outcome = BothOutcome {
-                        updated_both: both_updated(&steps),
-                        steps,
-                        restart_needed: false,
-                    };
-                    update_window::ended(&app, &outcome);
-                    return Ok(outcome);
-                }
+        Some(Ok(package)) => match signed_commit(&app, &package.update) {
+            Ok(commit) => {
+                let pin = crate::backend_update::ReleasePin::new(Some(&commit), &package.target);
+                (Some(package), pin, false, Some(commit))
             }
-        }
+            Err(why) => {
+                for step in [
+                    Step::skipped(STEP_BACKEND, BACKEND_NOT_CHECKED_DETAIL),
+                    unchecked_release_step(why),
+                ] {
+                    announce_step(&app, &step);
+                    steps.push(step);
+                }
+                let outcome = BothOutcome {
+                    updated_both: both_updated(&steps),
+                    steps,
+                    restart_needed: false,
+                };
+                update_window::ended(&app, &outcome);
+                return Ok(outcome);
+            }
+        },
         // Nothing newer to install: the backend is brought to THIS build.
         Some(Err(err)) if err == NO_NEWER_VERSION => (
             None,
@@ -3287,6 +3219,22 @@ fn announce_step(app: &AppHandle, step: &Step) {
     crate::push_to_hud(app, "update", step);
 }
 
+/// Told, not acted upon. The notification names the version and says where to
+/// go; it cannot install anything and neither can the tray row it points at. It
+/// also says, BEFORE anyone presses that button, that Atlas closes while the
+/// install runs. Once per version: the tray row and Settings keep showing it.
+fn announce_available(app: &AppHandle, version: &str) {
+    commands::notify_once(
+        app,
+        UPDATE_ANNOUNCED,
+        version,
+        "Atlas Desktop update available",
+        &format!(
+            "Version {version} is ready to install from Settings. {INSTALL_CLOSES_AND_RESTARTS}"
+        ),
+    );
+}
+
 /// The startup look, if the owner has left it on.
 ///
 /// Spawned and forgotten: a slow or unreachable endpoint must not hold up the
@@ -3304,100 +3252,11 @@ pub fn spawn_startup_check(app: &AppHandle) {
             // lands in jarvis-desktop.log, so "did it look?" can be answered
             // after the fact.
             crate::logfile::log(&format!("[jarvis] update available: {version}"));
-            // Told, not acted upon. The notification names the version and
-            // says where to go; it cannot install anything and neither can the
-            // tray row it points at. It also says, BEFORE anyone presses that
-            // button, that Atlas closes while the install runs.
-            // Once per version: the tray row and Settings keep showing it,
-            // and the same toast at every start was a repeat.
-            commands::notify_once(
-                &handle,
-                UPDATE_ANNOUNCED,
-                version,
-                "Atlas Desktop update available",
-                &format!("Version {version} is ready to install from Settings. {INSTALL_CLOSES_AND_RESTARTS}"),
-            );
+            announce_available(&handle, version);
         }
         crate::tray::on_update_status(&handle, &status);
         let _ = handle.emit(crate::events::UPDATE_STATUS, status.clone());
-        // The quiet path (off by default): the same both-halves run the card
-        // starts, with the same signature check, without the Windows Hello
-        // prompt on the card. One try per version.
-        try_quiet_install(&handle, &status, "at startup").await;
     });
-}
-
-/// The quiet install, if every condition holds ([`quiet_install_decision`]).
-/// Shared by the startup check and the check while running, so both follow
-/// exactly one rule. `when` only names the moment in the log.
-async fn try_quiet_install(handle: &AppHandle, status: &Status, when: &str) {
-    let tried = handle
-        .store(commands::SETTINGS_STORE)
-        .ok()
-        .and_then(|store| store.get(AUTO_INSTALL_TRIED))
-        .and_then(|v| v.as_str().map(str::to_string));
-    let decision = quiet_install_decision(
-        auto_install_enabled(handle),
-        status.supported,
-        status.available.as_deref(),
-        crate::lock::current(handle).app_lock,
-        backend_half_blocked(handle).as_deref(),
-        tried.as_deref(),
-        since_last_quiet_secs(handle),
-    );
-    // The last gate: the release's code is signed, and nothing in it is on the
-    // list that waits for a press. Asked only when everything else said yes.
-    let decision = match decision {
-        Ok(()) => quiet_release_check(handle).await,
-        Err(why) => Err(why.to_string()),
-    };
-    match decision {
-        Ok(()) => {
-            if let (Some(version), Ok(store)) = (
-                status.available.as_deref(),
-                handle.store(commands::SETTINGS_STORE),
-            ) {
-                store.set(
-                    AUTO_INSTALL_TRIED,
-                    serde_json::Value::String(version.to_string()),
-                );
-                store.set(AUTO_INSTALL_LAST, serde_json::json!(now_secs()));
-                let _ = store.save();
-                crate::logfile::log(&format!(
-                    "[jarvis] quiet update to {version} {when}: setting on, signature checked by the updater"
-                ));
-                set_quiet_only(Some(version.to_string()));
-                run_approved_update(handle.clone()).await;
-                set_quiet_only(None);
-            }
-        }
-        Err(why) => {
-            if auto_install_enabled(handle) && status.available.is_some() {
-                crate::logfile::log(&format!("[jarvis] quiet update not started {when}: {why}"));
-            }
-        }
-    }
-}
-
-fn now_secs() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs())
-}
-
-fn since_last_quiet_secs(handle: &AppHandle) -> Option<u64> {
-    let last = handle
-        .store(commands::SETTINGS_STORE)
-        .ok()?
-        .get(AUTO_INSTALL_LAST)?
-        .as_u64()?;
-    Some(now_secs().saturating_sub(last))
-}
-
-fn set_quiet_only(version: Option<String>) {
-    if let Ok(mut held) = QUIET_ONLY.lock() {
-        *held = version;
-    }
 }
 
 /// The updater's public key, as `tauri.conf.json` holds it.
@@ -3426,82 +3285,13 @@ fn signed_commit(
     )
 }
 
-/// Whether the newest release may install with no press: its code is signed and
-/// nothing on `release_source`'s list changed since this build. Anything that
-/// cannot be worked out means "ask".
-async fn quiet_release_check(app: &AppHandle) -> Result<(), String> {
-    let updater = app
-        .updater_builder()
-        .build()
-        .map_err(|e| format!("the updater could not start: {e}"))?;
-    let update = updater
-        .check()
-        .await
-        .map_err(|e| friendly(&e.to_string()))?
-        .ok_or_else(|| NO_NEWER_VERSION.to_string())?;
-    let target = signed_commit(app, &update)?;
-    let unknown = "what this release changes could not be worked out";
-    let from = crate::backend_update::app_commit().ok_or(unknown)?;
-    let repo = crate::backend_update::locate(app).repo.ok_or(unknown)?;
-    let (files, added) = tokio::task::spawn_blocking(move || {
-        crate::backend_update::release_changes(&repo, &from, &target)
-    })
-    .await
-    .ok()
-    .flatten()
-    .ok_or(unknown)?;
-    match crate::release_source::needs_a_press(&files, &added) {
-        Some(why) => Err(format!("{why}, so it waits for your press")),
-        None => Ok(()),
-    }
-}
-
-/// How often the check while running looks (2026-12-26, the owner's pick
-/// "Both": "it also looks every few hours and installs while you're away").
+/// How often the check while running looks (2026-12-26).
 const RUNNING_CHECK_EVERY: std::time::Duration = std::time::Duration::from_secs(4 * 60 * 60);
 
-/// How long the PC must have had no keyboard or mouse input before a quiet
-/// install found while running may start. The installer closes Atlas, so it
-/// waits for the owner to be away rather than closing it under their hands.
-pub const AWAY_AFTER_SECS: u64 = 15 * 60;
-
-/// How often "is the owner away yet?" is asked while an update waits.
-const AWAY_POLL: std::time::Duration = std::time::Duration::from_secs(2 * 60);
-
-/// True when nobody has touched the keyboard or mouse for [`AWAY_AFTER_SECS`].
-/// Unknown (not Windows, or the call failed) is NOT away, so nothing installs.
-pub fn owner_away(idle_secs: Option<u64>) -> bool {
-    idle_secs.is_some_and(|secs| secs >= AWAY_AFTER_SECS)
-}
-
-/// Seconds since the last keyboard or mouse input on this PC.
-#[cfg(windows)]
-fn idle_seconds() -> Option<u64> {
-    use windows_sys::Win32::System::SystemInformation::GetTickCount;
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
-    let mut info = LASTINPUTINFO {
-        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
-        dwTime: 0,
-    };
-    // SAFETY: `info` is a valid, sized LASTINPUTINFO this function owns.
-    if unsafe { GetLastInputInfo(&mut info) } == 0 {
-        return None;
-    }
-    // SAFETY: a plain Win32 call with no arguments.
-    let now = unsafe { GetTickCount() };
-    Some(u64::from(now.wrapping_sub(info.dwTime)) / 1000)
-}
-
-#[cfg(not(windows))]
-fn idle_seconds() -> Option<u64> {
-    None
-}
-
-/// The check while running: only while the owner has quiet installs ON (off
-/// by default) and checks left on. Every [`RUNNING_CHECK_EVERY`] it looks once;
-/// when something newer is there it waits for the owner to be away, then runs
-/// the same quiet install as startup, under the same rule (one try per
-/// version, App lock, both halves). Nothing here installs with the switch off.
+/// The check while running: only while the owner has the switch on (off by
+/// default) and checks left on. Every [`RUNNING_CHECK_EVERY`] it looks once and
+/// tells him, once per version. It installs nothing: every update waits for his
+/// press (2026-12-30).
 pub fn spawn_running_check(app: &AppHandle) {
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -3512,20 +3302,11 @@ pub fn spawn_running_check(app: &AppHandle) {
             }
             let status = look(&handle).await;
             handle.state::<UpdateState>().put(status.clone());
+            if let Some(version) = status.available.as_deref() {
+                announce_available(&handle, version);
+            }
             crate::tray::on_update_status(&handle, &status);
-            let _ = handle.emit(crate::events::UPDATE_STATUS, status.clone());
-            if status.available.is_none() {
-                continue;
-            }
-            let mut waited = std::time::Duration::ZERO;
-            while waited < RUNNING_CHECK_EVERY && auto_install_enabled(&handle) {
-                if owner_away(idle_seconds()) {
-                    try_quiet_install(&handle, &status, "while running").await;
-                    break;
-                }
-                tokio::time::sleep(AWAY_POLL).await;
-                waited += AWAY_POLL;
-            }
+            let _ = handle.emit(crate::events::UPDATE_STATUS, status);
         }
     });
 }
@@ -3545,15 +3326,6 @@ mod tests {
         DESKTOP_SKIPPED_DETAIL, DESKTOP_UNPROVEN_DETAIL, INSTALL_CLOSES_AND_RESTARTS, PAINT_FLUSH,
         PENDING_FILE, STEP_BACKEND, STEP_DESKTOP,
     };
-
-    #[test]
-    fn an_install_while_running_waits_for_the_owner_to_be_away() {
-        use super::{owner_away, AWAY_AFTER_SECS};
-        assert!(!owner_away(None));
-        assert!(!owner_away(Some(0)));
-        assert!(!owner_away(Some(AWAY_AFTER_SECS - 1)));
-        assert!(owner_away(Some(AWAY_AFTER_SECS)));
-    }
 
     #[test]
     fn only_the_backends_own_auto_update_card_changes_the_switch() {
@@ -3577,29 +3349,24 @@ mod tests {
         }
     }
 
+    /// The owner, 2026-12-30: every update waits for his tap. Neither check
+    /// may start an install, whatever the switch says.
     #[test]
-    fn the_quiet_install_needs_every_condition() {
-        use super::quiet_install_decision as d;
-        assert!(d(true, true, Some("0.3.0"), false, None, None, None).is_ok());
-        assert!(d(false, true, Some("0.3.0"), false, None, None, None).is_err());
-        assert!(d(true, false, Some("0.3.0"), false, None, None, None).is_err());
-        assert!(d(true, true, None, false, None, None, None).is_err());
-        assert!(d(true, true, Some("0.3.0"), true, None, None, None).is_err());
-        assert!(d(
-            true,
-            true,
-            Some("0.3.0"),
-            false,
-            Some("no folder"),
-            None,
-            None
-        )
-        .is_err());
-        assert!(d(true, true, Some("0.3.0"), false, None, Some("0.3.0"), None).is_err());
-        assert!(d(true, true, Some("0.3.1"), false, None, Some("0.3.0"), None).is_ok());
-        let day = 24 * 60 * 60;
-        assert!(d(true, true, Some("0.3.1"), false, None, None, Some(day)).is_err());
-        assert!(d(true, true, Some("0.3.1"), false, None, None, Some(8 * day)).is_ok());
+    fn no_check_ever_installs() {
+        let src = include_str!("update.rs");
+        let production = &src[..src.find("#[cfg(test)]").expect("no test module")];
+        for door in ["pub fn spawn_startup_check", "pub fn spawn_running_check"] {
+            let body = &production[production.find(door).expect("the check is gone")..];
+            let body = &body[..body.find("\n}\n").expect("it has no end")];
+            for install in [
+                "run_approved_update",
+                "update_both",
+                "install_update",
+                "install_now",
+            ] {
+                assert!(!body.contains(install), "{door} calls {install}");
+            }
+        }
     }
 
     // ---- the four-state truth (Task-50, Wave 12) ---------------------------
