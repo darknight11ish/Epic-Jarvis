@@ -196,6 +196,18 @@ check("after the yes, asking again shows what was found, with no new card",
       done)
 check("... once: the next ask is a new card", "records birds" not in F._JOBS, F._JOBS)
 
+# The card shows the words as they will be sent: an invisible right-to-left
+# mark (which would make the card read backwards) is in neither.
+F._JOBS.clear()
+CARDS.clear()
+went = []
+F.answer("find me an app that records\u202e birds", settings=ON, gate=gate_saying(),
+         offline=NOT_OFFLINE, plan=lambda q, s: Plan(S.clean_query(q)),
+         search=lambda q: went.append(S.clean_query(q)) or search(q), wait_s=10.0)
+check("the card shows the sent words, with no hidden direction mark",
+      len(went) == 3 and "\u202e" not in CARDS[0][2] and all(q in CARDS[0][2] for q in went),
+      (went, CARDS))
+
 # The real pieces, with no network: the default search planner and the default
 # gate (jarvis_gate is not installed in the repository, so no card can be
 # shown and nothing is sent).

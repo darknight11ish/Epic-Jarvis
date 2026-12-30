@@ -193,11 +193,12 @@ def queries(what: str) -> list:
     return [form.format(what=what) for _source, form in SEARCHES]
 
 
-def card(plan, what: str) -> str:
-    """The card: all three sets of words in full, and where they go."""
+def card(plan, words: list) -> str:
+    """The card: all three sets of words in full, and where they go. `words`
+    are the planned ones, so what is shown is what is sent."""
     name = plan.label
     lines = [f"Search the web with {name} three times, to find apps?", ""]
-    lines += [f"    \u201c{q}\u201d" for q in queries(what)]
+    lines += [f"    \u201c{q}\u201d" for q in words]
     lines.append("")
     if plan.provider == "searxng":
         lines.append(f"What leaves this PC: these three sets of words, and nothing else, to your "
@@ -341,5 +342,6 @@ def answer(text, *, private: bool = False, search: Optional[Callable] = None,
         if p.problem:
             return " ".join(x for x in (p.problem, getattr(p, "offer", "")) if x), False
     send = search or (lambda q: _search_default(plans[q]))
-    return _ask_and_search(what, card(plans[queries(what)[0]], what), gate or _gate_default,
+    return _ask_and_search(what, card(plans[queries(what)[0]],
+                                      [plans[q].query for q in queries(what)]), gate or _gate_default,
                            send, wait_s)
