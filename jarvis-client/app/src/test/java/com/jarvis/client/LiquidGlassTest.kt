@@ -34,8 +34,8 @@ class LiquidGlassTest {
 
     @Test
     fun theChatRouteIsRead() {
-        val route = """{"intent":"app_setting","app_setting":{"key":"liquid_glass","value":"more"}}"""
-        assertEquals(AppSettingRoute.Change("liquid_glass", "more"), AppSettingRoute.fromRoute(route))
+        val route = """{"intent":"app_setting","app_setting":{"key":"aurora_glass","value":"more"}}"""
+        assertEquals(AppSettingRoute.Change("aurora_glass", "more"), AppSettingRoute.fromRoute(route))
     }
 
     private fun over(top: Color, under: Color, alpha: Float) = Color(

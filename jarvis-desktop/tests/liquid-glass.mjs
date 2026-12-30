@@ -47,8 +47,8 @@ await check("off to start, and off leaves nothing on the page", () => {
   assert.equal(L.readLiquid(fakeStorage()), "off");
   assert.equal(L.readClear(fakeStorage()), 50);
   const root = fakeRoot();
-  L.saveLiquid("on", fakeStorage(), root);
-  assert.equal(root.attrs["data-liquid"], "on");
+  L.saveLiquid("aurora", fakeStorage(), root);
+  assert.equal(root.attrs["data-liquid"], "aurora");
   L.paintLiquid("off", 50, root);
   assert.deepEqual(root.attrs, {});
   assert.deepEqual(root.vars, {});
@@ -75,8 +75,13 @@ await check("chat turns it on, off, and moves the slider", async () => {
     assert.deepEqual(change, { key: "liquid_glass", value });
     assert.equal(await A.applyAppSetting(change, deps), "");
   }
-  assert.equal(L.readLiquid(s), "on");
+  assert.equal(L.readLiquid(s), "liquid");
   assert.equal(L.readClear(s), 75);
+  // Aurora is its own switch: turning Liquid off then leaves it alone.
+  deps.readLiquid = () => L.readLiquid(s);
+  await A.applyAppSetting({ key: "aurora_glass", value: "on" }, deps);
+  await A.applyAppSetting({ key: "liquid_glass", value: "off" }, deps);
+  assert.equal(L.readLiquid(s), "aurora");
 });
 
 await check("the refraction map bends only the edge, and always inward", () => {

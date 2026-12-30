@@ -3166,11 +3166,11 @@ and in this paragraph.
 
 ### One-sided on purpose
 
-**One-sided for now: the Liquid Glass theme's bend** (2026-12-30). Both apps have the theme and
-its slider. Only the desktop bends what is behind the glass, and only on its bars and tab rails
-inside Atlas's own windows (Windows does not let a page read the desktop behind the Atlas bar).
-The phone has see-through cards with a lit rim over a soft colour field, without the bend; an
-AGSL bend there is the next step, after it has been looked at on a real phone.
+**One-sided for now: Liquid Glass** (2026-12-30). Aurora Glass is on both apps; Liquid Glass
+(bending bars and tabs, the draggable drop) is the desktop's only. On the desktop it bends only
+what is inside Atlas's own windows (Windows does not let a page read the desktop behind the Atlas
+bar). The phone needs an AGSL bend over a captured layer; it is the next step, after the look has
+been approved on the PC.
 
 **The notice for a late update check (2026-12-27, JARVIS-API §158.6) is the PC's only.** It is about the PC's own update; the phone hears of it through the progress updates, when those are on.
 

@@ -1116,7 +1116,7 @@ if (glassLevelBox) {
   }
 }
 
-/* The Liquid Glass theme (liquid.js, 2026-12-30): Off or On and one
+/* The two glass themes (liquid.js, 2026-12-30): one choice and one
    slider. The page follows other windows' changes through liquid-follow.js. */
 const liquidBox = $("liquid-look");
 const liquidNote = $("liquid-note");
@@ -1135,7 +1135,7 @@ function paintLiquidRow() {
   }
   if (!liquidNote) return;
   const contrast = document.documentElement.getAttribute("data-theme") === "high-contrast";
-  liquidNote.textContent = contrast && now === "on" ? LIQUID_CONTRAST_NOTE : LIQUID_NOTE;
+  liquidNote.textContent = contrast && now !== "off" ? LIQUID_CONTRAST_NOTE : LIQUID_NOTE;
 }
 
 if (liquidBox) {
@@ -1152,7 +1152,7 @@ if (liquidBox) {
         return;
       }
       paintLiquidRow();
-      announce(`Liquid Glass ${LIQUID_INFO[mode].label}.`);
+      announce(`Glass theme ${LIQUID_INFO[mode].label}.`);
     });
     liquidBox.append(b);
   }

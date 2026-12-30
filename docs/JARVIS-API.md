@@ -1025,11 +1025,14 @@ Settings, the Brain, the phone's screens and approval cards stay solid. Every st
 text at 4.5:1 or better over a white or black background (the desktop draws small text
 stronger when the glass is more see-through). Paint only: no card, nothing leaves the device.
 
-**`liquid_glass`** (2026-12-30), on both apps: `off`, `on`, `more`, `less` ("turn on liquid
-glass", "make the liquid glass more transparent"). Each app keeps its own: the desktop in
-localStorage `jarvis.liquid` and `jarvis.liquidClear` (0-100, `liquid.js`), the phone in its Look
-record (`Look.liquid`, `Look.liquidClear`). `more` and `less` move the slider 25 and turn it on.
-The words "liquid glass" mean this theme from this date; before, they meant `glass`. Paint only.
+**`liquid_glass` and `aurora_glass`** (2026-12-30): `off`, `on`, `more`, `less` ("turn on liquid
+glass", "turn on aurora glass", "make the aurora glass more transparent"). `liquid_glass` (clear
+glass on the bars and tabs, like iOS) is the desktop's only; `aurora_glass` (see-through panels
+over a soft colour field) is on both. Each app keeps its own: the desktop in localStorage
+`jarvis.liquid` (`off`/`aurora`/`liquid`) and `jarvis.liquidClear` (0-100, `liquid.js`), the phone
+in its Look record (`Look.liquid`, `Look.liquidClear`). `more` and `less` move the slider 25 and
+turn that theme on; `off` leaves the other theme alone. The words "liquid glass" mean this from
+this date; before, they meant `glass`. Paint and movement only.
 
 **Faces and the glass look in everyday words** (2026-12-23). "load the dragon model",
 "switch to the dragon", "load the dragon atlas face model" pick the face, for every face in

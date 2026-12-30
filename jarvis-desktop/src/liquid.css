@@ -1,6 +1,6 @@
 /* ==========================================================================
-   The Liquid Glass theme (2026-12-30) - OFF unless <html> has
-   data-liquid="on". liquid.js says what it is, paints the strengths
+   Aurora Glass and Liquid Glass (2026-12-30) - OFF unless <html> has
+   data-liquid="aurora" or "liquid". Rules on [data-liquid] are shared. liquid.js says what it is, paints the strengths
    (--lg-keep-*) and builds the refraction filters (--lg-refract). Every colour
    here is a token from theme.css.
 
@@ -33,7 +33,7 @@ html[data-liquid][data-liquid-text="full"]:not([data-theme="high-contrast"]) {
 /* ---- the colour field behind Atlas's own windows ----------------------- */
 /* Something for the glass to be glass over. Still: it never moves. Not on
    the bar or the widget, whose backdrop is the Windows desktop. */
-html[data-liquid]:not([data-theme="high-contrast"]) body:not(:has(> #shell.shell)):not(:has(> #widget-shell))::before {
+html[data-liquid="aurora"]:not([data-theme="high-contrast"]) body:not(:has(> #shell.shell)):not(:has(> #widget-shell))::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -80,7 +80,7 @@ html[data-liquid]:not([data-theme="high-contrast"]) :is(.rail, .settings-rail, .
 }
 
 /* ---- cards: the thicker material, no bending --------------------------- */
-html[data-liquid]:not([data-theme="high-contrast"]) body .card:not(.shell *):not(:has(.approval:not([hidden]))):not(#approval-card) {
+html[data-liquid="aurora"]:not([data-theme="high-contrast"]) body .card:not(.shell *):not(:has(.approval:not([hidden]))):not(#approval-card) {
   background-color: color-mix(in srgb, var(--surface-1) var(--lg-keep-card), transparent);
 }
 
@@ -185,4 +185,111 @@ html[data-liquid][data-theme="paper"] :is(#hud-stage-nav, .settings-search, .set
 /* The bar's answer area is the same pane as the bar. */
 html[data-liquid][data-theme="paper"] .shell .card:not(:has(.approval:not([hidden]))) {
   background: color-mix(in srgb, var(--bg-window) var(--lg-keep-bar-day), transparent);
+}
+
+/* ==========================================================================
+   Liquid Glass alone. Apple's material sits on the layer you steer with -
+   bars, tabs, search - and never on the words underneath, so cards stay as
+   the theme draws them here.
+   ========================================================================== */
+
+/* A quiet ground with something in it, so clear glass has a thing to bend. */
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]) body:not(:has(> #shell.shell)):not(:has(> #widget-shell))::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(112deg, rgb(var(--info-rgb) / 0) 8%, rgb(var(--info-rgb) / 0.22) 22%, rgb(var(--info-rgb) / 0) 36%),
+    linear-gradient(68deg, rgb(var(--accent-rgb) / 0) 2%, rgb(var(--accent-rgb) / 0.2) 14%, rgb(var(--accent-rgb) / 0) 30%),
+    var(--bg-window);
+}
+
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]) :is(.rail, .settings-rail, .settings-jump, #hud-stage-nav) {
+  background: color-mix(in srgb, var(--surface-1) var(--lg-keep-clear-nav), transparent);
+}
+
+/* The settings search floats, and the page scrolls under it. */
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]) .settings-search {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  border-radius: 999px;
+  padding: 5px;
+  background-color: color-mix(in srgb, var(--surface-1) var(--lg-keep-clear-nav), transparent);
+  -webkit-backdrop-filter: blur(3px) saturate(180%);
+  backdrop-filter: blur(3px) saturate(180%);
+}
+
+/* Barely any blur: what is behind stays readable and visibly bent. */
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]) :is(.rail, .settings-rail, .settings-jump, #hud-stage-nav, .settings-search)[style*="--lg-refract"] {
+  backdrop-filter: blur(1.5px) var(--lg-refract, blur(0px)) saturate(170%);
+}
+
+/* A bright, thin rim that follows the light. */
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]) :is(.shell, .rail, .settings-rail, .settings-jump, #hud-stage-nav, .settings-search) {
+  border-color: transparent;
+  box-shadow:
+    inset var(--lg-sx, 1.5px) var(--lg-sy, 1.5px) 1px -1px var(--lg-light),
+    inset calc(var(--lg-sx, 1.5px) * -1) calc(var(--lg-sy, 1.5px) * -1) 1px -1px var(--lg-light),
+    inset 0 0 0 0.5px var(--lg-light),
+    inset 0 0 18px var(--lg-glow),
+    0 10px 30px var(--lg-shadow);
+}
+
+/* The box inside the floating search is part of the same piece of glass. */
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]) .settings-search input:not(:focus-visible) {
+  border-color: transparent;
+  background: transparent;
+  border-radius: 999px;
+}
+
+/* Words are never glass: cards keep the theme's own quiet edge. */
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]) body .card:not(.shell *):not(:has(.approval:not([hidden]))):not(#approval-card) {
+  border-color: var(--border);
+  box-shadow: none;
+  outline: none;
+}
+
+/* ---- the drop (liquid-drop.js) ----------------------------------------- */
+.lg-drop {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  box-sizing: border-box;
+  border-radius: 999px;
+  transform-origin: 50% 50%;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  box-shadow:
+    inset 1.5px 1.5px 1px -1px var(--lg-light),
+    inset -1.5px -1.5px 1px -1px var(--lg-light),
+    inset 0 0 0 0.5px var(--lg-rim),
+    inset 0 0 12px var(--lg-glow);
+}
+
+/* Lifted: while it moves or is held. Clearer, brighter, and a real lens. */
+.lg-drop.lifted {
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  box-shadow:
+    inset 2px 2px 2px -1px var(--lg-light),
+    inset -2px -2px 2px -1px var(--lg-light),
+    inset 0 0 0 1px var(--lg-light),
+    inset 0 0 18px var(--lg-glow),
+    0 12px 28px var(--lg-shadow);
+  -webkit-backdrop-filter: var(--lg-lens, blur(0px)) saturate(170%) brightness(1.08);
+  backdrop-filter: var(--lg-lens, blur(0px)) saturate(170%) brightness(1.08);
+}
+
+/* The drop is the chosen mark, so the tab under it drops its own box. */
+html[data-liquid="liquid"] .lg-has-drop {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-liquid="liquid"] { --lg-keep-clear-nav: 100%; }
+  html[data-liquid] .settings-search { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .lg-drop.lifted { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

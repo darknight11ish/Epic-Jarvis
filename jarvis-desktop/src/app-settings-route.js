@@ -15,7 +15,7 @@
  */
 
 import { nextGlassLevel, readGlassLevel, saveGlass, saveGlassLevel } from "./glass-look.js";
-import { readClear, saveClear, saveLiquid, stepClear } from "./liquid.js";
+import { readClear, readLiquid, saveClear, saveLiquid, stepClear } from "./liquid.js";
 import { saveMotionArea, saveMotionStyle } from "./motion.js";
 import { setFont } from "./font-choice.js";
 import { saveSwitchStyle } from "./switch-style.js";
@@ -57,6 +57,7 @@ export const PC_KEYS = Object.freeze({
   // The Liquid Glass theme (2026-12-30): liquid.js. more/less move
   // its slider a step, and turn it on.
   liquid_glass: ["off", "on", "more", "less"],
+  aurora_glass: ["off", "on", "more", "less"],
   // The floating "Atlas needs you" card (2026-12-19): needs-you-card.js.
   needs_you_card: ["on", "off"],
   // "A new conversation starts after ..." (2026-12-20, the settings review):
@@ -374,15 +375,21 @@ export async function applyAppSetting(change, deps) {
         const want = nextGlassLevel(change.value, readLevel());
         return level(want) && save("on") ? "" : failedLine(new Error("this computer would not save it"));
       }
-      case "liquid_glass": {
+      case "liquid_glass":
+      case "aurora_glass": {
+        const look = change.key === "aurora_glass" ? "aurora" : "liquid";
         const save = typeof deps.saveLiquid === "function" ? deps.saveLiquid : saveLiquid;
         const refused = () => failedLine(new Error("this computer would not save it"));
-        if (change.value === "on" || change.value === "off") {
-          return save(change.value) ? "" : refused();
+        if (change.value === "on") return save(look) ? "" : refused();
+        if (change.value === "off") {
+          // "Turn off" one glass leaves the other alone.
+          const now = typeof deps.readLiquid === "function" ? deps.readLiquid : readLiquid;
+          if (now() !== look) return "";
+          return save("off") ? "" : refused();
         }
         const clear = typeof deps.saveClear === "function" ? deps.saveClear : saveClear;
         const read = typeof deps.readClear === "function" ? deps.readClear : readClear;
-        return clear(stepClear(read(), change.value)) && save("on") ? "" : refused();
+        return clear(stepClear(read(), change.value)) && save(look) ? "" : refused();
       }
       case "idle_new":
         // saveIdleNewChoice answers with what was really saved.

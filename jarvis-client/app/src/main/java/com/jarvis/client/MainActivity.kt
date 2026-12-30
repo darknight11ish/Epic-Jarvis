@@ -2732,7 +2732,7 @@ class MainActivity : FragmentActivity() {
                     if (settings.quickTiles.value.getOrNull(slot) == want) JarvisRuntime.setNotice(already)
                     else settings.setQuickTile(slot, want)
                 }
-                "liquid_glass" -> {
+                "aurora_glass" -> {
                     val nowLook = appearance.look.value
                     val wantLook = when (change.value) {
                         "more", "less" -> nowLook.copy(

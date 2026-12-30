@@ -72,10 +72,13 @@ for said, key, value in (
     ("set the glass effect to on", "glass", "on"),
     ("turn on frosted glass on this phone", "glass", "on"),
     ("turn the glass look off", "glass", "off"),
-    # The Liquid Glass theme, on both apps (2026-12-30).
+    # The two glass themes (2026-12-30): Liquid on the PC, Aurora on both.
     ("turn on liquid glass", "liquid_glass", "on"),
     ("turn off the liquid glass theme", "liquid_glass", "off"),
     ("make the liquid glass more transparent", "liquid_glass", "more"),
+    ("turn on aurora glass", "aurora_glass", "on"),
+    ("turn off aurora glass", "aurora_glass", "off"),
+    ("make the aurora glass less transparent", "aurora_glass", "less"),
     # How switches move, on both apps (2026-12-20).
     ("make my switches plain", "toggle_style", "plain"),
     ("use the sparks everywhere", "toggle_style", "charge"),

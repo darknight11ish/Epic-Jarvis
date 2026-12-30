@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 /**
- * The Liquid Glass theme (2026-12-30, the owner: "I want a true quality liquid
+ * The Aurora Glass theme (2026-12-30, the owner: "I want a true quality liquid
  * glass with adjustable transparency as a UI theme in atlas").
  *
  * On the phone: a soft, still colour field behind the screens, and cards that
@@ -20,14 +20,14 @@ import androidx.compose.ui.graphics.Color
  * not do that yet, and the words here do not claim it.
  */
 object LiquidWords {
-    const val TITLE = "Liquid Glass theme"
+    const val TITLE = "Aurora Glass theme"
     const val CAPTION = "See-through cards with a lit edge, on top of Reactor or Daylight. " +
         "Approval cards stay solid. Off to start."
     const val CLEAR_TITLE = "How see-through"
     const val CLEAR_CAPTION = "Left is almost solid, right is the clearest. Small text is drawn " +
         "stronger as the glass gets clearer."
     const val CONTRAST_NOTE =
-        "High Contrast keeps solid cards, so Liquid Glass waits until you pick another theme."
+        "High Contrast keeps solid cards, so Aurora Glass waits until you pick another theme."
 }
 
 /** The one slider, 0 to 100, and what it means for a card. Pure, for tests. */

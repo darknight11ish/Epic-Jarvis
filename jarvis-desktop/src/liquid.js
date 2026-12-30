@@ -3,11 +3,15 @@
  * true quality liquid glass with adjustable transparency as a UI theme in
  * atlas").
  *
- * WHAT IT IS. An optional material that goes on top of the theme in use
- * (Reactor or Daylight, so it comes in dark and light): see-through panels, a
- * lit rim, a soft colour field behind the app's own windows, and - on the bars
- * that float over content - real refraction, the backdrop bending at the edges
- * of the glass. Atlas's own drawing: no Apple asset, icon or font.
+ * WHAT IT IS. Two optional materials that go on top of the theme in use
+ * (Reactor or Daylight, so each comes in dark and light). Atlas's own drawing:
+ * no Apple asset, icon or font.
+ *   "aurora" - Aurora Glass: see-through panels AND cards with a lit rim over
+ *   a soft colour field. Bars bend their backdrop a little at the edges.
+ *   "liquid" - Liquid Glass (2026-12-30, the owner: the first look "is not
+ *   like the liquid glass of ios at all"): glass on the bars and tabs only,
+ *   never on the content; very clear, bending and colour-splitting at the
+ *   edges; a drop of glass marks the chosen tab (liquid-drop.js).
  *
  * OFF BY DEFAULT. While it is off no attribute is set, so every window is the
  * page it always was. It is separate from the Glass look (glass-look.js),
@@ -17,31 +21,37 @@
  * the widget, so nothing there bends: Windows' own Acrylic blurs it, and those
  * two stay more solid than the panels inside Atlas's windows.
  *
- * WHERE IT IS KEPT. localStorage `jarvis.liquid` (off/on) and
+ * WHERE IT IS KEPT. localStorage `jarvis.liquid` (off/aurora/liquid) and
  * `jarvis.liquidClear` (0-100, how see-through).
  *
  * Pure apart from what it is handed, so node runs it (tests/liquid-glass.mjs);
  * only `followLiquid` touches a real document.
  */
 
+import { createDrops } from "./liquid-drop.js";
+
 export const LIQUID_KEY = "jarvis.liquid";
 export const LIQUID_CLEAR_KEY = "jarvis.liquidClear";
-export const LIQUID_MODES = Object.freeze(["off", "on"]);
+export const LIQUID_MODES = Object.freeze(["off", "aurora", "liquid"]);
 export const LIQUID_CLEAR_DEFAULT = 50;
 /** One "more see-through" or "less see-through" asked in chat. */
 export const LIQUID_CLEAR_STEP = 25;
 
 export const LIQUID_INFO = Object.freeze({
   off: Object.freeze({ label: "Off", line: "Solid panels, or the Glass look if that is on." }),
-  on: Object.freeze({
-    label: "On",
-    line: "See-through panels with a lit edge that bends what is behind it. Works with Reactor and Daylight.",
+  aurora: Object.freeze({
+    label: "Aurora Glass",
+    line: "Soft colour behind see-through, lit panels. Works with Reactor and Daylight.",
+  }),
+  liquid: Object.freeze({
+    label: "Liquid Glass",
+    line: "Clear glass on the bars and tabs only, which bends what is under it. The tab marker flows like a drop, and you can drag it.",
   }),
 });
 
 /** Said under the control while High Contrast is the theme. */
 export const LIQUID_CONTRAST_NOTE =
-  "High Contrast keeps solid panels, so Liquid Glass waits until you pick another theme.";
+  "High Contrast keeps solid panels, so the glass themes wait until you pick another theme.";
 
 /**
  * How much of a panel's own colour is kept, from the least see-through
@@ -59,13 +69,15 @@ export const LIQUID_RANGES = Object.freeze({
   board: Object.freeze({ solid: 0.97, clear: 0.84 }),
   nav: Object.freeze({ solid: 0.92, clear: 0.34 }),
   card: Object.freeze({ solid: 0.94, clear: 0.56 }),
+  /* Liquid Glass is far clearer than Aurora, but only on bars and tabs. */
+  clearNav: Object.freeze({ solid: 0.7, clear: 0.1 }),
 });
 
 /** From this "see-through" value up, muted text is drawn as full text. */
 export const LIQUID_FULL_TEXT_AT = 75;
 
 export function normaliseLiquid(value) {
-  return value === "on" ? "on" : "off";
+  return value === "aurora" || value === "liquid" ? value : "off";
 }
 
 export function normaliseClear(value) {
@@ -106,16 +118,18 @@ export function readClear(storage = globalThis.localStorage) {
 /** Sets or clears the look on <html>. Off leaves no trace. */
 export function paintLiquid(mode, clear, root = globalThis.document?.documentElement) {
   if (!root) return;
-  const vars = ["bar", "barDaylight", "board", "nav", "card"];
-  const name = (s) => `--lg-keep-${s === "barDaylight" ? "bar-day" : s}`;
-  if (normaliseLiquid(mode) !== "on") {
+  const vars = ["bar", "barDaylight", "board", "nav", "card", "clearNav"];
+  const name = (s) =>
+    `--lg-keep-${s === "barDaylight" ? "bar-day" : s === "clearNav" ? "clear-nav" : s}`;
+  const look = normaliseLiquid(mode);
+  if (look === "off") {
     root.removeAttribute("data-liquid");
     root.removeAttribute("data-liquid-text");
     for (const s of vars) root.style?.removeProperty(name(s));
     return;
   }
   const c = normaliseClear(clear);
-  root.setAttribute("data-liquid", "on");
+  root.setAttribute("data-liquid", look);
   if (c >= LIQUID_FULL_TEXT_AT) root.setAttribute("data-liquid-text", "full");
   else root.removeAttribute("data-liquid-text");
   for (const s of vars) root.style?.setProperty(name(s), `${Math.round(keepAt(s, c) * 1000) / 10}%`);
@@ -150,6 +164,11 @@ export function saveClear(value, storage = globalThis.localStorage, root = globa
 /** The width of the curved edge that bends light, and how far it pulls. */
 export const BEZEL_PX = 22;
 export const MAX_SHIFT_PX = 18;
+/* Liquid Glass: a wider curve that pulls further and splits colour a little. */
+export const CLEAR_BEZEL_PX = 28;
+export const CLEAR_SHIFT_PX = 30;
+/** How much less red-to-blue bend: the coloured fringe at the very edge. */
+export const DISPERSION = 0.06;
 /** A surface bigger than this keeps the blur and the rim but does not bend. */
 export const MAX_REFRACT_PIXELS = 900_000;
 
@@ -159,7 +178,7 @@ export const MAX_REFRACT_PIXELS = 900_000;
  * Only the curved edge is non-neutral, and it always looks INWARD, so nothing
  * is fetched from outside the pane.
  */
-export function displacementMap(width, height, radius, bezel = BEZEL_PX) {
+export function displacementMap(width, height, radius, bezel = BEZEL_PX, magnify = 0, shift = MAX_SHIFT_PX) {
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
   const r = Math.max(0, Math.min(radius, w / 2, h / 2));
@@ -194,8 +213,10 @@ export function displacementMap(width, height, radius, bezel = BEZEL_PX) {
         m = 1 - Math.sqrt(1 - t * t);
       }
       const i = (y * w + x) * 4;
-      data[i] = Math.round(128 - Math.sign(px) * nx * m * 127);
-      data[i + 1] = Math.round(128 - Math.sign(py) * ny * m * 127);
+      // `magnify` also looks toward the middle everywhere, which is what a
+      // thick lens does: what is under it looks bigger.
+      data[i] = Math.round(128 - Math.sign(px) * nx * m * 127 - (px * magnify * 127) / shift);
+      data[i + 1] = Math.round(128 - Math.sign(py) * ny * m * 127 - (py * magnify * 127) / shift);
       data[i + 2] = 128;
       data[i + 3] = 255;
     }
@@ -206,13 +227,61 @@ export function displacementMap(width, height, radius, bezel = BEZEL_PX) {
 /** The floating and navigation surfaces that bend light. Cards never do. */
 export const REFRACT_SELECTOR =
   ".shell, .widget-shell, .rail, .settings-rail, .settings-jump, #hud-stage-nav";
+/** Liquid Glass also floats the settings search over the page. */
+export const CLEAR_REFRACT_SELECTOR = `${REFRACT_SELECTOR}, .settings-search`;
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-function calm(doc) {
+export function calm(doc) {
   const html = doc.documentElement;
   if (html.getAttribute("data-motion") === "still") return true;
   return Boolean(doc.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+}
+
+/**
+ * One SVG filter that bends a `w` by `h` backdrop. With `split`, red, green
+ * and blue bend by slightly different amounts, which leaves a thin coloured
+ * fringe at the curve, as thick glass does.
+ */
+export function makeLens(doc, id, w, h, radius, { bezel = BEZEL_PX, shift = MAX_SHIFT_PX, split = 0, magnify = 0 } = {}) {
+  const canvas = doc.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const map = displacementMap(w, h, radius, bezel, magnify, shift);
+  ctx.putImageData(new doc.defaultView.ImageData(map, w, h), 0, 0);
+  const el = (tag, attrs) => {
+    const node = doc.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    return node;
+  };
+  const filter = el("filter", {
+    id, x: 0, y: 0, width: w, height: h,
+    filterUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB",
+  });
+  filter.appendChild(el("feImage", {
+    x: 0, y: 0, width: w, height: h, preserveAspectRatio: "none", result: "map",
+    href: canvas.toDataURL("image/png"),
+  }));
+  const bend = (scale, result) => el("feDisplacementMap", {
+    in: "SourceGraphic", in2: "map", scale, xChannelSelector: "R", yChannelSelector: "G",
+    ...(result ? { result } : {}),
+  });
+  if (!split) {
+    filter.appendChild(bend(shift * 2));
+    return filter;
+  }
+  const rows = ["1 0 0 0 0  0 0 0 0 0  0 0 0 0 0", "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0", "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0"];
+  [1 + split, 1, 1 - split].forEach((factor, i) => {
+    filter.appendChild(bend(shift * 2 * factor, `bent${i}`));
+    filter.appendChild(el("feColorMatrix", {
+      in: `bent${i}`, type: "matrix", values: `${rows[i]}  0 0 0 1 0`, result: `one${i}`,
+    }));
+  });
+  filter.appendChild(el("feBlend", { in: "one0", in2: "one1", mode: "screen", result: "two" }));
+  filter.appendChild(el("feBlend", { in: "two", in2: "one2", mode: "screen" }));
+  return filter;
 }
 
 /**
@@ -247,38 +316,21 @@ export function createRefraction(doc) {
     entry.key = "";
   };
 
-  const build = (el) => {
+  const build = (el, clear) => {
     const entry = seen.get(el);
     const rect = el.getBoundingClientRect();
     const w = Math.round(rect.width);
     const h = Math.round(rect.height);
     if (w < 24 || h < 24 || w * h > MAX_REFRACT_PIXELS) return drop(el);
     const radius = parseFloat(win.getComputedStyle(el).borderTopLeftRadius) || 0;
-    const key = `${w}x${h}r${radius}`;
+    const key = `${w}x${h}r${radius}${clear ? "c" : ""}`;
     if (entry.key === key) return;
-    const canvas = doc.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.putImageData(new win.ImageData(displacementMap(w, h, radius), w, h), 0, 0);
+    const lens = clear
+      ? { bezel: Math.min(CLEAR_BEZEL_PX, h * 0.3), shift: Math.min(CLEAR_SHIFT_PX, h * 0.34), split: DISPERSION }
+      : { bezel: BEZEL_PX, shift: MAX_SHIFT_PX, split: 0 };
     const id = `lg-${(next += 1)}`;
-    const filter = doc.createElementNS(SVG_NS, "filter");
-    const attrs = {
-      id, x: 0, y: 0, width: w, height: h,
-      filterUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB",
-    };
-    for (const [k, v] of Object.entries(attrs)) filter.setAttribute(k, String(v));
-    const image = doc.createElementNS(SVG_NS, "feImage");
-    for (const [k, v] of Object.entries({ x: 0, y: 0, width: w, height: h, preserveAspectRatio: "none", result: "map" })) {
-      image.setAttribute(k, String(v));
-    }
-    image.setAttribute("href", canvas.toDataURL("image/png"));
-    const bend = doc.createElementNS(SVG_NS, "feDisplacementMap");
-    for (const [k, v] of Object.entries({ in: "SourceGraphic", in2: "map", scale: MAX_SHIFT_PX * 2, xChannelSelector: "R", yChannelSelector: "G" })) {
-      bend.setAttribute(k, String(v));
-    }
-    filter.append(image, bend);
+    const filter = makeLens(doc, id, w, h, radius, lens);
+    if (!filter) return;
     ensureDefs().appendChild(filter);
     entry.filter?.remove();
     entry.filter = filter;
@@ -293,16 +345,17 @@ export function createRefraction(doc) {
   function run() {
     queued = 0;
     const html = doc.documentElement;
-    const on = html.getAttribute("data-liquid") === "on" &&
-      html.getAttribute("data-theme") !== "high-contrast" && !calm(doc);
-    for (const el of doc.querySelectorAll(REFRACT_SELECTOR)) {
+    const look = html.getAttribute("data-liquid");
+    const on = Boolean(look) && html.getAttribute("data-theme") !== "high-contrast" && !calm(doc);
+    const selector = look === "liquid" ? CLEAR_REFRACT_SELECTOR : REFRACT_SELECTOR;
+    for (const el of doc.querySelectorAll(CLEAR_REFRACT_SELECTOR)) {
       if (!seen.has(el)) {
         seen.set(el, { key: "", filter: null });
         sizes?.observe(el);
       }
     }
     for (const el of seen.keys()) {
-      if (on && el.isConnected) build(el);
+      if (on && el.isConnected && el.matches(selector)) build(el, look === "liquid");
       else drop(el);
     }
   }
@@ -320,7 +373,7 @@ export function createRefraction(doc) {
   const late = new win.MutationObserver((list) => {
     for (const m of list) {
       for (const node of m.addedNodes) {
-        if (node.nodeType === 1 && (node.matches(REFRACT_SELECTOR) || node.querySelector(REFRACT_SELECTOR))) {
+        if (node.nodeType === 1 && (node.matches(CLEAR_REFRACT_SELECTOR) || node.querySelector(CLEAR_REFRACT_SELECTOR))) {
           schedule();
           return;
         }
@@ -336,14 +389,18 @@ export function createRefraction(doc) {
 function followPointer(doc) {
   let frame = 0;
   doc.addEventListener("pointermove", (event) => {
-    if (frame || doc.documentElement.getAttribute("data-liquid") !== "on" || calm(doc)) return;
-    const el = event.target?.closest?.(REFRACT_SELECTOR);
+    if (frame || !doc.documentElement.getAttribute("data-liquid") || calm(doc)) return;
+    const el = event.target?.closest?.(CLEAR_REFRACT_SELECTOR);
     if (!el) return;
     frame = doc.defaultView.requestAnimationFrame(() => {
       frame = 0;
       const rect = el.getBoundingClientRect();
       el.style.setProperty("--lg-x", `${Math.round(event.clientX - rect.left)}px`);
       el.style.setProperty("--lg-y", `${Math.round(event.clientY - rect.top)}px`);
+      // The highlight on the rim sits on the side the pointer is on.
+      const towards = (at, from, size) => (((at - from) / Math.max(1, size)) * 4 - 2).toFixed(2);
+      el.style.setProperty("--lg-sx", `${towards(event.clientX, rect.left, rect.width)}px`);
+      el.style.setProperty("--lg-sy", `${towards(event.clientY, rect.top, rect.height)}px`);
     });
   }, { passive: true });
 }
@@ -361,6 +418,7 @@ export function followLiquid(win = globalThis.window, storage = globalThis.local
   repaint();
   createRefraction(win.document);
   followPointer(win.document);
+  createDrops(win.document);
   return () => {
     win.removeEventListener("storage", onStorage);
     win.removeEventListener("focus", repaint);
