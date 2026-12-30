@@ -1,0 +1,1 @@
+- **The status light now tells the truth, and "run a self test" no longer opens an app.** The light asks the same model server chat uses and checks the chosen model is really there; it says "model missing" or "could not check" instead of guessing. Asking Atlas to run a self test now says it can't from chat and points at `selftest.py --preflight`.

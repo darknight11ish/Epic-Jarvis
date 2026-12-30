@@ -2540,6 +2540,7 @@ function applyHealth(report) {  if (!report || !Array.isArray(report.services)) 
     document,
     ollama ? ollama.online !== false : null,
     core ? core.online : null,
+    ollama?.payload?.state,
   );
   // Both halves of the lane row are drawn from ONE read of
   // `/api/model-lanes` (`lane-start.js`'s button and `lane-auto.js`'s line about

@@ -67,6 +67,14 @@ object ModelWords {
         "The local model isn't running on your PC. Open Ollama on the PC, or run ollama serve there."
 
     /**
+     * The suffix when the PC's model server answers but does not have the model
+     * chat asks for (`ollama_state` = [MISSING], 2026-12-30).
+     */
+    const val MISSING_SUFFIX = "Model missing"
+
+    const val MISSING = "model_missing"
+
+    /**
      * Whether [ollama] - `GET /api/status`'s own field, held by
      * [com.jarvis.client.net.StatusInfo.ollama] - is the PC saying its model is
      * not running.
@@ -86,5 +94,9 @@ object ModelWords {
      * it is not. The same one place the rest of that line is built
      * (`ui/screens/HomeScreen.kt` `StatusLine`).
      */
-    fun homeSuffix(ollama: Boolean?): String? = if (isDown(ollama)) HOME_SUFFIX else null
+    fun homeSuffix(ollama: Boolean?, state: String? = null): String? = when {
+        !isDown(ollama) -> null
+        state == MISSING -> MISSING_SUFFIX
+        else -> HOME_SUFFIX
+    }
 }

@@ -2528,7 +2528,8 @@ private fun StatusLine(
             handsfreeLine?.let { add(it) }
             // Last, so the one thing that needs doing is the last word on the
             // line rather than buried in the middle of it.
-            com.jarvis.client.ModelWords.homeSuffix(state.status?.ollama)?.let { add(it) }
+            com.jarvis.client.ModelWords.homeSuffix(state.status?.ollama, state.status?.ollamaState)
+                ?.let { add(it) }
         }.joinToString(" · ")
     } else {
         ""

@@ -1262,7 +1262,7 @@ function applyHealth(report) {
   if (ollama) {
     // `online` here is already the backend's field, so the rule for drawing
     // is the same one the HUD uses: only the PC saying "not running" draws it.
-    const warn = laneWarning(ollama.online === false ? false : true);
+    const warn = laneWarning(ollama.online === false ? false : true, ollama.payload?.state);
     if (dom.model) dom.model.hidden = !warn.down;
     if (dom.modelText) dom.modelText.textContent = warn.words;
     if (dom.modelFix) dom.modelFix.textContent = warn.fix;

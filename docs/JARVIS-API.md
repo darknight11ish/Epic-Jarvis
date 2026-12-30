@@ -28613,6 +28613,16 @@ permission model; when a caller is added it goes into BOTH apps on this same
 advisory function, and a cloud turn is still reached only when the owner says
 yes for that one question.
 
+### `GET /api/status`: which server and model `ollama` is about (2026-12-30)
+
+`ollama` is now judged on the server chat really uses (the applied preset's, not
+just `OLLAMA_URL`) and on the model chat asks for. Two fields say why:
+`ollama_state` is `ok`, `server_down` (nothing answered), `model_missing` (it
+answered without that model) or `unknown` (it answered with nothing readable, or
+no model is named); `ollama_model` is the model checked. `ollama` is `true` for
+`ok`, `false` for `server_down` and `model_missing`, and `null` for `unknown`.
+The read is one `/api/tags`; no model is loaded.
+
 ## 137. Starting the local model when it is not running (added 2026-10-13)
 
 **The defect this answers.** On 2026-10-13 both of the owner's Ollama lanes died
