@@ -269,6 +269,8 @@ object OpenPlace {
         "startup-preset" to Where.Go(Screen.BRAIN, "hardware"),
         "second-card" to Where.Go(Screen.BRAIN, "second-card"),
         "big-model" to Where.Go(Screen.BRAIN, "big-model"),
+        // "What's built and tested" (2026-12-30): inside the Roadmap plate.
+        "atlas-status" to Where.Go(Screen.BRAIN, "roadmap"),
         "backend-supports" to Where.Go(Screen.BRAIN, "capabilities"),
         // Spending summaries (2026-10-08): the phone draws this plate itself
         // (BrainScreen.kt `item(key = "spending")`, menu "settings.spending",

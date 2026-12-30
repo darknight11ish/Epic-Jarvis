@@ -48552,3 +48552,47 @@ handed to a model, logged or sent anywhere.
 App lock and "Hide memory lists and chat history" leave only file names. A
 place switched off in Search everywhere is off here too. `chats_by_meaning`
 is on unless switched off; off deletes every fingerprint.
+
+## 293. Roadmap (added 2026-12-16)
+
+The ideas and work list in `docs/roadmap/` of this PC's copy of the repository
+(`jarvis_roadmap.py`, plug-in `roadmap`, no patch). Both routes are read-only and
+behind the pairing token and origin checks.
+
+`GET /api/roadmap`
+
+```json
+{"ok": true, "branch": "roadmap/from-atlas",
+ "statuses": [{"id": "in-progress", "label": "In progress"}],
+ "ideas": [{"slug": "price-tracking", "title": "...", "status": "in-progress",
+            "area": "shopping", "aliases": [], "updated": "2026-12-16",
+            "asked": "...", "stands": "...", "decisions": ["..."],
+            "links": [{"label": "...", "url": "https://..."}],
+            "attachments": [{"name": "shot.png", "kind": "picture"}],
+            "pending": false}]}
+```
+
+With no copy of the repository: `{"ok": false, "ideas": [], "error": "<plain words>"}`.
+`kind` is `picture`, `text`, `doc` or `file`. `pending` means an edit Atlas
+pushed is not merged yet.
+
+`GET /api/roadmap/status` - what is built and tested (added 2026-12-30). A read,
+same guards as the list. `{"ok": true, "checked": "YYYY-MM-DD", "totals": {"all",
+"tried", "passed", "trouble"}, "rows": [{"id", "kind": "feature"|"tool",
+"group", "title", "surface": "both"|"desktop"|"phone", "live":
+"same"|"tap"|"file"|"no"|"unchecked", "live_why", "pc": null|{"result":
+"passed"|"partly"|"failed"|"blocked", "date", "source", "note"}, "phone": ...}]}`.
+Features come from the feature guide, tools from the model's tool list, and the
+results from `docs/testing/field-status.json`, which only gets a row after a run
+on a real device. No row means "not tried". `live` comes from reading the code.
+In chat or Atlas Live, "what has been tested?" gives the counts.
+
+`GET /api/roadmap/file?slug=<slug>&name=<file>` - one attachment, at most 2.5 MB.
+`{"ok": true, "name", "kind", "mime", "size"}` plus `text` (md, txt, csv) or
+`data` (base64, everything else). Anything else is `404`.
+
+**Changes have no route.** They come only from the owner's own words in chat
+("add this idea: ...", with or without a photo, link or document; "mark X done";
+"move X to in progress"), and each waits on one `roadmap_push` card (tier `ask`).
+On a yes Atlas commits to the branch `roadmap/from-atlas` and pushes it: never to
+main, never forced, and the owner's working files are not touched.

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-testing-status"
+description = "Enables the get_testing_status command without any pre-configured scope."
+commands.allow = ["get_testing_status"]
+
+[[permission]]
+identifier = "deny-get-testing-status"
+description = "Denies the get_testing_status command without any pre-configured scope."
+commands.deny = ["get_testing_status"]

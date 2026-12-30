@@ -2117,3 +2117,34 @@ body:not(.settings-ready) main.page {
 @keyframes settings-ready-anyway {
   to { visibility: visible; }
 }
+
+/* "What's built and tested" (roadmap-settings.js). One row per feature: the
+   name, then small labels that say in words what was tried where. */
+.as-filters { flex-wrap: wrap; }
+.as-filters .btn.small { margin-left: 0; }
+.as-item { padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.as-name { display: block; font-size: var(--text-sm); color: var(--text); }
+.as-marks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.as-mark {
+  padding: 1px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.as-mark[data-tone="ok"] { color: var(--ok-text); border-color: currentColor; }
+.as-mark[data-tone="bad"] { color: var(--bad-text); border-color: currentColor; }
+.as-mark[data-tone="some"] { color: var(--accent-text); border-color: currentColor; }
+.as-why { display: block; margin-top: 3px; font-size: var(--text-xs); color: var(--text-muted); }
+#as-rows > details > summary { padding: 8px 0; font-size: var(--text-sm); color: var(--text); cursor: pointer; }
+#as-find {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-sunken);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}

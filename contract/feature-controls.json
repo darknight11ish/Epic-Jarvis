@@ -14441,6 +14441,18 @@
       "in_phone_settings": true
     },
     {
+      "id": "atlas-status",
+      "names": [
+        "what's built and tested",
+        "built and tested",
+        "testing status"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": false
+    },
+    {
       "id": "updates",
       "names": [
         "updates",

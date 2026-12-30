@@ -2366,6 +2366,7 @@ $SHIPPED = @(
     'jarvis_screenshot_words.py' # search the words in your screenshots (2026-12-26): a reading-log source, off by default
     'jarvis_screenshot_lock.py'  # screenshots never go to a cloud model (2026-12-27)
     'jarvis_trash.py'            # Atlas's trash bin (2026-12-13): deleted things wait for the owner's keep time; GET/POST /api/trash from its own install(), called by plugins/ready/trash - no patch
+    'jarvis_roadmap.py'          # The roadmap (2026-12-16): docs/roadmap in chat and GET /api/roadmap, called by plugins/ready/roadmap - no patch
     'jarvis_sealed_db.py'        # memory lock (2026-12-11, DEF-055): whole-file lock for memory.db; off unless [memory] encrypt is on
     'jarvis_checkin_list.py'     # check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list from its own install(), called by plugins/ready/checkin-list - no patch; off by default, one card to turn on
 

@@ -1270,6 +1270,27 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.atlas-status",
+    "title": "What's built and tested",
+    "about": "Every feature and tool, and what has been tried.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": false,
+    "collapse": false,
+    "why": "The phone draws it inside the Roadmap plate on Brain, which is always drawn.",
+    "names": [
+      "built and tested",
+      "testing status"
+    ]
+  },
+  {
     "id": "settings.tool-updates",
     "title": "Check for tool updates",
     "about": "Outdated packages and tools.",
@@ -3361,6 +3382,7 @@ export const NEVER_HIDE = [
   "settings.security",
   "settings.focus-presets",
   "settings.updates",
+  "settings.atlas-status",
   "settings.more-options",
   "settings.start-jarvis",
   "settings.crash-notes",
@@ -3443,6 +3465,7 @@ export const ALIASES = {
   "browser settings": "settings.browser-engine",
   "browser without a window": "settings.browser-engine",
   "bubble": "settings.floating-avatar",
+  "built and tested": "settings.atlas-status",
   "captcha hand-off": "settings.handoff",
   "captcha window": "settings.handoff-front",
   "chat card": "settings.second-card.chat-card",
@@ -3699,6 +3722,7 @@ export const ALIASES = {
   "talk to a chatbot": "brain.work.chatbot",
   "talk to a chatbot for me": "brain.work.chatbot",
   "tasks": "brain.tab.tasks",
+  "testing status": "settings.atlas-status",
   "theme": "settings.appearance-card",
   "themes": "settings.appearance-card",
   "third card": "settings.second-card.third-card",
@@ -3739,6 +3763,7 @@ export const ALIASES = {
   "what did i believe": "brain.memory.as-of",
   "what did i believe on this date": "brain.memory.as-of",
   "what this backend supports": "settings.backend-supports",
+  "what's built and tested": "settings.atlas-status",
   "when a captcha stops atlas": "settings.handoff-front",
   "when the phone does not answer": "settings.handoff",
   "which card runs chat": "settings.second-card.chat-card",
