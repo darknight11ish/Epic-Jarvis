@@ -11,7 +11,8 @@
  *
  * The idea taken from BackupManager is the one that matters: a backup is a
  * SNAPSHOT of named stores with an explicit version, not "copy the data
- * directory". Atlas's snapshot is much smaller on purpose - SETTINGS ONLY.
+ * directory". Atlas's snapshot holds the settings, and what the owner made on
+ * this phone - notes, reminders, calendar and lists (2026-12-30, [PhoneContent]).
  *
  * WHAT IS IN IT, and what is not, is [FILES] and [EXCLUDED_FILES] below. The
  * pairing token is not merely filtered out of the payload: it lives in a
@@ -31,6 +32,9 @@ package com.jarvis.client.data
 
 import android.content.Context
 import com.jarvis.client.BuildConfig
+import com.jarvis.client.offline.MyDayAndroid
+import com.jarvis.client.offline.PhoneToolsAndroid
+import com.jarvis.client.service.PlaceAlerts
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.serialization.json.Json
@@ -59,13 +63,13 @@ class NothingToBackUpException : java.io.IOException(SettingsBackup.NOTHING_TO_B
 object SettingsBackup {
 
     /** The snapshot's own shape. A newer one is refused rather than guessed at. */
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
 
-    /** The most plaintext this will read. A settings snapshot is a few kilobytes. */
+    /** The most plaintext this will read: every list full of long text is under it. */
     const val MAX_SNAPSHOT_BYTES = 4 * 1024 * 1024
 
     /** What the file picker suggests. It is not a security boundary - only the header is. */
-    const val SUGGESTED_FILE_NAME = "jarvis-settings.jarvisbackup"
+    const val SUGGESTED_FILE_NAME = "atlas-phone.jarvisbackup"
 
     /** The shortest password [save] will accept. Restore accepts any non-empty one. */
     const val MIN_PASSWORD = 8
@@ -150,6 +154,7 @@ object SettingsBackup {
         val appVersionName: String,
         val createdAtMillis: Long,
         val files: Map<String, Map<String, Value>>,
+        val content: PhoneContent = PhoneContent(),
     ) {
         val settingCount: Int get() = files.values.sumOf { it.size }
     }
@@ -170,7 +175,7 @@ object SettingsBackup {
             "first; nothing on this phone was changed."
 
     const val DAMAGED =
-        "This file is not an Atlas settings backup, or it is damaged. Nothing on this phone was changed."
+        "This file is not an Atlas phone backup, or it is damaged. Nothing on this phone was changed."
 
     const val WRONG_FILE = "Choose a .jarvisbackup file to restore."
 
@@ -178,11 +183,11 @@ object SettingsBackup {
         "Choose a password of at least $MIN_PASSWORD characters. It is the only thing that opens this backup."
 
     const val NOTHING_TO_BACK_UP =
-        "There are no settings on this phone to back up yet."
+        "There is nothing on this phone to back up yet."
 
     const val WRITE_FAILED =
-        "The settings could not all be written on this phone. Some settings may already have " +
-            "been restored, and the rest were not."
+        "The backup could not all be written on this phone. Some of it may already have " +
+            "been restored, and the rest was not."
 
     const val SAVE_FAILED =
         "The backup file could not be written, so nothing was saved. Nothing on this phone was changed."
@@ -191,10 +196,26 @@ object SettingsBackup {
         "This backup is larger than this app will restore. Nothing on this phone was changed."
 
     /** What a finished restore says. */
-    fun doneLine(snapshot: Snapshot): String =
+    fun doneLine(snapshot: Snapshot, added: String = "", didNotFit: Int = 0): String =
         "Restored ${snapshot.settingCount} settings from a backup made on " +
             "${dateText(snapshot.createdAtMillis)} with version ${snapshot.appVersionName}. " +
+            (if (added.isNotEmpty()) {
+                "Added $added; no note, reminder, calendar entry or list item was removed. "
+            } else {
+                ""
+            }) +
+            (if (didNotFit > 0) "$didNotFit did not fit, because that list is full. " else "") +
             "Close and reopen Atlas so every screen picks them up."
+
+    const val PLACES_NEED_LOCATION =
+        "Place reminders can't go off until you allow Location for Atlas in your phone's settings."
+
+    /** What a finished save says. */
+    fun savedLine(settings: Int, content: PhoneContent): String {
+        val words = content.words()
+        return "Saved $settings settings" + (if (words.isEmpty()) "" else ", plus $words") +
+            ". Keep this file and its password together - the password is the only thing that opens it."
+    }
 
     /**
      * Why [password] cannot be used to SAVE a backup, or null when it can.
@@ -236,6 +257,7 @@ object SettingsBackup {
         files: Map<String, Map<String, Any?>>,
         appVersionName: String,
         createdAtMillis: Long,
+        content: PhoneContent = PhoneContent(),
     ): ByteArray {
         val root = buildJsonObject {
             put("format", FORMAT_VERSION)
@@ -252,6 +274,9 @@ object SettingsBackup {
                         for ((key, value) in keep) putJsonObject(key) { putValue(value!!) }
                     }
                 }
+            }
+            putJsonObject("content") {
+                for ((name, text) in content.sections()) put(name, text)
             }
         }
         return root.toString().toByteArray(Charsets.UTF_8)
@@ -330,7 +355,13 @@ object SettingsBackup {
             }
             if (values.isNotEmpty()) files[name] = values
         }
-        return Snapshot(appVersion, created, files)
+        // Format 1 had settings only.
+        val contentObject = root["content"]?.let { it as? JsonObject ?: throw InvalidBackupException(DAMAGED) }
+        val sections = contentObject.orEmpty().mapValues { (_, v) ->
+            (v as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw InvalidBackupException(DAMAGED)
+        }
+        val content = PhoneContent.read(sections) ?: throw InvalidBackupException(DAMAGED)
+        return Snapshot(appVersion, created, files, content)
     }
 
     private fun readValue(obj: JsonObject): Value {
@@ -378,26 +409,37 @@ object SettingsBackupStore {
         return out
     }
 
+    /** What the owner made on this phone. */
+    fun content(context: Context): PhoneContent {
+        val app = context.applicationContext
+        return PhoneContent(
+            notes = PhoneToolsAndroid.notes(app).all(),
+            myDay = MyDayAndroid.book(app).data(),
+            places = PlaceReminderStore(app).all(),
+        )
+    }
+
     /**
-     * Writes a sealed snapshot to [output] and returns how many settings it
-     * carries. The caller owns (and closes) [output]; the stream this opens
+     * Writes a sealed snapshot to [output] and returns the line to show. The caller owns (and closes) [output]; the stream this opens
      * for the container closes it too, whichever happens first.
      *
      * Throws [NothingToBackUpException] BEFORE writing anything when the phone
-     * has no saved settings yet, so a "backup" is never a file that restores
+     * has nothing saved yet, so a "backup" is never a file that restores
      * nothing.
      */
-    fun save(context: Context, password: CharArray, output: OutputStream): Int {
+    fun save(context: Context, password: CharArray, output: OutputStream): String {
         val files = read(context)
+        val content = content(context)
         val json = SettingsBackup.snapshot(
             files = files,
             appVersionName = BuildConfig.VERSION_NAME,
             createdAtMillis = System.currentTimeMillis(),
+            content = content,
         )
         val count = SettingsBackup.read(json).settingCount
-        if (count == 0) throw NothingToBackUpException()
+        if (count == 0 && content.isEmpty) throw NothingToBackUpException()
         EncryptedBackup.openWriter(output, password).use { it.write(json) }
-        return count
+        return SettingsBackup.savedLine(count, content)
     }
 
     /** What a restore came to. One of these is always shown to the owner. */
@@ -442,8 +484,12 @@ object SettingsBackupStore {
         val app = context.applicationContext
         for ((name, values) in snapshot.files) {
             // `read` only ever returns names from SettingsBackup.FILES.
-            val editor = app.getSharedPreferences(name, Context.MODE_PRIVATE).edit()
-            editor.clear()
+            val prefs = app.getSharedPreferences(name, Context.MODE_PRIVATE)
+            val editor = prefs.edit()
+            // Never clear(): what a backup leaves out (the PC's address above
+            // all) must survive a restore on a phone that is already paired.
+            val stays = SettingsBackup.EXCLUDED_KEYS[name].orEmpty()
+            for (key in prefs.all.keys) if (key !in stays) editor.remove(key)
             for ((key, value) in values) {
                 when (value) {
                     is SettingsBackup.Value.Text -> editor.putString(key, value.value)
@@ -458,6 +504,33 @@ object SettingsBackupStore {
             // and a restore that fails to write says so instead of pretending.
             if (!editor.commit()) return Restored.Refused(SettingsBackup.WRITE_FAILED)
         }
-        return Restored.Done(SettingsBackup.doneLine(snapshot))
+        val merged = runCatching { restoreContent(app, snapshot.content) }.getOrNull()
+            ?: return Restored.Refused(SettingsBackup.WRITE_FAILED)
+        val silent = snapshot.content.places.isNotEmpty() && !PlaceAlerts.canFindPlaces(app)
+        return Restored.Done(
+            SettingsBackup.doneLine(snapshot, merged.added, merged.didNotFit) +
+                if (silent) " " + SettingsBackup.PLACES_NEED_LOCATION else "",
+        )
+    }
+
+    /** Adds the backup's notes, reminders, calendar and lists; sets their alarms. */
+    private fun restoreContent(app: Context, backup: PhoneContent): PhoneContent.Merged {
+        val here = content(app)
+        val merged = backup.mergeInto(here)
+        val all = merged.content
+        // Merged again inside each store's own lock, so something added by chat
+        // in this very moment is not lost.
+        if (all.notes != here.notes) {
+            PhoneToolsAndroid.notes(app).update { backup.mergeInto(here.copy(notes = it)).content.notes }
+        }
+        // Writing My day sets its alarms again.
+        if (all.myDay != here.myDay) {
+            MyDayAndroid.book(app).update { backup.mergeInto(here.copy(myDay = it)).content.myDay }
+        }
+        if (all.places != here.places) {
+            PlaceReminderStore(app).save(all.places)
+            PlaceAlerts.registerAll(app)
+        }
+        return merged
     }
 }
