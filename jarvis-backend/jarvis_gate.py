@@ -5000,3 +5000,16 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "bedtime_work": ("no", "outbound", "lets Atlas work through the tasks printed on the card while you are away, for up to 6 hours: it sends only the search words printed there to your chosen web search provider, and writes drafts and summaries with the AI model on this PC; where the card says so it downloads your pull request, edits a copy on this PC and runs its checks only inside the locked box; nothing is sent, pushed, bought or changed"),
 })
+
+# --------------------------------------------------------------------------
+#   The roadmap (jarvis_roadmap.py, 2026-12-16)
+# --------------------------------------------------------------------------
+# One card: adding an idea or moving its status is pushed to GitHub only after
+# a person's yes. "leaves": the words and files go to a public repository.
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool).
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "roadmap_push",  # jarvis_roadmap.py acts only on this card: a denial answers that one change (2026-12-16)
+}
+_RISK.update({
+    "roadmap_push": ("yes", "leaves", "commits the roadmap change named on the card (the words, links and files) and pushes it to the branch roadmap/from-atlas of the repository on GitHub, which is public; it never touches main, and saying no changes nothing"),
+})

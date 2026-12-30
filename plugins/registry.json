@@ -7,8 +7,8 @@
     "core": 151,
     "missing": 0
   },
-  "folder_count": 55,
-  "ready_count": 84,
+  "folder_count": 56,
+  "ready_count": 85,
   "folders": [
     {
       "name": "skill-hub",
@@ -448,6 +448,14 @@
       "install": "handler",
       "stack_order": 212,
       "summary": "one mode for both apps: GET/POST /api/modes. Start, edit, hide and remove modes; a mode can change wording, look, model (with its card), hold back tools and only ever raise the security level.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "roadmap",
+      "module": "jarvis_roadmap",
+      "install": "handler",
+      "stack_order": 213,
+      "summary": "The roadmap: GET /api/roadmap, so both apps can show the ideas and work list kept in docs/roadmap with its pictures, links and documents. Changes come only from chat, each behind one card.",
       "why": "born as a folder: it replaces no patch"
     }
   ],

@@ -61,6 +61,7 @@ export const SEARCH_WORDS = Object.freeze({
   pictures: "images draw generate art folder",
   backup: "backups export settings restore recovery code save automatic daily cloud USB drive second PC",
   "free-space": "storage disk space clean clear temporary files cache logs",
+  "atlas-status": "what is built and tested testing status features tools tried roadmap",
   updates: "upgrade new version check now release notes install",
   "tool-updates": "outdated packages dependencies tools",
   "start-jarvis": "autostart start with Windows boot launch program stop",

@@ -1654,6 +1654,8 @@ fun BrainScreen(
                 plate("trash", drawn = { true }) { TrashPlate() }
                 // Check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list.
                 plate("checkin-list", drawn = { true }) { CheckinListPlate() }
+                // The Roadmap (2026-12-16): reads GET /api/roadmap, changes nothing.
+                plate("roadmap", drawn = { true }) { RoadmapPlate() }
                 if (menus.shows("brain.model.skills")) plate("skills", drawn = { true }) {
                     MenuFrame(menus, "brain.model.skills") {
                         // Read as the desktop reads it, with Remove (SkillsPlate.kt).

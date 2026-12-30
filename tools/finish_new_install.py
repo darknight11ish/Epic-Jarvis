@@ -178,10 +178,17 @@ def kind_of(repo: Path, live: Path) -> str:
 def write(live: Path, texts: dict) -> list:
     """Write the changed files; on any failure put every one of them back."""
     changed = [name for name in FILES if _text(live / name) != texts[name]]
-    backup = live / time.strftime("_jarvis-backup-%Y-%m-%d-%H%M%S-new-install")
+    stamp = time.strftime("_jarvis-backup-%Y-%m-%d-%H%M%S-new-install")
+    backup = live / stamp
     try:
         if changed:
-            backup.mkdir()
+            # Two runs can share a second: never reuse another run's copies.
+            for n in range(2, 100):
+                try:
+                    backup.mkdir()
+                    break
+                except FileExistsError:
+                    backup = live / f"{stamp}-{n}"
         for name in changed:
             shutil.copy2(live / name, backup / name)
         for name in changed:

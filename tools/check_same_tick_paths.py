@@ -264,6 +264,8 @@ class Scanner:
         #: failures - "no violation" and "nothing looked at" read the same
         #: otherwise, which is the mistake check-tokens.py writes down.
         self.safe: list[tuple[int, str]] = []
+        #: Calls inside a `try` that catches FileExistsError (`caught_calls`).
+        self.caught: set[int] = set()
 
     # -- statements ---------------------------------------------------------
 
@@ -320,7 +322,7 @@ class Scanner:
 
     def check_creates(self, node: ast.stmt, live: set[str]) -> None:
         for call in ast.walk(node):
-            if not isinstance(call, ast.Call):
+            if not isinstance(call, ast.Call) or id(call) in self.caught:
                 continue
             fn = call.func
             if isinstance(fn, ast.Attribute) and fn.attr == "mkdir":
@@ -362,6 +364,22 @@ class Scanner:
             self.safe.append((call.lineno, f'{what} opened as "{mode or "r"}"'))
 
 
+def caught_calls(tree: ast.AST) -> set[int]:
+    """The calls whose "it already exists" is handled on the spot: inside the
+    body of a `try` with an `except FileExistsError`. Two calls in one tick
+    then meet the handler, not a crash or a shared folder."""
+    out: set[int] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Try):
+            continue
+        named = [n for h in node.handlers if h.type is not None
+                 for n in ast.walk(h.type) if isinstance(n, ast.Name)]
+        if any(n.id == "FileExistsError" for n in named):
+            for statement in node.body:
+                out.update(id(c) for c in ast.walk(statement) if isinstance(c, ast.Call))
+    return out
+
+
 def scan(text: str) -> tuple[list[tuple[int, str]], list[tuple[int, str]]]:
     """(violations, clock-named paths this file creates safely)."""
     with warnings.catch_warnings():
@@ -370,6 +388,7 @@ def scan(text: str) -> tuple[list[tuple[int, str]], list[tuple[int, str]]]:
         warnings.simplefilter("ignore", SyntaxWarning)
         tree = ast.parse(text)
     scanner = Scanner()
+    scanner.caught = caught_calls(tree)
     scanner.body(tree.body, set())
     return scanner.problems, scanner.safe
 

@@ -100,6 +100,7 @@ PHONE = REPO / "jarvis-client" / "app" / "src" / "main" / "java"
 # writes the name down, which is exactly how a name could be renamed on one
 # side only. One line each; add a new one deliberately.
 SENT_BY_THE_BACKEND = {
+    "modes": "the modes list or the running mode changed - produced by backend/jarvis_modes.py (`publish(\"modes\", {\"changed\": True})`); the phone re-reads the modes on it (Modes.kt).",
     "proposal": "published when the learner fills the memory review queue (brain.js reads it to re-read that pane).",
     "job": "published when a job changes; brain.js's own `refreshes` table re-reads the job list on it.",
     "wellbeing": "one boolean, `{\"serious\": bool}` - a crisis turn started or ended (jarvis-link.js `noteWellbeing`, and the HUD's own listener).",

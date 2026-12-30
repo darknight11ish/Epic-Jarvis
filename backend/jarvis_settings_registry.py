@@ -414,6 +414,9 @@ SECTIONS: tuple = (
     # "this-app"), which is where OpenPlace.kt sends "open updates". Each app
     # checks its own release page. `jarvis_menus.py`'s `settings.updates` is
     # both for the same reason. `tool-updates` below really is the PC's.
+    # "What's built and tested" (2026-12-30): desktop Settings; the phone draws it
+    # on Brain (RoadmapPlate.kt).
+    Section("atlas-status", ("what's built and tested", "built and tested", "testing status"), app="both"),
     Section("updates", ("updates", "app updates"), app="both"),
     Section("tool-updates", ("tool updates", "check for tool updates"), app="desktop"),
     Section("more-options", ("more options", "startup and logs"), app="desktop"),

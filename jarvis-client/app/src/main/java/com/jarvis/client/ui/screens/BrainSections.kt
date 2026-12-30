@@ -357,6 +357,7 @@ internal object BrainSections {
                 Plate("lock-files", note = "always drawn; reads GET /api/lock and only ever asks"),
                 Plate("trash", note = "always drawn; reads GET /api/trash, deleting for good and shorter keep times only ask"),
                 Plate("checkin-list", note = "always drawn; reads GET /api/checkin-list, turning it on only asks"),
+                Plate("roadmap", note = "always drawn; reads GET /api/roadmap and changes nothing"),
                 Plate("skills", guard = "brain.model.skills"),
                 Plate("capabilities", guard = "settings.backend-supports"),
                 Plate("settings-entry", note = "drawn only when the screen was given a way into Settings"),

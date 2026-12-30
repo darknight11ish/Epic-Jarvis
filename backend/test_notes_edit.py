@@ -277,7 +277,7 @@ def t_the_module_is_shipped_twinned_and_catalogued():
     # 2026-12-26: send-copy is the 81st, replacing no patch.
     # 2026-12-27: modes is the 84th ready folder.
     check("the registry is not stale (the folder count rose, and more ready modules)",
-          registry.get("folder_count") == 55 and registry.get("ready_count") == 84,
+          registry.get("folder_count") == 56 and registry.get("ready_count") == 85,
           {registry.get("folder_count"), registry.get("ready_count")})
     docs = (REPO / "docs" / "JARVIS-API.md").read_text(encoding="utf-8")
     check("the docs have the section", "## 170. The Obsidian notes editor" in docs)

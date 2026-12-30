@@ -667,6 +667,10 @@
       "title": "Atlas wants to ask before every web search in this chat again"
     },
     {
+      "action": "roadmap_push",
+      "title": "Atlas wants to change the roadmap and push it to GitHub"
+    },
+    {
       "action": "rollback_model",
       "title": "Atlas wants to go back to the AI model you had before"
     },
@@ -2820,6 +2824,18 @@
         "full": "stops the web-search approval for this chat at once; nothing is sent anywhere, nothing else changes, and every search asks you again from the next one on. nothing has happened yet.",
         "body": "stops the web-search approval for this chat at once; nothing is sent anywhere, nothing else changes, and every search asks you again from the next one on. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "roadmap_push",
+      "notice": {
+        "title": "Atlas wants to change the roadmap and push it to GitHub",
+        "summary": "Atlas wants to push the roadmap change to GitHub.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }
