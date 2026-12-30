@@ -800,6 +800,20 @@ def _cached_snapshot(spec: dict) -> Optional[Path]:
     return None
 
 
+def _lockdown_on() -> bool:
+    """Lockdown (jarvis_asks_first.py): False without that module; True if it
+    cannot be read. A model download starts by itself and has no card, so under
+    Lockdown it does not happen."""
+    try:
+        import jarvis_asks_first
+    except ImportError:
+        return False
+    try:
+        return bool(jarvis_asks_first.lockdown_on())
+    except Exception:                                       # noqa: BLE001
+        return True
+
+
 def _download_snapshot(model: str, spec: dict) -> Path:
     """Fetch a model once from Hugging Face, or refuse in plain words."""
     if _offline():
@@ -807,6 +821,14 @@ def _download_snapshot(model: str, spec: dict) -> Path:
             f"The memory search model {model!r} is not on this PC, and "
             "downloads are switched off (HF_HUB_OFFLINE is set), so it was "
             "not used.")
+    if _lockdown_on():
+        # Only a model that is NOT here gets this far (_ensure_snapshot), so one
+        # already downloaded keeps working under Lockdown.
+        raise EmbedModelUnavailable(
+            f"The memory search model {model!r} is not on this PC, and "
+            "Lockdown is on, so it was not downloaded. Memory search goes by "
+            "words alone until you turn Lockdown off (on the PC, Settings, "
+            "What asks first) and restart Atlas.")
     try:
         from huggingface_hub import snapshot_download
         snapshot = snapshot_download(
@@ -1155,7 +1177,9 @@ def _say_refused(why: str) -> None:
     global _embed_refused
     _embed_refused = why
     try:
-        print(f"  memory     {why} Using {EMBED_MODEL_DEFAULT} instead.", file=sys.stderr)
+        instead = ("" if embed_model_wanted() == EMBED_MODEL_DEFAULT
+                   else f" Using {EMBED_MODEL_DEFAULT} instead.")
+        print(f"  memory     {why}{instead}", file=sys.stderr)
     except Exception:
         pass
 
@@ -3942,8 +3966,8 @@ class MemoryStore:
                "erased": erased, "entities": ents, "reranker": reranker_status(),
                "said_again": repeats}
         if _embed_refused:
-            # Only when JARVIS_MEMORY_EMBED_MODEL asked for a model that could
-            # not be used: why, in plain words (the default is in use).
+            # Only when the model asked for could not be used: why, in plain
+            # words (another one is in use, or words alone).
             out["embedder_refused"] = _embed_refused
         if self._entity_errors:
             out["entity_errors"] = self._entity_errors

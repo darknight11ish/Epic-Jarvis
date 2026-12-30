@@ -204,6 +204,9 @@ class Relay:
         self._decided: dict = {}           # result digest -> text that may go
         self.used_cloud = False
         self.fell_back = ""
+        #: A sentence the owner must hear (OpenRouter had nobody who keeps
+        #: nothing). jarvis_agent says it after the answer.
+        self.notice = ""
 
     # -- the clean request -------------------------------------------------
     def _result(self, name: str, content: str, call: str = "", args: str = "") -> str:
@@ -332,6 +335,9 @@ class Relay:
         except Exception:                                       # noqa: BLE001
             cap_field = "max_tokens"
         body[cap_field] = MAX_ANSWER_TOKENS
+        # OpenRouter only through companies that keep nothing. No try around
+        # it: a round that cannot ask for that is not sent.
+        _api().with_zero_retention(body, state["pid"])
         refusal = (self._egress or (lambda u, b: _api()._egress_refusal(u, b, "live")))(
             state["url"], body)
         if refusal:
@@ -346,6 +352,10 @@ class Relay:
             if exc.code == 429:
                 ra = exc.headers.get("Retry-After") if exc.headers else None
                 LC.note_used_up(state["pid"], retry_after=float(ra) if str(ra or "").isdigit() else None)
+            words = _api().zero_retention_refusal(exc.code, state["pid"], state["model"],
+                                                  live=True)
+            if words:
+                self.notice = words + " This PC answered instead."
             return self._fallback(url, payload, f"the free service answered {exc.code}")
         except (urllib.error.URLError, OSError):
             return self._fallback(url, payload, "the free service could not be reached")

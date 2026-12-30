@@ -442,6 +442,27 @@ check("by chat while switched off: says so, nothing sent", res.intent == "gtasks
       and "switched off" in res.reply and res.private, res.reply)
 check("the chat door reply never carries a secret", not leaks(res.reply))
 
+# ── Lockdown stops the read (the owner, 2026-12-30) ──────────────────────────
+import jarvis_asks_first as AF  # noqa: E402
+
+root, data = begin()
+g = Google()
+real_on, real_transport = AF.lockdown_on, GC._TRANSPORT
+GC._TRANSPORT = g
+AF.lockdown_on = lambda: True
+out = T.list_tasks(transport=g)
+check("Lockdown: no request at all, not even for a token",
+      g.calls == [] and out["ok"] is False and out.get("lockdown") is True
+      and "Lockdown is on" in out["message"], (out, g.calls))
+for f in ({"do": "list"}, {"do": "done", "words": "milk"}):
+    res = Q._run_gtasks(f)
+    check(f"Lockdown: chat {f['do']!r} says so and sends nothing",
+          "Lockdown is on" in res.reply and g.calls == [], res.reply)
+AF.lockdown_on = lambda: False
+out = T.list_tasks(transport=g)
+check("Lockdown off: it reads as before", out["ok"] is True and g.calls, out)
+AF.lockdown_on, GC._TRANSPORT = real_on, real_transport
+
 print()
 if FAILED:
     print(f"{len(FAILED)} failed: {', '.join(FAILED)}")

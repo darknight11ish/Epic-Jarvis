@@ -607,7 +607,8 @@ def t_its_generator_check_is_semantic_not_byte_exact():
     `@@ -7493,3 +7493,25 @@`. (7501 since 2026-12-22: the eight whitelist lines the
     new faces and the Face studio added to the HUD's `STATIC_ASSETS`; 7503 since
     2026-12-24: two more for the fifteen characters, 7505 with
-    two more for moving to music.) Both files are 29 lines and line 3 is the only
+    two more for moving to music; 7514 since 2026-12-30: six net lines from the cloud
+    refusal words in the base HUD.) Both files are 29 lines and line 3 is the only
     difference. That made CI red on EVERY branch, including ones that never
     touch this patch - while the 143-patch rehearsal passed with the stale
     number, which is the proof it applies.
@@ -648,13 +649,13 @@ def t_its_generator_check_is_semantic_not_byte_exact():
     check("the committed patch's header is the stale one this was measured on",
           committed[2] == b"@@ -6591,3 +6591,25 @@", committed[2])
     check("the generated header is the one this was measured on",
-          generated[2] == b"@@ -7508,3 +7508,25 @@", generated[2])
+          generated[2] == b"@@ -7514,3 +7514,25 @@", generated[2])
 
     ok, summary, why = gen.check(have, want)
     check("the committed patch PASSES the semantic check even though its hunk "
-          "header is 917 lines stale", ok, why)
+          "header is 923 lines stale", ok, why)
     check("... and the skew is reported, not swallowed",
-          ok and "917 line(s)" in (summary or ""), summary)
+          ok and "923 line(s)" in (summary or ""), summary)
 
     def must_fail(label, bad):
         ok, summary, why = gen.check(bad, want)

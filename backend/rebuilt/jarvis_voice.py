@@ -119,6 +119,7 @@ from __future__ import annotations
 
 import array
 import base64
+import contextlib
 import hashlib
 import secrets
 import json
@@ -786,6 +787,43 @@ def _sherpa_extractor(path: Path):
         return hit
 
 
+def _lockdown_on() -> bool:
+    """Lockdown (jarvis_asks_first.py): False without that module; True if it
+    cannot be read. A model download starts by itself and has no card, so under
+    Lockdown it does not happen."""
+    try:
+        import jarvis_asks_first
+    except ImportError:
+        return False
+    try:
+        return bool(jarvis_asks_first.lockdown_on())
+    except Exception:                                       # noqa: BLE001
+        return True
+
+
+#: Why the voice check has no speaker model while Lockdown is on.
+LOCKDOWN_NO_DOWNLOAD = ("the voice-ID model is not on this PC, and Lockdown is on, so it was not "
+                        "downloaded; turn Lockdown off (on the PC, Settings, What asks first) to "
+                        "get it")
+
+
+@contextlib.contextmanager
+def _hub_offline():
+    """The Hugging Face library uses only what it already downloaded, and opens
+    no connection, for as long as this runs. Its own switch is read once, when
+    it is imported, so the value it read is what is changed here."""
+    from huggingface_hub import constants, utils
+    fresh = getattr(utils, "reset_sessions", None) or (lambda: None)
+    was = constants.HF_HUB_OFFLINE
+    constants.HF_HUB_OFFLINE = True
+    fresh()                 # older versions decide when a session is made
+    try:
+        yield
+    finally:
+        constants.HF_HUB_OFFLINE = was
+        fresh()
+
+
 class EcapaEmbedder(Embedder):
     """The real speaker model: a sherpa-onnx model file if there is one,
     otherwise speechbrain's ECAPA if that is installed.
@@ -832,7 +870,19 @@ class EcapaEmbedder(Embedder):
         from speechbrain.inference.speaker import EncoderClassifier  # noqa
         import torch  # noqa
         self._torch = torch
-        self._m = EncoderClassifier.from_hparams(source=source)
+        if _lockdown_on():
+            # A model already downloaded loads as always, with no look at
+            # Hugging Face; a missing one is not fetched.
+            try:
+                with _hub_offline():
+                    self._m = EncoderClassifier.from_hparams(source=source)
+            except Exception as exc:
+                _speaker_model_error = LOCKDOWN_NO_DOWNLOAD
+                raise RuntimeError(LOCKDOWN_NO_DOWNLOAD) from exc
+        else:
+            self._m = EncoderClassifier.from_hparams(source=source)
+        if _speaker_model_error == LOCKDOWN_NO_DOWNLOAD:
+            _speaker_model_error = ""
         self._kind = "speechbrain"
 
     def embed(self, audio, sample_rate: Optional[int] = None) -> list:

@@ -26777,6 +26777,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # Say so when a saved cloud answer was read (2026-12-27).
         if lesson is not None and not out.gone:
             tell_owner(lesson["said"])
+        # Live's free cloud had nobody who keeps nothing, so this PC answered
+        # (jarvis_live_cloud_tools, 2026-12-30).
+        if live_cloud_tools and getattr(streamer, "notice", "") and not out.gone:
+            tell_owner(streamer.notice)
         _corrected = False      # a correction line already warns the owner
         for _kind, _line in postscript_lines(
                 "".join(model_words), steps, watch=watch,

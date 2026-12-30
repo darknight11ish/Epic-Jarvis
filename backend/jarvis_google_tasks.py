@@ -584,11 +584,19 @@ def _not_ready(message: str, **extra) -> dict:
                  "count": 0, "message": message}, **extra)
 
 
+#: What a read says while Lockdown is on (the owner, 2026-12-30).
+LOCKDOWN_READ_WORDS = ("Lockdown is on, so Atlas did not read Google Tasks. Lockdown is "
+                       "turned off on the PC (Settings, What asks first).")
+
+
 def list_tasks(*, transport: Optional[Callable] = None) -> dict:
-    """The owner's open (not ticked-off) tasks, grouped by list. Never raises."""
+    """The owner's open (not ticked-off) tasks, grouped by list. Never raises.
+    Under Lockdown it reads nothing: this read has no card."""
     if not enabled():
         return _not_ready("Google Tasks is switched off. Turn it on with `py -3 "
                           "jarvis_google_tasks.py enable` in the backend folder.", switched_off=True)
+    if _gc.lockdown_on():
+        return _not_ready(LOCKDOWN_READ_WORDS, lockdown=True)
     try:
         token = access_token(transport=transport)
     except NotConnected as exc:

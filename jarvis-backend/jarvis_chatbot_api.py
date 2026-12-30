@@ -214,6 +214,7 @@ Standard library only. No I/O at import.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import math
 import os
@@ -1443,9 +1444,78 @@ def cloud_answer_bound(state: dict, *, deep: bool = False, asked: int = 0) -> in
     return max(1, int(ceiling))
 
 
+def keeps_nothing(pid: str) -> bool:
+    """Whether every request to this service asks for zero data retention
+    (OpenRouter's per-request `provider.zdr`)."""
+    p = PRESETS.get(str(pid or ""))
+    return bool(p is not None and (p.zero_retention or p.id == ZDR_PRESET))
+
+
+#: Put on EVERY OpenRouter request this PC makes: chatbot conversations
+#: (ApiChatbot._request), a chat question (cloud_request_body) and Atlas Live's
+#: tool rounds (jarvis_live_cloud_tools.Relay). OpenRouter then uses only
+#: companies that keep nothing, and refuses when there is none.
+ZDR_PROVIDER = {"zdr": True}
+
+
+def with_zero_retention(body: dict, pid: str) -> dict:
+    """`body`, with OpenRouter's keep-nothing request on it. The whole
+    `provider` field is replaced, so nothing an app sent can loosen it."""
+    if keeps_nothing(pid):
+        body["provider"] = dict(ZDR_PROVIDER)
+    return body
+
+
+#: The answers OpenRouter gives when no company that keeps nothing runs the
+#: model: 404 (none exists) and 503 (none meets the request just now).
+ZDR_REFUSED_CODES = (404, 503)
+
+
+def zero_retention_refusal(status: int, pid: str, model: str, *, live: bool = False) -> str:
+    """The plain sentence for a keep-nothing service's refusal, or "" when this
+    answer is not one. Nothing is sent again another way, so it says so."""
+    if status not in ZDR_REFUSED_CODES or not keeps_nothing(pid):
+        return ""
+    p = PRESETS[pid]
+    out = (f"{p.company} did not answer: it has no company running the model \"{model}\" "
+           f"right now that promises to keep nothing you send, or it does not know that "
+           f"model. Atlas only uses companies that keep nothing there, so your question was "
+           f"not sent another way.")
+    if live:
+        return out
+    return (out + f" Ask again on this PC, or pick another model with the {MODEL_KEY(p.id)} "
+                  f"line under [chatbot] in jarvis-framework.toml and restart Atlas.")
+
+
+def refusal_in_words(exc):
+    """`exc`, the HTTP error a chat question's cloud service answered with, or
+    the same error holding a plain sentence when the reason is that OpenRouter
+    has nobody who keeps nothing (jarvis_hud.py's relay shows the error's text
+    as it is). Never raises; every other error is returned untouched."""
+    try:
+        state = last_lane_state()
+        host = (urllib.parse.urlsplit(str(exc.geturl() or "")).hostname or "").lower()
+        if not host or host != str(state.get("host") or "").lower():
+            return exc
+        words = zero_retention_refusal(int(exc.code), state.get("pid") or "",
+                                       state.get("model") or "",
+                                       live=state.get("lane") == LIVE_LANE)
+        if not words:
+            return exc
+        plain = urllib.error.HTTPError(exc.geturl(), exc.code, "no company keeps nothing",
+                                       exc.headers, io.BytesIO(words.encode("utf-8")))
+        exc.close()
+        return plain
+    except Exception:                       # noqa: BLE001 - the service's own words then
+        return exc
+
+
 def cloud_request_body(body: dict, state: Optional[dict] = None, *,
                        complexity: float = 0.0) -> dict:
     """The ONE place a cloud lane's request body is composed. Never raises.
+
+    KEEPING NOTHING (2026-12-30). A request to OpenRouter always asks for zero
+    data retention (`with_zero_retention`), as a chatbot conversation does.
 
     THE BOUND AND THE INSTRUCTION (2026-11-19, the external review's ruling
     6.5). The request is sent with `max_tokens` = `cloud_answer_bound(...)` - the
@@ -1484,6 +1554,8 @@ def cloud_request_body(body: dict, state: Optional[dict] = None, *,
     text = str(users[-1].get("content") or "") if users else ""
     if users and isinstance(users[-1].get("content"), str):
         _asked.question = text
+    # First of all the changes, so nothing below can leave a request without it.
+    with_zero_retention(out, lane.get("pid") or "")
     deep = cloud_deep_turn(text, complexity=complexity)
     try:
         asked = int(out.get("max_tokens") or 0)
@@ -1804,7 +1876,7 @@ class ApiChatbot(CB.Adapter):
         if self.preset.cap_field and self._cap > 0:
             # The hard stop: the service itself will not write past this.
             payload[self.preset.cap_field] = int(self._cap)
-        if self.preset.zero_retention or self.preset.id == ZDR_PRESET:
+        if keeps_nothing(self.preset.id):
             # ZERO DATA RETENTION, on every OpenRouter request (2026-12-19, the
             # owner's code route "OpenRouter, keeping nothing"). OpenRouter's
             # own docs (openrouter.ai/docs/features/zdr): with `zdr: true` the
@@ -1812,7 +1884,7 @@ class ApiChatbot(CB.Adapter):
             # no such endpoint is refused rather than sent somewhere that keeps
             # it. Asked on every request, not only for code, because privacy is
             # the owner's first rule and it costs nothing.
-            payload["provider"] = {"zdr": True}
+            with_zero_retention(payload, self.preset.id)
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         return urllib.request.Request(url, data=body, method="POST", headers={
             "Content-Type": "application/json", "Accept": "application/json",
@@ -2854,7 +2926,8 @@ DEFAULT_LANE = ("deepseek_api", "deepseek-flash")
 #: resolves it to the next ready free service, and it is never DeepSeek.
 LIVE_LANE = "jarvis-live-free"
 #: The one service whose every request asks for zero data retention
-#: (`provider.zdr`, ApiChatbot._request; 2026-12-19).
+#: (`provider.zdr`; chatbot conversations since 2026-12-19, chat questions and
+#: Atlas Live's tool rounds since 2026-12-30 - see `with_zero_retention`).
 ZDR_PRESET = "openrouter_api"
 
 #: The most characters of one message the check assumes when a lane is asked

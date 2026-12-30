@@ -164,8 +164,31 @@ def t_not_these():
         LC._today = real
 
 
+def t_lockdown():
+    """Lockdown stops the Google read, and the answer says so (2026-12-30)."""
+    now = world("lockdown")
+    old = G.mode, G.lockdown_on, G._list_google
+    reads = []
+    G.mode = lambda: "google"
+    G.lockdown_on = lambda: True
+    G._list_google = lambda *a, **k: reads.append(a) or {"ok": True, "events": []}
+    try:
+        got = say("when am i free thursday", now)
+        check("Lockdown: Google is not read", reads == [], reads)
+        check("... the answer says so, and still uses the Atlas calendar",
+              "Lockdown is on, so I did not check Google Calendar" in got
+              and "08:00 to 09:00" in got, got)
+        LC.set_on(False)
+        got = say("when am i free thursday", now)
+        check("... with the Atlas calendar off too, it says it cannot tell",
+              "Lockdown is on" in got and "cannot tell" in got and reads == [], got)
+    finally:
+        G.mode, G.lockdown_on, G._list_google = old
+
+
 def main() -> int:
-    for t in (t_a_day, t_a_time, t_length_and_week, t_hours_by_chat, t_google, t_not_these):
+    for t in (t_a_day, t_a_time, t_length_and_week, t_hours_by_chat, t_google, t_lockdown,
+              t_not_these):
         try:
             t()
         except Exception as exc:                            # noqa: BLE001

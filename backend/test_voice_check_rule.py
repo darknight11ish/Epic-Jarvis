@@ -644,6 +644,74 @@ def t_the_radio_guard_is_wired_into_the_hearing_path():
                   for c in compares))
 
 
+def t_lockdown_does_not_fetch_the_speaker_model():
+    """Lockdown (the owner, 2026-12-30): a missing speaker model is not
+    downloaded. Every library is a stand-in, so nothing can reach the network."""
+    import types
+    import jarvis_voice as V
+
+    seen = []
+    constants = types.SimpleNamespace(HF_HUB_OFFLINE=False)
+    hub = types.ModuleType("huggingface_hub")
+    hub.constants, hub.utils = constants, types.SimpleNamespace()
+
+    class Classifier:
+        here = False
+
+        @classmethod
+        def from_hparams(cls, source):
+            seen.append(constants.HF_HUB_OFFLINE)
+            if constants.HF_HUB_OFFLINE and not cls.here:
+                raise OSError("not cached")
+            return object()
+
+    sb = types.ModuleType("speechbrain")
+    inference = types.ModuleType("speechbrain.inference")
+    speaker = types.ModuleType("speechbrain.inference.speaker")
+    speaker.EncoderClassifier = Classifier
+    asks = types.ModuleType("jarvis_asks_first")
+    stubs = {"huggingface_hub": hub, "speechbrain": sb, "speechbrain.inference": inference,
+             "speechbrain.inference.speaker": speaker, "torch": types.ModuleType("torch"),
+             "jarvis_asks_first": asks}
+    old = {n: sys.modules.get(n) for n in stubs}
+    old_path, old_why = V.speaker_model_path, V._speaker_model_error
+    V.speaker_model_path = lambda: Path(tempfile.mkdtemp()) / "no-model.onnx"
+    sys.modules.update(stubs)
+
+    def unreadable():
+        raise OSError("damaged")
+
+    try:
+        for why, read in (("on", lambda: True), ("unreadable", unreadable)):
+            asks.lockdown_on = read
+            seen.clear()
+            try:
+                V.EcapaEmbedder()
+                raised = ""
+            except RuntimeError as exc:
+                raised = str(exc)
+            check(f"Lockdown {why}: the model is looked for offline only, and it says why",
+                  seen == [True] and "Lockdown is on" in raised
+                  and V._speaker_model_error == V.LOCKDOWN_NO_DOWNLOAD, (seen, raised))
+        check("... and the library is left online afterwards", constants.HF_HUB_OFFLINE is False)
+        Classifier.here = True
+        seen.clear()
+        V.EcapaEmbedder()
+        check("Lockdown on: a model already on this PC still loads, and the reason is cleared",
+              seen == [True] and V._speaker_model_error == "", (seen, V._speaker_model_error))
+        asks.lockdown_on = lambda: False
+        seen.clear()
+        V.EcapaEmbedder()
+        check("Lockdown off: it loads as before, free to download", seen == [False], seen)
+    finally:
+        V.speaker_model_path, V._speaker_model_error = old_path, old_why
+        for n, mod in old.items():
+            if mod is None:
+                sys.modules.pop(n, None)
+            else:
+                sys.modules[n] = mod
+
+
 def main() -> int:
     for fn in (t_the_four_cases,
                t_an_absent_locked_is_the_old_behaviour,
@@ -661,7 +729,8 @@ def main() -> int:
                t_the_route_carries_the_setting_itself,
                t_the_registry_row_is_the_same_switch,
                test_live_session_latch_rejects_radio_impostor_over_1200ms_but_allows_short_confirm,
-               t_the_radio_guard_is_wired_into_the_hearing_path):
+               t_the_radio_guard_is_wired_into_the_hearing_path,
+               t_lockdown_does_not_fetch_the_speaker_model):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

@@ -48051,8 +48051,15 @@ Not yet: projects, recordings, transcripts, photos, notes, facts and board cards
 
 "Find me an app that ...", "is there an app to ...", typed or in Atlas Live, is
 answered by plain code (`backend/jarvis_app_finder.py`), no route and no model.
+**It asks first, every time (2026-12-30).** One `search_the_web` approval card
+shows all three sets of search words and where they go; nothing is sent without
+a person's yes (tier `ask` and outcome `approved`). A setting that would run
+`search_the_web` with no card means nothing is searched; under Lockdown such a
+setting becomes `ask`. If the card is not answered at once, the reply says to
+ask again, which shows the result (kept in memory for 10 minutes).
+
 It searches three ways through the owner's own web search (section on web
-search; its switch, offline mode and "ask before every web search" hold):
+search; its switch and offline mode hold):
 `site:f-droid.org/packages`, `site:github.com android app`, and "best android
 app". It lists up to three from each, with the request's words that a result's
 own short description does not mention, links Google Play's search
@@ -48655,3 +48662,23 @@ In chat or Atlas Live, "what has been tested?" gives the counts.
 "move X to in progress"), and each waits on one `roadmap_push` card (tier `ask`).
 On a yes Atlas commits to the branch `roadmap/from-atlas` and pushes it: never to
 main, never forced, and the owner's working files are not touched.
+
+## Lockdown and keeping nothing: the four gaps closed (added 2026-12-30)
+
+- **Google reads stop under Lockdown.** `jarvis_google_calendar.list_events`
+  (both ways, the private link too) answers
+  `{"ok": false, "connected": true, "events": [], "lockdown": true, "reason"}`
+  and `jarvis_google_tasks.list_tasks` answers
+  `{"ok": false, "lockdown": true, "message"}`; neither makes any request.
+  Adding an event or a task still asks on its card. Changing or removing an
+  event, or ticking a task off, needs a fresh read, so it does not work while
+  Lockdown is on.
+- **No automatic model download under Lockdown**: the memory-search and
+  re-rank models (`jarvis_memory`) and the voice check's speechbrain model
+  (`jarvis_voice`). One already on the PC is used as before.
+- **OpenRouter keeps nothing on every request**: chatbot conversations, a chat
+  question, and Atlas Live's tool rounds send `"provider": {"zdr": true}`. A
+  404 or 503 from it is said in plain words; the phone's free cloud asks the same.
+- **The phone's free cloud card** shows every word that will be sent and names
+  every service that may get it; a yes covers only those. Words read from the
+  phone's screenshots are refused on every cloud path.

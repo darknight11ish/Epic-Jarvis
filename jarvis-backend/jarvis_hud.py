@@ -5893,7 +5893,13 @@ class Handler(BaseHTTPRequestHandler):
                 nxt = (jarvis_router.degrade(lane, lanes, local_model)
                        if (jarvis_router and exc.code in DEGRADABLE) else None)
                 if not nxt or nxt == lane:
-                    first_error = exc
+                    try:
+                        # OpenRouter with nobody who keeps nothing says so in
+                        # plain words (2026-12-30); any other error is itself.
+                        import jarvis_chatbot_api as _api
+                        first_error = _api.refusal_in_words(exc)
+                    except Exception:
+                        first_error = exc
                     break
                 exc.close()
                 route_header["degraded_from"] = route_header.get("degraded_from", [])
