@@ -219,6 +219,12 @@ object FindAnything {
             kind = "screen",
         ),
         Row(
+            id = "place.privacy", title = "Privacy",
+            about = "What Atlas keeps, what may leave your PC, and what it may do.",
+            screen = Screen.PRIVACY, section = null, words = "privacy private", menu = false,
+            kind = "screen",
+        ),
+        Row(
             id = "place.approvals", title = "Past approvals",
             about = "The cards you have already decided, and how each one ended.",
             screen = Screen.APPROVALS, section = null, words = "", menu = false,

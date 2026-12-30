@@ -5049,6 +5049,20 @@ class MainActivity : FragmentActivity() {
                         modifier = root,
                     )
 
+                    Screen.PRIVACY -> com.jarvis.client.ui.screens.PrivacyScreen(
+                        onBack = { nav.back() },
+                        // The same road "open <a place>" takes: a section the
+                        // owner hid is shown for this visit only.
+                        onOpen = { row ->
+                            com.jarvis.client.ui.MenuPlaces.menuFor(row.screen.name, row.section)
+                                ?.let { JarvisRuntime.menus.showForVisit(it) }
+                            pendingSection = row.section
+                            pendingSectionScreen = row.screen.name
+                            nav.go(row.screen)
+                        },
+                        modifier = root,
+                    )
+
                     // "Make your own" (the owner's ask, 2026-12-27). Its one
                     // button puts a sentence in the chat box, unsent, the same
                     // way "Ask Atlas about this" does.
@@ -6263,6 +6277,7 @@ class MainActivity : FragmentActivity() {
                                 // and Home has no Appearance button any more.
                                 onOpenSettings = { nav.go(Screen.SETTINGS) },
                                 onOpenFaq = { nav.go(Screen.FAQ) },
+                                onOpenPrivacy = { nav.go(Screen.PRIVACY) },
                                 // A card on the owner's Home HUD (2026-11-02).
                                 // The layout says WHICH cards are on Home and in
                                 // what order; where one opens is the card's own

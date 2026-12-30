@@ -1964,9 +1964,29 @@ export const MENUS = [
     ]
   },
   {
+    "id": "brain.tab.privacy",
+    "title": "Privacy",
+    "about": "What Atlas keeps, what may leave this PC, and what it may do.",
+    "apps": [
+      "desktop"
+    ],
+    "area": "brain",
+    "view": "privacy",
+    "kind": "tab",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": false,
+    "why": "",
+    "names": [
+      "privacy",
+      "the privacy page"
+    ]
+  },
+  {
     "id": "brain.tab.tutorials",
-    "title": "Tutorials and the FAQ",
-    "about": "How Atlas works, step by step, and the answers to the usual questions.",
+    "title": "Help",
+    "about": "Start here, everything Atlas can do, the tutorials and FAQ, and the rules.",
     "apps": [
       "desktop"
     ],
@@ -1979,6 +1999,8 @@ export const MENUS = [
     "collapse": false,
     "why": "",
     "names": [
+      "help",
+      "help page",
       "tutorials",
       "tutorials and the faq",
       "faq",
@@ -3560,8 +3582,9 @@ export const ALIASES = {
   "hardware and models": "settings.hardware",
   "headless browser": "settings.browser-engine",
   "heatmap": "brain.projects.progress",
-  "help": "entry.help",
+  "help": "brain.tab.tutorials",
   "help button": "entry.help",
+  "help page": "brain.tab.tutorials",
   "hermes skills": "settings.skills-menu",
   "history": "brain.tab.history",
   "history entry": "entry.history",
@@ -3635,6 +3658,8 @@ export const ALIASES = {
   "pip": "settings.pip-mode",
   "preset selector": "settings.focus-presets",
   "presets": "settings.focus-presets",
+  "privacy": "brain.tab.privacy",
+  "privacy page": "brain.tab.privacy",
   "progress": "brain.projects.progress",
   "projects": "brain.tab.projects",
   "projects and goals": "group.goals-projects",

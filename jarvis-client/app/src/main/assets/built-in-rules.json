@@ -1,0 +1,156 @@
+{
+ "groups": [
+  {
+   "title": "The fixed rules",
+   "rules": [
+    {
+     "title": "Private things stay on your PC",
+     "what": "Email, files, passwords and saved memories are handled by the AI on your PC, not an online one. A few exceptions need your yes first, such as a locked backup file, or details you list on the card for a support chat. In Atlas Live you also allowed an email or file result to go to an online AI, only after a card showing that text, every time, and only if you turn it on (off by default)."
+    },
+    {
+     "title": "Screenshots never go to a cloud model",
+     "what": "Atlas reads your screenshots only on your own phone or PC. Neither the pictures nor the words read from them are sent to a cloud model or an online service, and no card can approve it."
+    },
+    {
+     "title": "Never open to the public internet",
+     "what": "Your phone reaches your PC only over your own private network, Tailscale or NordVPN Meshnet. Atlas never makes a public link to itself."
+    },
+    {
+     "title": "Keys are kept secret",
+     "what": "Atlas may hold keys for services you connect. A key goes only to the service it belongs to, is never written in a log, and is never saved as plain text."
+    },
+    {
+     "title": "Atlas never approves its own requests",
+     "what": "When something needs your yes, only you can give it. A yes can cover one named job, or trusted mode for one hour; it expires, ends on restart and lists what it did. GitHub has three shortcuts you may switch on: one card for a whole job, no card to re-run a test or open a draft, and projects whose pull requests merge by themselves. The last two stay on until you turn them off. If an app may be showing old information, you cannot approve until it reconnects."
+    },
+    {
+     "title": "Atlas is not for sale",
+     "what": "Atlas is a personal project. It is not sold or listed in the Play Store."
+    }
+   ]
+  },
+  {
+   "title": "Asking you first",
+   "rules": [
+    {
+     "title": "Chores off you, not your choices",
+     "what": "I take chores off you, not your choices. I offer and you decide. I teach when you want to learn, stay honest, never guilt you or act like a person who needs you, and my offers can be switched off."
+    },
+    {
+     "title": "No \"approve all\" button",
+     "what": "Each request gets its own yes or no."
+    },
+    {
+     "title": "Email drafts ask every time",
+     "what": "Before a draft goes into your Drafts folder, I show you all of it and wait for your yes."
+    },
+    {
+     "title": "I ask more after reading outside text",
+     "what": "After I read a web page, email or file, saving a note asks first, even if it normally would not."
+    },
+    {
+     "title": "A new AI model needs your yes",
+     "what": "Switching or installing a model raises an approval card, on the phone as on the PC. The phone may also show a list of new models to browse."
+    },
+    {
+     "title": "Making me ask less needs a checked yes",
+     "what": "Making me stricter happens at once. Making me ask less takes one card that you check with Windows Hello on the PC or your fingerprint or PIN on the phone. Turning Lockdown off is done on the PC."
+    },
+    {
+     "title": "A schedule asks when you set it up",
+     "what": "When something you schedule needs your yes, one card asks as you set it up. It then runs without asking unless something differs from what you approved; then it waits and asks. You can allow some differences. A repeat asks again after 30 days. Daily backups are the one exception: one card turns them on and they stay on until you turn them off."
+    }
+   ]
+  },
+  {
+   "title": "Memory and chats",
+   "rules": [
+    {
+     "title": "Atlas learns only from your own words",
+     "what": "Atlas saves everyday facts by itself, but only from what you type or say. It does not learn that way from web pages, emails, documents or tool results."
+    },
+    {
+     "title": "Sensitive topics ask first",
+     "what": "Health, money and private details about other people are saved only after you say yes. Answers that use one stay on screen and are not read aloud, unless you allow that in the voice settings."
+    },
+    {
+     "title": "Passwords and ID numbers always ask",
+     "what": "A password, PIN, account number, ID number, birthday, phone number or email address is never saved as a memory without your yes, whatever your other settings are."
+    },
+    {
+     "title": "Everyday facts about other people save by themselves",
+     "what": "\"My sister likes jazz\" is saved without asking. Someone's health, money, address or contact details still ask first."
+    },
+    {
+     "title": "Plain corrections happen at once, with Undo",
+     "what": "When you say something changed, like \"I live in Leeds now\", I update it at once, show what it was, and offer Undo. The old fact is kept as history. I still ask first when I am not sure, and for health, money, private details or a pinned fact."
+    },
+    {
+     "title": "Facts must use your own words",
+     "what": "If I had to reword what you said to make a fact, I ask before saving it."
+    },
+    {
+     "title": "Old chats are for you, not the AI",
+     "what": "You can search your old chats on screen. The AI is not given them to answer with. If you switch on chat topic notes, it is given short notes made from them."
+    },
+    {
+     "title": "Your chats are kept on your PC, locked",
+     "what": "Chats and what you say by voice are saved on your PC, encrypted, which means scrambled so other programs cannot read them."
+    },
+    {
+     "title": "Temporary chats leave nothing behind",
+     "what": "A temporary chat uses none of your memory, saves none, and is not kept in chat history."
+    },
+    {
+     "title": "Habits and moods are never learned",
+     "what": "What you log as a habit or a mood stays in that log. It never becomes a saved fact about you."
+    },
+    {
+     "title": "Crisis conversations are never learned from",
+     "what": "If you talk about hurting yourself, nothing from it is saved as a fact or counted, and it is never sent to an online AI."
+    },
+    {
+     "title": "Forget keeps a trace, Erase does not",
+     "what": "Forget stops me using a fact but keeps its history. \"Erase the words\" wipes what it said; only the dates stay. Both ask if you are sure."
+    },
+    {
+     "title": "The overnight tidy only asks",
+     "what": "At night I look for facts that are out of date or repeated, and ask you about five at most. I change nothing by myself."
+    },
+    {
+     "title": "Memory improvements are tested first",
+     "what": "A change to how I find memories stays off until a test on your PC shows it helps."
+    },
+    {
+     "title": "Modes never let me do more",
+     "what": "A mode can change how I talk and look, pick a face and a model, hold tools back and make security stricter. It can never make me ask less or do more. A rule of yours leaves what you set by hand, and never raises security: only a mode you start does."
+    }
+   ]
+  },
+  {
+   "title": "Phone, PC and Android limits",
+   "rules": [
+    {
+     "title": "The phone may do more than it used to",
+     "what": "The phone may browse the model list, edit the memory map and edit deep settings, with the same approval cards as the PC. Allowed does not always mean built yet. Still not on the phone: approving in bulk and clearing a rush latch."
+    },
+    {
+     "title": "Your PC turns speech into words",
+     "what": "The phone sends what you say to your PC to be written down. The one exception: while the PC cannot be reached, or on a phone set up as \"Just this phone\" with no PC at all, the talk button on an unlocked phone may do it on the phone, and sends nothing."
+    },
+    {
+     "title": "One preset's model at a time",
+     "what": "Only one preset's model is loaded at a time. Choosing another unloads the first, so each preset can use all three graphics cards."
+    },
+    {
+     "title": "Phone listening needs a tap after a restart",
+     "what": "After your phone restarts, \"Hey Atlas\" on the phone stays off until you tap the notice."
+    },
+    {
+     "title": "Calls are recorded through the microphone",
+     "what": "Atlas cannot take the sound of a phone call directly. It records with the phone's microphone while the call is on speaker."
+    }
+   ]
+  }
+ ]
+}

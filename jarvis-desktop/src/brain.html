@@ -123,6 +123,15 @@
               <span class="rail-label">Projects</span>
             </button>
           </li>
+          <!-- Privacy (the owner's screen rework of 2026-12-30): one page to see
+               what Atlas keeps and what may leave the PC (privacy-page.js). -->
+          <li>
+            <button class="rail-item" role="tab" id="tab-privacy" data-goto="privacy"
+                    aria-selected="false" aria-controls="view-privacy" tabindex="-1">
+              <span class="rail-glyph" aria-hidden="true">◎</span>
+              <span class="rail-label">Privacy</span>
+            </button>
+          </li>
           <!-- Tutorials is an everyday tab, not one of the four behind
                "Advanced", so it sits above that group — and in the same
                order as `VIEWS` in brain.js, which is the order the arrows,
@@ -133,7 +142,7 @@
             <button class="rail-item" role="tab" id="tab-tutorials" data-goto="tutorials"
                     aria-selected="false" aria-controls="view-tutorials" tabindex="-1">
               <span class="rail-glyph" aria-hidden="true">❐</span>
-              <span class="rail-label">Tutorials and the FAQ</span>
+              <span class="rail-label">Help</span>
             </button>
           </li>
           <!-- The other four views are unchanged and still fully wired — see
@@ -1240,6 +1249,12 @@
           </div>
         </section>
 
+        <!-- ── Privacy (privacy-page.js draws it) ────────────────── -->
+        <section class="view view-panes" id="view-privacy" role="tabpanel"
+                 aria-labelledby="tab-privacy" hidden>
+          <div class="panes" id="privacy-root"></div>
+        </section>
+
         <!-- ── Tutorials and the FAQ (tutorials.js draws it, the owner's own
              request of 2026-10-05: the same tutorials the phone shows, with
              reading progress kept on this PC). It is the ONE Help place since
@@ -1250,8 +1265,24 @@
              (`brain.tab.tutorials`). ─────────────────────────────────────── -->
         <section class="view view-panes" id="view-tutorials" role="tabpanel"
                  aria-labelledby="tab-tutorials" hidden>
-          <div class="panes">
-            <div id="tutorials-root"></div>
+          <!-- Help (the owner's screen rework of 2026-12-30): four tabs
+               (view-tabs.js); help-page.js draws "Start here" and "Rules". The
+               view's key stays `tutorials`, so every door to it still works. -->
+          <div class="view-tabs" role="group" aria-label="Show">
+            <button type="button" data-tab-pick="start" aria-pressed="true">Start here</button>
+            <button type="button" data-tab-pick="everything" aria-pressed="false">Everything Atlas can do</button>
+            <button type="button" data-tab-pick="tutorials" aria-pressed="false">Tutorials and the FAQ</button>
+            <button type="button" data-tab-pick="rules" aria-pressed="false">Rules</button>
+          </div>
+          <div class="panes" data-tab="start" id="help-start-root"></div>
+          <div class="panes" data-tab="rules">
+            <p class="note card-wide page-note" id="help-rules-note"></p>
+            <div class="help-rules card-wide" id="help-rules-root"></div>
+          </div>
+          <div class="panes" data-tab="tutorials">
+            <div id="tutorials-root" class="card-wide"></div>
+          </div>
+          <div class="panes" data-tab="everything">
             <!-- "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, the
                  owner's request of 2026-10-08): PR #106's read-only page, opened
                  from here since 2026-10-08, when the Settings card that used to
@@ -1273,6 +1304,7 @@
                 <span class="status" id="features-status" role="status"></span>
               </div>
             </section>
+            <div class="card card-wide" id="help-everything-root"></div>
           </div>
         </section>
 

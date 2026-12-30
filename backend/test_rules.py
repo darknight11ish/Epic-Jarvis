@@ -182,6 +182,11 @@ check("nothing about rules for other rules", "rule list" not in
 check("docs/BUILT-IN-RULES.md matches (py -3 tools/gen_built_in_rules.py)",
       (ROOT / "docs" / "BUILT-IN-RULES.md").read_text(encoding="utf-8").replace("\r\n", "\n")
       == R.doc_words())
+sys.path.insert(0, str(ROOT / "tools"))
+import gen_built_in_rules  # noqa: E402
+for copy in gen_built_in_rules.APP_COPIES:
+    check(f"{copy.name} in {copy.parent.name} matches (py -3 tools/gen_built_in_rules.py)",
+          copy.read_text(encoding="utf-8").replace("\r\n", "\n") == gen_built_in_rules.app_words())
 
 #: Every decision from this date says which rules it changes: "Rules: none." or
 #: "Rules: old_chats, modes." (decisions.d/README.md).

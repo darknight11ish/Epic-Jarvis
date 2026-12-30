@@ -1,0 +1,83 @@
+package com.jarvis.client.ui
+
+/**
+ * The words and the destinations of the phone's Privacy page (the owner's
+ * screen rework of 2026-12-30; the desktop's half is
+ * `jarvis-desktop/src/privacy-page.js`).
+ *
+ * The page adds no ability: a row opens the place where that thing is already
+ * changed. Pure - no Android - so `PrivacyPageTest` can hold every
+ * destination to a real screen and section on a plain JVM.
+ */
+object PrivacyPage {
+
+    /** One line: its name, and where pressing it goes. */
+    data class Row(val id: String, val label: String, val screen: Screen, val section: String?)
+
+    data class Card(val title: String, val rows: List<Row>)
+
+    const val TITLE = "Privacy"
+    const val SUBTITLE = "What Atlas keeps, what may leave your PC, and what it may do."
+    const val NOTE =
+        "Nothing is changed on this page. Each line opens the place where it is changed, " +
+            "and every switch also stays where it was."
+
+    /** The word on the right before a state is read, and when none can be. */
+    const val OPEN = "Open"
+
+    private fun settings(id: String, label: String, key: String) =
+        Row(id, label, Screen.SETTINGS, key)
+
+    val CARDS: List<Card> = listOf(
+        Card(
+            "What can leave your PC",
+            listOf(
+                settings("can-go-out", "What can go out", "reach"),
+                // "What left this PC" is drawn with the Security row on the phone.
+                settings("left-pc", "What left your PC", "security"),
+                settings("web-search", "Web search", "web-search"),
+            ),
+        ),
+        Card(
+            "What Atlas remembers",
+            listOf(
+                settings("learning", "Learning from your words", "learning"),
+                settings("sensitive", "Sensitive topics by themselves", "learning"),
+                Row("history", "Chat history", Screen.HISTORY, "settings"),
+                Row("forget", "Forget a time frame", Screen.BRAIN, "forget-range"),
+            ),
+        ),
+        Card(
+            "What Atlas may do",
+            listOf(
+                settings("access", "Access at a glance", "permissions"),
+                settings("asks-first", "What asks first", "asks-first"),
+                settings("reach", "What Atlas can reach", "reach"),
+                settings("app-control", "App control", "app-control"),
+            ),
+        ),
+        Card(
+            "Locks and your copies",
+            listOf(
+                settings("protected", "Protected from Atlas", "protection"),
+                Row("security", "Security", Screen.SECURITY, null),
+                settings("backups", "Backups", "backup"),
+            ),
+        ),
+    )
+
+    /** "On", "Off", or "Open" when the PC did not say. */
+    fun switchWord(on: Boolean?): String = when (on) {
+        true -> "On"
+        false -> "Off"
+        null -> OPEN
+    }
+
+    /** The chat history row, from the history list's `enabled` and `encrypted`. */
+    fun historyWord(enabled: Boolean?, encrypted: Boolean?): String = when {
+        enabled == null -> OPEN
+        !enabled -> "Not kept"
+        encrypted == true -> "Kept, encrypted"
+        else -> "Kept"
+    }
+}

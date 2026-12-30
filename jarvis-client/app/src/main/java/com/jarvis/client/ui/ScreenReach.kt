@@ -50,5 +50,6 @@ fun Screen.reach(): Reach = when (this) {
     Screen.STORY,
     Screen.TASKS,
     Screen.MODES,
+    Screen.PRIVACY,
     -> Reach.NEEDS_PC
 }

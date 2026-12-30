@@ -187,6 +187,9 @@ internal object MoreMenuWords {
     const val HELP = "Help"
     const val HELP_DETAIL = "Answers, tutorials, and Find anything"
 
+    const val PRIVACY = "Privacy"
+    const val PRIVACY_DETAIL = "What Atlas keeps, and what may leave your PC"
+
     /** The dialog's own close, the app's word for it everywhere. */
     const val CLOSE = "Close"
 }

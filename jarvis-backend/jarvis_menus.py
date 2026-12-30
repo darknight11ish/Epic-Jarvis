@@ -730,14 +730,20 @@ MENUS: tuple = (
     # brain.html says them too. Two menus MAY answer to one spoken name when
     # it is the same words in both apps (test_menu_visibility.py, "no spoken
     # name means two things"): they are one place in two layouts.
-    _m("brain.tab.tutorials", "Tutorials and the FAQ",
-       "How Atlas works, step by step, and the answers to the usual questions.",
+    # Privacy (the owner's screen rework of 2026-12-30): a page that shows what
+    # Atlas keeps and may send, with a way to where each is changed. The phone
+    # reaches its own from More, which is a screen rather than a menu.
+    _m("brain.tab.privacy", "Privacy",
+       "What Atlas keeps, what may leave this PC, and what it may do.",
+       (DESKTOP,), area="brain", view="privacy", kind="tab", names=("privacy", "the privacy page")),
+    _m("brain.tab.tutorials", "Help",
+       "Start here, everything Atlas can do, the tutorials and FAQ, and the rules.",
        (DESKTOP,), area="brain", view="tutorials", kind="tab",
        # "faq", "the faq" and "frequently asked questions" moved here from the
        # Settings card "Help and FAQ" on 2026-10-08: they are the names the
        # owner already says for Help, and this is the place those names now
        # answer with. Nothing else in the catalogue claims them.
-       names=("tutorials", "tutorials and the faq", "faq", "the faq",
+       names=("help", "help page", "tutorials", "tutorials and the faq", "faq", "the faq",
               "frequently asked questions")),
     _m("brain.tab.modes", "Modes", "One mode for this PC and the phone.", (DESKTOP,),
        area="brain", view="modes", kind="tab", names=("modes",)),
@@ -1015,7 +1021,8 @@ MENUS: tuple = (
 _VIEW_TAB = {"memory": "brain.tab.memory", "history": "brain.tab.history",
              "faculties": "brain.tab.faculties", "work": "brain.tab.work", "tasks": "brain.tab.tasks",
              "projects": "brain.tab.projects", "galaxy": "brain.tab.galaxy",
-             "now": "brain.tab.now", "trust": "brain.tab.trust", "watch": "brain.tab.watch"}
+             "now": "brain.tab.now", "trust": "brain.tab.trust", "watch": "brain.tab.watch",
+             "privacy": "brain.tab.privacy"}
 
 
 def _finish(m: Menu) -> Menu:
