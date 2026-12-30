@@ -170,6 +170,7 @@ def main():
         t_a_new_pc(tmp)
         t_a_pc_already_in_use(tmp)
         t_later_runs(tmp)
+        t_a_pc_set_up_before_keeps_its_switches(tmp)
         t_a_missing_module_and_a_stopped_run(tmp)
         t_the_setup_script_calls_it()
     finally:
