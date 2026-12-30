@@ -1,0 +1,1 @@
+- **"What's built and tested" is more honest.** Several results that were marked passed now say partly, because only part of the feature was tried; two old "failed" rows and some sources were corrected. Asking in chat now says how many failures it left off the list.
