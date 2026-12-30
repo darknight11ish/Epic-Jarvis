@@ -101,6 +101,7 @@ SCREENS = (
     ('Make', 'desktop'),
     ('Welcome', 'desktop'),
     ('Progress box', 'desktop'),
+    ('Reader', 'desktop'),
     ('Screen Notes', 'desktop'),
     ('Settings', 'desktop'),
     ('Show Where', 'desktop'),
@@ -131,6 +132,7 @@ SCREENS = (
     ('What this phone can do', 'phone'),
     ('Pinned', 'phone'),
     ('QR Scan', 'phone'),
+    ('Reader', 'phone'),
     ('Readiness', 'phone'),
     ('Reminders', 'phone'),
     ('Screenshots', 'phone'),
@@ -141,6 +143,6 @@ SCREENS = (
     ('Task Diff', 'phone'),
     ('Tasks', 'phone'),
     ('Voice Check', 'phone'),
-    ('Voice Training', 'phone'),
     ('Voices', 'phone'),
+    ('Voice Training', 'phone'),
 )
