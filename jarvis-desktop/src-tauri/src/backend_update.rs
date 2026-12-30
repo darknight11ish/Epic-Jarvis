@@ -948,36 +948,56 @@ fn have_commit(repo: &str, commit: &str) -> bool {
     false
 }
 
-/// The files that changed between two commits, for
-/// `release_source::needs_a_press`. `None` when git cannot say.
-pub fn release_changes(repo: &str, from: &str, to: &str) -> Option<String> {
+/// What changed between two commits, for `release_source::needs_a_press`:
+/// the file list and the added lines. `None` when git cannot say.
+pub fn release_changes(repo: &str, from: &str, to: &str) -> Option<(String, String)> {
     if !have_commit(repo, to) {
         return None;
     }
-    // Written to a file, not read from the pipe: the runner reads the pipe only
-    // after git ends, so a long list would fill it and hang.
-    let file = std::env::temp_dir().join(format!("atlas-release-{}.txt", std::process::id()));
-    let output = format!("--output={}", file.display());
     let range = format!("{from}..{to}");
-    let out = git_in(
-        repo,
-        &[
-            "-c",
-            "core.quotePath=false",
-            "diff",
-            &output,
-            "--name-status",
-            "--no-renames",
-            &range,
-        ],
-        "reading what the release changes",
-        GIT_LIMIT * 4,
-    );
-    let read = out
-        .filter(|o| o.status.success())
-        .and_then(|_| std::fs::read(&file).ok());
-    let _ = std::fs::remove_file(&file);
-    read.map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+    // Written to a file, not read from the pipe: the runner reads the pipe only
+    // after git ends, so a large diff would fill it and hang. The options keep
+    // the owner's own git settings from changing the shape that is read.
+    let text = |args: &[&str], name: &str| {
+        let file =
+            std::env::temp_dir().join(format!("atlas-release-{}-{name}.txt", std::process::id()));
+        let output = format!("--output={}", file.display());
+        let mut all = vec!["-c", "core.quotePath=false", "diff", &output];
+        all.extend_from_slice(args);
+        let out = git_in(
+            repo,
+            &all,
+            "reading what the release changes",
+            GIT_LIMIT * 4,
+        );
+        let read = out
+            .filter(|o| o.status.success())
+            .and_then(|_| std::fs::read(&file).ok());
+        let _ = std::fs::remove_file(&file);
+        read.map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+    };
+    Some((
+        text(&["--name-status", "--no-renames", &range], "files")?,
+        text(
+            &[
+                "--unified=0",
+                "--no-renames",
+                "--no-ext-diff",
+                "--no-textconv",
+                "--no-color",
+                "--text",
+                "--src-prefix=a/",
+                "--dst-prefix=b/",
+                &range,
+                "--",
+                "backend",
+                "jarvis-backend",
+                "jarvis-desktop/src-tauri/src",
+                "jarvis-desktop/src",
+            ],
+            "lines",
+        )?,
+    ))
 }
 
 fn move_repo_to(repo: &str, target: &str, only_if_behind: bool) -> Option<String> {

@@ -44602,9 +44602,7 @@ otherwise nothing runs. This run hands the commit to the backend tool
 A run started by hand at the PC is not checked. Someone who can merge into
 `main` still gets a signed release. The desktop's quiet install also runs at
 most once a week and waits for a press when `release_source.rs` finds a
-changed file on its list: approval rules and permissions, what may leave the
-PC, the updater, and add-ons or dependencies (the owner's "only rule changes",
-2026-12-30; new features install). A backstop, not proof.
+change on its list (a backstop, not proof).
 
 ### 226.5 Honest limits
 

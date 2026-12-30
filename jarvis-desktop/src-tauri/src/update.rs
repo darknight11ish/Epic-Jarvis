@@ -3443,14 +3443,14 @@ async fn quiet_release_check(app: &AppHandle) -> Result<(), String> {
     let unknown = "what this release changes could not be worked out";
     let from = crate::backend_update::app_commit().ok_or(unknown)?;
     let repo = crate::backend_update::locate(app).repo.ok_or(unknown)?;
-    let files = tokio::task::spawn_blocking(move || {
+    let (files, added) = tokio::task::spawn_blocking(move || {
         crate::backend_update::release_changes(&repo, &from, &target)
     })
     .await
     .ok()
     .flatten()
     .ok_or(unknown)?;
-    match crate::release_source::needs_a_press(&files) {
+    match crate::release_source::needs_a_press(&files, &added) {
         Some(why) => Err(format!("{why}, so it waits for your press")),
         None => Ok(()),
     }
