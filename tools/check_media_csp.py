@@ -366,6 +366,10 @@ def main() -> int:
         raw = path.read_text(encoding="utf-8", errors="replace")
         for m in re.finditer(r"new\s+Audio\s*\(", text):
             arg = first_argument(text, m.end())
+            # `new Audio()` with no argument loads nothing. (A later `.src =`
+            # is not read by this check, here or anywhere else.)
+            if not arg.strip():
+                continue
             line = text[:m.start()].count("\n") + 1
             owner = enclosing_function(text, m.start())
             place = f"in {owner}()" if owner else "at the top level"

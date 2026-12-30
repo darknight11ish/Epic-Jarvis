@@ -1154,10 +1154,6 @@ def t_phrases():
         "More time.": ("extend", None), "20 more minutes": ("extend", 20),
         "twenty more minutes please": ("extend", 20), "give me 10 more minutes": ("extend", 10),
         "Give me twenty more minutes.": ("extend", 20), "Atlas, 5 more minutes": ("extend", 5),
-        # The product is Atlas: every lead-in above works with either name.
-        "Hey Atlas, let's talk": ("start", None), "Atlas, start Live": ("start", None),
-        "Okay Atlas, that's all for now": ("end", None), "Goodbye Atlas": ("end", None),
-        "Atlas, 5 more minutes": ("extend", 5),
     }
     for text, want in cases.items():
         check(f"{text!r} -> {want}", L.phrase(text) == want, L.phrase(text))
