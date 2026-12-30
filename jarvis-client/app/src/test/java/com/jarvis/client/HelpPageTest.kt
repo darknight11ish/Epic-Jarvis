@@ -2,6 +2,8 @@ package com.jarvis.client
 
 import com.jarvis.client.net.Features
 import com.jarvis.client.ui.HelpPage
+import com.jarvis.client.ui.Reach
+import com.jarvis.client.ui.reach
 import com.jarvis.client.ui.Screen
 import com.jarvis.client.ui.screens.BrainSections
 import org.junit.Assert.assertEquals
@@ -34,6 +36,14 @@ class HelpPageTest {
                 else -> assertEquals(Screen.CHECKS, row.screen)
             }
         }
+    }
+
+    @Test
+    fun `with no PC no row leads to a screen that needs one`() {
+        val rows = HelpPage.cards(paired = false).flatMap { it.rows }
+        assertTrue(rows.none { it.screen?.reach() == Reach.NEEDS_PC })
+        assertTrue(rows.any { it.id == "set-up" })
+        assertEquals(HelpPage.CARDS, HelpPage.cards(paired = true))
     }
 
     @Test

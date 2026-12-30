@@ -8254,6 +8254,14 @@ in Rust by the same shared call (`commands.rs::open_app_from_route`) from
 either chat. Backend: `backend/test_jarvis_open.py` (243 checks), including
 that real programs, the refusals and "open my calendar" are unchanged.
 
+**A place inside the Brain (2026-12-30).** With `open_brain: "brain"` an answer
+may also carry `open_place`, naming where inside the Brain: `"privacy"` ("open
+the privacy page"; "open privacy settings" stays Windows' own page),
+`"brain.memory.notes"` ("open my notes", a note opened by name) or
+`"coming-up"` ("open reminders"). The desktop switches to that page and tab; an
+app that does not read it opens the Brain as before. The phone is sent
+`open_brain: "privacy"` for its own Privacy screen.
+
 **The Tasks page (2026-12-27).** "open my tasks" / "open tasks" / "open task
 history" sends `open_brain: "tasks"`: the desktop opens the Brain on its Tasks
 tab (`open_fix_place` accepts `"tasks"`, and `"coming-up"` for its Scheduled

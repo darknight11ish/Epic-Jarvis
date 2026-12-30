@@ -62,6 +62,20 @@ object HelpPage {
         ),
     )
 
+    /**
+     * The cards with only the rows that lead somewhere on this phone. With no
+     * PC paired, a row whose screen needs one would lead back to pairing, so it
+     * is not offered; a card left empty goes too.
+     */
+    fun cards(paired: Boolean): List<Card> =
+        if (paired) {
+            CARDS
+        } else {
+            CARDS.map { card ->
+                card.copy(rows = card.rows.filter { it.screen?.reach() != Reach.NEEDS_PC })
+            }.filter { it.rows.isNotEmpty() }
+        }
+
     const val ASK_LINE = "Or ask in chat: how do I ..."
     const val SEARCH_HINT = "Search everything Atlas can do"
 

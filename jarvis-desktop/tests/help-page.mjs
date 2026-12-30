@@ -91,8 +91,67 @@ await check("Privacy draws its four cards", async () => {
   assert.equal(await page.$$eval("#privacy-root .page-card", (c) => c.length), 4);
 });
 
-await check("tabs hide with their own class, never `hidden`", () => {
-  assert.ok(!/\.hidden\s*=/.test(read("src/view-tabs.js")));
+/** Leaves a place the way the Atlas bar does, and lets the window read it. */
+async function leave(place) {
+  await page.evaluate((p) => {
+    localStorage.setItem("jarvis.brain.place", JSON.stringify({ place: p, at: Date.now() }));
+    window.dispatchEvent(new Event("focus"));
+  }, place);
+  await page.waitForTimeout(500);
+}
+const picked = (view) => page.$eval(`#${view}`, (v) => v.dataset.tab);
+
+await check("a menu id (Find anything, \"open my notes\") switches view and tab", async () => {
+  await pick("tutorials");
+  await leave("brain.memory.notes");
+  assert.equal(await picked("view-memory"), "notes");
+  assert.equal(await shown("#notes-card"), true);
+  await leave("brain.work.retirement");
+  assert.equal(await picked("view-work"), "money");
+  assert.equal(await page.$eval("#view-work", (v) => !v.hidden), true);
+});
+
+await check("a tab whose cards are all hidden is not offered", async () => {
+  await pick("work");
+  await page.click('#view-work [data-tab-pick="money"]');
+  await page.evaluate(() => {
+    for (const c of document.querySelectorAll('#view-work [data-tab="money"]')) c.hidden = true;
+  });
+  await page.waitForTimeout(100);
+  assert.equal(await page.$eval('#view-work [data-tab-pick="money"]', (b) => b.hidden), true);
+  assert.equal(await picked("view-work"), "focus");
+  await page.evaluate(() => {
+    for (const c of document.querySelectorAll('#view-work [data-tab="money"]')) c.hidden = false;
+  });
+  await page.waitForTimeout(100);
+  assert.equal(await page.$eval('#view-work [data-tab-pick="money"]', (b) => b.hidden), false);
+});
+
+await check("a chat that stopped for you marks its tab, and \"Open Work\" goes there", async () => {
+  const asked = JSON.parse(read("tests/fixtures/chatbot-cases.json")).asked_about_you;
+  asked.session.state = "running"; // still going, and asking: something waits
+  const other = await K.open(browser, base, "brain.html",
+    { brain: K.BRAIN, viewTabs: true, chatbot: { status: asked } }, { width: 1200, height: 860 });
+  await other.click("#tab-work");
+  await other.waitForSelector('#view-work [data-tab-pick="chats"] .tab-mark');
+  assert.equal(await other.$eval("#view-work", (v) => v.dataset.tab), "focus");
+  await other.close();
+  // "Open Work" opens the Brain at #work: the marked tab is the one shown.
+  const fresh = await K.open(browser, base, "brain.html#work",
+    { brain: K.BRAIN, viewTabs: true, chatbot: { status: asked } }, { width: 1200, height: 860 });
+  await fresh.waitForSelector('#view-work [data-tab-pick="chats"][aria-pressed="true"] .tab-mark');
+  await fresh.close();
+});
+
+await check("the waiting facts are counted on the Memory tab", async () => {
+  await pick("memory");
+  await page.waitForSelector('#view-memory [data-tab-pick="waiting"] .tab-mark');
+  assert.equal(await page.textContent('#view-memory [data-tab-pick="waiting"] .tab-mark'), "2");
+});
+
+await check("cards hide with their own class, never `hidden`", () => {
+  // Only the tab buttons are ever hidden here (all their cards are).
+  assert.ok(!/(part|card|c)\.hidden\s*=/.test(read("src/view-tabs.js")));
 });
 
 await browser.close();

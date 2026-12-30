@@ -32,6 +32,58 @@ export function selectTab(view, key) {
   }
 }
 
+const button = (view, key) => view?.querySelector(`.view-tabs [data-tab-pick="${key}"]`);
+const parts = (view, key) => [...view.querySelectorAll(`[data-tab="${key}"]:not(.view)`)];
+
+/**
+ * Puts a small count on a tab that holds something waiting for the owner, or
+ * takes it off (0). The number is read out with the tab's name.
+ */
+export function setTabMark(view, key, count) {
+  const b = button(view, key);
+  if (!b) return;
+  let mark = b.querySelector(".tab-mark");
+  if (!count) {
+    mark?.remove();
+    b.removeAttribute("aria-label");
+    return;
+  }
+  if (!mark) {
+    mark = document.createElement("span");
+    mark.className = "tab-mark";
+    mark.setAttribute("aria-hidden", "true");
+    b.append(mark);
+  }
+  mark.textContent = String(count);
+  const name = b.firstChild.textContent.trim();
+  b.setAttribute("aria-label", `${name}, ${count} waiting for you`);
+}
+
+/** Shows the first tab with something waiting; false when there is none. */
+export function selectMarkedTab(view) {
+  const b = view?.querySelector(".view-tabs button:not([hidden]) .tab-mark")?.parentElement;
+  if (!b) return false;
+  selectTab(view, b.dataset.tabPick);
+  return true;
+}
+
+/**
+ * A tab whose cards are all hidden ("Show or hide menus") is not offered. If
+ * it was the one on screen, the first tab still offered takes its place.
+ */
+function syncTabs(view) {
+  for (const key of tabKeys(view)) {
+    const cards = parts(view, key);
+    const b = button(view, key);
+    const none = cards.length > 0 && cards.every((c) => c.hidden);
+    if (b.hidden !== none) b.hidden = none;
+  }
+  if (button(view, view.dataset.tab)?.hidden) {
+    const next = view.querySelector(".view-tabs [data-tab-pick]:not([hidden])");
+    if (next) selectTab(view, next.dataset.tabPick);
+  }
+}
+
 /** Switches to the tab that holds `element`, so it can be scrolled to. */
 export function revealInTabs(element) {
   const part = element?.closest?.("[data-tab]:not(.view)");
@@ -48,5 +100,9 @@ export function wireViewTabs(root) {
     }
     const first = bar.querySelector("[data-tab-pick]");
     if (first) selectTab(view, first.dataset.tabPick);
+    // Cards are hidden and shown by the `hidden` attribute (menu visibility).
+    new MutationObserver(() => syncTabs(view))
+      .observe(view, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    syncTabs(view);
   }
 }

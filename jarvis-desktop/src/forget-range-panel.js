@@ -305,6 +305,10 @@ export function takeAnyPlace(freshMs = 60_000) {
   // named here too, as a literal, for the same reason "tutorials" is.
   if (left.place === PLACE || left.place === HISTORY_PLACE || left.place === "topics"
       || left.place === "tutorials" || left.place === "galaxy" || left.place === "privacy"
+      // A card asked for by its menu id (the palette, Find anything, "open my
+      // notes"): brain.js looks for it and ignores one it does not have.
+      || /^brain\.[a-z0-9.-]+$/.test(String(left.place))
+      || left.place === "coming-up"
       // A main-screen card's Open (hud-edit.js HOME_DESTINATIONS): a tab and
       // the card on it.
       || typeof left.card === "string") {

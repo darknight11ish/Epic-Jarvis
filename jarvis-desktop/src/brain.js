@@ -790,7 +790,7 @@ import { loadModelsCache, saveModelsCache } from "./models-cache.js";
 import * as Advisor from "./model-advisor.js";
 import { showPrivacy } from "./privacy-page.js";
 import { RULES_NOTE, showHelp } from "./help-page.js";
-import { revealInTabs, selectTab, wireViewTabs } from "./view-tabs.js";
+import { revealInTabs, selectMarkedTab, selectTab, setTabMark, wireViewTabs } from "./view-tabs.js";
 import { setFill, statusArt } from "./status-art.js";
 import * as BenchChoices from "./bench-choices.js";
 import { applyPreset } from "./focus-presets-bridge.js";
@@ -4149,6 +4149,7 @@ function renderProposals() {
   if (live) faultL.view = live;
   faultL.live = Boolean(live);
   const items = Array.isArray(body.pending) ? body.pending : [];
+  setTabMark($("view-memory"), "waiting", items.length);
   dom.memoryProposals.replaceChildren();
   if (faultL.live || faultL.said) dom.memoryProposals.append(faultNode());
   if (items.length) {
@@ -10465,9 +10466,29 @@ function compareNow(c) {
   return now;
 }
 
+/**
+ * The "Chats for me" tab's mark: a chat that stopped for the owner (a captcha
+ * or a sign-in page, a question, a support offer). A count only.
+ */
+function markChats() {
+  const stopped = (kind, v, s) => Boolean(s && s.state === "paused"
+    && (handoffPcLine(v.handoff, kind, s.id) || stuckPcLine(v.handoff, kind, s.id)));
+  let waiting = 0;
+  const bot = cb.view?.session;
+  if (bot && ((bot.live && bot.question) || stopped("chatbot", cb.view, bot))) waiting += 1;
+  const compare = cb.view?.compare;
+  if (compare?.live && compare.members.some((m) => m.question)) waiting += 1;
+  const help = sp.view?.chat;
+  if (help && ((help.live && (help.offer || help.question)) || stopped("support", sp.view, help))) {
+    waiting += 1;
+  }
+  markWorkTab("chats", waiting);
+}
+
 function paintChatbot() {
   const box = dom.chatbot;
   if (!box) return;
+  markChats();
   const v = cb.view;
   if (dom.chatbotVersion) dom.chatbotVersion.textContent = v ? chatbotVersionLine(v) : "";
   if (!v) {
@@ -11041,6 +11062,7 @@ function handoffAlert(line, tone) {
 function paintSupport() {
   const box = dom.support;
   if (!box) return;
+  markChats();
   const v = sp.view;
   if (dom.supportVersion) dom.supportVersion.textContent = v ? supportVersionLine(v) : "";
   if (!v) {
@@ -19197,6 +19219,15 @@ async function showPlace(place) {
     // named here so the one Help destination is greppable and cannot be
     // renamed out from under the palette by accident.
     await showView(place);
+  } else if (/^brain\.[a-z0-9.-]+$/.test(String(place)) && menuCard(place) && !tasksPartOf(place)) {
+    // A card asked for by its menu id (Find anything, "open my notes"): its
+    // view, its tab, and then the card itself.
+    takePlaceExtras();
+    const card = menuCard(place);
+    const view = card.closest(".view").id.replace(/^view-/, "");
+    if (ADVANCED_VIEWS.includes(view) && !advancedOpen) dom.advancedToggle?.click();
+    await showView(view);
+    scrollToCard(card);
   } else if (place === "coming-up") {
     // Coming up is on My day.
     await showView("myday");
@@ -19216,10 +19247,30 @@ async function showPlace(place) {
     // A main-screen card's Open also names the card on that tab.
     const card = takePlaceExtras()?.card;
     if (typeof card === "string") scrollToCard(document.getElementById(card));
+    else if (place === "work") openWaitingTab();
   } else {
     return false;
   }
   return true;
+}
+
+/** The card (or row) in a view with this menu id, or null. */
+function menuCard(id) {
+  // The Notes card has no menu id of its own; "open my notes" still means it.
+  if (id === "brain.memory.notes") return $("notes-card");
+  return document.querySelector(`.view [data-menu-id="${String(id)}"]`);
+}
+
+/** "Open Work": the tab with something waiting, now or once Work has read it. */
+let wantWaitingTabUntil = 0;
+function openWaitingTab() {
+  wantWaitingTabUntil = selectMarkedTab($("view-work")) ? 0 : Date.now() + 8_000;
+}
+
+/** Marks a Work tab, and takes "Open Work" to it if it is still waiting. */
+function markWorkTab(tab, waiting) {
+  setTabMark($("view-work"), tab, waiting);
+  if (waiting && Date.now() < wantWaitingTabUntil) openWaitingTab();
 }
 
 /** The Tasks page part holding the card with this menu id, or "". */

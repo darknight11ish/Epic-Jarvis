@@ -4698,6 +4698,9 @@ class MainActivity : FragmentActivity() {
                         onShowPrivate = ::showPrivateLists,
                         showPrivateBusy = ownerCheckBusy.value,
                     ) else HistoryScreen(
+                        // Privacy's "Chat history" lands on the switch.
+                        initialSection = sectionFor(Screen.HISTORY),
+                        onSectionConsumed = sectionConsumed,
                         // Only turning the switch ON waits for this - rule 4.
                         canAct = link == LinkState.CONNECTED && !stale,
                         onBack = { nav.back() },
@@ -5035,6 +5038,7 @@ class MainActivity : FragmentActivity() {
                                 nav.go(screen)
                             }
                         },
+                        paired = paired,
                         onOpenFeatures = { nav.go(Screen.FEATURES) },
                         onOpenFaq = { nav.go(Screen.FAQ) },
                         modifier = root,

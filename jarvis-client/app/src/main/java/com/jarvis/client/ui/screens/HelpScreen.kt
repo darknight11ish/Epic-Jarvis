@@ -43,6 +43,8 @@ fun HelpScreen(
     onBack: () -> Unit,
     /** "Connected", "Reconnecting" or "Not connected", for "Is the PC connected?". */
     linkWord: String,
+    /** A PC is paired: rows that need one are offered. */
+    paired: Boolean,
     onOpen: (HelpPage.Row) -> Unit,
     onOpenFeatures: () -> Unit,
     onOpenFaq: () -> Unit,
@@ -112,7 +114,7 @@ fun HelpScreen(
                             OpenableText(entry.title, listOf(entry.what, entry.where))
                         }
                     }
-                    items(HelpPage.CARDS, key = { it.title }) { card ->
+                    items(HelpPage.cards(paired), key = { it.title }) { card ->
                         PageCard(
                             card.title,
                             card.rows.map { row ->
@@ -126,7 +128,9 @@ fun HelpScreen(
                     }
                 }
                 HelpPage.Tab.EVERYTHING -> {
-                    item(key = "all") { Secondary(Features.OPEN, onClick = onOpenFeatures) }
+                    if (paired) {
+                        item(key = "all") { Secondary(Features.OPEN, onClick = onOpenFeatures) }
+                    }
                     item(key = "all-box") {
                         TextInput(query, { query = it }, placeholder = "Search every feature")
                     }
@@ -137,10 +141,11 @@ fun HelpScreen(
                 HelpPage.Tab.TUTORIALS -> item(key = "doors") {
                     PageCard(
                         HelpPage.Tab.TUTORIALS.label,
-                        listOf(
+                        listOfNotNull(
+                            // The tutorials live on the Brain, which needs a PC.
                             PageLine("Tutorials", "Open") {
                                 onOpen(HelpPage.Row("tutorials", "Tutorials", com.jarvis.client.ui.Screen.BRAIN, "tutorials"))
-                            },
+                            }.takeIf { paired },
                             PageLine("Questions and answers", "Open", onOpenFaq),
                         ),
                     )

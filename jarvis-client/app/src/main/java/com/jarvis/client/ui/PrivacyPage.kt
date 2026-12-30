@@ -1,5 +1,9 @@
 package com.jarvis.client.ui
 
+import com.jarvis.client.net.JarvisJson
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
 /**
  * The words and the destinations of the phone's Privacy page (the owner's
  * screen rework of 2026-12-30; the desktop's half is
@@ -65,6 +69,16 @@ object PrivacyPage {
             ),
         ),
     )
+
+    /** [com.jarvis.client.ui.OpenPlace]'s id for this screen. */
+    const val PLACE = "privacy"
+
+    /** [PLACE] when the answer's route says `open_brain: "privacy"`, else null. */
+    fun openFromRoute(header: String?): String? {
+        if (header.isNullOrBlank()) return null
+        val o = runCatching { JarvisJson.parseToJsonElement(header.trim()) as? JsonObject }.getOrNull()
+        return PLACE.takeIf { (o?.get("open_brain") as? JsonPrimitive)?.content == PLACE }
+    }
 
     /** "On", "Off", or "Open" when the PC did not say. */
     fun switchWord(on: Boolean?): String = when (on) {

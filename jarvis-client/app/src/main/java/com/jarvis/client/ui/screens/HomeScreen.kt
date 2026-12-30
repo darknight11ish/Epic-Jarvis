@@ -2973,7 +2973,7 @@ internal fun hudCardPlace(id: String): Pair<Screen, String?>? {
         "entry.appearance" -> return Screen.APPEARANCE to null
         "entry.voice-check" -> return Screen.VOICE_CHECK to null
         "entry.settings" -> return Screen.SETTINGS to null
-        "entry.help" -> return Screen.FAQ to null
+        "entry.help" -> return Screen.HELP to null
         "entry.history" -> return Screen.HISTORY to null
         "entry.checks" -> return Screen.CHECKS to null
     }

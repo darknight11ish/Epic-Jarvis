@@ -1,5 +1,6 @@
 package com.jarvis.client
 
+import com.jarvis.client.ui.OpenPlace
 import com.jarvis.client.ui.PrivacyPage
 import com.jarvis.client.ui.Screen
 import com.jarvis.client.ui.screens.BrainSections
@@ -44,6 +45,29 @@ class PrivacyPageTest {
                 else -> throw AssertionError("${row.id}: unexpected screen ${row.screen}")
             }
         }
+    }
+
+    @Test
+    fun `chat history lands on the history switch`() {
+        val row = rows.first { it.id == "history" }
+        assertEquals(Screen.HISTORY, row.screen)
+        assertEquals("settings", row.section)
+        val screen = source("ui/screens/HistoryScreen.kt")
+        assertTrue("HistoryScreen does not scroll to the section it is given",
+            screen.contains("ScrollToKeyOnce(mainList, initialSection"))
+        assertTrue("the switch stays folded away",
+            screen.contains("if (initialSection == \"settings\") settingsOpen = true"))
+        assertTrue("MainActivity does not pass the section to History",
+            source("MainActivity.kt").contains("initialSection = sectionFor(Screen.HISTORY)"))
+    }
+
+    @Test
+    fun `open the privacy page opens this screen`() {
+        assertEquals("privacy", PrivacyPage.openFromRoute("{\"open_brain\":\"privacy\"}"))
+        assertEquals(null, PrivacyPage.openFromRoute("{\"open_brain\":\"history\"}"))
+        assertEquals(OpenPlace.Where.Go(Screen.PRIVACY, null), OpenPlace.whereFor("privacy"))
+        assertEquals(OpenPlace.Where.Go(Screen.HELP, null), OpenPlace.whereFor("help"))
+        assertEquals(OpenPlace.Where.Go(Screen.FAQ, null), OpenPlace.whereFor("faq"))
     }
 
     @Test
