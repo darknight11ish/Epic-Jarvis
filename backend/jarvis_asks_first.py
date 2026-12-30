@@ -2802,6 +2802,13 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
     write = write or (lambda a, t: set_tier(a, t))
     armed = armed or _owner_check_armed
     classified = classified or _classified
+    if isinstance(body, dict) and body.get("action") in PHONE_STEPS \
+            and (body.get("ask") is True or body.get("choice") in ("ask", "block")):
+        # "Ask me first" while the phone-steps card waits: approving it must
+        # not loosen this line after all, even though none is written yet.
+        with _P_LOCK:
+            if _P_WAITING:
+                _P_TIGHTENED.add(body["action"])
     if isinstance(body, dict) and "choice" in body:
         # "Allow, ask or block" (2026-12-19): the same route, one more word.
         return request_choice(body, peer=peer, local=local, gate=gate, tier_of=tier_of,
@@ -6094,7 +6101,144 @@ def handle_tools(body, peer=None, local=None) -> tuple:
     return request_tool_enable(body, peer=peer, local=local)
 
 
+# ---------------------------------------------------------------------------
+# The two harmless phone steps: one card after an update (2026-12-30)
+# ---------------------------------------------------------------------------
+# The owner chose "stop asking for harmless phone actions" on 2026-12-12, and a
+# new settings file says so. An older one never got the two lines, so it still
+# asks. This raises ONE loosening card for the lines that are MISSING, once the
+# PC starts. A line the owner has written, "ask" included, is left alone. It is
+# a loosening card like any other: tier "ask", Windows Hello, only a person's
+# yes writes anything.
+
+PHONE_STEPS = ("phone_everyday", "phone_screen_read")
+#: How many unanswered cards before it stops offering. A card lasts minutes
+#: and one is raised per start at most, so this is days of being away.
+PHONE_CARD_TRIES = 10
+#: How long the start waits for the PC's Windows Hello check to be installed.
+PHONE_CARD_WAIT_S = 600
+
+_P_LOCK = threading.Lock()
+_P_WAITING: set = set()          # non-empty while the card is up
+_P_TIGHTENED: set = set()        # lines the owner made ask while it was up
+
+
+def _phone_card_path() -> Path:
+    return _config_dir() / "phone-steps-card.json"
+
+
+def _phone_card_state() -> dict:
+    try:
+        doc = json.loads(_phone_card_path().read_text(encoding="utf-8"))
+        return doc if isinstance(doc, dict) else {}
+    except Exception:                                         # noqa: BLE001
+        return {}
+
+
+def _phone_card_save(doc: dict) -> None:
+    p = _phone_card_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(json.dumps(doc), encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def _missing_phone_lines(path: Optional[Path] = None) -> list:
+    """The phone lines the settings file does not have at all. Cannot read it,
+    or it has no table to add them to: none, so nothing is offered."""
+    p = path or _toml_path()
+    try:
+        have = _tiers_of(_parse(Path(p).read_text(encoding="utf-8-sig")))
+    except Exception:                                         # noqa: BLE001
+        return []
+    if not have:
+        return []
+    return [a for a in PHONE_STEPS if a not in have]
+
+
+def phone_card(actions) -> str:
+    lines = "\n".join(f'{a} = "auto": {NOTE_ROW[a]}' for a in actions)
+    return "\n".join([
+        "Stop asking for harmless phone steps?",
+        "",
+        "You chose this on 12 December, but this PC's settings file never got the "
+        "lines, so Atlas still asks each time. Approving adds only these:",
+        "",
+        lines,
+        "",
+        "Lockdown still makes them ask. Approving it needs Windows Hello on this PC, or "
+        "your phone's fingerprint. You can make them ask again at any time on \"What "
+        "asks first\", and that is instant.",
+        "",
+        "If you say no: nothing changes, and Atlas does not ask about this again.",
+    ])
+
+
+def offer_phone_card(*, gate: Optional[Callable] = None,
+                     tier_of: Optional[Callable[[str], str]] = None,
+                     write: Optional[Callable] = None,
+                     armed: Optional[Callable[[], bool]] = None,
+                     classified: Optional[Callable[[str], bool]] = None,
+                     path: Optional[Path] = None) -> str:
+    """One card for the missing phone lines. -> "done", "set", "later",
+    "approved", "denied" or "unanswered". Never raises."""
+    try:
+        gate = gate or _gate
+        tier_of = tier_of or _tier
+        armed = armed or _owner_check_armed
+        classified = classified or _classified
+        write = write or (lambda a, t: set_tier(a, t, path=path))
+        state = _phone_card_state()
+        if state.get("done") or int(state.get("tries") or 0) >= PHONE_CARD_TRIES:
+            return "done"
+        missing = _missing_phone_lines(path)
+        if not missing:
+            return "set"
+        if lockdown_on() or not armed() or tier_of(LOOSEN_ACTION) != "ask" \
+                or not all(classified(a) for a in missing):
+            return "later"
+        with _P_LOCK:
+            if _P_WAITING:
+                return "later"
+            _P_WAITING.add("card")
+            _P_TIGHTENED.clear()
+        card = phone_card(missing)
+        try:
+            v = gate(LOOSEN_ACTION,
+                     {"text": card, "what": "stop asking for harmless phone steps",
+                      "setting": ", ".join(missing), "to": "auto",
+                      "leaves_this_pc": False}, card)
+        finally:
+            with _P_LOCK:
+                _P_WAITING.clear()
+        if getattr(v, "tier", "unknown") != "ask" or not _person_said_yes(v):
+            if getattr(v, "outcome", None) == "denied":
+                _phone_card_save({"done": "denied"})
+                return "denied"
+            _phone_card_save({"tries": int(state.get("tries") or 0) + 1})
+            return "unanswered"
+        with _L_SWITCH:
+            # Looked at again after the card: a line written meanwhile (made to
+            # ask again, or set by hand) stays as it is, and Lockdown wins.
+            if lockdown_on():
+                return "later"
+            for a in _missing_phone_lines(path):
+                if a in missing and a not in _P_TIGHTENED:
+                    write(a, "auto")
+                    _audit("asks_first.tier", {"action": a, "to": "auto",
+                                               "how": "loosened"})
+        _phone_card_save({"done": "approved"})
+        return "approved"
+    except Exception as exc:                                  # noqa: BLE001
+        _audit("asks_first.phone_card", {"outcome": "failed",
+                                         "why": type(exc).__name__})
+        return "later"
+
+
 def _reset_for_tests() -> None:
+    with _P_LOCK:
+        _P_WAITING.clear()
+        _P_TIGHTENED.clear()
     for st, lock in ((_L_STATE, _L_LOCK), (_LS_STATE, _LS_LOCK), (_T_STATE, _T_LOCK),
                      (_K_STATE, _K_LOCK), (_B_STATE, _B_LOCK), (_N_STATE, _N_LOCK)):
         with lock:
@@ -6102,3 +6246,25 @@ def _reset_for_tests() -> None:
                 v.clear()
     with _K_CACHE_LOCK:
         _K_CACHE.clear()
+
+
+def _phone_card_when_ready() -> None:
+    """The PC installs its Windows Hello check after the scheduler starts, so
+    wait for it on a thread of its own: an after-start job must not linger,
+    because shutting down waits for those."""
+    def run() -> None:
+        end = time.monotonic() + PHONE_CARD_WAIT_S
+        while not _owner_check_armed():
+            if time.monotonic() >= end:
+                return
+            time.sleep(2)
+        offer_phone_card()
+
+    threading.Thread(target=run, daemon=True, name="atlas-phone-card").start()
+
+
+try:
+    import jarvis_schedule as _S
+    _S.after_start(_phone_card_when_ready)
+except Exception:                                             # noqa: BLE001
+    pass

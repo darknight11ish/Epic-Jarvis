@@ -1022,11 +1022,14 @@ KINDS: dict = {}
 #: jarvis_screen_history (2026-12-12): registers no kind; imported here only so its
 #: once-a-minute look starts with the PC when the owner has turned it on (off by
 #: default). Not listed in Coming up, tells nobody.
+#: jarvis_asks_first (2026-12-30): registers no kind either; imported so the one
+#: card for the two phone lines can be raised once the PC has started.
 KIND_MODULES = ("jarvis_standby_schedule", "jarvis_briefing", "jarvis_tellme", "jarvis_focus",
                 "jarvis_next_time", "jarvis_tidy", "jarvis_today", "jarvis_decks",
                 "jarvis_topics", "jarvis_referee", "jarvis_tag_suggest", "jarvis_quotes",
                 "jarvis_watch", "jarvis_trash", "jarvis_ai_jobs", "jarvis_screen_history",
-                "jarvis_review_modes", "jarvis_scheduled_modes", "jarvis_reading_log", "jarvis_texts")
+                "jarvis_review_modes", "jarvis_scheduled_modes", "jarvis_reading_log", "jarvis_texts",
+                "jarvis_asks_first")
 
 
 def _coaching_hushed(kind: str) -> bool:
