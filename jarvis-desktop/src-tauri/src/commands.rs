@@ -145,7 +145,8 @@ pub struct ServiceStatus {
     pub detail: String,
     /// Parsed JSON body, when the service returned one and it was small enough
     /// to be worth keeping. Read by `check_server_health` for `/api/status`'s
-    /// own `ollama` field; never drawn by any window.
+    /// own `ollama` field. On the model row it holds `ollama_state` for
+    /// `lane-warning.js` ([`explain_model_row`]).
     pub payload: Option<serde_json::Value>,
     /// Only needed for something the owner may not use. The cloud escalation
     /// lane is off unless the owner has set one up: with no cloud lane, the
@@ -1945,7 +1946,8 @@ pub async fn check_server_health(app: AppHandle) -> Result<HealthReport, String>
         .as_ref()
         .and_then(|body| body.get("ollama"))
         .and_then(|v| v.as_bool());
-    let ollama = ollama_status(ollama_field, jarvis.latency_ms);
+    let mut ollama = ollama_status(ollama_field, jarvis.latency_ms);
+    explain_model_row(&mut ollama, jarvis.payload.as_ref());
 
     // The cloud lane is optional: not set up is the normal state, so it does
     // not turn every status check into "2/3 online - offline: Cloud model".
@@ -2009,6 +2011,33 @@ fn ollama_status(field: Option<bool>, latency_ms: u128) -> ServiceStatus {
         payload: None,
         optional: false,
     }
+}
+
+/// Adds why, from `/api/status`'s `ollama_state`: "model missing" and "could
+/// not check" read differently from "not running". The row's payload carries
+/// the state for `lane-warning.js`. A backend without the field changes nothing.
+fn explain_model_row(row: &mut ServiceStatus, body: Option<&serde_json::Value>) {
+    let Some(state) = body
+        .and_then(|b| b.get("ollama_state"))
+        .and_then(|v| v.as_str())
+    else {
+        return;
+    };
+    let model = body
+        .and_then(|b| b.get("ollama_model"))
+        .and_then(|v| v.as_str())
+        .unwrap_or_default();
+    match state {
+        "model_missing" => {
+            row.detail =
+                format!("model missing — its server is answering, but does not have {model}");
+        }
+        "unknown" => {
+            row.detail = "could not check the local model just now".to_string();
+        }
+        _ => {}
+    }
+    row.payload = Some(serde_json::json!({ "state": state, "model": model }));
 }
 
 /// The state of the model lane the PC's chat uses - `GET /api/model-lanes`.
@@ -7814,7 +7843,9 @@ pub fn quit_app(app: AppHandle) {
 
 #[cfg(test)]
 mod health_tests {
-    use super::{all_measured_online, ollama_status, summarise_health, ServiceStatus};
+    use super::{
+        all_measured_online, explain_model_row, ollama_status, summarise_health, ServiceStatus,
+    };
 
     fn svc(id: &'static str, name: &'static str, online: bool, optional: bool) -> ServiceStatus {
         ServiceStatus {
@@ -7838,6 +7869,25 @@ mod health_tests {
         let mut row = svc("ollama", "Ollama", state != Some(false), false);
         row.model_online = state;
         row
+    }
+
+    #[test]
+    fn a_missing_model_and_an_unchecked_one_do_not_read_as_not_running() {
+        let body = serde_json::json!({ "ollama_state": "model_missing", "ollama_model": "m:1" });
+        let mut row = ollama_status(Some(false), 1);
+        explain_model_row(&mut row, Some(&body));
+        assert!(row.detail.starts_with("model missing"), "{}", row.detail);
+        assert!(row.detail.contains("m:1"), "{}", row.detail);
+
+        let body = serde_json::json!({ "ollama_state": "unknown" });
+        let mut row = ollama_status(None, 1);
+        explain_model_row(&mut row, Some(&body));
+        assert!(row.detail.starts_with("could not check"), "{}", row.detail);
+
+        let mut row = ollama_status(Some(false), 1);
+        explain_model_row(&mut row, Some(&serde_json::json!({})));
+        assert!(row.detail.starts_with("not running"), "{}", row.detail);
+        assert!(row.payload.is_none());
     }
 
     /// The everyday state: no cloud lane set up. The backend still answers the

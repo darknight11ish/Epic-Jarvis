@@ -605,6 +605,26 @@ def t_show_the_named_project_opens_the_projects_screen():
         sys.modules.pop("jarvis_projects", None)
 
 
+def t_a_self_test_is_not_a_program():
+    """2026-12-30: "run a self test" opened a program called "self test"."""
+    for said in ("run a self test", "Run the self-test.", "can you run a self test please",
+                 "run diagnostics", "start a health check", "run preflight", "open self test",
+                 "run a test"):
+        got = O.parse(said)
+        opened = O.resolve(got[0], got[1]) if got else None
+        check(f"{said!r} opens nothing and points at the preflight",
+              opened is not None and opened.kind == "refused"
+              and "selftest.py --preflight" in opened.said, opened)
+        intent = Q.match(said)
+        fields = Q.route_fields(Q.run(intent, None, 0.0)) if intent else {}
+        check(f"{said!r} sends no open_app", "open_app" not in fields, fields)
+    for said in ("is everything working", "is everything ok"):
+        check(f"{said!r} still goes to the model", Q.match(said) is None, Q.match(said))
+    check("'are you working' keeps its own answer",
+          Q.match("are you working").name == "working_now")
+    check("'run notepad' still opens it", where("run notepad")[0] == "app")
+
+
 def main():
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

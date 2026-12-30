@@ -340,7 +340,7 @@ fn covered_focused(app: &AppHandle) -> bool {
 /// whatever else is on screen; their words ("Atlas is watching") are the whole
 /// point of them, and blocking them would hide the notice that Atlas is
 /// listening or looking - the opposite of what this project wants.
-pub const SNAPSHOT_LABELS: [&str; 10] = [
+pub const SNAPSHOT_LABELS: [&str; 11] = [
     crate::QUICKBAR_LABEL,
     crate::HUD_LABEL,
     crate::windows::WIDGET_LABEL,

@@ -450,7 +450,6 @@ object OpenPlace {
         "models" to Where.Go(Screen.BRAIN, "models"),
         "model" to Where.Go(Screen.BRAIN, "models"),
         "jobs" to Where.Go(Screen.BRAIN, "jobs"),
-        "tasks" to Where.Go(Screen.BRAIN, "tasks"),
         "goals" to Where.Go(Screen.BRAIN, "goals"),
         // Habits and Mood (2026-12-10, HabitsMoodPlate.kt): two Brain plates now.
         "habits" to Where.Go(Screen.BRAIN, "habits"),

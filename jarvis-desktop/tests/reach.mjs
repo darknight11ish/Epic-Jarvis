@@ -44,6 +44,16 @@ const check = async (name, fn) => {
   catch (e) { fails.push(name); console.log(`FAIL  ${name}\n      ${e.message}`); }
 };
 
+await check("what can go out is read from the PC, and an older PC shows none", async () => {
+  const [first] = Object.values(C);
+  const out = readReach(first).outbound;
+  assert.equal(out.title, "What can go out");
+  assert.ok(out.groups.length >= 5);
+  assert.ok(out.groups[0].rows[0].lines.some((l) => l.startsWith("Goes to: ")));
+  assert.equal(readReach({ ...first, outbound: undefined }).outbound, null);
+  assert.ok(read("src/settings.html").includes('id="outbound"'), "Settings has no place for it");
+});
+
 /* ── The words ────────────────────────────────────────────────────────── */
 
 await check("the words for the screen are the PC's own", async () => {

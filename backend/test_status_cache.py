@@ -68,6 +68,92 @@ class Fake:
         return code, obj
 
 
+def status_light(mod):
+    """2026-12-30: the light asks the server chat asks, for the chat's model.
+
+    A real loopback server stands in for Ollama; OLLAMA_URL points at a dead
+    port, the chat's lane at the live one, as after applying a preset.
+    """
+    import json
+    import tempfile
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    import jarvis_models
+    import jarvis_presets
+
+    reply = {"body": b""}
+
+    class Tags(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200 if self.path == "/api/tags" else 404)
+            self.end_headers()
+            self.wfile.write(reply["body"])
+
+        def log_message(self, *a):
+            pass
+
+    def names(*got):
+        reply["body"] = json.dumps({"models": [{"name": n} for n in got]}).encode()
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Tags)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    dead = "http://127.0.0.1:9"
+    lane = {"url": f"http://127.0.0.1:{server.server_address[1]}"}
+    conf = Path(tempfile.mkdtemp()) / "config.toml"
+    conf.write_text('[intelligence]\ndefault_model = "gemma4:12b"\n', encoding="utf-8")
+    sent = []
+    keep = {n: mod.Handler.__dict__.get(n) for n in ("do_GET", "do_POST", "_send")}
+    swaps = [(mod, "OLLAMA_URL", dead), (mod, "active_ollama_url", lambda: lane["url"]),
+             (mod, "CONFIG_FILE", conf), (mod, "_reachable", lambda u, timeout=1.5: False),
+             (mod, "_origin_ok", lambda _s: True), (mod, "_token_ok", lambda _s: True),
+             (mod, "_status_probe", mod._status_probe),
+             (jarvis_models, "current_model", lambda: None)]
+    old = [(o, n, getattr(o, n, None)) for o, n, _ in swaps]
+    try:
+        for o, n, v in swaps:
+            setattr(o, n, v)
+        mod.Handler._send = lambda self, code, obj, *a: sent.append(obj)
+        mod._STATUS_CACHE.update({"ollama": False})       # the warm-up poll
+        jarvis_presets.install(mod.Handler, origin_ok=mod._origin_ok,
+                               token_ok=mod._token_ok, read_body=mod._read_body)
+
+        def ask():
+            h = mod.Handler.__new__(mod.Handler)
+            h.path, h.headers, h.client_address = "/api/status?force=1", {}, ("127.0.0.1", 5)
+            h.do_GET()
+            return sent[-1].get("ollama"), sent[-1].get("ollama_state")
+
+        names("gemma4:12b")
+        got = ask()
+        check("the light asks the chat's server, not OLLAMA_URL", got == (True, "ok"), got)
+        names("gemma4:26b")
+        got = ask()
+        check("a server without the model is 'model_missing', not green",
+              got == (False, "model_missing"), got)
+        check("... and names the model", sent[-1].get("ollama_model") == "gemma4:12b", sent[-1])
+        reply["body"] = b"not json"
+        got = ask()
+        check("an unreadable answer is 'could not check', neither up nor down",
+              got == (None, "unknown"), got)
+        lane["url"] = dead
+        got = ask()
+        check("nothing listening is 'server_down'", got == (False, "server_down"), got)
+        check("a model with no tag means :latest",
+              jarvis_presets._model_present("qwen3", ["qwen3:latest"])
+              and not jarvis_presets._model_present("qwen3", ["qwen3:14b"]))
+    finally:
+        for o, n, v in old:
+            setattr(o, n, v)
+        for n, v in keep.items():
+            if v is None:
+                if n in mod.Handler.__dict__:
+                    delattr(mod.Handler, n)
+            else:
+                setattr(mod.Handler, n, v)
+        mod._STATUS_CACHE.clear()
+        server.shutdown()
+
+
 def main() -> int:
     if not HUD.is_file():
         print("skip  jarvis-backend/jarvis_hud.py is not here")
@@ -263,6 +349,8 @@ def main() -> int:
         mod._reachable, mod._http_json = real_reachable, real_http
         mod._origin_ok, mod._token_ok = real_origin, real_token
         mod._STATUS_CACHE.clear()
+
+    status_light(mod)
 
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
     if FAILED:

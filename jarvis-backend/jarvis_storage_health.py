@@ -306,6 +306,11 @@ DENY_PARTS = frozenset({
 #: here, because a `.bak` may be the only copy of something.
 _SNAPSHOT_FILE = re.compile(r"(?:\.before-[^\\/]*|\.backup-[^\\/]*|\.old-[^\\/]*|\.old)$",
                             re.IGNORECASE)
+#: What counts as a log inside `_jarvis-logs`. The same folder also holds the
+#: update switches, the rollback record and other state (`*.json`, the lock), so
+#: "old logs" moves these files only, never the folder.
+_LOG_SUFFIXES = (".log", ".txt")
+LOG_FOLDER = "_jarvis-logs"
 #: Directory names an update left behind.
 _SNAPSHOT_DIR = re.compile(r"^_jarvis-deploy-backup-")
 #: Prefixes of throw-away files and folders Atlas itself makes in %TEMP%.
@@ -664,9 +669,13 @@ def _shape_ok(category: str, path) -> bool:
     if category == "pycache":
         if is_dir:
             return name == "__pycache__"
-        return bool(re.match(r"^.+\.py[co]$", name, re.IGNORECASE))
+        return (bool(re.match(r"^.+\.py[co]$", name, re.IGNORECASE))
+                and (os.path.basename(os.path.dirname(os.path.normpath(os.fspath(path))))
+                     == "__pycache__" or _has_source(path)))
     if category == "logs":
-        return is_dir and name == "_jarvis-logs"
+        parent = os.path.basename(os.path.dirname(os.path.normpath(os.fspath(path))))
+        return (parent == LOG_FOLDER and not _is_reparse(path) and os.path.isfile(path)
+                and name.lower().endswith(_LOG_SUFFIXES))
     if category == "old_deploy_snapshots":
         if is_dir:
             return bool(_SNAPSHOT_DIR.search(name))
@@ -792,8 +801,10 @@ def _snapshot_item(path, kind: str, category: str = "") -> dict:
                       max_entries=SET_ASIDE_MAX_ENTRIES,
                       max_seconds=SET_ASIDE_MAX_SECONDS)
     else:
-        stats = _walk(path, max_depth=6, max_entries=MAX_TEMP_DIR_FILES,
-                      max_seconds=0.5)
+        # A temporary folder is deleted whole, so its age must count the files
+        # at every depth, not only the top few.
+        stats = _walk(path, max_depth=SET_ASIDE_MAX_DEPTH if category == "temp_files" else 6,
+                      max_entries=MAX_TEMP_DIR_FILES, max_seconds=0.5)
     try:
         st = os.stat(path)
         created = int(getattr(st, "st_ctime_ns", int(st.st_ctime * 1e9)))
@@ -834,6 +845,12 @@ def _item(path, category: str, action: str) -> dict:
 # ---------------------------------------------------------------------------
 #   Finding the candidates (bounded, and nothing outside the allowlist)
 # ---------------------------------------------------------------------------
+
+def _has_source(path) -> bool:
+    """True when a loose .pyc/.pyo has its .py beside it. Without one it is the
+    only copy of that code, and deleting it would not "come back by itself"."""
+    return os.path.isfile(os.path.splitext(os.fspath(path))[0] + ".py")
+
 
 def _find_pycache(root, out: list, unsafe: list, skip_names=()) -> None:
     """Every `__pycache__` folder and loose `.pyc` under `root`, bounded.
@@ -876,7 +893,7 @@ def _find_pycache(root, out: list, unsafe: list, skip_names=()) -> None:
                 elif entry.is_file(follow_symlinks=False):
                     if entry.name.lower().endswith((".pyc", ".pyo")):
                         parent = os.path.basename(folder)
-                        if parent != "__pycache__":
+                        if parent != "__pycache__" and _has_source(entry.path):
                             out.append(entry.path)
             except OSError:
                 continue
@@ -899,6 +916,23 @@ def _find_snapshot_items(live: Path, out: list) -> None:
             elif entry.is_file(follow_symlinks=False):
                 if _SNAPSHOT_FILE.search(entry.name):
                     out.append(entry.path)
+        except OSError:
+            continue
+
+
+def _find_log_files(folder: Path, out: list) -> None:
+    """The log files at the top of `_jarvis-logs`, never its state files."""
+    try:
+        if not folder.is_dir() or _is_reparse(folder):
+            return
+        entries = list(os.scandir(folder))
+    except OSError:
+        return
+    for entry in entries:
+        try:
+            if (entry.name.lower().endswith(_LOG_SUFFIXES) and not _is_reparse(entry.path)
+                    and entry.is_file(follow_symlinks=False)):
+                out.append(entry.path)
         except OSError:
             continue
 
@@ -956,7 +990,8 @@ def _find_temp_items(temp: Path, out: list, unsafe: list) -> None:
             if entry.is_dir(follow_symlinks=False):
                 if not _no_reparse_inside(entry.path):
                     unsafe.append({"path": entry.path,
-                                   "why": "the folder holds a link or junction, so it is not safe to clear"})
+                                   "why": "the folder holds a link or junction, or is too big "
+                                          "to check, so it is not safe to clear"})
                     continue
                 out.append(entry.path)
             elif entry.is_file(follow_symlinks=False):
@@ -1054,12 +1089,7 @@ def candidates(roots=None) -> dict:
     unsafe: list = []
     if live is not None:
         _find_pycache(live, found["pycache"], unsafe)
-        logs = live / "_jarvis-logs"
-        try:
-            if logs.is_dir() and not _is_reparse(logs):
-                found["logs"].append(logs)
-        except OSError:
-            pass
+        _find_log_files(live / LOG_FOLDER, found["logs"])
         _find_snapshot_items(live, found["old_deploy_snapshots"])
         found["old_update_backups"].extend(_old_update_backups(live))
     calls_base = _call_audio_base(rmap)
@@ -1526,6 +1556,8 @@ def plan_cleanup(categories=None, roots=None, *, now=None, store: bool = True) -
                     ok, why = False, "the repository tracks this file, so it is never cleared"
             if ok and cat == "temp_files":
                 ok, why = _old_enough(raw, now, TEMP_MIN_AGE_SECONDS)
+                if ok and (raw.get("bounded") or raw.get("unreadable")):
+                    ok, why = False, "Atlas could not check everything in it, so it is left alone"
             if ok and cat == "set_aside":
                 if raw.get("links"):
                     ok, why = False, "it holds a link or junction, so it is not safe to clear"
@@ -1901,7 +1933,13 @@ def apply_cleanup(categories, confirm_token, *, now=None) -> dict:
             try:
                 dest_parent.mkdir(parents=True, exist_ok=True)
                 target = _quarantine_target(dest_parent, str(item.get("name") or "item"))
-                shutil.move(os.fspath(path), os.fspath(target))
+                # A rename, never a copy: both are on one disk (checked above),
+                # and a file another program has open is left where it is.
+                os.rename(os.fspath(path), os.fspath(target))
+            except PermissionError:
+                result["skipped"].append({"path": os.fspath(path),
+                                          "why": "it is open or in use, so it was left alone"})
+                continue
             except OSError as exc:
                 return _stop(result, path, "it could not be moved ({0})".format(exc))
             result["moved_bytes"] += int(item.get("bytes") or 0)

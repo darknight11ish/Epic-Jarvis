@@ -361,6 +361,7 @@ import {
 // The approval clock's own second-level ticker (2026-10-08 cohesion audit,
 // finding 2: this file's `setInterval(..., 1000)` and widget.js's).
 import { clockTimer, IDLE_MS } from "./clock-timer.js";
+import { mountSlashMenu } from "./slash-commands.js";
 // The PC answering with its own model down: one rule, three windows
 // (`laneWarning`'s sentences, `paintLaneWarning`'s DOM half). The widget and
 // the HUD window import the same file, so the three cannot come to different
@@ -2540,6 +2541,7 @@ function applyHealth(report) {  if (!report || !Array.isArray(report.services)) 
     document,
     ollama ? ollama.online !== false : null,
     core ? core.online : null,
+    ollama?.payload?.state,
   );
   // Both halves of the lane row are drawn from ONE read of
   // `/api/model-lanes` (`lane-start.js`'s button and `lane-auto.js`'s line about
@@ -8152,7 +8154,7 @@ followZoom(() => syncWindowHeight());
 // the primer's, and left with it on 2026-10-27; "/" is the one door now.) It
 // never opens over a waiting gate - that card is the top surface then, and
 // covering it would hide the one thing the app stops for.
-mountPalette({
+const palette = mountPalette({
   openPlace: openPlaceFromPalette,
   canOpen: () => !state.approval,
   // "Show or hide menus" is cosmetic (nothing is turned off), so a hidden menu
@@ -8163,6 +8165,18 @@ mountPalette({
   onClose: () => syncWindowHeight(),
   onReset: () => findMyStuff?.reset(),
   onSearch: () => findMyStuff?.run(),
+});
+// "/" lists shortcuts under the box (slash-commands.js).
+mountSlashMenu({
+  prompt: dom.prompt,
+  list: $("slash-menu"),
+  openFinder: () => palette?.openPalette(),
+  canOpen: () => !state.approval,
+  resize: () => syncWindowHeight(),
+  filled: () => {
+    autoGrowPrompt();
+    syncNoteChip();
+  },
 });
 // "Search my stuff" inside Find anything (find-my-stuff.js). A chat opens the
 // Brain's History tab; a saved fact opens the Brain.

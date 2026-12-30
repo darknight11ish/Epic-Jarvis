@@ -941,6 +941,47 @@ object JarvisRuntime {
         }
     }
 
+    /** "Scroll and read without asking": on waits for the phone's check. */
+    private val freeScrollGate = com.jarvis.client.data.FreeScrollGate()
+
+    /** A request to turn it on that the screen should show a check for. */
+    val freeScrollAsked = freeScrollGate.asked
+
+    /** Counts saves, so the Settings switch reads the store again. */
+    private val _freeScrollChanges = MutableStateFlow(0)
+    val freeScrollChanges: StateFlow<Int> = _freeScrollChanges
+
+    /**
+     * The one way free scrolling is changed, by the switch, typing or speech.
+     * Off is saved at once. On is only asked for: MainActivity runs the check.
+     * Returns the line to show.
+     */
+    fun setFreeScroll(store: com.jarvis.client.data.AppControlStore, on: Boolean): String {
+        val s = com.jarvis.client.data.ScreenAsk
+        if (!on) {
+            freeScrollGate.cancel()
+            store.setFreeScroll(false)
+            _freeScrollChanges.value += 1
+            return s.FREE_OFF_SAID
+        }
+        if (store.freeScroll()) return s.FREE_ON_SAID
+        if (screenLocked()) return s.FREE_LOCKED
+        freeScrollGate.request(android.os.SystemClock.elapsedRealtime())
+        return s.FREE_ASK_SAID
+    }
+
+    /** True when the check for [ask] should be shown now (once, fresh, unlocked). */
+    fun takeFreeScrollAsk(ask: com.jarvis.client.data.FreeScrollGate.Ask): Boolean =
+        freeScrollGate.take(ask, android.os.SystemClock.elapsedRealtime(), screenLocked())
+
+    /** Only after a passed fingerprint or PIN check. */
+    fun freeScrollConfirmed(context: Context, ask: com.jarvis.client.data.FreeScrollGate.Ask) {
+        if (!freeScrollGate.stillWanted(ask)) return
+        com.jarvis.client.data.AppControlStore(context).setFreeScroll(true)
+        _freeScrollChanges.value += 1
+        setNotice(com.jarvis.client.data.ScreenAsk.FREE_ON_SAID)
+    }
+
     /** A read or scroll the owner asked for, worked out on this phone. */
     private sealed interface ScreenWork {
         /** Not one: the words go on as an ordinary message. */
@@ -968,8 +1009,7 @@ object JarvisRuntime {
         val s = com.jarvis.client.data.ScreenAsk
         val asked = s.parse(text) ?: return ScreenWork.NotOne
         if (asked is com.jarvis.client.data.ScreenAsk.Asked.Free) {
-            store.setFreeScroll(asked.on)
-            return ScreenWork.Say(if (asked.on) s.FREE_ON_SAID else s.FREE_OFF_SAID)
+            return ScreenWork.Say(setFreeScroll(store, asked.on))
         }
         if (asked is com.jarvis.client.data.ScreenAsk.Asked.IsFree) {
             return ScreenWork.Say(if (store.freeScroll()) s.FREE_ON_SAID else s.FREE_OFF_SAID)
@@ -1325,7 +1365,7 @@ object JarvisRuntime {
      * words are an ordinary question for the PC. Nothing is sent when a line
      * comes back, so a model can never flip one of these switches.
      */
-    fun phoneLocalCommand(text: String?, spoken: Boolean = false): String? {
+    fun phoneLocalCommand(text: String?, spoken: Boolean = false, own: Boolean = true): String? {
         playQueueCommand(text)?.let { return it }
         readMemoriesLocalCommand(text)?.let { return it }
         phoneExtrasCommand(text)?.let { return it }
@@ -1356,7 +1396,7 @@ object JarvisRuntime {
         // Timers, alarms, reminders and notes on the phone alone - ONLY while
         // the PC cannot be reached (2026-12-14). With the link up the words go
         // to the PC, whose own tools and cards own these jobs.
-        if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text, spoken)?.let { return it }
+        if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text, spoken, own)?.let { return it }
         return null
     }
 
@@ -2144,7 +2184,9 @@ object JarvisRuntime {
             chat.showPhoneAnswer(message, line)
             return line
         }
-        phoneLocalCommand(message)?.let { line ->
+        val own = provenance == com.jarvis.client.net.Provenance.TYPED ||
+            provenance == com.jarvis.client.net.Provenance.VOICE
+        phoneLocalCommand(message, own = own)?.let { line ->
             val said = com.jarvis.client.offline.PhoneOnlyWords.withoutPc(line)
             chat.showPhoneAnswer(message, said)
             return said
@@ -2284,8 +2326,14 @@ object JarvisRuntime {
         return offerCloudAlone(app, last, incognito, lead = null)
     }
 
-    private fun phoneToolAnswer(text: String?, spoken: Boolean = false): String? {
+    private fun phoneToolAnswer(text: String?, spoken: Boolean = false, own: Boolean = true): String? {
         val app = appContext ?: return null
+        // A day, date or repeat the Clock app would get wrong: Atlas's own
+        // reminder (offline/PhoneDayReminder.kt), never an alarm for today.
+        val now = java.time.LocalDateTime.now()
+        com.jarvis.client.offline.PhoneDayReminder.read(text, now)?.let {
+            return phoneDayReminder(app, it, now, spoken, own)
+        }
         val action = com.jarvis.client.offline.PhoneToolsAndroid.parse(text)
             // Dates and "can you ...?" are worked out by code, never by the model.
             ?: return com.jarvis.client.offline.PhoneDates.answer(text, java.time.LocalDateTime.now())
@@ -2297,6 +2345,36 @@ object JarvisRuntime {
         // stays on the phone.
         return runCatching {
             com.jarvis.client.offline.PhoneToolsAndroid.run(app, action) { if (!spoken) rememberForPc(it) }
+        }.getOrNull()
+    }
+
+    /**
+     * Keeps [command] in this phone's own reminders, or says why not; null when
+     * the words were pasted or shared, which are never kept. A one-off typed
+     * reminder is also copied to the PC when it is back. A repeating one is
+     * not: the PC's copy could ring only once.
+     */
+    private fun phoneDayReminder(
+        app: android.content.Context,
+        command: com.jarvis.client.offline.MyDayWords.Command,
+        now: java.time.LocalDateTime,
+        spoken: Boolean,
+        own: Boolean,
+    ): String? {
+        if (!own) return null
+        if (!com.jarvis.client.offline.PhoneToolsAndroid.settings(app).enabled) {
+            return com.jarvis.client.offline.PhoneTools.OFF
+        }
+        val add = command as? com.jarvis.client.offline.MyDayWords.Command.AddReminder
+            ?: return (command as com.jarvis.client.offline.MyDayWords.Command.Refuse).line
+        if (chat.temporary.value) return com.jarvis.client.offline.MyDayBook.INCOGNITO
+        return runCatching {
+            val book = com.jarvis.client.offline.MyDayAndroid.book(app)
+            val before = book.data().reminders.size
+            val line = book.run(add, now)
+            if (book.data().reminders.size == before) return@runCatching line
+            val canRing = androidx.core.app.NotificationManagerCompat.from(app).areNotificationsEnabled()
+            line + com.jarvis.client.offline.PhoneDayReminderWords.kept(canRing)
         }.getOrNull()
     }
 
@@ -4960,7 +5038,7 @@ object JarvisRuntime {
      */
     suspend fun refreshModelState() {
         if (_link.value != LinkState.CONNECTED) return
-        api.status().onOk { s -> _status.value = _status.value?.copy(ollama = s.ollama) ?: s }
+        api.status().onOk { s -> _status.value = _status.value?.copy(ollama = s.ollama, ollamaState = s.ollamaState) ?: s }
     }
 
     /**
@@ -15531,7 +15609,9 @@ object JarvisRuntime {
             if (picture == null && attachment == null &&
                 com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(chat.problem.value?.kind)
             ) {
-                phoneToolAnswer(message)?.let { line ->
+                val own = provenance == com.jarvis.client.net.Provenance.TYPED ||
+                    provenance == com.jarvis.client.net.Provenance.VOICE
+                phoneToolAnswer(message, own = own)?.let { line ->
                     chat.showPhoneAnswer(message, line)
                     return line
                 }
