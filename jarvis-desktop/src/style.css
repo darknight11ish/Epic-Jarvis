@@ -4674,3 +4674,40 @@ html.jarvis-asleep .shell,
 html.jarvis-asleep .approval {
   animation-play-state: running !important;
 }
+
+/* The "/" shortcuts (slash-commands.js): under the ask box, inside the bar. */
+.slash-menu {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+
+.slash-menu[hidden] {
+  display: none;
+}
+
+.slash-row {
+  display: flex;
+  gap: 12px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.slash-row[aria-selected="true"] {
+  background: var(--surface-active);
+  color: var(--text);
+}
+
+.slash-name {
+  min-width: 7em;
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+}

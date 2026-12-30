@@ -6763,6 +6763,21 @@ private fun Composer(
             }
         }
     }
+    // "/" lists shortcuts; a tap fills the box and sends nothing.
+    val shortcuts = com.jarvis.client.ui.parts.SlashCommands.matches(text)
+    if (shortcuts.isNotEmpty()) {
+        FlowRow(
+            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            for (shortcut in shortcuts) {
+                com.jarvis.client.ui.parts.Secondary("${shortcut.command}  ${shortcut.label}") {
+                    actions.onDraftChange(shortcut.text)
+                }
+            }
+        }
+    }
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Bottom,
