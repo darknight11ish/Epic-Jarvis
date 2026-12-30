@@ -2409,15 +2409,15 @@
       <section class="card" id="permissions">
         <h2>Atlas's access at a glance</h2>
         <div class="perm-row">
-          <button type="button" class="st-btn" id="perm-pause" disabled>Pause everything</button>
+          <button type="button" class="btn" id="perm-pause" disabled>Pause everything</button>
           <span class="help" id="perm-pause-said" role="status">Checking…</span>
         </div>
         <h3 class="subhead">This PC</h3>
         <p class="help">Windows decides whether any app may use these.</p>
         <div class="perm-row">
-          <button type="button" data-perm-windows="windows-microphone">Microphone</button>
-          <button type="button" data-perm-windows="windows-camera">Camera</button>
-          <button type="button" data-perm-windows="windows-notifications">Notifications</button>
+          <button type="button" class="btn" data-perm-windows="windows-microphone">Microphone</button>
+          <button type="button" class="btn" data-perm-windows="windows-camera">Camera</button>
+          <button type="button" class="btn" data-perm-windows="windows-notifications">Notifications</button>
         </div>
         <h3 class="subhead">Recent activity</h3>
         <ul class="perm-list" id="perm-recent"></ul>
@@ -2492,6 +2492,12 @@
           <ul class="caps" id="reach-tools" aria-labelledby="reach-tools-title"></ul>
           <p class="note" id="reach-tools-none" hidden></p>
           <p class="note" id="reach-rest"></p>
+          <details class="more" id="outbound" hidden>
+            <summary id="outbound-title">What can go out</summary>
+            <p class="note" id="outbound-detail"></p>
+            <div id="outbound-groups"></div>
+            <div id="outbound-notes"></div>
+          </details>
           <div class="row">
             <button class="btn small" id="reach-refresh" type="button">Refresh</button>
           </div>

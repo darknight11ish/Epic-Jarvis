@@ -1,0 +1,1 @@
+- **"Pick up where we left off" no longer offers a quick question (2026-12-30).** It offered "what is five plus three". Both apps now offer your last chat only if you pinned it, filed it under a project, or it went at least three rounds; otherwise the line is not shown. The switch is unchanged.

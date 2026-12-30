@@ -1,0 +1,1 @@
+- **Phone: turning free scrolling on now asks for your fingerprint or PIN.** This covers the switch and saying "you can scroll without asking". Turning it off is instant, as before.

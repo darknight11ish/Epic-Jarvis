@@ -884,6 +884,25 @@ def t_the_enforcement_pair_is_honest():
           and isinstance(half["available"], bool) and isinstance(half["wired"], bool), half)
 
 
+def t_what_can_go_out():
+    o = R.view(ctx())["outbound"]
+    rows = [r for g in o["groups"] for r in g["rows"]]
+    keys = {"name", "to", "sends", "why", "asks", "offline", "lockdown"}
+    check("what can go out: every way out has every line filled in",
+          len(rows) > 20 and all(set(r) == keys and all(r.values()) for r in rows))
+    check("... and each has its own name", len({r["name"] for r in rows}) == len(rows))
+    said = json.dumps(o).lower()
+    check("... and it never promises that nothing else leaves",
+          "stays on this pc" not in said and "nothing leaves" not in said)
+    check("... and it says no exact words are kept",
+          any("no list of the exact words" in n for n in o["notes"]))
+    find = [r for r in rows if "Find me an app" in r["name"]][0]
+    import inspect
+    import jarvis_app_finder as F
+    check("... Find me an app: the line says Lockdown does not stop it, while it does not",
+          ("NOT" in find["lockdown"]) == ("lockdown" not in inspect.getsource(F).lower()), find)
+
+
 def t_both_apps_say_the_same_words():
     js = (REPO / "jarvis-desktop" / "src" / "reach.js").read_text(encoding="utf-8")
     kt = (REPO / "jarvis-client" / "app" / "src" / "main" / "java" / "com" / "jarvis" /
@@ -987,7 +1006,7 @@ if __name__ == "__main__":
                t_tools_are_the_tool_loops_own_list,
                t_the_tool_list_reads_the_same_fallback_the_turn_does,
                t_it_only_reads, t_sending_email_is_one_entry,
-               t_never_raises, t_cloud_lanes_are_the_modules_own, t_the_quick_answer,
+               t_what_can_go_out, t_never_raises, t_cloud_lanes_are_the_modules_own, t_the_quick_answer,
                t_the_patch, t_account_secrets_from_credential_manager_show_too,
                t_both_apps_say_the_same_words, t_both_apps_read_the_current_contract,
                t_the_enforcement_pair_is_honest,

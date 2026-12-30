@@ -207,6 +207,32 @@ export const HOME_FALLBACK_PLACE = Object.freeze({
   reminders: "coming-up",
 });
 
+/** Where Open really goes for a card whose own page is not the top of
+ *  Settings (before 2026-12-30 they all opened that). `card` is an element id
+ *  on brain.html (`view` is its tab) or settings.html. Cards without a row
+ *  here open the place their `opens` names. */
+const brainCard = (view, card) => Object.freeze({ window: "brain", view, card });
+const settingsCard = (card) => Object.freeze({ window: "settings", card });
+export const HOME_DESTINATIONS = Object.freeze({
+  calendar: brainCard("myday", "myday-calendar-card"),
+  briefing: brainCard("myday", "briefing-card"),
+  "pinned-facts": brainCard("memory", "memory-profile-card"),
+  topics: brainCard("memory", "topics-card"),
+  wiki: brainCard("memory", "wiki-card"),
+  pictures: brainCard("projects", "pictures-root"),
+  quiz: brainCard("work", "quiz-card"),
+  decks: brainCard("work", "decks-card"),
+  focus: brainCard("work", "focus-card"),
+  jobs: brainCard("tasks", "jobs-card"),
+  "voice-check": settingsCard("voice"),
+  models: brainCard("faculties", "models-card"),
+  compute: brainCard("faculties", "compute-card"),
+  skills: brainCard("faculties", "skills-card"),
+  spending: settingsCard("spending"),
+  retirement: brainCard("work", "retirement-card"),
+  projects: brainCard("projects", "projects-root"),
+});
+
 export const HOME_CARDS = Object.freeze([
   // ---- the four that are on from the start: the HUD's own main screen
   {
@@ -2563,12 +2589,28 @@ export function mountHudEditor(options = {}) {
       return;
     }
     // Navigation only: the same command the Settings gear and the first-run
-    // card already use, and it changes no setting.
+    // card already use, and it changes no setting. The card's own place is
+    // left in storage for the window to read (the roads main.js and brain.js
+    // already use: BRAIN_PLACE_KEY and SETTINGS_PLACE_KEY).
+    const to = HOME_DESTINATIONS[card.key];
+    const where = to && to.window === "brain" ? "the Brain" : "Settings";
     try {
-      invoke("open_fix_place", { place: "settings" });
-      announce(`${card.label}: opened Settings.`);
+      if (to) {
+        const storage = globalThis.localStorage;
+        if (to.window === "brain") {
+          storage.setItem("jarvis.brain.place",
+            JSON.stringify({ place: to.view, card: to.card, at: Date.now() }));
+        } else {
+          storage.setItem("jarvis.settings.place",
+            JSON.stringify({ place: to.card, at: Date.now() }));
+        }
+      }
+    } catch { /* no storage: the window opens at its top */ }
+    try {
+      invoke("open_fix_place", { place: to ? to.window : "settings" });
+      announce(`${card.label}: opened ${where}.`);
     } catch {
-      announce(`${card.label} opens in Settings, which is on the PC.`);
+      announce(`${card.label} opens in ${where}, which is on the PC.`);
     }
   }
 

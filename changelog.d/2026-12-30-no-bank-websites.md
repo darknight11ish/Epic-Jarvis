@@ -1,0 +1,1 @@
+- **Atlas will not read or scroll bank websites** - in your phone browser, app control now refuses bank and money sites, and refuses when it cannot see the address bar. It goes by the site's address, so a bank it does not know may not be caught. Needs the new phone app.

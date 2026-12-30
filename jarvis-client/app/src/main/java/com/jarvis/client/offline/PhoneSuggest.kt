@@ -123,6 +123,8 @@ object PhoneSuggest {
 
     /** The one time of day in [said] after "at", "by" or "for", or null. */
     private fun alarmIn(said: String, now: LocalTime): PhoneTools.Action.Alarm? {
+        // "Wake me Friday at 7" must not be offered as an alarm for today.
+        if (PhoneDayReminder.namesAnotherDay(said)) return null
         val words = tokens(said)
         val tomorrow = words.any { it.equals("tomorrow", ignoreCase = true) }
         val found = LinkedHashSet<PhoneTools.Action>()

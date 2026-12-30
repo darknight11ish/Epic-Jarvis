@@ -112,9 +112,12 @@ def build_world(tmp: Path) -> dict:
     write(live / "jarvis-framework.toml", b"[autonomy]\n")
     write(live / "keep-me.txt", b"the owner's own file\n")
     write(live / "__pycache__" / "jarvis_hud.cpython-312.pyc", PYC_LIVE)
+    write(live / "loose.py", b"x = 1\n")
     write(live / "loose.pyc", PYC_LOOSE)
     write(live / "_jarvis-logs" / "hud-2026-11-03.log", LOG_ONE)
     write(live / "_jarvis-logs" / "events.log", LOG_TWO)
+    write(live / "_jarvis-logs" / "update-settings.json", b'{"on_failed_check": "undo"}')
+    write(live / "_jarvis-logs" / "update-record.json", b'{"version": 1}')
     write(live / "_jarvis-deploy-backup-tool-20261031-152759" / "jarvis_hud.py.before",
           DEPLOY_FILE)
     write(live / "jarvis_hud.py.before-repair-20261030-124403", BEFORE_FILE)
@@ -307,8 +310,8 @@ def t_scan_finds_the_candidate_categories():
           pyc["bytes"] == len(PYC_LIVE) + len(PYC_LOOSE) + len(PYC_REPO_ONE)
           + len(PYC_REPO_TWO) + len(PYC_REPO_THREE), pyc["bytes"])
     logs = cands["logs"]
-    check("logs: one item (the _jarvis-logs folder) with both files counted",
-          logs["count"] == 1 and logs["bytes"] == len(LOG_ONE) + len(LOG_TWO),
+    check("logs: the two log files only, never the update switches beside them",
+          logs["count"] == 2 and logs["bytes"] == len(LOG_ONE) + len(LOG_TWO),
           (logs["count"], logs["bytes"]))
     snaps = cands["old_deploy_snapshots"]
     check("old deploy snapshots: the deploy folder and the three old copies",
@@ -380,7 +383,8 @@ def t_dry_run_is_exactly_the_allowlist():
           and "Nothing has been deleted" in default_plan["message"],
           default_plan.get("message"))
     expected_all = pycache_paths(world) | snapshot_paths(world) | {
-        expected_dir(world["live"] / "_jarvis-logs"),
+        expected_dir(world["live"] / "_jarvis-logs" / "hud-2026-11-03.log"),
+        expected_dir(world["live"] / "_jarvis-logs" / "events.log"),
         expected_dir(world["temp"] / "jarvis-run-123"),
         expected_dir(world["temp"] / "f6-scratch.tmp"),
     }
@@ -508,6 +512,24 @@ def t_apply_pycache_deletes_exactly_the_plan():
               H.apply_cleanup(["pycache"], plan["token"], now=NOW + 31)["ok"] is False)
 
 
+def t_only_what_really_rebuilds_or_is_old_is_deleted():
+    with tempfile.TemporaryDirectory() as raw:
+        world = build_world(Path(raw))
+        only = write(world["live"] / "vendor" / "compiled_only.pyc", b"the only copy")
+        deep = world["temp"] / "jarvis-run-123"
+        for i in range(8):
+            deep = deep / "d{0}".format(i)
+        later = NOW + 40 * 24 * 3600
+        fresh = write(deep / "fresh.txt", b"in use")
+        os.utime(fresh, (later - 5, later - 5))
+        plan = H.plan_cleanup(["pycache", "temp_files"], world["roots"], now=later)
+        names = [i["name"] for i in plan["items"]]
+        check("a .pyc with no .py beside it is never planned",
+              only.name not in names, names)
+        check("a temp folder with a new file deep inside is not old",
+              "jarvis-run-123" not in names, names)
+
+
 def t_apply_stops_when_a_planned_file_changed():
     with tempfile.TemporaryDirectory() as raw:
         world = build_world(Path(raw))
@@ -579,8 +601,11 @@ def t_logs_and_snapshots_are_quarantined_not_deleted():
                 kept += moved.stat().st_size
         check("the quarantined bytes equal the planned bytes", kept == planned_bytes,
               (kept, planned_bytes))
+        check("the update switches and rollback record stay where they are",
+              (world["live"] / "_jarvis-logs" / "update-settings.json").is_file()
+              and (world["live"] / "_jarvis-logs" / "update-record.json").is_file())
         check("the live folder no longer holds the logs or the old copies",
-              not (world["live"] / "_jarvis-logs").exists()
+              not (world["live"] / "_jarvis-logs" / "events.log").exists()
               and not (world["live"] / "_jarvis-state.json.before-reseal-20261030-144905").exists())
         check("the live program's own files survive the quarantine",
               (world["live"] / "jarvis_hud.py").is_file()
@@ -1070,7 +1095,8 @@ def t_a_card_of_long_paths_is_never_cut():
 # ---------------------------------------------------------------------------
 
 def main():
-    for fn in (t_build_cache_search_has_a_total_time_limit,
+    for fn in (t_only_what_really_rebuilds_or_is_old_is_deleted,
+               t_build_cache_search_has_a_total_time_limit,
                t_scan_reports_folders_and_disks,
                t_scan_finds_the_candidate_categories,
                t_scan_skips_links_and_junctions,

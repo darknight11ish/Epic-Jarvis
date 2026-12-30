@@ -8,8 +8,10 @@ package com.jarvis.client.net
  *
  * The same rules as the desktop's `pickUpRow` (hud-history.js), so both apps
  * offer the same chat: the newest row that is not the chat already open, not
- * archived, a kind "Continue this chat" may carry on, and updated within the
- * last week. Pure, so a JVM test pins it.
+ * archived, a kind "Continue this chat" may carry on, updated within the last
+ * week, and worth going back to ([worthReturning]; 2026-12-30, the owner was
+ * offered "what is five plus three"). Only the newest is ever considered: when
+ * it was a quick question, nothing is offered. Pure, so a JVM test pins it.
  */
 object PickUp {
     /** The touch's id on the PC (`jarvis_manner.TOUCHES`). */
@@ -27,6 +29,17 @@ object PickUp {
     /** The tap that reopens it, and the one that hides the line. */
     const val OPEN = "Pick up"
     const val NOT_NOW = "Not now"
+
+    /**
+     * Stored messages (the owner's and Atlas's both count) before a chat that
+     * is neither pinned nor filed is more than a quick question: five is at
+     * least three questions.
+     */
+    const val MIN_TURNS = 5
+
+    /** Pinned or filed by the owner, or long enough to be a piece of work. */
+    fun worthReturning(row: ChatLog.Summary): Boolean =
+        row.pinned || row.tagId != null || (row.turns ?: 0) >= MIN_TURNS
 
     /** The chat to offer, or null. */
     data class Offer(val id: String, val title: String) {
@@ -52,6 +65,7 @@ object PickUp {
         if (row.id == skipped) return null
         if (row.archived) return null
         if (row.kind !in ChatLog.CONTINUABLE) return null
+        if (!worthReturning(row)) return null
         val updated = row.updated ?: return null
         if (nowSeconds - updated > MAX_AGE_SECONDS) return null
         return Offer(row.id, shortTitle(row.title))
