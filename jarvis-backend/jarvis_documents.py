@@ -529,6 +529,27 @@ def off_limits(path, *, write: bool = False) -> str:
         return "The Protected from Atlas list could not be checked, so nothing was done."
 
 
+def off_limits_checker(*, write: bool = False):
+    """``off_limits`` for a walk over many files: a function of one path, with
+    the list read once. Make a new one for every operation; never keep one."""
+    guard = _protection()
+    if guard is None:
+        return lambda path: ""
+    failed = "The Protected from Atlas list could not be checked, so nothing was done."
+    try:
+        check = guard.path_checker(write=write)
+    except Exception:                                       # noqa: BLE001
+        return lambda path: failed
+
+    def why(path) -> str:
+        try:
+            return str(check(path) or "")
+        except Exception:                                   # noqa: BLE001
+            return failed
+
+    return why
+
+
 def _norm(path: str) -> str:
     """A folder as it is kept: the real place, links followed."""
     return os.path.realpath(os.path.expanduser(str(path)))

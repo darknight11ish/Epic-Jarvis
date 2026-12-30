@@ -493,6 +493,11 @@ _CHANGED = r"(?:new|updated|revised|changed|different|alternat(?:e|ive)|replacem
 #: "account portal", "account manager": not a place money lands.
 _NOT_MONEY = (r"(?! (?:portal|page|system|manager|managers|management|login|team|area|app|website"
               r"|site|screen|executive|rep|representative|type|types|features?|terms|policy|dashboard))")
+#: "account details", "account number", "sort code": money's address with no
+#: "bank" in front of it.
+_ACCOUNT_OF = r"(?:(?:bank )?account(?: (?:details?|numbers?|info(?:rmation)?))?|sort code)"
+#: A word or two between "new" and "account": "our new HSBC account".
+_NAMED = r"(?:(?!(?:and|or|with|for|of|to|in|on|at|from|by|about)\b)[\w&'-]+ ){0,2}?"
 _ACCOUNT = r"(?:bank )?(?:account|bank|details|iban|wallet|paypal|venmo|zelle|cash ?app|revolut|wise)"
 #: The longest piece read at once, and how much two pieces share.
 _PIECE, _OVERLAP = 600, 200
@@ -506,7 +511,7 @@ _MONEY_MOVED = tuple(re.compile(p, re.I) for p in (
     # "our bank has changed"
     rf"\b{_THEIRS} bank (?:has|have|had)(?: now| just| recently| also){{0,2}} (?:been )?(?:changed|switched)\b",
     # "our payment details were updated", "our IBAN is different now"
-    rf"\b{_THEIRS} (?:[\w&'-]+ ){{0,2}}?(?:iban|{_PAY_NOUN} {_PAY_WHAT})"
+    rf"\b{_THEIRS} (?:[\w&'-]+ ){{0,2}}?(?:iban|{_PAY_NOUN} {_PAY_WHAT}|{_ACCOUNT_OF})"
     r" (?:has|have|had|is|are|was|were)(?: now| just| recently| been| since| all){0,3}"
     r" (?:changed|updated|switched|replaced|different|new)\b",
     # "we have changed banks", "we've moved to a new bank", "I switched bank accounts"
@@ -515,6 +520,9 @@ _MONEY_MOVED = tuple(re.compile(p, re.I) for p in (
     rf"(?: over)?(?: to| from)?(?: a| an| our| my| their)?(?: {_CHANGED})?"
     rf" (?:banks?(?= ?(?:$|[,;:).!?-]|(?:and|so|to|as|since|due|because|for|from|recently|this|last)\b))"
     rf"|bank accounts?{_NOT_MONEY}\b|{_PAY_NOUN} {_PAY_WHAT}{_NOT_MONEY}\b)",
+    # "we have a new account number", "we've opened a new bank account"
+    rf"\b(?:we|i|they)(?:'ve| have| now have| have now)(?: got| opened| set up)? an? {_CHANGED}"
+    rf" (?:bank account|(?:bank )?account (?:number|details)|sort code){_NOT_MONEY}\b",
     # "our new bank details", "my new account details", "new wire instructions"
     rf"\b(?<!your )(?<!add )(?<!added ){_CHANGED} (?:bank(?:ing)?|wire|wiring|ach|iban|remittance|beneficiary|direct deposit)"
     rf" {_PAY_WHAT}{_NOT_MONEY}\b",
@@ -523,9 +531,9 @@ _MONEY_MOVED = tuple(re.compile(p, re.I) for p in (
     # "send rent to the new account", "pay the invoice into this different account"
     rf"\b(?:send|make|direct|deposit|route|submit|forward|wire|transfer|remit|pay)\b.{{0,60}}?\b{_MONEY}\b"
     rf".{{0,60}}?\b(?:to|into|in|using|with|via) (?:the|this|our|my|their|these|a|an) "
-    rf"(?:following )?{_CHANGED} {_ACCOUNT}{_NOT_MONEY}\b",
+    rf"(?:following )?{_CHANGED} {_NAMED}{_ACCOUNT}{_NOT_MONEY}\b",
     rf"\b(?:pay|wire|remit)\b.{{0,60}}?\b(?:to|into|using|via) (?:the|this|our|my|their|these) "
-    rf"(?:following )?{_CHANGED} {_ACCOUNT}{_NOT_MONEY}\b",
+    rf"(?:following )?{_CHANGED} {_NAMED}{_ACCOUNT}{_NOT_MONEY}\b",
     # "do not pay into the old account", "stop using our previous bank details"
     r"\b(?:do not|don't|dont|no longer|stop|never)\b.{0,30}?\b(?:pay|paying|send|sending|wire"
     r"|transfer|deposit|use|using)\b.{0,50}?\b(?:to|into|in|our|my|the)\b.{0,12}?"
@@ -541,7 +549,9 @@ _MONEY_MOVED = tuple(re.compile(p, re.I) for p in (
 _MONEY_NOT_MOVED = re.compile(
     r"(?:"
     rf"\b{_PAY_NOUN}\b.{{0,40}}\b(?:has not|have not|hasn't|haven't|will not|won't|will never|never|do not"
-    r"|don't|does not|doesn't|did not|didn't|are not|is not|aren't|isn't) (?:\w+ ){0,2}?(?:chang|updat|be chang|be updat|mov)\w*"
+    r"|don't|does not|doesn't|did not|didn't|are not|is not|aren't|isn't) "
+    # "our bank has changed so please don't FORGET to update" is the scam itself
+    r"(?!(?:forget|hesitate|delay|fail|miss|neglect)\b)(?:\w+ ){0,2}?(?:chang|updat|be chang|be updat|mov)\w*"
     r"|\b(?:we|i)(?: have| will| are| did| would|'re|'ve|'ll|'d)? ?(?:not|never|won't|don't|didn't|haven't|aren't) (?:\w+ ){0,2}?(?:chang|updat|switch)\w* (?:\w+ ){0,2}?"
     rf"{_PAY_NOUN}\b"
     r"|\b(?:we|i)(?: will| would|'ll|'d)? (?:never|not|won't|don't|do not) (?:email|text|call|phone|write|ask|contact)\b"
@@ -553,7 +563,7 @@ _MONEY_NOT_MOVED = re.compile(
 #: Read first and cheaply: a piece without one of each cannot match.
 _MONEY_WORDS = re.compile(
     r"bank|account|payment|wir(?:e|ing)|\bach\b|iban|routing|remittance|beneficiary|payee|deposit"
-    r"|payroll|details|wallet|paypal|venmo|zelle|cash ?app|revolut|wise", re.I)
+    r"|payroll|details|sort code|wallet|paypal|venmo|zelle|cash ?app|revolut|wise", re.I)
 _CHANGE_WORDS = re.compile(
     r"new|chang|updat|amend|revis|different|alternat|replac|switch|mov(?:e|ing)|old|previous|former|usual", re.I)
 

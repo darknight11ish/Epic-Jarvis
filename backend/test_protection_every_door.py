@@ -249,6 +249,7 @@ def t_story_desk():
     base = folder("Family")
     DESK._SEAMS["folders"] = lambda: [str(base)]
     DESK._SEAMS["allowed"] = lambda path: DOCS.allowed_path(path, [str(base)])
+    DESK._SEAMS["snapshot"] = lambda _path, _why: {"ok": True}
 
     def refused(act) -> str:
         try:
@@ -276,10 +277,65 @@ def t_story_desk():
             check(f"{name} is refused in a read-only desk", "Read-only" in why, why)
         check("... and nothing in it changed", tree() == before)
         protect()
-        DESK.page_new({"person": person, "title": "School"})
+        page = DESK.page_new({"person": person, "title": "School"})["page"]
         check("not protected, the page is made", tree() != before)
+
+        # 2026-12-30 review: saving a page wrote into a read-only folder (the
+        # backup it takes first is skipped for ten minutes after the last one),
+        # and a cut-off recording stopped the person's page opening.
+        sha = DESK._page_text(next((base / DESK.DESK_FOLDER / "Rosa" / DESK.WRITING).glob("*.md")))[1]
+        sha = DESK.page_save({"person": person, "page": page, "was": sha,
+                              "text": "# School\n\nFirst day.\n"})["sha"]
+        # The same for the two other places that save over the owner's words: a
+        # corrected typed page, and one line of a transcript.
+        import jarvis_story_people as PEOPLE
+        import jarvis_story_typing as TYPING
+        rosa = base / DESK.DESK_FOLDER / "Rosa"
+        (rosa / PEOPLE.FILES).mkdir(exist_ok=True)
+        (rosa / PEOPLE.FILES / "letter.jpg").write_bytes(b"x")
+        typed = rosa / PEOPLE.FILES / "letter - typed.txt"
+        typed.write_text("Dear Mum.\n", encoding="utf-8")
+        notes = DESK._notes(rosa)
+        notes["files"].setdefault("letter.jpg", {})["typed"] = typed.name
+        DESK._save_notes(rosa, notes)
+        (rosa / DESK.RECORDINGS / "talk.wav").write_bytes(b"x")
+        said = rosa / DESK.RECORDINGS / "talk.txt"
+        said.write_text("[00:00:01] Rosa: helo\n", encoding="utf-8")
+        real_transcript = DESK._transcript
+        DESK._transcript = lambda _f, _p: (said, said.read_text(encoding="utf-8"), said.read_bytes())
+        try:
+            typed_sha = DESK._page_text(typed)[1]
+            before = tree()
+            protect((base, "readonly"))
+            for name, act in (
+                    ("a typed page", lambda: TYPING.typed_save(
+                        {"person": person, "file": DESK._id("x", "letter.jpg"),
+                         "was": typed_sha, "text": "Dear Dad.\n"})),
+                    ("a transcript line", lambda: DESK.fix_line(
+                        {"person": person, "rec": DESK._id("r", "talk.wav"), "line": 0,
+                         "was": "helo", "words": "hello"}))):
+                why = refused(act)
+                check(f"{name} is not saved in a read-only desk",
+                      "Read-only" in why and tree() == before, why)
+        finally:
+            DESK._transcript = real_transcript
+            protect()
+
+        left = base / DESK.DESK_FOLDER / "Rosa" / DESK.RECORDINGS / ".coming-u_cut.wav"
+        left.write_bytes(b"half a recording")
+        old_time = left.stat().st_mtime - DESK.UPLOAD_IDLE_S - 60
+        os.utime(left, (old_time, old_time))
+        before = tree()
+        protect((base, "readonly"))
+        why = refused(lambda: DESK.page_save({"person": person, "page": page, "was": sha,
+                                              "text": "# School\n\nFirst day. More.\n"}))
+        check("a page is not saved in a read-only desk, though a copy was just taken",
+              "Read-only" in why and tree() == before, why)
+        why = refused(lambda: DESK.person_view(person))
+        check("a read-only person's page still opens, and nothing moves",
+              why == "" and tree() == before, why)
     finally:
-        DESK._SEAMS["folders"] = DESK._SEAMS["allowed"] = None
+        DESK._SEAMS["folders"] = DESK._SEAMS["allowed"] = DESK._SEAMS["snapshot"] = None
         protect()
 
 
@@ -358,13 +414,29 @@ def t_notion_import():
 def t_a_broken_check_refuses():
     root = folder("Broken")
     (root / "a.jpg").write_bytes(b"x")
-    real = P.path_refusal
+    real, real_many = P.path_refusal, P.path_checker
     P.path_refusal = lambda *_a, **_k: 1 / 0
+    P.path_checker = lambda *_a, **_k: (lambda _path: 1 / 0)
     try:
         check("a protection check that breaks refuses the path",
               DOCS.off_limits(str(root)) != "" and PHOTOS.list_photos(root) == [])
     finally:
-        P.path_refusal = real
+        P.path_refusal, P.path_checker = real, real_many
+    # 2026-12-30 review: the list was read again for every file of a search.
+    for i in range(20):
+        (root / f"more{i}.jpg").write_bytes(b"x")
+    protect((folder("Elsewhere"), "blocked"), (root / "a.jpg", "blocked"))
+    reads, real_load = [], P.load
+    P.load = lambda: (reads.append(1), real_load())[1]
+    try:
+        found = PHOTOS.list_photos(root)
+    finally:
+        P.load = real_load
+        protect()
+    check("a walk over 21 files reads the list once, and still leaves out the blocked one",
+          len(reads) == 1 and len(found) == 20 and "a.jpg" not in found, (len(reads), found[:3]))
+    for i in range(20):
+        (root / f"more{i}.jpg").unlink()
     check("working again, the path is allowed", DOCS.off_limits(str(root)) == ""
           and PHOTOS.list_photos(root) == ["a.jpg"])
 

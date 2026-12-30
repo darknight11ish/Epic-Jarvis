@@ -386,6 +386,42 @@ def t_the_run_claim_check_leaves_true_sentences_alone():
         check(f"not a claim: {text}", CLAIMS.strip_false_completion(text, denied) == (text, 0))
 
 
+def t_a_denied_command_is_not_claimed_because_something_else_worked():
+    """2026-12-30 review: another action tool succeeding used to back "I ran the
+    command" for a command the owner had just refused."""
+    refused = {"tool": "shell_exec", "ran": False, "ok": False, "outcome": "denied"}
+    other = {"tool": "set_reminder", "ran": True, "ok": True, "outcome": "no card needed"}
+    said = "Your reminder is set. I ran the command for you."
+    for steps in ([refused, other], [other, refused]):
+        kept, dropped = CLAIMS.strip_false_completion(said, steps)
+        check("the false sentence is taken out and the true one stays",
+              dropped == 1 and "ran the command" not in kept and "reminder is set" in kept, kept)
+    replaced = CLAIMS.replace_false_completion(said, [refused, other])[0]
+    check("... and it never says nothing at all was done",
+          "Nothing was actually done" not in replaced and "command did not run" in replaced,
+          replaced)
+    failed = dict(other, ok=False)
+    check("another tool that ran and failed does not back it either",
+          CLAIMS.strip_false_completion(said, [refused, failed])[1] >= 1)
+    ran = {"tool": "shell_exec", "ran": True, "ok": True, "outcome": "approved"}
+    check("a command that did run keeps the sentence",
+          CLAIMS.strip_false_completion(said, [refused, ran]) == (said, 0))
+
+    got = turn("run the shell command, then make a note called Pump",
+               [[shell("denied4")],
+                [call("vault_write", op="create", path="Pump.md", text="Checked.")],
+                "I ran the command for you."],
+               ["deny", "approve"])
+    check("in a real turn: the command was refused and then the note was written",
+          [s[:2] for s in outcomes(got)] == [("shell_exec", False), ("vault_write", True)]
+          and runs("denied4") == 0, outcomes(got))
+    check("... the answer does not say the command ran",
+          "I ran the command" not in got.text, got.text)
+    check("... it says the command did not run, not that nothing was done",
+          "The command did not run." in got.text
+          and "Nothing was actually done" not in got.text, got.text)
+
+
 # ---------------------------------------------------------------------------
 # 3. Nobody answered: nothing, then or later
 # ---------------------------------------------------------------------------
@@ -599,6 +635,7 @@ if __name__ == "__main__":
         for fn in (t_approved_happens_exactly_once,
                    t_denied_never_happens_and_is_not_claimed,
                    t_the_run_claim_check_leaves_true_sentences_alone,
+                   t_a_denied_command_is_not_claimed_because_something_else_worked,
                    t_an_expired_card_does_nothing,
                    t_the_same_request_after_a_no_needs_a_new_card,
                    t_an_unknown_action_is_never_approved_silently,

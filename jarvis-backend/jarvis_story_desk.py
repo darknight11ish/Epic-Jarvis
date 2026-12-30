@@ -703,6 +703,10 @@ def upload_start(body: dict) -> dict:
 def _recover(base: Path) -> None:
     """A recording that was cut off (Atlas restarted, the app closed) is kept, not thrown
     away: what arrived gets a name you can see."""
+    try:
+        _may_write(base)
+    except Refused:
+        return                  # read-only: left as it is, and the person's page still opens
     busy = {up["part"].name for up in _UPLOADS.values()}
     for left in base.glob(".coming-*") if base.is_dir() else ():
         try:
@@ -878,6 +882,7 @@ def fix_line(body: dict) -> dict:
     words = re.sub(r"\s+", " ", _words(body.get("words"), 2000))
     if not words:
         raise Refused("Type what was said.")
+    _may_write(path)
     saved = _snapshot(str(path), "fixed a line in a transcript")
     if not saved.get("ok"):
         raise Refused("A copy of the old version could not be saved first, so nothing was changed.", 409)
@@ -1065,6 +1070,7 @@ def page_new(body: dict) -> dict:
     if not title or title.startswith("."):
         raise Refused("Give the page a title.")
     base = folder / WRITING
+    _may_write(base)
     base.mkdir(exist_ok=True)
     path = _free_path(_inside(base), title, ".md")
     with open(path, "x", encoding="utf-8", newline="\n") as handle:
@@ -1089,6 +1095,7 @@ def page_save(body: dict) -> dict:
                           "still on the screen: copy them, then open the page again.", 409)
         if text == old:
             return {"said": "Saved.", "sha": sha}
+        _may_write(path)
         fresh = time.time() - _SNAPPED.get(str(path), 0) < SNAPSHOT_EVERY_S
         # A big cut is always worth its own copy, however recent the last one was.
         if old.strip() and (not fresh or len(text) < len(old) * 0.7):

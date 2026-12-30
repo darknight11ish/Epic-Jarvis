@@ -73,6 +73,15 @@ MOVES_MONEY = (
     "Due to fraud on our old account, please pay into the new account.",
     "Send the payment to my new Venmo.",
     "Send rent to\nthe new\naccount below.",
+    # 2026-12-30 review: ordinary wordings that got no warning
+    "Our account details have changed.",
+    "Please note our account number has changed.",
+    "Our account has changed.",
+    "Our sort code has changed.",
+    "Our bank has changed so please don't forget to update your standing order.",
+    "Please direct future payments to our new HSBC account.",
+    "We have a new account number.",
+    "We've opened a new bank account for rent.",
     # hidden from a person's eye or a plain search
     "Our ba\u200bnk details have changed.",
     "<p>Our <b>bank</b> details&nbsp;have changed</p>",
@@ -87,6 +96,8 @@ LEAVE_ALONE = (
     "Statement of account\nDate, Payee, Amount\n2 Jan, NEW WORLD FOODS, 18.20\n"
     "3 Jan, TRANSFER TO SAVINGS ACCOUNT, 200.00\nClosing balance 1,014.55",
     "Your direct deposit of $2,100 has arrived.",
+    "Our account details have not changed.",
+    "Our account manager has changed.",
     "Your new account number ends in 5521. Welcome to First Bank.",
     "New payee details added: J Smith. If this was not you, call us.",
     # ordinary invoices

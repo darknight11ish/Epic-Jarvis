@@ -782,10 +782,26 @@ def _card_backs(sentence: str, steps) -> bool:
                 and not _MORE_THAN_THE_CARD.search(sentence))
 
 
+#: The tools that run a command, a script or a program.
+COMMAND_TOOLS = frozenset({"shell_exec", "run_data_script", "rea_investigate"})
+#: Said when such a claim is taken out of an answer in which something else DID
+#: happen, so "nothing was actually done" would be untrue.
+COMMAND_NOT_RUN_LINE = "(The command did not run.)"
+
+
+def command_not_run(steps) -> bool:
+    """A command was asked for and none ran (Deny, no answer, refused). Then
+    "I ran the command" is false whatever else worked in the same answer."""
+    ran = [bool(s.get("ran")) for s in steps or ()
+           if isinstance(s, dict) and s.get("tool") in COMMAND_TOOLS]
+    return bool(ran) and not any(ran)
+
+
 def _run_backs(sentence: str, steps) -> bool:
     """A command or script really RAN, even if it failed: "I ran the command,
     but it stopped with an error" is then true, and is never taken out."""
     return bool(CLAIMS_RAN_COMMAND.search(sentence)
+                and not command_not_run(steps)
                 and any(isinstance(s, dict) and s.get("ran")
                         and s.get("tool") not in READ_ONLY_TOOLS for s in steps or ()))
 
@@ -883,8 +899,16 @@ def strip_false_completion(text: str, steps) -> tuple:
         backed = action_succeeded(steps)
     except Exception:
         backed = False
+    # Something else worked, but the command did not: then only the sentences
+    # that say it ran are taken out.
+    only_run = False
     if backed:
-        return original, 0
+        try:
+            only_run = command_not_run(steps)
+        except Exception:
+            only_run = False
+        if not only_run:
+            return original, 0
     # Split KEEPING the separators (a newline is not part of a sentence in
     # _SENTENCE's own reading), so dropping a sentence cannot swallow a
     # paragraph break or the space before the next word.
@@ -893,6 +917,7 @@ def strip_false_completion(text: str, steps) -> tuple:
     dropped = 0
     for i, part in enumerate(parts):
         if i % 2 == 1 and part.strip() and sentence_claims_action(part) \
+                and (not only_run or CLAIMS_RAN_COMMAND.search(part)) \
                 and not _card_backs(part, steps) and not _run_backs(part, steps):
             dropped += 1
             continue
@@ -920,6 +945,8 @@ def replace_false_completion(text: str, steps, *, spoken: bool = False,
     if not dropped:
         return str(text or ""), False
     line = bare_yes_nothing_line(spoken) if owner_bare_yes else nothing_done_line(spoken)
+    if action_succeeded(steps):
+        line = COMMAND_NOT_RUN_LINE
     body = kept.strip()
     return ((body + "\n\n" + line) if body else line), True
 

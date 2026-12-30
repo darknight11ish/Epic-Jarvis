@@ -25903,6 +25903,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 # search my notes"), and a card claim is false whatever tool
                 # ran before it.
                 if (not _JC.action_succeeded(steps)
+                        or _JC.command_not_run(steps)
                         or _owner_may_expect_a_card(watch.newest_own_words)):
                     claim_gate = _ClaimGate(
                         steps, spoken=watch.spoken,
@@ -26779,6 +26780,21 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 _truth = replaced_claims[0].truth_line()
                 if _truth:
                     tell_owner(_truth)
+            else:
+                # "I ran the command" was taken out while something else did
+                # work. After a Deny the card's own line below says it; an
+                # approved card after it would leave nothing said.
+                try:
+                    import jarvis_claims as _JC_run
+                    if any(g.dropped for g in replaced_claims) \
+                            and _JC_run.command_not_run(steps) \
+                            and not _JC_run.denial_line_owed("".join(model_words), steps) \
+                            and not (card_claims.get("answered")
+                                     and _JC_run.answered_card_line(steps)):
+                        claimed_undone = True
+                        tell_owner(_JC_run.COMMAND_NOT_RUN_LINE)
+                except Exception:                          # noqa: BLE001
+                    pass
         # THE CARD NO ONE RAISED (the owner's ruling Q3, 2026-11-28). The gate
         # above already DROPPED every sentence that claimed a card this answer
         # never raised, or told the owner to approve one in the HUD - so the
