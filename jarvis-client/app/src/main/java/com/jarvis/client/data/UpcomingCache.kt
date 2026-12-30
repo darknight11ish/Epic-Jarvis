@@ -30,6 +30,11 @@ object UpcomingCache {
         }
     }
 
+    /** Forgets the copy, when this phone is unpaired from that PC. */
+    fun clear(context: Context) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().clear().apply()
+    }
+
     /** The occurrences the phone has already nudged about. */
     fun nudged(context: Context): Set<String> = try {
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)

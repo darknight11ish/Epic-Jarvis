@@ -174,9 +174,10 @@ def t_the_core_is_a_subset_of_the_full_sweep():
     # 6,660 -> 6,680 with the play queue aliases (2026-12-27). Measured.
     # +15 with the Permissions page row (2026-12-28). Measured.
     # +35 with the Free up space row (2026-12-29). Measured.
-    check("the full sweep really is the 6,730 questions the suite measures",
-          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 6730,
-          "not 6730")
+    # +10 with the phone backup row's "back up my notes and reminders" (2026-12-30). Measured.
+    check("the full sweep really is the 6,740 questions the suite measures",
+          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 6740,
+          "not 6740")
     missing = []
     for sentence, row_id in (list(CAP.CORE_OWNER_WORDED)
                              + list(CAP.CORE_REGRESSION)):

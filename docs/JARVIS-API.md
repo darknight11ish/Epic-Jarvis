@@ -44231,7 +44231,12 @@ The snapshot itself is typed JSON (`data/SettingsBackup.kt`): strings,
 booleans, ints, longs, floats and string sets survive a restore as the types
 they were.
 
-- **Scope: settings only.** The list is `SettingsBackup.FILES` - this phone's
+- **Amended 2026-12-30: the file also holds what was made on the phone**
+  (`data/PhoneContent.kt`): notes, "My day" reminders, calendar, lists and
+  briefing, and place reminders with their spots. Snapshot format 2; a format 1
+  file still restores. A restore ADDS these and never removes; chats,
+  automations and memory stay out.
+- **Scope of the settings part.** The list is `SettingsBackup.FILES` - this phone's
   settings, appearance, menus, history-view preferences, app-control list and
   notification allow-list. `EXCLUDED_FILES` names every other preferences
   file with its reason: `jarvis_secure` (the pairing token, behind the
