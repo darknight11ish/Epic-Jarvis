@@ -14,9 +14,11 @@ Sort what is core to Atlas from what is an add-on.
 
 ## Where it stands
 
-A second, deeper list is written from the code. No code changed.
+A second, deeper list is written from the code. No code changed. The list in plain words is in `docs/CORE-AND-ADDONS.md`.
+
+On 30 December Mark decided that reminders, memory and voice are core, always on with no off switch.
 
 ## Open decisions
 
 - What switching a part off does on a new PC.
-- Whether voice counts as core.
+- Whether the older draft split (121 core features) is right.
