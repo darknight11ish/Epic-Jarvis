@@ -692,7 +692,8 @@ def _permission_world():
     for name in PERMISSION_FILES:
         (conf / name).write_text('{"now": "strict"}', encoding="utf-8")
     (conf / "chatbot" / "api-money.json").write_text('{"limit": 1}', encoding="utf-8")
-    shutil.rmtree(conf / "skills" / "old-skill")
+    (conf / "skills" / "old-skill" / "SKILL.md").unlink()
+    (conf / "skills" / "old-skill").rmdir()
     (conf / "manner.json").write_text('{"a": 9}', encoding="utf-8")
     return conf, folder, zip_bytes
 
