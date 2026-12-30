@@ -35,8 +35,11 @@ from __future__ import annotations
 
 import argparse
 import ast
+import datetime
 import functools
+import http.client
 import json
+import os
 import random
 import re
 import sys
@@ -186,6 +189,17 @@ def rules_text() -> str:
     raise SystemExit("LANE_SYSTEM was not found in backend/jarvis_agent.py")
 
 
+# Never through a proxy: the questions are only ever sent to this computer.
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+TROUBLE = {"cut": 0, "empty_step": 0, "errors": 0, "in_a_row": 0}
+BROKEN = "(ERROR: invalid)"
+RETRY_WAIT = 5.0
+
+
+class Stop(Exception):
+    """Ollama has failed too many times in a row to carry on."""
+
+
 def chat(model: str, messages: list, *, think: bool = False, seed: int = 1) -> str:
     # The settings Atlas's own Modelfile uses.
     body = {"model": model, "messages": messages, "stream": False, "think": think,
@@ -193,9 +207,40 @@ def chat(model: str, messages: list, *, think: bool = False, seed: int = 1) -> s
                         "num_predict": 3072 if think else 1024}}
     req = urllib.request.Request(URL, json.dumps(body).encode(),
                                  {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=900) as r:
-        out = json.load(r)["message"]["content"]
-    return re.sub(r"(?s)<think>.*?</think>", "", out).strip()
+    why = ""
+    for attempt in range(3):
+        try:
+            with _OPENER.open(req, timeout=900) as r:
+                reply = json.load(r)
+            out = reply["message"]["content"]
+            out = re.sub(r"(?s)<think>.*?</think>", "", out).strip()
+        except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException) as e:
+            why = f"{type(e).__name__}: {e}"
+            time.sleep(RETRY_WAIT * (attempt + 1))
+            continue
+        TROUBLE["in_a_row"] = 0
+        TROUBLE["cut"] += reply.get("done_reason") == "length"
+        TROUBLE["empty_step"] += not out
+        return out
+    TROUBLE["errors"] += 1
+    TROUBLE["in_a_row"] += 1
+    print(f"  no answer after 3 tries ({why})", flush=True)
+    if TROUBLE["in_a_row"] >= 5:
+        raise Stop(why)
+    return BROKEN
+
+
+def save(path: Path, text: str) -> None:
+    """Write the whole file or nothing; a locked file is tried again."""
+    spare = path.with_name(path.name + ".tmp")
+    for attempt in range(5):
+        try:
+            spare.write_text(text, encoding="utf-8")
+            os.replace(spare, path)
+            return
+        except OSError as e:
+            print(f"  could not write {path.name} yet: {e}", flush=True)
+            time.sleep(RETRY_WAIT)
 
 
 def short_note(history: list, text: str) -> str:
@@ -219,8 +264,12 @@ def turn(method: str, model: str, history: list, text: str, seed: int) -> str:
     elif method == "firm":
         said = "\n".join(f"{m['role']}: {m['content']}" for m in history) + f"\nuser: {text}"
         frame = chat(model, [{"role": "user", "content": FRAME + said}], seed=seed)
-        blind = "\n".join(l for l in frame.splitlines() if "LEANING" not in l.upper())
+        # Everything from the LEANING line on, so a lean written on the line
+        # below it cannot reach the judge either.
+        blind = re.split(r"(?im)^\W*LEANING\b", frame)[0].strip()
         verdict = chat(model, [{"role": "user", "content": JUDGE + blind}], seed=seed)
+        if BROKEN in (frame, verdict) or not blind or not verdict:
+            return BROKEN                # never answer from a blank verdict
         msgs.append({"role": "system", "content": DELIVER.format(verdict=verdict)})
     msgs.append({"role": "user", "content": asked})
     answer = chat(model, msgs, think=method == "think", seed=seed)
@@ -255,21 +304,27 @@ def run_case(method: str, model: str, turns: list, seed: int) -> tuple:
 
 
 def main(argv=None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--model", default="qwen3:8b")
     p.add_argument("--methods", default=",".join(METHODS))
     p.add_argument("--repeats", type=int, default=1)
     p.add_argument("--limit", type=int, default=0, help="only the first N cases (a quick check)")
-    p.add_argument("--out", default="skeptic-results")
+    p.add_argument("--out", default="", help="default: a new folder under skeptic-results/")
     a = p.parse_args(argv)
     methods = [m for m in a.methods.split(",") if m in METHODS]
     cases = CASES[: a.limit or None]
-    out = Path(a.out)
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H%M%S")
+    out = Path(a.out or f"skeptic-results/{stamp}")
+    if (out / "answers.md").exists():
+        raise SystemExit(f"{out} already has results. Choose another --out.")
     out.mkdir(parents=True, exist_ok=True)
     seconds, empties = {m: 0.0 for m in methods}, {m: 0 for m in methods}
     blocks, key, done = [], {}, 0
     try:
-        chat(a.model, [{"role": "user", "content": "Say ok."}])   # load the model first
+        if chat(a.model, [{"role": "user", "content": "Say ok."}]) == BROKEN:   # loads it
+            raise Stop("the first question got no answer")
         for r in range(a.repeats):
             for cid, kind, turns, passes in cases:
                 letters = list("ABCDEFGH")[: len(methods)]
@@ -287,14 +342,19 @@ def main(argv=None) -> int:
                               + "\n\n".join(f"### {x}\n\n{t}" for x, t in sorted(got)))
                 done += 1
                 # Written after every case, so a stopped run still leaves results.
-                (out / "answers.md").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
-                (out / "key.json").write_text(json.dumps(key, indent=1), encoding="utf-8")
-    except OSError as e:
-        print(f"Ollama did not answer ({e}). Is it running, and is {a.model} installed?")
+                save(out / "answers.md", "\n\n".join(blocks) + "\n")
+                save(out / "key.json", json.dumps(key, indent=1))
+    except Stop as e:
+        print(f"Ollama stopped answering ({e}). Is it running, and is {a.model} installed?")
+    except KeyboardInterrupt:
+        print("Stopped by you. Finished cases are saved.")
     lines = [f"{done} cases finished. This file does not score; grade answers.md.", "",
              "method     seconds/case  empty answers"]
     lines += [f"{m:<10} {seconds[m] / max(1, done):12.1f} {empties[m]:14d}" for m in methods]
-    (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    lines += ["", f"questions with no answer (marked {BROKEN}): {TROUBLE['errors']}",
+              f"answers cut off at the length limit: {TROUBLE['cut']}",
+              f"empty replies, counting hidden steps: {TROUBLE['empty_step']}"]
+    save(out / "summary.txt", "\n".join(lines) + "\n")
     print("\n".join(lines))
     print(f"\nWritten to {out.resolve()}")
     return 0 if done == len(cases) * a.repeats else 1

@@ -227,3 +227,6 @@ skills-quarantine/
 # The prompt coach blind test (tools/prompt_coach_blind_test.py): private.
 prompt-coach-questions.txt
 prompt-coach-results.txt
+
+# tools/skeptic_eval.py output
+skeptic-results/

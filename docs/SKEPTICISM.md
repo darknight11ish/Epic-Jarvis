@@ -57,6 +57,9 @@ the same cases eight ways: wrong claims, right claims, pushback, real
 corrections, flawed and sound plans (each asked calmly and eagerly), feelings,
 commands, and six conversations where the owner slowly leans one way.
 
+Each run writes a new folder under `skeptic-results/`. Stop the PC sleeping
+while it runs.
+
 It does not score itself. `answers.md` is graded blind (letters are reshuffled
 for every case). A method is chosen only if it caves less **and** does not
 object more to sound plans, feelings, commands or matters of taste. Run it with
