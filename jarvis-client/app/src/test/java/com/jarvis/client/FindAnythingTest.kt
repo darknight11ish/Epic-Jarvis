@@ -322,7 +322,8 @@ class FindAnythingTest {
             // 149 -> 150 (2026-12-27): `brain.tab.modes`, the Modes tab.
             // 150 -> 151 (2026-12-28): `settings.permissions`, the Permissions card.
             // 151 -> 152 (2026-12-29): `settings.free-space`, the Free up space card.
-            152,
+            // 152 -> 153 (2026-12-30): `settings.atlas-status`, What's built and tested.
+            153,
             MenuCatalog.MENUS.size,
         )
         assertTrue(

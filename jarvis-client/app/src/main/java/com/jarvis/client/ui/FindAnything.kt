@@ -174,6 +174,9 @@ object FindAnything {
         // card. Without this entry the phone would have the catalogue row but
         // no place for it, and `FindAnythingTest` would refuse the row.
         "settings.focus-presets" to (Screen.BRAIN to "hardware"),
+        // "What's built and tested" (2026-12-30) is drawn inside the Roadmap
+        // plate on Brain.
+        "settings.atlas-status" to (Screen.BRAIN to "roadmap"),
         // Searchable recordings and videos (2026-12-12) is drawn inside the
         // Folders row, because the index only looks in the folders listed there.
         "settings.media-index" to (Screen.SETTINGS to "folders"),
