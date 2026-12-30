@@ -306,6 +306,11 @@ DENY_PARTS = frozenset({
 #: here, because a `.bak` may be the only copy of something.
 _SNAPSHOT_FILE = re.compile(r"(?:\.before-[^\\/]*|\.backup-[^\\/]*|\.old-[^\\/]*|\.old)$",
                             re.IGNORECASE)
+#: What counts as a log inside `_jarvis-logs`. The same folder also holds the
+#: update switches, the rollback record and other state (`*.json`, the lock), so
+#: "old logs" moves these files only, never the folder.
+_LOG_SUFFIXES = (".log", ".txt")
+LOG_FOLDER = "_jarvis-logs"
 #: Directory names an update left behind.
 _SNAPSHOT_DIR = re.compile(r"^_jarvis-deploy-backup-")
 #: Prefixes of throw-away files and folders Atlas itself makes in %TEMP%.
@@ -666,7 +671,9 @@ def _shape_ok(category: str, path) -> bool:
             return name == "__pycache__"
         return bool(re.match(r"^.+\.py[co]$", name, re.IGNORECASE))
     if category == "logs":
-        return is_dir and name == "_jarvis-logs"
+        parent = os.path.basename(os.path.dirname(os.path.normpath(os.fspath(path))))
+        return (parent == LOG_FOLDER and not _is_reparse(path) and os.path.isfile(path)
+                and name.lower().endswith(_LOG_SUFFIXES))
     if category == "old_deploy_snapshots":
         if is_dir:
             return bool(_SNAPSHOT_DIR.search(name))
@@ -903,6 +910,23 @@ def _find_snapshot_items(live: Path, out: list) -> None:
             continue
 
 
+def _find_log_files(folder: Path, out: list) -> None:
+    """The log files at the top of `_jarvis-logs`, never its state files."""
+    try:
+        if not folder.is_dir() or _is_reparse(folder):
+            return
+        entries = list(os.scandir(folder))
+    except OSError:
+        return
+    for entry in entries:
+        try:
+            if (entry.name.lower().endswith(_LOG_SUFFIXES) and not _is_reparse(entry.path)
+                    and entry.is_file(follow_symlinks=False)):
+                out.append(entry.path)
+        except OSError:
+            continue
+
+
 def _no_reparse_inside(path, *, max_entries=400, max_seconds=0.15) -> bool:
     """True when nothing under `path` is a link or junction (bounded).
 
@@ -1054,12 +1078,7 @@ def candidates(roots=None) -> dict:
     unsafe: list = []
     if live is not None:
         _find_pycache(live, found["pycache"], unsafe)
-        logs = live / "_jarvis-logs"
-        try:
-            if logs.is_dir() and not _is_reparse(logs):
-                found["logs"].append(logs)
-        except OSError:
-            pass
+        _find_log_files(live / LOG_FOLDER, found["logs"])
         _find_snapshot_items(live, found["old_deploy_snapshots"])
         found["old_update_backups"].extend(_old_update_backups(live))
     calls_base = _call_audio_base(rmap)
@@ -1901,7 +1920,13 @@ def apply_cleanup(categories, confirm_token, *, now=None) -> dict:
             try:
                 dest_parent.mkdir(parents=True, exist_ok=True)
                 target = _quarantine_target(dest_parent, str(item.get("name") or "item"))
-                shutil.move(os.fspath(path), os.fspath(target))
+                # A rename, never a copy: both are on one disk (checked above),
+                # and a file another program has open is left where it is.
+                os.rename(os.fspath(path), os.fspath(target))
+            except PermissionError:
+                result["skipped"].append({"path": os.fspath(path),
+                                          "why": "it is open or in use, so it was left alone"})
+                continue
             except OSError as exc:
                 return _stop(result, path, "it could not be moved ({0})".format(exc))
             result["moved_bytes"] += int(item.get("bytes") or 0)
