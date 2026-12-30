@@ -25181,12 +25181,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # calls and only the results the owner's `results` setting allows), and
     # the tools offered are the ones that setting allows. Anything that stops
     # the cloud from being used sends the round to the local model instead.
+    live_cloud_tools = False
     if live_turn and not private:
         try:
             import jarvis_live_cloud_tools as _lct
             _hook = _lct.for_turn(enabled_tools, streamer)
             if _hook is not None:
                 streamer, enabled_tools = _hook
+                live_cloud_tools = True
         except Exception:
             pass
     closer = abort or (lambda up: getattr(up, "close", lambda: None)())
@@ -25212,7 +25214,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # newest words only, a low-risk tool is on for this request only, and a tool
     # that touches privacy asks the Tools page's own card first (a yes keeps it
     # on). Off: exactly as before.
-    if enabled_tools is not None and not private and not watch.crisis:
+    # Not on a Live turn whose tools the cloud-voice setting narrowed: a tool
+    # switched on here would reach past that setting.
+    if (enabled_tools is not None and not private and not watch.crisis
+            and not live_cloud_tools):
         enabled_tools = _auto_tools_for_task(watch, enabled_tools, checker, announce)
     # A comment on a GitHub issue is not offered the note writers.
     if enabled_tools is not None:
@@ -28088,19 +28093,29 @@ NO_URL_INSTALL_LINE = (
 
 
 def _auto_tools_for_task(watch, enabled_tools, checker, announce=None) -> set:
-    """This turn's tool set after "turn on tools for the task"
-    (jarvis_web_tasks.py part 3). Never raises: anything odd leaves the set as
-    it was. Only the owner's own typed or spoken words count (`newest_own_words`
-    is empty for a pasted or app-added message)."""
+    """This turn's tool set when a request needs a switched-off tool
+    (jarvis_web_tasks.py part 3). The owner's choice (2026-12-29): by default
+    Atlas ASKS first, with the Tools page's own card; with the setting on, the
+    read-only ones switch on by themselves for this one request. Never raises:
+    anything odd leaves the set as it was. Only the owner's own typed or spoken
+    words count (`newest_own_words` is empty for a pasted or app-added
+    message). Lockdown, a mode, a switched-off add-on and the web search switch
+    are never overridden."""
     try:
         import jarvis_web_tasks as WT
-        if not WT.auto_tools_on():
-            return enabled_tools
         words = getattr(watch, "newest_own_words", "") or ""
         if not words:
             return enabled_tools
+        import jarvis_asks_first as AF
+        if AF.lockdown_on():
+            return enabled_tools
+        held = _mode_held_tools() | _switched_off_addon_tools()
+        if _web_search_switched_off():
+            held = held | {"web_search"}
         now = set(offered_tools(enabled_tools))
-        low, ask = WT.plan_auto_tools(words, now, set(TOOLS))
+        low, ask = WT.plan_auto_tools(words, now, set(TOOLS) - held,
+                                      ask_all=not WT.auto_tools_on())
+        ask = [t for t in ask if AF._app_can_switch(t)]
     except Exception:                                        # noqa: BLE001
         return enabled_tools
     out = set(enabled_tools)
@@ -28113,7 +28128,6 @@ def _auto_tools_for_task(watch, enabled_tools, checker, announce=None) -> set:
         if WT.declined(cid, tool):
             continue
         try:
-            import jarvis_asks_first as AF
             card = WT.auto_card_intro(tool, words) + "\n\n" + AF.tool_enable_card(tool)
             detail = {"text": card, "what": f"offer {AF.tool_label(tool).lower()} to the AI model",
                       "setting": tool, "to": True, "leaves_this_pc": False,

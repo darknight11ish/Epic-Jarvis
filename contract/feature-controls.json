@@ -13311,7 +13311,9 @@
         "auto tools",
         "tools turning on by themselves",
         "turning on the tools a request needs",
-        "tools on demand"
+        "tools on demand",
+        "switching on read-only tools itself",
+        "switch on read only tools yourself"
       ],
       "section": null,
       "desktop_row": null,

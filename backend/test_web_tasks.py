@@ -982,8 +982,36 @@ check("the shipped toml sets auto_tools = false",
 base = set(AG.offered_tools(AG.enabled_tools_for_turn()))
 L.set_limit(WT.AUTO_TOOLS_LIMIT, False)
 cards.clear()
-got = AG._auto_tools_for_task(watch(HAIRCUT), base, gate_says(True))
-check("switch off: the tool set is unchanged and nobody is asked", got == base and not cards)
+got = AG._auto_tools_for_task(watch(HAIRCUT), base, gate_says(False))
+check("switch off (ask me first): a needed tool gets the card, not silently on",
+      cards and cards[0][0] == AF.ENABLE_TOOL_ACTION, repr(cards)[:200])
+cards.clear()
+got = AG._auto_tools_for_task(watch("read this page https://example.com/a"), base,
+                              gate_says(False))
+check("switch off: a low-risk tool is asked about too, and a no leaves it off",
+      got == base and cards and "read a web page" in cards[0][1]["text"], repr(cards)[:200])
+cards.clear()
+AF_lock = AF.lockdown_on
+AF.lockdown_on = lambda: True
+got = AG._auto_tools_for_task(watch("read this page https://example.com/a"), base,
+                              gate_says(True))
+check("Lockdown: nothing is switched on or asked", got == base and not cards)
+AF.lockdown_on = AF_lock
+held = AG._mode_held_tools
+AG._mode_held_tools = lambda: {"read_web_page"}
+got = AG._auto_tools_for_task(watch("read this page https://example.com/a"), base,
+                              gate_says(True))
+check("a tool a mode holds back is not asked about", got == base and not cards)
+AG._mode_held_tools = held
+cards.clear()
+got = AG._auto_tools_for_task(watch("install the skill pack at https://example.com/a.zip"), base,
+                              gate_says(True))
+check("ask me first: an address alone raises no card to read it", not cards, repr(cards)[:200])
+cards.clear()
+check("ask me first: 'search my notes' is not a web search, 'turn off the lights' reads nothing",
+      WT.tools_for_task("search my notes", strict=True) == []
+      and WT.tools_for_task("turn off the lights") == []
+      and WT.tools_for_task("search the web for it", strict=True) == ["web_search"])
 
 L.set_limit(WT.AUTO_TOOLS_LIMIT, True)
 said = []
