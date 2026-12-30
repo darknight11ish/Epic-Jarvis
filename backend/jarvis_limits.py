@@ -999,15 +999,15 @@ LIMITS: tuple = (
     # request only; a tool that touches privacy asks the Tools page's own card.
     # Turning it ON is a loosening and asks one card; OFF is at once.
     Limit("web_auto_tools", "web_tasks", "auto_tools",
-          "Turn on the tools a request needs", "bool", False,
+          "Switch on read-only tools without asking me", "bool", False,
           loosening="up", app="both",
-          note="Off by default. On, a request that needs a switched-off tool gets it: "
-               "searching or reading the web and other low-risk tools turn on for that "
-               "request only, and anything that touches your privacy (websites with your "
-               "sign-ins, mail, calendar, files, home, phone, messages, money) asks you "
-               "first. A yes keeps that tool on.",
-          card_more="Atlas could then turn on low-risk tools for one request by itself. "
-                    "Tools that touch your privacy still ask you first."),
+          note="Off by default: when a request needs a switched-off tool, Atlas asks you "
+               "first with a card, and a yes keeps that tool on. On: searching or reading "
+               "the web and the calculator switch on by themselves for that one request. "
+               "Anything that reads or changes your things (websites with your sign-ins, "
+               "mail, calendar, files, home, phone, messages, money) always asks.",
+          card_more="Atlas could then switch on the web and the calculator for one request "
+                    "by itself. Everything else still asks you first."),
     # Watching a website job (jarvis_web_tasks.py part 4, 2026-12-20): a picture
     # of the visible browser tab after every step, for the owner's own two apps,
     # held in memory only. ON asks one card - a page can show the owner's own

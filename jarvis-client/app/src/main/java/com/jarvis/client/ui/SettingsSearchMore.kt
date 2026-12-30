@@ -39,7 +39,7 @@ internal object SettingsSearchMore {
         "How long you can undo; How long an approval card waits; " +
             "Show Atlas every tool when it can't tell which one you need; " +
             "Fill in a form after a web search; Logins for websites; " +
-            "Turn on the tools a request needs; Let me watch website jobs; " +
+            "Switch on read-only tools without asking me; Let me watch website jobs; " +
             "Run website jobs in the background; " +
             "Pay with a card the website saved; " +
             "Make Atlas's voice on a graphics card; " +
