@@ -789,6 +789,24 @@ COMMAND_TOOLS = frozenset({"shell_exec", "run_data_script", "rea_investigate"})
 COMMAND_NOT_RUN_LINE = "(The command did not run.)"
 
 
+#: The looser wordings ("I ran it", "the command ran successfully"), read ONLY
+#: when a command was asked for in this answer and none ran.
+_RAN_WHEN_NONE = re.compile(
+    r"\bi(?:'ve|\u2019ve|\s+have)?\s+(?:(?:also|just|now|successfully|(?:gone|went)\s+ahead\s+and)\s+)*"
+    r"(?:ran|run|executed)\s+(?:it\b(?!\s+(?:by|past))|(?:(?:the|that|this|your)\s+)?`"
+    r"|(?:(?:the|that|this|your|both)\s+)?(?:[\w.-]+\s+){0,2}?(?:commands?|scripts?)\b)"
+    r"|\b(?:the|that|your)\s+(?:[\w.-]+\s+){0,2}?(?:command|script)\s+"
+    r"(?:(?:has\s+been|was)\s+(?:successfully\s+)?(?:run|executed)\b"
+    r"|(?:ran|executed)\s+successfully\b)", re.I)
+_NEVER_RAN = re.compile(r"\b(?:not|never|nothing|if|once|when|until|after|before|would|will|couldn't|can't)\b"
+                        r"|n't\b|\?\s*$", re.I)
+
+
+def _says_it_ran(sentence: str) -> bool:
+    return bool(_RAN_WHEN_NONE.search(sentence) and not _NEVER_RAN.search(sentence)
+                and not _EARLIER.search(sentence))
+
+
 def command_not_run(steps) -> bool:
     """A command was asked for and none ran (Deny, no answer, refused). Then
     "I ran the command" is false whatever else worked in the same answer."""
@@ -902,11 +920,12 @@ def strip_false_completion(text: str, steps) -> tuple:
     # Something else worked, but the command did not: then only the sentences
     # that say it ran are taken out.
     only_run = False
+    try:
+        no_run = command_not_run(steps)
+    except Exception:
+        no_run = False
     if backed:
-        try:
-            only_run = command_not_run(steps)
-        except Exception:
-            only_run = False
+        only_run = no_run
         if not only_run:
             return original, 0
     # Split KEEPING the separators (a newline is not part of a sentence in
@@ -916,9 +935,11 @@ def strip_false_completion(text: str, steps) -> tuple:
     kept: list = []
     dropped = 0
     for i, part in enumerate(parts):
-        if i % 2 == 1 and part.strip() and sentence_claims_action(part) \
-                and (not only_run or CLAIMS_RAN_COMMAND.search(part)) \
-                and not _card_backs(part, steps) and not _run_backs(part, steps):
+        if i % 2 == 1 and part.strip() \
+                and ((no_run and _says_it_ran(part))
+                     or (sentence_claims_action(part)
+                         and (not only_run or CLAIMS_RAN_COMMAND.search(part))
+                         and not _card_backs(part, steps) and not _run_backs(part, steps))):
             dropped += 1
             continue
         kept.append(part)

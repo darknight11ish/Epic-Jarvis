@@ -386,6 +386,21 @@ def t_the_run_claim_check_leaves_true_sentences_alone():
         check(f"not a claim: {text}", CLAIMS.strip_false_completion(text, denied) == (text, 0))
 
 
+def t_other_ways_of_saying_the_command_ran():
+    denied = [{"tool": "shell_exec", "ran": False, "ok": False, "outcome": "denied"}]
+    ran = [{"tool": "shell_exec", "ran": True, "ok": True, "outcome": "approved"}]
+    for text in ("I ran it.", "I ran `dir`.", "I also ran the command.", "I ran the `ipconfig` command.",
+                 "I've gone ahead and run the command.", "The command ran successfully.",
+                 "The command was executed."):
+        check(f"dropped when nothing ran: {text}", CLAIMS.strip_false_completion(text, denied)[1] == 1)
+        check(f"kept when it ran: {text}", CLAIMS.strip_false_completion(text, ran) == (text, 0))
+        check(f"kept with no command asked for: {text}",
+              CLAIMS.strip_false_completion(text, [])[0] == text or "`" not in text)
+    for text in ("The command was not executed.", "I never ran it.", "Once the command was executed, "
+                 "you would see it.", "I ran it by you first.", "I ran it yesterday."):
+        check(f"left alone: {text}", CLAIMS.strip_false_completion(text, denied) == (text, 0))
+
+
 def t_a_denied_command_is_not_claimed_because_something_else_worked():
     """2026-12-30 review: another action tool succeeding used to back "I ran the
     command" for a command the owner had just refused."""

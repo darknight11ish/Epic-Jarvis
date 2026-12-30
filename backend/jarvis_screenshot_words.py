@@ -170,6 +170,11 @@ def build(root: Path, *, read_words: Optional[Callable] = None, log=None, limit:
         if stop is not None and stop():
             break
         size, mtime_ns = present[rel]
+        import jarvis_photo_search as PS
+        if PS.off_limits(root / rel):                         # protected while this run was going
+            with _LOCK:
+                _STATE["skipped"] += 1
+            continue
         try:
             words = (read_words or _read_words)((root / rel).read_bytes())
         except Exception:                                     # noqa: BLE001 - leave that one

@@ -495,7 +495,8 @@ _NOT_MONEY = (r"(?! (?:portal|page|system|manager|managers|management|login|team
               r"|site|screen|executive|rep|representative|type|types|features?|terms|policy|dashboard))")
 #: "account details", "account number", "sort code": money's address with no
 #: "bank" in front of it.
-_ACCOUNT_OF = r"(?:(?:bank )?account(?: (?:details?|numbers?|info(?:rmation)?))?|sort code)"
+_ACCOUNT_OF = (r"(?:(?:sort code and )?(?:bank )?account (?:details?|numbers?|info(?:rmation)?)|bank account"
+               r"|sort code(?: and account numbers?)?)")
 #: A word or two between "new" and "account": "our new HSBC account".
 _NAMED = r"(?:(?!(?:and|or|with|for|of|to|in|on|at|from|by|about)\b)[\w&'-]+ ){0,2}?"
 _ACCOUNT = r"(?:bank )?(?:account|bank|details|iban|wallet|paypal|venmo|zelle|cash ?app|revolut|wise)"
@@ -514,6 +515,24 @@ _MONEY_MOVED = tuple(re.compile(p, re.I) for p in (
     rf"\b{_THEIRS} (?:[\w&'-]+ ){{0,2}}?(?:iban|{_PAY_NOUN} {_PAY_WHAT}|{_ACCOUNT_OF})"
     r" (?:has|have|had|is|are|was|were)(?: now| just| recently| been| since| all){0,3}"
     r" (?:changed|updated|switched|replaced|different|new)\b",
+    # "our account has changed", never "... to the premium plan"
+    rf"\b{_THEIRS} (?:[\w&'-]+ )?account (?:has|have)(?: now| just| recently){{0,2}} (?:been )?changed\b"
+    r"(?! to (?:the |a |an )?(?:[\w-]+ )?(?:plan|tier|package)\b)",
+    # "our account details will change", "the account number has changed"
+    rf"\b(?:{_THEIRS}|the) (?:{_ACCOUNT_OF}|{_PAY_NOUN} {_PAY_WHAT}) (?:will (?:be )?chang(?:e|ed|ing)"
+    r"|(?:has|have)(?: now| just| recently){0,2} (?:been )?changed)\b",
+    # "our account number is now 12345678", "please note the change of bank details"
+    rf"\b{_THEIRS} (?:iban|sort code|account number) is now\b",
+    r"\b(?:note|advised of) (?:the|our|a) change (?:of|to|in) (?:our )?(?:bank(?:ing)?|account|payment) details\b",
+    rf"\bnote (?:the|our) {_CHANGED} (?:bank account|account (?:details|numbers?))\b",
+    rf"^{_CHANGED} account (?:details|number) ?:",
+    # "we've changed our banking provider", "we have moved our banking to Lloyds"
+    r"\b(?:we|i|they)(?:'ve| have| has)?(?: just| recently| now| also)? (?:changed|switched|moved)"
+    r" (?:our|my|their) banking\b",
+    r"\bwe(?: are|'re) now banking with\b",
+    # "use this IBAN instead", "pay into our other account from now on"
+    r"\buse (?:this|the following) (?:new )?(?:iban|sort code)\b.{0,20}?\binstead\b",
+    r"\b(?:pay|send|transfer)\b.{0,30}?\b(?:into|to) (?:our|my) other (?:bank )?account\b.{0,20}?\bfrom now\b",
     # "we have changed banks", "we've moved to a new bank", "I switched bank accounts"
     r"\b(?:we|i|they|he|she)(?:'ve| have| has|'s)?(?: just| recently| now| also)?"
     r" (?:changed|switched|moved|updated|are changing|are switching|are moving)"
@@ -565,7 +584,8 @@ _MONEY_WORDS = re.compile(
     r"bank|account|payment|wir(?:e|ing)|\bach\b|iban|routing|remittance|beneficiary|payee|deposit"
     r"|payroll|details|sort code|wallet|paypal|venmo|zelle|cash ?app|revolut|wise", re.I)
 _CHANGE_WORDS = re.compile(
-    r"new|chang|updat|amend|revis|different|alternat|replac|switch|mov(?:e|ing)|old|previous|former|usual", re.I)
+    r"new|now|chang|updat|amend|revis|different|alternat|replac|switch|mov(?:e|ing)|old|previous|former|usual"
+    r"|instead|other", re.I)
 
 #: The plain line, and the one read aloud. It names no sender and quotes nothing.
 MONEY_MOVED_LINE = (

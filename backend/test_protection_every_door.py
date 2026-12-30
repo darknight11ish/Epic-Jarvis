@@ -117,6 +117,28 @@ def t_photo_search_skips_what_is_blocked():
     protect()
 
 
+def t_a_folder_protected_during_a_long_run_is_not_read():
+    """The list of files is made first; describing them can take an hour."""
+    root = folder("LongRun")
+    (root / "later").mkdir()
+    (root / "a.jpg").write_bytes(b"first")
+    (root / "later" / "b.jpg").write_bytes(b"second")
+    seen = []
+
+    def clean(data):
+        seen.append(data)
+        protect((root / "later", "blocked"))
+        return data
+
+    try:
+        PHOTOS._STATE.update(stop=False)
+        PHOTOS.build_index(root, clean=clean, log=LOG.Log(TMP / "long.db", lambda: b"k" * 32),
+                           reader="stand-in", describe=lambda _d: "a picture")
+        check("a folder blocked while photos are being described is not read", seen == [b"first"], seen)
+    finally:
+        protect()
+
+
 def t_screenshot_words_skip_what_is_blocked():
     root = folder("Screenshots")
     (root / "private").mkdir()
@@ -319,6 +341,32 @@ def t_story_desk():
                       "Read-only" in why and tree() == before, why)
         finally:
             DESK._transcript = real_transcript
+            protect()
+
+        # A recording coming in when the desk is made read-only takes no more
+        # pieces; a read-only transcript keeps its recording where it is.
+        up = DESK.upload_start({"person": person, "name": "more.wav"})["upload"]
+        protect((base, "readonly"))
+        before = tree()
+        why = refused(lambda: DESK.upload_chunk({"upload": up, "seq": 1, "data": "aGVsbG8="}))
+        check("a piece of a recording is not written into a read-only desk",
+              "Read-only" in why and tree() == before, why)
+        protect()
+        DESK.upload_finish({"upload": up, "cancel": True})
+        said = said.with_suffix(".md")
+        said.write_text("---\nrecording: talk.wav\n---\n", encoding="utf-8")
+        T, real_is, real_head = DESK._tr(), DESK._tr()._is_transcript, DESK._tr()._head_value
+        T._is_transcript = lambda _h: True
+        T._head_value = lambda _h, _k: "talk.wav"
+        try:
+            protect((said, "readonly"))
+            before = tree()
+            why = refused(lambda: DESK.recording_aside(
+                {"person": person, "rec": DESK._id("r", "talk.wav")}))
+            check("a read-only transcript is not moved with its recording",
+                  "Read-only" in why and tree() == before, why)
+        finally:
+            T._is_transcript, T._head_value = real_is, real_head
             protect()
 
         left = base / DESK.DESK_FOLDER / "Rosa" / DESK.RECORDINGS / ".coming-u_cut.wav"

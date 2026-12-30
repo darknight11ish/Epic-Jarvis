@@ -414,6 +414,10 @@ def build_index(root: Path, *, clean=None, describe=None, log=None, limit: int =
         if stop is not None and stop():
             break
         size, mtime_ns = present[rel]
+        if off_limits(root / rel):            # protected while this long run was going
+            with _LOCK:
+                _STATE["skipped"] += 1
+            continue
         try:
             data = (root / rel).read_bytes()
         except OSError:

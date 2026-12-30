@@ -623,8 +623,6 @@ def recording_aside(body: dict) -> dict:
         raise Refused("It is being turned into a transcript right now. Wait until that is done.", 409)
     _may_write(folder / there)
     _may_write(path)
-    (folder / there).mkdir(exist_ok=True)
-    _inside(folder / there)
     moving = [path]
     T = _tr()
     for text in sorted((folder / here).glob("*.md")):
@@ -636,6 +634,10 @@ def recording_aside(body: dict) -> dict:
             moving.append(text)
     if any(os.path.lexists(folder / there / p.name) for p in moving):
         raise Refused("A file with the same name is already there, so nothing was moved.", 409)
+    for p in moving[1:]:
+        _may_write(p)                                       # one read-only transcript keeps them all
+    (folder / there).mkdir(exist_ok=True)
+    _inside(folder / there)
     done = []
     try:
         for p in moving:
@@ -738,6 +740,7 @@ def upload_chunk(body: dict) -> dict:
             raise Refused("A piece of the recording was the wrong size.", 413)
         if up["got"] + len(data) > UPLOAD_MAX:
             raise Refused("That recording is bigger than 1 GB.", 413)
+        _may_write(up["part"])                  # made read-only since the upload started
         with open(up["part"], "ab") as handle:
             handle.write(data)
         up.update(seq=up["seq"] + 1, got=up["got"] + len(data), at=time.time())
