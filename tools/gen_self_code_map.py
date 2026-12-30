@@ -328,7 +328,7 @@ SUBSYSTEMS = (
                   "backend/rebuilt/jarvis_initiative.py"),
         "key_modules": ("jarvis_agent", "jarvis_compaction", "jarvis_manner",
                         "jarvis_structured"),
-        "tests": ("backend/test_agent.py", "backend/test_text_tool_calls.py", "backend/test_capability_card.py",
+        "tests": ("backend/test_agent.py", "backend/test_safety_journey.py", "backend/test_text_tool_calls.py", "backend/test_capability_card.py",
                   "backend/test_tool_router.py",
                   "backend/test_compaction.py",
                   "backend/test_structured.py", "backend/test_tool_schema.py",

@@ -26189,6 +26189,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         """A plain line in the answer itself, which both apps show."""
         said["gap"] = True
         emit(line)
+        # ... and the model's own words after it start a new paragraph, or the
+        # answer reads "refused it by itself.OK." (test_safety_journey.py).
+        said["gap"] = True
 
     # A card that expires without a decision puts `expired_card_line()` into the
     # answer through this - the one place every card-waiting path reports the

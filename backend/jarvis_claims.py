@@ -686,6 +686,19 @@ _CLAIMS_DRAFTED = re.compile(
     r"|" + _I_DID + r"drafted\s+(?:that|the|your)\s+goal\b", re.I)
 
 
+#: "I ran the command for you." after the owner pressed Deny on that command
+#: (backend/test_safety_journey.py, 2026-12-30): "ran" and "executed" were in no
+#: pattern above, so the false sentence was shown right over the true line.
+#: FIRST PERSON ONLY, and only for a command, script or program by name: "I ran
+#: a search" and "I ran into a problem" are not claims of an action, and "the
+#: script ran" can be a true reading of a log the owner pasted.
+CLAIMS_RAN_COMMAND = re.compile(
+    r"\bi(?:\s+(?:just\s+|now\s+|successfully\s+|went\s+ahead\s+and\s+)?(?:ran|executed)"
+    r"|(?:'ve|\u2019ve|\s+have)\s+(?:just\s+|now\s+|successfully\s+)?(?:run|executed))\s+"
+    r"(?:(?:an?|the|that|this|your|both|all)\s+)?(?:[\w.-]+\s+){0,2}?"
+    r"(?:commands?|scripts?|programs?)\b", re.I)
+
+
 def sentence_claims_action(sentence: str) -> bool:
     """True when ONE sentence says an action was taken.
 
@@ -707,6 +720,7 @@ def sentence_claims_action(sentence: str) -> bool:
             or CLAIMS_SCHEDULE_DONE.search(sentence)
             or _PROPOSED_SCHEDULE.search(sentence)
             or CLAIMS_GITHUB_DONE.search(sentence)
+            or CLAIMS_RAN_COMMAND.search(sentence)
             or _CLAIMS_DRAFTED.search(sentence)
             or delegated
             or _passive_claim(sentence)
@@ -768,11 +782,20 @@ def _card_backs(sentence: str, steps) -> bool:
                 and not _MORE_THAN_THE_CARD.search(sentence))
 
 
+def _run_backs(sentence: str, steps) -> bool:
+    """A command or script really RAN, even if it failed: "I ran the command,
+    but it stopped with an error" is then true, and is never taken out."""
+    return bool(CLAIMS_RAN_COMMAND.search(sentence)
+                and any(isinstance(s, dict) and s.get("ran")
+                        and s.get("tool") not in READ_ONLY_TOOLS for s in steps or ()))
+
+
 def unbacked_claim(text: str, steps) -> bool:
     """True when `text` claims an action and no action tool succeeded."""
     if action_succeeded(steps):
         return False
     return any(sentence_claims_action(m.group(0)) and not _card_backs(m.group(0), steps)
+               and not _run_backs(m.group(0), steps)
                for m in _SENTENCE.finditer(text or ""))
 
 
@@ -870,7 +893,7 @@ def strip_false_completion(text: str, steps) -> tuple:
     dropped = 0
     for i, part in enumerate(parts):
         if i % 2 == 1 and part.strip() and sentence_claims_action(part) \
-                and not _card_backs(part, steps):
+                and not _card_backs(part, steps) and not _run_backs(part, steps):
             dropped += 1
             continue
         kept.append(part)
