@@ -297,6 +297,13 @@ class DevicesTest {
         assertTrue(Devices.UNPAIR_BUTTON.contains("clear the token"))
         assertTrue(Devices.UNPAIR_PROMPT.contains("clears its pairing token"))
         assertTrue(Devices.UNPAIR_PROMPT.contains("pair again"))
+        assertTrue(Devices.UNPAIR_PROMPT.contains("waiting to be sent to that PC is deleted"))
+        // Unpairing must clear everything meant for, or copied from, that PC.
+        val runtime = SourceFile.read("jarvis-client/app/src/main/java/com/jarvis/client/JarvisRuntime.kt")
+        val unpair = runtime.substringAfter("suspend fun unpairAndClearToken").substringBefore("_unpaired.value")
+        for (clears in listOf("phoneSync.clear()", "pcWait.clear()", "UpcomingCache.clear(", "KeyFactsStore(app).clear()")) {
+            assertTrue(clears, unpair.contains(clears))
+        }
     }
 
     /**
