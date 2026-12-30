@@ -428,12 +428,14 @@ class Watcher:
         """One minute's work: "off", "paused", "unavailable", "skipped", "same" or "kept"."""
         doc = load(self.settings)
         now = self._clock()
-        if not doc["on"]:
-            return "off"
+        # Old moments are deleted whether or not it is on: off stops the looking,
+        # never the expiry.
         try:
             self._store().trim(now - doc["keep_days"] * 86400)
         except Exception:                                     # noqa: BLE001
             pass
+        if not doc["on"]:
+            return "off"
         if not running(doc, now):
             return "paused"
         readers, reason, words_of = self._parts()
@@ -448,19 +450,31 @@ class Watcher:
             self.last_error = exc.words
             return "unavailable"
 
+    def _wanted(self) -> bool:
+        """Running is needed while it is on, or while anything kept can still
+        expire."""
+        if load(self.settings)["on"]:
+            return True
+        try:
+            return self._store().count() > 0
+        except Exception:                                     # noqa: BLE001
+            return False
+
     def _loop(self) -> None:
-        while load(self.settings)["on"]:
+        while True:
             try:
                 self.tick()
             except Exception:                                 # noqa: BLE001
                 pass
             time.sleep(EVERY_S)
-        with self._lock:
-            self._thread = None
+            with self._lock:
+                if not self._wanted():
+                    self._thread = None
+                    return
 
     def start(self) -> bool:
         with self._lock:
-            if self._thread is not None or not load(self.settings)["on"]:
+            if self._thread is not None or not self._wanted():
                 return False
             self._thread = threading.Thread(target=self._loop, name="atlas-screen-history", daemon=True)
             self._thread.start()
