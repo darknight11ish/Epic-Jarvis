@@ -6256,8 +6256,19 @@ class MainActivity : FragmentActivity() {
                                 // surface drawn as an action) opens nothing here
                                 // rather than guessing at a screen.
                                 onOpenHudCard = { cardId: String ->
+                                    // "Waiting for your yes" with a card waiting
+                                    // goes to that card, not to the read-only
+                                    // list of past ones (2026-12-30).
+                                    val waitingCard = com.jarvis.client.ui.screens.hudCardFocus(
+                                        cardId, JarvisRuntime.pending.value.map { it.id },
+                                    )
+                                    if (waitingCard != null) {
+                                        nav.resetTo(Screen.HOME)
+                                        focusApproval.value = waitingCard
+                                        scope.launch { JarvisRuntime.refreshPending() }
+                                    }
                                     val place = com.jarvis.client.ui.screens.hudCardPlace(cardId)
-                                    if (place != null) {
+                                    if (waitingCard == null && place != null) {
                                         val section = place.second
                                         if (section != null) {
                                             pendingSection = section
