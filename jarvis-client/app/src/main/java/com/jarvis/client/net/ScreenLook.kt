@@ -164,6 +164,11 @@ object ScreenLook {
         return h
     }
 
+    /** The held words without using them up, for the Reader's "Read this aloud"; null for none. */
+    @Synchronized
+    fun peekWords(): String? =
+        held?.takeIf { it.picture == null && alive(it, clock()) }?.words?.takeIf { it.isNotBlank() }
+
     /** Is a look held (and still alive) now? */
     @Synchronized
     fun isHeld(): Boolean {

@@ -1201,6 +1201,56 @@ pub(crate) fn show_stories_unlocked(app: &AppHandle) -> Result<(), String> {
     show_restored(window, "the Story desk")
 }
 
+/// Label of the Reader.
+pub const READER_LABEL: &str = "reader";
+
+/// Opens the Reader (`reader.html`): read a text aloud and follow along.
+///
+/// Behind the app lock: what was put in it may be private.
+pub fn show_reader(app: &AppHandle) -> Result<(), String> {
+    if !crate::lock::may_open(app, crate::lock::Covered::Reader) {
+        return Ok(());
+    }
+    show_reader_unlocked(app)
+}
+
+/// [`show_reader`] without the app lock. Only lock.rs and it call this.
+pub(crate) fn show_reader_unlocked(app: &AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(READER_LABEL) {
+        window
+            .show()
+            .map_err(|e| format!("unable to show the Reader: {e}"))?;
+        let _ = window.unminimize();
+        return window
+            .set_focus()
+            .map_err(|e| format!("unable to focus the Reader: {e}"));
+    }
+    let window = tauri::WebviewWindowBuilder::new(
+        app,
+        READER_LABEL,
+        tauri::WebviewUrl::App("reader.html".into()),
+    )
+    .title("Reader")
+    .inner_size(900.0, 800.0)
+    .min_inner_size(560.0, 480.0)
+    .center()
+    .resizable(true)
+    // Hidden until it is back where the owner left it (window_memory.rs).
+    .visible(false)
+    .theme(Some(tauri::Theme::Dark))
+    .build()
+    .map_err(|e| format!("unable to open the Reader: {e}"))?;
+    show_restored(window, "the Reader")
+}
+
+/// Silences the Reader: the app lock and Stop everything call this. The window
+/// holds no event permission, so the shell runs its one stop function.
+pub(crate) fn stop_reader(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(READER_LABEL) {
+        let _ = window.eval("window.__readerStop && window.__readerStop()");
+    }
+}
+
 /// Label of "Everything Atlas can do".
 pub const FEATURES_LABEL: &str = "features";
 

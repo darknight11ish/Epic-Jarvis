@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atlas Reader</title>
+    <!-- No inline script or style (tests/csp-inline.mjs); reader.js applies the saved theme. -->
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="reader.css" />
+    <link rel="stylesheet" href="motion.css" />
+    <script type="module" src="motion-on.js"></script>
+    <link rel="stylesheet" href="font-choice.css" />
+    <script type="module" src="font-choice.js"></script>
+  </head>
+  <body>
+    <div class="rd-app">
+      <header class="rd-top">
+        <h1>Reader</h1>
+        <span class="rd-spacer"></span>
+        <label class="rd-check"><input type="checkbox" id="rd-interactive" />
+          <span>Interactive (note and ask)</span></label>
+        <button type="button" id="rd-edit" class="rd-btn" hidden>Change the text</button>
+      </header>
+
+      <main class="rd-main">
+        <section id="rd-input" aria-label="The text to read">
+          <textarea id="rd-text" placeholder="Type or paste what you want read aloud."
+            aria-label="The text to read"></textarea>
+          <div class="rd-row">
+            <button type="button" id="rd-load" class="rd-btn rd-primary">Read this</button>
+            <button type="button" id="rd-paste" class="rd-btn">Paste</button>
+            <label class="rd-btn rd-file">Open a text file
+              <input type="file" id="rd-file" accept=".txt,.md,.markdown,text/plain,text/markdown" /></label>
+            <button type="button" id="rd-screen" class="rd-btn" hidden>Read my screen</button>
+          </div>
+          <label class="rd-check"><input type="checkbox" id="rd-screen-on" />
+            <span>Let the Reader read my screen aloud</span></label>
+          <div id="rd-screen-warn" class="rd-box" hidden>
+            <p>The Reader will be able to take what is in the window you were last using and read it
+              aloud. It never looks at password boxes, password managers, banking or private windows, or
+              anything on your Never look at list. The words stay on this PC and are thrown away when you
+              close the Reader.</p>
+            <div class="rd-row">
+              <button type="button" id="rd-screen-yes" class="rd-btn rd-primary">Turn it on</button>
+              <button type="button" id="rd-screen-no" class="rd-btn">Not now</button>
+            </div>
+          </div>
+          <p class="rd-hint">PDF and Word files are not supported yet.</p>
+        </section>
+
+        <section id="rd-reading" hidden>
+          <article id="rd-view" class="rd-view" aria-label="The text being read"></article>
+          <div id="rd-follow" class="rd-follow" hidden>
+            <button type="button" id="rd-back-voice" class="rd-btn">Back to the voice</button>
+            <button type="button" id="rd-from-here" class="rd-btn">Read from here</button>
+          </div>
+          <div id="rd-tools" class="rd-tools" hidden>
+            <button type="button" id="rd-note" class="rd-btn">Note this</button>
+            <button type="button" id="rd-ask" class="rd-btn">Ask about this</button>
+          </div>
+          <div id="rd-box" class="rd-box" hidden>
+            <label id="rd-box-label" for="rd-box-text"></label>
+            <textarea id="rd-box-text"></textarea>
+            <div class="rd-row">
+              <select id="rd-target" aria-label="Where to file the note" hidden></select>
+              <button type="button" id="rd-box-send" class="rd-btn rd-primary"></button>
+              <button type="button" id="rd-box-cancel" class="rd-btn">Cancel</button>
+              <button type="button" id="rd-carry-on" class="rd-btn" hidden>Carry on reading</button>
+            </div>
+          </div>
+          <div class="rd-bar">
+            <button type="button" id="rd-prev" class="rd-btn" aria-label="Back a sentence">&#8592; Back</button>
+            <button type="button" id="rd-play" class="rd-btn rd-primary">Play</button>
+            <button type="button" id="rd-next" class="rd-btn" aria-label="Next sentence">Next &#8594;</button>
+            <button type="button" id="rd-stop" class="rd-btn">Stop</button>
+            <label class="rd-speed">Speed
+              <select id="rd-speed">
+                <option value="0.75">0.75x</option><option value="1" selected>1x</option>
+                <option value="1.25">1.25x</option><option value="1.5">1.5x</option>
+              </select></label>
+          </div>
+        </section>
+        <p id="rd-said" class="rd-said" role="status"></p>
+      </main>
+    </div>
+    <script type="module" src="reader.js"></script>
+  </body>
+</html>

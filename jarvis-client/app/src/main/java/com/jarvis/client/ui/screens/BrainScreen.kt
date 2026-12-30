@@ -330,6 +330,8 @@ fun BrainScreen(
      * in - a screen this app does not have cannot be promised by a button.
      */
     onOpenCalendar: (() -> Unit)? = null,
+    /** Opens the Reader (ui/screens/ReaderScreen.kt). Null draws no way in. */
+    onOpenReader: (() -> Unit)? = null,
     /** Opens the Story desk (ui/screens/StoryScreen.kt). Null draws no way in. */
     onOpenStories: (() -> Unit)? = null,
     /**
@@ -1098,6 +1100,18 @@ fun BrainScreen(
                                 )
                                 Quiet("Open the Story desk", onClick = openStories)
                             }
+                        }
+                    }
+                }
+                val openReader = onOpenReader
+                if (openReader != null) {
+                    plate("reader", drawn = { true }) {
+                        Section("Reader") {
+                            Text(
+                                "Paste or open a text and hear it read aloud, with the sentence marked.",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Quiet("Open the Reader", onClick = openReader)
                         }
                     }
                 }

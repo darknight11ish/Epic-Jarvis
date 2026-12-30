@@ -145,16 +145,18 @@ pub enum Covered {
     Settings,
     Hud,
     Stories,
+    Reader,
 }
 
 impl Covered {
     /// Every covered window, for the checks that look at all of them.
-    const ALL: [Covered; 5] = [
+    const ALL: [Covered; 6] = [
         Covered::Quickbar,
         Covered::Brain,
         Covered::Settings,
         Covered::Hud,
         Covered::Stories,
+        Covered::Reader,
     ];
 
     fn from_label(label: &str) -> Option<Self> {
@@ -173,6 +175,7 @@ impl Covered {
             crate::windows::SETTINGS_LABEL => Some(Self::Settings),
             crate::HUD_LABEL => Some(Self::Hud),
             crate::windows::STORIES_LABEL => Some(Self::Stories),
+            crate::windows::READER_LABEL => Some(Self::Reader),
             _ => None,
         }
     }
@@ -184,6 +187,7 @@ impl Covered {
             Self::Settings => crate::windows::SETTINGS_LABEL,
             Self::Hud => crate::HUD_LABEL,
             Self::Stories => crate::windows::STORIES_LABEL,
+            Self::Reader => crate::windows::READER_LABEL,
         }
     }
 }
@@ -347,6 +351,7 @@ pub const SNAPSHOT_LABELS: [&str; 10] = [
     crate::windows::FEATURES_LABEL,
     crate::windows::ONBOARDING_LABEL,
     crate::windows::STORIES_LABEL,
+    crate::windows::READER_LABEL,
 ];
 
 /// Whether a pairing code (or the pairing panel's four words) is on screen.
@@ -1070,6 +1075,7 @@ fn open_now(app: &AppHandle, which: Covered, target: Option<&str>) {
         Covered::Settings => crate::windows::show_settings_unlocked(app),
         Covered::Hud => crate::windows::show_hud_unlocked(app),
         Covered::Stories => crate::windows::show_stories_unlocked(app),
+        Covered::Reader => crate::windows::show_reader_unlocked(app),
     };
     if let Err(err) = shown {
         eprintln!(
@@ -1250,6 +1256,8 @@ pub fn spawn_watch(app: AppHandle) {
                 emit_private_hidden(&app);
             }
             if security.app_lock {
+                // Hiding a window does not stop its sound.
+                crate::windows::stop_reader(&app);
                 for which in Covered::ALL {
                     if let Some(window) = app.get_webview_window(which.label()) {
                         if window.is_visible().unwrap_or(false) {
@@ -1862,6 +1870,7 @@ mod capture_tests {
                     crate::windows::FEATURES_LABEL,
                     crate::windows::ONBOARDING_LABEL,
                     crate::windows::STORIES_LABEL,
+                    crate::windows::READER_LABEL,
                 ]
                 .contains(&label),
                 "{label} is not a window this app builds"

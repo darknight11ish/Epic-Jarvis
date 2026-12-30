@@ -2647,6 +2647,19 @@ identifier = "stories-desk"
 description = "Read the Story desk, do ONE allow-listed thing to it, switch its family view (full screen, Atlas's other windows put away) and check spelling on this PC. It answers no approval."
 permissions = ["allow-stories-get", "allow-stories-do", "allow-stories-family", "allow-story-grammar"]
 
+# The Reader window (reader.rs). Only that window holds this set.
+[[set]]
+identifier = "reader-desk"
+description = "Read a text aloud in the PC's voice, file a note in the owner's note app, hand a question to the Atlas bar, and take the words of one look at this PC's screen. It answers no approval."
+permissions = [
+  "allow-reader-ask",
+  "allow-reader-screen-text",
+  "allow-speak-reply",
+  "allow-note-targets",
+  "allow-capture-note",
+  "allow-capture-note-status",
+]
+
 # Share a copy (share_copy.rs, docs/DESIGN-SEND-A-COPY.md): the Brain's
 # chats, notes and projects, and the Story desk's pages. Atlas sends nothing.
 [[set]]

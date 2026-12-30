@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-reader-screen-text"
+description = "Enables the reader_screen_text command without any pre-configured scope."
+commands.allow = ["reader_screen_text"]
+
+[[permission]]
+identifier = "deny-reader-screen-text"
+description = "Denies the reader_screen_text command without any pre-configured scope."
+commands.deny = ["reader_screen_text"]

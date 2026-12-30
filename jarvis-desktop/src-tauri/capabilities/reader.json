@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/windows-schema.json",
+  "identifier": "reader",
+  "description": "The Reader (reader.rs): its own copy of a text, read aloud. Its own commands, the theme, and the core window calls. It cannot reach the event stream, the approval queue, the connection settings or backend supervision, and holds no event permission.",
+  "windows": [
+    "reader"
+  ],
+  "permissions": [
+    "core:app:default",
+    "core:path:default",
+    "core:webview:default",
+    "core:window:default",
+    "core:webview:allow-set-webview-zoom",
+    "core:webview:allow-internal-toggle-devtools",
+    "theme-read",
+    "reader-desk"
+  ]
+}

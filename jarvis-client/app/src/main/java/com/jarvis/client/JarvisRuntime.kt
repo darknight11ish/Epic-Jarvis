@@ -1041,6 +1041,7 @@ object JarvisRuntime {
             when (reply) {
                 is com.jarvis.client.service.AppControlExecutor.Reply.Seen -> {
                     phase = com.jarvis.client.data.AppControl.AskPhase.DONE
+                    reader.offerScreen(reply.app, reply.words.text)
                     com.jarvis.client.net.ScreenLook.hold(
                         app = reply.app,
                         words = reply.words.text,
@@ -9222,6 +9223,37 @@ object JarvisRuntime {
             scope = scope,
             hidden = { appLockWouldLock(SystemClock.elapsedRealtime(), settings.security.value) },
         )
+    }
+
+    // --------------------------------------------------------- the Reader ----
+
+    /** The Reader's own copy of a text and its one voice. Built on first use, after initialize(). */
+    val reader: com.jarvis.client.reader.ReaderController by lazy {
+        com.jarvis.client.reader.ReaderController(
+            context = checkNotNull(appContext),
+            scope = scope,
+            say = { piece -> api.say(piece) },
+            describe = { describe(it) },
+            blocked = { actionBlocker() },
+            hidden = {
+                appLockWouldLock(SystemClock.elapsedRealtime(), settings.security.value) ||
+                    readingAloud.value || voice.speakerBusy()
+            },
+            stopOthers = {
+                stopReadingAloud()
+                story.stopReading()
+                story.stopPlaying()
+            },
+        )
+    }
+
+    /**
+     * "Ask about this" in the Reader: the owner's typed [question] as the message, and the
+     * passage as an attached text file, so the PC treats it as outside text and never learns
+     * from it (docs/JARVIS-API.md 163.1).
+     */
+    fun askAboutReading(question: String, passage: com.jarvis.client.net.AttachFile.Ready) {
+        scope.launch { sendTypedChat(question, attachment = passage) }
     }
 
     // -------------------------------------------------------- decisions ----

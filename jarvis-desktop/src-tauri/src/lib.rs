@@ -31,6 +31,7 @@ pub mod autostart;
 pub mod card_prefs;
 pub mod mic_press;
 pub mod read_aloud;
+pub mod reader;
 // The typed answer's layout (2026-11-25; jarvis_answer_style.py, GET/POST
 // /api/answer-style): bullet points when an answer has several parts, always
 // bullets, or plain paragraphs. Settings window only; cardless both ways.
@@ -1761,6 +1762,8 @@ pub fn run() {
             stories::stories_do,
             stories::stories_family,
             stories::open_stories,
+            reader::reader_ask,
+            reader::reader_screen_text,
             // View copy (view_copy.rs): the Brain's own card.
             view_copy::view_copy_get,
             view_copy::view_copy_do,
