@@ -3765,8 +3765,21 @@ CLOUD_REFUSAL_WORDS = Repair(
 )
 
 
+#: The relay never called the composer on a PC whose ollama-direct.patch is the
+#: older version (2026-12-30): chat questions left without keep-nothing.
+_NO_LANE = "            except Exception:\n                _state = {}\n"
+CLOUD_REQUEST_BODY = Repair(
+    name="cloud-request-body",
+    filename="jarvis_hud.py",
+    probes=("body.update(_api.cloud_request_body(",),
+    anchor=_NO_LANE,
+    replace_with=_NO_LANE + _block("repair-cloud-request-body.txt"),
+    why="a chat question to OpenRouter does not ask it to keep nothing",
+)
+
+
 TODAYS_PIECES = (
-    CLOUD_REFUSAL_WORDS,
+    CLOUD_REQUEST_BODY, CLOUD_REFUSAL_WORDS,
     SKILL_FILE_KINDS, SKILL_INSTALL_GUARD,
     HUD_MODEL_ADDRESS, LEARNER_MODEL_ADDRESS, GALAXY_CORE_NAME,
     UNSTAMPED_NAME, BANNER_NAME,
