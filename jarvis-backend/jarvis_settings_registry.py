@@ -4850,6 +4850,12 @@ def _one_setting(keys) -> Optional["BoolSetting"]:
     return next((b for b in BOOL_SETTINGS if b.key == key), None)
 
 
+def _lost_control(name: str) -> bool:
+    """True when dropping the filler word "control" leaves one bare word of a
+    longer name ("app control" -> "app"), which must not match on its own."""
+    return "control" in name.lower().split() and len(_setting_words(name).split()) == 1
+
+
 def find_bool_setting_words(words: str) -> Optional["BoolSetting"]:
     """The ONE plain on/off setting `words` names, or None.
 
@@ -4877,6 +4883,8 @@ def find_bool_setting_words(words: str) -> Optional["BoolSetting"]:
     exact: dict = {}
     for b in BOOL_SETTINGS:
         for name in b.names:
+            if _lost_control(name) and "control" not in str(words).lower():
+                continue
             exact.setdefault(_setting_words(name), set()).add(b.key)
     if text in exact:
         return _one_setting(exact[text])
@@ -4909,6 +4917,8 @@ def find_bool_setting_words(words: str) -> Optional["BoolSetting"]:
     for b in BOOL_SETTINGS:
         for name in b.names:
             mine = set(_setting_words(name).split())
+            if _lost_control(name):
+                continue
             if mine and mine <= theirs:
                 found.add(b.key)
                 break

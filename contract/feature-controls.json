@@ -13344,6 +13344,24 @@
       "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
     },
     {
+      "key": "app_control_pc",
+      "names": [
+        "app control",
+        "app control on this pc",
+        "app control on the pc",
+        "pc app control",
+        "the pc's app control"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on app control",
+      "turn_off": "turn off app control",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
       "key": "background_web_jobs",
       "names": [
         "website jobs in the background",
