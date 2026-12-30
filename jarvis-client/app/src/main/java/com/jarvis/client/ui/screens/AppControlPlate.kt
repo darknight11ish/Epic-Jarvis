@@ -111,14 +111,18 @@ private fun FreeScrollSwitch(refresh: Int) {
     val context = LocalContext.current
     val store = remember { AppControlStore(context) }
     var on by remember { mutableStateOf(store.freeScroll()) }
-    LaunchedEffect(refresh) { on = store.freeScroll() }
+    val changes by JarvisRuntime.freeScrollChanges.collectAsState()
+    LaunchedEffect(refresh, changes) { on = store.freeScroll() }
     SwitchRow(
         title = ScreenAsk.FREE_TITLE,
         detail = ScreenAsk.FREE_DETAIL,
         checked = on,
         onChange = { wanted ->
-            store.setFreeScroll(wanted)
-            on = wanted
+            // Off saves at once; on shows the fingerprint or PIN check, and the
+            // switch moves only when that passes.
+            val line = JarvisRuntime.setFreeScroll(store, wanted)
+            if (wanted && line != ScreenAsk.FREE_ASK_SAID) JarvisRuntime.setNotice(line)
+            on = store.freeScroll()
         },
     )
 }
