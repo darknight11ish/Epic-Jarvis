@@ -1,0 +1,1 @@
+- **A new PC starts with four extras on:** modes, Atlas's own calendar, read aloud and updates from your phone are switched on when Atlas is first set up on a PC. The other extras stay off, and a PC that is already set up keeps every switch as it is.
