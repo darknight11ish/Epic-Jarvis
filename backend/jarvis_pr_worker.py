@@ -1078,6 +1078,8 @@ def rerun_cancelled(repo: str, number, check: str, *,
                     fetch: Optional[Callable] = None) -> dict:
     """Ask GitHub to run one cancelled check's workflow again, through the
     same `github_rerun_workflow` planner the chat uses. It changes no code."""
+    if _lockdown_on():
+        return {"ok": False, "error": "Lockdown is on, so nothing was rerun."}
     GH = _gh()
     try:
         r = GH.plan_rerun({"repo": repo, "pr": str(number),

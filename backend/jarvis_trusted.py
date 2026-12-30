@@ -527,7 +527,7 @@ def consider(name: str, args: dict, request: Any, tier: str, job: str,
     if got["run"]:
         return got
     for check in (_job_cover, _low_risk):
-        more = check(name, args, request, tier, job, secret, private)
+        more = check(name, args, request, tier, job, secret, private or mine)
         if more:
             return more
     return got
@@ -548,7 +548,9 @@ def _consider_windows(name: str, args: dict, request: Any, tier: str, job: str,
     `mine`: this chat read something of the owner's that is not GitHub, so the
     trusted hour may not send words. `may_merge` False: outside text was read
     and the owner did not ask for this merge, so the hour may not merge. A plan
-    card showed the exact words and targets, so neither applies to a plan."""
+    card showed a comment's or title's exact words, so it still covers those;
+    it showed only file names for a push or a new pull request, so `mine` holds
+    those under a plan too."""
     no = {"run": False, "new": ""}
     write = write_of(name, args, request)
     now = _now()
@@ -596,6 +598,8 @@ def _consider_windows(name: str, args: dict, request: Any, tier: str, job: str,
                     "line": _said(write) + TRUSTED_MARK, "kind": write["kind"]}
     if plan is None:
         return {"run": False, "new": held} if held else no
+    if mine and write["kind"] in ("push_fix", "open_pr"):
+        return {"run": False, "new": PRIVATE_ASKS}
     why = ""
     lines = _PLANS.get(job) or []
     named_here = [ln for ln in lines if ln["kind"] == write["kind"]

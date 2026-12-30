@@ -264,6 +264,11 @@ def main(argv=None) -> int:
     except (Refused, DEPLOY.Refused) as exc:
         print(f"REFUSED: {exc}. Nothing was changed.")
         return 2
+    except Exception as exc:                                 # noqa: BLE001
+        # An unplanned error must never read as "work to do" (exit 1). A look
+        # leaves the folder to the patch list; a write says it failed.
+        print(f"could not check this folder ({type(exc).__name__}: {exc})")
+        return 2 if ns.apply else NOT_NEW
 
 
 if __name__ == "__main__":

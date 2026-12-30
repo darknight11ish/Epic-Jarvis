@@ -6949,7 +6949,10 @@ def _github_window(watch, name: str, args: dict, state, action_name: str) -> dic
 #: read outside text before (see _TurnWatch). Used by the trusted hour, which a
 #: restart ends anyway.
 _PRIVATE_CHATS: set = set()
-_MET_CHATS: set = set()
+#: conversation id -> the newest question this process last saw in it. A turn
+#: answered somewhere else (a fixed command, another lane) shows up as a
+#: different question before the newest one.
+_MET_CHATS: dict = {}
 
 
 def _note_private_chat(watch) -> None:
@@ -6966,17 +6969,28 @@ def _private_chat(watch) -> bool:
         cid = watch.conversation_id
         return bool(watch.memory or watch.money or watch.app_context
                     or watch.provenance or (cid and cid in _PRIVATE_CHATS)
+                    or (not cid and watch.unseen_history)
                     or any(not str(n).startswith("github_") for n in watch.read))
     except Exception:                                   # noqa: BLE001
         return True
 
 
+_MERGE_ASK = re.compile(
+    r"(?:(?:ok|okay|yes|yeah|please|now|then|and|atlas|go ahead|can you|could you|will you)"
+    r"\b[\s,.!:]*)*(?:and\s+)?merge\b")
+_MERGE_NOT = re.compile(r"\b(?:not|don't|dont|never|no|without|until|unless)\b")
+
+
 def _asked_to_merge(watch, args: dict) -> bool:
     """Whether the owner's own newest message asked to merge this pull request.
-    A merge prompted only by text Atlas read must not use the trusted hour."""
+    A merge prompted only by text Atlas read must not use the trusted hour. The
+    message has to be an instruction starting with "merge": a question about
+    merging, or "do not merge", asks."""
     try:
-        words = str(watch.newest_own_words or "")
-        if not re.search(r"\bmerge\b", words):
+        words = str(watch.newest_own_words or "").strip()
+        if not _MERGE_ASK.match(words) or _MERGE_NOT.search(words):
+            return False
+        if words.endswith("?") and not re.match(r"(?:atlas,?\s+)?(?:can|could|will) you\b", words):
             return False
         named = set(re.findall(r"\d+", words))
         return not named or str((args or {}).get("number") or "") in named
@@ -16388,12 +16402,17 @@ class _TurnWatch:
         # this process has not met and that read outside text may have read
         # something private before a restart.
         cid = self.conversation_id
+        said = [_text_of(m.get("content")) for m in users]
+        # Earlier turns this process did not run itself: what they read is
+        # unknown, so their words count as private.
+        self.unseen_history = _has_earlier_turn(raw) and (
+            not cid or cid not in _MET_CHATS
+            or len(said) < 2 or said[-2] != _MET_CHATS[cid])
         if cid:
             if (self.memory or self.money or self.app_context or self.provenance
-                    or (cid not in _MET_CHATS and self.tainted
-                        and _has_earlier_turn(raw))):
+                    or self.unseen_history):
                 _PRIVATE_CHATS.add(cid)
-            _MET_CHATS.add(cid)
+            _MET_CHATS[cid] = said[-1] if said else ""
         # "Stop everything" (jarvis_stop_all.py): the mark run_local_turn
         # takes when the answer starts. None - a watch made outside a turn -
         # is never stopped.
@@ -25235,11 +25254,15 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
     if _seen_ok and not watch.crisis:
+        _plain = convo
         convo = _with_project_block(convo)
+        if convo is not _plain:          # project notes are the owner's own
+            _note_private_chat(watch)
     if _seen_ok:
         convo, _seen_tainted, _seen = with_seen_note(convo, _seen_id)
         if _seen:
             watch.tainted = watch.tainted or _seen_tainted
+            _note_private_chat(watch)
             for code, why in outside_flags(_seen).items():
                 watch.flags.setdefault(code, why)
     _seen_before = {id(m) for m in convo}
