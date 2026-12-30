@@ -96,6 +96,10 @@ def fresh():
     s = S.Scheduler(path, clock=clock, spawn=lambda fn: fn(),
                     publish=lambda k, d: events.append((k, dict(d))),
                     gate=lambda *a, **k: cards.append(a) or ("approved", ""))
+    # No background loop: handle_add() starts it, and on a slow runner it then
+    # races the fake clock (a reminder fired between the board's two reads is on
+    # neither). These tests tick by hand.
+    s.start = lambda: s
     S._SCHED = s
     return s, clock, events, cards
 
