@@ -121,6 +121,25 @@ await check("every key is a real feature, allowed on the apps it claims", () => 
   }
 });
 
+await check("Open goes to the card's own place, and that place exists", () => {
+  const read = (name) => readFileSync(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const brain = read("brain.html");
+  const settings = read("settings.html");
+  for (const card of H.HOME_CARDS) {
+    if (!card.opens.startsWith("settings:") || card.opens === "settings:main") continue;
+    const to = H.HOME_DESTINATIONS[card.key];
+    assert.ok(to, `${card.key}: Open would only reach the top of Settings`);
+    const page = to.window === "brain" ? brain : settings;
+    assert.ok(page.includes(`id="${to.card}"`), `${card.key}: no #${to.card} on its page`);
+    if (to.window === "brain") {
+      // The card has to be on the tab it names.
+      const before = page.slice(0, page.indexOf(`id="${to.card}"`));
+      const tabs = [...before.matchAll(/id="view-([a-z]+)" role="tabpanel"/g)];
+      assert.equal(tabs.at(-1)[1], to.view, `${card.key}: #${to.card} is not on ${to.view}`);
+    }
+  }
+});
+
 await check("no safety surface is a card", () => {
   for (const key of ["approvals", "stop-everything", "app-lock", "what-asks-first",
     "stale-link", "captcha-handoff", "trust", "rush-latch", "outside-text"]) {
