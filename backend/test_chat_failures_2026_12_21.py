@@ -78,7 +78,8 @@ check("'how do I merge a pull request' is still the model's",
 
 NOW = time.mktime(time.strptime("2026-12-21 12:00", "%Y-%m-%d %H:%M"))
 prs = [{"number": n, "title": f"thing {n}", "created_at": "2026-12-19T10:00:00Z",
-        "head": {"sha": f"{n:040x}"}, "base": {"ref": "main"}} for n in range(1, 56)]
+        "head": {"sha": f"{n:040x}", "repo": {"full_name": "darknight11ish/Epic-Jarvis"}},
+        "base": {"ref": "main", "repo": {"full_name": "darknight11ish/Epic-Jarvis"}}} for n in range(1, 56)]
 green = {"check_runs": [{"name": c, "status": "completed", "conclusion": "success"}
                         for c in GH.REQUIRED_CHECKS]}
 
