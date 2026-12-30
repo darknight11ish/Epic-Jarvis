@@ -4053,6 +4053,7 @@ dependencies = [
  "hound",
  "image",
  "libc",
+ "minisign-verify",
  "qrcodegen",
  "reqwest 0.12.28",
  "serde",

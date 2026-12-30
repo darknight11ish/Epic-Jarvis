@@ -277,7 +277,7 @@ mod tests {
         let body = &src[start..];
 
         let open = body
-            .find(concat!("update_window::", "open(&app, &opening);"))
+            .find(concat!("update_window::", "open(&app, "))
             .expect("update_both no longer opens the update window");
         let announced = body
             .find(concat!(
