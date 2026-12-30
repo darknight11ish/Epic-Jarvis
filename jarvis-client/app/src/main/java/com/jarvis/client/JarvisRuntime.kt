@@ -1364,7 +1364,7 @@ object JarvisRuntime {
      * words are an ordinary question for the PC. Nothing is sent when a line
      * comes back, so a model can never flip one of these switches.
      */
-    fun phoneLocalCommand(text: String?, spoken: Boolean = false): String? {
+    fun phoneLocalCommand(text: String?, spoken: Boolean = false, own: Boolean = true): String? {
         playQueueCommand(text)?.let { return it }
         readMemoriesLocalCommand(text)?.let { return it }
         phoneExtrasCommand(text)?.let { return it }
@@ -1395,7 +1395,7 @@ object JarvisRuntime {
         // Timers, alarms, reminders and notes on the phone alone - ONLY while
         // the PC cannot be reached (2026-12-14). With the link up the words go
         // to the PC, whose own tools and cards own these jobs.
-        if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text, spoken)?.let { return it }
+        if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text, spoken, own)?.let { return it }
         return null
     }
 
@@ -2183,7 +2183,9 @@ object JarvisRuntime {
             chat.showPhoneAnswer(message, line)
             return line
         }
-        phoneLocalCommand(message)?.let { line ->
+        val own = provenance == com.jarvis.client.net.Provenance.TYPED ||
+            provenance == com.jarvis.client.net.Provenance.VOICE
+        phoneLocalCommand(message, own = own)?.let { line ->
             val said = com.jarvis.client.offline.PhoneOnlyWords.withoutPc(line)
             chat.showPhoneAnswer(message, said)
             return said
@@ -2323,8 +2325,14 @@ object JarvisRuntime {
         return offerCloudAlone(app, last, incognito, lead = null)
     }
 
-    private fun phoneToolAnswer(text: String?, spoken: Boolean = false): String? {
+    private fun phoneToolAnswer(text: String?, spoken: Boolean = false, own: Boolean = true): String? {
         val app = appContext ?: return null
+        // A day, date or repeat the Clock app would get wrong: Atlas's own
+        // reminder (offline/PhoneDayReminder.kt), never an alarm for today.
+        val now = java.time.LocalDateTime.now()
+        com.jarvis.client.offline.PhoneDayReminder.read(text, now)?.let {
+            return phoneDayReminder(app, it, now, spoken, own)
+        }
         val action = com.jarvis.client.offline.PhoneToolsAndroid.parse(text)
             // Dates and "can you ...?" are worked out by code, never by the model.
             ?: return com.jarvis.client.offline.PhoneDates.answer(text, java.time.LocalDateTime.now())
@@ -2336,6 +2344,36 @@ object JarvisRuntime {
         // stays on the phone.
         return runCatching {
             com.jarvis.client.offline.PhoneToolsAndroid.run(app, action) { if (!spoken) rememberForPc(it) }
+        }.getOrNull()
+    }
+
+    /**
+     * Keeps [command] in this phone's own reminders, or says why not; null when
+     * the words were pasted or shared, which are never kept. A one-off typed
+     * reminder is also copied to the PC when it is back. A repeating one is
+     * not: the PC's copy could ring only once.
+     */
+    private fun phoneDayReminder(
+        app: android.content.Context,
+        command: com.jarvis.client.offline.MyDayWords.Command,
+        now: java.time.LocalDateTime,
+        spoken: Boolean,
+        own: Boolean,
+    ): String? {
+        if (!own) return null
+        if (!com.jarvis.client.offline.PhoneToolsAndroid.settings(app).enabled) {
+            return com.jarvis.client.offline.PhoneTools.OFF
+        }
+        val add = command as? com.jarvis.client.offline.MyDayWords.Command.AddReminder
+            ?: return (command as com.jarvis.client.offline.MyDayWords.Command.Refuse).line
+        if (chat.temporary.value) return com.jarvis.client.offline.MyDayBook.INCOGNITO
+        return runCatching {
+            val book = com.jarvis.client.offline.MyDayAndroid.book(app)
+            val before = book.data().reminders.size
+            val line = book.run(add, now)
+            if (book.data().reminders.size == before) return@runCatching line
+            val canRing = androidx.core.app.NotificationManagerCompat.from(app).areNotificationsEnabled()
+            line + com.jarvis.client.offline.PhoneDayReminderWords.kept(canRing)
         }.getOrNull()
     }
 
@@ -15539,7 +15577,9 @@ object JarvisRuntime {
             if (picture == null && attachment == null &&
                 com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(chat.problem.value?.kind)
             ) {
-                phoneToolAnswer(message)?.let { line ->
+                val own = provenance == com.jarvis.client.net.Provenance.TYPED ||
+                    provenance == com.jarvis.client.net.Provenance.VOICE
+                phoneToolAnswer(message, own = own)?.let { line ->
                     chat.showPhoneAnswer(message, line)
                     return line
                 }
