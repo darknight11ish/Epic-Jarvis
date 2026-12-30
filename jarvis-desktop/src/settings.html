@@ -4021,6 +4021,23 @@
         </label>
 
         <div class="field">
+          <span class="label" id="sec-unlock-label">Open Atlas with</span>
+          <div class="choices" id="sec-unlock" role="group" aria-labelledby="sec-unlock-label"></div>
+          <form id="sec-pin-form" class="sec-pin" autocomplete="off" hidden>
+            <label class="label" for="sec-pin-1">New Atlas PIN (4 to 16 digits)</label>
+            <input id="sec-pin-1" type="password" inputmode="numeric" maxlength="16" autocomplete="off" />
+            <label class="label" for="sec-pin-2">Type it again</label>
+            <input id="sec-pin-2" type="password" inputmode="numeric" maxlength="16" autocomplete="off" />
+            <div class="sec-pin-buttons">
+              <button class="btn" id="sec-pin-save" type="submit">Save PIN</button>
+              <button class="btn ghost" id="sec-pin-cancel" type="button">Cancel</button>
+            </div>
+          </form>
+          <button class="btn sec-pin-change" id="sec-pin-change" type="button" hidden>Change PIN</button>
+          <p class="note" id="sec-unlock-note"></p>
+        </div>
+
+        <div class="field">
           <span class="label" id="sec-relock-label">Lock again after</span>
           <div class="choices" id="sec-relock" role="group" aria-labelledby="sec-relock-label"></div>
           <p class="note" id="sec-relock-note"></p>

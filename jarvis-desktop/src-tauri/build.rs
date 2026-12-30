@@ -497,6 +497,12 @@ fn main() {
             "get_security_settings",
             "set_security_settings",
             "reveal_private_answers",
+            // The Atlas PIN's lock screen (unlock.html) - the three commands it
+            // holds - and Settings' "Set PIN", which asks Windows Hello itself.
+            "get_unlock_state",
+            "unlock_with_pin",
+            "unlock_with_hello",
+            "set_app_pin",
             // Connection settings — settings window only
             "get_api_settings",
             "set_api_settings",

@@ -69,6 +69,123 @@ const look = (page) => page.evaluate(() => {
 
 /* ── Settings: the section ───────────────────────────────────────────────── */
 
+await check("Atlas PIN: choosing it opens two boxes and changes nothing yet", async () => {
+  const page = await settingsPage({ settings: { ...LOCKED, unlockWith: "hello" } });
+  await page.locator("#sec-unlock button", { hasText: "Atlas PIN" }).click();
+  await page.waitForTimeout(100);
+  const shown = await page.evaluate(() => ({
+    form: !document.getElementById("sec-pin-form").hidden,
+    changes: window.__security.changes.length,
+  }));
+  assert.equal(shown.form, true);
+  assert.equal(shown.changes, 0);
+  // Two different PINs are refused on the page, nothing sent.
+  await page.fill("#sec-pin-1", "2468");
+  await page.fill("#sec-pin-2", "2469");
+  await page.locator("#sec-pin-save").click();
+  await page.waitForTimeout(100);
+  assert.match(await page.locator("#sec-status").innerText(), /don't match/);
+  assert.equal(await page.evaluate(() => (window.__security.pins || []).length), 0);
+  await page.fill("#sec-pin-2", "2468");
+  await page.locator("#sec-pin-save").click();
+  await page.waitForTimeout(200);
+  const after = await page.evaluate(() => ({
+    pins: window.__security.pins,
+    form: !document.getElementById("sec-pin-form").hidden,
+    left: document.getElementById("sec-pin-1").value,
+    status: document.getElementById("sec-status").innerText,
+    change: !document.getElementById("sec-pin-change").hidden,
+    detail: document.getElementById("sec-app-lock-detail").innerText,
+  }));
+  await page.close();
+  assert.deepEqual(after.pins, ["2468"]);
+  assert.equal(after.form, false);
+  assert.equal(after.left, "", "the typed PIN stays in the box");
+  assert.equal(after.status, "Atlas now opens with your Atlas PIN.");
+  assert.equal(after.change, true);
+  assert.match(after.detail, /needs your Atlas PIN/);
+});
+
+await check("Atlas PIN: back to Windows Hello is one press, and says the PIN is gone", async () => {
+  const page = await settingsPage({ settings: { ...LOCKED, unlockWith: "pin" } });
+  await page.locator("#sec-unlock button", { hasText: "Windows Hello" }).click();
+  await page.waitForTimeout(150);
+  const s = await look(page);
+  await page.close();
+  assert.equal(s.changes.at(-1).unlockWith, "hello");
+  assert.equal(s.status, "Atlas now opens with Windows Hello. The old PIN was removed.");
+});
+
+await check("Atlas PIN words and rules", async () => {
+  assert.equal(S.pinProblem("123", "123"), "Use at least 4 digits.");
+  assert.equal(S.pinProblem("12a4", "12a4"), "A PIN is digits only.");
+  assert.equal(S.pinProblem("1234", "1234"), "");
+  const on = { ...S.DEFAULTS, appLock: true };
+  assert.equal(S.needsHello(on, { ...on, unlockWith: "pin" }), true);
+  assert.equal(S.needsHello({ ...on, unlockWith: "pin" }, on), false);
+  assert.match(S.unlockNote({ unlockWith: "pin" }), /Windows PIN can open Atlas/);
+});
+
+/* ── The lock screen itself (unlock.html) ──────────────────────────────── */
+
+const lockScreen = async (answers) => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 420 } });
+  page.__errors = [];
+  page.on("pageerror", (e) => page.__errors.push(String(e)));
+  await page.addInitScript((a) => {
+    window.__calls = [];
+    window.__TAURI__ = { core: { invoke: async (cmd, args) => {
+      window.__calls.push([cmd, args]);
+      if (cmd === "get_theme") return "reactor";
+      if (cmd === "get_unlock_state") return a.state;
+      if (cmd === "unlock_with_pin") return a.pin;
+      if (cmd === "unlock_with_hello") return null;
+      throw new Error("no such command " + cmd);
+    } } };
+  }, answers);
+  await page.goto(`${base}/unlock.html`);
+  await page.waitForTimeout(200);
+  return page;
+};
+
+await check("lock screen: sends the PIN to Rust, shows its words and never a PIN", async () => {
+  const page = await lockScreen({
+    state: { pinSet: true, waitSecs: 0 },
+    pin: { ok: false, waitSecs: 0, message: "Wrong PIN. 4 tries left before a wait." },
+  });
+  await page.fill("#ul-pin", "1111");
+  await page.locator("#ul-go").click();
+  await page.waitForTimeout(150);
+  const seen = await page.evaluate(() => ({
+    calls: window.__calls.filter(([c]) => c === "unlock_with_pin"),
+    status: document.getElementById("ul-status").innerText,
+    box: document.getElementById("ul-pin").value,
+  }));
+  const errors = page.__errors;
+  await page.close();
+  assert.deepEqual(seen.calls, [["unlock_with_pin", { pin: "1111" }]]);
+  assert.equal(seen.status, "Wrong PIN. 4 tries left before a wait.");
+  assert.equal(seen.box, "", "the typed PIN stays in the box");
+  assert.deepEqual(errors, []);
+});
+
+await check("lock screen: a wait counts down and blocks typing; Windows Hello stays open", async () => {
+  const page = await lockScreen({ state: { pinSet: true, waitSecs: 30 } });
+  const seen = await page.evaluate(() => ({
+    off: document.getElementById("ul-pin").disabled && document.getElementById("ul-go").disabled,
+    hello: document.getElementById("ul-hello").disabled,
+    status: document.getElementById("ul-status").innerText,
+  }));
+  await page.locator("#ul-hello").click();
+  await page.waitForTimeout(100);
+  const asked = await page.evaluate(() => window.__calls.some(([c]) => c === "unlock_with_hello"));
+  await page.close();
+  assert.equal(seen.off, true);
+  assert.equal(seen.hello, false);
+  assert.match(seen.status, /Try again in \d+s\. Nothing has been erased\./);
+  assert.equal(asked, true);
+});
+
 await check("the section sits after Shortcuts and paints the owner's defaults", async () => {
   const page = await settingsPage();
   const s = await look(page);
@@ -240,6 +357,8 @@ await check("a value read back is read the way lock.rs reads its file", () => {
   assert.equal(S.normalise({ relockAfterSecs: 7200 }).relockAfterSecs, 900);
   assert.equal(S.normalise({ relockAfterSecs: 200 }).relockAfterSecs, 60);
   assert.equal(S.normalise({ relockAfterSecs: 30 }).relockAfterSecs, 0);
+  assert.equal(S.normalise({ appLock: true }).relockAfterSecs, 60, "a damaged record keeps the stricter minute");
+  assert.equal(S.normalise({ unlockWith: "PIN" }).unlockWith, "hello");
 });
 
 /* ── The Brain: hidden memory lists ──────────────────────────────────────── */

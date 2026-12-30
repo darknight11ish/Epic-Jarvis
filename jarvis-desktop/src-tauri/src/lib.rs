@@ -2356,6 +2356,10 @@ pub fn run() {
             lock::get_security_settings,
             lock::set_security_settings,
             lock::reveal_private_answers,
+            lock::get_unlock_state,
+            lock::unlock_with_pin,
+            lock::unlock_with_hello,
+            lock::set_app_pin,
         ]);
 
     // The global-shortcut plugin owns a single handler for every accelerator we

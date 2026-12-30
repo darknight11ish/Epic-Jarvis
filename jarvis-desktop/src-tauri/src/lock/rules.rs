@@ -13,6 +13,10 @@ use serde::{Deserialize, Serialize};
 /// "Lock again after", in seconds: straight away, 1, 5 and 15 minutes.
 pub const RELOCK_CHOICES: [u32; 4] = [0, 60, 300, 900];
 
+/// What a stored record with no readable "Lock again after" means: a minute,
+/// the old default - the stricter of it and today's.
+const UNREADABLE_RELOCK: u32 = 60;
+
 /// The shortest "away" that counts. "Straight away" still has to survive the
 /// Windows Hello prompt itself taking focus and handing it back, and moving
 /// from one Atlas window to another - both are a focus change of a few
@@ -119,6 +123,9 @@ pub const PRIVATE_STILL_HIDDEN: &str = "What Atlas remembers about you is hidden
 
 /// What the Windows Hello prompt says, per purpose.
 pub(super) const UNLOCK_MESSAGE: &str = "Unlock Atlas";
+pub(super) const PIN_MESSAGE: &str = "Confirm it is you to set the Atlas PIN";
+pub(super) const PIN_NEEDS_HELLO: &str = "Set up Windows Hello first, in Windows Settings, \
+     Accounts, Sign-in options. It is how you get back in if you forget the Atlas PIN.";
 pub(super) const LOOSEN_MESSAGE: &str = "Confirm it is you to loosen Atlas's security settings";
 pub(super) const REVEAL_MESSAGE: &str = "Confirm it is you to show what Atlas remembers about you";
 
@@ -138,6 +145,18 @@ pub enum ApprovalCheck {
     Every,
 }
 
+/// What opens Atlas when App lock is on. The Atlas PIN (`lock/pin.rs`, the
+/// phone's own-PIN idea on the PC) is a second way in: Windows Hello still
+/// opens Atlas when the PIN is chosen, so a forgotten PIN never locks the
+/// owner out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum UnlockWith {
+    #[default]
+    Hello,
+    Pin,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Security {
@@ -154,16 +173,22 @@ pub struct Security {
     /// default: hidden windows look black on a remote screen. On, the rule in
     /// `lock::capture_blocked` applies.
     pub hide_from_capture: bool,
+    /// What opens Atlas: Windows Hello, or an Atlas PIN (with Windows Hello
+    /// behind it). Choosing the PIN adds a way in, so it asks Windows Hello.
+    pub unlock_with: UnlockWith,
 }
 
 impl Default for Security {
     fn default() -> Self {
         Self {
             app_lock: false,
-            relock_after_secs: 60,
+            // Five minutes (the owner, 2026-12-30: "locks after 5 minutes").
+            // Only a fresh setting: what is already stored keeps its value.
+            relock_after_secs: 300,
             approvals: ApprovalCheck::Risky,
             private_answers: false,
             hide_from_capture: false,
+            unlock_with: UnlockWith::Hello,
         }
     }
 }
@@ -254,14 +279,21 @@ pub fn parse_stored(value: serde_json::Value) -> Security {
     let relock_after_secs = map
         .get("relockAfterSecs")
         .and_then(serde_json::Value::as_u64)
-        .map_or(Security::default().relock_after_secs, |n| {
+        .map_or(UNREADABLE_RELOCK, |n| {
             u32::try_from(n).unwrap_or(u32::MAX)
         });
     let approvals = match map.get("approvals") {
         None | Some(serde_json::Value::Null) => ApprovalCheck::Risky,
         Some(v) => serde_json::from_value(v.clone()).unwrap_or(ApprovalCheck::Every),
     };
+    // Anything but a clear "pin" is Windows Hello, the stricter of the two
+    // ways in.
+    let unlock_with = match map.get("unlockWith").and_then(serde_json::Value::as_str) {
+        Some("pin") => UnlockWith::Pin,
+        _ => UnlockWith::Hello,
+    };
     Security {
+        unlock_with,
         app_lock: stored_flag(map.get("appLock")),
         relock_after_secs,
         approvals,
@@ -276,6 +308,7 @@ pub fn parse_stored(value: serde_json::Value) -> Security {
 /// Loosening needs Windows Hello first; everything else is instant.
 pub fn loosens(old: &Security, new: &Security) -> bool {
     (old.app_lock && !new.app_lock)
+        || (old.unlock_with == UnlockWith::Hello && new.unlock_with == UnlockWith::Pin)
         || new.relock_after_secs > old.relock_after_secs
         || (old.approvals == ApprovalCheck::Every && new.approvals == ApprovalCheck::Risky)
         || (old.private_answers && !new.private_answers)
@@ -950,6 +983,7 @@ mod tests {
             approvals: ApprovalCheck::Every,
             private_answers: true,
             hide_from_capture: true,
+            unlock_with: UnlockWith::Pin,
         };
         assert_eq!(parse_stored(serde_json::to_value(d).unwrap()), d);
     }
@@ -958,7 +992,8 @@ mod tests {
     fn the_defaults_are_the_owners() {
         let d = Security::default();
         assert!(!d.app_lock);
-        assert_eq!(d.relock_after_secs, 60);
+        assert_eq!(d.relock_after_secs, 300);
+        assert_eq!(d.unlock_with, UnlockWith::Hello);
         assert_eq!(d.approvals, ApprovalCheck::Risky);
         assert!(!d.private_answers);
         assert!(!d.hide_from_capture);
@@ -966,9 +1001,18 @@ mod tests {
         // The stored names the page sends.
         assert_eq!(
             serde_json::to_value(d).unwrap(),
-            json!({ "appLock": false, "relockAfterSecs": 60,
+            json!({ "appLock": false, "relockAfterSecs": 300,
                     "approvals": "risky", "privateAnswers": false,
-                    "hideFromCapture": false })
+                    "hideFromCapture": false, "unlockWith": "hello" })
+        );
+        // Anything that is not a clear "pin" is Windows Hello.
+        for odd in [json!({ "unlockWith": "PIN" }), json!({ "unlockWith": 1 })] {
+            assert_eq!(parse_stored(odd).unlock_with, UnlockWith::Hello);
+        }
+        assert_eq!(
+            parse_stored(json!({ "appLock": true })).relock_after_secs,
+            60,
+            "a damaged record keeps the stricter minute"
         );
     }
 
@@ -984,6 +1028,10 @@ mod tests {
         let every = with(|s| s.approvals = ApprovalCheck::Every);
         let private = with(|s| s.private_answers = true);
         let sooner = with(|s| s.relock_after_secs = 0);
+        let pin = with(|s| s.unlock_with = UnlockWith::Pin);
+        // The PIN is a second way in: choosing it loosens, leaving it does not.
+        assert!(loosens(&base, &pin));
+        assert!(!loosens(&pin, &base));
         let later = with(|s| s.relock_after_secs = 900);
 
         // Tightening: instant, never a loosen.
@@ -1073,7 +1121,10 @@ mod tests {
             s.relock(),
             now + Duration::from_secs(10)
         ));
-        let minute = Security::default();
+        let minute = Security {
+            relock_after_secs: 60,
+            ..Security::default()
+        };
         assert!(within(
             Some(now),
             minute.relock(),

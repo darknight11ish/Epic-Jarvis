@@ -1772,7 +1772,19 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             const sec = window.__security;
             sec.reads += 1;
             if (sec.getFails) throw new Error(sec.getFails);
-            return { settings: { ...sec.settings }, hello: sec.hello };
+            return { settings: { ...sec.settings }, hello: sec.hello,
+                     pinSet: Boolean(sec.pinSet) };
+          }
+          // "Set PIN": Rust asks Windows Hello, keeps a slow hash and switches
+          // to the PIN. `pinFails` is its refusal.
+          case "set_app_pin": {
+            const sec = window.__security;
+            sec.pins = sec.pins || [];
+            sec.pins.push(args.pin);
+            if (sec.pinFails) throw new Error(sec.pinFails);
+            sec.pinSet = true;
+            sec.settings = { ...sec.settings, unlockWith: "pin" };
+            return { ...sec.settings };
           }
           case "set_security_settings": {
             const sec = window.__security;
@@ -4150,7 +4162,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
   // Brain's memory lists shown.
   window.__security = { reads: 0, changes: [], reveals: 0, getFails: null, setFails: null,
                         revealFails: null, hidden: false, revealed: false, hello: "ready",
-                        settings: { appLock: false, relockAfterSecs: 60, approvals: "risky",
+                        settings: { appLock: false, relockAfterSecs: 300, unlockWith: "hello", approvals: "risky",
                                     privateAnswers: false },
                         ...(security || {}) };
   window.__caps = { reads: 0, fails: null,

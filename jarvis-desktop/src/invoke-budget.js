@@ -85,6 +85,8 @@ const LONG = new Set([
   "restore_stories",   // unpacks recordings that can be gigabytes
   "set_backup_folder", // a native folder picker: the owner may take minutes
   "hud_cloud_kind",    // more cloud for one kind waits on the PC's approval card
+  "unlock_with_hello", // Windows Hello: a person at the prompt
+  "set_app_pin",       // Windows Hello, then the slow PIN hash
 ]);
 
 /** A command whose wait is the network. */

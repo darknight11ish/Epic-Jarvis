@@ -138,6 +138,17 @@ permissions = [
 # so those two windows get only this, not `approvals` above. The same command
 # is the widget's redirect too, and that caller sends no target: it keeps the
 # Atlas bar, where the delay-and-scroll gate lives (2026-10-17).
+# The Atlas PIN's lock screen: check the PIN, or use Windows Hello instead.
+# Nothing else - it can read no setting and change none.
+[[set]]
+identifier = "unlock-surface"
+description = "The Atlas PIN lock screen: how long to wait, Unlock with the PIN, or Windows Hello instead."
+permissions = [
+  "allow-get-unlock-state",
+  "allow-unlock-with-pin",
+  "allow-unlock-with-hello",
+]
+
 [[set]]
 identifier = "open-card"
 description = "Open a waiting approval card in the HUD window. Decides nothing."
@@ -1285,6 +1296,9 @@ permissions = [
   # anything is loosened, so even this window cannot lower one silently.
   "allow-get-security-settings",
   "allow-set-security-settings",
+  # "Set PIN" / "Change PIN" for App lock (lock.rs set_app_pin): asks Windows
+  # Hello itself before anything is stored.
+  "allow-set-app-pin",
   # "Check for tool updates" (backend/jarvis_tool_updates.py, tool-updates.patch,
   # the owner's own request): read-only, and it never installs or changes
   # anything - only the exact command to run yourself. Not held on a stale

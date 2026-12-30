@@ -2148,3 +2148,8 @@ body:not(.settings-ready) main.page {
   font: inherit;
   font-size: var(--text-sm);
 }
+
+/* Security -> "Open Atlas with": the new-PIN boxes. */
+.sec-pin { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-width: 260px; }
+.sec-pin-buttons { display: flex; gap: 8px; margin-top: 4px; }
+.sec-pin-change { margin-top: 8px; }

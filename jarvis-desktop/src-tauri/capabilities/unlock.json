@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/windows-schema.json",
+  "identifier": "unlock",
+  "description": "The Atlas PIN lock screen (jarvis-desktop/src/unlock.html; lock.rs, lock/pin.rs; the owner's pick of 2026-12-30). It holds three commands: how long to wait after wrong tries, Unlock with a PIN, and Unlock with Windows Hello. It cannot read or change a setting, reach the backend, hear an event or see anything Atlas knows. theme-read only so it paints in the owner's theme.",
+  "windows": [
+    "unlock"
+  ],
+  "permissions": [
+    "core:app:default",
+    "core:path:default",
+    "core:webview:default",
+    "core:window:default",
+    "theme-read",
+    "unlock-surface"
+  ]
+}

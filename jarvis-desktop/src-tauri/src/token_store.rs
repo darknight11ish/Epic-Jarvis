@@ -36,6 +36,22 @@
 /// The name the token is filed under in Credential Manager.
 pub const TARGET: &str = "Jarvis Desktop/pairing token";
 
+/// The Atlas PIN's record (`lock/pin.rs`): a salt and a slow hash, never the
+/// PIN. Here rather than in the settings file, which any program could read.
+pub const APP_PIN_TARGET: &str = "Jarvis Desktop/app PIN";
+
+pub fn read_app_pin() -> Result<Option<String>, StoreError> {
+    imp::read(APP_PIN_TARGET)
+}
+
+pub fn write_app_pin(record: &str) -> Result<(), StoreError> {
+    imp::write(APP_PIN_TARGET, record)
+}
+
+pub fn delete_app_pin() -> Result<(), StoreError> {
+    imp::delete(APP_PIN_TARGET)
+}
+
 /// The name the BACKEND files its own token under (`backend/jarvis_token_store.py`,
 /// `TARGET` there - `test_token_store.py` checks the two are the same text).
 /// Read-only from here: the backend makes it, moves its old plain-text file

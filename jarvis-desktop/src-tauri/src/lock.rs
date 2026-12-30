@@ -61,9 +61,12 @@ use tauri::{AppHandle, Manager, WebviewWindow, WindowEvent};
 
 use crate::commands::SETTINGS_STORE;
 
+mod pin;
 mod rules;
 pub use rules::*;
-use rules::{approval_message, LOOSEN_MESSAGE, REVEAL_MESSAGE, UNLOCK_MESSAGE};
+use rules::{
+    approval_message, LOOSEN_MESSAGE, PIN_MESSAGE, PIN_NEEDS_HELLO, REVEAL_MESSAGE, UNLOCK_MESSAGE,
+};
 
 /// Where the four settings live in the settings store.
 pub const STORE_KEY: &str = "security";
@@ -188,6 +191,9 @@ impl Covered {
     }
 }
 
+/// Where [`Covered`] window to open is kept while the lock window is up.
+type Pending = Option<(Covered, Option<String>)>;
+
 /// Managed state. Nothing here is saved: a restart starts locked.
 #[derive(Default)]
 pub struct LockState {
@@ -215,6 +221,12 @@ pub struct LockState {
     /// One settings change at a time, so a change cannot be decided against
     /// a value another change is replacing.
     writing: tokio::sync::Mutex<()>,
+    /// The window the owner asked for while the Atlas PIN screen is up.
+    pending: Mutex<Pending>,
+    /// Wrong PINs in a row, and when the last one was (or when this run first
+    /// looked, after a restart). Kept beside the stored count so a store that
+    /// refuses the write cannot give unlimited tries. One try at a time.
+    pin_tries: tokio::sync::Mutex<(u32, Option<Instant>)>,
 }
 
 impl LockState {
@@ -1003,10 +1015,184 @@ pub fn locked_now(app: &AppHandle) -> bool {
     !state.fresh(app, &security, Instant::now())
 }
 
+// ---------------------------------------------------------------------------
+// The Atlas PIN (lock/pin.rs)
+// ---------------------------------------------------------------------------
+
+/// The stored PIN record, or `None` for none, unreadable or damaged - every
+/// one of which means "open with Windows Hello", so a broken store never locks
+/// the owner out.
+fn pin_record() -> Option<pin::PinRecord> {
+    match crate::token_store::read_app_pin() {
+        Ok(Some(stored)) => pin::parse(&stored),
+        Ok(None) => None,
+        Err(e) => {
+            eprintln!("[jarvis] the Atlas PIN could not be read: {e}");
+            None
+        }
+    }
+}
+
+fn write_pin(record: &pin::PinRecord) -> Result<(), String> {
+    let stored = serde_json::to_string(record)
+        .map_err(|e| format!("the PIN could not be written: {e}"))?;
+    crate::token_store::write_app_pin(&stored).map_err(|e| format!("{e}"))
+}
+
+/// Unlock, and open whatever the owner was asking for.
+fn finish_unlock(app: &AppHandle) {
+    let state = app.state::<LockState>();
+    state.touch(Instant::now());
+    sweep(app);
+    let pending = state.pending.lock().unwrap_or_else(|p| p.into_inner()).take();
+    crate::windows::close_unlock(app);
+    if let Some((which, target)) = pending {
+        open_now(app, which, target.as_deref());
+    }
+}
+
+/// The lock screen was closed without unlocking: the place a window was asked
+/// to open at never happened.
+fn forget_unlock(app: &AppHandle) {
+    app.state::<LockState>()
+        .pending
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .take();
+    crate::windows::forget_pending_places();
+}
+
+/// What the lock screen starts with: whether a PIN is set, and how long is
+/// still to wait after wrong tries.
+#[tauri::command]
+pub async fn get_unlock_state(app: AppHandle) -> serde_json::Value {
+    let state = app.state::<LockState>();
+    let mut tries = state.pin_tries.lock().await;
+    let record = pin_record();
+    let left = pin_wait(&mut tries, record.as_ref(), Instant::now());
+    serde_json::json!({
+        "pinSet": record.is_some(),
+        "waitSecs": pin::wait_secs(left),
+    })
+}
+
+/// The wait still to run, taking the stored count of wrong tries into account.
+fn pin_wait(
+    tries: &mut (u32, Option<Instant>),
+    record: Option<&pin::PinRecord>,
+    now: Instant,
+) -> Duration {
+    tries.0 = tries.0.max(record.map_or(0, |r| r.fails));
+    if pin::wait_after(tries.0).is_zero() {
+        return Duration::ZERO;
+    }
+    let since = *tries.1.get_or_insert(now);
+    pin::wait_left(tries.0, since, now)
+}
+
+/// The lock screen's Unlock. Answers `ok`, and when not, what to say.
+#[tauri::command]
+pub async fn unlock_with_pin(app: AppHandle, pin: String) -> Result<serde_json::Value, String> {
+    let state = app.state::<LockState>();
+    let mut tries = state.pin_tries.lock().await;
+    let Some(mut record) = pin_record() else {
+        return Err("No Atlas PIN is set. Use Windows Hello.".to_string());
+    };
+    let left = pin_wait(&mut tries, Some(&record), Instant::now());
+    if !left.is_zero() {
+        return Ok(serde_json::json!({
+            "ok": false,
+            "waitSecs": pin::wait_secs(left),
+            "message": format!("Too many wrong tries. Try again in {}.", pin::wait_words(left)),
+        }));
+    }
+    // The slow hash runs off the async threads.
+    let checking = record.clone();
+    let right = tauri::async_runtime::spawn_blocking(move || pin::matches(&checking, &pin))
+        .await
+        .unwrap_or(false);
+    if right {
+        *tries = (0, None);
+        record.fails = 0;
+        if let Err(why) = write_pin(&record) {
+            eprintln!("[jarvis] the wrong-try count was not cleared: {why}");
+        }
+        finish_unlock(&app);
+        return Ok(serde_json::json!({ "ok": true, "waitSecs": 0, "message": "" }));
+    }
+    let fails = tries.0.saturating_add(1);
+    *tries = (fails, Some(Instant::now()));
+    record.fails = fails;
+    if let Err(why) = write_pin(&record) {
+        eprintln!("[jarvis] the wrong-try count was not saved: {why}");
+    }
+    let left = pin::wait_after(fails);
+    Ok(serde_json::json!({
+        "ok": false,
+        "waitSecs": pin::wait_secs(left),
+        "message": pin::wrong_words(fails, left),
+    }))
+}
+
+/// The lock screen's "Use Windows Hello instead" - the way back from a
+/// forgotten PIN, never held up by wrong tries.
+#[tauri::command]
+pub async fn unlock_with_hello(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
+    let outcome = ask(&app, &Asker::window(&window), UNLOCK_MESSAGE.to_string()).await;
+    strict_verdict(outcome)?;
+    finish_unlock(&app);
+    Ok(())
+}
+
+/// Settings: set or change the Atlas PIN, and open Atlas with it from now on.
+/// Always asks Windows Hello, and needs Windows Hello set up, because that is
+/// the way back if the PIN is forgotten.
+#[tauri::command]
+pub async fn set_app_pin(
+    app: AppHandle,
+    window: WebviewWindow,
+    pin: String,
+) -> Result<Security, String> {
+    if let Some(why) = pin::refuse(&pin) {
+        return Err(why);
+    }
+    if !matches!(hello_state().await, "ready" | "busy") {
+        return Err(PIN_NEEDS_HELLO.to_string());
+    }
+    let state = app.state::<LockState>();
+    let _one = state.writing.lock().await;
+    let outcome = ask(&app, &Asker::window(&window), PIN_MESSAGE.to_string()).await;
+    strict_verdict(outcome)?;
+    let mut salt = [0u8; pin::SALT_BYTES];
+    getrandom::getrandom(&mut salt).map_err(|e| format!("Windows gave no random numbers: {e}"))?;
+    let record = tauri::async_runtime::spawn_blocking(move || pin::record(&pin, &salt, pin::ROUNDS))
+        .await
+        .map_err(|e| format!("the PIN could not be set: {e}"))?;
+    write_pin(&record)?;
+    *state.pin_tries.lock().await = (0, None);
+    let mut settings = current(&app);
+    settings.unlock_with = UnlockWith::Pin;
+    save(&app, &settings)?;
+    state.touch(Instant::now());
+    sweep(&app);
+    crate::emit_all(&app, crate::events::SECURITY_CHANGED, settings);
+    Ok(settings)
+}
+
 fn start_unlock(app: &AppHandle, which: Covered, target: Option<String>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let state = app.state::<LockState>();
+        // The Atlas PIN screen, when the PIN is chosen and there is one to
+        // check. Anything wrong with either falls through to Windows Hello.
+        if current(&app).unlock_with == UnlockWith::Pin && pin_record().is_some() {
+            *state.pending.lock().unwrap_or_else(|p| p.into_inner()) =
+                Some((which, target.clone()));
+            match crate::windows::show_unlock(&app) {
+                Ok(()) => return,
+                Err(why) => eprintln!("[jarvis] the lock screen would not open: {why}"),
+            }
+        }
         // A second Alt+Space while the prompt is up does not stack a second
         // prompt behind it.
         let Ok(one) = state.prompt.try_lock() else {
@@ -1152,6 +1338,12 @@ mod unlock_target_tests {
 /// Brain left open behind a browser is not a way around the lock. The same
 /// moment ends a Show on the Brain's private lists.
 pub fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
+    if window.label() == crate::windows::UNLOCK_LABEL {
+        if matches!(event, WindowEvent::Destroyed) {
+            forget_unlock(window.app_handle());
+        }
+        return;
+    }
     let Some(which) = Covered::from_label(window.label()) else {
         return;
     };
@@ -1352,12 +1544,14 @@ pub async fn reveal_private_answers(app: AppHandle, window: WebviewWindow) -> Re
 // Settings
 // ---------------------------------------------------------------------------
 
-/// The four settings, and whether this PC has Windows Hello to back them.
+/// The settings, whether this PC has Windows Hello to back them, and whether
+/// an Atlas PIN is set.
 #[tauri::command]
 pub async fn get_security_settings(app: AppHandle) -> serde_json::Value {
     serde_json::json!({
         "settings": current(&app),
         "hello": hello_state().await,
+        "pinSet": pin_record().is_some(),
     })
 }
 
@@ -1429,6 +1623,12 @@ async fn apply_settings(
     if settings == old {
         return Ok(old);
     }
+    if settings.unlock_with == UnlockWith::Pin
+        && old.unlock_with != UnlockWith::Pin
+        && pin_record().is_none()
+    {
+        return Err("Set an Atlas PIN first.".to_string());
+    }
     if adds_lock(&old, &settings) && !matches!(hello_state().await, "ready" | "busy") {
         return Err(TURN_ON_NEEDS_HELLO.to_string());
     }
@@ -1437,6 +1637,12 @@ async fn apply_settings(
         strict_verdict(outcome)?;
     }
     save(&app, &settings)?;
+    if old.unlock_with == UnlockWith::Pin && settings.unlock_with == UnlockWith::Hello {
+        // Nothing opens with it any more, so it is not kept.
+        if let Err(why) = crate::token_store::delete_app_pin() {
+            eprintln!("[jarvis] the old Atlas PIN was not removed: {why}");
+        }
+    }
     if old.private_answers != settings.private_answers {
         state.revealed.store(false, Ordering::SeqCst);
     }

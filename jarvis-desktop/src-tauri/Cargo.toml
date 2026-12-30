@@ -136,6 +136,10 @@ cpal = "0.15"
 # Encodes the captured samples as the 16-bit PCM WAV `jarvis_speech._read_wav`
 # requires - confirmed against that function directly, not guessed.
 hound = "3.5"
+# The Atlas PIN's slow hash and its salt (lock/pin.rs). Both were already in
+# Cargo.lock through other crates, so neither adds a package to the build.
+sha2 = "0.10"
+getrandom = "0.2"
 # Settings -> Devices (docs/PAIRING-DESIGN.md section 8.2): the pairing QR
 # code is drawn HERE, in Rust, as an SVG - so the secret text inside it never
 # reaches the settings page's scripts, and nothing is loaded from the

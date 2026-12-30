@@ -15,11 +15,36 @@
 /** What lock.rs stores when nothing has been chosen: the owner's defaults. */
 export const DEFAULTS = Object.freeze({
   appLock: false,
-  relockAfterSecs: 60,
+  relockAfterSecs: 300,
   approvals: "risky",
   privateAnswers: false,
   hideFromCapture: false,
+  unlockWith: "hello",
 });
+
+/** A stored record with no readable "Lock again after" (lock/rules.rs
+ *  UNREADABLE_RELOCK): the stricter minute. */
+const UNREADABLE_RELOCK = 60;
+
+/** "Open Atlas with". The Atlas PIN is the PC's half of the phone's own PIN:
+ *  Windows Hello still opens Atlas, so a forgotten PIN never locks him out. */
+export const UNLOCK_CHOICES = Object.freeze([
+  { id: "hello", label: "Windows Hello" },
+  { id: "pin", label: "Atlas PIN" },
+]);
+
+export const PIN_MIN = 4;
+export const PIN_MAX = 16;
+
+/** Why these two typed PINs cannot be saved, or "" when they can. Rust checks
+ *  the digits again (lock/pin.rs refuse). */
+export function pinProblem(first, second) {
+  if (!/^[0-9]*$/.test(first)) return "A PIN is digits only.";
+  if (first.length < PIN_MIN) return `Use at least ${PIN_MIN} digits.`;
+  if (first.length > PIN_MAX) return `Use at most ${PIN_MAX} digits.`;
+  if (first !== second) return "Those PINs don't match. Type the new PIN again.";
+  return "";
+}
 
 /** "Lock again after" - the only four values lock.rs accepts. */
 export const RELOCK_CHOICES = Object.freeze([
@@ -51,8 +76,10 @@ export const RISKY_WORDS =
 export function normalise(settings) {
   const s = settings && typeof settings === "object" ? settings : {};
   const secs = Number(s.relockAfterSecs);
-  const relock = !Number.isFinite(secs) || s.relockAfterSecs === undefined
+  const relock = settings === null || typeof settings !== "object"
     ? DEFAULTS.relockAfterSecs
+    : !Number.isFinite(secs) || s.relockAfterSecs === undefined
+    ? UNREADABLE_RELOCK
     : Math.max(0, ...RELOCK_CHOICES.map((c) => c.id).filter((id) => id <= secs));
   return {
     appLock: s.appLock === true,
@@ -60,6 +87,7 @@ export function normalise(settings) {
     approvals: s.approvals === "every" ? "every" : "risky",
     privateAnswers: s.privateAnswers === true,
     hideFromCapture: s.hideFromCapture === true,
+    unlockWith: s.unlockWith === "pin" ? "pin" : "hello",
   };
 }
 
@@ -76,6 +104,7 @@ export function anyLockOn(s) {
 export function needsHello(prev, next) {
   const loosens =
     (prev.appLock && !next.appLock) ||
+    (prev.unlockWith !== "pin" && next.unlockWith === "pin") ||
     next.relockAfterSecs > prev.relockAfterSecs ||
     (prev.approvals === "every" && next.approvals === "risky") ||
     (prev.privateAnswers && !next.privateAnswers) ||
@@ -118,9 +147,12 @@ export function helloLine(hello, settings) {
   }
 }
 
-export function appLockDetail() {
+export function appLockDetail(settings) {
+  const opens = normalise(settings).unlockWith === "pin"
+    ? "your Atlas PIN (Windows Hello works too)"
+    : "Windows Hello";
   return "Opening the Atlas bar, the Brain, Settings or the HUD window needs " +
-    "Windows Hello. The widget stays on the desktop, but while this is on it " +
+    `${opens}. The widget stays on the desktop, but while this is on it ` +
     "shows only a short title for an approval, and its Approve opens the " +
     "Atlas bar to approve there. Notes to Atlas are added in the Atlas bar " +
     "too. Deny still works from the widget.";
@@ -128,11 +160,22 @@ export function appLockDetail() {
 
 export function relockNote(settings) {
   const s = normalise(settings);
+  const asked = s.unlockWith === "pin" ? "Atlas asks for your PIN again" : "Windows Hello is asked again";
   const base = "How long you can be away from the Atlas bar, the Brain, " +
-    "Settings and the HUD window before Windows Hello is asked again.";
+    `Settings and the HUD window before ${asked}.`;
   return s.appLock || s.privateAnswers
     ? base
     : `${base} It matters once App lock, or Windows Hello for memory lists and chat history, is on.`;
+}
+
+/** Under "Open Atlas with". */
+export function unlockNote(settings) {
+  return normalise(settings).unlockWith === "pin"
+    ? "The PIN only opens Atlas. Windows Hello still opens it too (your way back " +
+      "if you forget the PIN), and it still checks approvals. So anyone who knows " +
+      "your Windows PIN can open Atlas."
+    : "An Atlas PIN is a separate PIN that only opens Atlas. Windows Hello still " +
+      "works, so you can never be locked out.";
 }
 
 /** `where` is APPROVE_WHERE (jarvis-link.js), the one phrase for it. */
@@ -165,6 +208,11 @@ export function savedLine(prev, next) {
   const a = normalise(prev);
   const b = normalise(next);
   if (a.appLock !== b.appLock) return b.appLock ? "App lock is on." : "App lock is off.";
+  if (a.unlockWith !== b.unlockWith) {
+    return b.unlockWith === "pin"
+      ? "Atlas now opens with your Atlas PIN."
+      : "Atlas now opens with Windows Hello. The old PIN was removed.";
+  }
   if (a.relockAfterSecs !== b.relockAfterSecs) {
     const choice = RELOCK_CHOICES.find((c) => c.id === b.relockAfterSecs);
     return b.relockAfterSecs === 0

@@ -107,6 +107,9 @@ import {
   privateDetail,
   RELOCK_CHOICES,
   relockNote,
+  unlockNote,
+  pinProblem,
+  UNLOCK_CHOICES,
   savedLine,
 } from "./security-settings.js";
 import {
@@ -2467,12 +2470,20 @@ const secDom = {
   relockNote: $("sec-relock-note"),
   approvals: $("sec-approvals"),
   approvalsNote: $("sec-approvals-note"),
+  unlock: $("sec-unlock"),
+  unlockNote: $("sec-unlock-note"),
+  pinForm: $("sec-pin-form"),
+  pin1: $("sec-pin-1"),
+  pin2: $("sec-pin-2"),
+  pinSave: $("sec-pin-save"),
+  pinCancel: $("sec-pin-cancel"),
+  pinChange: $("sec-pin-change"),
   privateAnswers: $("sec-private"),
   privateDetail: $("sec-private-detail"),
   hideCapture: $("sec-hide-capture"),
   status: $("sec-status"),
 };
-const sec = { settings: null, hello: null, busy: false };
+const sec = { settings: null, hello: null, pinSet: false, typingPin: false, busy: false };
 
 function paintSecurity() {
   if (!secDom.hello) return;
@@ -2485,7 +2496,7 @@ function paintSecurity() {
   secDom.appLock.checked = s.appLock;
   secDom.privateAnswers.checked = s.privateAnswers;
   secDom.hideCapture.checked = s.hideFromCapture;
-  secDom.appLockDetail.textContent = appLockDetail();
+  secDom.appLockDetail.textContent = appLockDetail(s);
   secDom.privateDetail.textContent = privateDetail();
   secDom.relockNote.textContent = relockNote(s);
   secDom.approvalsNote.textContent = approvalsNote(APPROVE_WHERE);
@@ -2497,6 +2508,14 @@ function paintSecurity() {
   };
   mark(secDom.relock, s.relockAfterSecs);
   mark(secDom.approvals, s.approvals);
+  // While the new PIN is being typed, "Atlas PIN" shows as the pick.
+  mark(secDom.unlock, sec.typingPin ? "pin" : s.unlockWith);
+  secDom.unlockNote.textContent = unlockNote(s);
+  secDom.pinForm.hidden = !sec.typingPin;
+  secDom.pinChange.hidden = sec.typingPin || !known || s.unlockWith !== "pin";
+  for (const el of [secDom.pin1, secDom.pin2, secDom.pinSave, secDom.pinCancel, secDom.pinChange]) {
+    el.disabled = !known || sec.busy;
+  }
   secDom.appLock.disabled = !known || sec.busy;
   secDom.privateAnswers.disabled = !known || sec.busy;
   secDom.hideCapture.disabled = !known || sec.busy;
@@ -2507,6 +2526,7 @@ async function loadSecurity() {
     const out = await invoke("get_security_settings");
     sec.settings = normaliseSecurity(out && out.settings);
     sec.hello = String((out && out.hello) || "");
+    sec.pinSet = Boolean(out && out.pinSet);
   } catch (error) {
     sec.settings = null;
     report(secDom.status, String((error && error.message) || error), "bad");
@@ -2525,6 +2545,7 @@ async function changeSecurity(patch) {
   try {
     const saved = normaliseSecurity(await invoke("set_security_settings", { settings: next }));
     sec.settings = saved;
+    if (before.unlockWith === "pin" && saved.unlockWith !== "pin") sec.pinSet = false;
     report(secDom.status, savedLine(before, saved), "ok");
     announce(savedLine(before, saved));
   } catch (error) {
@@ -2539,7 +2560,75 @@ async function changeSecurity(patch) {
   }
 }
 
+function closePinForm() {
+  sec.typingPin = false;
+  secDom.pin1.value = "";
+  secDom.pin2.value = "";
+}
+
+function openPinForm() {
+  sec.typingPin = true;
+  paintSecurity();
+  report(secDom.status, "");
+  secDom.pin1.focus();
+}
+
+/* "Windows Hello" or "Atlas PIN". The PIN is typed twice here and sent once;
+   Rust asks Windows Hello before it keeps it. */
+function chooseUnlock(method) {
+  if (sec.busy || sec.settings === null) return;
+  if (method === "hello") {
+    closePinForm();
+    paintSecurity();
+    if (sec.settings.unlockWith !== "hello") changeSecurity({ unlockWith: "hello" });
+    return;
+  }
+  if (sec.settings.unlockWith === "pin") return;
+  if (sec.pinSet) changeSecurity({ unlockWith: "pin" });
+  else openPinForm();
+}
+
+async function savePin() {
+  if (sec.busy || sec.settings === null) return;
+  const problem = pinProblem(secDom.pin1.value, secDom.pin2.value);
+  if (problem) {
+    report(secDom.status, problem, "bad");
+    announce(problem, "assertive");
+    return;
+  }
+  const pin = secDom.pin1.value;
+  const before = sec.settings;
+  sec.busy = true;
+  paintSecurity();
+  report(secDom.status, "Waiting for Windows Hello…");
+  try {
+    sec.settings = normaliseSecurity(await invoke("set_app_pin", { pin }));
+    sec.pinSet = true;
+    closePinForm();
+    const line = before.unlockWith === "pin" ? "Your Atlas PIN is changed." : savedLine(before, sec.settings);
+    report(secDom.status, line, "ok");
+    announce(line);
+  } catch (error) {
+    const said = String((error && error.message) || error);
+    report(secDom.status, /[.!?]$/.test(said) ? `${said} Nothing changed.` : `${said}. Nothing changed.`, "bad");
+    announce(said, "assertive");
+  } finally {
+    sec.busy = false;
+    paintSecurity();
+  }
+}
+
 if (secDom.hello) {
+  choiceRow(secDom.unlock, UNLOCK_CHOICES, (c) => c.label, (c) => chooseUnlock(c.id));
+  secDom.pinForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    savePin();
+  });
+  secDom.pinCancel.addEventListener("click", () => {
+    closePinForm();
+    paintSecurity();
+  });
+  secDom.pinChange.addEventListener("click", openPinForm);
   choiceRow(secDom.relock, RELOCK_CHOICES, (c) => c.label,
     (c) => changeSecurity({ relockAfterSecs: c.id }));
   choiceRow(secDom.approvals, APPROVAL_CHOICES, (c) => c.label,

@@ -1201,6 +1201,47 @@ pub(crate) fn show_stories_unlocked(app: &AppHandle) -> Result<(), String> {
     show_restored(window, "the Story desk")
 }
 
+/// The Atlas PIN screen (`unlock.html`): shown only while App lock is on,
+/// the PIN is chosen and a covered window was asked for (lock.rs).
+pub const UNLOCK_LABEL: &str = "unlock";
+
+/// Opens the lock screen, or brings it forward. Built on demand and closed
+/// after use, so it holds no PIN between uses.
+pub(crate) fn show_unlock(app: &AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(UNLOCK_LABEL) {
+        window
+            .show()
+            .map_err(|e| format!("unable to show the lock screen: {e}"))?;
+        let _ = window.unminimize();
+        return window
+            .set_focus()
+            .map_err(|e| format!("unable to focus the lock screen: {e}"));
+    }
+    let window = tauri::WebviewWindowBuilder::new(
+        app,
+        UNLOCK_LABEL,
+        tauri::WebviewUrl::App("unlock.html".into()),
+    )
+    .title("Atlas is locked")
+    .inner_size(360.0, 420.0)
+    .resizable(false)
+    .maximizable(false)
+    .always_on_top(true)
+    .center()
+    .theme(Some(tauri::Theme::Dark))
+    .build()
+    .map_err(|e| format!("unable to open the lock screen: {e}"))?;
+    let _ = window.set_focus();
+    Ok(())
+}
+
+/// Closes the lock screen after it has done its job.
+pub(crate) fn close_unlock(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(UNLOCK_LABEL) {
+        let _ = window.close();
+    }
+}
+
 /// Label of "Everything Atlas can do".
 pub const FEATURES_LABEL: &str = "features";
 
