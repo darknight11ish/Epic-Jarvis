@@ -3241,8 +3241,8 @@ dom.updateQuiet.addEventListener("change", async () => {
     report(
       dom.updateStatus,
       dom.updateQuiet.checked
-        ? "Checked updates will install by themselves at startup."
-        : "Updates will ask first again.",
+        ? "Atlas will check every few hours and tell you. It installs nothing by itself."
+        : "Atlas will not check every few hours any more.",
       "ok"
     );
   } catch (error) {

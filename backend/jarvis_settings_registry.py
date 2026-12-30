@@ -1700,10 +1700,10 @@ def set_auto_tools(on: bool, *, peer=None, local=None) -> Outcome:
         return _missing("the switch for turning on the tools a request needs")
     code, out = LIM.change({"key": "web_auto_tools", "value": bool(on)},
                            peer=peer, local=local)
-    return _say(code, out, on_ok=("Done. A request that needs a low-risk tool now gets it "
-                                  "for that request, and a tool that touches your privacy "
-                                  "asks you first." if on else
-                                  "Done. Atlas no longer turns on tools by itself."))
+    return _say(code, out, on_ok=("Done. Read-only tools (the web, the calculator) now "
+                                  "switch on by themselves for the request that needs them. "
+                                  "Anything else still asks you first." if on else
+                                  "Done. Atlas asks you first before switching on any tool."))
 
 
 def set_live_view(on: bool, *, peer=None, local=None) -> Outcome:
@@ -4395,7 +4395,8 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("auto_tools",
                ("turning on tools for a request", "automatic tools", "auto tools",
                 "tools turning on by themselves", "turning on the tools a request needs",
-                "tools on demand"),
+                "tools on demand", "switching on read-only tools itself",
+                "switch on read only tools yourself"),
                None, set_auto_tools),
     # Watching a website job, and running it in the background (2026-12-20).
     BoolSetting("live_view",

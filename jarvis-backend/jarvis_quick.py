@@ -32823,7 +32823,8 @@ _UPDATE_PHONE_START = re.compile(
 #: app also checks while running, and the switch can be changed by chat after
 #: a card). Whole sentences only, like the blocks around it. "auto update",
 #: "auto-update", "automatic updates" and "quiet updates" all name the one
-#: switch: Settings, Updates, "install signed updates quietly".
+#: switch: Settings, Updates, "Check every few hours and tell me" (it never
+#: installs; 2026-12-30).
 _AUTO_UPDATE_NOUN = (r"(?:(?:the\s+)?(?:auto[\s-]?updat(?:e|es|ing)|automatic\s+updates?"
                      r"|quiet\s+(?:updates?|installs?)))")
 _AUTO_UPDATE_ON = re.compile(
@@ -33388,7 +33389,7 @@ def _run_update_start_any(desktop, *, request=None) -> Result:
                   f"Nothing was changed.", kind)
 
 
-#: The PC app's own store key for the quiet-install switch (update.rs
+#: The PC app's own store key for the update-check switch (update.rs
 #: `AUTO_INSTALL`). The card carries it in `detail.setting`, and the app changes
 #: the switch only for a card whose setting is exactly this (update.rs
 #: `auto_update_card_value`).
@@ -33409,45 +33410,49 @@ def _run_auto_update(f: dict, desktop, *, spawn=None, tier_of=None,
     """
     kind = "auto_update"
     facts = desktop if isinstance(desktop, dict) else {}
-    where = "Settings, then Updates, \"Install signed updates quietly\""
+    where = ("Settings, then Updates, Advanced, "
+             "\"Check every few hours and tell me\"")
     if _desktop_build(desktop) is None:
-        return Result("Auto-update is a switch in the Atlas app on the PC, so I can "
-                      "only change it when you ask there. Ask me in the PC app, or "
-                      f"use {where}. Nothing was changed.", kind)
+        return Result("\"Check every few hours and tell me\" is a switch in the Atlas "
+                      "app on the PC, so I can only change it when you ask there. "
+                      f"Ask me in the PC app, or use {where}. Nothing installs by "
+                      "itself. Nothing was changed.", kind)
     now = facts.get("auto_update")
     if now not in (True, False):
-        return Result("This version of the PC app cannot change auto-update from "
+        return Result("This version of the PC app cannot change that switch from "
                       f"chat yet. Use {where}. Nothing was changed.", kind)
     want = f.get("on")
-    on_words = ("Auto-update is on. Atlas installs a signed update by itself when "
-                "it starts, and checks every few hours while it runs, installing "
-                "when you have been away from the PC for 15 minutes.")
-    off_words = ("Auto-update is off. Atlas tells you about an update, and installs "
-                 "it only when you say yes. Say \"turn on auto-update\" to change that.")
+    on_words = ("Atlas checks for a new version every few hours and tells you. It "
+                "never installs one by itself: every update waits for your yes.")
+    off_words = ("The every-few-hours update check is off. Nothing installs by "
+                 "itself. Say \"turn on auto-update\" to have Atlas check and "
+                 "tell you.")
     if want is None:
         return Result(on_words if now else off_words, kind)
     if want == now:
-        return Result(("Auto-update is already on. " if now else
-                       "Auto-update is already off. ") + "Nothing was changed.", kind)
+        return Result(("The every-few-hours update check is already on. " if now else
+                       "The every-few-hours update check is already off. ")
+                      + "Nothing was changed.", kind)
     tier = (tier_of or _update_tier)(AUTO_UPDATE_ACTION)
     if tier != "ask":
         return Result(
-            f"Changing auto-update needs a person to say yes, and settings changes "
+            f"Changing that switch needs a person to say yes, and settings changes "
             f"are set to {tier!r} in What asks first, so I did not raise a card. "
             f"Use {where}. Nothing was changed.", kind)
     if want:
-        text = ("Turn on auto-update: Atlas installs signed updates by itself, at "
-                "start-up and while it runs when you are away from the PC")
-        prompt = ("Atlas wants to turn on auto-update on this PC. After this, a signed "
-                  "update installs by itself when Atlas starts, and Atlas checks every "
-                  "few hours while it runs and installs when nobody has used the PC "
-                  "for 15 minutes. Each install closes and restarts Atlas. Approve it "
-                  "in the Atlas app on this PC; Windows Hello asks too.")
+        text = ("Check every few hours and tell me: Atlas looks for a new version "
+                "while it runs and never installs one by itself")
+        prompt = ("Atlas wants to turn on \"Check every few hours and tell me\" on "
+                  "this PC. After this, Atlas looks for a new version every few hours "
+                  "while it runs and tells you. It installs nothing: every update "
+                  "waits for your yes. Approve it in the Atlas app on this PC; "
+                  "Windows Hello asks too.")
     else:
-        text = "Turn off auto-update: updates install only when you say yes"
-        prompt = ("Atlas wants to turn off auto-update on this PC. After this, Atlas "
-                  "still tells you about an update but installs it only when you say "
-                  "yes. Approve it in the Atlas app on this PC.")
+        text = "Turn off the every-few-hours update check"
+        prompt = ("Atlas wants to turn off \"Check every few hours and tell me\" on "
+                  "this PC. Atlas still looks when it starts, if that is on, and "
+                  "still installs only when you say yes. Approve it in the Atlas app "
+                  "on this PC.")
     detail = {"text": text, "setting": AUTO_UPDATE_SETTING, "value": bool(want),
               "for": "auto-update"}
     gate = gate or _update_gate
@@ -33466,8 +33471,10 @@ def _run_auto_update(f: dict, desktop, *, spawn=None, tier_of=None,
     return Result(
         "One card is waiting for your yes. "
         + ("Approve it in the Atlas app on this PC, and Windows Hello asks too; then "
-           "auto-update turns on. " if want else
-           "Approve it in the Atlas app on this PC, and auto-update turns off. ")
+           "Atlas checks every few hours and tells you. It installs nothing by "
+           "itself. " if want else
+           "Approve it in the Atlas app on this PC, and the every-few-hours check "
+           "turns off. ")
         + "A yes from the phone does not change it. Nothing has been changed yet.",
         kind)
 
