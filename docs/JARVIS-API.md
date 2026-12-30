@@ -13785,7 +13785,10 @@ list of the owner's own content and looks (`SAFE_SETTINGS`); every other
 settings file (including any added later), `jarvis-framework.toml`, skills and
 plug-in folders stay as they are and are named in the result. Saved yeses in the
 restored databases (scheduled jobs' approve-ahead records, job grants, a
-project's cloud sharing) are cleared, so those ask again. `GET /api/backup` and `/status` carry
+project's cloud sharing) are cleared. A repeating scheduled job that is not a
+plain alarm or reminder, and anything that runs something, comes back paused; a
+request still waiting on its card is dropped; unfinished background jobs are
+cancelled. `GET /api/backup` and `/status` carry
 `one_code` (state, hidden list, warning; paths only from the PC).
 
 **Daily.** A thread looks every 5 minutes. If a day has passed (or an hour after

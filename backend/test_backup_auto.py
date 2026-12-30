@@ -741,6 +741,59 @@ def t_restore_brings_back_no_permission_unless_ticked():
         and (conf / "skills" / "old-skill").exists())
 
 
+def t_held_names_however_windows_would_read_them():
+    for name in ("addons/private/Skills/x/SKILL.md", "addons/private/plugins./p/plugin.json",
+                 "ADDONS/skills/x", "settings/checkin_list.json", "settings/jobs.json",
+                 "db/approvals.db", "db/anything.json"):
+        check(f"{name} is held back without the tick", B.held_without_tick(name))
+    for name in ("db/memory.db", "db/medical/health.db", "db/privacy/tracker.db",
+                 "addons/private/notes.txt", "settings/manner.json", "notes/a.md"):
+        check(f"{name} still comes back", not B.held_without_tick(name))
+    buf = io.BytesIO()
+    with tempfile.TemporaryDirectory(dir=str(T.TMP)) as tmp:
+        path = Path(tmp) / "a.db"
+        _db(path, "CREATE TABLE job_grants (id)", "INSERT INTO job_grants VALUES (1)")
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.write(path, "db/Jobs.db")
+        out, _held = B._without_permissions(buf.getvalue())
+        with zipfile.ZipFile(io.BytesIO(out)) as zf:
+            path.write_bytes(zf.read("db/Jobs.db"))
+        check("a differently cased database is still cleared",
+              _one(path, "SELECT COUNT(*) FROM job_grants") == 0)
+
+
+def t_repeating_and_running_jobs_come_back_stopped():
+    import jarvis_schedule as S
+    with tempfile.TemporaryDirectory(dir=str(T.TMP)) as tmp:
+        path = Path(tmp) / "schedule.db"
+        S.Scheduler(path)._db().close()
+        row = ("INSERT INTO jobs (id, kind, text, state, due, rule, action, created, changed) "
+               "VALUES ('%s', '%s', '', '%s', 1, %s, %s, 1, 1)")
+        rule = "'{\"every\": \"day\", \"at\": \"09:00\"}'"
+        _db(path, row % ("watch", "tell_me", "active", rule, "NULL"),
+            row % ("runs", "reminder", "active", "NULL", "'{\"quick\": \"x\"}'"),
+            row % ("plain", "reminder", "active", rule, "NULL"),
+            row % ("asking", "reminder", "waiting", "NULL", "NULL"))
+        path.write_bytes(B._without_saved_yes(path.read_bytes(),
+                                              B.PERMISSION_RESETS["db/schedule.db"]))
+        conn = sqlite3.connect(path)
+        got = dict(conn.execute("SELECT id, state FROM jobs").fetchall())
+        conn.close()
+        check("a repeating job a card allowed comes back paused", got.get("watch") == "paused", got)
+        check("a reminder that runs something comes back paused", got.get("runs") == "paused", got)
+        check("a plain repeating reminder keeps running", got.get("plain") == "active", got)
+        check("a request still waiting on its card is dropped", "asking" not in got, got)
+
+        path = Path(tmp) / "jobs.db"
+        _db(path, "CREATE TABLE jobs (id, state)",
+            "INSERT INTO jobs VALUES ('a','queued'), ('b','done')")
+        path.write_bytes(B._without_saved_yes(path.read_bytes(),
+                                              B.PERMISSION_RESETS["db/jobs.db"]))
+        check("an unfinished background job does not run again",
+              _one(path, "SELECT state FROM jobs WHERE id='a'") == "cancelled"
+              and _one(path, "SELECT state FROM jobs WHERE id='b'") == "done")
+
+
 def t_leftover_unlocked_copies_are_removed():
     root = Path(tempfile.mkdtemp(dir=str(T.TMP)))
     old = time.time() - 3600

@@ -3805,8 +3805,8 @@ def _without_source(zip_bytes: bytes) -> bytes:
 SAFE_SETTINGS = frozenset((
     "animal.json", "answer-buttons.json", "answer-style.json", "antislop.json",
     "appearance.json", "brief-goal-links.json", "chat_fullness.json", "chat_tidy.json",
-    "checkin_list.json", "day_counters.json", "face_extras.json", "focus_ledger.json",
-    "habit_offers.json", "job_tracker.json", "job_vault.json", "jobs.json",
+    "day_counters.json", "face_extras.json", "focus_ledger.json",
+    "habit_offers.json", "job_tracker.json", "job_vault.json",
     "learn_mistakes.json", "learned_week.json", "learning-stats.json", "loose_ends.json",
     "manner.json", "muted_notices.json", "my_quotes.json", "notification_styles.json",
     "offers.json", "personality-drafts.json", "promise-offers.json", "routines.json",
@@ -3814,25 +3814,59 @@ SAFE_SETTINGS = frozenset((
     "tutor-prefs.json", "view-copies.json", "widgets.json",
     "speed.jsonl", "bench.jsonl", "memory_facts.jsonl", "task-records.jsonl",
 ))
+#: (checkin_list.json holds a switch a card turns on, and jobs.json a queue of
+#: recordings a card said yes to, so neither is in the list above.)
 #: Add-on folders that give Atlas abilities: skills and plug-ins.
 ABILITY_PREFIXES = tuple(ADDON_PREFIX + p for p in (
     "skills/", "skills-off/", "plugins/", "private/skills/", "private/plugins/"))
-#: What inside a database is a saved yes. Cleared in the restored copy.
+#: Scheduled kinds that never needed a card, so they may come back running.
+_CARDLESS_KINDS = ("alarm", "reminder", "timer", "todo", "goal_checkin",
+                   "habit_checkin", "week_review", "review")
+#: What inside a database is a saved yes. Cleared in the restored copy. A card
+#: said yes once to a repeating job, so it comes back paused; so does anything
+#: that runs something. A request still waiting on its card is dropped.
 PERMISSION_RESETS = {
-    "db/schedule.db": ("UPDATE jobs SET approval = NULL",),
-    "db/jobs.db": ("DELETE FROM job_grants",),
+    "db/schedule.db": (
+        "DELETE FROM jobs WHERE state = 'waiting'",
+        "UPDATE jobs SET state = 'paused' WHERE state = 'active' AND rule IS NOT NULL "
+        "AND kind NOT IN (%s)" % ", ".join(f"'{k}'" for k in _CARDLESS_KINDS),
+        "UPDATE jobs SET state = 'paused' WHERE state = 'active' "
+        "AND action IS NOT NULL AND action NOT IN ('', '{}', 'null')",
+        "UPDATE jobs SET state = 'paused' WHERE state = 'active' "
+        "AND steps IS NOT NULL AND steps NOT IN ('', '[]', 'null')",
+        "UPDATE jobs SET approval = NULL",
+    ),
+    "db/jobs.db": (
+        "DELETE FROM job_grants",
+        "UPDATE jobs SET state = 'cancelled' "
+        "WHERE state IN ('queued', 'running', 'waiting_approval')",
+    ),
     "db/projects.db": ("UPDATE projects SET auto_route_cloud = 0",
                        "UPDATE projects SET shareable = 0"),
 }
 
 
+def _plain_member(member: str) -> str:
+    """The name as Windows would take it: any case, and with the trailing dots
+    and spaces it drops from each part."""
+    return "/".join(p.rstrip(" .") for p in member.split("/")).casefold()
+
+
+#: The only database names a restore puts back without the tick.
+_DB_MEMBERS = frozenset(f"db/{n}".casefold() for n in
+                        SOURCE_DBS + (MEDICAL_ARCHIVE_DB, TRACKER_ARCHIVE_DB))
+
+
 def held_without_tick(member: str) -> bool:
     """True for an archive member a restore leaves out unless the owner ticked
     the permission settings."""
-    if member == "jarvis-framework.toml" or member.startswith(ABILITY_PREFIXES):
+    plain = _plain_member(member)
+    if plain == "jarvis-framework.toml" or plain.startswith(ABILITY_PREFIXES):
         return True
-    if member.startswith("settings/"):
-        return member[len("settings/"):] not in SAFE_SETTINGS
+    if plain.startswith("settings/"):
+        return plain[len("settings/"):] not in SAFE_SETTINGS
+    if plain.startswith("db/"):
+        return plain not in _DB_MEMBERS
     return False
 
 
@@ -3875,8 +3909,9 @@ def _without_permissions(zip_bytes: bytes) -> tuple:
                 held.append(name)
                 continue
             data = src.read(name)
-            if name in PERMISSION_RESETS:
-                data = _without_saved_yes(data, PERMISSION_RESETS[name])
+            plain = _plain_member(name)
+            if plain in PERMISSION_RESETS:
+                data = _without_saved_yes(data, PERMISSION_RESETS[plain])
                 if data is None:
                     held.append(name)
                     continue
@@ -3955,8 +3990,9 @@ def restore_card(name: str, manifest: dict) -> str:
           if manifest.get("restore_permissions") else
           ["Your permission settings (what Atlas may do without asking you) stay as they are "
            "now. So do your skills, plug-ins and any settings file Atlas is not sure is "
-           "harmless. Scheduled jobs and projects come back without their saved yes: they "
-           "ask you again."]),
+           "harmless. Repeating jobs, and reminders that run something, come back paused: "
+           "turn on the ones you want. Unfinished background jobs are cancelled, and "
+           "projects lose their saved yes for sharing."]),
         "",
         _after_restore_words(),
         "",
