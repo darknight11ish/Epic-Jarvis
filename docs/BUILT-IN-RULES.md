@@ -120,6 +120,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 ## What changed, newest first
 
 - 30 December 2026, Atlas never approves its own requests: You let the phone read and scroll your listed apps without a card when you ask. You can have it ask every time.
+- 30 December 2026, Atlas never approves its own requests: Turning that no-card reading and scrolling back on now asks for your fingerprint or PIN on the phone.
 - 29 December 2026, A schedule asks when you set it up: You chose one approval for daily backups: they stay on until you turn them off.
 - 27 December 2026, Screenshots never go to a cloud model: You said screenshots are never to be scanned by a cloud model.
 - 27 December 2026, Chores off you, not your choices: You added it.

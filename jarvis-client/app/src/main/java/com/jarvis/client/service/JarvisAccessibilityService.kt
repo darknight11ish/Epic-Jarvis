@@ -4,9 +4,12 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.os.Build
+import android.os.SystemClock
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -17,6 +20,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.InputMethodManager
 import com.jarvis.client.data.AppControl
+import com.jarvis.client.data.MoneySites
 import com.jarvis.client.data.ScreenAsk
 import com.jarvis.client.net.ScreenText
 
@@ -203,6 +207,7 @@ class JarvisAccessibilityService : AccessibilityService() {
     fun readWords(app: String): ScreenText.Words? {
         val root = rootOf(app) ?: return null
         runCatching { root.refresh() }
+        if (moneySite(app) != null) return null
         val budget = intArrayOf(ScreenText.MAX_NODES)
         val node = textNode(root, 0, budget) ?: return null
         return ScreenText.flattenAll(listOf(node))
@@ -236,12 +241,76 @@ class JarvisAccessibilityService : AccessibilityService() {
     }
 
     /**
+     * Why [app]'s page may not be read or used ([MoneySites]), or null. Only a
+     * browser is looked at. A browser is one on the list there, or any app
+     * Android says opens web pages (whose address bar Atlas cannot read, so
+     * it is refused). Main thread or not: it only reads.
+     */
+    fun moneySite(app: String): String? {
+        if (app.isBlank() || (!MoneySites.knownBrowser(app) && !opensWebPages(app))) return null
+        val root = rootOf(app) ?: return null
+        val bars = MoneySites.barIds(app)
+            .flatMap { id ->
+                runCatching { root.findAccessibilityNodeInfosByViewId(id) }.getOrNull().orEmpty()
+            }
+            // A web page can give its own element any id, so nothing inside the page counts.
+            .filterNot(::insideWebPage)
+            .map { node ->
+                runCatching { node.refresh() }
+                MoneySites.Bar(
+                    text = if (node.isShowingHintText) "" else node.text?.toString().orEmpty(),
+                    typing = node.isFocused,
+                )
+            }
+        return MoneySites.refusalFor(app, bars, pageTitle(root), SystemClock.elapsedRealtime())
+    }
+
+    /** The title of the web page on screen, or "" when the browser does not give one. */
+    private fun pageTitle(root: AccessibilityNodeInfo): String {
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        var looked = 0
+        while (queue.isNotEmpty() && looked < MAX_TITLE_NODES) {
+            val node = queue.removeFirst()
+            looked += 1
+            if (node.className?.toString() == "android.webkit.WebView") {
+                runCatching { node.refresh() }
+                return node.text?.toString()?.takeIf { it.isNotBlank() }
+                    ?: node.contentDescription?.toString().orEmpty()
+            }
+            for (i in 0 until node.childCount) {
+                runCatching { node.getChild(i) }.getOrNull()?.let(queue::add)
+            }
+        }
+        return ""
+    }
+
+    private fun insideWebPage(node: AccessibilityNodeInfo): Boolean {
+        var parent = node.parent
+        var climbed = 0
+        while (parent != null && climbed < MAX_DEPTH) {
+            if (parent.className?.toString() == "android.webkit.WebView") return true
+            parent = parent.parent
+            climbed += 1
+        }
+        return false
+    }
+
+    private fun opensWebPages(app: String): Boolean = runCatching {
+        val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://"))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+        packageManager.queryIntentActivities(web, PackageManager.MATCH_ALL)
+            .any { it.activityInfo?.packageName == app }
+    }.getOrDefault(false)
+
+    /**
      * Scrolls [app]'s biggest up-and-down list once, or, when it offers no
      * scroll action, swipes its middle where no other window sits. Nothing is
      * tapped. [Outcome.Done] means Android took the scroll, not that the list
      * moved (it may already be at the end).
      */
     fun scroll(app: String, up: Boolean): Outcome {
+        moneySite(app)?.let { return Outcome.Refused(it, MoneySites.CODE) }
         val root = rootOf(app) ?: return Outcome.Refused(AppControl.said(AppControl.Why.TARGET_CHANGED))
         val named = if (up) {
             AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id
@@ -384,6 +453,7 @@ class JarvisAccessibilityService : AccessibilityService() {
         if (app.isBlank()) {
             return Read.Unreadable("", AppControl.CODE_BLANK_TREE, AppControl.BLANK_TREE)
         }
+        moneySite(app)?.let { return Read.Unreadable(app, MoneySites.CODE, it) }
         val title = foregroundTitle.ifBlank { shortClassName(app, root.className?.toString()) }
         val controls = ArrayList<AppControl.Control>(AppControl.MAX_CONTROLS)
         var usable = 0
@@ -450,6 +520,11 @@ class JarvisAccessibilityService : AccessibilityService() {
         if (planApp.isNotBlank() && root.packageName?.toString() != planApp) {
             // The wrong app is in front: never act on it.
             return Outcome.Refused(AppControl.said(AppControl.Why.TARGET_CHANGED))
+        }
+        // Back and home only leave a page, so they stay allowed everywhere.
+        if (step.action != "back" && step.action != "home") {
+            moneySite(planApp.ifBlank { root.packageName?.toString().orEmpty() })
+                ?.let { return Outcome.Refused(it, MoneySites.CODE) }
         }
         return when (step.action) {
             "back" -> if (performGlobalAction(GLOBAL_ACTION_BACK)) Outcome.Done else refusedGlobal()
@@ -711,6 +786,7 @@ class JarvisAccessibilityService : AccessibilityService() {
         fun instance(): JarvisAccessibilityService? = live
 
         private const val MAX_VISITED = 400
+        private const val MAX_TITLE_NODES = 200
         private const val MAX_DEPTH = 25
         private const val SWIPE_MS = 300L
         /** text + password variation, so [ScreenText] skips the box and counts it. */

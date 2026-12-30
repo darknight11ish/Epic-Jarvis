@@ -1011,7 +1011,24 @@ cards.clear()
 check("ask me first: 'search my notes' is not a web search, 'turn off the lights' reads nothing",
       WT.tools_for_task("search my notes", strict=True) == []
       and WT.tools_for_task("turn off the lights") == []
+      and WT.tools_for_task("what is the thermostat set to?") == ["home_read"]
       and WT.tools_for_task("search the web for it", strict=True) == ["web_search"])
+for said in ("recommend me a good book", "I finished my book last night",
+             "reserve judgement on that", "what's my booking number",
+             "how much is too much coffee"):
+    check(f"ask first raises no card for {said!r}",
+          WT.plan_auto_tools(said, set(), set(AG.TOOLS), ask_all=True) == ([], []),
+          repr(WT.plan_auto_tools(said, set(), set(AG.TOOLS), ask_all=True)))
+for said in ("book a table for two", "can you book me a flight", "sign me up for the race",
+             "log in to the council site", "can you book me in for a haircut", "book it",
+             "book dinner for Friday", "book this flight for me", "I want to make a booking"):
+    check(f"ask first still asks for {said!r}",
+          "browser_control" in WT.plan_auto_tools(said, set(), set(AG.TOOLS), ask_all=True)[1])
+check("ask first: a sum with a number still asks for the calculator",
+      WT.plan_auto_tools("how much is 12 x 7", set(), set(AG.TOOLS), ask_all=True)[1]
+      == ["calculator"]
+      and WT.plan_auto_tools("how much is half of ninety", set(), set(AG.TOOLS),
+                             ask_all=True)[1] == ["calculator"])
 
 L.set_limit(WT.AUTO_TOOLS_LIMIT, True)
 said = []

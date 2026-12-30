@@ -270,13 +270,8 @@ export function close() {
 
 function onKeydown(event) {
   if (!state.open) {
-    // "/" in an empty box opens it; the box has nothing to lose by it, and
-    // the primer says so. Any other key is left entirely alone.
-    if (event.key === "/" && !event.ctrlKey && !event.altKey && !event.metaKey
-        && event.target === dom.prompt && !dom.prompt.value) {
-      event.preventDefault();
-      openPalette();
-    }
+    // "/" in the ask box lists shortcuts (slash-commands.js), and "Find
+    // anything" is the first of them.
     return;
   }
 

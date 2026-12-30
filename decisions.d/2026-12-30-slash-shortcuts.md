@@ -1,0 +1,1 @@
+- **2026-12-30 — Slash shortcuts in chat:** The owner asked that typing "/" in chat list shortcuts such as /remind or /timer to tap, with the finder kept reachable. A pick only fills the box. On the PC "Find anything" is the first item, so "/" then Enter opens it as before; the phone has no finder and does not list it. Rules: none.
