@@ -13,6 +13,7 @@ use crate::commands::{
 
 pub(crate) const ROADMAP_PATH: &str = "/api/roadmap";
 pub(crate) const ROADMAP_FILE_PATH: &str = "/api/roadmap/file";
+pub(crate) const STATUS_PATH: &str = "/api/roadmap/status";
 
 /// What a backend without `jarvis_roadmap.py` is told.
 pub(crate) const ROADMAP_MISSING: &str =
@@ -32,6 +33,20 @@ pub(crate) fn view_roadmap(status: u16, body: &str) -> Result<serde_json::Value,
     }
     if status == 404 {
         return Ok(serde_json::json!({ "ok": false, "ideas": [], "error": ROADMAP_MISSING }));
+    }
+    Err(backend_refusal(status, body))
+}
+
+/// The testing record: the PC's own body once it carries `rows`.
+pub(crate) fn view_status(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return serde_json::from_str::<serde_json::Value>(body)
+            .ok()
+            .filter(|v| v.get("rows").is_some_and(|s| s.is_array()))
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if status == 404 {
+        return Ok(serde_json::json!({ "ok": false, "rows": [], "error": ROADMAP_MISSING }));
     }
     Err(backend_refusal(status, body))
 }
@@ -71,6 +86,21 @@ pub async fn get_roadmap(app: AppHandle) -> Result<serde_json::Value, String> {
     view_roadmap(status, &body)
 }
 
+/// What is built and tested: every feature and tool. A read.
+#[tauri::command]
+pub async fn get_testing_status(app: AppHandle) -> Result<serde_json::Value, String> {
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(READ_TIMEOUT))?
+        .get(format!("{base}{STATUS_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .send()
+        .await
+        .map_err(|e| backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    view_status(status, &body)
+}
+
 /// One picture or document of one idea. A read.
 #[tauri::command]
 pub async fn get_roadmap_file(
@@ -97,7 +127,7 @@ pub async fn get_roadmap_file(
 
 #[cfg(test)]
 mod tests {
-    use super::{file_query, view_roadmap, ROADMAP_MISSING};
+    use super::{file_query, view_roadmap, view_status, ROADMAP_MISSING};
 
     #[test]
     fn the_list_is_passed_on_and_a_missing_module_is_said_in_words() {
@@ -105,6 +135,13 @@ mod tests {
         assert_eq!(got["ok"], true);
         assert_eq!(view_roadmap(404, "{}").unwrap()["error"], ROADMAP_MISSING);
         assert!(view_roadmap(200, r#"{"ok": true}"#).is_err());
+    }
+
+    #[test]
+    fn the_testing_record_needs_rows() {
+        assert!(view_status(200, r#"{"ok": true, "rows": []}"#).is_ok());
+        assert!(view_status(200, r#"{"ok": true}"#).is_err());
+        assert_eq!(view_status(404, "{}").unwrap()["error"], ROADMAP_MISSING);
     }
 
     #[test]

@@ -3,7 +3,7 @@ title: A learning tab that shows what you haven't been taught yet
 status: idea
 area: apps
 aliases: education tab, tutorials
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # A learning tab that shows what you haven't been taught yet

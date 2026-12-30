@@ -62191,6 +62191,8 @@ def _run_roadmap(f: dict) -> Result:
         import jarvis_roadmap as RM
         if do == "list":
             said = RM.chat_list(f.get("status"), f.get("topic"))
+        elif do == "tested":
+            said = RM.chat_status()
         elif do == "show":
             said = RM.chat_show(f.get("name") or "")
         else:

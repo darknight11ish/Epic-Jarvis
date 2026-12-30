@@ -241,6 +241,7 @@
             <a href="#second-card">Second graphics card</a>
             <a href="#big-model">Big model (slow)</a>
             <a href="#limits">Limits and frequency</a>
+            <a href="#atlas-status">What's built and tested</a>
             <a href="#updates">Updates</a>
             <a href="#tool-updates">Check for tool updates</a>
             <a href="#more-options">More options</a>
@@ -3125,18 +3126,6 @@
           </div>
           <p class="status" id="tr-status" role="status"></p>
         </div>
-        <!-- Roadmap (2026-12-16; roadmap-settings.js, src-tauri/src/roadmap_view.rs
-             get_roadmap/get_roadmap_file; backend jarvis_roadmap.py). Read-only:
-             ideas are added and moved by chat, each behind one approval card. -->
-        <div class="block" id="roadmap">
-          <h3 class="subhead" id="rm-title">Roadmap</h3>
-          <p class="note">Ideas and work in progress, from your copy of the repository. To change it, tell Atlas: "add this idea: ..." or "mark ... done". A card comes first.</p>
-          <div class="row">
-            <button class="btn small" id="rm-refresh" type="button">Refresh</button>
-          </div>
-          <div id="rm-rows"></div>
-          <p class="status" id="rm-status" role="status"></p>
-        </div>
       </section>
 
 
@@ -4665,6 +4654,32 @@
         <div id="limits-body" hidden>
           <ul class="sc-cards" id="limits-rows"></ul>
           <p class="sc-line" id="limits-note"></p>
+        </div>
+      </section>
+
+      <!-- What's built and tested (2026-12-30), with the Roadmap (2026-12-16)
+           under it: roadmap-settings.js, src-tauri/src/roadmap_view.rs; backend
+           jarvis_roadmap.py. Read-only. -->
+      <section class="card" id="atlas-status">
+        <h2>What's built and tested</h2>
+        <p class="note">Every feature and tool, where it works, and what has been tried on a real PC or phone. Nothing counts as tested without a real run.</p>
+        <p class="sc-line" id="as-summary" role="status">Asking Atlas…</p>
+        <div class="row as-filters" role="group" aria-label="Show">
+          <button class="btn small choice" type="button" data-as="all" aria-pressed="true">All</button>
+          <button class="btn small choice" type="button" data-as="untested" aria-pressed="false">Not tried</button>
+          <button class="btn small choice" type="button" data-as="trouble" aria-pressed="false">Failed or blocked</button>
+          <button class="btn small choice" type="button" data-as="live" aria-pressed="false">Different in Atlas Live</button>
+        </div>
+        <div class="row">
+          <input type="search" id="as-find" placeholder="Find a feature or tool" aria-label="Find a feature or tool">
+          <button class="btn small" id="rm-refresh" type="button">Refresh</button>
+        </div>
+        <div id="as-rows"></div>
+        <div class="block" id="roadmap">
+          <h3 class="subhead" id="rm-title">Work in progress and ideas</h3>
+          <p class="note">From your copy of the repository. To change it, tell Atlas: "add this idea: ..." or "mark ... done". A card comes first.</p>
+          <div id="rm-rows"></div>
+          <p class="status" id="rm-status" role="status"></p>
         </div>
       </section>
 

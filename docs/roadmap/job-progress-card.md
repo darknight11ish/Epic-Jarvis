@@ -1,9 +1,9 @@
 ---
 title: Background jobs show progress on their card
-status: in-progress
+status: done
 area: tasks
 aliases: job card, progress
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Background jobs show progress on their card
@@ -14,7 +14,7 @@ Show how far a background job has got.
 
 ## Where it stands
 
-Built in two pull requests, waiting to merge.
+Merged into main (PRs #2162 and #2170). Not tried on a device as far as the field-test records show.
 
 ## Links
 

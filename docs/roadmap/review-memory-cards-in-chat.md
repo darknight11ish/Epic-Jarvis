@@ -3,7 +3,7 @@ title: Review pending memory cards in chat
 status: idea
 area: memory
 aliases: pending memories, memory cards
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Review pending memory cards in chat
@@ -14,7 +14,7 @@ Go through the memory cards that are waiting for a yes, right in the chat.
 
 ## Where it stands
 
-Not built. Waiting facts are approved from the apps' memory screens. An approval can never be done in bulk.
+Not built. Waiting facts are approved from the apps' memory screens, one at a time.
 
 ## Open decisions
 

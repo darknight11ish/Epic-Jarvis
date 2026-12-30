@@ -40,17 +40,59 @@ internal fun RoadmapPlate() {
     var view by remember { mutableStateOf<Roadmap.View?>(null) }
     var read by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<String?>(null) }
+    var status by remember { mutableStateOf<Roadmap.Status?>(null) }
+    var filter by remember { mutableStateOf(Roadmap.Filter.ALL) }
+    var openGroup by remember { mutableStateOf<String?>(null) }
 
     fun load() {
         scope.launch {
+            status = JarvisRuntime.testingStatus()
             view = JarvisRuntime.roadmapView()
             read = true
         }
     }
     LaunchedEffect(Unit) { load() }
 
-    Section("Roadmap") {
+    Section("What's built and tested") {
         Plate {
+            Text(
+                "Every feature and tool, where it works, and what has been tried on a real PC or phone. " +
+                    "Nothing counts as tested without a real run.",
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textLo,
+            )
+            val s = status
+            if (s == null) {
+                Text(
+                    if (read) "Your PC's Atlas has no test record to show here yet." else "Reading…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = chrome.textLo,
+                )
+            } else {
+                Gap(6)
+                Text(Roadmap.summary(s), style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+                Roadmap.Filter.entries.forEach { f ->
+                    Quiet(
+                        if (f == filter) "● ${f.label}" else f.label,
+                        onClick = { filter = f },
+                    )
+                }
+                val wanted = s.rows.filter { Roadmap.shows(it, filter) }
+                wanted.map { it.group }.distinct().forEach { name ->
+                    val rows = wanted.filter { it.group == name }
+                    Quiet(
+                        "$name (${rows.size})",
+                        color = chrome.textHi,
+                        onClick = { openGroup = if (openGroup == name) null else name },
+                    )
+                    if (openGroup == name) rows.forEach { StatusRow(it) }
+                }
+                if (wanted.isEmpty()) {
+                    Text("Nothing matches.", style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                }
+            }
+            Gap(12)
+            Text("Work in progress and ideas", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
             Text(
                 "Ideas and work in progress, from your PC's copy of the repository. To change it, tell Atlas: " +
                     "\"add this idea: ...\" or \"mark ... done\". A card comes first.",
@@ -81,6 +123,32 @@ internal fun RoadmapPlate() {
                 }
             }
         }
+    }
+}
+
+/** One feature or tool: its name, what was tried where, and whether Live can do it. */
+@Composable
+private fun StatusRow(row: Roadmap.Row) {
+    val chrome = LocalChrome.current
+    Gap(8)
+    Text(row.title, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+    listOf(true, false).forEach { pc ->
+        val words = Roadmap.deviceWords(row, pc) ?: return@forEach
+        val seen = if (pc) row.pc else row.phone
+        val ink = when (seen?.result) {
+            "passed" -> chrome.okInk
+            "failed", "blocked" -> chrome.badInk
+            "partly" -> chrome.warnInk
+            else -> chrome.textLo
+        }
+        Text(words, style = MaterialTheme.typography.labelSmall, color = ink)
+        if (seen != null && seen.note.isNotEmpty()) {
+            Text(seen.note, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+        }
+    }
+    Text(Roadmap.liveWords(row), style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+    if (row.liveWhy.isNotEmpty()) {
+        Text(row.liveWhy, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
     }
 }
 

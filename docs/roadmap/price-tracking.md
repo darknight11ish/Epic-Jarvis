@@ -1,9 +1,9 @@
 ---
 title: Price tracking across several shops
-status: in-progress
+status: done
 area: shopping
 aliases: price watch, price tracking
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Price tracking across several shops
@@ -14,7 +14,7 @@ Follow one product's price in several places, keep the history, and send one ale
 
 ## Where it stands
 
-Built, waiting to merge.
+Merged into main (PR #2172). Not tried on a device as far as the field-test records show.
 
 ## Links
 

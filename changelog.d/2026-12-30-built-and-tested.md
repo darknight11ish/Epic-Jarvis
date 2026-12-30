@@ -1,0 +1,1 @@
+- **See what is built and tested.** Settings on the PC and the Brain screen on the phone list every feature and tool, whether it works in Atlas Live as well as in chat, and what has been tried on a real PC or phone, with the date. Ask "what has been tested?" in chat or Live for the counts.

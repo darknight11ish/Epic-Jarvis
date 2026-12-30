@@ -1,9 +1,9 @@
 ---
 title: Old update backup folders pile up
-status: planned
+status: done
 area: updates
 aliases: backup folders, deploy backup cleanup
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Old update backup folders pile up
@@ -14,11 +14,7 @@ There were 120 _jarvis-deploy-backup-tool-* folders on the PC and counting.
 
 ## Where it stands
 
-The storage check already recognises these folders as leftovers it can list. Nothing removes old ones automatically after a good update.
-
-## Open decisions
-
-- How many to keep (suggestion: the newest 3), and whether removing them needs a card each time or a standing setting. Deleting them cannot be undone.
+Built: after an update Atlas offers one card that trims old update copies, keeping the newest ten and the last two weeks. Not tried on a device as far as the field-test records show.
 
 ## Links
 

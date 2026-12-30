@@ -1002,6 +1002,9 @@ class JarvisApi(
     /** `GET /api/roadmap`: every idea, by status. A read. */
     suspend fun roadmapView(): ApiResult<JsonObject> = probe(Roadmap.PATH)
 
+    /** `GET /api/roadmap/status`: what is built and tested. A read. */
+    suspend fun testingStatus(): ApiResult<JsonObject> = probe(Roadmap.STATUS_PATH)
+
     /** `GET /api/roadmap/file`: one picture or document of one idea. A read. */
     suspend fun roadmapFile(slug: String, name: String): ApiResult<JsonObject> =
         probe(Roadmap.filePath(slug, name))

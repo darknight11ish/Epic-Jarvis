@@ -1,9 +1,9 @@
 ---
 title: Carry on from another AI's shared conversation link
-status: in-progress
+status: done
 area: chat
 aliases: shared link, import conversation
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Carry on from another AI's shared conversation link
@@ -14,7 +14,7 @@ Paste a shared link from another AI and continue the conversation in Atlas.
 
 ## Where it stands
 
-Built, waiting to merge.
+Merged into main (PR #2166). Not tried on a device as far as the field-test records show.
 
 ## Links
 

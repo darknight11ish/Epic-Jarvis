@@ -3,7 +3,7 @@ title: Redundancy check before building a feature
 status: idea
 area: chat
 aliases: already built check; duplicate check
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Redundancy check before building a feature

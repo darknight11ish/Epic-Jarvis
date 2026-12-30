@@ -3,7 +3,7 @@ title: This roadmap inside Atlas
 status: in-progress
 area: project
 aliases: roadmap screen
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # This roadmap inside Atlas
@@ -14,7 +14,7 @@ Keep ideas and work in the repository, readable in chat and on a Roadmap screen 
 
 ## Where it stands
 
-Being built on the claude/atlas-roadmap branch.
+Being added to current main, together with a status page for every tool and feature and what has been field tested.
 
 ## Links
 

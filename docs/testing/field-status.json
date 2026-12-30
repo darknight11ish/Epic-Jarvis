@@ -1,0 +1,803 @@
+{
+ "checked": "2026-12-30",
+ "note": "Only things tried on a real PC or phone count. No row means not tested. Add a row after a real run; see README.md.",
+ "live": {
+  "read_from": "docs/LIVE-CHAT-PARITY-2026-12-22.md",
+  "tap": {
+   "approvals": "Cards are tapped. Live says a card is waiting and pauses; a spoken yes approves nothing.",
+   "cloud-escalation": "The 'second look' offer is a button under the answer in the chat, not on the Live screen.",
+   "captcha-handoff": "Solving it is done by hand on the phone."
+  },
+  "file": {
+   "document-from-phone": "You pick the file.",
+   "import-chats": "You pick the export file.",
+   "notion-import": "You pick the export file.",
+   "picture-conversion": "You pick the pictures.",
+   "photo-reminder": "You attach the photo.",
+   "prompt-coach": "It checks text in the typing box; Live has no box.",
+   "notes-editor": "Editing happens on screen.",
+   "voice-training": "Recording is done on its own screen."
+  },
+  "no": {
+   "talk-to-type": "Waits while Live is on.",
+   "talk-button": "Live replaces it (no button needed).",
+   "wake-word": "Not needed inside Live; it starts Live.",
+   "live-camera": "Built but switched off until the photo test passes.",
+   "private-chat": "A chip in the desktop window; not switchable by voice. Not checked whether Live started from a private chat stays private."
+  },
+  "same": [
+   "about",
+   "accounts",
+   "also-on-phone",
+   "android-builder",
+   "animal-options",
+   "anti-slop",
+   "app-lock",
+   "appearance",
+   "attention-budget",
+   "backend-supports",
+   "backup",
+   "between-us",
+   "big-model",
+   "briefing",
+   "browser-control",
+   "browser-engine",
+   "calculator",
+   "calendar",
+   "call-recording",
+   "card-summary",
+   "chat-fullness",
+   "chat-tags",
+   "chat-thread",
+   "chatbot",
+   "chatbot-money",
+   "clipboard-time-machine",
+   "coming-up",
+   "compute",
+   "computer-control",
+   "connected-github",
+   "connection",
+   "crash-notes",
+   "creator-mode",
+   "crisis-help",
+   "custom-voices",
+   "data-sandbox",
+   "decks",
+   "deep-questions",
+   "devices",
+   "docker-containers",
+   "documents",
+   "email-drafts",
+   "email-read",
+   "email-send",
+   "faces",
+   "file-from-pc",
+   "file-history",
+   "find-phone",
+   "first-run",
+   "focus",
+   "focus-presets",
+   "folders",
+   "forget-range",
+   "galaxy",
+   "github-research",
+   "github-watchlist",
+   "goals",
+   "habit-checkins",
+   "hands-off",
+   "hardware",
+   "history",
+   "history-search",
+   "home-status",
+   "hud-window",
+   "inbox-tidy",
+   "interrupt",
+   "jarvis-calendar",
+   "job-list",
+   "jobs",
+   "lights",
+   "limits",
+   "live",
+   "live-extras",
+   "locks",
+   "look-at-this",
+   "manner",
+   "media-read",
+   "media-transport",
+   "memory-as-of",
+   "memory-known",
+   "memory-learning",
+   "memory-people",
+   "memory-saved",
+   "memory-tab",
+   "memory-waiting",
+   "menu-visibility",
+   "model-knowledge",
+   "model-memory",
+   "models",
+   "mood-log",
+   "news-and-page-watches",
+   "notes-write",
+   "notifications",
+   "now",
+   "open-programs",
+   "outside-text",
+   "parking",
+   "past-approvals",
+   "pc-help",
+   "people-dossier",
+   "phone-apps",
+   "phone-floating",
+   "phone-limits",
+   "phone-notifications",
+   "phone-pip",
+   "phone-screen-rate",
+   "phone-settings-backup",
+   "phone-tiles",
+   "phone-watch",
+   "picture-mode",
+   "pictures",
+   "pinned-facts",
+   "places",
+   "plugin-switch",
+   "price-radar",
+   "product-check",
+   "progress",
+   "projects",
+   "propose-plan",
+   "protected-items",
+   "quiz",
+   "reach",
+   "read-aloud",
+   "read-web-page",
+   "receipts",
+   "reminder-actions",
+   "reminder-asks",
+   "restart-the-model-lane",
+   "retirement",
+   "reverse-engineering",
+   "routines",
+   "rush-latch",
+   "search-audio-video",
+   "search-everywhere",
+   "second-card",
+   "sensitive-facts",
+   "settings-by-asking",
+   "settings-entry",
+   "settings-file",
+   "setup-questionnaire",
+   "shell-commands",
+   "shortcuts",
+   "show-where",
+   "skills",
+   "smart-memory",
+   "spending",
+   "spoken-style",
+   "stale-link",
+   "start-jarvis",
+   "start-the-model-lane",
+   "stop-everything",
+   "support",
+   "temporary-chat",
+   "thinking-levels",
+   "today",
+   "tool-updates",
+   "topics",
+   "trackers",
+   "trust",
+   "tutorials",
+   "typing",
+   "undo",
+   "updates",
+   "vault-organizer",
+   "voice-check",
+   "voicestudio",
+   "watch-with-me",
+   "weather-sky",
+   "web-search",
+   "what-asks-first",
+   "widgets",
+   "wifi-auto-reconnect",
+   "wiki",
+   "work-tab",
+   "workout-coach",
+   "write-like-me"
+  ]
+ },
+ "features": {
+  "typing": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row typing",
+    "note": "Typed a timer request in the PC window and got the answer."
+   },
+   "phone": {
+    "result": "passed",
+    "date": "2026-12-21",
+    "source": "docs/FIELD-TEST-2026-12-21.md row 9",
+    "note": "Asked the time from the phone and got the right answer."
+   }
+  },
+  "coming-up": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row coming-up",
+    "note": "A timer was really set from the PC; not every list action was tried."
+   },
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-31",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 19",
+    "note": "Added and deleted a to-do on the phone; the PC log showed both."
+   }
+  },
+  "focus": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row focus",
+    "note": "A one-minute focus session was started on the PC."
+   }
+  },
+  "widgets": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-31",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 21",
+    "note": "The home-screen widget showed the saved list title with private words hidden."
+   }
+  },
+  "jobs": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-31",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 22",
+    "note": "A background job ran and finished; its ask-first steps could not be reached."
+   }
+  },
+  "now": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 23",
+    "note": "The \"what Atlas is doing\" panel was opened and read on the phone."
+   }
+  },
+  "look-at-this": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-10-11",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 43",
+    "note": "Pressing its shortcut key opened the screen window and showed what it looked at."
+   }
+  },
+  "watch-with-me": {
+   "pc": {
+    "result": "failed",
+    "date": "2026-10-11",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 44; FIELD-TEST-2026-10-31-RUN.md",
+    "note": "The \"watching\" badge stayed on after it ended. Not retested."
+   }
+  },
+  "folders": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 51",
+    "note": "The folder list was read on the phone."
+   }
+  },
+  "tutorials": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 53",
+    "note": "The lesson list was opened and read; no lesson was started."
+   }
+  },
+  "devices": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 79",
+    "note": "The paired-device list was read; pairing and removing were not tried."
+   }
+  },
+  "phone-tiles": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 83",
+    "note": "Changed a quick-settings tile and put it back."
+   }
+  },
+  "phone-screen-rate": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 84",
+    "note": "Changed the screen refresh setting and put it back."
+   }
+  },
+  "find-phone": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-11",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 86",
+    "note": "\"Ring my phone\" really rang the phone."
+   }
+  },
+  "crash-notes": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md section 4.2",
+    "note": "The crash list opened on the PC and Refresh worked."
+   }
+  },
+  "models": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 95",
+    "note": "The installed models were listed; switching was not tried."
+   }
+  },
+  "compute": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 96",
+    "note": "The graphics-card details were read on the phone."
+   }
+  },
+  "skills": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 97",
+    "note": "The skills page was read (none installed)."
+   }
+  },
+  "hardware": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 103",
+    "note": "The hardware page was read; no preset was applied."
+   }
+  },
+  "second-card": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 104",
+    "note": "The second-card details were read; nothing was switched."
+   }
+  },
+  "updates": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-31",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 106",
+    "note": "An update was installed and the phone stayed paired."
+   },
+   "pc": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row updates",
+    "note": "The update check button worked; no update was installed here."
+   }
+  },
+  "backend-supports": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 109",
+    "note": "The list of what the PC supports was read on the phone."
+   }
+  },
+  "about": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 110",
+    "note": "The About card was read on the phone."
+   }
+  },
+  "reach": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-30",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 114",
+    "note": "The \"what Atlas can reach\" list was read on the phone."
+   }
+  },
+  "settings-by-asking": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-10-12",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 129",
+    "note": "Typing \"keep the animal still\" changed the setting."
+   }
+  },
+  "jarvis-calendar": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-10-31",
+    "source": "docs/FIELD-TEST-2026-10-31-RUN.md part A and A9-A12",
+    "note": "Calendar views, add, edit and delete worked on the PC."
+   },
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-31",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 140",
+    "note": "Add and delete worked on the phone; edit was only opened."
+   }
+  },
+  "phone-pip": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-31",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 138",
+    "note": "Picture-in-picture Off and the three other choices behaved; window contents not checkable."
+   }
+  },
+  "pinned-facts": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "note": "The screen opened on the phone and was read; its actions were not tried."
+   }
+  },
+  "between-us": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "note": "The screen opened on the phone and was read; its actions were not tried."
+   }
+  },
+  "memory-as-of": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "note": "The screen opened on the phone and was read; its actions were not tried."
+   }
+  },
+  "chat-tags": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "note": "The screen opened on the phone and was read; its actions were not tried."
+   }
+  },
+  "memory-tab": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "note": "The screen opened on the phone and was read; its actions were not tried."
+   }
+  },
+  "memory-known": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "note": "The screen opened on the phone and was read; its actions were not tried."
+   }
+  },
+  "memory-saved": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "note": "The screen opened on the phone and was read; its actions were not tried."
+   }
+  },
+  "memory-waiting": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "note": "The screen opened on the phone and was read; its actions were not tried."
+   }
+  },
+  "memory-people": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "note": "The screen opened on the phone and was read; its actions were not tried."
+   }
+  },
+  "memory-learning": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "note": "The screen opened on the phone and was read; its actions were not tried."
+   }
+  },
+  "history": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md section 2",
+    "note": "The screen opened on the phone and was read; its actions were not tried."
+   }
+  },
+  "phone-floating": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-11",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 82",
+    "note": "The floating-face setting page was read; not turned on."
+   }
+  },
+  "settings-entry": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-10-12",
+    "source": "docs/FIELD-TEST-2026-10-12-TOPUP-2.md row settings-entry",
+    "note": "Settings opened from the gear and read whole."
+   }
+  },
+  "galaxy": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row galaxy",
+    "note": "The Galaxy picture opened with its search box; not fully tried."
+   }
+  },
+  "temporary-chat": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row temporary-chat",
+    "note": "The incognito switch was flipped and put back."
+   }
+  },
+  "cloud-escalation": {
+   "pc": {
+    "result": "failed",
+    "date": "2026-10-14",
+    "source": "docs/FIELD-TEST-CLOUD-ESCALATION-2026-10-14.md",
+    "note": "The offer appeared but every cloud answer came back blank. Not retested."
+   },
+   "phone": {
+    "result": "failed",
+    "date": "2026-10-14",
+    "source": "docs/FIELD-TEST-CLOUD-ESCALATION-2026-10-14.md",
+    "note": "The offer appeared but cloud answers came back blank. Not retested."
+   }
+  },
+  "web-search": {
+   "pc": {
+    "result": "failed",
+    "date": "2026-11-14",
+    "source": "docs/FIELD-TEST-MATRIX-2026-11-14.md row 7",
+    "note": "The search program was not running; the 2026-12-21 retry never got a result."
+   }
+  },
+  "job-helper": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-12-10",
+    "source": "docs/field-tests/field-test-0.2.682-results.md row E3",
+    "note": "A made-up job post was correctly flagged as a scam."
+   }
+  },
+  "projects": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-12-07",
+    "source": "docs/field-tests/field-test-0.2.682-results.md row E7",
+    "note": "It listed projects; the work-list question has not been retested."
+   }
+  },
+  "undo": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-12-10",
+    "source": "docs/field-tests/field-test-0.2.682-results.md row E10",
+    "note": "\"Undo that\" removed a new note after a card."
+   }
+  },
+  "notes-write": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-12-10",
+    "source": "docs/field-tests/field-test-0.2.682-results.md rows B7, B8",
+    "note": "Creating and adding to a note worked; adding a to-do to a note failed and was not retested."
+   }
+  },
+  "limits": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-12-10",
+    "source": "docs/field-tests/field-test-0.2.682-results.md row B22",
+    "note": "The new limit rows were found in search; none were turned on."
+   }
+  },
+  "chat-thread": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row conversation-window",
+    "note": "The new-conversation rule was read on the PC, not timed."
+   }
+  },
+  "notifications": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row notifications",
+    "note": "The page was read; no notification was sent."
+   }
+  },
+  "first-run": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row first-run",
+    "note": "The set-up entry opened but nothing visibly changed."
+   }
+  },
+  "big-model": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row big-model",
+    "note": "The switch is there; turning it on was not tried."
+   }
+  },
+  "protected-items": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-10-31",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 143",
+    "note": "The protected list was read on the PC; adding and removing not tried."
+   },
+   "phone": {
+    "result": "partly",
+    "date": "2026-10-31",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 143",
+    "note": "The protected list was read on the phone; adding and removing not tried."
+   }
+  },
+  "appearance": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-12-21",
+    "source": "docs/FIELD-TEST-2026-12-21.md row 2",
+    "note": "Text size changes on the PC worked and were put back."
+   }
+  },
+  "animal-options": {
+   "pc": {
+    "result": "failed",
+    "date": "2026-12-21",
+    "source": "docs/FIELD-TEST-2026-12-21.md row 5",
+    "note": "Turning \"keep the animal still\" off on the PC was not saved."
+   },
+   "phone": {
+    "result": "passed",
+    "date": "2026-12-21",
+    "source": "docs/FIELD-TEST-2026-12-21.md row 4",
+    "note": "Changing \"keep the animal still\" on the phone saved on the PC."
+   }
+  },
+  "calendar": {
+   "pc": {
+    "result": "blocked",
+    "date": "2026-12-21",
+    "source": "docs/FIELD-TEST-2026-12-21.md row 13",
+    "note": "Google Calendar was not connected, so reading it could not be tried."
+   }
+  },
+  "backup": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md N11",
+    "note": "\"Back up now\" asked for the code and wrote nothing when cancelled."
+   }
+  },
+  "connection": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-21",
+    "source": "docs/FIELD-TEST-2026-12-21.md row 14",
+    "note": "The status line wrongly said the model was not running."
+   }
+  }
+ },
+ "tools": {
+  "set_timer": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-10-13",
+    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row typing",
+    "note": "A typed timer request set a real timer."
+   },
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-21",
+    "source": "docs/FIELD-TEST-2026-12-21.md row 10",
+    "note": "A timer was asked for from the phone; its ring was not seen."
+   }
+  },
+  "set_reminder": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-12-07",
+    "source": "docs/field-tests/field-test-0.2.682-results.md row E18",
+    "note": "A daily reminder was set."
+   }
+  },
+  "cancel_scheduled": {
+   "pc": {
+    "result": "failed",
+    "date": "2026-11-29",
+    "source": "docs/field-tests/2026-11-29-summary.md row 29",
+    "note": "Cancel asked for an ID because the tool was switched off then. Not retested."
+   }
+  },
+  "todo_add": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-10-31",
+    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 19",
+    "note": "Added and removed a to-do on the phone."
+   }
+  },
+  "notes_search": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-12-10",
+    "source": "docs/field-tests/field-test-0.2.682-results.md row E9",
+    "note": "Searching notes answered correctly (no match)."
+   }
+  },
+  "github_list": {
+   "pc": {
+    "result": "failed",
+    "date": "2026-11-29",
+    "source": "docs/field-tests/2026-11-29-summary.md row 23",
+    "note": "It invented a pull request. Not retested."
+   }
+  },
+  "web_search": {
+   "pc": {
+    "result": "failed",
+    "date": "2026-11-14",
+    "source": "docs/FIELD-TEST-MATRIX-2026-11-14.md row 7",
+    "note": "The search service was not running; no search result was seen since."
+   }
+  },
+  "calendar_read": {
+   "pc": {
+    "result": "blocked",
+    "date": "2026-12-21",
+    "source": "docs/FIELD-TEST-2026-12-21.md row 13",
+    "note": "Google Calendar was not connected."
+   }
+  },
+  "quiz_me": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-12-10",
+    "source": "docs/field-tests/field-test-0.2.682-results.md row B20",
+    "note": "Asked what to quiz on; the marking was not tested."
+   }
+  }
+ }
+}

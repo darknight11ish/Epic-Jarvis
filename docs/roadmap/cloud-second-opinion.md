@@ -1,9 +1,9 @@
 ---
 title: A cloud second opinion, with private details kept out
-status: idea
+status: done
 area: models
 aliases: cloud brain, second opinion
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # A cloud second opinion, with private details kept out
@@ -14,11 +14,7 @@ A cloud model for hard questions, never given private information.
 
 ## Where it stands
 
-Design only.
-
-## Open decisions
-
-- One question at a time with a card, a filtered cloud brain, or neither?
+Built as an optional, off-by-default cloud second opinion, plus a cloud brain option for Atlas Live. Not tried on a device as far as the field-test records show.
 
 ## Links
 

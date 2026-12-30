@@ -3,7 +3,7 @@ title: One plug-in that works in Atlas and DeepSeek Harness
 status: idea
 area: tools
 aliases: deepseek harness
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # One plug-in that works in Atlas and DeepSeek Harness

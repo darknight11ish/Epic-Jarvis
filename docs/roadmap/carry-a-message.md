@@ -3,7 +3,7 @@ title: Carry one message into a new chat or Atlas Live
 status: planned
 area: chat
 aliases: carry a message, talk about this, continue in live
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Carry one message into a new chat or Atlas Live
@@ -14,7 +14,7 @@ Like Gemini's "Talk about this with Gemini Live" button under an answer: take on
 
 ## Where it stands
 
-Partly there on the phone: text shared into Atlas from another app can be sent as "Talk about this in Live". There is no button under Atlas's own answers, and nothing on the PC.
+Text shared into Atlas can go to Live on the phone, and a shared conversation link from another AI can be carried on. There is no button under Atlas's own answers that carries one message into a new chat or Live.
 
 ## Open decisions
 
@@ -22,4 +22,4 @@ Partly there on the phone: text shared into Atlas from another app can be sent a
 
 ## Links
 
-- [PR #2166 - carry on from another AI's shared link, open](https://github.com/darknight11ish/Epic-Jarvis/pull/2166)
+- [PR #2166 - carry on from another AI's shared link, merged](https://github.com/darknight11ish/Epic-Jarvis/pull/2166)

@@ -1,9 +1,9 @@
 ---
 title: Picture and screenshot tools
-status: in-progress
+status: done
 area: vision
 aliases: screenshot analysis, zoom into picture
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Picture and screenshot tools
@@ -14,7 +14,7 @@ Better picture and screenshot analysis.
 
 ## Where it stands
 
-Built, waiting to merge: zoom into part of a screenshot and find things on it.
+Merged into main (PR #2176): zoom into part of a screenshot and find things on it. Not tried on a device as far as the field-test records show.
 
 ## Links
 

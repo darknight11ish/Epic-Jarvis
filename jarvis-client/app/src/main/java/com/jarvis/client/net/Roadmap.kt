@@ -19,6 +19,7 @@ import kotlinx.serialization.json.contentOrNull
 object Roadmap {
     const val PATH = "/api/roadmap"
     const val FILE_PATH = "/api/roadmap/file"
+    const val STATUS_PATH = "/api/roadmap/status"
 
     data class Link(val label: String, val url: String)
 
@@ -75,6 +76,89 @@ object Roadmap {
             .map { s -> Group(s["label"].text(), ideas.filter { it.status == s["id"].text() }) }
             .filter { it.ideas.isNotEmpty() }
         return View(groups, o["error"].text())
+    }
+
+    /** One device's record. A missing one is "not tried", never a pass. */
+    data class Tried(val result: String, val date: String, val note: String)
+
+    /** One feature or tool. [live] is same, tap, file, no or unchecked. */
+    data class Row(
+        val title: String,
+        val group: String,
+        val surface: String,
+        val live: String,
+        val liveWhy: String,
+        val pc: Tried?,
+        val phone: Tried?,
+    )
+
+    data class Status(val rows: List<Row>, val checked: String, val tried: Int, val passed: Int, val trouble: Int)
+
+    enum class Filter(val label: String) {
+        ALL("All"),
+        UNTESTED("Not tried"),
+        TROUBLE("Failed or blocked"),
+        LIVE("Different in Atlas Live"),
+    }
+
+    private val RESULTS = mapOf(
+        "passed" to "passed",
+        "partly" to "partly worked",
+        "failed" to "failed",
+        "blocked" to "blocked",
+    )
+
+    private fun tried(e: JsonElement?): Tried? {
+        val o = e as? JsonObject ?: return null
+        val result = o["result"].text()
+        return if (result in RESULTS) Tried(result, o["date"].text(), o["note"].text()) else null
+    }
+
+    /** `GET /api/roadmap/status`; null when the PC has no record to show. */
+    fun readStatus(o: JsonObject): Status? {
+        if (o["rows"] !is JsonArray) return null
+        val rows = o["rows"].objects().map {
+            Row(
+                title = it["title"].text(),
+                group = it["group"].text(),
+                surface = it["surface"].text(),
+                live = it["live"].text(),
+                liveWhy = it["live_why"].text(),
+                pc = tried(it["pc"]),
+                phone = tried(it["phone"]),
+            )
+        }
+        if (rows.isEmpty()) return null
+        val totals = o["totals"] as? JsonObject
+        fun total(name: String) = totals?.get(name).text().toIntOrNull() ?: 0
+        return Status(rows, o["checked"].text(), total("tried"), total("passed"), total("trouble"))
+    }
+
+    fun summary(s: Status): String =
+        "${s.tried} of ${s.rows.size} features and tools have been tried on a real device " +
+            "(${s.passed} passed, ${s.trouble} failed or blocked). Record checked ${s.checked}."
+
+    /** "PC: passed 2026-12-21"; null when the feature is not on that device. */
+    fun deviceWords(row: Row, pc: Boolean): String? {
+        if (row.surface == if (pc) "phone" else "desktop") return null
+        val name = if (pc) "PC" else "Phone"
+        val seen = if (pc) row.pc else row.phone
+        return if (seen == null) "$name: not tried" else "$name: ${RESULTS[seen.result]} ${seen.date}"
+    }
+
+    fun liveWords(row: Row): String = when (row.live) {
+        "same" -> "Chat and Live"
+        "tap" -> "Chat; Live needs a tap"
+        "file" -> "Chat; needs a file or screen"
+        "no" -> "Not in Atlas Live"
+        else -> "Live: not checked"
+    }
+
+    fun shows(row: Row, filter: Filter): Boolean = when (filter) {
+        Filter.ALL -> true
+        Filter.UNTESTED -> row.pc == null && row.phone == null
+        Filter.TROUBLE -> listOfNotNull(row.pc, row.phone).any { it.result == "failed" || it.result == "blocked" }
+        Filter.LIVE -> row.live == "tap" || row.live == "file" || row.live == "no"
     }
 
     fun readFile(o: JsonObject): File? {

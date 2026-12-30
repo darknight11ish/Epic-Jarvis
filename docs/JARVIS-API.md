@@ -48505,6 +48505,17 @@ With no copy of the repository: `{"ok": false, "ideas": [], "error": "<plain wor
 `kind` is `picture`, `text`, `doc` or `file`. `pending` means an edit Atlas
 pushed is not merged yet.
 
+`GET /api/roadmap/status` - what is built and tested (added 2026-12-30). A read,
+same guards as the list. `{"ok": true, "checked": "YYYY-MM-DD", "totals": {"all",
+"tried", "passed", "trouble"}, "rows": [{"id", "kind": "feature"|"tool",
+"group", "title", "surface": "both"|"desktop"|"phone", "live":
+"same"|"tap"|"file"|"no"|"unchecked", "live_why", "pc": null|{"result":
+"passed"|"partly"|"failed"|"blocked", "date", "source", "note"}, "phone": ...}]}`.
+Features come from the feature guide, tools from the model's tool list, and the
+results from `docs/testing/field-status.json`, which only gets a row after a run
+on a real device. No row means "not tried". `live` comes from reading the code.
+In chat or Atlas Live, "what has been tested?" gives the counts.
+
 `GET /api/roadmap/file?slug=<slug>&name=<file>` - one attachment, at most 2.5 MB.
 `{"ok": true, "name", "kind", "mime", "size"}` plus `text` (md, txt, csv) or
 `data` (base64, everything else). Anything else is `404`.

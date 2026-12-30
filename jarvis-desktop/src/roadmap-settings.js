@@ -1,13 +1,14 @@
 /**
- * Settings -> "Roadmap" (2026-12-16; jarvis_roadmap.py, GET /api/roadmap).
+ * Settings -> "What's built and tested" (2026-12-30, GET /api/roadmap/status),
+ * with the Roadmap under it (2026-12-16; jarvis_roadmap.py, GET /api/roadmap).
  *
  * The owner's ask: ideas and work in progress inside Atlas, by status, with
  * pictures shown and links to tap. Read-only: changes are made by chat, each
  * behind one approval card. Every word about an idea is the PC's own text and
  * is put on the page as text, never as markup.
  *
- * TWO Rust commands (src-tauri/src/roadmap_view.rs): get_roadmap and
- * get_roadmap_file {slug, name}. Pictures and documents are fetched only when
+ * THREE Rust commands (src-tauri/src/roadmap_view.rs): get_testing_status,
+ * get_roadmap and get_roadmap_file {slug, name}. Pictures and documents are fetched only when
  * an idea is opened.
  *
  * @module roadmap-settings
@@ -126,6 +127,127 @@ export function paint(view) {
   }
 }
 
+// ---------------------------------------------- what is built and tested
+
+const RESULT_WORDS = {
+  passed: ["passed", "ok"],
+  partly: ["partly worked", "some"],
+  failed: ["failed", "bad"],
+  blocked: ["blocked", "bad"],
+};
+
+/** "2026-12-21" as "21 Dec 2026"; anything else as it is. */
+export function dayWords(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+  const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+  return m && months[m[2] - 1] ? `${Number(m[3])} ${months[m[2] - 1]} ${m[1]}` : String(iso || "");
+}
+
+/** The words for one device. Nothing on record is "not tried", never a pass. */
+export function deviceMark(row, device) {
+  const name = device === "pc" ? "PC" : "Phone";
+  const only = device === "pc" ? "phone" : "desktop";
+  if (row.surface === only) return null;
+  const seen = row[device];
+  const known = seen && RESULT_WORDS[seen.result];
+  if (!known) return { text: `${name}: not tried`, tone: "" };
+  return { text: `${name}: ${known[0]} ${dayWords(seen.date)}`, tone: known[1] };
+}
+
+const LIVE_WORDS = {
+  same: "Chat and Live",
+  tap: "Chat; Live needs a tap",
+  file: "Chat; needs a file or screen",
+  no: "Not in Atlas Live",
+  unchecked: "Live: not checked",
+};
+
+export function liveMark(row) {
+  return { text: LIVE_WORDS[row.live] || LIVE_WORDS.unchecked,
+           tone: row.live === "tap" || row.live === "file" || row.live === "no" ? "some" : "" };
+}
+
+/** Whether a row belongs under a filter button and the search box. */
+export function shows(row, filter, find) {
+  const q = String(find || "").trim().toLowerCase();
+  if (q && !`${row.title} ${row.group}`.toLowerCase().includes(q)) return false;
+  if (filter === "untested") return !row.pc && !row.phone;
+  if (filter === "trouble") {
+    return [row.pc, row.phone].some((d) => d && (d.result === "failed" || d.result === "blocked"));
+  }
+  if (filter === "live") return ["tap", "file", "no"].includes(row.live);
+  return true;
+}
+
+export function summaryWords(view) {
+  if (!view || view.ok === false) return (view && view.error) || "The test record could not be read.";
+  const t = view.totals || {};
+  return `${t.tried} of ${t.all} features and tools have been tried on a real device `
+    + `(${t.passed} passed, ${t.trouble} failed or blocked). Record checked ${dayWords(view.checked)}.`;
+}
+
+function mark(into, made) {
+  if (!made) return;
+  const el = node("span", "as-mark", made.text);
+  el.dataset.tone = made.tone;
+  into.append(el);
+}
+
+function statusRow(row) {
+  const item = node("div", "as-item");
+  item.append(node("span", "as-name", row.title));
+  const marks = node("span", "as-marks");
+  mark(marks, deviceMark(row, "pc"));
+  mark(marks, deviceMark(row, "phone"));
+  mark(marks, liveMark(row));
+  item.append(marks);
+  if (row.live_why) item.append(node("span", "as-why", row.live_why));
+  for (const [device, name] of [["pc", "PC"], ["phone", "Phone"]]) {
+    if (row[device] && row[device].note) {
+      item.append(node("span", "as-why", `${name}: ${row[device].note}`));
+    }
+  }
+  return item;
+}
+
+const state = { view: null, filter: "all", find: "" };
+
+export function paintStatus() {
+  const view = state.view;
+  $("as-summary").textContent = summaryWords(view);
+  const into = $("as-rows");
+  into.textContent = "";
+  const all = view && Array.isArray(view.rows) ? view.rows : [];
+  const wanted = all.filter((r) => shows(r, state.filter, state.find));
+  const groupsSeen = [...new Set(wanted.map((r) => r.group))];
+  for (const name of groupsSeen) {
+    const rows = wanted.filter((r) => r.group === name);
+    const box = node("details", "");
+    box.open = state.find.trim() !== "" || state.filter === "trouble";
+    box.append(node("summary", "", `${name} (${rows.length})`));
+    // Filled when first opened, so 300 rows are not all drawn at once.
+    let filled = false;
+    const fill = () => {
+      if (filled || !box.open) return;
+      filled = true;
+      for (const row of rows) box.append(statusRow(row));
+    };
+    box.addEventListener("toggle", fill);
+    fill();
+    into.append(box);
+  }
+  if (all.length && !wanted.length) into.append(node("p", "note", "Nothing matches."));
+}
+
+async function loadStatus() {
+  try {
+    state.view = await TAURI.core.invoke("get_testing_status");
+  } catch (error) {
+    state.view = { ok: false, error: String(error), rows: [] };
+  }
+  paintStatus();
+}
+
 async function load() {
   try {
     paint(await TAURI.core.invoke("get_roadmap"));
@@ -135,6 +257,23 @@ async function load() {
 }
 
 if (IS_TAURI && typeof document !== "undefined" && $("roadmap")) {
-  $("rm-refresh").addEventListener("click", load);
+  $("rm-refresh").addEventListener("click", () => {
+    load();
+    loadStatus();
+  });
+  for (const button of document.querySelectorAll("#atlas-status [data-as]")) {
+    button.addEventListener("click", () => {
+      state.filter = button.dataset.as;
+      for (const other of document.querySelectorAll("#atlas-status [data-as]")) {
+        other.setAttribute("aria-pressed", String(other === button));
+      }
+      paintStatus();
+    });
+  }
+  $("as-find").addEventListener("input", (event) => {
+    state.find = event.target.value;
+    paintStatus();
+  });
   load();
+  loadStatus();
 }

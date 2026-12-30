@@ -1,9 +1,9 @@
 ---
 title: Quick phrases without the wake word
-status: in-progress
+status: planned
 area: voice
 aliases: stop, snooze, quick phrase
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Quick phrases without the wake word
@@ -14,7 +14,7 @@ Say Stop or Snooze for alarms, and answer, decline or silence calls, without "He
 
 ## Where it stands
 
-Stop for a ringing alarm is built (waiting to merge), and a bare "stop" also ends running work. Snooze and call answering are not built.
+Saying Stop to silence a ringing alarm is merged (PRs #2164 and #2167). Snooze and answering or declining calls by voice are not built.
 
 ## Links
 

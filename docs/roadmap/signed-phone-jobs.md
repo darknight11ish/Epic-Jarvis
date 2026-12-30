@@ -3,7 +3,7 @@ title: Signed typed jobs from the phone
 status: idea
 area: phone
 aliases: phone jobs
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Signed typed jobs from the phone

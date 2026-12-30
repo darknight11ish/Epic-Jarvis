@@ -18424,6 +18424,13 @@ object JarvisRuntime {
             is ApiResult.Failed -> null
         }
 
+    /** What is built and tested, or null when the PC cannot say. */
+    suspend fun testingStatus(): com.jarvis.client.net.Roadmap.Status? =
+        when (val r = api.testingStatus()) {
+            is ApiResult.Ok -> com.jarvis.client.net.Roadmap.readStatus(r.value)
+            is ApiResult.Failed -> null
+        }
+
     /** One attachment of one idea, or null when it could not be read. */
     suspend fun roadmapFile(slug: String, name: String): com.jarvis.client.net.Roadmap.File? =
         when (val r = api.roadmapFile(slug, name)) {

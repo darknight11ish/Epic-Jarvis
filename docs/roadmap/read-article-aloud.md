@@ -1,9 +1,9 @@
 ---
 title: Read an article aloud without ads or filler
-status: in-progress
+status: done
 area: voice
 aliases: read article, clean page
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Read an article aloud without ads or filler
@@ -14,7 +14,7 @@ Read a web article to me without the ads and filler.
 
 ## Where it stands
 
-The page cleaner (skips ads, share bars and filler) is built and waiting to merge. Reading it aloud uses the normal read-aloud.
+Merged into main (PR #2165): the page reader skips ads and filler. Not tried on a device as far as the field-test records show.
 
 ## Links
 

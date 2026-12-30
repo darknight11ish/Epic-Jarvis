@@ -3,7 +3,7 @@ title: Gemini-style tools hub with a clean look
 status: idea
 area: tools
 aliases: gemini tools, tools hub, customize your chats
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Gemini-style tools hub with a clean look
@@ -14,7 +14,7 @@ Atlas tools like the ones in Gemini, on a clean screen. Mark shared screenshots 
 
 ## Where it stands
 
-Not started as one screen. Atlas already has pieces: Settings lists skills and plug-ins, connected accounts, and a Find list that searches settings. There is no page with Discover / Connectors / Skills tabs, and no one-tap "add" cards.
+No tabbed tools hub. Pieces exist: skills and plug-ins, connected accounts, matching your writing style and reading other assistants' skills.
 
 ## Open decisions
 
@@ -24,5 +24,5 @@ Not started as one screen. Atlas already has pieces: Settings lists skills and p
 ## Links
 
 - [Gemini (to compare with its current tool list)](https://gemini.google.com/)
-- [PR #2098 - match my writing style, open](https://github.com/darknight11ish/Epic-Jarvis/pull/2098)
-- [PR #2178 - other projects' skills, open](https://github.com/darknight11ish/Epic-Jarvis/pull/2178)
+- [PR #2098 - match my writing style, merged](https://github.com/darknight11ish/Epic-Jarvis/pull/2098)
+- [PR #2178 - other projects' skills, merged](https://github.com/darknight11ish/Epic-Jarvis/pull/2178)

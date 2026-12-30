@@ -1,9 +1,9 @@
 ---
 title: A document for a friend's Claude: work in progress and planned
-status: in-progress
+status: done
 area: project
 aliases: handoff, friend's claude
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # A document for a friend's Claude: work in progress and planned
@@ -14,11 +14,7 @@ One document another Claude account can read to pick up the work.
 
 ## Where it stands
 
-Written on 2026-12-15 (the handoff page). This roadmap is now the list of ideas and their status; the handoff keeps the working rules and the open choices.
-
-## Open decisions
-
-- Phone Home layout (1A-1C) and read-only GitHub approval (A or B) are still unanswered; see the handoff's "Decisions waiting" list for the rest.
+Written on 2026-12-15 (the handoff page). This roadmap now holds the ideas and their status.
 
 ## Links
 

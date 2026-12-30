@@ -42,6 +42,25 @@ class RoadmapTest {
     }
 
     @Test
+    fun aMissingRecordIsNotTriedNeverAPass() {
+        val got = Roadmap.readStatus(
+            obj(
+                """{"rows": [{"title": "A", "group": "G", "surface": "both", "live": "no",
+                    "pc": {"result": "failed", "date": "2026-11-14"}, "phone": null}],
+                    "totals": {"tried": 1, "passed": 0, "trouble": 1}, "checked": "2026-12-30"}""",
+            ),
+        )!!
+        val row = got.rows[0]
+        assertEquals("PC: failed 2026-11-14", Roadmap.deviceWords(row, pc = true))
+        assertEquals("Phone: not tried", Roadmap.deviceWords(row, pc = false))
+        assertEquals("Not in Atlas Live", Roadmap.liveWords(row))
+        assertTrue(Roadmap.shows(row, Roadmap.Filter.TROUBLE))
+        assertFalse(Roadmap.shows(row, Roadmap.Filter.UNTESTED))
+        assertEquals(1, got.trouble)
+        assertNull(Roadmap.readStatus(obj("""{"ok": false, "rows": []}""")))
+    }
+
+    @Test
     fun aFileIsTextOrBytes() {
         assertEquals("hi", Roadmap.readFile(obj("""{"mime": "text/plain", "text": "hi"}"""))!!.text)
         assertNotNull(Roadmap.readFile(obj("""{"mime": "image/png", "data": "aGk="}"""))!!.bytes)

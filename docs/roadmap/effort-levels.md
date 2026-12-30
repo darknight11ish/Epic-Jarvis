@@ -1,9 +1,9 @@
 ---
 title: Effort levels on local models
-status: in-progress
+status: planned
 area: models
 aliases: effort, thinking levels, think harder, presets
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Effort levels on local models
@@ -14,7 +14,7 @@ Effort settings or presets for the local models, and whether they matter on his 
 
 ## Where it stands
 
-Built: Settings has Thinking levels (Off, Quick, Deep, Auto) per running model, "think harder" works by chat, and voice answers stay fast. Thinking costs reply time and conversation room. Not done: a measured answer to "is it worth it on these three cards", and Auto has not been tested with the tool exam.
+Built: Thinking levels (Off, Quick, Deep, Auto) per running model, and "think harder" by chat. Still missing: a measurement of whether it is worth it on this PC, and Auto has not been through the tool exam.
 
 ## Open decisions
 

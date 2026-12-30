@@ -1,12 +1,12 @@
 ---
-title: Pinned messages: what is left to decide
-status: in-progress
+title: Pinned messages
+status: done
 area: chat
 aliases: pin messages, pinned
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
-# Pinned messages: what is left to decide
+# Pinned messages
 
 ## What Mark asked
 
@@ -14,13 +14,7 @@ Pin messages in chats and see all pins in one list.
 
 ## Where it stands
 
-Built, waiting to merge (needs main merged in).
-
-## Open decisions
-
-- Should cloud or temporary chats be pinnable?
-- What happens to pins after a chat is deleted?
-- Is 200 pins the right limit?
+Merged into main (PR #2173). Not tried on a device as far as the field-test records show.
 
 ## Links
 

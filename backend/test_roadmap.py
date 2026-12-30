@@ -1,6 +1,8 @@
 """jarvis_roadmap.py: the parser, the chat phrases, and the write-back card."""
 import base64
 import os
+import re
+import json
 import subprocess
 import sys
 import tempfile
@@ -196,6 +198,27 @@ with tempfile.TemporaryDirectory(prefix="jarvis-roadmap-test-") as tmp:
                                                         "size": 2, "data": "aGk="}}]})
     check("an attached file reaches the card", reply is not None and asked
           and any("wall.txt" in f for f in asked[0][1]["files"]), reply and reply.reply)
+
+# -------- what is built and tested: the checked-in record is honest
+ROOT = Path(__file__).resolve().parent.parent
+if (ROOT / R.STATUS_FILE).is_file():
+    record = json.loads((ROOT / R.STATUS_FILE).read_text(encoding="utf-8"))
+    features, tools = R._catalogue()
+    ids = {f["id"] for f in features}
+    check("every record names a real feature", not set(record["features"]) - ids,
+          set(record["features"]) - ids)
+    check("every record names a real tool", not set(record["tools"]) - set(tools),
+          set(record["tools"]) - set(tools))
+    rows = [row for kind in ("features", "tools") for seen in record[kind].values()
+            for device, row in seen.items()]
+    check("every record has a known result, a date and a source that exists",
+          all(r["result"] in R.RESULTS and re.match(r"\d{4}-\d\d-\d\d$", r["date"])
+              and (ROOT / r["source"].split()[0].rstrip(";")).is_file() for r in rows))
+    view_ = R.testing_status(ROOT)
+    check("nothing without a record counts as tried",
+          view_["ok"] and view_["totals"]["tried"]
+          == sum(1 for r in view_["rows"] if r["pc"] or r["phone"]))
+    check("asking in chat or Live finds it", R.parse("what has been tested?") == ("tested", {}))
 
 print()
 print("FAILED: %s" % FAILS if FAILS else "all roadmap checks passed")

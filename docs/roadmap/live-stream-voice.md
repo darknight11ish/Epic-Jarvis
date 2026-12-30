@@ -1,9 +1,9 @@
 ---
 title: Atlas Live over one steady stream
-status: idea
+status: planned
 area: voice
 aliases: phone live stream, barge in
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Atlas Live over one steady stream
@@ -14,7 +14,7 @@ Smoother two-way voice on the phone, and talking over Atlas on open speakers.
 
 ## Where it stands
 
-Design only, with a switched-off stub for the stream and an off-by-default echo prototype.
+The PC half of the steady stream is written and switched off. The phone half and talking over Atlas are not finished.
 
 ## Links
 

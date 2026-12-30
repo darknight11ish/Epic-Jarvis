@@ -3,7 +3,7 @@ title: Shopping list: "shop for X"
 status: planned
 area: shopping
 aliases: shop for, shopping research
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Shopping list: "shop for X"

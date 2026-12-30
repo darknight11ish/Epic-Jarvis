@@ -3,7 +3,7 @@ title: Floating icon, side panel and pictures-in-picture
 status: in-progress
 area: apps
 aliases: bubble, orb, floating
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Floating icon, side panel and pictures-in-picture
@@ -14,7 +14,7 @@ A small floating Atlas on both apps, and later a side panel showing PC tasks on 
 
 ## Where it stands
 
-The animated floating icon is built (waiting to merge). The side panel with a live preview and the PC picture-in-picture are paused.
+The small floating icon is merged (PR #2179), and a live activity panel exists beside the floating face. The full side panel with a live preview and the PC picture-in-picture were paused. Not tried on a device as far as the field-test records show.
 
 ## Links
 

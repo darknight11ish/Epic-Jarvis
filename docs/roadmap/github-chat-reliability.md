@@ -1,9 +1,9 @@
 ---
 title: GitHub fixes from chat run to the end
-status: in-progress
+status: done
 area: tools
 aliases: github fix, fix pull requests
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # GitHub fixes from chat run to the end
@@ -14,11 +14,7 @@ Ask Atlas to fix a failing pull request and have it finish.
 
 ## Where it stands
 
-Built (waiting to merge): card waiting time no longer counts and a fix gets more steps. Still open: Atlas naming pull request numbers it never looked up, and very slow tool answers.
-
-## Open decisions
-
-- May Atlas change an existing test in its own repo if a card shows the exact change?
+Merged: a GitHub fix from chat gets more steps and time, and time spent on a card no longer counts. Not checked: whether Atlas still sometimes names pull request numbers it never looked up.
 
 ## Links
 

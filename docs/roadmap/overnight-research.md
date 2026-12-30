@@ -1,9 +1,9 @@
 ---
 title: Overnight research: ask tonight, read it in the morning
-status: in-progress
+status: done
 area: research
 aliases: tonight research, overnight
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Overnight research: ask tonight, read it in the morning
@@ -14,11 +14,7 @@ updated: 2026-12-16
 
 ## Where it stands
 
-Built, waiting to merge (needs main merged in).
-
-## Open decisions
-
-- Should the overnight summary of GitHub issues stay on the PC only?
+Merged into main (PR #2169). Not tried on a device as far as the field-test records show.
 
 ## Links
 

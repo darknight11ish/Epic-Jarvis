@@ -1966,6 +1966,7 @@ pub fn run() {
             checkin_list::change_checkin_list,
             roadmap_view::get_roadmap,
             roadmap_view::get_roadmap_file,
+            roadmap_view::get_testing_status,
             // The auto Wi-Fi reconnect switch (2026-11-08): GET/POST
             // /api/wifi-reconnect through jarvis_wifi.py. A read and ONE change,
             // cardless in both directions: OFF stops the two-hourly attempt at

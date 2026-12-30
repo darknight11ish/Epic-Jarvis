@@ -1,9 +1,9 @@
 ---
 title: Long conversation speed test on this PC
-status: in-progress
+status: planned
 area: models
 aliases: long context, speed run, benchmark
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Long conversation speed test on this PC
@@ -14,7 +14,7 @@ Speed at 8k, 16k, 32k and near-full conversation length.
 
 ## Where it stands
 
-Run on 2026-12-15 up to 64k for the new models; raw results are on a branch, not merged. The planner that picks sensible sizes for this PC is on another branch.
+Run on 2026-12-15 up to 64k for the new models; the raw results and the size planner are still on branches, not merged.
 
 ## Open decisions
 

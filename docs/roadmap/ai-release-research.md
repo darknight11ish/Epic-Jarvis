@@ -1,9 +1,9 @@
 ---
 title: Keep up with new AI releases
-status: planned
+status: done
 area: research
 aliases: new ai, model releases
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Keep up with new AI releases
@@ -14,7 +14,7 @@ Research new AI releases and whether they help Atlas.
 
 ## Where it stands
 
-Done by hand so far (model downloads and benchmarks on 2026-12-15). Atlas does not watch for releases itself; "tell me when" watches could.
+Built: ask "what's new in AI", or turn on AI news in the briefing. It reads only sources you approve. Not tried on a device as far as the field-test records show.
 
 ## Links
 

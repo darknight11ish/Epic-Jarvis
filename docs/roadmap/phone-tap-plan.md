@@ -3,7 +3,7 @@ title: Tap around on the phone from one plan card
 status: idea
 area: phone
 aliases: phone control plan
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Tap around on the phone from one plan card

@@ -330,6 +330,8 @@ def _rx(body: str) -> "re.Pattern":
 
 
 _P_SHOW_ALL = _rx(r"(?:show(?:\s+me)?|list|open|read(?:\s+me)?)\s+(?:the\s+|my\s+)?road\s?map")
+_P_TESTED = _rx(r"(?:what(?:'s|’s| is| has)|show(?:\s+me)?)\s+(?:been\s+)?(?:built\s+and\s+)?(?:field[\s-])?"
+                r"(?:tested|the\s+testing\s+status)(?:\s+(?:so\s+far|yet))?")
 _P_ON = _rx(r"what(?:'s|’s| is)\s+on\s+(?:the\s+|my\s+)?road\s?map(?:\s+for\s+(.{1,60}?))?")
 _P_STATUS = _rx(r"what(?:'s|’s| is)\s+(planned|in[\s-]progress|done\s+on\s+the\s+road\s?map)"
                 r"(?:\s+for\s+(.{1,60}?))?" + _ON)
@@ -352,6 +354,8 @@ def parse(text: str, ideas: Callable[[], list] = load) -> Optional[tuple]:
     head = str(text or "").strip()
     if not head or len(head) > 4200:
         return None
+    if _P_TESTED.match(head):
+        return "tested", {}
     if _P_SHOW_ALL.match(head):
         return "list", {"status": None, "topic": None}
     m = _P_ON.match(head)
@@ -798,9 +802,128 @@ def files_of(message: dict) -> list:
     return out
 
 
+
+# ------------------------------------------------- what is built and tested
+
+STATUS_ROUTE = "/api/roadmap/status"
+STATUS_FILE = "docs/testing/field-status.json"
+RESULTS = ("passed", "partly", "failed", "blocked")
+DEVICES = ("pc", "phone")
+
+
+def _records(repo: Optional[Path]) -> dict:
+    """The checked-in test record, or {} when this PC has none or it is broken."""
+    if repo is None:
+        return {}
+    try:
+        data = json.loads((repo / STATUS_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _catalogue() -> tuple:
+    """(features, tool names) as this PC's Atlas really has them."""
+    features, tools = [], []
+    try:
+        import jarvis_feature_guide
+        features = jarvis_feature_guide.features()
+    except Exception:                                       # noqa: BLE001
+        pass
+    try:
+        import jarvis_agent
+        tools = sorted(jarvis_agent.TOOLS)
+    except Exception:                                       # noqa: BLE001
+        pass
+    return features, tools
+
+
+def _tried(row) -> Optional[dict]:
+    """One device's record, or None (shown as "not tested")."""
+    if not isinstance(row, dict) or row.get("result") not in RESULTS:
+        return None
+    return {k: str(row.get(k, "")) for k in ("result", "date", "source", "note")}
+
+
+def _live(live: dict, feature_id: str) -> tuple:
+    for word in ("tap", "file", "no"):
+        why = (live.get(word) or {}).get(feature_id)
+        if why:
+            return word, str(why)
+    return ("same", "") if feature_id in (live.get("same") or []) else ("unchecked", "")
+
+
+def testing_status(repo: Optional[Path] = None, catalogue: Optional[tuple] = None) -> dict:
+    """GET /api/roadmap/status: every feature and tool, where it works and what
+    has been tried on a real device. Nothing is guessed: no record is "not
+    tested", and a feature nobody compared with Live is "not checked"."""
+    data = _records(repo or repo_folder())
+    features, tools = catalogue if catalogue is not None else _catalogue()
+    if not data or not features:
+        return {"ok": False, "rows": [], "error":
+                "This PC cannot read the test record yet. Check the repository folder in "
+                "Settings, Updates, then update Atlas."}
+    live = data.get("live") or {}
+    rows = []
+    for f in features:
+        fid = f.get("id", "")
+        seen = (data.get("features") or {}).get(fid) or {}
+        surface = f.get("surface") or "both"
+        word, why = _live(live, fid)
+        rows.append({"id": fid, "kind": "feature", "group": f.get("group", ""),
+                     "title": f.get("title", fid), "surface": surface,
+                     "live": word, "live_why": why,
+                     "pc": _tried(seen.get("pc")), "phone": _tried(seen.get("phone"))})
+    for name in tools:
+        seen = (data.get("tools") or {}).get(name) or {}
+        # A tool runs on the PC; both apps reach it through the same chat route,
+        # and Live never shows the model fewer tools than typed chat.
+        rows.append({"id": name, "kind": "tool", "group": "Tools the AI model can use",
+                     "title": name.replace("_", " "), "surface": "both",
+                     "live": "same", "live_why": "",
+                     "pc": _tried(seen.get("pc")), "phone": _tried(seen.get("phone"))})
+    return {"ok": True, "checked": str(data.get("checked", "")), "rows": rows,
+            "totals": totals(rows)}
+
+
+def totals(rows: list) -> dict:
+    """How many rows were tried on any device, and how they came out."""
+    out = {"all": len(rows), "tried": 0, "passed": 0, "trouble": 0}
+    for r in rows:
+        results = [r[d]["result"] for d in DEVICES if r.get(d)]
+        if not results:
+            continue
+        out["tried"] += 1
+        if any(x in ("failed", "blocked") for x in results):
+            out["trouble"] += 1
+        elif all(x == "passed" for x in results):
+            out["passed"] += 1
+    return out
+
+
+def chat_status() -> str:
+    view_ = testing_status()
+    if not view_["ok"]:
+        return view_["error"]
+    t = view_["totals"]
+    bad = [r["title"] for r in view_["rows"]
+           if any(r.get(d) and r[d]["result"] in ("failed", "blocked") for d in DEVICES)]
+    lines = ["**Tried on a real device:** %d of %d features and tools (record checked %s)."
+             % (t["tried"], t["all"], view_["checked"]),
+             "- %d passed wherever they were tried" % t["passed"],
+             "- %d worked only partly" % (t["tried"] - t["passed"] - t["trouble"]),
+             "- %d failed or were blocked" % t["trouble"],
+             "- %d have not been tried" % (t["all"] - t["tried"])]
+    if bad:
+        lines.append("Failed or blocked: %s." % "; ".join(bad[:8]))
+    lines.append("The full list is on the screen called What's built and tested.")
+    return "\n".join(lines)
+
 # ------------------------------------------------------------ routes
 
 def handle_get(path: str, query: str = "") -> tuple:
+    if path == STATUS_ROUTE:
+        return 200, testing_status()
     if path == FILE_ROUTE:
         q = parse_qs(query or "")
         return read_file((q.get("slug") or [""])[0], (q.get("name") or [""])[0])
@@ -818,7 +941,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
     def do_GET(self):
         parts = urlsplit(str(getattr(self, "path", "") or ""))
         route = parts.path.rstrip("/")
-        if route not in (ROUTE, FILE_ROUTE):
+        if route not in (ROUTE, FILE_ROUTE, STATUS_ROUTE):
             return get0(self)
         try:
             if not origin_ok(self):

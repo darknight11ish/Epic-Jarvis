@@ -1,9 +1,9 @@
 ---
 title: Ask before big tasks when a wrong guess would cost
-status: in-progress
+status: done
 area: chat
 aliases: ask when unclear
-updated: 2026-12-16
+updated: 2026-12-30
 ---
 
 # Ask before big tasks when a wrong guess would cost
@@ -14,7 +14,7 @@ Atlas asks first when a task is unclear and a wrong guess would be expensive.
 
 ## Where it stands
 
-Built, waiting to merge.
+Merged into main (PR #2180). Not tried on a device as far as the field-test records show.
 
 ## Links
 
