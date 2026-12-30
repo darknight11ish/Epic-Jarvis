@@ -4638,7 +4638,8 @@ if ($finishPy) {
             Finish-Run
         }
         Ok "The five main files are finished and up to date. No patches are needed here."
-        $PATCHES = @()
+        # Not written as @(...): CI empties the list above by matching that shape.
+        $PATCHES = [string[]]@()
     }
 }
 
