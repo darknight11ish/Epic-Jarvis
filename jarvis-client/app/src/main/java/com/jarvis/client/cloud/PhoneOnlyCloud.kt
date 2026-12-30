@@ -31,7 +31,8 @@ object PhoneOnlyCloud {
         ),
         FIRST(
             "Cloud first",
-            "What you type goes to the cloud with no card, along with the earlier cloud messages " +
+            "What you type goes to Groq, then Cerebras, then OpenRouter (the ones you saved a key " +
+                "for, until one answers) with no card, along with the earlier cloud messages " +
                 "in the same chat. Messages that look private stay on the phone, but that check can " +
                 "miss some. The talk button stays on the phone.",
         ),
@@ -48,9 +49,18 @@ object PhoneOnlyCloud {
             "service sees what is sent, and it can't be taken back. These three are free services " +
             "with daily limits. Read their data terms before you save a key."
 
+    /**
+     * The services [CONFIRM] names. "Cloud first" may send to these and no
+     * others, so a service added to [CloudRoutes] later is not covered by a yes
+     * given before it: name it in [CONFIRM] and ask again.
+     */
+    val FIRST_NAMED: Set<String> = setOf("groq", "cerebras", "openrouter")
+
     const val CONFIRM =
-        "Cloud first sends what you type to a free cloud service with no card each time, with the " +
-            "earlier cloud messages in the same chat. It can't be taken back."
+        "Cloud first sends what you type with no card each time, with the earlier cloud messages in " +
+            "the same chat. It goes to Groq, then Cerebras, then OpenRouter: the ones you saved a key " +
+            "for, until one answers, so more than one may see it. " + CloudWords.OPENROUTER_PICKS +
+            " It can't be taken back."
     const val CONFIRM_YES = "Turn on"
     const val OFFLINE_NOTE =
         "Phone offline is on, so nothing can be sent. To change that, type \"turn off phone offline\"."
@@ -72,13 +82,26 @@ object PhoneOnlyCloud {
 
     fun waiting() = "The card above the chat box asks whether to send this question to the free cloud."
 
-    fun ask(question: String, route: CloudRoute): String =
-        "Send just this question to ${route.name}'s free cloud? It is not private: ${route.name} " +
-            "sees these words.\n\n\"${question.trim().take(160)}\""
+    fun ask(question: String, routes: List<CloudRoute>): String = CloudWords.card(question, routes)
 
-    fun answered(route: CloudRoute, withEarlier: Boolean): String =
-        "(From ${route.name}'s free cloud. Not private: it saw your question" +
-            (if (withEarlier) " and this chat's earlier cloud messages.)" else ".)")
+    fun answered(route: CloudRoute, withEarlier: Boolean, before: List<CloudRoute> = emptyList()): String =
+        "(From ${route.company}'s free cloud. Not private: it saw your question" +
+            (if (withEarlier) " and this chat's earlier cloud messages." else ".") +
+            CloudWords.alsoSeen(before) + ")"
+
+    /** Why nothing came back, when it is worth saying; otherwise the plain line. */
+    fun noAnswer(result: PhoneCloudBackup.Result?): String {
+        val line = (result as? PhoneCloudBackup.Result.NoAnswer)?.line
+        return if (line in SAID_AS_IS) line.orEmpty() else NO_ANSWER
+    }
+
+    /** The notice at "Cloud first" when the phone answers instead. */
+    fun fellBack(result: PhoneCloudBackup.Result?): String {
+        val line = noAnswer(result)
+        return if (line == NO_ANSWER) FELL_BACK else "$line The phone is answering."
+    }
+
+    private val SAID_AS_IS = setOf(CloudWords.NONE_KEEPS_NOTHING, CloudWords.SCREENSHOT, CloudWords.NOT_NAMED)
 
     // ------------------------------------------------------- what is sent ----
 
@@ -93,16 +116,17 @@ object PhoneOnlyCloud {
     /**
      * The words to send for [question]: the newest earlier cloud exchanges that
      * fit, then the question, never longer than the one request allows. An
-     * exchange the privacy check would refuse is left out, so it cannot stop
-     * the question itself. With none left, just the question.
+     * exchange the privacy check would refuse, or that holds screenshot words
+     * ([fromScreenshot]), is left out, so it cannot stop the question itself.
+     * With none left, just the question.
      */
-    fun compose(question: String, earlier: List<Turn>): String {
-        val q = question.trim()
+    fun compose(question: String, earlier: List<Turn>, fromScreenshot: (String) -> Boolean): String {
+        val q = CloudRequest.words(question)
         var room = CloudRequest.MAX_QUESTION_CHARS - q.length - EARLIER.length - NOW.length
         val kept = ArrayDeque<String>()
         for (turn in earlier.takeLast(MAX_TURNS).asReversed()) {
             val block = "Me: ${turn.question.trim()}\nYou: ${turn.answer.trim().take(MAX_ANSWER)}\n"
-            if (CloudPrivacy.reason(block) != null) continue
+            if (CloudPrivacy.reason(block) != null || fromScreenshot(block)) continue
             if (block.length > room) break
             kept.addFirst(block)
             room -= block.length

@@ -26,22 +26,53 @@ object PhoneOnlyCloudAndroid {
         writes.value = writes.value + 1
     }
 
-    /** The first service that would be tried now, or null when no key is saved. */
-    fun firstUsable(context: Context): CloudRoute? {
+    /** The services a card would name now, in order; empty when none is ready ([CloudRoster.onCard]). */
+    fun cardRoutes(context: Context): List<CloudRoute> {
         val keys = CloudKeyStore(context)
-        return roster.usable { keys.has(it.id) }.firstOrNull()
+        return roster.onCard { keys.has(it.id) }
     }
 
-    /** One send through the one check. [granted]: the person's tap, or the Cloud first level. */
-    suspend fun send(context: Context, words: String, incognito: Boolean, granted: Boolean): PhoneCloudBackup.Result {
+    /** True while a "yes for this session" covers a service that could be asked now. */
+    fun sessionReady(context: Context): Boolean {
+        val keys = CloudKeyStore(context)
+        return roster.usable { keys.has(it.id) }.any(PhoneCloudAndroid::sessionCovers)
+    }
+
+    /** A question the person said yes to on a card, sent alone to the services that card named. */
+    suspend fun sendAsked(context: Context, question: String, incognito: Boolean): PhoneCloudBackup.Result {
+        val result = send(context, question, incognito) { PhoneCloudAndroid.named(it) }
+        PhoneCloudAndroid.spendOnce()
+        return result
+    }
+
+    /** At "Cloud first" only, with no card: [words] to the services its turn-on text named. */
+    suspend fun sendFirst(context: Context, words: String, incognito: Boolean): PhoneCloudBackup.Result =
+        send(context, words, incognito) {
+            if (level(context) == PhoneOnlyCloud.Level.FIRST) PhoneOnlyCloud.FIRST_NAMED else emptySet()
+        }
+
+    /** One send through the one check. [named]: the services (ids) the person's yes covers. */
+    private suspend fun send(
+        context: Context,
+        words: String,
+        incognito: Boolean,
+        named: (String) -> Set<String>,
+    ): PhoneCloudBackup.Result {
         val keys = CloudKeyStore(context)
         val client = PhoneCloudClient(keys)
-        val on = level(context) != PhoneOnlyCloud.Level.OFF
         return PhoneCloudBackup(
             roster,
             { keys.has(it.id) },
             // No PC, so no Lockdown of its to honour.
-            { CloudState(enabled = on, pcLockdown = false, incognito = incognito, granted = granted) },
+            { q ->
+                CloudState(
+                    enabled = level(context) != PhoneOnlyCloud.Level.OFF,
+                    pcLockdown = false,
+                    incognito = incognito,
+                    named = named(q),
+                    fromScreenshot = PhoneCloudAndroid.fromScreenshot(context, q),
+                )
+            },
             client::send,
         ).answer(words)
     }
