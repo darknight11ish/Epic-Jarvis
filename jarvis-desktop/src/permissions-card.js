@@ -32,14 +32,18 @@ function text(words, className) {
   return span;
 }
 
+/** "Ask me first" on one action (Pause everything is the action "lockdown").
+ *  A refusal stays on screen: read() repaints that line, so it goes after. */
 async function tighten(action, button) {
   button.disabled = true;
+  let refused = "";
   try {
     await TAURI.core.invoke("set_asks_first", { action, ask: true });
   } catch (error) {
-    $("perm-pause-said").textContent = String(error);
+    refused = String(error);
   }
   await read();
+  if (refused) $("perm-pause-said").textContent = refused;
 }
 
 export function paint(data) {
@@ -63,6 +67,7 @@ export function paint(data) {
   const unused = (perm.unused || []).map((u) => {
     const button = document.createElement("button");
     button.type = "button";
+    button.className = "btn small";
     button.textContent = "Ask me first from now on";
     button.addEventListener("click", () => tighten(u.action, button));
     return item(text(u.title), text(`not used in ${perm.unused_days} days`, "help"), button);
@@ -81,15 +86,7 @@ async function read() {
 }
 
 if (TAURI && TAURI.core && typeof document !== "undefined" && $("permissions")) {
-  $("perm-pause").addEventListener("click", async () => {
-    $("perm-pause").disabled = true;
-    try {
-      await TAURI.core.invoke("set_asks_first", { action: "lockdown", ask: true });
-    } catch (error) {
-      $("perm-pause-said").textContent = String(error);
-    }
-    await read();
-  });
+  $("perm-pause").addEventListener("click", () => tighten("lockdown", $("perm-pause")));
   for (const button of document.querySelectorAll("[data-perm-windows]")) {
     button.addEventListener("click", () =>
       TAURI.core.invoke("open_fix_place", { place: button.dataset.permWindows }).catch((error) => {

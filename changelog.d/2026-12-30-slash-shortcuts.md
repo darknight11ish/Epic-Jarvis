@@ -1,0 +1,1 @@
+- **Type "/" for shortcuts.** In the PC bar and the phone's chat box, "/" now lists shortcuts such as /remind and /timer; picking one fills the box and sends nothing. "Find anything" is the first item on the PC, so "/" then Enter still opens it.

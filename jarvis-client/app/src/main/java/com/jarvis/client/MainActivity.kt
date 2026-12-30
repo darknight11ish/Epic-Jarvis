@@ -2612,6 +2612,21 @@ class MainActivity : FragmentActivity() {
                 changeSecurity(now.copy(allowCapture = allow))
             }
         }
+        // "Scroll and read without asking" going ON, from its switch or the
+        // owner's words (FreeScrollGate): a loosening, so this phone's own
+        // fingerprint or PIN check comes first, as for Security above.
+        val freeScrollWish by JarvisRuntime.freeScrollAsked.collectAsState()
+        LaunchedEffect(freeScrollWish) {
+            val ask = freeScrollWish ?: return@LaunchedEffect
+            if (!JarvisRuntime.takeFreeScrollAsk(ask)) return@LaunchedEffect
+            ownerCheck(
+                title = com.jarvis.client.data.ScreenAsk.FREE_CHECK_TITLE,
+                subtitle = com.jarvis.client.data.ScreenAsk.FREE_CHECK_DETAIL,
+                method = currentSecurity().method,
+                whatStays = com.jarvis.client.data.ScreenAsk.FREE_CHECK_STAYS,
+                onStop = { say -> say?.let { JarvisRuntime.setNotice(it) } },
+            ) { JarvisRuntime.freeScrollConfirmed(this@MainActivity, ask) }
+        }
         // "Turn off the app lock", "switch to the light theme", "turn on picture
         // in picture" by chat or Live (X-Jarvis-Route `app_setting`,
         // AppSettingRoute, 2026-12-12): this phone's own settings, applied the
@@ -6251,8 +6266,19 @@ class MainActivity : FragmentActivity() {
                                 // surface drawn as an action) opens nothing here
                                 // rather than guessing at a screen.
                                 onOpenHudCard = { cardId: String ->
+                                    // "Waiting for your yes" with a card waiting
+                                    // goes to that card, not to the read-only
+                                    // list of past ones (2026-12-30).
+                                    val waitingCard = com.jarvis.client.ui.screens.hudCardFocus(
+                                        cardId, JarvisRuntime.pending.value.map { it.id },
+                                    )
+                                    if (waitingCard != null) {
+                                        nav.resetTo(Screen.HOME)
+                                        focusApproval.value = waitingCard
+                                        scope.launch { JarvisRuntime.refreshPending() }
+                                    }
                                     val place = com.jarvis.client.ui.screens.hudCardPlace(cardId)
-                                    if (place != null) {
+                                    if (waitingCard == null && place != null) {
                                         val section = place.second
                                         if (section != null) {
                                             pendingSection = section
@@ -6946,6 +6972,7 @@ class MainActivity : FragmentActivity() {
         method: CheckMethod,
         whatStays: String,
         onStop: (String?) -> Unit,
+        subtitle: String = "Confirm it is you.",
         then: () -> Unit,
     ) {
         if (ownerCheckBusy.value) return
@@ -6953,7 +6980,7 @@ class MainActivity : FragmentActivity() {
         lifecycleScope.launch {
             try {
                 val outcome = withOwnerCheck {
-                    BiometricGate.check(this@MainActivity, title, "Confirm it is you.", method)
+                    BiometricGate.check(this@MainActivity, title, subtitle, method)
                 }
                 when (val verdict = SecurityRules.afterOwnerCheck(method, outcome, whatStays)) {
                     SecurityRules.Verdict.Go -> then()

@@ -139,7 +139,8 @@ TOUCHES = {
         "default": True,
         "title": "Offer to pick up where we left off",
         "detail": ("When you start a new chat, one line offers to reopen your last "
-                   "chat. Nothing else changes. On by default."),
+                   "chat, if it was more than a quick question or you pinned or "
+                   "filed it. Nothing else changes. On by default."),
         "said": {True: "When you start a new chat, I'll offer to pick up your last one.",
                  False: "I won't offer to pick up your last chat any more."},
     },

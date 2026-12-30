@@ -19189,6 +19189,9 @@ async function showPlace(place) {
     // remembered by it.
     if (ADVANCED_VIEWS.includes(place) && !advancedOpen) dom.advancedToggle?.click();
     await showView(place);
+    // A main-screen card's Open also names the card on that tab.
+    const card = takePlaceExtras()?.card;
+    if (typeof card === "string") document.getElementById(card)?.scrollIntoView({ block: "start" });
   } else {
     return false;
   }

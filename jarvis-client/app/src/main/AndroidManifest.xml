@@ -50,6 +50,13 @@
          that already hands over every posted notification's package name
          regardless of this element. -->
     <queries>
+        <!-- Which apps are web browsers, so app control never reads or uses a
+             bank website in one (data/MoneySites.kt). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
         <!-- Which clock apps can take an alarm or timer (offline/PhoneToolsAndroid.kt). -->
         <intent>
             <action android:name="android.intent.action.SET_ALARM" />

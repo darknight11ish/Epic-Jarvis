@@ -4123,8 +4123,11 @@ if ($UsingRebuilt) {
             # replaces, so no surviving half is lost - is asserted by
             # backend/test_shipped_modules.py, which turns a patch that starts
             # touching a live file into a failure instead of a silence.
-            Warn "$name - left out whole: the rebuilt modules already carry it ($($REBUILT_SUPERSEDES[$name]))"
-                Add-LeftOut $name "the rebuilt modules already carry it ($($REBUILT_SUPERSEDES[$name]))"
+            # NOT recorded as left out (2026-12-30): its changes ARE installed, by
+            # the rebuilt module. Recording it ended every run on such a PC with
+            # "NOT FULLY INSTALLED ... these are NOT there", naming two safety
+            # fixes that were there.
+            Say "          $name - nothing to apply: already in the rebuilt modules ($($REBUILT_SUPERSEDES[$name]))" Gray
         }
     }
     $PATCHES = $swapped
@@ -5163,13 +5166,17 @@ try {
                 # files unverified, and the run AFTER it could not use the record
                 # at all (measured 2026-10-09).
                 $verifiedPatches = @($PATCHES)
-                Say ""
-                Ok "All $($PATCHES.Count) patches are already on your backend (recorded by the last run)."
-                Say "          No rehearsal was needed: the record of that run says what these files hold." Cyan
-                if ($script:ManifestUnmatched.Count -gt 0) {
-                    Say "          $($script:ManifestUnmatched.Count) file(s) this record cannot speak for - a patch of this" Yellow
-                    Say "          list was not found on them when it was written:" Yellow
-                    foreach ($u in $script:ManifestUnmatched) { Say "            $u" Yellow }
+                # A new PC has no patch list (finished from the published copy), so
+                # "All 0 patches" and every file named as unspoken-for is noise.
+                if ($PATCHES.Count -gt 0) {
+                    Say ""
+                    Ok "All $($PATCHES.Count) patches are already on your backend (recorded by the last run)."
+                    Say "          No rehearsal was needed: the record of that run says what these files hold." Cyan
+                    if ($script:ManifestUnmatched.Count -gt 0) {
+                        Say "          $($script:ManifestUnmatched.Count) file(s) this record cannot speak for - a patch of this" Yellow
+                        Say "          list was not found on them when it was written:" Yellow
+                        foreach ($u in $script:ManifestUnmatched) { Say "            $u" Yellow }
+                    }
                 }
             }
         } elseif ($script:ManifestExisting) {
@@ -5588,8 +5595,10 @@ try {
 
         if ($reversedAll) {
             $already = $true
-            Say ""
-            Ok "All $($PATCHES.Count) patches are already applied. Nothing to do."
+            if ($PATCHES.Count -gt 0) {
+                Say ""
+                Ok "All $($PATCHES.Count) patches are already applied. Nothing to do."
+            }
         }
         else {
             # (b) will the stack apply? Forward, in order.

@@ -4123,6 +4123,97 @@ def apply_for_scheduled_mode(preset_id, job_id) -> tuple:
     return _apply_body({"preset": pid}, owner_ui=True)
 
 
+# --------------------------------------------------------------------------
+#   The status light (2026-12-30)
+#
+#   The HUD's own probe asked OLLAMA_URL whether "Ollama" was up, while chat
+#   asks the applied preset's server (active_ollama_url()). So the light could
+#   be green over a dead chat lane, or red over a working one, and a server
+#   without the model looked fine. Done from here, not as a patch: this file
+#   is shipped whole and already installed on the Handler.
+# --------------------------------------------------------------------------
+
+def _model_present(model: str, names) -> bool:
+    """Is exactly this model in the list? No tag means ":latest", as in Ollama."""
+    want = model if ":" in model.rsplit("/", 1)[-1] else model + ":latest"
+    return want.lower() in {str(n).lower() for n in names}
+
+
+def model_light(url: str, model: str, timeout: float = 2.0) -> dict:
+    """One read of `url`/api/tags: "ok", "server_down", "model_missing" or
+    "unknown". Loads no model. "ollama" is True, False or None (could not
+    check). Never raises."""
+    import json
+    import urllib.error
+    out = {"ollama_state": "unknown", "ollama": None, "ollama_model": model}
+    try:
+        import jarvis_local_http                                # noqa: PLC0415
+        with jarvis_local_http.urlopen(url.rstrip("/") + "/api/tags",
+                                       float(timeout)) as resp:
+            names = [m.get("name") for m in json.loads(resp.read())["models"]]
+    except urllib.error.HTTPError:
+        return out                  # it answered, but not with a list
+    except OSError:                 # refused, unreachable or timed out
+        out.update(ollama_state="server_down", ollama=False)
+        return out
+    except Exception:
+        return out
+    if model:
+        found = _model_present(model, names)
+        out.update(ollama_state="ok" if found else "model_missing", ollama=found)
+    return out
+
+
+def _chat_model(hud) -> str:
+    """The model a chat turn asks for, resolved the way /api/chat does it."""
+    cfg = hud._read_toml(hud.CONFIG_FILE)
+    name = (cfg.get("intelligence") or {}).get("default_model") or ""
+    try:
+        import jarvis_models
+        name = jarvis_models.current_model() or name
+    except Exception:
+        pass
+    return str(name)
+
+
+def install_status_light(Handler) -> str:
+    """Make /api/status judge the server and model chat really uses."""
+    import sys
+    hud = sys.modules.get(getattr(Handler, "__module__", "") or "")
+    probe = getattr(hud, "_status_probe", None)
+    if probe is None or not hasattr(hud, "_STATUS_CACHE") or not hasattr(Handler, "_send"):
+        return "status light not changed (no /api/status cache here)"
+
+    def _status_probe() -> dict:
+        found = probe()
+        try:
+            resolve_url = getattr(hud, "active_ollama_url", None)
+            url = resolve_url() if resolve_url else hud.OLLAMA_URL
+            found.update(model_light(url, _chat_model(hud)))
+        except Exception:
+            found.update(ollama_state="unknown", ollama=None, ollama_model="")
+        return found
+
+    send = Handler._send
+
+    def _send(self, code, obj, *args, **kwargs):
+        # The route itself says bool(ollama) and nothing about why.
+        if (code == 200 and isinstance(obj, dict)
+                and str(getattr(self, "path", "")).split("?", 1)[0] == "/api/status"):
+            with hud._STATUS_LOCK:
+                cached = dict(hud._STATUS_CACHE)
+            if "ollama_state" in cached:
+                obj = dict(obj, **{k: cached.get(k) for k in
+                                   ("ollama", "ollama_state", "ollama_model")})
+        return send(self, code, obj, *args, **kwargs)
+
+    hud._status_probe = _status_probe
+    Handler._send = _send
+    with hud._STATUS_LOCK:
+        hud._STATUS_CACHE.clear()   # the warm-up poll ran before this
+    return "status light checks the chat's own server and model"
+
+
 def install(Handler, *, origin_ok, token_ok, read_body):
     """Wire GET /api/work and GET /api/presets (the preset contract),
     POST /api/work/apply, POST /api/work/cloud-escalate and
@@ -4149,6 +4240,10 @@ def install(Handler, *, origin_ok, token_ok, read_body):
             read_body=read_body))
     except Exception as exc:                     # noqa: BLE001 - never blocks start-up
         print(f"  reversible  not installed ({type(exc).__name__})")
+    try:
+        print("  " + install_status_light(Handler))
+    except Exception as exc:                     # noqa: BLE001 - never blocks start-up
+        print(f"  status light not changed ({type(exc).__name__})")
     # THE CLOUD KINDS (2026-12-19, the owner's picks 1A and 2A): a level for
     # each kind of cloud help, and "yes for this session". Four routes under
     # /api/cloud/, wired here the same way as the model switch above, so no
