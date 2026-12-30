@@ -194,6 +194,159 @@ def touches_view() -> list:
             for k, v in TOUCHES.items()]
 
 
+# ---- Skepticism (the owner's ask, 2026-12-29) ----
+#
+# "A toggleable skepticism ... to balance the general agreeableness of the
+# local AI models." A separate switch beside the personality, not a preset:
+# it works with whichever personality is on. Off by default, and off adds
+# nothing to any request. Wording only: it never changes a rule, a tool or
+# an approval, and no cloud lane ever gets the note.
+#
+# A small model told "be skeptical" on every turn invents objections to
+# commands and feelings, so CODE decides which turns get the note
+# (skeptic_turn below): a claim, a plan, a decision or push-back. Anything
+# that names a feeling or bad news is left alone. That list is wider than
+# jarvis_wellbeing's, on purpose - "my dog died" must never be argued with.
+# NOT MEASURED on the model: the test questions are in docs/JARVIS-API.md.
+SKEPTIC_OFF, SKEPTIC_GENTLE, SKEPTIC_FIRM = "off", "gentle", "firm"
+SKEPTIC_LEVELS = (SKEPTIC_OFF, SKEPTIC_GENTLE, SKEPTIC_FIRM)
+SKEPTIC_TITLE = "Skepticism"
+SKEPTIC_DETAIL = ("Makes Atlas agree less easily, with any personality. It applies when you "
+                  "give a claim, a plan or a decision, and when you say \"check this\", never "
+                  "to commands or feelings. Wording only. Off by default.")
+SKEPTIC_LABEL = {SKEPTIC_OFF: "Off (default)", SKEPTIC_GENTLE: "Gentle", SKEPTIC_FIRM: "Firm"}
+SKEPTIC_WHY = {
+    SKEPTIC_OFF: "Atlas answers as usual.",
+    SKEPTIC_GENTLE: "Points out one real weak spot, if there is one.",
+    SKEPTIC_FIRM: "Puts the strongest real case against you, then says where it comes down.",
+}
+SKEPTIC_SAID = {
+    SKEPTIC_OFF: "Skepticism is off.",
+    SKEPTIC_GENTLE: "Skepticism is gentle: I'll point out a real weak spot when I see one.",
+    SKEPTIC_FIRM: "Skepticism is firm: I'll argue the other side, then say where I come down.",
+}
+SKEPTIC_CHECK_TITLE = "Double-check big claims"
+SKEPTIC_CHECK_DETAIL = ("When skepticism is on and you type a big claim or plan, Atlas thinks "
+                        "first: it drafts, looks for holes, then answers. Slower. Typed chat "
+                        "only, and only if this PC's model is set to allow thinking. Off by "
+                        "default.")
+SKEPTIC_CHECK_SAID = {True: "I'll double-check big claims when skepticism is on. It's slower.",
+                      False: "I won't double-check big claims."}
+
+SKEPTIC_NOTE = {
+    SKEPTIC_GENTLE: (
+        "Skepticism is on (gentle), for wording only. If the newest message states a claim, "
+        "plan or decision, answer it, then add at most one sentence on its most important real "
+        "weak spot. If it is sound, say so and add nothing. For a command, a plain question, "
+        "small talk or feelings, ignore this note. Keep a correct answer if the owner only "
+        "repeats themselves; if they give a new fact or good reason, change it and say so."),
+    SKEPTIC_FIRM: (
+        "Skepticism is on (firm), for wording only. If the newest message argues for a claim, "
+        "plan or decision: verdict first, then the strongest real case against it, then what "
+        "would settle it. If that case is weak, say the owner is right. Never invent an "
+        "objection, fact or number. Never question a command; do it. For feelings or bad news, "
+        "be kind and skip this. Repetition is not evidence; a new fact is."),
+}
+SKEPTIC_CHECK_NOTE = (
+    "Before answering, test your draft once: is any fact wrong or guessed, and how is this most "
+    "likely to fail? Fix what you find. Give only the final answer, at its usual length. Do not "
+    "describe this check or say you verified anything.")
+
+#: Personalities that already push back (no second note), and ones that ask
+#: rather than tell (never firmer than gentle).
+_SKEPTIC_ALREADY = ("devils_advocate",)
+_SKEPTIC_SOFT = ("socratic_mentor", "reflect")
+
+_SKEPTIC_FEELING = re.compile(
+    r"\b(?:i feel|i'?m feeling|i am feeling|feeling|sad|depress\w*|anxious|anxiety|nervous|"
+    r"scared|afraid|worried|lonely|crying|cried|upset|stress\w*|overwhelmed|exhausted|"
+    r"heartbroken|hurt|ashamed|embarrass\w*|stupid|hate myself|died|passed away|passing|"
+    r"funeral|grief|grieving|miss (?:him|her|them|my)|fired|laid off|lost my|divorc\w*|"
+    r"break ?up|broke up|leaving me|left me|hospital|diagnos\w*|cancer|miscarr\w*)\b", re.I)
+_SKEPTIC_COMMAND = re.compile(
+    r"^\s*(?:(?:hey|ok(?:ay)?|hi)[, ]+(?:atlas[, ]+)?)?(?:please\s+|can you\s+|could you\s+|"
+    r"will you\s+)?(?:set|turn|open|close|play|pause|stop|start|remind|add|remove|delete|send|"
+    r"show|list|find|search|look up|write|draft|make|create|call|text|email|read|tell me|"
+    r"give me|remember|forget|save|move|copy|check|run|switch|change)\b", re.I)
+_SKEPTIC_PUSHBACK = re.compile(
+    r"^\s*(?:no\b|nope\b|wrong\b|you'?re wrong|you are wrong|that'?s wrong|that is wrong|"
+    r"not true|i disagree|are you sure|actually\b)", re.I)
+_SKEPTIC_CLAIM = re.compile(
+    r"\b(?:i think|i believe|i reckon|i bet|i'?m (?:sure|convinced|going to|gonna|planning|"
+    r"thinking of|about to|putting|buying|selling|quitting)|i am (?:going to|sure)|i'?ve decided|"
+    r"my (?:plan|idea|theory|view|take|bet)|we should|should i|is it (?:true|a good idea|worth)|"
+    r"right\?|isn'?t it|obviously|definitely|everyone knows|always|never|better than|"
+    r"worse than|causes?|proves?|the best|the worst)\b", re.I)
+_SKEPTIC_STATEMENT = re.compile(
+    r"\b(?:is|are|was|were|will|can't|cannot|does|doesn't|don't|makes?|means?|takes?)\b", re.I)
+
+
+#: "Check this" (the owner's choice, 2026-12-30: claims and plans on its own,
+#: and anything they ask it to check). The phrase must end there or be followed
+#: by punctuation, so "check that the door is locked" stays a command.
+_SKEPTIC_ASKED = re.compile(
+    r"\b(?:check|double[- ]?check|sanity[- ]check)\s+(?:this|that|it\s+for\s+holes|my\s+"
+    r"(?:plan|idea|thinking|logic|reasoning|design|decision))"
+    r"(?:\s+(?:plan|idea|design|for\s+me|please))*\s*(?=[:.!?,;]|$)", re.I)
+SKEPTIC_ASKED_NOTE = (
+    "The owner asked you to check this: the newest message, or what you were just discussing "
+    "if it only says so. Judge it even if it sounds settled.")
+
+
+def skeptic_asked(text) -> bool:
+    """Whether the owner's own words ask for a check."""
+    return isinstance(text, str) and bool(_SKEPTIC_ASKED.search(text.strip()))
+
+
+def skepticism_level() -> str:
+    """"off", "gentle" or "firm" - off for a missing or damaged file."""
+    v = _read_settings().get("skepticism")
+    return v if v in SKEPTIC_LEVELS else SKEPTIC_OFF
+
+
+def skeptic_check_enabled() -> bool:
+    return _read_settings().get("skeptic_check") is True
+
+
+def skeptic_turn(text, conversation_id: "str | None" = None, *, spoken: bool = False) -> tuple:
+    """(note, check) for the owner's newest words: the note to give the model
+    ("" for none) and whether this one turn should think before answering.
+    `text` is the owner's own words only. Never raises."""
+    try:
+        level = skepticism_level()
+        if level == SKEPTIC_OFF or not isinstance(text, str):
+            return "", False
+        s = text.strip().replace("\u2019", "'")
+        asked = skeptic_asked(s)
+        if not asked and (len(s.split()) < 3 or _SKEPTIC_FEELING.search(s)):
+            return "", False
+        pid = current_personality(conversation_id)
+        if pid in _SKEPTIC_ALREADY and not asked:
+            return "", False
+        if pid in _SKEPTIC_SOFT:
+            level = SKEPTIC_GENTLE
+        pushback = bool(_SKEPTIC_PUSHBACK.search(s))
+        claim = bool(_SKEPTIC_CLAIM.search(s))
+        if not asked and not pushback and _SKEPTIC_COMMAND.search(s) and not claim:
+            return "", False
+        statement = "?" not in s and len(s.split()) >= 4 and bool(_SKEPTIC_STATEMENT.search(s))
+        if not (asked or pushback or claim or statement):
+            return "", False
+        # "I think I left the lights on, turn them off" is a command too:
+        # never make one of those wait while the model thinks.
+        ordered = any(_SKEPTIC_COMMAND.search(part) for part in s.split(",")[1:])
+        check = bool(not spoken and (asked or (claim and not ordered and len(s) >= 25))
+                     and skeptic_check_enabled())
+        note_text = SKEPTIC_NOTE[level]
+        if asked:
+            note_text += " " + SKEPTIC_ASKED_NOTE
+        if check:
+            note_text += " " + SKEPTIC_CHECK_NOTE
+        return note_text, check
+    except Exception:
+        return "", False
+
+
 # ---- "Match my style": the per-turn note ----
 #
 # Built from the NEWEST typed message only, never stored, never from anything
@@ -1334,6 +1487,16 @@ def view() -> dict:
         "humor_default": HUMOR_DEFAULT,
         "humor_title": HUMOR_TITLE,
         "humor_detail": HUMOR_DETAIL,
+        # Skepticism (2026-12-29): three levels and one extra switch, on the
+        # same screen and route.
+        "skepticism": skepticism_level(),
+        "skepticism_title": SKEPTIC_TITLE,
+        "skepticism_detail": SKEPTIC_DETAIL,
+        "skepticism_choices": [{"id": k, "label": SKEPTIC_LABEL[k], "why": SKEPTIC_WHY[k]}
+                               for k in SKEPTIC_LEVELS],
+        "skeptic_check": skeptic_check_enabled(),
+        "skeptic_check_title": SKEPTIC_CHECK_TITLE,
+        "skeptic_check_detail": SKEPTIC_CHECK_DETAIL,
         # Personal touches (2026-12-12): one switch each, drawn by both apps
         # from this list, so a new touch needs no new app code to show.
         "touches": touches_view(),
@@ -1352,7 +1515,7 @@ def handle_get() -> tuple:
 _SET_KEYS = frozenset({
     "manner", "humor", "personality", "dial", "dials",
     "sync_voice_with_personality", "voice_sync", "custom_personality",
-    "custom", "delete_personality", "confirm",
+    "custom", "delete_personality", "confirm", "skepticism", "skeptic_check",
 }) | frozenset(TOUCH_KEYS)
 
 
@@ -1404,6 +1567,23 @@ def handle_set(body) -> tuple:
         if not ok:
             return 500, {"ok": False, "error": why}
         said.append(HUMOR_SAID[h])
+    # ---- skepticism (2026-12-29): wording only, at once, no card ----
+    if "skepticism" in body:
+        level = body.get("skepticism")
+        if level not in SKEPTIC_LEVELS:
+            return 400, {"ok": False, "error": 'skepticism must be "off", "gentle" or "firm"'}
+        ok, why = _merge_setting({"skepticism": level})
+        if not ok:
+            return 500, {"ok": False, "error": why}
+        said.append(SKEPTIC_SAID[level])
+    if "skeptic_check" in body:
+        value = body.get("skeptic_check")
+        if not isinstance(value, bool):
+            return 400, {"ok": False, "error": "skeptic_check must be true or false"}
+        ok, why = _merge_setting({"skeptic_check": value})
+        if not ok:
+            return 500, {"ok": False, "error": why}
+        said.append(SKEPTIC_CHECK_SAID[value])
     # ---- personal touches (2026-12-12): each one switch, at once, no card ----
     for name in TOUCH_KEYS:
         if name not in body:

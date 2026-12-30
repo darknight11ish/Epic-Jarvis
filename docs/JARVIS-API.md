@@ -10607,6 +10607,36 @@ never a sensitive topic raised unprompted. One boolean in `manner.json`
   feels. `backend/test_follow_through.py` proves what is noted and what is
   not, the asking once, the switch, the turn rules and both doors.
 
+### 27.13 Skepticism (added 2026-12-30, off by default)
+
+Makes Atlas agree less easily. It is separate from the personality and works
+with any of them. `backend/jarvis_manner.py` keeps it in `manner.json`.
+
+- **Routes**: `GET /api/manner` carries `skepticism`
+  (`"off"` default, `"gentle"`, `"firm"`), `skepticism_title`,
+  `skepticism_detail`, `skepticism_choices` (`id`, `label`, `why`),
+  `skeptic_check` (bool, off by default), `skeptic_check_title` and
+  `skeptic_check_detail`. `POST /api/manner` takes `{"skepticism": ...}` and/or
+  `{"skeptic_check": true|false}`, at once, no approval card from the settings
+  screens. Changing either by chat shows the card other settings show.
+- **The note**: `jarvis_agent.with_skeptic_note` puts one system note just
+  before the newest user message, on local turns only (typed, and local Atlas
+  Live). Never a cloud lane, and never stored in history.
+- **Which turns** (code decides, not the model): claims, plans, decisions,
+  pushing back and statements. Not commands, feelings, distress or crisis
+  turns. "Check this" / "check my plan" / "sanity check this" asks for it on
+  any such wording, except on a crisis or distress turn. The Critic
+  personality gets no second note unless asked; the Socratic mentor and
+  Reflect personalities are held to gentle.
+- **Double-check big claims**: turns on the model's thinking for one typed
+  turn that is a big claim or plan, or a "check this". Never spoken or Live.
+- **Changing it by chat**: "turn on skepticism", "set skepticism to firm",
+  "stop being skeptical". "Be a skeptic" still switches to the Critic
+  personality.
+- **Not measured**: which method the PC's model follows best
+  (`docs/SKEPTICISM.md`). `backend/test_skeptic.py` proves the switch, the
+  turn rules and the placing of the note, not the model's behaviour.
+
 ## 28. Stop everything (added 2026-09-25)
 
 The owner's decision of 2026-09-25 (CLAUDE.md, after the "Build Your Own

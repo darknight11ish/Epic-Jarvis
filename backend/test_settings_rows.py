@@ -231,7 +231,7 @@ def t_fallback_rows_are_the_known_eleven():
     words in the table are a FALLBACK. The list is a claim about the desktop
     JavaScript, so it is pinned here and explained."""
     want = ["sky-show", "voice-one-moment", "voice-heard-sound", "mn-humor",
-            "mn-match-style", "mn-read-moment", "mn-pick-up", "mn-learn-corrections", "mn-follow-through", "coach-enabled", "sec-app-lock", "sec-private", "cv-face-switch",
+            "mn-match-style", "mn-read-moment", "mn-pick-up", "mn-learn-corrections", "mn-follow-through", "mn-skeptic-check", "coach-enabled", "sec-app-lock", "sec-private", "cv-face-switch",
             "ws-enabled", "ws-archive", "ws-ask", "hf-enabled", "dk-auto-box"]
     got = sorted(r.dom_id for r in R.DESKTOP_ROWS if r.fallback)
     # TWELVE since 2026-12-12: mn-match-style's detail is the PC's own words.
@@ -240,7 +240,8 @@ def t_fallback_rows_are_the_known_eleven():
     # SIXTEEN with mn-follow-through.
     # SEVENTEEN with ws-archive (2026-12-21).
     # EIGHTEEN with dk-auto-box (2026-12-23): web search's container switch.
-    check("eighteen rows are marked as PC-worded, and they are the right eighteen",
+    # NINETEEN with mn-skeptic-check (2026-12-30).
+    check("nineteen rows are marked as PC-worded, and they are the right nineteen",
           got == sorted(want), f"{got}\nexpected {sorted(want)}")
     check("spd-accept is NOT one of them (its words are a local constant)",
           not R.setting_row("spd-accept").fallback)

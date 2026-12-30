@@ -12082,6 +12082,24 @@
       "reason": "switch present on the desktop Settings page"
     },
     {
+      "key": "skeptic_check",
+      "names": [
+        "double-check big claims",
+        "double checking big claims",
+        "double-checking big claims",
+        "checking big claims",
+        "the harder check"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-skeptic-check",
+      "turn_on": "turn on double-check big claims",
+      "turn_off": "turn off double-check big claims",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
       "key": "learn_sensitive_topics",
       "names": [
         "remembering sensitive topics automatically",
@@ -13680,6 +13698,16 @@
     {
       "id": "mn-follow-through",
       "label": "Ask how things went",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-skeptic-check",
+      "label": "Double-check big claims",
       "section": "manner",
       "owner": "desktop",
       "phone_key": null,
@@ -18090,6 +18118,29 @@
       "handler": "jarvis_settings_registry.set_answer_style",
       "status": "enforced",
       "proof": "backend/test_answer_style.py: 'use bullet points' and 'no bullet points' resolve through jarvis_quick.match() to the answer_style_set intent and jarvis_answer_style.current() really reads the chosen value back (t_chat_sentences_set_the_style); 'prose' adds no system message at all, so the request bytes are what they were before the module existed (t_the_note_itself); POST /api/answer-style is driven through the module's own handler and a made-up value is refused, never silently defaulted (t_the_route_both_apps_read); backend/test_settings_registry.py resolves this row by its own key and name and the setter is the same function the route calls."
+    },
+    {
+      "key": "skepticism",
+      "names": [
+        "skepticism",
+        "scepticism",
+        "the skepticism level",
+        "your skepticism",
+        "the skepticism switch"
+      ],
+      "section": "manner",
+      "options": {
+        "off": "off",
+        "gentle": "gentle",
+        "on": "gentle",
+        "firm": "firm",
+        "strong": "firm"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_skepticism",
+      "status": "enforced",
+      "proof": "backend/test_skeptic.py: 'turn on skepticism', 'skepticism firm', 'set skepticism to firm' and 'turn off skepticism' resolve through jarvis_quick.match(); POST /api/manner is driven through jarvis_manner.handle_set and a made-up level is refused; both apps draw the three levels from GET /api/manner."
     },
     {
       "key": "coaching_push",

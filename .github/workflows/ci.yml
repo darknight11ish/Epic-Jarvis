@@ -1584,6 +1584,7 @@ jobs:
             'test_loopback_too.py',
             'test_mail_mask.py',
             'test_manner.py',
+            'test_skeptic.py',
             'test_mcp.py',
             'test_mcp_wiring.py',
             'test_media.py',

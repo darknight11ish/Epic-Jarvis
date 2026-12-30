@@ -664,6 +664,29 @@
    "plain": "Atlas will now answer plainly.",
    "warm": "Atlas will now answer warmly and briefly."
   },
+  "skeptic_check": false,
+  "skeptic_check_detail": "When skepticism is on and you type a big claim or plan, Atlas thinks first: it drafts, looks for holes, then answers. Slower. Typed chat only, and only if this PC's model is set to allow thinking. Off by default.",
+  "skeptic_check_title": "Double-check big claims",
+  "skepticism": "off",
+  "skepticism_choices": [
+   {
+    "id": "off",
+    "label": "Off (default)",
+    "why": "Atlas answers as usual."
+   },
+   {
+    "id": "gentle",
+    "label": "Gentle",
+    "why": "Points out one real weak spot, if there is one."
+   },
+   {
+    "id": "firm",
+    "label": "Firm",
+    "why": "Puts the strongest real case against you, then says where it comes down."
+   }
+  ],
+  "skepticism_detail": "Makes Atlas agree less easily, with any personality. It applies when you give a claim, a plan or a decision, and when you say \"check this\", never to commands or feelings. Wording only. Off by default.",
+  "skepticism_title": "Skepticism",
   "spoken": "Spoken answers stay short and easy to listen to either way.",
   "sync_voice_with_personality": true,
   "title": "How Atlas talks",

@@ -212,8 +212,8 @@ SKEPTIC_OFF, SKEPTIC_GENTLE, SKEPTIC_FIRM = "off", "gentle", "firm"
 SKEPTIC_LEVELS = (SKEPTIC_OFF, SKEPTIC_GENTLE, SKEPTIC_FIRM)
 SKEPTIC_TITLE = "Skepticism"
 SKEPTIC_DETAIL = ("Makes Atlas agree less easily, with any personality. It applies when you "
-                  "give a claim, a plan or a decision, never to commands or feelings. Wording "
-                  "only. Off by default.")
+                  "give a claim, a plan or a decision, and when you say \"check this\", never "
+                  "to commands or feelings. Wording only. Off by default.")
 SKEPTIC_LABEL = {SKEPTIC_OFF: "Off (default)", SKEPTIC_GENTLE: "Gentle", SKEPTIC_FIRM: "Firm"}
 SKEPTIC_WHY = {
     SKEPTIC_OFF: "Atlas answers as usual.",
@@ -281,6 +281,23 @@ _SKEPTIC_STATEMENT = re.compile(
     r"\b(?:is|are|was|were|will|can't|cannot|does|doesn't|don't|makes?|means?|takes?)\b", re.I)
 
 
+#: "Check this" (the owner's choice, 2026-12-30: claims and plans on its own,
+#: and anything they ask it to check). The phrase must end there or be followed
+#: by punctuation, so "check that the door is locked" stays a command.
+_SKEPTIC_ASKED = re.compile(
+    r"\b(?:check|double[- ]?check|sanity[- ]check)\s+(?:this|that|it\s+for\s+holes|my\s+"
+    r"(?:plan|idea|thinking|logic|reasoning|design|decision))"
+    r"(?:\s+(?:plan|idea|design|for\s+me|please))*\s*(?=[:.!?,;]|$)", re.I)
+SKEPTIC_ASKED_NOTE = (
+    "The owner asked you to check this: the newest message, or what you were just discussing "
+    "if it only says so. Judge it even if it sounds settled.")
+
+
+def skeptic_asked(text) -> bool:
+    """Whether the owner's own words ask for a check."""
+    return isinstance(text, str) and bool(_SKEPTIC_ASKED.search(text.strip()))
+
+
 def skepticism_level() -> str:
     """"off", "gentle" or "firm" - off for a missing or damaged file."""
     v = _read_settings().get("skepticism")
@@ -300,26 +317,29 @@ def skeptic_turn(text, conversation_id: "str | None" = None, *, spoken: bool = F
         if level == SKEPTIC_OFF or not isinstance(text, str):
             return "", False
         s = text.strip().replace("\u2019", "'")
-        if len(s.split()) < 3 or _SKEPTIC_FEELING.search(s):
+        asked = skeptic_asked(s)
+        if not asked and (len(s.split()) < 3 or _SKEPTIC_FEELING.search(s)):
             return "", False
         pid = current_personality(conversation_id)
-        if pid in _SKEPTIC_ALREADY:
+        if pid in _SKEPTIC_ALREADY and not asked:
             return "", False
         if pid in _SKEPTIC_SOFT:
             level = SKEPTIC_GENTLE
         pushback = bool(_SKEPTIC_PUSHBACK.search(s))
         claim = bool(_SKEPTIC_CLAIM.search(s))
-        if not pushback and _SKEPTIC_COMMAND.search(s) and not claim:
+        if not asked and not pushback and _SKEPTIC_COMMAND.search(s) and not claim:
             return "", False
         statement = "?" not in s and len(s.split()) >= 4 and bool(_SKEPTIC_STATEMENT.search(s))
-        if not (pushback or claim or statement):
+        if not (asked or pushback or claim or statement):
             return "", False
         # "I think I left the lights on, turn them off" is a command too:
         # never make one of those wait while the model thinks.
         ordered = any(_SKEPTIC_COMMAND.search(part) for part in s.split(",")[1:])
-        check = bool(not spoken and claim and not ordered and len(s) >= 25
+        check = bool(not spoken and (asked or (claim and not ordered and len(s) >= 25))
                      and skeptic_check_enabled())
         note_text = SKEPTIC_NOTE[level]
+        if asked:
+            note_text += " " + SKEPTIC_ASKED_NOTE
         if check:
             note_text += " " + SKEPTIC_CHECK_NOTE
         return note_text, check

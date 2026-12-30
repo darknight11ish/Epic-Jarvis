@@ -1,0 +1,1 @@
+- **2026-12-30 — When the skepticism switch judges:** The owner chose "Both" on a card offering when it should look for weak spots: claims, plans and decisions on its own, and anything when they say "check this". It stays off until they turn it on.

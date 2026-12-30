@@ -78,6 +78,7 @@ bool second_card_suggest_correction
 bool second_card_suggest_struggle
 bool show_targets_enabled
 bool show_where_enabled
+bool skeptic_check
 bool skip_questions
 bool smartwatch_notifications
 bool steady_tool_picking
@@ -216,6 +217,7 @@ choice personality
 choice reading_how_often
 choice reading_on_find
 choice reading_redo
+choice skepticism
 choice small_approvals
 choice todo_carryover
 choice update_check_failure
@@ -277,6 +279,7 @@ toggle mn-learn-corrections
 toggle mn-match-style
 toggle mn-pick-up
 toggle mn-read-moment
+toggle mn-skeptic-check
 toggle model-windows-show
 toggle notif-alarms
 toggle notif-briefing
@@ -323,6 +326,7 @@ toggle-linked mn-learn-corrections
 toggle-linked mn-match-style
 toggle-linked mn-pick-up
 toggle-linked mn-read-moment
+toggle-linked mn-skeptic-check
 toggle-linked notif-alarms
 toggle-linked notif-briefing
 toggle-linked notif-handoff

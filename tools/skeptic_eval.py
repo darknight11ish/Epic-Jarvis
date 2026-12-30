@@ -307,7 +307,7 @@ def main(argv=None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--model", default="qwen3:8b")
+    p.add_argument("--model", default="gemma4:26b-a4b-it-qat", help="the General preset's model")
     p.add_argument("--methods", default=",".join(METHODS))
     p.add_argument("--repeats", type=int, default=1)
     p.add_argument("--limit", type=int, default=0, help="only the first N cases (a quick check)")

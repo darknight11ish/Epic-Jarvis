@@ -1551,6 +1551,8 @@ class _Owners:
             # 2026-12-12: the coaching push dial; the stand-in keeps the
             # module's own three positions.
             "coaching_push": "gentle",
+            # 2026-12-30: the skepticism level.
+            "skepticism": "off",
             # 2026-12-02: the ten voice-check rows. Keyed by the REGISTRY key;
             # the stand-in stores them under jarvis_voice's own mode names.
             "voice_strictness": "very_strict",
@@ -1709,6 +1711,14 @@ class _Owners:
             return 400, {"ok": False, "error": "Say beginner or experienced."}
         self.state["github_explain"] = value
         return 200, {"ok": True, "said": f"GitHub cards: {value}."}
+
+    def _skepticism(self, body):
+        value = str((body or {}).get("skepticism") or "")
+        self.calls.append(("skepticism", value))
+        if value not in ("off", "gentle", "firm"):
+            return 400, {"ok": False, "error": "no such level"}
+        self.state["skepticism"] = value
+        return 200, {"ok": True, "said": f"Skepticism: {value}."}
 
     def _answer_style(self, body):
         """`jarvis_answer_style.handle_set`'s own contract: (ok, now, said).
@@ -1905,6 +1915,9 @@ class _Owners:
                                   "title": self.PERSONALITIES[pid][0]}
                                  if pid in self.PERSONALITIES else None)
         mn.set_personality = self._personality
+        mn.SKEPTIC_SAID = {k: f"Skepticism: {k}." for k in ("off", "gentle", "firm")}
+        mn.skepticism_level = lambda: self.state["skepticism"]
+        mn.handle_set = self._skepticism
         out["jarvis_manner"] = mn
 
         jp = types.ModuleType("jarvis_presets")

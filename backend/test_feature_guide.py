@@ -2254,10 +2254,12 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     check("the turn-on/off half of the sentence is untouched",
           # Since 2026-12-12 the Manner card holds three switches (humour,
           # "Match my style" and "Read the moment"), so it names them all and
-          # changes nothing unasked.
+          # changes nothing unasked. "Double-check big claims" joined them
+          # on 2026-12-30.
           FG.change_words(FG.row_by_id("manner")) == (
               'It has more than one switch: "humour", "matching my style", '
               '"reading the moment", "picking up where we left off", '
+              '"double-check big claims", '
               '"adjusting my wording when I correct it", "asking how things went". Say '
               '"turn on <one of those>" for the one you mean; nothing changes '
               'until you name one.'),

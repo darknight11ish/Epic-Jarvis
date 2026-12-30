@@ -768,6 +768,11 @@ def _read_learn_corrections():
     return M.touch_enabled("learn_corrections") is True
 
 
+def _read_skeptic_check():
+    import jarvis_manner as M
+    return M.skeptic_check_enabled() is True
+
+
 def _read_follow_through():
     import jarvis_manner as M
     return M.touch_enabled("follow_through") is True
@@ -1000,6 +1005,7 @@ STATE_READERS = {
     "pick_up": _read_pick_up,
     "learn_corrections": _read_learn_corrections,
     "follow_through": _read_follow_through,
+    "skeptic_check": _read_skeptic_check,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,
     # The universal-control pass (2026-10-22). One entry per switch added to
@@ -1068,7 +1074,7 @@ def _registry():
 #: so the entry cannot quietly remove a row's only control.
 SECTION_MATES_NOT_THIS_FEATURE = {
     "anti-slop": ("humor", "match_style", "read_moment", "pick_up",
-                  "learn_corrections", "follow_through"),
+                  "learn_corrections", "follow_through", "skeptic_check"),
     # Smart memory (2026-12-13): its block sits inside the Learning card, so the
     # section link finds the three learning switches; they are memory-learning's.
     "smart-memory": ("background_learning", "learn_sensitive_topics",

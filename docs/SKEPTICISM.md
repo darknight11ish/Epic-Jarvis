@@ -1,8 +1,9 @@
 # The skepticism switch: evidence and design
 
-Status, 2026-12-29: **design and test ready; no method chosen.** Nothing here
-has been measured on Atlas's model. The owner sees this before the switch is
-finished.
+Status, 2026-12-30: **the switch is built with a first, one-call method; the
+final method is not chosen.** The test is running on the owner's PC with
+`gemma4:26b-a4b-it-qat`, the General preset's model. Nothing is merged, and the
+owner sees the results before the switch is finished.
 
 ## The problem
 
@@ -66,11 +67,16 @@ object more to sound plans, feelings, commands or matters of taste. Run it with
 `--repeats 3` for a result worth deciding on, and confirm the best two on new
 cases, because picking the best of eight rewards luck.
 
+## When it judges
+
+The owner's choice, 2026-12-30 ("Both"): claims, plans and decisions on its
+own, and anything when the owner says "check this" (or "check my plan", "sanity
+check this"). "Check this" skips the other filters for that turn. It does
+nothing while the switch is off.
+
 ## What is already drafted on this branch
 
 The plumbing: the Off / Gentle / Firm setting, "Double-check big claims", both
 apps' screens, chat words ("turn on skepticism", "set skepticism to firm"), and
-a first one-call instruction. The method behind it is what the test decides.
-Not finished: some suites still fail on lists of settings that need the new
-rows, generated fixtures are stale, the base copy is not updated, and the
-Android and Rust changes are not compiled.
+a first one-call instruction. The method behind it is
+what the test decides. The Android changes are not compiled yet.
