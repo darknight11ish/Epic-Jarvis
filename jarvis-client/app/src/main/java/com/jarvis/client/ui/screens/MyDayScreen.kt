@@ -53,7 +53,7 @@ fun MyDayScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     confirm?.let { (question, yes) -> StoryConfirm(question, "Delete", yes) { confirm = null } }
 
     Column(modifier.fillMaxSize().imePadding()) {
-        TopBar("My day", onBack, subtitle = "On this phone only.")
+        TopBar("My day", onBack, subtitle = "Typed reminders and lists also go to your PC, if you have one.")
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
             TextInput(
                 value = typed,

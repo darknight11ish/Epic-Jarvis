@@ -48321,10 +48321,12 @@ Request: `{"items": [...]}`, at most 50. Each item:
 | Field | |
 |---|---|
 | `id` | 8-64 of `A-Za-z0-9_-`, made on the phone |
-| `kind` | `reminder`, `alarm`, `timer`, `note` or `chat` |
+| `kind` | `reminder`, `alarm`, `timer`, `note`, `chat`, and since 2026-12-30 `repeating` or `list_item` |
+| `repeat` | for `repeating`: `daily`, `weekdays`, `weekly`, `monthly` or `yearly`; `due` is the next time the phone rings it |
+| `list` | for `list_item`: the list's name |
 | `text` | the owner's words, at most 4000 characters |
 | `made` | when, epoch seconds |
-| `due` | for the three that ring, epoch seconds |
+| `due` | for those that ring, epoch seconds |
 | `answer` | for `chat`, what the phone's model said |
 | `retry` | `true` after the owner tapped "Try again" on a refused or unsure item |
 
@@ -48351,6 +48353,13 @@ fact from it, in one conversation per day (`phone-YYYYMMDD`).
 
 The phone lists only what was typed: nothing heard by its own talk button, and
 nothing from an Incognito chat.
+
+Reminders and list items made in the phone's own "My day" are copied (the
+owner, 2026-12-30): the phone keeps its own, rings it itself, and does not ring
+the PC's notice for that job again. A repeat that starts later is `kept` until
+its first time is next, so it cannot ring early. Calendar entries are not
+copied. After copying, an edit or delete on one side does not change the other. Anything said with the talk button while the PC was away is
+never copied. After pairing with a different PC, everything is copied to it.
 
 A PC without this route answers 404: the phone keeps everything and says to
 update Atlas on the PC.

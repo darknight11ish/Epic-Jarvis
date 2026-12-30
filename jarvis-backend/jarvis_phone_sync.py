@@ -24,6 +24,9 @@ NEVER TWICE. Each item carries an id made on the phone. A small ledger
 repeated because the connection dropped adds nothing a second time. The ledger
 holds ids, kinds, states and times - never a word of a note or a chat.
 
+REMINDERS AND LIST ITEMS made in the phone's own My day are COPIED here (the
+owner's pick of 2026-12-30): the phone keeps its own, and keeps ringing it.
+
 NOTHING LOUDER THAN BEFORE.
   - A reminder, alarm or timer is a one-off, set with no card, the same as one
     set from either app (docs/ARCHITECTURE.md section 3). The phone does not
@@ -49,7 +52,11 @@ from typing import Callable, Optional
 
 PATH = "/api/phone-sync"
 
-KINDS = ("reminder", "alarm", "timer", "note", "chat")
+KINDS = ("reminder", "alarm", "timer", "note", "chat", "repeating", "list_item")
+
+#: The phone's repeat names (offline/MyDay.kt), and this PC's rule for each.
+REPEATS = {"daily": "day", "weekdays": "weekday", "weekly": "week",
+           "monthly": "month", "yearly": "year"}
 
 #: One send. The phone sends more in a second request.
 MAX_ITEMS = 50
@@ -243,10 +250,58 @@ class Sync:
             return self._note(text, made)
         if kind == "chat":
             return self._chat(raw, text, made)
+        if kind == "list_item":
+            return self._list_item(text, raw.get("list"))
         due = raw.get("due")
         if not isinstance(due, (int, float)) or isinstance(due, bool) or due != due:
             return {"state": "dropped", "why": "it had no time"}
+        if kind == "repeating":
+            return self._repeating(text, raw.get("repeat"), float(due), now, raw.get("first"))
         return self._ring(kind, text, float(due), now)
+
+    def _list_item(self, text: str, name) -> dict:
+        if not text:
+            return {"state": "dropped", "why": "it had no words"}
+        try:
+            self.schedule().add_todo(text, source="app",
+                                     list_name=name if isinstance(name, str) else None)
+        except OverflowError as exc:
+            return {"state": "kept", "why": str(exc)}
+        except (ValueError, TypeError) as exc:
+            return {"state": "dropped", "why": str(exc)}
+        return {"state": "saved"}
+
+    def _repeating(self, text: str, repeat, due: float, now: float, first=None) -> dict:
+        """`due` is the next time the phone will ring it; `first` its first date,
+        so a monthly one on the 31st is not fixed to the 28th by February."""
+        every = REPEATS.get(repeat) if isinstance(repeat, str) else None
+        if every is None:
+            return {"state": "dropped", "why": "it had a repeat this PC does not know"}
+        try:
+            lt = time.localtime(due)
+            rule = {"every": every, "at": f"{lt.tm_hour:02d}:{lt.tm_min:02d}"}
+            if every == "week":
+                rule["days"] = [lt.tm_wday]
+            elif every in ("month", "year"):
+                month, day = lt.tm_mon, lt.tm_mday
+                found = re.fullmatch(r"\d{4}-(\d\d)-(\d\d)", first) if isinstance(first, str) else None
+                if found:
+                    month, day = int(found.group(1)), int(found.group(2))
+                rule["day"] = day
+                if every == "year":
+                    rule["month"] = month
+            import jarvis_schedule
+            rule = jarvis_schedule.check_rule(rule, now)
+            # A repeat that starts later must not ring here before then.
+            if jarvis_schedule.next_run(rule, now) < due - 60:
+                return {"state": "kept", "why": "it starts later, so it is copied nearer the time"}
+            job = self.schedule().add_repeat("reminder", rule, text, source="app")
+        except OverflowError as exc:
+            return {"state": "kept", "why": str(exc)}
+        except (ValueError, TypeError, OSError) as exc:
+            return {"state": "dropped", "why": str(exc)}
+        return {"state": "saved", "job": str(job.get("id") or ""),
+                "due": float(job.get("due") or due)}
 
     def _ring(self, kind: str, text: str, due: float, now: float) -> dict:
         if due <= now + PASSED_WITHIN:

@@ -1836,11 +1836,18 @@ object JarvisRuntime {
         val app = appContext ?: return
         if (!::api.isInitialized) return
         if (_link.value != LinkState.CONNECTED || _stale.value) return
-        if (!byTap && !pcWaitSettings(app).auto) return
         if (!phoneSyncRunning.compareAndSet(false, true)) return
         scope.launch {
             try {
-                sendPhoneItems(app)
+                // Listed even when sending by itself is off, so "Send now" shows.
+                withContext(Dispatchers.IO) {
+                    phoneSync.offerMyDay(
+                        com.jarvis.client.offline.MyDayAndroid.book(app).data(),
+                        java.time.LocalDateTime.now(),
+                        java.time.ZoneId.systemDefault(),
+                    )
+                }
+                if (byTap || pcWaitSettings(app).auto) sendPhoneItems(app)
             } finally {
                 phoneSyncRunning.set(false)
             }
@@ -2154,7 +2161,8 @@ object JarvisRuntime {
         val now = java.time.LocalDateTime.now()
         com.jarvis.client.offline.MyDayWords.parse(text, now)?.let { command ->
             if (incognito) return com.jarvis.client.offline.MyDayBook.INCOGNITO
-            return com.jarvis.client.offline.MyDayAndroid.book(app).run(command, now)
+            return com.jarvis.client.offline.MyDayAndroid.book(app)
+                .run(command, now, provenance == com.jarvis.client.net.Provenance.VOICE)
         }
         val said = com.jarvis.client.offline.HowYouLike.read(text) ?: return null
         if (incognito) return com.jarvis.client.offline.HowYouLike.INCOGNITO_LINE
@@ -2349,9 +2357,8 @@ object JarvisRuntime {
 
     /**
      * Keeps [command] in this phone's own reminders, or says why not; null when
-     * the words were pasted or shared, which are never kept. A one-off typed
-     * reminder is also copied to the PC when it is back. A repeating one is
-     * not: the PC's copy could ring only once.
+     * the words were pasted or shared, which are never kept. A typed one is
+     * also copied to the PC when it is back; a spoken one never is.
      */
     private fun phoneDayReminder(
         app: android.content.Context,
@@ -2370,7 +2377,7 @@ object JarvisRuntime {
         return runCatching {
             val book = com.jarvis.client.offline.MyDayAndroid.book(app)
             val before = book.data().reminders.size
-            val line = book.run(add, now)
+            val line = book.run(add, now, heardHere = spoken)
             if (book.data().reminders.size == before) return@runCatching line
             val canRing = androidx.core.app.NotificationManagerCompat.from(app).areNotificationsEnabled()
             line + com.jarvis.client.offline.PhoneDayReminderWords.kept(canRing)
@@ -3430,6 +3437,10 @@ object JarvisRuntime {
                     }
                 }
         }
+        // A reminder or list item added on the phone while the PC is here.
+        scope.launch {
+            com.jarvis.client.offline.MyDayAndroid.changes.collect { kickPhoneSync() }
+        }
         // "Send them by themselves" turned on while the PC is reachable: go now.
         scope.launch {
             com.jarvis.client.offline.PcWaitSettings.changes.collect {
@@ -3725,7 +3736,7 @@ object JarvisRuntime {
                 (schedule() as? ApiResult.Ok)
                     ?.let { com.jarvis.client.net.Schedule.parse(it.value) }
                     ?.let { view ->
-                        val elsewhere = phoneSync.state.value.rung.map { it.job to it.due }
+                        val elsewhere = phoneSync.state.value.rungPairs()
                         runCatching { com.jarvis.client.service.PhoneAlarms.sync(app, view, elsewhere) }
                     }
                 // The "Coming up soon" nudge reads a saved copy of that list,
@@ -13774,7 +13785,7 @@ object JarvisRuntime {
             )
             // The phone's Clock app already rang this one (offline/PhoneSync.kt).
             if (com.jarvis.client.net.PhoneRing.rungElsewhere(
-                    phoneSync.state.value.rung.map { it.job to it.due }, id, job?.firedDue,
+                    phoneSync.state.value.rungPairs(), id, job?.firedDue,
                 )
             ) {
                 return@launch

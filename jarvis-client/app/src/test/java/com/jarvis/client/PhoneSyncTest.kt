@@ -1,5 +1,7 @@
 package com.jarvis.client
 
+import com.jarvis.client.net.PhoneRing
+import com.jarvis.client.offline.MyDay
 import com.jarvis.client.offline.PcWaitStore
 import com.jarvis.client.offline.PhoneNotes
 import com.jarvis.client.offline.PhoneSyncList
@@ -137,5 +139,89 @@ class PhoneSyncTest {
         l.addChat("q", "a")
         l.clear()
         assertTrue(l.state.value.items.isEmpty())
+    }
+
+    private val at = java.time.LocalDateTime.of(2026, 12, 30, 9, 0)
+    private val zone = java.time.ZoneOffset.UTC
+
+    private fun myDay() = MyDay.Data(
+        reminders = listOf(
+            MyDay.Reminder("phone-aaaaaaaa", "call Sam", "2027-01-01", "15:00"),
+            MyDay.Reminder("phone-bbbbbbbb", "pills", "2026-12-01", "08:00", MyDay.Repeat.DAILY),
+            MyDay.Reminder("phone-cccccccc", "long gone", "2026-01-01", "08:00"),
+        ),
+        items = listOf(
+            MyDay.Item("phone-dddddddd", "shopping", "milk"),
+            MyDay.Item("phone-eeeeeeee", "shopping", "eggs", done = true),
+        ),
+        events = listOf(MyDay.Event("phone-ffffffff", "dentist", "2027-01-05")),
+    )
+
+    @Test
+    fun myDayRemindersAndListItemsAreQueuedButNothingElse() {
+        val l = list()
+        l.offerMyDay(myDay(), at, zone)
+        l.offerMyDay(myDay(), at, zone)
+        val items = l.state.value.items
+        assertEquals(listOf("reminder", "repeating", "list_item"), items.map { it.kind })
+        assertEquals(listOf("call Sam", "pills", "milk"), items.map { it.text })
+        assertEquals("daily", items[1].repeat)
+        assertTrue(items.all { Regex("[A-Za-z0-9_-]{8,64}").matches(it.id) })
+    }
+
+    @Test
+    fun whatWasCopiedIsNotQueuedAgainAndIsNamed() {
+        val l = list()
+        l.offerMyDay(myDay(), at, zone)
+        val before = l.state.value.items
+        val results = before.map { ok(it.id, "saved", job = if (it.kind == "list_item") null else it.id, due = 5.0e9) }
+        l.apply(results)
+        l.offerMyDay(myDay(), at, zone)
+        assertTrue(l.state.value.items.isEmpty())
+        val line = PhoneSyncRules.summary(before, results)!!
+        assertTrue(line, line.contains("Now on your PC: call Sam; pills; milk."))
+        // The repeat rings on this phone, so none of the PC's times ring too.
+        val pills = before[1].id
+        assertTrue(PhoneRing.rungElsewhere(l.state.value.rungPairs(), pills, 5.0e9 + 7 * 86400))
+        // Moved to another time on the PC: it rings here again.
+        assertTrue(!PhoneRing.rungElsewhere(l.state.value.rungPairs(), pills, 5.0e9 + 3600))
+        assertTrue(!PhoneRing.rungElsewhere(l.state.value.rungPairs(), before[0].id, 5.0e9 + 7 * 86400))
+    }
+
+    @Test
+    fun whatWasSaidToThePhoneIsNeverSentAndAFarOneWaits() {
+        val l = list()
+        val data = MyDay.Data(
+            reminders = listOf(
+                MyDay.Reminder("phone-aaaaaaaa", "spoken", "2027-01-01", "15:00", heardHere = true),
+                MyDay.Reminder("phone-bbbbbbbb", "in two years", "2029-01-01", "08:00"),
+            ),
+            items = listOf(MyDay.Item("phone-dddddddd", "shopping", "milk", heardHere = true)),
+        )
+        l.offerMyDay(data, at, zone)
+        assertTrue(l.state.value.items.isEmpty())
+    }
+
+    @Test
+    fun anOlderPcKeepsItForLater() {
+        val l = list()
+        l.offerMyDay(myDay(), at, zone)
+        val answer = l.state.value.items.joinToString(",", "{\"ok\":true,\"results\":[", "]}") {
+            "{\"id\":\"${it.id}\",\"state\":\"dropped\",\"why\":\"this copy of Atlas on your PC does not know that kind\"}"
+        }
+        l.apply(PhoneSyncRules.results(Json.parseToJsonElement(answer) as JsonObject)!!)
+        assertEquals(3, l.state.value.items.size)
+        assertTrue(l.state.value.sentDay.isEmpty())
+    }
+
+    @Test
+    fun oneDeletedBeforeItWentIsNotSentAndDontSendStaysSaid() {
+        val l = list()
+        l.offerMyDay(myDay(), at, zone)
+        l.offerMyDay(myDay().copy(items = emptyList()), at, zone)
+        assertEquals(2, l.state.value.items.size)
+        l.forget(l.state.value.items[0].id)
+        l.offerMyDay(myDay(), at, zone)
+        assertEquals(listOf("pills", "milk"), l.state.value.items.map { it.text })
     }
 }

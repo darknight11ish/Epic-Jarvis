@@ -126,7 +126,17 @@ object PhoneRing {
 
     /** Whether the Clock app already rings [jobId] at [due] (a time moved on the PC rings again). */
     fun rungElsewhere(elsewhere: List<Pair<String, Double>>, jobId: String, due: Double?): Boolean =
-        due != null && elsewhere.any { it.first == jobId && abs(it.second - due) < 1.0 }
+        due != null && elsewhere.any {
+            it.first == jobId &&
+                if (it.second < 0) sameClockTime(-it.second, due) else abs(it.second - due) < 1.0
+        }
+
+    /** A repeat this phone rings itself; one moved to another time on the PC rings again. */
+    private fun sameClockTime(a: Double, b: Double): Boolean {
+        fun clock(s: Double) = java.time.Instant.ofEpochSecond(s.toLong())
+            .atZone(java.time.ZoneId.systemDefault()).toLocalTime().withSecond(0)
+        return clock(a) == clock(b)
+    }
 
     /** The words for every job [plan] can set a time for, snoozes included. */
     fun words(view: Schedule.View, kept: Map<String, Words>, entries: List<Entry>): Map<String, Words> {
