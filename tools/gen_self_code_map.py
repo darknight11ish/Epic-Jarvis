@@ -676,6 +676,7 @@ SUBSYSTEMS = (
                         "jarvis_vault", "jarvis_private_chat"),
         "tests": ("backend/test_chatbot_api.py", "backend/test_scrub.py",
                   "backend/test_injection_table.py",
+                  "backend/test_money_moved.py",
                   "backend/test_vault.py", "backend/test_private_chat.py",
                   "backend/test_secrets.py",
                   "backend/test_privacy_removal.py",

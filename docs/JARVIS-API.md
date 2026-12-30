@@ -1492,6 +1492,15 @@ the PC, no app change needed:
   and before the crisis help line, which stays last. No new field in the
   stream; no app change needed. Questions, "if ..." sentences, things done
   earlier and remembering do not count as claims.
+- **A message that moves money to a new account gets one plain warning**
+  (2026-12-30, `jarvis_injection.money_moved`, kind `money_moved` in
+  `jarvis_agent.postscript_lines`). When the newest question's pasted, shared or
+  clipboard text (or a typed message with its own From:/Subject: lines), or an
+  email, calendar, file, picture or screen a tool read for it, says to pay a new or
+  changed account, the answer ends with "**Check before you pay:** ...". Local
+  and cloud answers alike, a shorter wording when read aloud, never on a crisis
+  turn. It is an ordinary `content` delta; nothing is blocked and no field or app
+  change is needed. English only.
 - **A claim no tool backed gets one plain correction line** (2026-10-25, the
   live campaign, `backend/jarvis_agent.py` `_claim_corrections`). A turn may
   also carry a **correction** after the model's words and before the finish
