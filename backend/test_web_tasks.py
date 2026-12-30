@@ -1019,12 +1019,15 @@ for said in ("recommend me a good book", "I finished my book last night",
           WT.plan_auto_tools(said, set(), set(AG.TOOLS), ask_all=True) == ([], []),
           repr(WT.plan_auto_tools(said, set(), set(AG.TOOLS), ask_all=True)))
 for said in ("book a table for two", "can you book me a flight", "sign me up for the race",
-             "log in to the council site"):
+             "log in to the council site", "can you book me in for a haircut", "book it",
+             "book dinner for Friday", "book this flight for me", "I want to make a booking"):
     check(f"ask first still asks for {said!r}",
           "browser_control" in WT.plan_auto_tools(said, set(), set(AG.TOOLS), ask_all=True)[1])
 check("ask first: a sum with a number still asks for the calculator",
       WT.plan_auto_tools("how much is 12 x 7", set(), set(AG.TOOLS), ask_all=True)[1]
-      == ["calculator"])
+      == ["calculator"]
+      and WT.plan_auto_tools("how much is half of ninety", set(), set(AG.TOOLS),
+                             ask_all=True)[1] == ["calculator"])
 
 L.set_limit(WT.AUTO_TOOLS_LIMIT, True)
 said = []
