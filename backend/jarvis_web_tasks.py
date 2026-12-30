@@ -1364,6 +1364,9 @@ _WEB_WORDS = _re.compile(
 #: "Turn off the lights" switches them; it does not ask to read them.
 _HOME_COMMAND = _re.compile(
     r"\b(?:turn|switch|set|lock|unlock|open|close|dim|brighten)\b", _re.I)
+#: ...but "what is the thermostat set to?" is a question, and does read them.
+_HOME_QUESTION = _re.compile(
+    r"^\W*(?:what|which|how|is|are|was|were|did|does|do|has|have)\b", _re.I)
 
 
 #: "Book" and "booking" as THINGS, taken out before asking whether the words want
@@ -1401,7 +1404,8 @@ def tools_for_task(words, *, strict: bool = False) -> list:
     # "How much is too much coffee" is no sum.
     if strict and "calculator" in out and not _SUM_WORDS.search(text):
         out.remove("calculator")
-    if _HOME_COMMAND.search(text) and "home_read" in out:
+    if (_HOME_COMMAND.search(text) and not _HOME_QUESTION.match(text)
+            and "home_read" in out):
         out.remove("home_read")
     return out
 

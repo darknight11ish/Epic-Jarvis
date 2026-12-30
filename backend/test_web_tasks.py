@@ -1011,6 +1011,7 @@ cards.clear()
 check("ask me first: 'search my notes' is not a web search, 'turn off the lights' reads nothing",
       WT.tools_for_task("search my notes", strict=True) == []
       and WT.tools_for_task("turn off the lights") == []
+      and WT.tools_for_task("what is the thermostat set to?") == ["home_read"]
       and WT.tools_for_task("search the web for it", strict=True) == ["web_search"])
 for said in ("recommend me a good book", "I finished my book last night",
              "reserve judgement on that", "what's my booking number",
