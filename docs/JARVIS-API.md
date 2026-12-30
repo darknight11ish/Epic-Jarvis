@@ -48326,10 +48326,13 @@ Request: `{"items": [...]}`, at most 50. Each item:
 | Field | |
 |---|---|
 | `id` | 8-64 of `A-Za-z0-9_-`, made on the phone |
-| `kind` | `reminder`, `alarm`, `timer`, `note` or `chat` |
+| `kind` | `reminder`, `alarm`, `timer`, `note`, `chat`, and since 2026-12-30 `repeating` or `list_item` |
+| `repeat` | for `repeating`: `daily`, `weekdays`, `weekly`, `monthly` or `yearly`; `due` is the next time the phone rings it |
+| `first` | for `repeating`, optional: the first date, `YYYY-MM-DD`, so a monthly or yearly one keeps its day (the 31st is not fixed to the 28th by February) |
+| `list` | for `list_item`: the list's name |
 | `text` | the owner's words, at most 4000 characters |
 | `made` | when, epoch seconds |
-| `due` | for the three that ring, epoch seconds |
+| `due` | for those that ring, epoch seconds |
 | `answer` | for `chat`, what the phone's model said |
 | `retry` | `true` after the owner tapped "Try again" on a refused or unsure item |
 
@@ -48356,6 +48359,25 @@ fact from it, in one conversation per day (`phone-YYYYMMDD`).
 
 The phone lists only what was typed: nothing heard by its own talk button, and
 nothing from an Incognito chat.
+
+Reminders and list items made in the phone's own "My day" are copied (the
+owner, 2026-12-30): the phone keeps its own and rings it itself. It skips the
+PC's notice for that job only while it still has that reminder and rings it at
+the PC's time; one deleted on the phone or moved on the PC rings from the PC
+too. A repeat that starts later is `kept` until its first time is next, so it
+cannot ring early. Calendar entries are not copied. After copying, an edit or
+delete on one side does not change the other. Anything said with the talk
+button while the PC was away is never copied, and neither is anything saved in
+My day before copying existed (the phone cannot tell which of it was spoken).
+
+What waits, and what counts as copied, belongs to one PC. Unpairing, or pairing
+with a different address, drops what was waiting and copies My day afresh. The
+phone knows a PC only by its address, so the same PC at a new address counts as
+a different one (the ledger here stops anything being added twice).
+
+Known limits: if the phone and the PC are in different time zones a repeat may
+ring twice or at the PC's clock time; if the answer to a send is lost and the
+item is deleted on the phone before the next send, the PC keeps its copy.
 
 A PC without this route answers 404: the phone keeps everything and says to
 update Atlas on the PC.

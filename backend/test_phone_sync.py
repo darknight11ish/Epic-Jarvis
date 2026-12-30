@@ -266,6 +266,38 @@ P._DEFAULT = world(name="route")[0]
 Handler(P.PATH, json.dumps({"items": []}).encode()).do_POST()
 check("an empty send is fine", Handler.sent == (200, {"ok": True, "results": []}), Handler.sent)
 
+print("reminders and list items copied from the phone's My day")
+sync, sched = world(name="day")
+now = time.time()
+r = one(sync, id="day-item-0001", kind="list_item", text="milk", list="shopping", made=now)
+check("a list item lands on that list",
+      r["state"] == "saved" and [t["text"] for t in sched.todos("shopping")] == ["milk"], r)
+one(sync, id="day-item-0001", kind="list_item", text="milk", list="shopping", made=now)
+check("sent twice, there once", len(jobs(sched)) == 1, len(jobs(sched)))
+r = one(sync, id="day-item-0002", kind="list_item", text="x", list="!!", made=now)
+check("a list name the PC cannot use is said", r["state"] == "dropped" and r.get("why"), r)
+soon = now + 3600
+lt = time.localtime(soon)
+soon = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, lt.tm_hour, lt.tm_min, 0, 0, 0, -1))
+for i, repeat in enumerate(("daily", "weekly", "monthly", "yearly")):
+    r = one(sync, id=f"day-rep-000{i}", kind="repeating", text=f"pills {repeat}", repeat=repeat,
+            made=now, due=soon)
+    check(f"a {repeat} reminder repeats on the PC at the phone's next time",
+          r["state"] == "saved" and r.get("job") and abs(r["due"] - soon) < 90, r)
+lt = time.localtime(soon)
+first = f"2020-{lt.tm_mon:02d}-31"
+r = one(sync, id="day-rep-0011", kind="repeating", text="rent", repeat="monthly", made=now,
+        due=soon, first=first)
+with sched._lock, sched._db() as c:
+    rent = c.execute("SELECT rule FROM jobs WHERE text = 'rent'").fetchone()
+check("a monthly one keeps its first day of the month",
+      rent is not None and json.loads(rent[0])["day"] == 31, (r, rent and rent[0]))
+r = one(sync, id="day-rep-0009", kind="repeating", text="later", repeat="daily",
+        made=now, due=soon + 10 * 86400)
+check("a repeat that starts later waits, so it cannot ring early", r["state"] == "kept", r)
+r = one(sync, id="day-rep-0010", kind="repeating", text="odd", repeat="hourly", made=now, due=soon)
+check("an unknown repeat is not guessed", r["state"] == "dropped", r)
+
 print()
 print(f"{len(COUNT) - len(FAILS)} passed, 0 skipped, {len(FAILS)} failed")
 if FAILS:

@@ -1,0 +1,1 @@
+- **Phone reminders and lists reach your PC.** Reminders and list items you made in the phone's own My day are copied to the PC when it is reachable, and the phone says what it added. The phone keeps its own. Calendar entries are not copied yet. Both the PC and the phone need this version.

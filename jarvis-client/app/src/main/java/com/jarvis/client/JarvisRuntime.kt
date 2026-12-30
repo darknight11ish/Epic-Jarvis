@@ -1825,7 +1825,10 @@ object JarvisRuntime {
     )
 
     private const val PHONE_SYNC_FILE = "phone-sync.json"
-    private val phoneSyncRunning = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val phoneSyncTurn = com.jarvis.client.offline.SyncTurn()
+
+    /** A new address and key are being tried: nothing is sent until that is settled. */
+    @Volatile var pairingNow = false
 
     /**
      * Hands the phone's to-send list to the PC: by itself when the link is back
@@ -1835,14 +1838,23 @@ object JarvisRuntime {
     fun kickPhoneSync(byTap: Boolean = false) {
         val app = appContext ?: return
         if (!::api.isInitialized) return
-        if (_link.value != LinkState.CONNECTED || _stale.value) return
-        if (!byTap && !pcWaitSettings(app).auto) return
-        if (!phoneSyncRunning.compareAndSet(false, true)) return
+        if (_link.value != LinkState.CONNECTED || _stale.value || pairingNow) return
+        if (!phoneSyncTurn.ask(byTap)) return
         scope.launch {
             try {
-                sendPhoneItems(app)
+                val tapped = phoneSyncTurn.begin()
+                phoneSync.bind(settings.host.value)
+                // Listed even when sending by itself is off, so "Send now" shows.
+                withContext(Dispatchers.IO) {
+                    phoneSync.offerMyDay(
+                        com.jarvis.client.offline.MyDayAndroid.book(app).data(),
+                        java.time.LocalDateTime.now(),
+                        java.time.ZoneId.systemDefault(),
+                    )
+                }
+                if (tapped || pcWaitSettings(app).auto) sendPhoneItems(app)
             } finally {
-                phoneSyncRunning.set(false)
+                if (phoneSyncTurn.end()) kickPhoneSync()
             }
         }
     }
@@ -1853,7 +1865,7 @@ object JarvisRuntime {
         val tried = HashSet<String>()
         val answers = ArrayList<com.jarvis.client.offline.PhoneSyncRules.Result>()
         var changed = false
-        while (_link.value == LinkState.CONNECTED && !_stale.value) {
+        while (_link.value == LinkState.CONNECTED && !_stale.value && !pairingNow) {
             val batch = phoneSync.nextBatch(tried)
             if (batch.isEmpty()) break
             batch.forEach { tried.add(it.id) }
@@ -1877,6 +1889,19 @@ object JarvisRuntime {
         // Clock app already rings is not also set here.
         if (changed) _scheduleTick.update { it + 1 }
     }
+
+    /**
+     * The PC's times this phone already rings itself (offline/PhoneSync.kt),
+     * among [around]. My day unreadable (before the first unlock) means none of
+     * its copies count, so the PC's notice still rings.
+     */
+    private fun rungHere(app: Context, around: List<Pair<String, Double>>): List<Pair<String, Double>> =
+        phoneSync.state.value.rungPairs(
+            runCatching { com.jarvis.client.offline.MyDayAndroid.book(app).data() }
+                .getOrDefault(com.jarvis.client.offline.MyDay.Data()),
+            java.time.ZoneId.systemDefault(),
+            around,
+        )
 
     /** A note, timer or alarm the phone just did: the PC should get it. */
     private fun rememberForPc(action: com.jarvis.client.offline.PhoneTools.Action) {
@@ -2154,7 +2179,8 @@ object JarvisRuntime {
         val now = java.time.LocalDateTime.now()
         com.jarvis.client.offline.MyDayWords.parse(text, now)?.let { command ->
             if (incognito) return com.jarvis.client.offline.MyDayBook.INCOGNITO
-            return com.jarvis.client.offline.MyDayAndroid.book(app).run(command, now)
+            return com.jarvis.client.offline.MyDayAndroid.book(app)
+                .run(command, now, provenance == com.jarvis.client.net.Provenance.VOICE)
         }
         val said = com.jarvis.client.offline.HowYouLike.read(text) ?: return null
         if (incognito) return com.jarvis.client.offline.HowYouLike.INCOGNITO_LINE
@@ -2349,9 +2375,8 @@ object JarvisRuntime {
 
     /**
      * Keeps [command] in this phone's own reminders, or says why not; null when
-     * the words were pasted or shared, which are never kept. A one-off typed
-     * reminder is also copied to the PC when it is back. A repeating one is
-     * not: the PC's copy could ring only once.
+     * the words were pasted or shared, which are never kept. A typed one is
+     * also copied to the PC when it is back; a spoken one never is.
      */
     private fun phoneDayReminder(
         app: android.content.Context,
@@ -2370,7 +2395,7 @@ object JarvisRuntime {
         return runCatching {
             val book = com.jarvis.client.offline.MyDayAndroid.book(app)
             val before = book.data().reminders.size
-            val line = book.run(add, now)
+            val line = book.run(add, now, heardHere = spoken)
             if (book.data().reminders.size == before) return@runCatching line
             val canRing = androidx.core.app.NotificationManagerCompat.from(app).areNotificationsEnabled()
             line + com.jarvis.client.offline.PhoneDayReminderWords.kept(canRing)
@@ -3430,6 +3455,14 @@ object JarvisRuntime {
                     }
                 }
         }
+        // A reminder or list item added on the phone while the PC is here.
+        scope.launch {
+            com.jarvis.client.offline.MyDayAndroid.changes.collect {
+                kickPhoneSync()
+                // One deleted here must ring from the PC's copy again.
+                _scheduleTick.update { it + 1 }
+            }
+        }
         // "Send them by themselves" turned on while the PC is reachable: go now.
         scope.launch {
             com.jarvis.client.offline.PcWaitSettings.changes.collect {
@@ -3725,7 +3758,10 @@ object JarvisRuntime {
                 (schedule() as? ApiResult.Ok)
                     ?.let { com.jarvis.client.net.Schedule.parse(it.value) }
                     ?.let { view ->
-                        val elsewhere = phoneSync.state.value.rung.map { it.job to it.due }
+                        val elsewhere = rungHere(
+                            app,
+                            view.jobs.flatMap { job -> (listOfNotNull(job.due) + job.later).map { job.id to it } },
+                        )
                         runCatching { com.jarvis.client.service.PhoneAlarms.sync(app, view, elsewhere) }
                     }
                 // The "Coming up soon" nudge reads a saved copy of that list,
@@ -13779,8 +13815,9 @@ object JarvisRuntime {
                 part?.firedAt ?: job?.firedAt, arrived / 1000.0, job?.ageSeconds,
             )
             // The phone's Clock app already rang this one (offline/PhoneSync.kt).
-            if (com.jarvis.client.net.PhoneRing.rungElsewhere(
-                    phoneSync.state.value.rung.map { it.job to it.due }, id, job?.firedDue,
+            val firedDue = job?.firedDue
+            if (firedDue != null && com.jarvis.client.net.PhoneRing.rungElsewhere(
+                    rungHere(context, listOf(id to firedDue)), id, firedDue,
                 )
             ) {
                 return@launch
