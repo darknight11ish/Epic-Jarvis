@@ -335,6 +335,23 @@ def t_scroll_and_read_each_raise_one_card():
     code, out = stage(doc(step={"action": "scroll", "text": "sideways"}), gate)
     check("a scroll with no real way is refused before any card",
           code == 400 and not gate.calls, (code, out))
+    # A window title with a send or delete word, or "Pinterest", stops no read
+    # or scroll (neither sends or deletes anything); money, PIN and code screens do.
+    for title, want in (("How to post a letter", 202), ("Delete cookies - Help", 202),
+                        ("Home / Pinterest", 202), ("Spin class times", 202),
+                        ("Enter your PIN", 409), ("Online banking", 409),
+                        ("Your verification code", 409), ("Reset your password", 409)):
+        for step in ({"action": "read"}, {"action": "scroll", "text": "down"}):
+            fresh()
+            code, out = stage(doc(step=step, snapshot=dict(snapshot(), title=title)),
+                              Gate(Verdict(True, outcome="approved")))
+            check(f"{step['action']} with the title {title!r}: {want}", code == want, (code, out))
+    fresh()
+    code, out = stage(doc(snapshot=dict(snapshot(), title="How to post a letter")),
+                      Gate(Verdict(True, outcome="approved")))
+    check("a tap still reads the title for send words", code == 409, (code, out))
+    fresh()
+    gate = Gate(Verdict(True, outcome="approved"))
     code, out = stage(doc(step={"action": "read"}, app="com.android.settings",
                           allowed=["com.android.settings"],
                           snapshot=snapshot(app="com.android.settings")), gate)

@@ -551,6 +551,25 @@ def _scan_words(*texts):
     return "", ""
 
 
+_PIN_WORD = re.compile(r"\bpins?\b", re.I)
+
+
+def _scan_screen(*texts):
+    """The words that stop a READ or a SCROLL (2026-12-30): a money, two-step or
+    secret screen. Not send or delete words - neither step can do either, so a
+    page titled "How to post a letter" is fine - and "pin" only as a word of its
+    own, so "Pinterest" is not a PIN screen."""
+    blob = " ".join(str(t or "") for t in texts)
+    for words, sentence in ((_MONEY, MONEY_APP), (_TWO_FACTOR, TWO_FACTOR),
+                            (tuple(w for w in _SECRET if w.strip() != "pin"), PASSWORD_FIELD)):
+        hit = _find_word(blob, words)
+        if hit:
+            return sentence, hit
+    if _PIN_WORD.search(blob):
+        return PASSWORD_FIELD, "pin"
+    return "", ""
+
+
 # "Refuse what a step DOES, not a word in the goal" (stage 1, 2026-12-25).
 #: Button words the substring lists above never held. Read as WHOLE words, and
 #: only from a button-sized label or an id, so an email row that mentions
@@ -767,7 +786,8 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
     title = ""
     if action != SHORTCUT and isinstance(doc.get("snapshot"), dict):
         title = _clean(doc["snapshot"].get("title"), 80)
-    refusal, _hit = _scan_words(label, title, target.get("text", ""), target.get("id", ""))
+    scan = _scan_screen if action in SCREEN_VERBS else _scan_words
+    refusal, _hit = scan(label, title, target.get("text", ""), target.get("id", ""))
     refusal = (refusal
                or _control_refusal(target.get("text", ""), target.get("id", ""))
                or _goal_refusal(why))
