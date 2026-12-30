@@ -339,7 +339,8 @@ def t_scroll_and_read_each_raise_one_card():
     # or scroll (neither sends or deletes anything); money, PIN and code screens do.
     for title, want in (("How to post a letter", 202), ("Delete cookies - Help", 202),
                         ("Home / Pinterest", 202), ("Spin class times", 202),
-                        ("Enter your PIN", 409), ("Online banking", 409),
+                        ("Enter your PIN", 409), ("Enter pincode", 409),
+                        ("Set up your PIN1", 409), ("PIN_code entry", 409), ("Online banking", 409),
                         ("Your verification code", 409), ("Reset your password", 409)):
         for step in ({"action": "read"}, {"action": "scroll", "text": "down"}):
             fresh()

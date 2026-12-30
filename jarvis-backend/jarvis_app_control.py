@@ -551,7 +551,9 @@ def _scan_words(*texts):
     return "", ""
 
 
-_PIN_WORD = re.compile(r"\bpins?\b", re.I)
+#: "PIN" as its own word, with the endings it is written with (pincode, PIN1,
+#: mPIN, pin_code) - never inside "Spin" or "Pinterest".
+_PIN_WORD = re.compile(r"(?<![a-z])m?pin(?:s|code|codes|number|pad|entry)?(?![a-z])", re.I)
 
 
 def _scan_screen(*texts):
