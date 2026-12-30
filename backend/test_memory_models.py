@@ -402,7 +402,8 @@ def t_lockdown_stops_the_download_and_keeps_a_model_already_here():
     hub.snapshot_download = snapshot_download
     asks = types.ModuleType("jarvis_asks_first")
     old = {n: sys.modules.get(n) for n in ("huggingface_hub", "jarvis_asks_first")}
-    old_env = {n: os.environ.pop(n, None) for n in ("HF_HUB_OFFLINE", "FASTEMBED_CACHE_PATH")}
+    old_env = {n: os.environ.pop(n, None)
+               for n in (*M._OFFLINE_ENV, "FASTEMBED_CACHE_PATH")}
     old_cached = M._cached_snapshot
     sys.modules["huggingface_hub"], sys.modules["jarvis_asks_first"] = hub, asks
     model = M.EMBED_MODEL_DEFAULT
