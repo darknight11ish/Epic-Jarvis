@@ -65,7 +65,14 @@ object Modes {
         val summary: String get() = if (lines.isEmpty()) about else lines.joinToString(" · ")
     }
 
-    data class Active(val name: String, val title: String, val colour: String, val layout: String)
+    /** [at]: when it was turned on, so turning the same mode on again counts as new. */
+    data class Active(
+        val name: String,
+        val title: String,
+        val colour: String,
+        val layout: String,
+        val at: String = "",
+    )
 
     data class Rule(val mode: String, val words: String)
 
@@ -80,15 +87,25 @@ object Modes {
         val gone: List<Choice> get() = modes.filter { it.hidden }.map { Choice(it.name, it.title) } + removed
     }
 
+    /** [handled]: the activation already acted on. [setByMode]: Simple Home is on because of it. */
+    data class HomeMemory(val handled: String = "", val setByMode: Boolean = false)
+
+    /** [set]: Simple Home to set, or null to leave it alone. */
+    data class HomeStep(val set: Boolean?, val memory: HomeMemory)
+
     /**
      * A mode with the Simple desktop screen means Simple Home on this phone while
-     * it is on. Returns (simple home, a mode turned it on) to set, or null to
-     * leave things alone. Only Simple Home a mode turned on is turned off again.
+     * it is on. It acts ONCE per activation: after that the owner's own choice
+     * stands, however often the screen is rebuilt (2026-12-30). Only Simple Home
+     * a mode turned on is turned off again, and a change by hand clears
+     * [HomeMemory.setByMode] (`AppearanceStore.setLook`).
      */
-    fun homeStep(layout: String, simpleNow: Boolean, setByMode: Boolean): Pair<Boolean, Boolean>? = when {
-        layout == "simple" -> if (simpleNow) null else true to true
-        setByMode -> false to false
-        else -> null
+    fun homeStep(activation: String, layout: String, simpleNow: Boolean, memory: HomeMemory): HomeStep = when {
+        layout != "simple" ->
+            HomeStep(if (memory.setByMode && simpleNow) false else null, HomeMemory())
+        memory.handled == activation -> HomeStep(null, memory)
+        simpleNow -> HomeStep(null, memory.copy(handled = activation))
+        else -> HomeStep(true, HomeMemory(activation, setByMode = true))
     }
 
     /** What Home's mode chip says. */
@@ -141,7 +158,8 @@ object Modes {
         return View(
             modes = rows.objects().mapNotNull { modeOf(it) },
             active = on?.text("name")?.let {
-                Active(it, on.text("title") ?: it, on.text("colour") ?: "grey", on.text("layout") ?: "")
+                Active(it, on.text("title") ?: it, on.text("colour") ?: "grey", on.text("layout") ?: "",
+                    on.text("at") ?: "")
             },
             removed = answer["removed"].objects().mapNotNull { choiceOf(it) },
             rules = answer["rules"].objects().mapNotNull { r ->

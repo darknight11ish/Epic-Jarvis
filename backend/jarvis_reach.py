@@ -1801,8 +1801,9 @@ OUTBOUND_DETAIL = ("Each way something can leave your PC or phone: what is sent,
                    + OUTBOUND_CHECKED + ". It does not change with your settings.")
 OUTBOUND_NOTES = (
     "Atlas keeps no list of the exact words it sent, apart from chatbot conversations in History.",
-    "Cloud chat and Live questions are sent without asking OpenRouter to keep nothing; only "
-    "chatbot conversations ask that.",
+    "Every OpenRouter request (chat, Live, chatbot conversations, the phone's free cloud) asks "
+    "it to use only companies that keep nothing. When it has none for a model it refuses, so "
+    "some free models may not work. What the other companies keep is up to their own terms.",
     "\"What left this PC\" shows the time, feature, website and size. It misses web searches "
     "through SearXNG, chatbot website windows, Atlas's own browser, commands, plug-ins, code "
     "pushes and model downloads. Switching the \"answer style\" plug-in off stops it recording.",
@@ -1846,8 +1847,8 @@ def outbound_groups() -> list:
             _f("Opening the top 2 search results", "Those websites", "The page address",
                "Better answers", "No"),
             _f("\"Find me an app\"", "Your search service", "What you said the app should do "
-               "(3 searches)", "To find apps", "No", "Stops it",
-               "Does NOT stop it"),
+               "(3 searches)", "To find apps", "A card every time, showing the words",
+               "Stops it", "Asks"),
             _f("Parking prices", "OpenStreetMap and Seattle's map service",
                "The place you typed", "To answer the question", "No"),
             _f("Wi-Fi test", "Microsoft's connection-test page", "Nothing of yours",
@@ -1857,7 +1858,7 @@ def outbound_groups() -> list:
                "No for app updates (there is a switch); the model check is your press",
                "Stops them", "Does NOT stop them"),
             _f("First download of a missing memory-search or voice-check model", "Hugging Face",
-               "The model's name", "A one-time download", "No", "Stops it", "Does NOT stop it"),
+               "The model's name", "A one-time download", "No", "Stops it", "Stops it"),
             _f("Installing an Atlas update", "GitHub, sometimes PyPI", "Nothing of yours",
                "To update", "Your press", "Does NOT stop it once an update was found",
                "Does NOT stop it"),
@@ -1890,9 +1891,10 @@ def outbound_groups() -> list:
             _f("Calendar by private link or CalDAV", "Your calendar server",
                "Your sign-in or secret link, dates", "To read your calendar", "No", "Stops it", "Asks"),
             _f("Google Calendar and Tasks, reading", "Google", "Your access key, dates",
-               "To read your day", "No", "Stops it", "Does NOT stop it"),
+               "To read your day", "No", "Stops it", "Stops it"),
             _f("Google Calendar and Tasks, changing", "Google", "Title, time, place, notes",
-               "Because you asked", "A card every time", "Stops it", "Asks"),
+               "Because you asked", "A card every time", "Stops it",
+               "Asks to add. Changing or ticking off needs a read, which it stops"),
             _f("Checking an account works", "That service", "That account's own key",
                "You asked", "No", "Stops it", "Does NOT stop it"),
             _f("GitHub, reading (a plain question works even with GitHub tools off)", "GitHub",
@@ -1964,8 +1966,9 @@ def outbound_groups() -> list:
                "-", "-"),
             _f("Free cloud when the PC is off (off as shipped)",
                "Groq, then Cerebras, then OpenRouter: up to three on one yes",
-               "Your question, up to 2,000 characters. The card names only the first company "
-               "and shows only the first 160 characters", "To answer without the PC",
+               "Your question, up to 2,000 characters; the card shows every word sent and names "
+               "every company that may get it. \"Cloud first\" also sends this chat's earlier "
+               "cloud messages", "To answer without the PC",
                "A card for each question, or a 2-hour yes. On \"Just this phone\" with \"Cloud "
                "first\", no card", "Phone Offline stops it", "As last heard from the PC"),
             _f("Model and app update downloads", "Hugging Face, GitHub, or a link you paste",

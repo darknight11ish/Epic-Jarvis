@@ -997,6 +997,24 @@ LIMITS: tuple = (
     # Tools that turn on by themselves for the task (jarvis_web_tasks.py part 3,
     # 2026-12-20): a low-risk tool the owner's own words need is on for that
     # request only; a tool that touches privacy asks the Tools page's own card.
+    # The PC's half of App control (jarvis_app_control.py; the owner's pick
+    # "Build all", 2026-12-30). ON is a loosening and asks one card, under
+    # change_own_config so it can never be set to run without asking; OFF is
+    # at once. It opens the door only: every tap or typing still has its own
+    # card, and the phone has its own switch and app list.
+    Limit("app_control", "app_control", "enabled",
+          "Let Atlas work in apps on my phone (App control)", "bool", False,
+          loosening="up", app="both",
+          action="change_own_config",
+          note="Off by default. It is this PC's switch for App control. On: Atlas may ask "
+               "to tap or type in apps you allowed on your phone, one card for each step. "
+               "The phone also needs its own App control switch, the app on its list and "
+               "Android's Accessibility switch. Banking, payment and password apps are "
+               "always refused.",
+          card_more="Atlas could then ask to tap or type in the apps you allowed on your "
+                    "phone, with one card for each step. Reading or scrolling a screen with "
+                    "\"ask me every time\" chosen would work too. Banking, payment and "
+                    "password apps stay refused."),
     # Turning it ON is a loosening and asks one card; OFF is at once.
     Limit("web_auto_tools", "web_tasks", "auto_tools",
           "Switch on read-only tools without asking me", "bool", False,

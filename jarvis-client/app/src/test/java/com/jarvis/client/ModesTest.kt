@@ -63,10 +63,24 @@ class ModesTest {
 
     @Test
     fun only_simple_home_a_mode_turned_on_is_turned_off_again() {
-        assertEquals(true to true, Modes.homeStep("simple", simpleNow = false, setByMode = false))
-        assertNull(Modes.homeStep("simple", simpleNow = true, setByMode = false))
-        assertEquals(false to false, Modes.homeStep("", simpleNow = true, setByMode = true))
-        assertNull(Modes.homeStep("", simpleNow = true, setByMode = false))
+        val none = Modes.HomeMemory()
+        val on = Modes.homeStep("t@1", "simple", simpleNow = false, memory = none)
+        assertEquals(Modes.HomeStep(true, Modes.HomeMemory("t@1", setByMode = true)), on)
+        assertNull(Modes.homeStep("t@1", "simple", simpleNow = true, memory = none).set)
+        assertEquals(false, Modes.homeStep("", "", simpleNow = true, memory = on.memory).set)
+        assertNull(Modes.homeStep("", "", simpleNow = true, memory = none).set)
+    }
+
+    @Test
+    fun a_hand_choice_survives_the_screen_being_rebuilt() {
+        val on = Modes.HomeMemory("t@1", setByMode = true)
+        // Turned off by hand (setByMode cleared by setLook), then the screen rebuilt.
+        val off = Modes.homeStep("t@1", "simple", simpleNow = false, memory = on.copy(setByMode = false))
+        assertNull(off.set)
+        // Off then on again by hand: ending the mode leaves it on.
+        assertNull(Modes.homeStep("", "", simpleNow = true, memory = off.memory).set)
+        // Turning the mode on again is new, and applies.
+        assertEquals(true, Modes.homeStep("t@2", "simple", simpleNow = false, memory = off.memory).set)
     }
 
     @Test

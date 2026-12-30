@@ -3752,7 +3752,21 @@ def _page_file(name: str) -> Repair:
                   why="the browser page asks for this file and gets 'not found'")
 
 
+#: A chat question OpenRouter refuses because nobody there keeps nothing is said
+#: in plain words, not as the service's own error text (2026-12-30).
+CLOUD_REFUSAL_WORDS = Repair(
+    name="cloud-refusal-words",
+    filename="jarvis_hud.py",
+    probes=("first_error = _api.refusal_in_words(exc)",),
+    anchor=("                    first_error = exc\n"
+            "                    break\n"),
+    replace_with=_block("repair-cloud-refusal-words.txt"),
+    why="a refusal from OpenRouter shows its raw error instead of a plain sentence",
+)
+
+
 TODAYS_PIECES = (
+    CLOUD_REFUSAL_WORDS,
     SKILL_FILE_KINDS, SKILL_INSTALL_GUARD,
     HUD_MODEL_ADDRESS, LEARNER_MODEL_ADDRESS, GALAXY_CORE_NAME,
     UNSTAMPED_NAME, BANNER_NAME,

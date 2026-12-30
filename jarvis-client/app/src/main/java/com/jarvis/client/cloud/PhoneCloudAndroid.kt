@@ -2,6 +2,7 @@ package com.jarvis.client.cloud
 
 import android.content.Context
 import com.jarvis.client.localai.SharedPrefsLocalAiFlags
+import com.jarvis.client.screenshots.ScreenshotStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,9 +19,10 @@ object PhoneCloudAndroid {
     /**
      * A question waiting on the card. [shown] is the line put in the chat
      * while it waits, which the answer replaces; [kept] is the "kept for your
-     * PC" line, if the question was also kept.
+     * PC" line, if the question was also kept. [routes] are the services the
+     * card names, and the only ones a yes on it covers.
      */
-    data class Ask(val question: String, val route: CloudRoute, val shown: String, val kept: String?)
+    data class Ask(val question: String, val routes: List<CloudRoute>, val shown: String, val kept: String?)
 
     private val _ask = MutableStateFlow<Ask?>(null)
     val ask: StateFlow<Ask?> = _ask.asStateFlow()
@@ -36,25 +38,40 @@ object PhoneCloudAndroid {
 
     private fun keys(context: Context) = CloudKeyStore(context)
 
-    /** The first service that would be tried now, or null when none is ready. */
-    fun firstUsable(context: Context): CloudRoute? {
+    /** The services a card would name now, in order; empty when none is ready ([CloudRoster.onCard]). */
+    fun cardRoutes(context: Context): List<CloudRoute> {
         val k = keys(context)
-        return roster.usable { k.has(it.id) }.firstOrNull()
+        return roster.onCard { k.has(it.id) }
     }
 
-    /** True while "Yes for this session" holds. */
-    val sessionGranted: Boolean get() = grant.active
+    /** True while a "Yes for this session" covers a service that could be asked now. */
+    fun sessionReady(context: Context): Boolean {
+        val k = keys(context)
+        return roster.usable { k.has(it.id) }.any(grant::covers)
+    }
+
+    /** True while "Yes for this session" holds and its card named [route]. */
+    fun sessionCovers(route: CloudRoute): Boolean = grant.covers(route)
+
+    /** The services (ids) the owner's yes named for [question]. */
+    fun named(question: String): Set<String> = grant.named(question)
+
+    /** "Send once" is used up. */
+    fun spendOnce() = grant.spend()
+
+    /** Words from this phone's screenshots never reach a cloud model (2026-12-27). */
+    fun fromScreenshot(context: Context, words: String): Boolean = ScreenshotStore.carries(context, words)
 
     /** Puts the card up for [question]. */
-    fun showCard(question: String, route: CloudRoute, shown: String, kept: String?) {
-        _ask.value = Ask(question, route, shown, kept)
+    fun showCard(question: String, routes: List<CloudRoute>, shown: String, kept: String?) {
+        _ask.value = Ask(question, routes, shown, kept)
     }
 
     /** Takes the card down and records the owner's answer. Returns the card's question, or null. */
     fun answerCard(answer: CloudGrant.Answer): Ask? {
         val held = _ask.value ?: return null
         _ask.value = null
-        grant.answer(answer, held.question)
+        grant.answer(answer, held.question, held.routes)
         return held
     }
 
@@ -66,10 +83,18 @@ object PhoneCloudAndroid {
         val result = PhoneCloudBackup(
             roster,
             { k.has(it.id) },
-            { q -> CloudState(s.enabled, s.pcLockdown, incognito, grant.allows(q)) },
+            { q ->
+                CloudState(
+                    enabled = s.enabled,
+                    pcLockdown = s.pcLockdown,
+                    incognito = incognito,
+                    named = named(q),
+                    fromScreenshot = fromScreenshot(context, q),
+                )
+            },
             client::send,
         ).answer(question)
-        grant.spend()
+        spendOnce()
         return result
     }
 

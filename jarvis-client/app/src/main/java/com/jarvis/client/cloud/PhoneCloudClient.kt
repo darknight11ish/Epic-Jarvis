@@ -68,14 +68,7 @@ class PhoneCloudClient(private val keys: CloudKeyStore) {
             .build()
         runCatching {
             http.newCall(request).execute().use { r ->
-                when {
-                    r.code == 401 || r.code == 403 -> CloudOutcome.KeyRefused
-                    r.code == 429 -> CloudOutcome.TooMany
-                    !r.isSuccessful -> CloudOutcome.Failed("HTTP ${r.code}")
-                    else -> CloudRequest.parse(r.body?.string().orEmpty())
-                        ?.let { CloudOutcome.Answered(it) }
-                        ?: CloudOutcome.Failed("no answer in the reply")
-                }
+                CloudRequest.outcome(route, r.code, if (r.isSuccessful) r.body?.string().orEmpty() else "")
             }
         }.getOrElse { CloudOutcome.Failed(it.javaClass.simpleName) }
     }

@@ -365,6 +365,43 @@ def test_round():
           r("http://127.0.0.1:11434/v1/chat/completions", payload()) == "LOCAL")
 
 
+def test_keep_nothing():
+    """OpenRouter is asked to keep nothing on Atlas Live's tool rounds too
+    (the owner, 2026-12-30), and a refusal is said in plain words."""
+    sent = []
+
+    def send(req):
+        sent.append(json.loads(req.data))
+        return Resp(b"data: [DONE]\n")
+
+    orouter = dict(pid="openrouter_api", model="openrouter/free")
+    url = "http://127.0.0.1:11434/v1/chat/completions"
+    r = T.Relay(lambda u, p: "LOCAL", mode="private_safe", gate_check=Gate(),
+                lane_state=state(**orouter), send=send, egress=lambda u, b: "")
+    mine = payload()
+    mine["provider"] = {"zdr": False, "order": ["someone"]}
+    r(url, mine)
+    check("11. OpenRouter is asked to keep nothing, and nothing loosens it",
+          sent[0].get("provider") == {"zdr": True}, sent[0])
+    r = T.Relay(lambda u, p: "LOCAL", mode="private_safe", gate_check=Gate(),
+                lane_state=state(), send=send, egress=lambda u, b: "")
+    r(url, payload())
+    check("11. another service gets no provider field", "provider" not in sent[1], sent[1])
+    for code in (404, 503):
+        def refuse(req, code=code):
+            raise urllib.error.HTTPError(req.full_url, code, "none", {}, None)
+
+        settings()
+        r = T.Relay(lambda u, p: "LOCAL", mode="private_safe", gate_check=Gate(),
+                    lane_state=state(**orouter), send=refuse, egress=lambda u, b: "")
+        check(f"11. {code}: this PC answers, and says nobody there keeps nothing",
+              r(url, payload()) == "LOCAL" and "keep nothing" in r.notice
+              and "This PC answered instead." in r.notice, r.notice)
+    for where in (HERE / "jarvis_agent.py", HERE.parent / "jarvis-backend" / "jarvis_agent.py"):
+        check(f"11. {where.parent.name}: the turn says the notice",
+              "tell_owner(streamer.notice)" in where.read_text(encoding="utf-8"))
+
+
 def test_for_turn():
     settings(brain="free", approval="standing", tools="cloud_asks")
     live("what is the capital of Japan")
@@ -389,7 +426,7 @@ def test_hook_and_twins():
 
 def main():
     for t in (test_router, test_clean, test_private_safe, test_any_with_card, test_round,
-              test_for_turn, test_owner_limit, test_stays_local, test_held_ask,
+              test_keep_nothing, test_for_turn, test_owner_limit, test_stays_local, test_held_ask,
               test_hook_and_twins):
         try:
             t()

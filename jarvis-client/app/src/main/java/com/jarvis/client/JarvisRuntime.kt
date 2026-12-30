@@ -1825,7 +1825,10 @@ object JarvisRuntime {
     )
 
     private const val PHONE_SYNC_FILE = "phone-sync.json"
-    private val phoneSyncRunning = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val phoneSyncTurn = com.jarvis.client.offline.SyncTurn()
+
+    /** A new address and key are being tried: nothing is sent until that is settled. */
+    @Volatile var pairingNow = false
 
     /**
      * Hands the phone's to-send list to the PC: by itself when the link is back
@@ -1835,14 +1838,23 @@ object JarvisRuntime {
     fun kickPhoneSync(byTap: Boolean = false) {
         val app = appContext ?: return
         if (!::api.isInitialized) return
-        if (_link.value != LinkState.CONNECTED || _stale.value) return
-        if (!byTap && !pcWaitSettings(app).auto) return
-        if (!phoneSyncRunning.compareAndSet(false, true)) return
+        if (_link.value != LinkState.CONNECTED || _stale.value || pairingNow) return
+        if (!phoneSyncTurn.ask(byTap)) return
         scope.launch {
             try {
-                sendPhoneItems(app)
+                val tapped = phoneSyncTurn.begin()
+                phoneSync.bind(settings.host.value)
+                // Listed even when sending by itself is off, so "Send now" shows.
+                withContext(Dispatchers.IO) {
+                    phoneSync.offerMyDay(
+                        com.jarvis.client.offline.MyDayAndroid.book(app).data(),
+                        java.time.LocalDateTime.now(),
+                        java.time.ZoneId.systemDefault(),
+                    )
+                }
+                if (tapped || pcWaitSettings(app).auto) sendPhoneItems(app)
             } finally {
-                phoneSyncRunning.set(false)
+                if (phoneSyncTurn.end()) kickPhoneSync()
             }
         }
     }
@@ -1853,7 +1865,7 @@ object JarvisRuntime {
         val tried = HashSet<String>()
         val answers = ArrayList<com.jarvis.client.offline.PhoneSyncRules.Result>()
         var changed = false
-        while (_link.value == LinkState.CONNECTED && !_stale.value) {
+        while (_link.value == LinkState.CONNECTED && !_stale.value && !pairingNow) {
             val batch = phoneSync.nextBatch(tried)
             if (batch.isEmpty()) break
             batch.forEach { tried.add(it.id) }
@@ -1877,6 +1889,19 @@ object JarvisRuntime {
         // Clock app already rings is not also set here.
         if (changed) _scheduleTick.update { it + 1 }
     }
+
+    /**
+     * The PC's times this phone already rings itself (offline/PhoneSync.kt),
+     * among [around]. My day unreadable (before the first unlock) means none of
+     * its copies count, so the PC's notice still rings.
+     */
+    private fun rungHere(app: Context, around: List<Pair<String, Double>>): List<Pair<String, Double>> =
+        phoneSync.state.value.rungPairs(
+            runCatching { com.jarvis.client.offline.MyDayAndroid.book(app).data() }
+                .getOrDefault(com.jarvis.client.offline.MyDay.Data()),
+            java.time.ZoneId.systemDefault(),
+            around,
+        )
 
     /** A note, timer or alarm the phone just did: the PC should get it. */
     private fun rememberForPc(action: com.jarvis.client.offline.PhoneTools.Action) {
@@ -2154,7 +2179,8 @@ object JarvisRuntime {
         val now = java.time.LocalDateTime.now()
         com.jarvis.client.offline.MyDayWords.parse(text, now)?.let { command ->
             if (incognito) return com.jarvis.client.offline.MyDayBook.INCOGNITO
-            return com.jarvis.client.offline.MyDayAndroid.book(app).run(command, now)
+            return com.jarvis.client.offline.MyDayAndroid.book(app)
+                .run(command, now, provenance == com.jarvis.client.net.Provenance.VOICE)
         }
         val said = com.jarvis.client.offline.HowYouLike.read(text) ?: return null
         if (incognito) return com.jarvis.client.offline.HowYouLike.INCOGNITO_LINE
@@ -2208,11 +2234,12 @@ object JarvisRuntime {
             if (com.jarvis.client.cloud.PhoneOnlyCloudAndroid.level(app) == com.jarvis.client.cloud.PhoneOnlyCloud.Level.FIRST &&
                 cloudAloneMay(app, message, incognito)
             ) {
-                cloudAloneAnswer(app, message, incognito)?.let { line ->
+                val (line, result) = cloudAloneAnswer(app, message, incognito, cloudFirst = true)
+                if (line != null) {
                     chat.showPhoneAnswer(message, line)
                     return line
                 }
-                setNotice(com.jarvis.client.cloud.PhoneOnlyCloud.FELL_BACK)
+                setNotice(com.jarvis.client.cloud.PhoneOnlyCloud.fellBack(result))
             }
         }
         val on = app != null && com.jarvis.client.localai.LocalAiSettings(
@@ -2261,48 +2288,65 @@ object JarvisRuntime {
     /** A chat's exchanges that already went to the cloud. In memory only. */
     private var cloudAloneTurns: Pair<String, List<com.jarvis.client.cloud.PhoneOnlyCloud.Turn>> = "" to emptyList()
 
-    /** Whether [question] could go at all: not Incognito, not Offline, not private, a key saved. */
+    /** Whether [question] could go at all: not Incognito, not Offline, not private, no screenshot words, a key saved. */
     private fun cloudAloneMay(app: Context, question: String, incognito: Boolean): Boolean =
         !incognito && !com.jarvis.client.offline.PhoneOfflineAndroid.isOn(app) &&
             com.jarvis.client.cloud.CloudPrivacy.reason(question) == null &&
-            com.jarvis.client.cloud.PhoneOnlyCloudAndroid.firstUsable(app) != null
+            !com.jarvis.client.cloud.PhoneCloudAndroid.fromScreenshot(app, question) &&
+            com.jarvis.client.cloud.PhoneOnlyCloudAndroid.cardRoutes(app).isNotEmpty()
 
-    /** One approved question to the cloud, as the line the chat shows; null when it did not answer. */
-    private suspend fun cloudAloneAnswer(app: Context, question: String, incognito: Boolean): String? {
+    /**
+     * One approved question to the cloud: the line the chat shows (null when it
+     * did not answer) and what the send came to. [cloudFirst]: sent with no
+     * card at that level; otherwise a card's yes covers it.
+     */
+    private suspend fun cloudAloneAnswer(
+        app: Context,
+        question: String,
+        incognito: Boolean,
+        cloudFirst: Boolean,
+    ): Pair<String?, com.jarvis.client.cloud.PhoneCloudBackup.Result?> {
         val words = com.jarvis.client.cloud.PhoneOnlyCloud
         val id = chat.conversationIdNow()
         val before = if (cloudAloneTurns.first == id) cloudAloneTurns.second else emptyList()
-        // Earlier messages go only at "Cloud first", which says so; a card sends its question alone.
-        val first = com.jarvis.client.cloud.PhoneOnlyCloudAndroid.level(app) == com.jarvis.client.cloud.PhoneOnlyCloud.Level.FIRST
-        val sent = words.compose(question, if (first) before else emptyList())
+        val alone = com.jarvis.client.cloud.PhoneOnlyCloudAndroid
+        // Earlier messages go only at "Cloud first", which says so. A card sends
+        // its question alone, at every level, because that is all it shows.
+        val sent = if (cloudFirst) {
+            words.compose(question, before) { com.jarvis.client.cloud.PhoneCloudAndroid.fromScreenshot(app, it) }
+        } else {
+            com.jarvis.client.cloud.CloudRequest.words(question)
+        }
         setNotice(com.jarvis.client.cloud.CloudWords.WORKING)
         val result = runCatching {
-            com.jarvis.client.cloud.PhoneOnlyCloudAndroid.send(app, sent, incognito, granted = true)
+            if (cloudFirst) alone.sendFirst(app, sent, incognito) else alone.sendAsked(app, question, incognito)
         }.getOrNull()
         if (_notice.value == com.jarvis.client.cloud.CloudWords.WORKING) _notice.value = null
-        if (result !is com.jarvis.client.cloud.PhoneCloudBackup.Result.Answered) return null
+        if (result !is com.jarvis.client.cloud.PhoneCloudBackup.Result.Answered) return null to result
         cloudAloneTurns = id to (before + com.jarvis.client.cloud.PhoneOnlyCloud.Turn(question, result.text)).takeLast(words.MAX_TURNS)
-        return "${words.answered(result.route, withEarlier = sent != question.trim())}\n\n${result.text}"
+        val withEarlier = sent != com.jarvis.client.cloud.CloudRequest.words(question)
+        return "${words.answered(result.route, withEarlier, result.before)}\n\n${result.text}" to result
     }
 
     /** Puts the card up for [question], under [lead] in the chat. */
     private suspend fun offerCloudAlone(app: Context, question: String, incognito: Boolean, lead: String?): String {
         val words = com.jarvis.client.cloud.PhoneOnlyCloud
         val cloud = com.jarvis.client.cloud.PhoneCloudAndroid
-        // A "yes for this session" already covers it.
-        if (cloud.sessionGranted) {
-            val line = cloudAloneAnswer(app, question, incognito) ?: words.NO_ANSWER
+        // A "yes for this session" already covers it, for the services its card named.
+        if (com.jarvis.client.cloud.PhoneOnlyCloudAndroid.sessionReady(app)) {
+            val (said, result) = cloudAloneAnswer(app, question, incognito, cloudFirst = false)
+            val line = said ?: words.noAnswer(result)
             chat.showPhoneAnswer(question, line)
             return line
         }
-        val route = com.jarvis.client.cloud.PhoneOnlyCloudAndroid.firstUsable(app)
-        if (route == null) {
+        val routes = com.jarvis.client.cloud.PhoneOnlyCloudAndroid.cardRoutes(app)
+        if (routes.isEmpty()) {
             chat.showPhoneAnswer(question, words.NO_KEY_NOTE)
             return words.NO_KEY_NOTE
         }
         val shown = listOfNotNull(lead, words.waiting()).joinToString("\n\n")
         chat.showPhoneAnswer(question, shown)
-        cloud.showCard(question, route, shown, kept = null)
+        cloud.showCard(question, routes, shown, kept = null)
         return shown
     }
 
@@ -2315,6 +2359,7 @@ object JarvisRuntime {
             com.jarvis.client.cloud.PhoneOnlyCloudAndroid.level(app) == com.jarvis.client.cloud.PhoneOnlyCloud.Level.OFF -> words.IS_OFF
             com.jarvis.client.offline.PhoneOfflineAndroid.isOn(app) -> words.OFFLINE_NOTE
             last == null -> words.NOTHING_TO_ASK
+            com.jarvis.client.cloud.PhoneCloudAndroid.fromScreenshot(app, last) -> com.jarvis.client.cloud.CloudWords.SCREENSHOT
             else -> com.jarvis.client.cloud.CloudPrivacy.reason(last)?.let { words.stays(it) }
         }
         if (refusal != null || last == null) {
@@ -2349,9 +2394,8 @@ object JarvisRuntime {
 
     /**
      * Keeps [command] in this phone's own reminders, or says why not; null when
-     * the words were pasted or shared, which are never kept. A one-off typed
-     * reminder is also copied to the PC when it is back. A repeating one is
-     * not: the PC's copy could ring only once.
+     * the words were pasted or shared, which are never kept. A typed one is
+     * also copied to the PC when it is back; a spoken one never is.
      */
     private fun phoneDayReminder(
         app: android.content.Context,
@@ -2370,7 +2414,7 @@ object JarvisRuntime {
         return runCatching {
             val book = com.jarvis.client.offline.MyDayAndroid.book(app)
             val before = book.data().reminders.size
-            val line = book.run(add, now)
+            val line = book.run(add, now, heardHere = spoken)
             if (book.data().reminders.size == before) return@runCatching line
             val canRing = androidx.core.app.NotificationManagerCompat.from(app).areNotificationsEnabled()
             line + com.jarvis.client.offline.PhoneDayReminderWords.kept(canRing)
@@ -3430,6 +3474,14 @@ object JarvisRuntime {
                     }
                 }
         }
+        // A reminder or list item added on the phone while the PC is here.
+        scope.launch {
+            com.jarvis.client.offline.MyDayAndroid.changes.collect {
+                kickPhoneSync()
+                // One deleted here must ring from the PC's copy again.
+                _scheduleTick.update { it + 1 }
+            }
+        }
         // "Send them by themselves" turned on while the PC is reachable: go now.
         scope.launch {
             com.jarvis.client.offline.PcWaitSettings.changes.collect {
@@ -3725,7 +3777,10 @@ object JarvisRuntime {
                 (schedule() as? ApiResult.Ok)
                     ?.let { com.jarvis.client.net.Schedule.parse(it.value) }
                     ?.let { view ->
-                        val elsewhere = phoneSync.state.value.rung.map { it.job to it.due }
+                        val elsewhere = rungHere(
+                            app,
+                            view.jobs.flatMap { job -> (listOfNotNull(job.due) + job.later).map { job.id to it } },
+                        )
                         runCatching { com.jarvis.client.service.PhoneAlarms.sync(app, view, elsewhere) }
                     }
                 // The "Coming up soon" nudge reads a saved copy of that list,
@@ -4943,6 +4998,8 @@ object JarvisRuntime {
         runCatching { refreshWatchAlong() }
         // The mode that is on, which may have changed on the PC while apart.
         runCatching { refreshModes() }
+        // The face and colours too: an "appearance" event sent while apart is lost.
+        runCatching { refreshAppearance() }
     }
 
     /**
@@ -8575,7 +8632,11 @@ object JarvisRuntime {
                 return
             }
         }
-        val result = api.postAppearance(appearance.toSyncDocument().toString())
+        // Only what was changed on this phone. Nothing changed: nothing to send.
+        val doc = appearance.toSyncDocument()
+        if (doc.length() == 0) return
+        val result = api.postAppearance(doc.toString())
+        if (result is ApiResult.Ok) appearance.markSent(doc)
         // The one line that was the whole bug: the result used to be dropped
         // on the floor. `noteAppearanceRoute` still learns whether the route
         // exists; this learns whether the send arrived, which is a different
@@ -13779,8 +13840,9 @@ object JarvisRuntime {
                 part?.firedAt ?: job?.firedAt, arrived / 1000.0, job?.ageSeconds,
             )
             // The phone's Clock app already rang this one (offline/PhoneSync.kt).
-            if (com.jarvis.client.net.PhoneRing.rungElsewhere(
-                    phoneSync.state.value.rung.map { it.job to it.due }, id, job?.firedDue,
+            val firedDue = job?.firedDue
+            if (firedDue != null && com.jarvis.client.net.PhoneRing.rungElsewhere(
+                    rungHere(context, listOf(id to firedDue)), id, firedDue,
                 )
             ) {
                 return@launch
@@ -15071,40 +15133,40 @@ object JarvisRuntime {
         com.jarvis.client.cloud.PhoneCloudAndroid.settings(app).notePcLockdown(on)
     }
 
-    /** The free cloud service a card would name for [question], or null when none may be offered. */
-    private fun cloudMayOffer(question: String, hasPicture: Boolean, hasFile: Boolean): com.jarvis.client.cloud.CloudRoute? {
+    /** The free cloud services a card would name for [question], in order, or null when none may be offered. */
+    private fun cloudMayOffer(question: String, hasPicture: Boolean, hasFile: Boolean): List<com.jarvis.client.cloud.CloudRoute>? {
         val app = appContext ?: return null
         // The phone's Offline switch: the cloud is never offered while it is on.
         if (com.jarvis.client.offline.PhoneOfflineAndroid.isOn(app)) return null
         // Words from this phone's screenshots never reach a cloud model (2026-12-27).
-        if (com.jarvis.client.screenshots.ScreenshotStore.carries(app, question)) return null
         val cloud = com.jarvis.client.cloud.PhoneCloudAndroid
-        val route = cloud.firstUsable(app)
+        if (cloud.fromScreenshot(app, question)) return null
+        val routes = cloud.cardRoutes(app)
         val ok = com.jarvis.client.cloud.PhoneCloudPolicy.offer(
             on = cloud.settings(app).enabled,
             pcUnreachable = com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(chat.problem.value?.kind),
             hasPicture = hasPicture,
             hasFile = hasFile,
             question = question,
-            anyUsable = route != null,
+            anyUsable = routes.isNotEmpty(),
             pcLockdown = cloud.settings(app).pcLockdown,
             incognito = chat.temporary.value,
         )
-        return route.takeIf { ok }
+        return routes.takeIf { ok }
     }
 
     /**
-     * With "Yes for this session" still holding, asks the free cloud now;
+     * With "Yes for this session" still covering a ready service, asks it now;
      * otherwise puts the card up and a line in the chat that its answer will
      * replace. Never sends without one of the owner's taps.
      */
     private suspend fun cloudOfferOrAnswer(
         question: String,
-        route: com.jarvis.client.cloud.CloudRoute,
+        routes: List<com.jarvis.client.cloud.CloudRoute>,
         kept: String?,
     ): String {
         val cloud = com.jarvis.client.cloud.PhoneCloudAndroid
-        if (cloud.sessionGranted) {
+        if (appContext?.let { cloud.sessionReady(it) } == true) {
             val line = cloudAnswerLine(question, kept)
             chat.showPhoneAnswer(question, line)
             return line
@@ -15112,7 +15174,7 @@ object JarvisRuntime {
         val waiting = com.jarvis.client.cloud.CloudWords.WAITING_CARD
         val shown = kept?.let { "$waiting\n\n$it" } ?: waiting
         chat.showPhoneAnswer(question, shown)
-        cloud.showCard(question, route, shown, kept)
+        cloud.showCard(question, routes, shown, kept)
         return shown
     }
 
@@ -15124,7 +15186,7 @@ object JarvisRuntime {
         if (_notice.value == com.jarvis.client.cloud.CloudWords.WORKING) _notice.value = null
         val line = when (result) {
             is com.jarvis.client.cloud.PhoneCloudBackup.Result.Answered ->
-                "${com.jarvis.client.cloud.CloudWords.answered(result.route)}\n\n${result.text}"
+                "${com.jarvis.client.cloud.CloudWords.answered(result.route, result.before)}\n\n${result.text}"
             is com.jarvis.client.cloud.PhoneCloudBackup.Result.NoAnswer -> result.line
             null -> com.jarvis.client.cloud.CloudWords.ALL_FAILED
         }
@@ -15142,7 +15204,8 @@ object JarvisRuntime {
         scope.launch {
             val app = appContext
             val line = if (app != null && phoneOnlyNow()) {
-                cloudAloneAnswer(app, held.question, chat.temporary.value) ?: com.jarvis.client.cloud.PhoneOnlyCloud.NO_ANSWER
+                val (said, result) = cloudAloneAnswer(app, held.question, chat.temporary.value, cloudFirst = false)
+                said ?: com.jarvis.client.cloud.PhoneOnlyCloud.noAnswer(result)
             } else {
                 cloudAnswerLine(held.question, held.kept)
             }

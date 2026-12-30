@@ -230,6 +230,15 @@ def _write(patch: dict) -> None:
             raise OSError(f"the answer style could not be saved: {exc}") from exc
 
 
+def _note_hand(key: str) -> None:
+    """A mode rule must leave what the owner chose (jarvis_modes, 2026-12-30)."""
+    try:
+        import jarvis_modes
+        jarvis_modes.note_hand(key)
+    except Exception:  # noqa: BLE001 - a backend without modes still works
+        pass
+
+
 def set_style(value) -> str:
     """Save one of the three styles and return it. Raises ValueError on
     anything else - a made-up value is a refusal, never a silent default."""
@@ -237,6 +246,7 @@ def set_style(value) -> str:
     if not style:
         raise ValueError(f"not one of {STYLES}: {value!r}")
     _write({"style": style})
+    _note_hand("style")
     return style
 
 
@@ -246,6 +256,7 @@ def set_words(value) -> str:
     if not words:
         raise ValueError(f"not one of {WORDS}: {value!r}")
     _write({"words": words})
+    _note_hand("words")
     return words
 
 

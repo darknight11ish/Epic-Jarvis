@@ -3,7 +3,7 @@
 The owner's feature list, as data: 214 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 ab35d3deea04ca9b2599f4987316f3eda8330258e2fa3699cabadcfe394d7b8a); the apps' Features pages read their own
+`features/features.json` (sha256 959ced29b873f5c4e937bf820546d197b7a744a39143acd34089dc81665fa3db); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "ab35d3deea04ca9b2599f4987316f3eda8330258e2fa3699cabadcfe394d7b8a"
+SOURCE_SHA256 = "959ced29b873f5c4e937bf820546d197b7a744a39143acd34089dc81665fa3db"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -961,7 +961,7 @@ FEATURES = (
         "id": "web-search",
         "group": "Notes and files",
         "title": "Web search",
-        "what": "Atlas looks something up on the web. \"Find me an app that ...\" searches F-Droid, GitHub and the web for one, lists what each description doesn't mention, links Google Play's search and offers the app builder. It installs nothing.",
+        "what": "Atlas looks something up on the web. \"Find me an app that ...\" searches F-Droid, GitHub and the web for one after one approval card, lists what each description doesn't mention, links Google Play's search and offers the app builder. It installs nothing.",
         "where": "Just ask. The provider is chosen in Settings, Web search - SearXNG by default, then DuckDuckGo, Exa, Tavily, Brave and DeepSeek.",
         "asks": "A search straight from your own question goes without asking. After outside text, or when the search words would repeat something private, one card shows the exact words. A setting makes it ask every time.",
         "limit": "If the chosen provider is down, Atlas says so and offers to switch - it never silently uses another. Brave can cost money past its monthly credit, and DeepSeek charges $0.75 for 1,000 searches from the account's balance.",

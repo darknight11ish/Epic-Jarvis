@@ -2202,15 +2202,10 @@ class MainActivity : FragmentActivity() {
         val lockdown by JarvisRuntime.lockdown.collectAsState()
         val modesView by JarvisRuntime.modes.collectAsState()
         // A mode with the Simple screen: Simple Home while it is on (net/Modes.kt).
-        LaunchedEffect(modesView?.active?.layout, modesView == null) {
+        val modeActivation = modesView?.active?.let { "${it.name}@${it.at}" }.orEmpty()
+        LaunchedEffect(modeActivation, modesView?.active?.layout, modesView == null) {
             val view = modesView ?: return@LaunchedEffect
-            val kept = getSharedPreferences("modes", android.content.Context.MODE_PRIVATE)
-            val now = appearance.look.value
-            val step = com.jarvis.client.net.Modes.homeStep(
-                view.active?.layout.orEmpty(), now.simpleHome, kept.getBoolean("set_simple_home", false),
-            ) ?: return@LaunchedEffect
-            appearance.setLook(now.copy(simpleHome = step.first))
-            kept.edit().putBoolean("set_simple_home", step.second).apply()
+            appearance.stepModeHome(modeActivation, view.active?.layout.orEmpty())
         }
         val trusted by JarvisRuntime.trusted.collectAsState()
 
@@ -3824,6 +3819,7 @@ class MainActivity : FragmentActivity() {
                         // pair answered and is being kept.
                         var wrote = false
                         var connected = false
+                        JarvisRuntime.pairingNow = true
                         try {
                             // Off the main thread. `setToken` generates a
                             // hardware-backed AES key on first pair, which is
@@ -3844,6 +3840,9 @@ class MainActivity : FragmentActivity() {
                             val result = JarvisRuntime.handshake()
                             if (result is ApiResult.Ok) {
                                 connected = true
+                                // A different PC: what waited for the old one is dropped.
+                                JarvisRuntime.phoneSync.bind(JarvisRuntime.settings.host.value)
+                                JarvisRuntime.pairingNow = false
                                 busy = false
                                 paired = true
                                 // A PC was added: Atlas becomes the full one. The
@@ -3945,6 +3944,9 @@ class MainActivity : FragmentActivity() {
                                     if (oldToken.isNotEmpty()) JarvisRuntime.tokens.setToken(oldToken)
                                 }
                             }
+                            // After the put-back, so nothing is sent to an
+                            // address that did not answer.
+                            JarvisRuntime.pairingNow = false
                             // Only after the put-back: re-enabling Connect
                             // first would let a second tap read the failed
                             // address as the "old" one to restore.

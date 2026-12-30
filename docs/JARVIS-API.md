@@ -26142,11 +26142,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Fifty-nine of them (`jarvis_limits.LIMITS` holds these
-fifty-nine written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Sixty of them (`jarvis_limits.LIMITS` holds these
+sixty written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-sixty-seven rows long. Only the fifty-nine are listed here; the eight are built from
+sixty-eight rows long. Only the sixty are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -26160,6 +26160,7 @@ no-second-copy reason as the numbers below):
 | `say_missed_tool` | whether an answer may end with one line saying a switched-off tool might have helped (at most once a day for each tool, no button, nothing turned on; `[tools].say_missed_tool`, on by default; chat and Atlas Live: "turn off missed tool hints") | neither direction asks - it only says something | both |
 | `web_book_after_search` | whether a browser plan that ends in the click that sends a form may follow a web search or a web page in the same request (`[web_tasks].book_after_search`, off by default; `jarvis_web_tasks.py`; chat and Atlas Live: "turn on forms after a web search"). Only after public web reads (never a mail, a file or a note), only on a site the owner's words or this request's search results named, and the Submit card still asks and says how the site was found | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
 | `web_site_logins` | whether a browser plan may type a login the owner saved for that exact website (`[web_tasks].site_logins`, off by default; `jarvis_web_tasks.py` part 2; chat and Atlas Live: "turn on website logins"). The model writes `<secret>site_username</secret>` / `<secret>site_password</secret>`; the value comes from Credential Manager (`Jarvis/site-login/<site>/username|password`) at the moment of typing, only when the page is on that site (with or without `www.`, never a subdomain) and is `https` (no secret is ever typed on an `http` page), after one `use_site_login` card per site. An `https` `/login`, `/signin`, `/sign-in` or `/log-in` page does not stop the run while a step types that login or is the click directly after; anything else there, a captcha, a second factor, `/auth/`, `/sso/` or another company's sign-in page still stops with `needs_owner`; a missing login raises the PC's connect card (kind `site_login`) and the plan waits for it. "what website logins have you saved", "forget my login for <site>" (at once), "save a login for <site>" (the PC's card). Account by account (2026-12-26): "stop signing in to <site>" / "let Atlas sign in to <site>"; a password the site refuses pauses that site; "stay signed in to <site>" asks its first-use card again and then keeps that site's cookies scrambled in `signed-in/<site>.bin` (key in Credential Manager) until "sign out of <site>", a pause, or 30 days unused; reading such a site always needs a card. "sign me in to <site>" (chat or Atlas Live, only while this is on and browser control is on) is one step run by fixed code, no model: one `use_site_login` card, then it opens `https://<site>/login` (or the address given with "the sign-in page for <site> is <https address>"), types the login once only if the page is on that very site, presses the sign-in button and says what happened; two name or password boxes, or no single button, and it stops rather than guess. Each saved login also has two switches in the answer of `GET /api/limits` (`signin_on:<site>`, `signin_stay:<site>`, made from the login list, neither direction asks: the first-use card still comes before anything is typed or kept) | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
+| `app_control` | the PC's App control switch (`[app_control].enabled`, off by default; `jarvis_app_control.py`, section 146; chat: "turn on app control") | turning it ON asks one card (`change_own_config`); OFF is at once | both |
 | `web_auto_tools` | what happens when a request needs a switched-off tool (`[web_tasks].auto_tools`, off by default; `jarvis_web_tasks.py` part 3; chat and Atlas Live: "turn on automatic tools"). Read from the owner's own typed or spoken words only (`TASK_TOOLS`). **Off = ask me first:** every needed tool raises the Tools page's own `enable_reading_tool` card with a line naming the request, at most two per message; a yes keeps it on (`jarvis_asks_first.set_tools_enabled`), a no is remembered for that chat. **On:** a low-risk tool (`LOW_RISK_TOOLS`: web search and page reading, the calculator) is on for that request only and nothing is written; a tool that touches privacy (`ASK_FIRST_TOOLS`) still raises the card. Neither happens under Lockdown, over a mode or a switched-off add-on, with web search switched off, on a private or crisis turn, or on a Live turn the cloud-voice setting narrowed | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
 | `web_live_view` | whether, while a browser plan runs in the visible browser, both apps may show a picture of that tab taken after every step (`[web_tasks].live_view`, off by default; `jarvis_web_tasks.py` part 4; chat and Atlas Live: "turn on the live view"). The picture is taken on the browser's own thread, held in memory for the owner's two apps only (`GET /api/browser/live?picture=1`), never given to a model or saved, and dropped when the plan ends; without it the route still answers the one-line status | turning it ON asks one card (`raise_a_limit`), because a page can show the owner's own details; OFF is at once | both |
 | `web_background` | whether the visible browser starts minimized, so a website job does not take over the PC's screen (`[web_tasks].background`, off by default; chat and Atlas Live: "turn on background mode"). Applies the next time the browser starts; the window can be opened from the taskbar at any time | neither direction asks - it only makes Atlas show less | both |
@@ -30424,10 +30425,15 @@ stay last.
 
 **The switch.** `[app_control] enabled = false` in the framework template. A
 settings file with no `[app_control]` table reads as OFF - a missing section is
-never permission - and this slice adds no way to switch it on. While it is
+never permission. Since 2026-12-30 the owner can switch it in either app
+(Settings, "Limits and frequency", the `app_control` row of `POST
+/api/limits/settings`, also "turn on app control" in chat): ON asks one
+`change_own_config` card, OFF is at once. It opens the door only - every tap or
+typing still has its own card, and the phone's own switch, app list and
+Android's Accessibility switch still apply. While it is
 off, all three routes answer `409 {"ok": false, "available": false, "error":
-"App control is switched off on this PC. It is off by default, and this build
-has no switch yet - nothing was changed."}` - and the planning route calls no
+"App control is switched off on this PC. It is off by default - you can turn it
+on in Settings, under Limits and frequency. Nothing was changed."}` - and the planning route calls no
 model at all.
 
 ### `scroll` and `read` on `/run` (added 2026-12-30)
@@ -48072,8 +48078,15 @@ Not yet: projects, recordings, transcripts, photos, notes, facts and board cards
 
 "Find me an app that ...", "is there an app to ...", typed or in Atlas Live, is
 answered by plain code (`backend/jarvis_app_finder.py`), no route and no model.
+**It asks first, every time (2026-12-30).** One `search_the_web` approval card
+shows all three sets of search words and where they go; nothing is sent without
+a person's yes (tier `ask` and outcome `approved`). A setting that would run
+`search_the_web` with no card means nothing is searched; under Lockdown such a
+setting becomes `ask`. If the card is not answered at once, the reply says to
+ask again, which shows the result (kept in memory for 10 minutes).
+
 It searches three ways through the owner's own web search (section on web
-search; its switch, offline mode and "ask before every web search" hold):
+search; its switch and offline mode hold):
 `site:f-droid.org/packages`, `site:github.com android app`, and "best android
 app". It lists up to three from each, with the request's words that a result's
 own short description does not mention, links Google Play's search
@@ -48353,10 +48366,13 @@ Request: `{"items": [...]}`, at most 50. Each item:
 | Field | |
 |---|---|
 | `id` | 8-64 of `A-Za-z0-9_-`, made on the phone |
-| `kind` | `reminder`, `alarm`, `timer`, `note` or `chat` |
+| `kind` | `reminder`, `alarm`, `timer`, `note`, `chat`, and since 2026-12-30 `repeating` or `list_item` |
+| `repeat` | for `repeating`: `daily`, `weekdays`, `weekly`, `monthly` or `yearly`; `due` is the next time the phone rings it |
+| `first` | for `repeating`, optional: the first date, `YYYY-MM-DD`, so a monthly or yearly one keeps its day (the 31st is not fixed to the 28th by February) |
+| `list` | for `list_item`: the list's name |
 | `text` | the owner's words, at most 4000 characters |
 | `made` | when, epoch seconds |
-| `due` | for the three that ring, epoch seconds |
+| `due` | for those that ring, epoch seconds |
 | `answer` | for `chat`, what the phone's model said |
 | `retry` | `true` after the owner tapped "Try again" on a refused or unsure item |
 
@@ -48383,6 +48399,25 @@ fact from it, in one conversation per day (`phone-YYYYMMDD`).
 
 The phone lists only what was typed: nothing heard by its own talk button, and
 nothing from an Incognito chat.
+
+Reminders and list items made in the phone's own "My day" are copied (the
+owner, 2026-12-30): the phone keeps its own and rings it itself. It skips the
+PC's notice for that job only while it still has that reminder and rings it at
+the PC's time; one deleted on the phone or moved on the PC rings from the PC
+too. A repeat that starts later is `kept` until its first time is next, so it
+cannot ring early. Calendar entries are not copied. After copying, an edit or
+delete on one side does not change the other. Anything said with the talk
+button while the PC was away is never copied, and neither is anything saved in
+My day before copying existed (the phone cannot tell which of it was spoken).
+
+What waits, and what counts as copied, belongs to one PC. Unpairing, or pairing
+with a different address, drops what was waiting and copies My day afresh. The
+phone knows a PC only by its address, so the same PC at a new address counts as
+a different one (the ledger here stops anything being added twice).
+
+Known limits: if the phone and the PC are in different time zones a repeat may
+ring twice or at the PC's clock time; if the answer to a send is lost and the
+item is deleted on the phone before the next send, the PC keeps its copy.
 
 A PC without this route answers 404: the phone keeps everything and says to
 update Atlas on the PC.
@@ -48654,3 +48689,23 @@ In chat or Atlas Live, "what has been tested?" gives the counts.
 "move X to in progress"), and each waits on one `roadmap_push` card (tier `ask`).
 On a yes Atlas commits to the branch `roadmap/from-atlas` and pushes it: never to
 main, never forced, and the owner's working files are not touched.
+
+## Lockdown and keeping nothing: the four gaps closed (added 2026-12-30)
+
+- **Google reads stop under Lockdown.** `jarvis_google_calendar.list_events`
+  (both ways, the private link too) answers
+  `{"ok": false, "connected": true, "events": [], "lockdown": true, "reason"}`
+  and `jarvis_google_tasks.list_tasks` answers
+  `{"ok": false, "lockdown": true, "message"}`; neither makes any request.
+  Adding an event or a task still asks on its card. Changing or removing an
+  event, or ticking a task off, needs a fresh read, so it does not work while
+  Lockdown is on.
+- **No automatic model download under Lockdown**: the memory-search and
+  re-rank models (`jarvis_memory`) and the voice check's speechbrain model
+  (`jarvis_voice`). One already on the PC is used as before.
+- **OpenRouter keeps nothing on every request**: chatbot conversations, a chat
+  question, and Atlas Live's tool rounds send `"provider": {"zdr": true}`. A
+  404 or 503 from it is said in plain words; the phone's free cloud asks the same.
+- **The phone's free cloud card** shows every word that will be sent and names
+  every service that may get it; a yes covers only those. Words read from the
+  phone's screenshots are refused on every cloud path.
