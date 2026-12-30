@@ -76,15 +76,6 @@ html.jarvis-asleep *::after {
   animation-play-state: paused !important;
 }
 
-/* The bar's and the approval card's own entrances play once and start
- * invisible (`both`), so pausing them left a new card unseen for up to the
- * 400 ms it takes draw_sleep.rs to notice the window is back. They are never
- * held. */
-html.jarvis-asleep .shell,
-html.jarvis-asleep .approval {
-  animation-play-state: running !important;
-}
-
 /* A soft fade between pages (the owner, 2026-12-28): Brain's left-hand pages,
    and Settings' pages (settings-groups.js). Still and the OS setting stop it. */
 @keyframes page-fade {
