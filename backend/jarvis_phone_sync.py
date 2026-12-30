@@ -1,7 +1,8 @@
 """jarvis_phone_sync.py - what the phone did while the PC was out of reach,
 handed to the PC when the two meet again (the owner's pick of 2026-12-27:
 notes, timers, alarms, reminders and phone-answered chats, then one "what
-synced" line on the phone).
+synced" line on the phone; since 2026-12-30 also the repeating reminders and
+list items in the phone's own My day).
 
 THE PC STAYS THE MAIN COPY. The phone keeps a "to send" list and posts it
 here. This module decides what happens to each item and answers one state per
@@ -26,6 +27,8 @@ holds ids, kinds, states and times - never a word of a note or a chat.
 
 REMINDERS AND LIST ITEMS made in the phone's own My day are COPIED here (the
 owner's pick of 2026-12-30): the phone keeps its own, and keeps ringing it.
+A list item is added to the list of the same name; a repeating one becomes a
+repeating reminder here.
 
 NOTHING LOUDER THAN BEFORE.
   - A reminder, alarm or timer is a one-off, set with no card, the same as one

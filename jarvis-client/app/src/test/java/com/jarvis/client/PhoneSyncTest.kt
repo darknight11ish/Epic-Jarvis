@@ -7,6 +7,7 @@ import com.jarvis.client.offline.PhoneNotes
 import com.jarvis.client.offline.PhoneSyncList
 import com.jarvis.client.offline.PhoneSyncRules
 import com.jarvis.client.offline.PhoneSyncRules.Result
+import com.jarvis.client.offline.SyncTurn
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
@@ -146,13 +147,13 @@ class PhoneSyncTest {
 
     private fun myDay() = MyDay.Data(
         reminders = listOf(
-            MyDay.Reminder("phone-aaaaaaaa", "call Sam", "2027-01-01", "15:00"),
-            MyDay.Reminder("phone-bbbbbbbb", "pills", "2026-12-01", "08:00", MyDay.Repeat.DAILY),
-            MyDay.Reminder("phone-cccccccc", "long gone", "2026-01-01", "08:00"),
+            MyDay.Reminder("phone-aaaaaaaa", "call Sam", "2027-01-01", "15:00", typed = true),
+            MyDay.Reminder("phone-bbbbbbbb", "pills", "2026-12-01", "08:00", MyDay.Repeat.DAILY, typed = true),
+            MyDay.Reminder("phone-cccccccc", "long gone", "2026-01-01", "08:00", typed = true),
         ),
         items = listOf(
-            MyDay.Item("phone-dddddddd", "shopping", "milk"),
-            MyDay.Item("phone-eeeeeeee", "shopping", "eggs", done = true),
+            MyDay.Item("phone-dddddddd", "shopping", "milk", typed = true),
+            MyDay.Item("phone-eeeeeeee", "shopping", "eggs", done = true, typed = true),
         ),
         events = listOf(MyDay.Event("phone-ffffffff", "dentist", "2027-01-05")),
     )
@@ -181,11 +182,38 @@ class PhoneSyncTest {
         val line = PhoneSyncRules.summary(before, results)!!
         assertTrue(line, line.contains("Now on your PC: call Sam; pills; milk."))
         // The repeat rings on this phone, so none of the PC's times ring too.
-        val pills = before[1].id
-        assertTrue(PhoneRing.rungElsewhere(l.state.value.rungPairs(), pills, 5.0e9 + 7 * 86400))
-        // Moved to another time on the PC: it rings here again.
-        assertTrue(!PhoneRing.rungElsewhere(l.state.value.rungPairs(), pills, 5.0e9 + 3600))
-        assertTrue(!PhoneRing.rungElsewhere(l.state.value.rungPairs(), before[0].id, 5.0e9 + 7 * 86400))
+    }
+
+    private fun quiet(l: PhoneSyncList, job: String, due: java.time.LocalDateTime, day: MyDay.Data = myDay()): Boolean {
+        val s = MyDay.toEpochMillis(due, zone) / 1000.0
+        return PhoneRing.rungElsewhere(l.state.value.rungPairs(day, zone, listOf(job to s)), job, s)
+    }
+
+    @Test
+    fun aCopyIsQuietOnlyWhileThePhoneRingsItAtThatTime() {
+        val l = list()
+        l.offerMyDay(myDay(), at, zone)
+        val before = l.state.value.items
+        l.apply(before.map { ok(it.id, "saved", job = it.id, due = MyDay.toEpochMillis(at, zone) / 1000.0) })
+        val (sam, pills) = before[0].id to before[1].id
+        val nextWeek = java.time.LocalDateTime.of(2027, 1, 6, 8, 0)
+        assertTrue(quiet(l, pills, nextWeek))
+        // Moved on the PC to another time: it rings from the PC too.
+        assertTrue(!quiet(l, pills, nextWeek.plusHours(1)))
+        // Deleted on the phone: the same.
+        val gone = myDay().copy(reminders = emptyList())
+        assertTrue(!quiet(l, pills, nextWeek, gone))
+        // A one-off is quiet at its own time only, and only while it is kept.
+        val samDue = java.time.LocalDateTime.of(2027, 1, 1, 15, 0)
+        l.offerMyDay(myDay(), at, zone)
+        val again = list()
+        again.offerMyDay(myDay(), at, zone)
+        again.apply(
+            listOf(ok(sam, "saved", job = sam, due = MyDay.toEpochMillis(samDue, zone) / 1000.0)),
+        )
+        assertTrue(quiet(again, sam, samDue))
+        assertTrue(!quiet(again, sam, samDue, gone))
+        assertTrue(!quiet(l, sam, nextWeek))
     }
 
     @Test
@@ -193,13 +221,79 @@ class PhoneSyncTest {
         val l = list()
         val data = MyDay.Data(
             reminders = listOf(
-                MyDay.Reminder("phone-aaaaaaaa", "spoken", "2027-01-01", "15:00", heardHere = true),
-                MyDay.Reminder("phone-bbbbbbbb", "in two years", "2029-01-01", "08:00"),
+                MyDay.Reminder("phone-aaaaaaaa", "spoken", "2027-01-01", "15:00"),
+                MyDay.Reminder("phone-bbbbbbbb", "in two years", "2029-01-01", "08:00", typed = true),
             ),
-            items = listOf(MyDay.Item("phone-dddddddd", "shopping", "milk", heardHere = true)),
+            items = listOf(MyDay.Item("phone-dddddddd", "shopping", "milk")),
         )
         l.offerMyDay(data, at, zone)
         assertTrue(l.state.value.items.isEmpty())
+    }
+
+    @Test
+    fun whatWasSavedBeforeCopyingExistedIsNeverSent() {
+        val old = MyDay.decode(
+            """{"reminders":[{"id":"phone-aaaaaaaa","text":"x","date":"2027-01-01","time":"15:00"}],""" +
+                """"items":[{"id":"phone-bbbbbbbb","list":"shopping","text":"y"}]}""",
+        )
+        assertEquals(1, old.reminders.size)
+        val l = list()
+        l.offerMyDay(old, at, zone)
+        assertTrue(l.state.value.items.isEmpty())
+    }
+
+    @Test
+    fun whatIsTypedIsMarkedAndWhatIsSaidIsNot() {
+        var saved: String? = null
+        val book = com.jarvis.client.offline.MyDayBook({ saved }, { saved = it })
+        val add = com.jarvis.client.offline.MyDayWords.Command.AddItems("shopping", listOf("milk"))
+        book.run(add, at)
+        book.run(add, at, heardHere = true)
+        assertEquals(listOf(true, false), book.data().items.map { it.typed })
+    }
+
+    @Test
+    fun anotherPcGetsMyDayAgainAndNothingThatWaitedForTheOldOne() {
+        val l = list()
+        l.bind("old.nord")
+        l.offerMyDay(myDay(), at, zone)
+        l.apply(l.state.value.items.map { ok(it.id, "saved", job = it.id, due = 5.0e9) })
+        l.addChat("q", "a")
+        l.bind("OLD.nord:4719/")
+        assertEquals(1, l.state.value.items.size)
+        l.bind("new.nord")
+        assertTrue(l.state.value.items.isEmpty())
+        assertTrue(l.state.value.rung.isEmpty())
+        l.offerMyDay(myDay(), at, zone)
+        assertEquals(3, l.state.value.items.size)
+    }
+
+    @Test
+    fun aFullListDropsAMyDayCopyBeforeANoteOrAlarm() {
+        val l = list()
+        l.addNote(PhoneNotes.Note("keep me", 1L))
+        l.addRing("alarm", "", now + 60_000)
+        val many = MyDay.Data(
+            items = (1..PhoneSyncList.MAX_ITEMS).map { MyDay.Item("phone-%08d".format(it), "a", "i$it", typed = true) },
+        )
+        l.offerMyDay(many, at, zone)
+        l.addRing("timer", "", now + 60_000)
+        val kinds = l.state.value.items.map { it.kind }
+        assertEquals(PhoneSyncList.MAX_ITEMS, kinds.size)
+        assertTrue(kinds.containsAll(listOf("note", "alarm", "timer")))
+    }
+
+    @Test
+    fun aChangeDuringASendRunsItAgain() {
+        val turn = SyncTurn()
+        assertTrue(turn.ask(false))
+        assertTrue(!turn.begin())
+        assertTrue(!turn.ask(true))
+        assertTrue(turn.end())
+        assertTrue(turn.ask(false))
+        // The tap made while busy is not lost.
+        assertTrue(turn.begin())
+        assertTrue(!turn.end())
     }
 
     @Test

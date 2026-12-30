@@ -24,7 +24,8 @@ import kotlinx.serialization.json.Json
  * It only ever changes these private lists, and needs no permission beyond the
  * notification and alarm ones the app already has. Typed reminders and list
  * items are copied to a paired PC (offline/PhoneSync.kt); what was said with
- * the talk button, and the calendar, never are.
+ * the talk button, what was saved before copying existed, and the calendar,
+ * never are.
  *
  * Pure Kotlin (no Android types), so `MyDayTest` holds it on a plain JVM.
  */
@@ -40,8 +41,12 @@ object MyDay {
         val date: String,
         val time: String,
         val repeat: Repeat = Repeat.NONE,
-        /** Said with the talk button while the PC was away: never sent to it. */
-        val heardHere: Boolean = false,
+        /**
+         * Known to have been typed, so it may be copied to the PC. False for
+         * anything said with the talk button and for everything saved before
+         * this mark existed (the phone cannot tell which of those were spoken).
+         */
+        val typed: Boolean = false,
     )
 
     /** A calendar entry. An empty [time] is an all-day one. [remind]: ring this many minutes before. */
@@ -56,7 +61,7 @@ object MyDay {
     )
 
     @Serializable
-    data class Item(val id: String, val list: String, val text: String, val done: Boolean = false, val heardHere: Boolean = false)
+    data class Item(val id: String, val list: String, val text: String, val done: Boolean = false, val typed: Boolean = false)
 
     @Serializable
     data class Briefing(val on: Boolean = false, val time: String = "07:30")

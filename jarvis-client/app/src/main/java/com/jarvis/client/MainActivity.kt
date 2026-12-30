@@ -3825,6 +3825,7 @@ class MainActivity : FragmentActivity() {
                         // pair answered and is being kept.
                         var wrote = false
                         var connected = false
+                        JarvisRuntime.pairingNow = true
                         try {
                             // Off the main thread. `setToken` generates a
                             // hardware-backed AES key on first pair, which is
@@ -3845,6 +3846,9 @@ class MainActivity : FragmentActivity() {
                             val result = JarvisRuntime.handshake()
                             if (result is ApiResult.Ok) {
                                 connected = true
+                                // A different PC: what waited for the old one is dropped.
+                                JarvisRuntime.phoneSync.bind(JarvisRuntime.settings.host.value)
+                                JarvisRuntime.pairingNow = false
                                 busy = false
                                 paired = true
                                 // A PC was added: Atlas becomes the full one. The
@@ -3946,6 +3950,9 @@ class MainActivity : FragmentActivity() {
                                     if (oldToken.isNotEmpty()) JarvisRuntime.tokens.setToken(oldToken)
                                 }
                             }
+                            // After the put-back, so nothing is sent to an
+                            // address that did not answer.
+                            JarvisRuntime.pairingNow = false
                             // Only after the put-back: re-enabling Connect
                             // first would let a second tap read the failed
                             // address as the "old" one to restore.
