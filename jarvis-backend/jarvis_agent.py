@@ -6922,10 +6922,17 @@ def _run_github_plan(args: dict, state, **_unused) -> dict:
                     "after another. Anything not listed will ask on its own card."}
 
 
+def _voice_unchecked(watch) -> bool:
+    """Was this turn said by a voice nobody checked (an untrained Atlas Live
+    session, jarvis_live.mark_unverified)? Then no window or grant the owner
+    opened covers it: every such step asks on its own card."""
+    return getattr(watch, "provenance", None) == "voice_unverified"
+
+
 def _github_window(watch, name: str, args: dict, state, action_name: str) -> dict:
     """Whether an open plan or trusted window covers this prepared GitHub call."""
     none = {"run": False, "new": ""}
-    if not str(name).startswith("github_") or name == PLAN_TOOL:
+    if not str(name).startswith("github_") or name == PLAN_TOOL or _voice_unchecked(watch):
         return none
     try:
         import jarvis_trusted
@@ -11106,6 +11113,12 @@ REPEAT_NOT_ASKED = (
     "or how often?")
 
 
+SCHEDULE_VOICE_UNCHECKED = (
+    "refused: the owner's voice isn't trained, so Atlas can't tell who spoke, and it "
+    "does not change their reminders or lists from this. Nothing was changed. Tell them "
+    "plainly they can type it, or train their voice.")
+
+
 def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, say_step,
                    watch) -> None:
     """A scheduler tool: straight to jarvis_schedule, no gate (SCHEDULE_TOOLS)."""
@@ -11121,7 +11134,8 @@ def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, 
             else watch.note_needs_a_person(ignore_read=("coming_up",))):
         say_step("tool_refused", name)
         step["outcome"] = "refused"
-        result = {"ok": False, "error": SCHEDULE_AFTER_OUTSIDE}
+        result = {"ok": False, "error": (SCHEDULE_VOICE_UNCHECKED if _voice_unchecked(watch)
+                                         else SCHEDULE_AFTER_OUTSIDE)}
     elif (name == "set_reminder" and isinstance(args.get("repeat"), dict)
           and not any(_SAID_REPEAT.search(t) for t in _newest_user_texts(convo, 3))):
         say_step("tool_refused", name)
@@ -15582,6 +15596,8 @@ _MAX_SCAN_CHARS = 250_000
 #: as not the owner's own words everywhere it matters". A value not listed
 #: here reads as "unknown".
 OWN_WORDS = frozenset({"typed", "voice"})
+#: Said out loud, checked or not (the spoken style only, never trust).
+SPOKEN_PROVENANCE = ("voice", "voice_unverified")
 _NOT_OWN_WORDS = {"pasted": "was pasted in, not typed",
                   # Never "own words" here, whatever the coach's learning
                   # setting says: that setting is about learning only.
@@ -16332,7 +16348,9 @@ class _TurnWatch:
         self.newest_raw = ""         # the newest question's words as sent (side talk)
         if users:
             i = max(j for j, m in enumerate(raw) if m.get("role") == "user")
-            self.spoken = raw[i].get("provenance") == "voice"   # with_spoken_note
+            # `voice_unverified` is spoken too (the spoken style applies); it
+            # is still not the owner's own words (_NOT_OWN_WORDS).
+            self.spoken = raw[i].get("provenance") in SPOKEN_PROVENANCE   # with_spoken_note
             self.live = self.spoken and raw[i].get("live") is True      # with_live_note
             self.screen = _screen_mark_of(raw[i])
             self.cut_off = cut_off_words(raw[i].get("interrupted"))
@@ -19007,7 +19025,8 @@ def _github_fix_write_grant(watch, name: str, action: str, args=None):
     A file or module that cannot be read answers None: a grant fails closed,
     exactly like every other standing permission in this project.
     """
-    if name != "github_fix_and_push" or action != GITHUB_MODE_GRANT_ACTION:
+    if name != "github_fix_and_push" or action != GITHUB_MODE_GRANT_ACTION \
+            or _voice_unchecked(watch):
         return None
     if _lockdown_on():
         return None
@@ -21139,7 +21158,8 @@ def _live_request(request: Optional[dict]) -> bool:
     _TurnWatch make. Anything unreadable is not Live."""
     msgs = (request or {}).get("messages") if isinstance(request, dict) else None
     users = [m for m in (msgs or []) if isinstance(m, dict) and m.get("role") == "user"]
-    return bool(users) and users[-1].get("provenance") == "voice" and users[-1].get("live") is True
+    return bool(users) and users[-1].get("provenance") in SPOKEN_PROVENANCE \
+        and users[-1].get("live") is True
 
 
 def _model_pick_switch(choice, cur: dict, *, announce=None, crisis: bool = False,
@@ -28898,7 +28918,7 @@ def cloud_postscript(answer_text: str, messages=None) -> list:
     try:
         return postscript_lines(str(answer_text or ""), (),
                                 owner_words=words,
-                                spoken=(newest.get("provenance") == "voice"),
+                                spoken=(newest.get("provenance") in SPOKEN_PROVENANCE),
                                 # A cloud lane offers no tools at all, so THIS
                                 # answer cannot raise an approval card: the
                                 # card-claim line is told 0, not "unknown"
@@ -31465,7 +31485,8 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     # this card is untouched: the refusals above (a secret in the words, no
     # key, ddgs missing, a card too long to show) still happen before anything
     # is sent, and every other tool still asks under its own action.
-    grant = None if _lockdown_on() else web_search_grant(watch.conversation_id)
+    grant = (None if _lockdown_on() or _voice_unchecked(watch)
+             else web_search_grant(watch.conversation_id))
     step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
     # Opening the top results too (jarvis_search.read_top). Not under
     # Lockdown, and not when the owner set page reading to "never".

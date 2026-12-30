@@ -3,7 +3,7 @@
 The owner's feature list, as data: 214 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 cf6b1157683cd21adc97b54c9aa0a4d3579d9e3bd71524e8c0d95bfc27c8c369); the apps' Features pages read their own
+`features/features.json` (sha256 fe90592025ab651ac05a005abd528382dbe4408df206e9408a74ce943513f9d4); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "cf6b1157683cd21adc97b54c9aa0a4d3579d9e3bd71524e8c0d95bfc27c8c369"
+SOURCE_SHA256 = "fe90592025ab651ac05a005abd528382dbe4408df206e9408a74ce943513f9d4"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -205,7 +205,7 @@ FEATURES = (
         "what": "A back-and-forth voice conversation you start and stop, with no wake word between turns.",
         "where": "Press Start Live in the Atlas bar, or say \"Hey Atlas, let's talk\". On the phone, Live on Home or the Quick Settings tile. A PC hotkey can start and end it (asked for once, off until you pick one).",
         "asks": "Cards are still decided by tapping, never by voice. Ending Live never asks.",
-        "limit": "Not full-duplex, so a turn takes a couple of seconds. Your voice is checked once per Live session, not on every sentence, and side remarks meant for someone else are ignored and not kept.",
+        "limit": "Not full-duplex, so a turn takes a couple of seconds. Your voice is checked once per Live session, not on every sentence, and side remarks meant for someone else are ignored and not kept. Training your voice is recommended but not required: without it anyone near the microphone can talk to Live, private answers stay on screen, approvals still need a tap, and Atlas asks on screen before acting on what it heard.",
         "surface": "both",
         "covers": ["safety.live-stop", "talking", "phone-live"],
     },

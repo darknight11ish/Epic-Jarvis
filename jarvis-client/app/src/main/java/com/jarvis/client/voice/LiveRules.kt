@@ -247,6 +247,19 @@ object LiveRules {
     /** How the PC's "no voice trained yet" refusal starts (jarvis_live.NEEDS_VOICE). */
     const val NEEDS_VOICE = "Atlas Live didn't start: it needs your voice trained first"
 
+    /**
+     * The reminder to train your voice, during a Live session with none
+     * (backend/jarvis_live.py, the owner, 2026-12-30): "Not now" hides it,
+     * "Don't remind me" switches it off, "on" switches it back. The words
+     * shown are the PC's own (`untrained_words`, `reminder`).
+     */
+    const val TRAIN_VOICE = "Train my voice"
+    const val NOT_NOW = "Not now"
+    const val NO_REMINDERS = "Don't remind me"
+    const val REMIND_AGAIN = "Remind me again"
+
+    fun reminderBody(action: String): String = "{\"do\":\"voice_reminder\",\"action\":\"$action\"}"
+
     /** Fixed lines Atlas SAYS (jarvis_live.LINES). */
     val LINES: Map<String, String> = linkedMapOf(
         "started" to "I'm listening.",

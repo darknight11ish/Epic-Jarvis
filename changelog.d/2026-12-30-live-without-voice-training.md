@@ -1,0 +1,1 @@
+- **Atlas Live no longer needs your voice trained.** You can start it from a button right away; Atlas recommends training and says why, about once a week, with "Not now" and "Don't remind me". Without training, approvals still need a tap, private answers stay on screen, and timers or reminders by voice need training first.

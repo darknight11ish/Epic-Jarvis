@@ -14259,6 +14259,10 @@ object JarvisRuntime {
         return livePost(body)
     }
 
+    /** "Not now", "Don't remind me" or back on: only quieter or a reminder, so never held. */
+    suspend fun liveVoiceReminder(action: String): String? =
+        livePost(com.jarvis.client.voice.LiveRules.reminderBody(action))
+
     /** "Carry on" after a voice pause. Held on a stale link. */
     suspend fun liveCarryOn(): String? {
         actionBlocker()?.let { return it }
@@ -15973,6 +15977,10 @@ object JarvisRuntime {
      * screen's "End Live when"; the owner's decision of 2026-09-28).
      */
     private fun liveLockEnd(nowMs: Long): String? {
+        // With no trained voice, the phone's lock is the only thing that says
+        // who is holding it, so a lock ends Live whatever "End Live when" says.
+        val open = (_liveStatus.value?.get("untrained") as? JsonPrimitive)?.content == "true"
+        if (open && screenLocked()) return "screen_lock"
         val security = settings.security.value
         return com.jarvis.client.data.SecurityRules.liveEndsNow(
             security,

@@ -158,6 +158,22 @@ talking" cuts it off) - since the review one setting with a third choice,
 typed); a test that a long answer after a tool call is spoken to the end. "Continue in Live" from History was **not** added: History
 has no per-chat action row to put it in.
 
+**Amended 2026-12-30 (the owner): no training needed.** "A user shouldn't
+have to train their voice to use atlas live but it should be heavily
+recommended with occasional reminders and why once and a while." With no voice
+print at all for the device (voice check on, "only me" mode), a button, tray or
+hotkey start gives an **untrained session**: the phone only while unlocked (and
+it ends when the phone locks), never by voice. No voice check runs; the clips
+are unverified, the chat turn is marked `voice_unverified` (not the owner's own
+words, so the usual cards apply), no trusted hour, job window, GitHub write
+grant or web-search grant covers it, nothing private or remembered is read
+aloud, the free cloud brain, background errands and the phone audio stream stay
+off, and nothing is learned. Both apps say so for the whole session and show a
+reason to train at most once a week, with "Not now" and "Don't remind me".
+Everything else below holds for a trained device. Rule A below now means: no
+Live with a voice check that cannot run (check off, "anyone" mode, or a print
+whose model is missing).
+
 **The rules review (A-M), as built:** A - no Live without a trained voice
 print and the better voice model ("Atlas Live didn't start: it needs your
 voice trained first - Settings, then Voice." on the PC; "- Settings, then
@@ -368,9 +384,9 @@ card to start"). It needs no approval card, and it does **not** need the
   words that passed the owner check can start it. **The model gets no tool
   that starts Live**, so nothing it reads, and no schedule, can start one.
 - Not while the event stream is stale (rule 4), not while App lock would ask
-  for the fingerprint, PIN or Windows Hello (both devices), and not until
-  the owner's voice is trained (the PC refuses it with "Atlas Live needs
-  your voice trained first - Settings -> Voice check.").
+  for the fingerprint, PIN or Windows Hello (both devices). Without a
+  trained voice it starts as an untrained session (see "Amended
+  2026-12-30" above).
 
 **The sign, the whole time:**
 

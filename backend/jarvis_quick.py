@@ -58555,6 +58555,13 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     because this module is copied to the owner's PC whole. The route is told
     apart from a direct caller by what only it passes: no scheduler of its
     own, the request's address, and the app's conversation id."""
+    # Atlas Live with no trained voice: mark the words before anything reads
+    # them (jarvis_private_chat does too; either may run first).
+    try:
+        import jarvis_live
+        jarvis_live.mark_unverified(body)
+    except Exception:                                   # noqa: BLE001
+        pass
     peer = _asking_peer(peer, local, client_surface)
     res = _answer_turn_shown(body, sched=sched, now=now, peer=peer, local=local,
                              private=private, client_surface=client_surface,
@@ -59249,7 +59256,7 @@ def _live_body(body) -> bool:
     if not users:
         return False
     last = users[-1]
-    return last.get("provenance") == "voice" and last.get("live") is True
+    return last.get("provenance") in ("voice", "voice_unverified") and last.get("live") is True
 
 
 def _forget_set(sched, conversation) -> None:

@@ -2204,7 +2204,8 @@ class VoiceSession(
                 // The owner's 2026-11-05 setting, and the two facts captured
                 // at the press. Off, not a talk-button question, or a locked
                 // phone at the press all leave the rule exactly as it was.
-                phoneMemoryAloud = memoryAloudOn(),
+                // Not for a voice nobody checked (Live with no trained voice).
+                phoneMemoryAloud = memoryAloudOn() && !heard.unverifiedVoice,
                 talkButton = turn.talkButton,
                 unlockedAtPress = turn.unlockedAtPress,
             )

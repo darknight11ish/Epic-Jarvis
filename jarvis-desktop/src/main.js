@@ -530,6 +530,11 @@ const dom = {
   liveMore: $("jarvis-live-more"),
   liveShowCard: $("jarvis-live-show-card"),
   liveFix: $("jarvis-live-fix"),
+  liveUntrained: $("jarvis-live-untrained"),
+  liveReminder: $("jarvis-live-reminder"),
+  liveNotNow: $("jarvis-live-not-now"),
+  liveNoReminders: $("jarvis-live-no-reminders"),
+  liveRemindAgain: $("jarvis-live-remind-again"),
   liveCarryOn: $("jarvis-live-carry-on"),
   liveResume: $("jarvis-live-resume"),
   liveStartNew: $("jarvis-live-start-new"),
@@ -8439,7 +8444,19 @@ function paintLive() {
     dom.liveResume.hidden = !sign.resume;
     dom.liveMore.hidden = !sign.moreTime;
     dom.liveShowCard.hidden = !sign.showCard;
-    dom.liveFix.hidden = !(notice && live.noticeNeedsVoice);
+    // No trained voice (2026-12-30): said for the whole session; the reason
+    // to train it shows when the PC says a reminder is due.
+    const open = on && Boolean(s.untrained);
+    const why = open ? String(s.reminder || "") : "";
+    if (why && why !== dom.liveReminder.textContent) announce(why);
+    dom.liveUntrained.hidden = !open;
+    dom.liveUntrained.textContent = open ? String(s.untrained_words || "") : "";
+    dom.liveReminder.hidden = !why;
+    dom.liveReminder.textContent = why;
+    dom.liveNotNow.hidden = !why;
+    dom.liveNoReminders.hidden = !why;
+    dom.liveRemindAgain.hidden = !(open && s.voice_reminders === false);
+    dom.liveFix.hidden = !(open || (notice && live.noticeNeedsVoice));
     dom.liveStopTalking.hidden = !(on && jarvisTalking() && loadInterrupt() !== "off");
     dom.liveMove.hidden = !(sign.move || offer);
     if (dom.liveStopErrand) dom.liveStopErrand.hidden = !work.stop;
@@ -9360,6 +9377,9 @@ if (dom.liveToggle) {
     liveDo("live_mute", { muted: !(live.status && live.status.muted) })
   );
   dom.liveCarryOn.addEventListener("click", () => liveDo("live_act", { action: "resume" }));
+  dom.liveNotNow.addEventListener("click", () => liveDo("live_act", { action: "reminder_dismiss" }));
+  dom.liveNoReminders.addEventListener("click", () => liveDo("live_act", { action: "reminder_off" }));
+  dom.liveRemindAgain.addEventListener("click", () => liveDo("live_act", { action: "reminder_on" }));
   // Stop every errand that is working (the strip names how many). Stopping
   // is the safe direction: never held, never a card.
   if (dom.liveStopErrand) {

@@ -73,8 +73,20 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 /// "active": the owner typed or tapped in Live (the PC's quiet clock starts
 /// again); "open" / "show_card": the badge opens the Atlas bar (at the
 /// card); "show": the bar comes on screen without the keyboard for a Live
-/// answer. None of them approves, starts or widens anything.
-pub(crate) const ACTIONS: &[&str] = &["extend", "resume", "active", "open", "show_card", "show"];
+/// answer; "reminder_*": "Not now", "Don't remind me" and back on for the
+/// reminder to train your voice. None of them approves, starts or widens
+/// anything.
+pub(crate) const ACTIONS: &[&str] = &[
+    "extend",
+    "resume",
+    "active",
+    "open",
+    "show_card",
+    "show",
+    "reminder_dismiss",
+    "reminder_off",
+    "reminder_on",
+];
 /// The actions that only put a window on screen here - nothing is sent.
 const WINDOW_ACTIONS: &[&str] = &["open", "show_card", "show"];
 /// Live errands (2026-12-19, backend jarvis_live_errands.py), through the
@@ -296,6 +308,9 @@ pub(crate) fn act_body(
 ) -> Result<serde_json::Value, String> {
     if !ACTIONS.contains(&action) {
         return Err(format!("Atlas Live cannot {action:?}"));
+    }
+    if let Some(which) = action.strip_prefix("reminder_") {
+        return Ok(serde_json::json!({ "do": "voice_reminder", "action": which }));
     }
     let mut body = serde_json::json!({ "do": action });
     if action == "active" {
@@ -618,7 +633,8 @@ pub async fn live_act(
     let body = act_body(&action, minutes, conversation_id.as_deref())?;
     // "More time" and "Carry on" are held on a stale link; "active" only
     // keeps open a session the owner started, and goes.
-    if action != "active" && stale(&app) {
+    // (The reminder's buttons go too: they only make Atlas quieter or remind.)
+    if action != "active" && !action.starts_with("reminder_") && stale(&app) {
         return Err(STALE_HELD.to_string());
     }
     let out = post(&app, body).await?;
@@ -1385,6 +1401,10 @@ mod tests {
             "start is live_start's"
         );
         assert!(act_body("approve", None, None).is_err());
+        assert_eq!(
+            act_body("reminder_off", None, None).unwrap(),
+            json!({"do": "voice_reminder", "action": "off"})
+        );
         assert!(act_body("extend", Some(0), None).is_err());
         assert!(act_body("extend", Some(500), None).is_err());
         assert_eq!(start_body(Some("tray"), None)["by"], "tray");
