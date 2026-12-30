@@ -382,6 +382,7 @@ import shutil
 import io
 import json
 import os
+import re
 import secrets
 import sqlite3
 import stat
@@ -1409,6 +1410,64 @@ def decrypt_blob(blob: bytes, code: str) -> bytes:
 # ---------------------------------------------------------------------------
 
 
+#: The working folders that hold unlocked database copies while a backup is
+#: made. A crash or a power cut leaves one behind in the temporary folder.
+TEMP_PREFIX = "jarvis-backup-tmp-"
+#: Our own names only: the prefix above, or the plain one used before it, and
+#: the eight characters `tempfile` adds.
+_TEMP_NAME = re.compile(r"jarvis-backup-(tmp-)?[a-z0-9_]{8}")
+TEMP_STALE_S = 15 * 60
+
+
+def _is_link(st) -> bool:
+    """A symbolic link, or on Windows a junction or other reparse point."""
+    return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & 0x400)
+
+
+def clean_temp_leftovers(root=None, *, now: Optional[float] = None) -> int:
+    """Removes working folders an interrupted backup left behind. Returns how
+    many. A folder goes only when its name is ours, everything in it is a plain
+    file named like a database a backup copies, and nothing in it has changed
+    for `TEMP_STALE_S` (another backup may be running). Links are never
+    followed, and anything else is left exactly as it is."""
+    root = Path(root or tempfile.gettempdir())
+    now = time.time() if now is None else now
+    ours = {n + tail for n in SOURCE_DBS for tail in ("", "-wal", "-shm", "-journal")}
+    removed = 0
+    try:
+        entries = list(os.scandir(root))
+    except OSError:
+        return 0
+    for entry in entries:
+        if not _TEMP_NAME.fullmatch(entry.name):
+            continue
+        try:
+            st = os.lstat(entry.path)
+            if not stat.S_ISDIR(st.st_mode) or _is_link(st):
+                continue
+            files, newest = [], st.st_mtime
+            for inner in os.scandir(entry.path):
+                info = os.lstat(inner.path)
+                if inner.name not in ours or not stat.S_ISREG(info.st_mode) or _is_link(info):
+                    files = None
+                    break
+                files.append(inner.path)
+                newest = max(newest, info.st_mtime)
+            # An empty folder under the old, shorter name could be anyone's.
+            if files is None or now - newest < TEMP_STALE_S or (
+                    not files and not entry.name.startswith(TEMP_PREFIX)):
+                continue
+            for f in files:
+                os.unlink(f)
+            os.rmdir(entry.path)
+            removed += 1
+        except OSError:
+            continue
+    if removed:
+        _audit("backup.temp_cleaned", {"folders": removed})
+    return removed
+
+
 def _table_counts(db_path: Path) -> dict:
     """{table: row count} for every real table in `db_path` - a manifest
     number, never a row's content. {} for a missing or unreadable file."""
@@ -1855,7 +1914,7 @@ def build_archive() -> tuple:
                 "framework_toml": False,
                 "source_files": 0, "named_settings": {}}
     buf = io.BytesIO()
-    with tempfile.TemporaryDirectory(prefix="jarvis-backup-") as tmp:
+    with tempfile.TemporaryDirectory(prefix=TEMP_PREFIX) as tmp:
         tmp_path = Path(tmp)
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
             study_key_b64 = None
@@ -2260,7 +2319,8 @@ def _retain(folder, keep_name: Optional[str] = None) -> None:
         marked = set(auto.kept_names())
         # Files made with the one code, and marked ones, are never counted here.
         rows = [r for r in rows if r["name"] not in marked
-                and auto.kind_of(Path(folder) / r["name"]) != "one"]
+                and auto.kind_of(Path(folder) / r["name"]) == "own"
+                and auto.made_here(Path(folder) / r["name"])]
     others = [r for r in rows if r["name"] != keep_name]
     room = KEEP - (1 if keep_name and any(r["name"] == keep_name for r in rows) else 0)
     # The newest backup with a story copy stays until a newer one has its own (2026-12-27):
@@ -2528,10 +2588,14 @@ def _unlink_backup(folder, name: str) -> bool:
     return True
 
 
-def _retain_stories(folder) -> None:
-    """Story copies stay beside the newest STORIES_KEEP backups that have one."""
+def _retain_stories(folder, only: Optional[set] = None) -> None:
+    """Story copies stay beside the newest STORIES_KEEP backups that have one.
+    Only copies this PC made are ever removed; `only` narrows it further."""
+    auto = _auto()
     have = [r["name"] for r in list_backups(folder)
-            if r["complete"] and _stories_beside(folder, r["name"]).is_file()]
+            if r["complete"] and _stories_beside(folder, r["name"]).is_file()
+            and (only is None or r["name"] in only)
+            and (auto is None or auto.made_here(Path(folder) / r["name"]))]
     for name in have[STORIES_KEEP:]:
         try:
             _stories_beside(folder, name).unlink()
@@ -2650,6 +2714,9 @@ def stories_card() -> str:
         "pages and photos, opened by the same recovery code. It is kept for the newest "
         f"{STORIES_KEEP} backups.",
         "",
+        "It is also copied to the extra places you turned on (cloud folder, USB stick, "
+        "second PC).",
+        "",
         "If the backup folder is synced by NordLocker, OneDrive or a similar program, "
         "that program uploads the locked file too.",
         "",
@@ -2667,6 +2734,10 @@ def _decide_stories(pid: str, gate: Callable, tier_of: Callable) -> None:
             with _S_LOCK:
                 if _S_STATE["pending"].get("id") == pid:
                     set_stories(True)
+                    auto = _auto()
+                    if auto is not None and auto.readable():
+                        # This card says the extra places get the copy too.
+                        auto.cover_stories(auto.places())
                     _audit("backup.stories.on", {})
     finally:
         with _S_LOCK:
@@ -2838,6 +2909,8 @@ def _backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] =
         raise
     if one_code and auto is not None:
         auto.note_made(at)
+    elif auto is not None:
+        auto.note_own(name)
     if story_tmp is not None:
         try:
             os.replace(story_tmp, _stories_beside(real, name))
@@ -3724,23 +3797,103 @@ def _without_source(zip_bytes: bytes) -> bytes:
     return buf.getvalue()
 
 
-#: What says what Atlas may do without asking. Left out of a restore unless
-#: the owner ticks them.
-PERMISSION_MEMBERS = ("jarvis-framework.toml",) + tuple(f"settings/{n}" for n in (
-    "asks_first.json", "browser_trust.json", "lockdown.json", "github-prefs.json",
-    "standing_rules.json", "web_search_grant.json", "cloud-session-grants.json",
-    "sandbox.json", "auto-learning.json"))
+#: The ONLY settings files a restore puts back without the permission tick:
+#: the owner's own content and how things look. Everything else in settings/ -
+#: switches, approvals, allow-lists, limits, and any file added after this list
+#: was written - stays as it is today, and is named to the owner. A new
+#: permission file is therefore held back without anyone remembering to add it.
+SAFE_SETTINGS = frozenset((
+    "animal.json", "answer-buttons.json", "answer-style.json", "antislop.json",
+    "appearance.json", "brief-goal-links.json", "chat_fullness.json", "chat_tidy.json",
+    "checkin_list.json", "day_counters.json", "face_extras.json", "focus_ledger.json",
+    "habit_offers.json", "job_tracker.json", "job_vault.json", "jobs.json",
+    "learn_mistakes.json", "learned_week.json", "learning-stats.json", "loose_ends.json",
+    "manner.json", "muted_notices.json", "my_quotes.json", "notification_styles.json",
+    "offers.json", "personality-drafts.json", "promise-offers.json", "routines.json",
+    "spending-categories.json", "spending-profiles.json", "story-notes.json",
+    "tutor-prefs.json", "view-copies.json", "widgets.json",
+    "speed.jsonl", "bench.jsonl", "memory_facts.jsonl", "task-records.jsonl",
+))
+#: Add-on folders that give Atlas abilities: skills and plug-ins.
+ABILITY_PREFIXES = tuple(ADDON_PREFIX + p for p in (
+    "skills/", "skills-off/", "plugins/", "private/skills/", "private/plugins/"))
+#: What inside a database is a saved yes. Cleared in the restored copy.
+PERMISSION_RESETS = {
+    "db/schedule.db": ("UPDATE jobs SET approval = NULL",),
+    "db/jobs.db": ("DELETE FROM job_grants",),
+    "db/projects.db": ("UPDATE projects SET auto_route_cloud = 0",
+                       "UPDATE projects SET shareable = 0"),
+}
 
 
-def _without_permissions(zip_bytes: bytes) -> bytes:
-    """The same archive without the permission settings."""
+def held_without_tick(member: str) -> bool:
+    """True for an archive member a restore leaves out unless the owner ticked
+    the permission settings."""
+    if member == "jarvis-framework.toml" or member.startswith(ABILITY_PREFIXES):
+        return True
+    if member.startswith("settings/"):
+        return member[len("settings/"):] not in SAFE_SETTINGS
+    return False
+
+
+def _without_saved_yes(data: bytes, statements: tuple) -> Optional[bytes]:
+    """A database with its saved approvals cleared, or None when that could not
+    be done (the caller then leaves today's database alone)."""
+    with tempfile.TemporaryDirectory(prefix=TEMP_PREFIX) as tmp:
+        path = Path(tmp) / "schedule.db"       # one of the names the cleanup knows
+        path.write_bytes(data)
+        try:
+            conn = sqlite3.connect(str(path), timeout=DB_BUSY_TIMEOUT_S)
+            try:
+                conn.execute("PRAGMA journal_mode=DELETE")
+                for sql in statements:
+                    try:
+                        conn.execute(sql)
+                    except sqlite3.OperationalError as exc:
+                        # An older file without that table or column holds no
+                        # such approval.
+                        if not str(exc).startswith(("no such table", "no such column")):
+                            raise
+                conn.commit()
+            finally:
+                conn.close()
+        except sqlite3.DatabaseError:
+            return None
+        return path.read_bytes()
+
+
+def _without_permissions(zip_bytes: bytes) -> tuple:
+    """(the archive without anything that says what Atlas may do, the names of
+    what was left out)."""
     buf = io.BytesIO()
+    held: list = []
     with zipfile.ZipFile(io.BytesIO(zip_bytes)) as src, \
             zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as out:
         for info in src.infolist():
-            if info.filename not in PERMISSION_MEMBERS:
-                out.writestr(info, src.read(info.filename))
-    return buf.getvalue()
+            name = info.filename
+            if held_without_tick(name):
+                held.append(name)
+                continue
+            data = src.read(name)
+            if name in PERMISSION_RESETS:
+                data = _without_saved_yes(data, PERMISSION_RESETS[name])
+                if data is None:
+                    held.append(name)
+                    continue
+            out.writestr(info, data)
+    return buf.getvalue(), held
+
+
+def _held_words(held: list) -> str:
+    """Plain names of what was left as it is, for the screen (never the card:
+    the gate refuses a card that names a protected file)."""
+    if not held:
+        return ""
+    names = sorted({n.split("/", 1)[1] if n.startswith(("settings/", "db/"))
+                    else "/".join(n.split("/")[:3]) if n.startswith(ADDON_PREFIX)
+                    else "the main settings file" for n in held})
+    more = f", and {len(names) - 15} more" if len(names) > 15 else ""
+    return f"Left as they are now: {', '.join(names[:15])}{more}."
 
 
 #: What a restore changes that nobody would expect, and what it cannot bring.
@@ -3797,10 +3950,13 @@ def restore_card(name: str, manifest: dict) -> str:
           ["Atlas's own program files are not changed."]),
         "",
         *(["You also ticked the old permission settings (what Atlas may do without asking "
-           "you): that day's version replaces today's."]
+           "you): that day's permission settings, skills, plug-ins and saved yeses for "
+           "scheduled jobs and project sharing replace today's."]
           if manifest.get("restore_permissions") else
           ["Your permission settings (what Atlas may do without asking you) stay as they are "
-           "now."]),
+           "now. So do your skills, plug-ins and any settings file Atlas is not sure is "
+           "harmless. Scheduled jobs and projects come back without their saved yes: they "
+           "ask you again."]),
         "",
         _after_restore_words(),
         "",
@@ -4893,7 +5049,9 @@ def _decide_restore(pid: str, name: str, code: str, manifest: dict, zip_bytes: b
     if history_refused:
         extras.append(HISTORY_REFUSED_WARNING)
     warning = " ".join(extras)
+    held_words = _held_words(manifest.get("held_back") or [])
     message = (RESTORE_LAST_WORDS["restored"] + " " + _after_restore_words()
+               + (" " + held_words if held_words else "")
                + (" " + warning if warning else ""))
     if lost:
         _audit("backup.restore.safety_lost", {"why": lost})
@@ -4959,9 +5117,11 @@ def request_restore(body, *, peer=None, local=None, here: Optional[bool] = None,
         zip_bytes = _without_source(zip_bytes)
     # The permission settings go back only when ticked too (the owner, 2026-12-30).
     permissions = body.get("permissions") is True
+    held: list = []
     if not permissions:
-        zip_bytes = _without_permissions(zip_bytes)
-    manifest = dict(manifest, restore_program=program, restore_permissions=permissions)
+        zip_bytes, held = _without_permissions(zip_bytes)
+    manifest = dict(manifest, restore_program=program, restore_permissions=permissions,
+                    held_back=held)
     # The safety backup skips the story folder: a restore never touches it. It
     # keeps its own one-time code, shown once, so it can be checked and opened
     # before anything is replaced.
@@ -5192,6 +5352,10 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
             code, out = 503, {"ok": False, "error": type(exc).__name__}
         return self._send(code, out)
 
+    try:
+        clean_temp_leftovers()
+    except Exception as exc:                                       # noqa: BLE001
+        _audit("backup.temp_clean_failed", {"why": type(exc).__name__})
     do_GET._jarvis_backup = True
     do_POST._jarvis_backup = True
     handler_cls.do_GET = do_GET

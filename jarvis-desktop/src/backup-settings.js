@@ -62,7 +62,7 @@ const DETAIL = "Press Back up now to write one encrypted backup to a folder you 
  * five copies are kept. The weekly snapshots are a separate job with their own key. */
 const DETAIL_ONE = (newest) => "Every backup is locked, and your one recovery code opens it. " +
   `Atlas keeps the newest ${newest} copies, and any you choose to keep. ` +
-  "Story recordings are not copied to the extra places. " +
+  "If story folders are backed up, their locked copy goes to the extra places too. " +
   "Weekly snapshots go to the main folder too, locked with a key kept on this PC.";
 const SETUP_WARN = "Write this down or save it somewhere safe, then type it back within 15 " +
   "minutes. It opens every backup made from now on. Atlas will not show it again and cannot " +
@@ -315,7 +315,11 @@ function extraLine(extra, one) {
   const place = (one.places || {})[extra.id] || {};
   if (!place.set) return extra.idle;
   const where = place.path ? `Copied to ${place.path}.` : "On.";
-  if (place.status === "ok") return `${where} The last copy worked.`;
+  if (place.status === "ok") {
+    return place.stories === false
+      ? `${where} The last copy worked. Story recordings are not included: choose the folder again to include them.`
+      : `${where} The last copy worked.`;
+  }
   if (extra.id === "usb" && place.status === "not there right now") {
     return `${where} Not plugged in right now. Atlas copies when it is back.`;
   }
@@ -873,7 +877,8 @@ async function doRestore(name, code, out) {
     (program ? "\n\nYou also ticked Atlas's program files, so those go back to that day's " +
       "version too." : "") +
     (permissions ? "\n\nYou also ticked the permission settings, so what Atlas may do " +
-      "without asking goes back to that day's." : ""))) {
+      "without asking goes back to that day's, with that day's skills, plug-ins and saved " +
+      "yeses." : ""))) {
     return;
   }
   busy = true;

@@ -13780,7 +13780,12 @@ copy gets its own random code kept inside the locked main file.
 the current code, in memory, and writes nothing back.
 `POST /api/backup/restore` takes `"program": true` to put Atlas's program files
 back too, and `"permissions": true` to put the permission settings
-(`jarvis-framework.toml` and the settings files that say what may happen without asking) back; without them both are left alone. `GET /api/backup` and `/status` carry
+back too. Without it a restore puts back only the settings files on a short
+list of the owner's own content and looks (`SAFE_SETTINGS`); every other
+settings file (including any added later), `jarvis-framework.toml`, skills and
+plug-in folders stay as they are and are named in the result. Saved yeses in the
+restored databases (scheduled jobs' approve-ahead records, job grants, a
+project's cloud sharing) are cleared, so those ask again. `GET /api/backup` and `/status` carry
 `one_code` (state, hidden list, warning; paths only from the PC).
 
 **Daily.** A thread looks every 5 minutes. If a day has passed (or an hour after
@@ -13794,7 +13799,13 @@ cannot be made.
 **Retention** (with a code): one copy for each of the newest five days (every copy of the latest day), anything marked keep, the only copy of the story folder and any
 file that cannot be read right now are always kept. Files with their own codes
 keep the newest 5, as before. **In an extra place Atlas removes only files it
-copied there itself.** Story recordings are not copied to the extra places.
+copied there itself.** The newest story copy goes to an extra place only if that place was set up
+(or the story switch turned on) with a card that said so (`places[x].stories`).
+Cleanup anywhere removes only files this PC made (its signing key, or a noted
+name for files with their own codes), so a new PC pointed at the old PC's folder
+removes none of them. Hiding a place or "before every update" from another device
+raises a notice. A backup's unlocked working copies are removed at start-up if
+a crash left them in the temporary folder.
 
 **Vanished data.** Each archive's row counts are compared with the last good
 one (facts, chats, projects, decks, notes, and whole databases). If something

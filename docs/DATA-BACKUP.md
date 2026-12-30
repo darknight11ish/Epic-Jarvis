@@ -21,7 +21,9 @@ Since 2026-12-30 (his picks): one backup for each of the newest five days is kep
 "Keep this one". Nothing old is removed while data that mattered has vanished.
 A failed or old backup is told (a notice and a briefing line). Every three
 months he is asked to type the code to check a backup opens. A restore says what
-it changes and leaves the permission settings alone unless he ticks them.
+it changes and leaves the permission settings alone unless he ticks them. Without
+the tick, any settings file not on a short list of harmless ones, the skills and
+plug-ins, and saved yeses for scheduled jobs and project sharing are left out.
 
 ## The gap, measured
 
