@@ -323,7 +323,8 @@ class FindAnythingTest {
             // 150 -> 151 (2026-12-28): `settings.permissions`, the Permissions card.
             // 151 -> 152 (2026-12-29): `settings.free-space`, the Free up space card.
             // 152 -> 153 (2026-12-30): `settings.atlas-status`, What's built and tested.
-            153,
+            // 153 -> 154 (2026-12-30): `brain.tab.privacy`, the PC's Privacy page.
+            154,
             MenuCatalog.MENUS.size,
         )
         assertTrue(
@@ -1124,6 +1125,7 @@ class FindAnythingTest {
             Screen.HISTORY -> "ui/screens/HistoryScreen.kt"
             Screen.CHECKS -> "ui/screens/ReadinessScreen.kt"
             Screen.FAQ -> "ui/screens/FaqScreen.kt"
+            Screen.HELP -> "ui/screens/HelpScreen.kt"
             else -> return null
         }
         val src = repoFile(CLIENT + file).readText()

@@ -1,0 +1,1 @@
+- **"What left this PC" records again.** Atlas keeps the list of outside connections again (time, feature, service and size, never words), so you can check what it sends out.

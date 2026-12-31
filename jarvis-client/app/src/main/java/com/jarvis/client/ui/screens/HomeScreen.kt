@@ -1123,6 +1123,8 @@ data class HomeActions(
      */
     val onOpenSettings: () -> Unit,
     val onOpenFaq: () -> Unit,
+    /** The Privacy screen (2026-12-30), from More. */
+    val onOpenPrivacy: () -> Unit = {},
     /**
      * One of this phone's own Home cards, opened from the Home HUD
      * (2026-11-02). The id is a [HudLayout][com.jarvis.client.net.HudLayout]
@@ -2989,7 +2991,7 @@ internal fun hudCardPlace(id: String): Pair<Screen, String?>? {
         "entry.appearance" -> return Screen.APPEARANCE to null
         "entry.voice-check" -> return Screen.VOICE_CHECK to null
         "entry.settings" -> return Screen.SETTINGS to null
-        "entry.help" -> return Screen.FAQ to null
+        "entry.help" -> return Screen.HELP to null
         "entry.history" -> return Screen.HISTORY to null
         "entry.checks" -> return Screen.CHECKS to null
     }
@@ -7905,6 +7907,9 @@ private fun HomeMoreMain(
         // Help left the tabs row on 2026-12-27 (five buttons), so it is here.
         MoreRow(MoreMenuWords.HELP, detail = MoreMenuWords.HELP_DETAIL) {
             onDismiss(); actions.onOpenFaq()
+        }
+        MoreRow(MoreMenuWords.PRIVACY, detail = MoreMenuWords.PRIVACY_DETAIL) {
+            onDismiss(); actions.onOpenPrivacy()
         }
         MoreRow(
             MoreMenuWords.HISTORY,

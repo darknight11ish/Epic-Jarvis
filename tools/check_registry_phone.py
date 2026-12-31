@@ -222,6 +222,13 @@ PHONE_LACKS = {
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
         "must_contain": '"todo-carryover" to Where.Go(Screen.SETTINGS, "limits"),',
     },
+    "brain.tab.privacy": {
+        "name": "Privacy (rail tab)",
+        "why": ("A layout difference: the phone has its own Privacy screen "
+                "(Screen.PRIVACY), opened from More."),
+        "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
+        "must_contain": '"privacy" to Where.Go(Screen.PRIVACY, null),',
+    },
     "brain.tab.memory": {
         "name": "Memory (rail tab)",
         "why": ("A layout difference, not a missing feature: the phone draws the Memory "

@@ -157,9 +157,9 @@ object FindAnything {
         // The status line at the top of Home opens Platform checks, whose
         // Connection card is the phone's connection status.
         "entry.checks" to (Screen.CHECKS to "connection"),
-        // The phone's Help is its FAQ screen ("Tutorials and the FAQ" is the
+        // The phone's Help is its Help screen; "Tutorials and the FAQ" is the
         // Brain's own card for the same thing, `brain.model.tutorials`).
-        "entry.help" to (Screen.FAQ to null),
+        "entry.help" to (Screen.HELP to null),
         "entry.settings" to (Screen.SETTINGS to null),
         "entry.voices" to (Screen.VOICES to null),
         "entry.voice-check" to (Screen.VOICE_CHECK to null),
@@ -216,6 +216,12 @@ object FindAnything {
             id = "place.live", title = "Atlas Live",
             about = "Talk back and forth, with no \"Hey Atlas\" needed.",
             screen = Screen.LIVE, section = null, words = "", menu = false,
+            kind = "screen",
+        ),
+        Row(
+            id = "place.privacy", title = "Privacy",
+            about = "The main privacy controls: what may leave your PC, what Atlas remembers, and what it may do.",
+            screen = Screen.PRIVACY, section = null, words = "privacy private", menu = false,
             kind = "screen",
         ),
         Row(

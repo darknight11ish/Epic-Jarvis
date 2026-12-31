@@ -18,8 +18,8 @@ import kotlinx.serialization.json.doubleOrNull
 object OutsideLog {
     const val PATH = "/api/outside-log"
     const val TITLE = "What left this PC"
-    const val NOTE = "This list is off. Atlas is not recording outside connections. " +
-        "Old rows stay on this PC until you delete them."
+    const val NOTE = "Every time Atlas reached outside this PC: when, which feature, which service and how much. " +
+        "Never what was said, and never a password or key. This list stays on your PC."
     const val NONE = "Nothing has left this PC in this time."
     const val SEE_TITLE = "What this list cannot see"
 

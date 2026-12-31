@@ -1,0 +1,1 @@
+- **2026-12-30 — "What left this PC" records again:** the owner asked for the outside-connection list to be turned back on so what Atlas sends out can be checked, which is their consent to this record under the no-logs-without-consent rule. This replaces the same day's decision that stopped it. Rules: none.
