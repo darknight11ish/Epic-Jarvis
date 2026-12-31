@@ -3921,7 +3921,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         live_trust_info = _d if isinstance(_d, dict) else {}
         live_trust = str(_d.get("action") or "")
         live_trust_words = str(_d.get("words") or "")
-        if check_only and live_trust != "unverified":
+        if check_only:
             # A voice pause is re-entered by the owner's voice: always a real
             # check, never session trust (the wake/tap paths stay strict too).
             live_trust = "check"

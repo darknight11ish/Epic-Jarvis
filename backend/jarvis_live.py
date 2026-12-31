@@ -114,9 +114,10 @@ THE RULES ADDED BY THE RULES REVIEW (2026-09-28, before anything shipped):
     UNVERIFIED (`mark_unverified`):
       - the turn is temporary (no saved memories, nothing learned or kept,
         no cloud) and carries no history but the other unverified questions;
-      - nothing may act but timers, reminders and to-dos (added, never
-        changed or removed), a web search on its card and lights on their
-        card (jarvis_agent.UNCHECKED_TOOLS, jarvis_quick.UNCHECKED_INTENTS);
+      - nothing may act but timers, reminders and to-dos (added; only a
+        TIMER may be cancelled), a web search on its card and lights, plugs
+        and fans on their card (jarvis_agent.UNCHECKED_TOOLS,
+        jarvis_quick.UNCHECKED_INTENTS);
       - no spoken answer to an approval card, no errand, no "more time" or
         "hold on" by voice, no audio stream to another service.
     Every other case - voice check off, "anyone" mode, a print whose voice-ID
@@ -964,10 +965,15 @@ UNLOCK_STALE_S = 20.0
 UNLOCK_END_S = 60.0
 #: How long after an untrained session ends a Live question is still marked.
 UNTRAINED_LINGER_S = 120.0
+#: How long Windows may give no answer about its lock screen (a window
+#: changing does, for a moment) before an untrained session on the PC ends.
+#: Nothing is heard meanwhile.
+LOCK_UNSURE_S = 5.0
 #: What both apps show for the whole of an untrained session.
 UNTRAINED_WORDS = ("Your voice isn't trained, so anyone near the microphone can talk to "
-                   "Atlas. It can set timers, reminders and to-dos; web searches and "
-                   "lights ask on a card; approvals need your tap.")
+                   "Atlas. It can set timers, reminders and to-dos and cancel a timer; "
+                   "web searches, lights, plugs and fans ask on a card; approvals need "
+                   "your tap.")
 #: The reminder's reasons, one sentence each, shown in turn.
 VOICE_REMINDERS = (
     "Train your voice so Atlas answers you and not a TV or someone else in the room.",
@@ -1031,9 +1037,9 @@ UNTRAINED_SETTING = "live_without_voice_training"
 UNTRAINED_ACTION = "change_own_config"
 UNTRAINED_CARD = ("Let Atlas Live start without voice training? Anyone near the microphone, "
                   "a TV too, could talk to it. It could add timers, reminders and to-dos, "
-                  "and show your email or calendar on the screen. It would not read those "
-                  "aloud or use saved memories. Web searches and lights would ask you on a "
-                  "card each time.")
+                  "cancel a timer, and show your email or calendar on the screen. It would "
+                  "not read those aloud or use saved memories. Web searches, lights, plugs "
+                  "and fans would ask you on a card each time.")
 UNTRAINED_CARD_WHY = "let Atlas Live start before your voice is trained"
 UNTRAINED_ON_WORDS = ("On: Atlas Live can start from a button before your voice is trained. "
                       "Train your voice so Atlas knows it is you.")
@@ -1298,10 +1304,16 @@ def mark_unverified(body) -> bool:
         # matches: for a little while such a question is still marked.
         just_ended = engine is not None and engine.untrained_just_ended()
         for m in users:
-            if m.get("provenance") != "voice":
+            tag = m.get("provenance")
+            if tag == "voice_unverified":
                 continue
-            if _was_unverified(_message_words(m)) or (
-                    m is newest and (open_session or (just_ended and m.get("live") is True))):
+            # Spoken, or said in Live: a spoken question with a picture is
+            # tagged "picture_caption", so the tag alone is not asked.
+            spoken = tag in ("voice", "picture_caption") or m.get("live") is True
+            if spoken and _was_unverified(_message_words(m)):
+                m["provenance"] = "voice_unverified"
+            elif m is newest and ((open_session and spoken)
+                                  or (just_ended and m.get("live") is True)):
                 m["provenance"] = "voice_unverified"
         if newest.get("provenance") != "voice_unverified":
             return False
@@ -2240,6 +2252,7 @@ class Live:
         #: reminder it is showing, if one is due.
         self.untrained = False
         self.unlocked_at = 0.0
+        self.unsure_since: Optional[float] = None
         self.untrained_ended_at: Optional[float] = None
         self.reminder: Optional[str] = None
         self.power_mode = power_mode or _default_power_mode
@@ -2361,11 +2374,14 @@ class Live:
             at = self.untrained_ended_at
             return at is not None and self.clock() - at < UNTRAINED_LINGER_S
 
-    def _windows_is_locked(self) -> bool:
+    def _windows_not_clear(self) -> bool:
+        """For an untrained session: True unless Windows says plainly that it
+        is not locked. "Cannot tell" (the lock screen often gives no window at
+        all) counts as locked."""
         try:
-            return self.windows_locked() is True
+            return self.windows_locked() is not False
         except Exception:
-            return False
+            return True
 
     def note_unlocked(self, device, locked) -> None:
         """The phone saying, every few seconds of an untrained session, that it
@@ -2397,8 +2413,19 @@ class Live:
             still = False
         if not still:
             return "untrained_off"
-        if self.device == "desktop" and self._windows_is_locked():
-            return "locked"
+        if self.device == "desktop":
+            try:
+                reading = self.windows_locked()
+            except Exception:
+                reading = None
+            if reading is True:
+                return "locked"
+            if reading is False:
+                self.unsure_since = None
+            elif self.unsure_since is None:
+                self.unsure_since = self.clock()
+            elif self.clock() - self.unsure_since >= LOCK_UNSURE_S:
+                return "locked"
         if self.device == "phone" and self.clock() - self.unlocked_at > UNLOCK_END_S:
             return "screen_lock"
         return ""
@@ -2447,7 +2474,7 @@ class Live:
                 # A button, the tray or a hotkey - never "Hey Atlas".
                 if dev == "phone" and locked_flag is not False:
                     return {"ok": False, "error": UNTRAINED_NEEDS_UNLOCK, "needs": "unlock"}
-                if dev == "desktop" and self._windows_is_locked():
+                if dev == "desktop" and self._windows_not_clear():
                     return {"ok": False, "error": UNTRAINED_NEEDS_WINDOWS, "needs": "unlock"}
                 untrained = True
             else:
@@ -2495,6 +2522,7 @@ class Live:
             self.phone_locked = locked_flag
             self.untrained, self.reminder = untrained, reminder
             self.unlocked_at = now
+            self.unsure_since = None
             self.awake_seen = not standby
             self.session += 1
             self._gen += 1
@@ -3094,6 +3122,9 @@ class Live:
                             "words": NOT_ON_OTHER.format(device=device_words(self.device)),
                             "check": False}
                 return {"ok": False, "state": OFF, "code": "", "words": NOT_ON, "check": False}
+            if self.untrained and self.device == "desktop" and self._windows_not_clear():
+                return {"ok": False, "state": PAUSED, "code": "muted",
+                        "words": UNTRAINED_NEEDS_WINDOWS, "check": False}
             if (self.untrained and self.device == "phone"
                     and self.clock() - self.unlocked_at > UNLOCK_STALE_S):
                 return {"ok": False, "state": PAUSED, "code": "muted",

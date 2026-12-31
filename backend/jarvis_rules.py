@@ -426,7 +426,8 @@ RULES = (
        "Atlas Live needs your voice trained first, unless you turn on \"Use Atlas Live "
        "without voice training\". Then I can't tell who is speaking: it starts from a "
        "button, the phone must be unlocked, and by voice I only add timers, reminders and "
-       "to-dos. Web searches and lights ask on a card. Nothing goes to an online AI.",
+       "to-dos, or cancel a timer. Web searches, lights, plugs and fans ask on a card. "
+       "Nothing goes to an online AI.",
        "So a TV or someone else in the room cannot do things in your name.",
        "you", "You picked these limits on 30 December 2026.",
        "It is off until you turn it on, with a card. Turning it off is immediate.",

@@ -285,6 +285,77 @@ def t_the_chat_turn():
               b["messages"][0]["provenance"] == "voice_unverified", b)
 
 
+def t_a_picture_question():
+    """A spoken question sent with a picture is tagged picture_caption."""
+    def shot(text, **extra):
+        return {"messages": [{"role": "user", "provenance": "picture_caption",
+                              "content": [{"type": "text", "text": text},
+                                          {"type": "image_url", "image_url": {"url": "data:,"}}],
+                              **extra}],
+                "conversation_id": "abcdefgh1234", "has_image": True}
+
+    with World() as w:
+        w.engine.start("phone", locked=False)
+        w.hear(words="what is in this picture")
+        b = shot("what is in this picture")
+        check("a spoken question with a picture is marked too, with no live tag",
+              L.mark_unverified(b) is True
+              and b["messages"][-1]["provenance"] == "voice_unverified"
+              and b["temporary"] is True, b)
+        b = shot("words the hash has not seen")
+        check("...whatever its words, while the session is open",
+              L.mark_unverified(b) is True, b)
+        w.engine.stop()
+        b = shot("what is in this picture")
+        check("...and just after, by its words", L.mark_unverified(b) is True, b)
+        b = body("new words", provenance="picture_caption")
+        check("...or by its live tag", L.mark_unverified(b) is True, b)
+        NOW[0] += L.UNTRAINED_LINGER_S + 1
+        b = shot("a picture from later on")
+        check("a later picture question is left alone", L.mark_unverified(b) is False, b)
+
+
+def t_never_learned():
+    import jarvis_intake as I
+    msgs = [{"role": "user", "content": "my code is 4411", "provenance": "voice_unverified"},
+            {"role": "assistant", "content": "(answered on the screen)"},
+            {"role": "user", "content": "I like green tea", "provenance": "typed"}]
+    got = json.dumps(I.owner_turns(msgs, I.ORIGIN_OWNER))
+    check("the learner never reads what an unchecked voice said, on a later typed turn too",
+          "4411" not in got and "green tea" in got, got)
+
+
+def t_a_voice_pause():
+    with World() as w:
+        e = w.engine
+        e.start("desktop")
+        e.state, e.pause = L.PAUSED, "other_voices"
+        said = []
+        with mock.patch.object(S, "_transcribe",
+                               lambda *a, **k: said.append(1) or "set a timer"):
+            h = w.hear(words="set a timer", mic="desktop")
+        check("a voice pause is not passed by an unchecked clip: no speech-to-text",
+              not said and not h.get("text") and e.state == L.PAUSED, h)
+
+
+def t_cannot_tell():
+    with World() as w:
+        e = w.engine
+        e.windows_locked = lambda: None
+        check("PC: Windows cannot say whether it is locked: no start",
+              e.start("desktop")["needs"] == "unlock")
+        e.windows_locked = lambda: False
+        check("...it starts once Windows says it is not", e.start("desktop")["ok"])
+        e.windows_locked = lambda: None
+        check("...nothing is heard while it cannot tell",
+              not w.hear(words="set a timer", mic="desktop").get("text"))
+        e.tick()
+        check("...a moment's doubt does not end it", e.status()["on"], e.status())
+        NOW[0] += L.LOCK_UNSURE_S + 1
+        e.tick()
+        check("...longer does", not e.status()["on"], e.status())
+
+
 def t_the_fast_path():
     with World() as w:
         w.engine.start("phone", locked=False)
@@ -304,7 +375,12 @@ def t_the_fast_path():
         check("a to-do is added by voice", r is not None and r.intent == "todo_add"
               and any("milk" in t["text"] for t in w.sched.todos()), r and r.reply)
         before = (len(w.sched.listed()), len(w.sched.todos()))
-        for words in ("cancel the timer", "remove milk from my to-do list",
+        r = ask("cancel the timer")
+        check("a timer is cancelled by voice", r is not None and r.intent == "timer_cancel"
+              and not w.sched.timers(), r and r.reply)
+        before = (len(w.sched.listed()), len(w.sched.todos()))
+        for words in ("cancel my reminder to call Mum", "cancel the alarm", "cancel that",
+                      "remove milk from my to-do list",
                       "what's on my to-do list", "set an alarm for 7am",
                       "turn off the kitchen light", "remember that my code is 4411",
                       "start a focus session", "switch to the big model",
@@ -370,7 +446,7 @@ def t_the_models_tools():
             said.append(bool(why))
         check("every other tool is refused", all(said) and len(refused) > 80, len(refused))
         for name, args in (("send_email", {"to": "a@b.c", "subject": "s", "body": "b"}),
-                           ("cancel_scheduled", {"id": "x"}), ("todo_done", {"item": "milk"}),
+                           ("todo_done", {"item": "milk"}),
                            ("change_setting", {"setting": "lockdown", "value": "off"}),
                            ("shell_exec", {"command": "dir"}),
                            ("append_obsidian_daily", {"text": "hi"}),
@@ -380,6 +456,30 @@ def t_the_models_tools():
             res = call(name, args)
             check(f"{name}: refused, nobody asked",
                   res.get("ok") is False and not cards, (res, cards))
+        res = call("set_timer", {"minutes": 7, "label": "eggs"})
+        others = [j for j in w.sched.listed() if j["kind"] != "timer"]
+        before = len(w.sched.listed())
+        for j in others:
+            res = call("cancel_scheduled", {"id": j["id"]})
+            check(f"a {j['kind']} is not cancelled by an unchecked voice, by id",
+                  res.get("ok") is False and len(w.sched.listed()) == before, res)
+        res = call("cancel_scheduled", {"text": "bins", "timers_only": False})
+        check("...nor by its words, whatever the model sends",
+              others and res.get("ok") is False and len(w.sched.listed()) == before, res)
+        res = call("cancel_scheduled", {"text": "eggs"})
+        check("the model may cancel a timer, with no card",
+              res.get("ok") is True and not cards
+              and not [t for t in w.sched.timers() if t.get("text") == "eggs"], (res, cards))
+        for domain in ("switch", "fan"):
+            check(f"a {domain} may be asked for",
+                  A._unchecked_refusal("home_control", {"domain": domain, "service": "turn_off",
+                                                        "entity_id": f"{domain}.desk"}) == "")
+        for args in ({"domain": "switch", "service": "turn_on", "entity_id": "lock.front"},
+                     {"domain": "fan", "service": "set_percentage", "entity_id": "fan.a"},
+                     {"domain": "climate", "service": "turn_off", "entity_id": "climate.a"},
+                     {"domain": "cover", "service": "turn_on", "entity_id": "cover.garage"}):
+            check(f"not asked for: {args['domain']}.{args['service']} {args['entity_id']}",
+                  bool(A._unchecked_refusal("home_control", args)))
         cards.clear()
         res = call("home_control", {"domain": "lock", "service": "unlock",
                                     "entity_id": "lock.front_door"})
@@ -498,6 +598,7 @@ def t_the_reminder():
 
 def main() -> int:
     tests = [t_starting, t_trained_is_unchanged, t_clips, t_the_switch, t_the_chat_turn,
+             t_a_picture_question, t_never_learned, t_a_voice_pause, t_cannot_tell,
              t_the_fast_path, t_the_models_tools, t_no_approval_by_voice, t_the_phone_lock,
              t_the_reminder]
     for t in tests:

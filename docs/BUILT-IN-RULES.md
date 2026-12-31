@@ -50,7 +50,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **A schedule asks when you set it up.** When something you schedule needs your yes, one card asks as you set it up. It then runs without asking unless something differs from what you approved; then it waits and asks. You can allow some differences. A repeat asks again after 30 days. Daily backups are the one exception: one card turns them on and they stay on until you turn them off.  
   *Who and when:* You decided it on 27 December 2026.  
   *Change it:* Delete it under Coming up to stop it. Loosening what may differ takes a card.
-- **Live before your voice is trained is limited.** Atlas Live needs your voice trained first, unless you turn on "Use Atlas Live without voice training". Then I can't tell who is speaking: it starts from a button, the phone must be unlocked, and by voice I only add timers, reminders and to-dos. Web searches and lights ask on a card. Nothing goes to an online AI.  
+- **Live before your voice is trained is limited.** Atlas Live needs your voice trained first, unless you turn on "Use Atlas Live without voice training". Then I can't tell who is speaking: it starts from a button, the phone must be unlocked, and by voice I only add timers, reminders and to-dos, or cancel a timer. Web searches, lights, plugs and fans ask on a card. Nothing goes to an online AI.  
   *Who and when:* You picked these limits on 30 December 2026.  
   *Change it:* It is off until you turn it on, with a card. Turning it off is immediate.
 

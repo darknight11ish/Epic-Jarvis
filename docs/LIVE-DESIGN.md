@@ -169,7 +169,8 @@ Windows is unlocked; the phone only while unlocked, and it must keep saying so
 be speaking, so the PC marks the chat turn `voice_unverified` and temporary: no
 saved memories, no chat history, no learning, no online AI, and no earlier
 answers go back to the model. By voice only timers, reminders and to-dos are
-added; web searches and lights (lights only) ask on a card; everything else
+added, and only a timer cancelled; web searches, lights, plugs and fans ask on
+a card; everything else
 that acts or writes is refused; private answers are shown, not read aloud; a
 spoken "yes" decides no card and cards are not read out; "more time" and "hold
 on" are not obeyed; background errands are refused. Both apps say so for the

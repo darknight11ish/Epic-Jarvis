@@ -384,6 +384,20 @@ if (K) {
   };
   const hear = (page, heard) => page.evaluate((h) => window.__emit("voice-heard", h), heard);
 
+  await check("no trained voice: a Live sentence is tagged voice_unverified, and re-sent so", async () => {
+    const page = await bar([[delta("Done.")], [delta("Yes.")]]);
+    await hear(page, { ...HEARD, unverifiedVoice: true, text: "note: buy milk" });
+    await page.waitForTimeout(300);
+    await hear(page, { ...HEARD, unverifiedVoice: true, text: "and eggs" });
+    await page.waitForTimeout(300);
+    const sent = await chats(page);
+    assert.equal(sent.length, 2, "asked twice, nothing filed by the app");
+    const users = sent[1].messages.filter((m) => m.role === "user");
+    assert.deepEqual(users.map((m) => m.provenance), ["voice_unverified", "voice_unverified"]);
+    assert.equal(users.at(-1).live, true);
+    await page.close();
+  });
+
   await check("talk-to-type holding the microphone: the sign says Live is waiting for it", async () => {
     const page = await K.open(browser, base, "index.html", { chatReplies: [] });
     const WAIT = "Talk-to-type is using the microphone. Atlas Live listens again when you let go of its key.";

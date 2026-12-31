@@ -3360,7 +3360,7 @@ object JarvisRuntime {
             onLive = { heard -> onLiveReply(heard) },
             onLiveSound = { liveAnswerSounded() },
             onLiveSideTalk = { liveSideTalk() },
-        ) { text, live, onRoute, onStatus, onDelta ->
+        ) { text, live, unverified, onRoute, onStatus, onDelta ->
             // The value `send` returns, not the shared flow read afterwards.
             // There is one `_reply`, so a typed message sent mid-answer would
             // cancel the spoken one and leave its own partial reply in there —
@@ -3374,7 +3374,12 @@ object JarvisRuntime {
             // `onStatus`: a card this spoken question waits on is said aloud,
             // and then how it ended (voice/CardVoice.kt).
             chatSession.send(
-                text, onDelta, onRoute = onRoute, provenance = com.jarvis.client.net.Provenance.VOICE,
+                text, onDelta, onRoute = onRoute,
+                provenance = if (unverified) {
+                    com.jarvis.client.net.Provenance.VOICE_UNVERIFIED
+                } else {
+                    com.jarvis.client.net.Provenance.VOICE
+                },
                 onStatus = onStatus,
                 // Said in Atlas Live: `live: true` on the message.
                 live = live,
@@ -15400,7 +15405,12 @@ object JarvisRuntime {
         spoken: com.jarvis.client.net.FollowUpQueue.Spoken,
         stopsBefore: Int,
     ) {
-        when (followUps.add(words, com.jarvis.client.net.Provenance.VOICE, spoken)) {
+        val from = if (spoken.heard.unverifiedVoice) {
+            com.jarvis.client.net.Provenance.VOICE_UNVERIFIED
+        } else {
+            com.jarvis.client.net.Provenance.VOICE
+        }
+        when (followUps.add(words, from, spoken)) {
             com.jarvis.client.net.FollowUpQueue.Add.ADDED -> {
                 // Stop pressed while it was being heard: it waits, as the others do.
                 if (followUps.stops != stopsBefore) {

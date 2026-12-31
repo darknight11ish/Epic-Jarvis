@@ -221,6 +221,8 @@ class VoiceSession(
         String,
         /** Said in Atlas Live: `live: true` on the message (ChatHistory.messages). */
         Boolean,
+        /** Nobody checked who spoke (Live with no trained voice). */
+        Boolean,
         onRoute: (String?) -> Unit,
         onStatus: (String) -> Unit,
         onDelta: (String) -> Unit,
@@ -2243,7 +2245,7 @@ class VoiceSession(
         }
 
         try {
-            val reply = chat(text, turn.live, { header -> route.set(PrivateAloud.route(header)) }, onStatus) onDelta@{ soFar ->
+            val reply = chat(text, turn.live, heard.unverifiedVoice, { header -> route.set(PrivateAloud.route(header)) }, onStatus) onDelta@{ soFar ->
                 turn.timing?.let { t ->
                     if (t.wordsAt == null && soFar.isNotEmpty()) {
                         turn.timing = t.copy(wordsAt = SystemClock.elapsedRealtime())

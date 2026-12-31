@@ -58615,10 +58615,11 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
 
 #: THE ONLY fast-path answers an unverified voice gets (the owner's picks of
 #: 2026-12-30: timers, reminders and to-dos by voice work without training).
-#: A new one is added, or how long is left is said. Nothing is changed or
-#: removed, and nothing saved is read back. Everything else goes to the model,
+#: A new one is added, how long is left is said, or a TIMER is cancelled.
+#: Nothing else is changed or removed, and nothing saved is read back. Everything else goes to the model,
 #: which has its own short list (jarvis_agent.UNCHECKED_TOOLS).
-UNCHECKED_INTENTS = frozenset({"timer_set", "timer_status", "reminder_set", "todo_add"})
+UNCHECKED_INTENTS = frozenset({"timer_set", "timer_status", "timer_cancel",
+                               "reminder_set", "todo_add"})
 
 
 def _answer_unchecked(body, *, sched=None, now: Optional[float] = None,

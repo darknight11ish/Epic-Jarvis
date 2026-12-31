@@ -265,7 +265,8 @@ object ChatHistory {
                 // voice flow, docs/JARVIS-API.md section 17, 6): on the
                 // NEWEST message only, never replayed with the history.
                 val cut = interrupted?.takeIf { i == asking.lastIndex && it.isNotBlank() }
-                val liveHere = live && i == asking.lastIndex && u.provenance == Provenance.VOICE
+                val liveHere = live && i == asking.lastIndex &&
+                    (u.provenance == Provenance.VOICE || u.provenance == Provenance.VOICE_UNVERIFIED)
                 val msg: JsonObject = if (liveHere) {
                     val base = userTurn(u) + (if (cut != null) mapOf("interrupted" to JsonPrimitive(cut)) else emptyMap())
                     JsonObject(base + ("live" to JsonPrimitive(true)))

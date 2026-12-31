@@ -85,6 +85,8 @@ export function privacyFromHeard(heard) {
     memoryAloud: h.memoryAloud === true,
     sensitiveAloud: h.sensitiveAloud === true,
     screenAloud: h.screenAloud === true,
+    // Nobody checked who spoke (Live with no trained voice); only when so.
+    ...(h.unverifiedVoice === true ? { unverified: true } : {}),
   };
 }
 

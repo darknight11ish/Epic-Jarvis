@@ -299,7 +299,7 @@
     "what": "A back-and-forth voice conversation you start and stop, with no wake word between turns.",
     "where": "Press Start Live in the Atlas bar, or say \"Hey Atlas, let's talk\". On the phone, Live on Home or the Quick Settings tile. A PC hotkey can start and end it (asked for once, off until you pick one).",
     "asks": "Cards are still decided by tapping, never by voice. Ending Live never asks.",
-    "limit": "Not full-duplex, so a turn takes a couple of seconds. Your voice is checked once per Live session, not on every sentence, and side remarks meant for someone else are ignored and not kept. It needs your voice trained, unless you turn on \"Use Atlas Live without voice training\" (off by default, one card): then it starts from a button, the phone must be unlocked, by voice it only adds timers, reminders and to-dos, and web searches and lights ask on a card.",
+    "limit": "Not full-duplex, so a turn takes a couple of seconds. Your voice is checked once per Live session, not on every sentence, and side remarks meant for someone else are ignored and not kept. It needs your voice trained, unless you turn on \"Use Atlas Live without voice training\" (off by default, one card): then it starts from a button, the phone must be unlocked, by voice it only adds timers, reminders and to-dos or cancels a timer, and web searches, lights, plugs and fans ask on a card.",
     "surface": "both",
     "gate": [
       "change_own_config"

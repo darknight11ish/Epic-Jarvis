@@ -6930,6 +6930,7 @@ def _run_github_plan(args: dict, state, **_unused) -> dict:
 #: `home_control` (lights only) still ask on a card, every time.
 UNCHECKED_TOOLS = frozenset({
     "set_timer", "set_reminder", "todo_add",
+    "cancel_scheduled",     # timers only (_cancel_scheduled)
     "coming_up", "calendar_read", "email_check", "notes_search", "goals_list",
     "home_read", "calculator", "feature_guide", "atlas_abilities",
     "web_search", "home_control",
@@ -6939,9 +6940,12 @@ UNCHECKED_REFUSED = (
     "is not something it does for an unchecked voice. Nothing was changed and nobody "
     "was asked. Tell them plainly they can type it, or train their voice.")
 UNCHECKED_LIGHTS_ONLY = (
-    "refused: the owner's voice isn't trained, so only lights can be asked for by voice, "
-    "on a card. Nothing was changed. Tell them plainly they can type it, or train their "
-    "voice.")
+    "refused: the owner's voice isn't trained, so by voice only lights, plugs and fans "
+    "can be asked for, on a card. Nothing was changed. Tell them plainly they can type "
+    "it, or train their voice.")
+#: Home Assistant's domains for a light, a plug and a fan; on and off only.
+UNCHECKED_HOME = ("light", "switch", "fan")
+UNCHECKED_HOME_SERVICES = ("turn_on", "turn_off", "toggle")
 
 
 def _unchecked_refusal(name, args) -> str:
@@ -6952,8 +6956,10 @@ def _unchecked_refusal(name, args) -> str:
         return UNCHECKED_REFUSED
     if name == "home_control":
         targets = home_targets(args or {})
-        if str((args or {}).get("domain") or "") != "light" or not targets \
-                or any(not str(t).startswith("light.") for t in targets):
+        domain = str((args or {}).get("domain") or "")
+        if domain not in UNCHECKED_HOME or not targets \
+                or str((args or {}).get("service") or "") not in UNCHECKED_HOME_SERVICES \
+                or any(not str(t).startswith(domain + ".") for t in targets):
             return UNCHECKED_LIGHTS_ONLY
     return ""
 
@@ -10712,13 +10718,18 @@ def _cancel_scheduled(args: dict, sched) -> dict:
     args = args or {}
     jid = str(args.get("id") or "").strip()
     words = " ".join(str(args.get("text") or "").split())
+    # An unchecked voice (Atlas Live without voice training) cancels timers only.
+    timers = sched.timers() if args.get("timers_only") is True else None
+    if timers is not None and jid and jid not in [str(t.get("id")) for t in timers]:
+        return {"ok": False, "error": "Only a timer can be cancelled by voice before your "
+                                      "voice is trained. Nothing was changed."}
     if not jid:
         if not words:
             return {"ok": False,
                     "error": "Say which one to cancel: give me its id, or the words "
                              "it was set with."}
         needle = words.lower()
-        hits = [j for j in sched.listed()
+        hits = [j for j in (sched.listed() if timers is None else timers)
                 if needle in " ".join(str(j.get("text") or "").split()).lower()]
         if not hits:
             return {"ok": False,
@@ -11156,10 +11167,12 @@ SCHEDULE_VOICE_UNCHECKED = (
 
 
 def _own_add_unchecked(name: str, watch) -> bool:
-    """A new timer, reminder or to-do said by an unchecked voice, in a turn
-    that read nothing but the schedule: added without the not-your-words
-    refusal (the owner's pick: these work without training)."""
-    return (name in ("set_timer", "set_reminder", "todo_add") and _voice_unchecked(watch)
+    """A new timer, reminder or to-do (or a timer cancelled) said by an
+    unchecked voice, in a turn that read nothing but the schedule: done without
+    the not-your-words refusal (the owner's picks: these work without
+    training)."""
+    return (name in ("set_timer", "set_reminder", "todo_add", "cancel_scheduled")
+            and _voice_unchecked(watch)
             and not (watch.tainted or watch.app_context
                      or any(n != "coming_up" for n in watch.read)))
 
@@ -11192,6 +11205,9 @@ def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, 
         try:
             import jarvis_schedule
             sched = jarvis_schedule.get()
+            if name == "cancel_scheduled":
+                # Set here, whatever the model sent.
+                args = dict(args or {}, timers_only=_voice_unchecked(watch))
             result = _schedule_run(name, args, sched, time.time())
             if name != "coming_up" and result.get("ok"):
                 # The sentence that asked is a command, not a fact to learn
@@ -23867,6 +23883,7 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    capability_card: Optional[dict] = None,
                    conversation_id: Optional[str] = None,
                    learned: Optional[dict] = None,
+                   standing: bool = True,
                    web_note: bool = False, emoji_own: str = "",
                    reaction: str = "") -> list:
     """The notes a local turn adds to its (already trimmed) messages, in
@@ -23935,7 +23952,9 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
         # just after the manner note. No rules, or paused, is "" - nothing
         # added, the same bytes as before. Never on a crisis turn, which the
         # calm support block owns.
-        out = with_standing_rules_note(out)
+        # Not for a voice nobody checked: the rules are the owner's own words.
+        if standing:
+            out = with_standing_rules_note(out)
     if not spoken:
         # The typed answer's layout (jarvis_answer_style.py, 2026-11-25):
         # bullet points when an answer has several parts. Never on a spoken
@@ -25521,7 +25540,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # the end of the turn (which already skips brought_up for private). The
     # empty answer keeps every downstream use (`next_time["note"]`,
     # `next_time["ids"]`) valid, so ordinary turns are unchanged.
-    if private:
+    if private or _voice_unchecked(watch):
         next_time = {"note": "", "ids": []}
     else:
         next_time = _next_time_due(watch, messages, req)
@@ -25740,7 +25759,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # A web-search approval that really is in force, read from the store on
         # every round (it can start or end inside one turn), and held out of the
         # room like every other note so it can never overflow the window.
-        grant_line = _grant_prompt_line(conv_id)
+        grant_line = "" if _voice_unchecked(watch) else _grant_prompt_line(conv_id)
         if grant_line:
             room -= estimate_tokens({"role": "system", "content": grant_line})
         # Its own tool dossier (2026-11-04), only when this turn is about one of
@@ -25824,6 +25843,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             capability_card=capability_card,
             conversation_id=conv_id if isinstance(conv_id, str) else None,
             learned=learned,
+            standing=not _voice_unchecked(watch),
             web_note=(offer_tools and "web_search" in offer["shown"]
                       and _wants_fresh(diet_question)),
             emoji_own=question_text, reaction=reaction_note)
@@ -26568,8 +26588,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # _allowed_tools), so the step stays owed - owed_take is not called -
         # for the next ordinary turn instead of being spent where it could
         # never have been used. OWED_TTL_SECONDS bounds that wait.
+        # Nor on a turn said by a voice nobody checked: the approved step is
+        # the owner's, and stays owed.
         if (not private and not watch.crisis and cur["feature"] != "vision"
-                and not model_said_no):
+                and not model_said_no and not _voice_unchecked(watch)):
             owed_run_turn(conv_id, convo, steps, say_step, announce, out, watch,
                           names, offer["extra"], checker, tell_owner)
         last: Optional[_Round] = None

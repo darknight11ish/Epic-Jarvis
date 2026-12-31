@@ -4968,6 +4968,11 @@ dom.shell.addEventListener("drop", (e) => {
   attachDrop(files);
 });
 
+/** Words that were said aloud, whether or not anyone checked who said them. */
+function isSpoken(provenance) {
+  return provenance === "voice" || provenance === "voice_unverified";
+}
+
 /**
  * Sends the prompt and streams the answer into the card.
  *
@@ -4981,8 +4986,13 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   if (!message) return;
   // A note prefix files the rest instead of asking anything - see fileFromBar.
   // Said in Atlas Live with no trained voice (2026-12-30): nobody checked who
-  // spoke, so nothing is filed by this app itself.
-  const prefixed = isLive && provenance === "voice" && live.status?.untrained
+  // spoke. The message is tagged so for good (history sends it again), and
+  // nothing is filed by this app itself.
+  if (provenance === "voice"
+      && (state.voicePrivacy?.unverified || (isLive && live.status?.untrained))) {
+    provenance = "voice_unverified";
+  }
+  const prefixed = provenance === "voice_unverified"
     ? { target: null }
     : parseNotePrefix(message);
   if (prefixed.target) {
@@ -5002,7 +5012,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   if (state.abort || state.inFlight) return;
   state.inFlight = message;
   // The dictated words were sent with the box: their strip goes too.
-  if (provenance !== "voice") tapWords?.clear();
+  if (!isSpoken(provenance)) tapWords?.clear();
   hideChatNote();
   // A new conversation after the owner's own wait (Settings -> "A new
   // conversation starts after"; 30 quiet minutes by DEFAULT - the owner's
@@ -5053,7 +5063,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // How it was asked, as given - so "Try again" under a failed answer sends
   // the same words with the same tag (a pasted question stays pasted).
   state.lastAsked = provenance;
-  state.lastLive = Boolean(isLive) && provenance === "voice";
+  state.lastLive = Boolean(isLive) && isSpoken(provenance);
   // The tap on a Live question's cloud offer is still that Live question, even
   // if Live has ended since: without the mark the PC would not use Live's brain.
   if (cloudYes && state.lastLive) state.liveTurn = true;
@@ -6190,7 +6200,7 @@ function abandonPushToTalk() {
 
 /** A heard message joins the list; "stop and listen" sends it at once. */
 function queueSpoken(text, privacy, side, stopsBefore) {
-  const res = MQ.add(text, "voice");
+  const res = MQ.add(text, privacy?.unverified ? "voice_unverified" : "voice");
   if (res === "full") return announce(FQ_WORDS.full, "assertive");
   if (res === "too-long") return announce(FQ_WORDS.tooLong, "assertive");
   if (res !== "added") return;
@@ -8582,7 +8592,7 @@ function liveTapChip(chip) {
 
 /** Called by `send`: is this a Live voice turn? Typing in Live keeps it open. */
 function liveBeforeSend(isLive, provenance) {
-  state.liveTurn = Boolean(isLive) && provenance === "voice" && liveOnHere();
+  state.liveTurn = Boolean(isLive) && isSpoken(provenance) && liveOnHere();
   live.sounded = false;
   live.chips = [];
   clearTimeout(live.slowTimer);
