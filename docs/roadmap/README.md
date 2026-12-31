@@ -8,6 +8,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Analytics: simple and detailed](analytics-pages.md)
 - [Floating icon, side panel and pictures-in-picture](floating-icon.md)
 - [One backup section, one recovery code](backups-one-code.md)
+- [Test story mode properly](story-mode-testing.md)
 - [This roadmap inside Atlas](roadmap-in-atlas.md)
 - [What gets done first](current-work-order.md)
 - [Widget fixes, simpler phone Live screen, Free up space](widgets-live-free-space.md)
@@ -22,6 +23,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Atlas writes app code itself](app-builder-writes-code.md)
 - [Better laid-out replies](reply-upgrades.md)
 - [Carry one message into a new chat or Atlas Live](carry-a-message.md)
+- [Choose notification types and how often, per device, in Atlas](notification-settings-per-device.md)
 - [Core Atlas and add-ons](core-and-add-ons.md)
 - [Default animations and motion styles](motion-and-animations.md)
 - [Effort levels on local models](effort-levels.md)
@@ -41,7 +43,6 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Shopping list: "shop for X"](shopping-list.md)
 - [Show who answered each approval card](card-labels.md)
 - [Tabs for long settings pages](settings-tabs.md)
-- [Test story mode properly](story-mode-testing.md)
 - [Tools and features in both chat and Atlas Live](chat-and-live-everywhere.md)
 - [Typing into chat windows like a person](chat-box-typing.md)
 - [Undo for file changes](undo-file-changes.md)
@@ -60,11 +61,13 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Price finder](price-finder.md)
 - [Raise the limit on tools carried between messages](tool-picker-cap.md)
 - [Redundancy check before building a feature](redundancy-check.md)
+- [Reflection page](reflection-page.md)
 - [Review pending memory cards in chat](review-memory-cards-in-chat.md)
 - [Signed typed jobs from the phone](signed-phone-jobs.md)
 - [Stop the two apps' tests reading each other](shared-test-files.md)
 - [Tap around on the phone from one plan card](phone-tap-plan.md)
 - [The Android app as a full replacement](android-full-replacement.md)
+- [Workout coach upgrades](workout-coach-upgrades.md)
 
 ## Done
 

@@ -19,3 +19,5 @@ Mark chose to build real typing first. Chat features for websites exist but have
 Also chosen: when a driven chat ends, a short summary appears in Mark's chat with a button for the full script, staying on his devices. If its window closes or Atlas restarts, Atlas remembers the chat's address, shows what was said last, and asks before continuing. Today the script is only kept in History, and no saved address was found.
 
 Also wanted: Atlas agrees the goal with Mark before a chat and clarifies along the way without needing hand-holding. A short brief he approves (what success is, the least he would accept, what may be said about him); fixed rules for when to ask during the chat (money, commitments, a new detail about him, well off the plan); it ends by itself only when the result matches the brief, and otherwise waits for him. Pretend chats test its judgement. No model training needed. How well the local model judges this is unmeasured.
+
+Mark's pick (30 December): he chooses how each driven chat ends, chat by chat, as part of agreeing its goal.
