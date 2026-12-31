@@ -28154,7 +28154,8 @@ def _with_news(result: Result) -> Result:
         line = AC.news_line()
     except Exception:                       # noqa: BLE001 - an older PC
         return result
-    return dataclasses.replace(result, reply=f"{result.reply}\n{line}") if line else result
+    import dataclasses as _dc
+    return _dc.replace(result, reply=f"{result.reply}\n{line}") if line else result
 
 
 def _catalogue_words(text) -> str:

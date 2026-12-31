@@ -21537,3 +21537,11 @@ cd "<your backend folder>"; py -3 jarvis_chatbot_taught.py teach https://chat.ex
 A window opens. Click the message box, the send button and one reply.
 
 Then say in chat or Live: "ask Gemini what ...".
+
+## Atlas checks its own gaps (2026-12-31)
+
+`jarvis_ability_check.py` is shipped whole, with no patch. It tries example
+sentences for every tool, setting and feature against `jarvis_quick.match`,
+typed and as Live hears them, and runs nothing. The scheduler starts it once per
+version, and it answers "what can't you do yet?". `test_ability_check.py` fails
+when something new has no words and no written reason (`WHY`).

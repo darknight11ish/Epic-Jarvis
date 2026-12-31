@@ -108,5 +108,15 @@ check("the reply is short and offers to change nothing",
       reply is not None and "I changed nothing" in reply.reply
       and len(reply.reply) < 700, reply and reply.reply)
 
+# The two replies that add the news line (a NameError hid here until it was
+# non-empty).
+for said in ("what's new?", "what did i miss", "what's new in you"):
+    try:
+        got = Q.answer(said)
+        ok, detail = bool(got) and "New in me since" in got.reply, got and got.reply
+    except Exception as exc:                                  # noqa: BLE001
+        ok, detail = False, repr(exc)
+    check(f"{said!r} replies with the news line", ok, detail)
+
 print(f"\n{len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
