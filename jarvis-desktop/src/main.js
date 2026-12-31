@@ -89,6 +89,7 @@ const RESIZE_INTERVAL_MS = 150;
    Tauri bridge
    ========================================================================== */
 
+import { scaledMs } from "./motion.js";
 import {
   currentLink,
   announce,
@@ -7345,7 +7346,7 @@ async function fadeBarOut() {
   if (!shell || window.matchMedia("(prefers-reduced-motion: reduce)").matches
       || document.documentElement.dataset.motion === "still") return;
   shell.classList.add("leaving");
-  await new Promise((done) => setTimeout(done, 220));
+  await new Promise((done) => setTimeout(done, scaledMs(220)));
 }
 
 /* ==========================================================================

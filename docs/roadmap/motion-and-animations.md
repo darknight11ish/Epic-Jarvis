@@ -1,6 +1,6 @@
 ---
 title: Default animations and motion styles
-status: planned
+status: building
 area: apps
 aliases: motion, animation
 updated: 2026-12-30
@@ -21,3 +21,5 @@ Research and a draft motion spec exist. The first preview videos were not good e
 - Which motion styles look right.
 
 Mark's answer to the example videos (30 December): the looks are good enough as they are, with two asks. Colour themes must be able to apply to every animation style, as a setting he can turn on (the examples use one fixed blue). Sci-fi's edge line must trace exactly the panel that changed, never the whole screen; the phone example was redrawn that way.
+
+Then (30 December): half speed as the default, adjustable in Settings and by chat; Sci-fi outlines only the group that changed; the screen's own frame rate unless changed or battery saver is on. That much is built (speed, colours, frame rate, the one line). The new motion styles in the videos beyond that are not built.

@@ -20,7 +20,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.dp
-import com.jarvis.client.ui.theme.LocalAccent
+import androidx.compose.runtime.mutableIntStateOf
+import com.jarvis.client.ui.theme.LocalAnimTint
 import com.jarvis.client.ui.theme.LocalMotion
 import com.jarvis.client.ui.theme.LocalSwitchStyle
 import com.jarvis.client.ui.theme.SwitchEffect
@@ -45,6 +46,15 @@ private const val DROP_MS = 460
 
 /** The plain slide, a touch slower than Material's (the owner, 2026-12-28). */
 private const val PLAIN_MS = 280
+
+/**
+ * How many switches are charging at once. More than one is one change to a
+ * group, so none of them throws sparks (the owner, 2026-12-30: never every box
+ * lit at once).
+ */
+private object Charging {
+    var now by mutableIntStateOf(0)
+}
 
 /** One switch's movement: how far through it is, and which kind it is. */
 class SwitchMove {
@@ -73,10 +83,15 @@ fun rememberSwitchMove(checked: Boolean, big: Boolean): SwitchMove {
         if (effect == SwitchEffect.CHARGE || effect == SwitchEffect.DROP) {
             move.progress.snapTo(0f)
             move.seen = checked
-            move.progress.animateTo(
-                1f,
-                tween(if (effect == SwitchEffect.CHARGE) CHARGE_MS else DROP_MS, easing = LinearEasing),
-            )
+            if (effect == SwitchEffect.CHARGE) Charging.now++
+            try {
+                move.progress.animateTo(
+                    1f,
+                    tween(if (effect == SwitchEffect.CHARGE) CHARGE_MS else DROP_MS, easing = LinearEasing),
+                )
+            } finally {
+                if (effect == SwitchEffect.CHARGE) Charging.now--
+            }
         } else if (effect == SwitchEffect.PLAIN) {
             move.progress.snapTo(0f)
             move.seen = checked
@@ -130,7 +145,7 @@ internal fun Modifier.chargeSparks(move: SwitchMove, color: Color): Modifier = d
 
 private fun DrawScope.sparks(move: SwitchMove, color: Color, at: Offset) {
     val t = move.progress.value
-    if (move.effect != SwitchEffect.CHARGE || t >= 1f || t < 0.4f) return
+    if (move.effect != SwitchEffect.CHARGE || t >= 1f || t < 0.4f || Charging.now > 1) return
     val p = span(t, 0.4f, 1f, 0f, 1f)
     val fade = 1f - p
     drawCircle(
@@ -157,11 +172,11 @@ private fun DrawScope.sparks(move: SwitchMove, color: Color, at: Offset) {
 /** The short sweep of colour across the whole row while its switch charges. */
 @Composable
 fun Modifier.chargeSweep(move: SwitchMove): Modifier {
-    val color = LocalAccent.current
+    val color = LocalAnimTint.current
     return drawWithContent {
         drawContent()
         val t = move.progress.value
-        if (move.effect == SwitchEffect.CHARGE && t > 0.3f && t < 1f) {
+        if (move.effect == SwitchEffect.CHARGE && t > 0.3f && t < 1f && Charging.now <= 1) {
             val p = span(t, 0.3f, 1f, 0f, 1f)
             val band = size.width * 0.35f
             // Right to left, away from the switch.

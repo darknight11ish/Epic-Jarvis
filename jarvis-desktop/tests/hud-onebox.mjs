@@ -44,6 +44,8 @@ const PENDING = [{ id: "ob-1", tier: "ask", title: "A waiting card",
 
 async function openPage() {
   const page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  // Animations default to half speed; this test's waits are written for full speed.
+  await page.addInitScript(() => localStorage.setItem("jarvis.motion", JSON.stringify({ speed: "full" })));
   const problems = [];
   page.on("pageerror", (error) => problems.push(String(error)));
   await page.route("**/api/**", (route) => {

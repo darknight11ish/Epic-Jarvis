@@ -50,10 +50,30 @@ enum class MotionArea(val id: String, val label: String) {
     }
 }
 
-/** The owner's pick: a style, and (for Custom only) the areas held still. */
+/** Animation speed: how fast everything that moves plays. Same ids as motion.js. */
+enum class AnimationSpeed(val id: String, val label: String, val factor: Float) {
+    HALF("half", "Half speed", 0.5f),
+    THREE_QUARTERS("three_quarters", "Three quarters", 0.75f),
+    FULL("full", "Full speed", 1f),
+    ;
+
+    /** One step faster (+1) or slower (-1), stopping at the ends. */
+    fun step(by: Int): AnimationSpeed = entries[(ordinal + by).coerceIn(0, entries.lastIndex)]
+
+    companion object {
+        fun byId(id: String?): AnimationSpeed = entries.firstOrNull { it.id == id } ?: HALF
+    }
+}
+
+/**
+ * The owner's pick: a style, (for Custom only) the areas held still, how fast,
+ * and whether animation highlights use the colour theme (off: Atlas blue).
+ */
 data class MotionChoice(
     val style: MotionStyle = MotionStyle.STANDARD,
     val off: Set<MotionArea> = emptySet(),
+    val speed: AnimationSpeed = AnimationSpeed.HALF,
+    val themeColours: Boolean = true,
 ) {
     /** Whether nothing in [area] should move. [systemStill] is Android's own ask. */
     fun areaStill(area: MotionArea, systemStill: Boolean): Boolean =
@@ -75,7 +95,7 @@ data class MotionChoice(
     /** Turning one area on or off picks Custom (starting clean unless already Custom). */
     fun withArea(area: MotionArea, on: Boolean): MotionChoice {
         val base = if (style == MotionStyle.CUSTOM) off else emptySet()
-        return MotionChoice(MotionStyle.CUSTOM, if (on) base - area else base + area)
+        return copy(style = MotionStyle.CUSTOM, off = if (on) base - area else base + area)
     }
 
     /** The theme's durations and curve for this choice. */
@@ -98,6 +118,7 @@ data class MotionChoice(
             switchesStill = areaStill(MotionArea.SWITCHES, systemStill),
             held = MotionArea.entries.filter { areaStill(it, systemStill) }.toSet(),
             loopPace = if (style == MotionStyle.CALM) 1.6f else 1f,
+            edgeLine = style == MotionStyle.SCIFI && !still,
         )
     }
 }
@@ -112,6 +133,13 @@ private fun easeFor(style: MotionStyle): Easing = when (style) {
 
 /** The Settings row's words. */
 object MotionWords {
+    const val SPEED_TITLE = "Animation speed"
+    const val SPEED_CAPTION = "How fast things move. Half speed to start. The face keeps its own pace. " +
+        "Or ask Atlas: \"set animation speed to full speed\"."
+    const val COLOURS_TITLE = "Theme colours in animations"
+    const val COLOURS_CAPTION = "On: sparks, status pictures and the Sci-fi line use your colour theme. " +
+        "Off: they stay Atlas blue."
+
     const val TITLE = "Motion"
     const val CAPTION = "How much moves. Android's \"Remove animations\" always wins. " +
         "Or ask Atlas: \"set motion to calm\"."
