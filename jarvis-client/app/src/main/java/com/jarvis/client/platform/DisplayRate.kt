@@ -180,8 +180,21 @@ object DisplayRate {
 
         val saving = constrained(activity)
         val picked = ScreenRate.effective(_chosenHz.value, saving)
+        // "Screen's full rate" is asked for only while something moves.
+        if (picked == ScreenRate.FULL && rates.isNotEmpty()) {
+            bestHz = rates.last()
+            heldBack = false
+            _askedHz.value = 0f
+            _pickChecked.value = false
+            _pickNote.value = ScreenRate.choose(picked, rates).note
+            _panelHz.value = display.refreshRate
+            _requestedHz.value = -1f // a rebuilt window starts with no request: send it again
+            push(activity, view, onDemandHz(moving, faceHigh, bestHz))
+            return
+        }
         val ask = ScreenRate.choose(picked, rates)
         val want = ask.hz ?: 0f
+        _requestedHz.value = want
         _askedHz.value = want
         _pickChecked.value = false
         heldBack = picked != _chosenHz.value
@@ -221,6 +234,13 @@ object DisplayRate {
         val want = _askedHz.value
         val actual = runCatching { activity.display?.refreshRate }.getOrNull() ?: return
         _panelHz.value = actual
+        // On demand: the screen is allowed to be slower while nothing moves,
+        // so there is nothing to call refused.
+        if (_chosenHz.value == ScreenRate.FULL && !heldBack && want <= 0f) {
+            _pickNote.value = ScreenRate.choose(ScreenRate.FULL, _modes.value).note
+            _pickChecked.value = true
+            return
+        }
         _pickNote.value = if (want <= 0f) {
             ScreenRate.choose(null, _modes.value).note
         } else {
@@ -244,6 +264,11 @@ object DisplayRate {
      * this behaviour exactly as it was.
      */
     fun setHigh(activity: Activity, view: View?, high: Boolean) {
+        faceHigh = high
+        if (_chosenHz.value == ScreenRate.FULL) {
+            if (!constrained(activity)) push(activity, view, onDemandHz(moving, faceHigh, bestHz))
+            return
+        }
         if (_chosenHz.value != null) return
         val best = bestHz
         if (best <= 0f) return
@@ -270,6 +295,69 @@ object DisplayRate {
             activity.window.attributes = attrs
         }.onFailure { Log.w(TAG, "preferredRefreshRate refused", it) }
     }
+
+    /** True while something on screen is moving, as [setMoving] last said. */
+    private var moving = false
+
+    /** The face's own answer, as [setHigh] last heard it. */
+    private var faceHigh = false
+
+    private val _holds = MutableStateFlow(0)
+
+    /** How many animations nobody touched are running right now. */
+    val holds: StateFlow<Int> = _holds.asStateFlow()
+
+    private val _touches = MutableStateFlow(0L)
+
+    /** Counts touches and keys, so each one restarts the settling time. */
+    val touches: StateFlow<Long> = _touches.asStateFlow()
+
+    fun touched() {
+        _touches.value += 1
+    }
+
+    fun motionStarted() {
+        _holds.value += 1
+    }
+
+    fun motionEnded() {
+        _holds.value = (_holds.value - 1).coerceAtLeast(0)
+    }
+
+    /**
+     * Under "Screen's full rate": ask for the panel's fastest rate while
+     * something moves and let go when the screen is still. Does nothing for a
+     * number the owner picked, for "Follow the phone", or under Battery Saver
+     * or heat (those are held by [applyChosen]).
+     */
+    fun setMoving(activity: Activity, view: View?, now: Boolean) {
+        moving = now
+        if (_chosenHz.value != ScreenRate.FULL || constrained(activity)) return
+        push(activity, view, onDemandHz(moving, faceHigh, bestHz))
+    }
+
+    /** The rate to ask for on demand: [top] while anything moves, else 0 (no preference). */
+    fun onDemandHz(moving: Boolean, faceHigh: Boolean, top: Float): Float =
+        if (moving || faceHigh) top else 0f
+
+    private fun push(activity: Activity, view: View?, want: Float) {
+        if (_requestedHz.value == want) return
+        _requestedHz.value = want
+        runCatching {
+            val attrs = activity.window.attributes
+            attrs.preferredRefreshRate = want
+            activity.window.attributes = attrs
+        }.onFailure { Log.w(TAG, "preferredRefreshRate refused", it) }
+        if (Build.VERSION.SDK_INT >= 35 && view != null) {
+            runCatching {
+                view.requestedFrameRate =
+                    if (want > 0f) want else View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT.toFloat()
+            }.onFailure { Log.w(TAG, "setRequestedFrameRate refused", it) }
+        }
+    }
+
+    /** How long after the last touch or animation the fast rate is kept. */
+    const val SETTLE_MS = 2_000L
 
     /**
      * Whether the panel should be asked for its fastest rate right now.

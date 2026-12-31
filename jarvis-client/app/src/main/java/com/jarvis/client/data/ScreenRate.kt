@@ -172,7 +172,7 @@ object ScreenRate {
         val list = rates(available)
         if (pick == FULL) {
             val top = list.lastOrNull() ?: return Ask(null, Settled.NOTHING, nothingNote())
-            return Ask(top, Settled.EXACT, exactNote(top))
+            return Ask(top, Settled.EXACT, onDemandNote(top))
         }
         if (pick == null || !pick.isFinite() || pick <= 0f) {
             return Ask(null, Settled.FOLLOW_PHONE, followNote())
@@ -246,6 +246,10 @@ object ScreenRate {
 
     private fun exactNote(hz: Float): String =
         "This screen offers ${label(hz)} Hz. Atlas asks for it while the app is on screen."
+
+    private fun onDemandNote(hz: Float): String =
+        "This screen offers ${label(hz)} Hz. Atlas asks for it while something is moving, " +
+            "and lets go when the screen is still."
 
     private fun roundedUpNote(want: Float, got: Float): String =
         "This screen has no ${label(want)} Hz. Atlas asks for the next rate up, ${label(got)} Hz - " +

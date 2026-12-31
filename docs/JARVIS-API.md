@@ -1015,9 +1015,11 @@ Android's "less motion" still win. Desktop: `motion.js` sets each CSS animation'
 `playbackRate`; phone: Compose's `MotionDurationScale` (`platform/AnimationClock.kt`).
 **`animation_rate`** (2026-12-30), on both apps: `"screen"` (the default: the screen's own
 rate) or `"60"`. Battery saver holds it to 60. On the phone this is the Screen refresh rate
-pick (which also keeps "Follow the phone" and each rate the screen offers); the desktop
-steps CSS animations at 60. Endless loops (spinners, the waiting hourglass) are not held
-to 60 on the PC.
+pick (which also keeps "Follow the phone" and each rate the screen offers). Under
+`"screen"` the phone asks for the fast rate only while something moves (a touch or an
+animation) and for two seconds after (2026-12-31). The desktop draws at the monitor's rate
+and, for `"60"`, steps CSS animations (endless loops too), the HUD's flat map and the story
+tree at 60.
 **`animation_theme_colours`** (2026-12-30), on/off on both apps, on by default: sparks,
 status pictures and the Sci-fi line use the colour theme, or stay Atlas blue.
 With `motion` `"scifi"`, a change of panel or tab draws ONE line round the part that changed (never the whole screen),
