@@ -14,8 +14,8 @@
  *   edges; a drop of glass marks the chosen tab (liquid-drop.js).
  *
  * OFF BY DEFAULT. While it is off no attribute is set, so every window is the
- * page it always was. It is separate from the Glass look (glass-look.js),
- * which keeps its own On/Off and strength.
+ * page it always was. The one "Glass" setting (glass-choice.js) sets this and glass-look.js,
+ * which keeps the see-through bar and widget.
  *
  * WHAT IT CANNOT DO. A page cannot read the Windows desktop behind the bar or
  * the widget, so nothing there bends: Windows' own Acrylic blurs it, and those
@@ -38,7 +38,7 @@ export const LIQUID_CLEAR_DEFAULT = 50;
 export const LIQUID_CLEAR_STEP = 25;
 
 export const LIQUID_INFO = Object.freeze({
-  off: Object.freeze({ label: "Off", line: "Solid panels, or the Glass look if that is on." }),
+  off: Object.freeze({ label: "Off", line: "Solid panels." }),
   aurora: Object.freeze({
     label: "Aurora Glass",
     line: "Soft colour behind see-through, lit panels. Works with Reactor and Daylight.",

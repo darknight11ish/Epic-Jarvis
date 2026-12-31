@@ -600,13 +600,41 @@ def t_the_control_would_fail_on_todays_code():
               LANES[0], LOCAL, dec, LANES).lane == LOCAL)
 
 
+def t_a_real_tap_counts_with_the_standing_switch_off():
+    """Field test 2026-12-31: every app is client "hud", so "Send it" was
+    thrown away unless the standing switch was on. `cloud_tap` marks the press;
+    a bare `cloud_yes` from that client still needs the switch."""
+    expr = next((k.value for n in ast.walk(ast.parse(PATCHED))
+                 if isinstance(n, ast.Call) for k in n.keywords
+                 if k.arg == "owner_said_yes"), None)
+    if expr is None:
+        check("the patched file passes owner_said_yes", False)
+        return
+
+    def said(body, switch, client="hud"):
+        stub = type("P", (), {"escalate_on": staticmethod(lambda: switch)})
+        self_ = type("H", (), {"headers": {"X-Jarvis-Client": client}})()
+        return bool(eval(compile(ast.Expression(expr), "<yes>", "eval"), {
+            "body": body, "self": self_, "manual_pick": False,
+            "__import__": lambda name: stub}))
+
+    yes = {"cloud_yes": True}
+    tap = {"cloud_yes": True, "cloud_tap": True}
+    check("a press counts, switch off", said(tap, False))
+    check("a bare cloud_yes from the apps does not, switch off", not said(yes, False))
+    check("a bare cloud_yes counts while the switch is on", said(yes, True))
+    check("cloud_tap without cloud_yes is nothing", not said({"cloud_tap": True}, True))
+    check("only a real true is a press", not said(dict(yes, cloud_tap="false"), False))
+
+
 def main():
     tests = [t_the_patch_and_the_base,
              t_the_wiring,
              t_the_rule_refuses_what_the_router_refuses,
              t_the_rule_handles_what_is_not_a_decision,
              t_the_local_pick_is_unchanged,
-             t_the_control_would_fail_on_todays_code]
+             t_the_control_would_fail_on_todays_code,
+             t_a_real_tap_counts_with_the_standing_switch_off]
     for t in tests:
         print(f"\n--- {t.__name__} ---")
         try:

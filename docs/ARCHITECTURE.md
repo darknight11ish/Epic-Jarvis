@@ -3170,12 +3170,16 @@ and in this paragraph.
 
 **Privacy, Help and the tabs (2026-12-30, the owner's screen rework).** Privacy and Help are on both apps; no route and no setting is new, and every switch stays where it was. Differences: (a) **the tabs on Memory and Work are the PC's only** - the phone has no separate Memory or Work screen, its Brain page already groups the same cards under headings that fold, so tabs would be a second way to do one thing; (b) Privacy shows "Hands off, you take over" on the PC and "App control" on the phone, because each app has only its own of the two, and each shows a state (On, Off) only where that app can read it without a new permission, otherwise "Open"; (c) on Help, the PC's "Something is wrong" opens the hang and crash notes and the startup logs, which only the PC has, and the phone's opens its own setup checks; the phone's "Tutorials and the FAQ" tab is two doors (the FAQ screen and the tutorials) where the PC draws them in place. The PC's "Show or hide menus" and Find still call Help's menu "Tutorials and the FAQ". The Privacy page's own note says it gathers the main privacy controls and links, not every record Atlas keeps on the PC; the Rules tab shows the corrected promises about temporary chats and keys (`backend/jarvis_rules.py`).
 
-**One-sided for now: Liquid Glass** (2026-12-30). Aurora Glass is on both apps; Liquid Glass
-(bending bars and tabs, the draggable drop) is the desktop's only. On the desktop it bends only
-what is inside Atlas's own windows (Windows does not let a page read the desktop behind the Atlas
-bar). The phone version is not built: its tabs row sits above the list rather than over it, so there
-is nothing under it to bend without rearranging Home, and it could not be looked at where this was
-written (no emulator). It waits until the owner has approved the look on the PC.
+**Liquid Glass is on both apps** (2026-12-31), under the one "Glass" choice. The differences come
+from the two apps' shapes: (a) on the PC it bends only what is inside Atlas's own windows (Windows
+does not let a page read the desktop behind the Atlas bar); (b) on the phone only Home has a tabs
+row, at the top unless "Tabs position" says Bottom; at the bottom it floats over the foot of the
+conversation (never over the face, and never over a waiting approval card) and bends what scrolls
+under it, at the top there is nothing under it so it only bends the colour ground; either way it
+takes a dragged drop. "Tabs position" is the phone's only, as the PC has no Home screen; the phone's
+other screens have no bar to float, so they get the colour ground and see-through cards' readable
+text only; (c) the PC marks the chosen tab with a resting drop, while on the phone Home is not one
+of its own tabs, so the drop shows while a finger drags.
 
 Its movements are all multiplied by one CSS variable, `--motion-slow` (1 by default), which is where
 an animation speed setting plugs in. No frame rate is capped: they run at the screen's own rate. Nothing the glass

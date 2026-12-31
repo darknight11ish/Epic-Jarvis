@@ -215,8 +215,10 @@ html[data-liquid="liquid"]:not([data-theme="high-contrast"]) .settings-search {
   position: sticky;
   top: 8px;
   z-index: 5;
-  border-radius: 999px;
-  padding: 5px;
+  /* Not a full pill: the box also holds the "N settings match" line, which a
+     pill's round ends cut into. */
+  border-radius: 24px;
+  padding: 7px 16px;
   background-color: color-mix(in srgb, var(--surface-1) var(--lg-keep-clear-nav), transparent);
   -webkit-backdrop-filter: blur(3px) saturate(180%);
   backdrop-filter: blur(3px) saturate(180%);

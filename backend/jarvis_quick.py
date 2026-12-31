@@ -13233,6 +13233,11 @@ _APP_PACE = re.compile(
     r"(?:please )?(?:(?P<down>slow (?:down )?)|(?P<up>speed up ))(?:the |my )?animations"
     + _APP_TAIL
     + r"|(?:please )?make (?:the |my )?animations (?P<way>slower|faster)" + _APP_TAIL)
+#: "Move the tabs to the bottom", "put the tab bar at the top" (2026-12-31):
+#: the phone's `tabs_position`, the only setting that is moved somewhere.
+_APP_MOVE = re.compile(
+    r"(?:please )?(?:move|put) (?P<name>.+?) (?:back )?(?:to|at|on) (?:the )?"
+    r"(?P<value>top|bottom)" + _APP_TAIL)
 _APP_TOGGLE = re.compile(r"(?:please )?(?:(?P<on>" + _APP_ON + r")|(?P<off>" + _APP_OFF
                          + r")) (?P<name>.+?)" + _APP_TAIL)
 _APP_TOGGLE_AFTER = re.compile(r"(?:please )?(?:turn|switch) (?P<name>.+?) (?P<dir>on|off)"
@@ -13361,6 +13366,11 @@ def _app_setting(s: str) -> Optional[Intent]:
         setting = R.find_app_setting(m.group("name"))
         if setting is not None and setting.key == "glass":
             return Intent("app_setting", {"key": "glass", "value": m.group("way")})
+    m = _APP_MOVE.fullmatch(s)
+    if m:
+        setting = R.find_app_setting(m.group("name"))
+        if setting is not None and setting.key == "tabs_position":
+            return Intent("app_setting", {"key": setting.key, "value": m.group("value")})
     m = _APP_SET.fullmatch(s)
     if m:
         setting = R.find_app_setting(m.group("name"))
@@ -45655,22 +45665,16 @@ def _run_tools_inventory(intent: Intent) -> Result:
             head + " None of them are switched on right now: your settings file "
             "(jarvis-framework.toml, [tools].enabled) names no tool.",
             intent.name)
-    # EVERY switched-on tool is named, up to a bound. The sentence promises the
-    # list ("N of them are switched on ... :"), so cutting one off behind "and
-    # N more" hides a tool that really is offered - the enabled set is 15 today
-    # and the old 14-item cap dropped the last one. The bound stays so a file
-    # that names every tool cannot turn this answer into a dump; past it the
-    # "and N more" form is still the honest one.
-    body = (f" {len(offered)} of them are switched on in your settings file: "
-            f"{_self_list([_tool_label(n) for n in offered], cap=30)}.")
+    # SHORT ON PURPOSE (field test 2026-12-31: "one huge comma list with file
+    # names"). A few names and the way to get the rest; "list all of your
+    # tools" is the complete answer, grouped.
+    body = (f" {len(offered)} of them are switched on: "
+            f"{_self_list([_tool_label(n).split(' (')[0] for n in offered], cap=8)}.")
     if len(offered) < registered:
         body += (f" The other {registered - len(offered)} are built in but not "
-                 f"switched on - jarvis-framework.toml, [tools].enabled, is the "
-                 f"list, and Settings, \"What asks first\", has the switches for "
-                 f"the ones an app can change.")
-    body += (" A tool's own switch can still hold it back for one turn - web "
-             "search, browser control and the data sandbox have their own - so "
-             "the live page is Settings, \"What asks first\".")
+                 f"switched on. The switches are in Settings, \"What asks first\".")
+    if len(offered) > 8:
+        body += " Say \"list all of your tools\" for every name."
     # THE ONE CLAUSE THE OWNER ASKED FOR (ruling Q2, 2026-11-27). The Reach page
     # shows its own number (48 on this PC) and this answer shows the settings
     # list's (46); they count slightly different things, so a reader who sees
@@ -58648,6 +58652,11 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     # Atlas Live with no trained voice: mark the words before anything reads
     # them (jarvis_private_chat does too; either may run first), and answer
     # only the few things an unchecked voice may do.
+    try:
+        import jarvis_chat_log
+        jarvis_chat_log.note_request(body)
+    except Exception:                                   # noqa: BLE001
+        pass
     try:
         import jarvis_live
         jarvis_live.mark_unverified(body)
