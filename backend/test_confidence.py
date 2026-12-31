@@ -132,5 +132,36 @@ for words in ("how sure are you", "only tell me when it matters",
               "stop telling me jokes", "only call me when i ask"):
     check(f"{words!r} changes no setting", C._level(words) == "")
 
+# "Tell me less" (the owner, 2026-12-31): no unprompted line, still answers
+# when asked for; and the chat words for the switch.
+import jarvis_manner as MN  # noqa: E402
+import jarvis_quick as Q  # noqa: E402
+
+unsure = {"show": "auto", "unsure": True, "matters": True, "band": "not sure"}
+real = MN.touch_enabled
+try:
+    MN.touch_enabled = lambda name: False
+    check("an unsure answer shows the line as usual", C.should_show(unsure))
+    MN.touch_enabled = lambda name: name == "just_results"
+    check("Tell me less: an unsure answer still shows its warning", C.should_show(unsure))
+    fairly = {"show": "auto", "unsure": False, "matters": True, "band": "fairly sure"}
+    check("... a merely 'fairly sure' line is cut", not C.should_show(fairly))
+    failed = [{"tool": "read_file", "ran": True, "ok": False}]
+    check("... a failed tool is still said",
+          "failed" in C.after_answer("what is in my notes file?", "It says hello.", failed))
+    both = failed + [{"tool": "web_search", "ran": True, "ok": True}]
+    check("... also when a lookup beside it worked",
+          "failed" in C.after_answer("how much is my health plan?", "It is 5.", both))
+    check("... a search that was claimed and not made is still said",
+          "search" in C.after_answer("what is new?", "I searched the web and found nothing."))
+    check("... and the model is told to give the result only", MN.JUST_NOTE in MN.note("warm"))
+finally:
+    MN.touch_enabled = real
+for words in ("tell me less", "Just the result.", "just give me the results"):
+    got = Q.match(words)
+    check(f"{words!r} turns the switch on",
+          got is not None and got.f == {"key": "just_results", "on": True}, got)
+check("'tell me more' is left to the model", Q.match("tell me more") is None)
+
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

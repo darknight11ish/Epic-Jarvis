@@ -637,32 +637,278 @@ def t_no_token_reads_nothing():
           out["ok"] is False and "token" in out["error"] and gh.calls == [])
 
 
+def _fix_call_args(args):
+    """The real gate prompt `jarvis_agent._gate_prompt` builds for a fix call."""
+    return ("tool github_fix_and_push "
+            + json.dumps(args, ensure_ascii=False))
+
+
+def _fix_call(stage, *, repo=REPO, number=4, **extra):
+    args = {"stage": stage, "repo": repo, "number": number}
+    args.update(extra)
+    return _fix_call_args(args)
+
+
 def t_worker_gate():
     notes = []
     tiers = {"github_ci_status": "auto"}
     gate = W.worker_gate(REPO, 4, notes, tier_of=lambda a: tiers.get(a, "ask"))
-    here = f"fix {REPO} #4"
-    v = gate("github_fix_and_push", {"repo": REPO, "number": 4}, here)
-    check("this PR's fix stage runs on the switch's yes",
+    v = gate("github_fix_and_push", {"text": "own prepare"}, _fix_call("prepare"))
+    check("this PR's prepare stage runs on the switch's yes",
           v.allowed is True and v.standing_grant is True)
-    v = gate(GH.ACTION_FIX_WRITE, {"repo": REPO, "number": 4, "path": "a.py"}, here)
+    v = gate("github_fix_and_push", {"text": "own conflict"}, _fix_call("conflict"))
+    check("this PR's conflict stage runs", v.allowed is True)
+    v = gate("github_fix_and_push", {"text": "own read"},
+             _fix_call("read", path="backend/example.py"))
+    check("this PR's card-free read stage runs", v.allowed is True)
+    v = gate("github_fix_and_push", {"text": "own search"},
+             _fix_call("search", query="needle"))
+    check("this PR's card-free search stage runs", v.allowed is True)
+    v = gate(GH.ACTION_FIX_WRITE, {"text": "own write"},
+             _fix_call("write", path="backend/example.py", content="safe",
+                       message="one line"))
     check("this PR's file write runs", v.allowed is True)
-    v = gate("github_fix_and_push", {"repo": REPO, "number": 41}, f"fix {REPO} #41")
+    v = gate(GH.ACTION_FIX_WRITE, {"text": "own edit"},
+             _fix_call("edit", worktree="C:/scratch/copy",
+                       path="backend/example.py",
+                       edits=[{"old_text": "a", "new_text": "b"}],
+                       message="one line"))
+    check("this PR's surgical edit runs", v.allowed is True)
+    v = gate("github_fix_and_push", {"text": "own check"},
+             _fix_call("check", worktree="C:/scratch/copy",
+                       tests=["backend/test_pr_worker.py"]))
+    check("this PR's check stage runs", v.allowed is True)
+    v = gate("github_fix_and_push", {"text": "own push"},
+             _fix_call("push", worktree="C:/scratch/copy"))
+    check("this PR's push stage runs", v.allowed is True)
+    v = gate("github_fix_and_push", {"text": f"fix {REPO} #4"},
+             _fix_call("prepare", number=41))
     check("another pull request (#41, not #4) is refused", v.allowed is False)
-    v = gate("github_fix_and_push", {"repo": "someone/else", "number": 4}, "fix #4")
+    v = gate("github_fix_and_push", {"text": "fix #4"},
+             _fix_call("prepare", repo="someone/else"))
     check("another repository is refused", v.allowed is False)
-    v = gate(GH.ACTION_FIX_WRITE, {"repo": REPO, "number": 4},
-             here + "\n" + GH.TEST_CHANGE_WORDS)
+    v = gate(GH.ACTION_FIX_WRITE,
+             {"text": GH.TEST_CHANGE_WORDS + "\nFile: backend/test_pr_worker.py"},
+             _fix_call("edit", path="backend/test_pr_worker.py",
+                       edits=[{"old_text": "a", "new_text": "b"}],
+                       message="change the existing test"))
     check("a change to an existing test is refused and noted",
           v.allowed is False and notes == ["wants to change a test that already exists"])
-    check("a merge is refused", gate("github_merge_pr", {"repo": REPO}, here).allowed is False)
+    check("a merge is refused",
+          gate("github_merge_pr", {"repo": REPO}, "fix this PR").allowed is False)
     check("a comment is refused",
-          gate("github_comment", {"repo": REPO, "number": 4}, here).allowed is False)
-    v = gate("github_ci_status", {"repo": REPO}, here)
+          gate("github_comment", {"repo": REPO, "number": 4},
+               "fix this PR").allowed is False)
+    v = gate("github_ci_status", {"repo": REPO}, "fix REPO #4")
     check("a card-free read runs, and is not a standing grant",
           v.allowed is True and v.standing_grant is False)
     check("no merge tool is offered to the fix turn",
           not any("merge" in t for t in W.FIX_TOOLS))
+
+
+def t_worker_gate_decoy_fields_cannot_redirect_the_target():
+    """A decoy in an optional field must not turn another PR/repo into this
+    one. Every decoy below is in a field the stage really uses, so only the
+    parsed-target check (not the field allow-list) can refuse it."""
+    notes = []
+    gate = W.worker_gate(REPO, 4, notes, tier_of=lambda a: "ask")
+    own = f"{REPO} #4"
+    cases = [
+        ("message", GH.ACTION_FIX_WRITE, "write",
+         {"path": "backend/example.py", "content": "safe", "message": own}),
+        ("content", GH.ACTION_FIX_WRITE, "write",
+         {"path": "backend/example.py", "content": own, "message": "safe"}),
+        ("path", "github_fix_and_push", "read",
+         {"worktree": "C:/scratch/copy", "path": own}),
+        ("query", "github_fix_and_push", "search",
+         {"worktree": "C:/scratch/copy", "query": own}),
+        ("tests", "github_fix_and_push", "check",
+         {"worktree": "C:/scratch/copy", "tests": [own]}),
+        ("edits", GH.ACTION_FIX_WRITE, "edit",
+         {"worktree": "C:/scratch/copy", "path": "backend/example.py",
+          "edits": [{"old_text": own, "new_text": "safe"}], "message": "safe"}),
+        ("worktree", "github_fix_and_push", "push", {"worktree": own}),
+    ]
+    for field, action, stage, extra in cases:
+        args = {"stage": stage, "repo": "other/repo", "number": 7}
+        args.update(extra)
+        v = gate(action, {"text": "The worker's own card: " + own},
+                 _fix_call_args(args))
+        check(f"a decoy in {field} cannot redirect the {stage} target",
+              v.allowed is False, (v.allowed, getattr(v, "reason", "")))
+
+    # A fake tool line inside a field a write legitimately carries.
+    fake = _fix_call("write", path="backend/example.py", content="safe",
+                     message="safe")
+    v = gate(GH.ACTION_FIX_WRITE, {"text": "own write"},
+             _fix_call("write", repo="other/repo", number=7,
+                       path="backend/example.py", content="safe",
+                       message=fake))
+    check("a fake tool line in the commit message is not the parsed call",
+          v.allowed is False)
+
+    # A fake call in a cover line before the real one cannot win.
+    v = gate("github_fix_and_push", {"text": "prefix decoy"},
+             _fix_call("prepare") + "\n\n"
+             + _fix_call("prepare", repo="other/repo", number=7))
+    check("a fake prefix call cannot override the real final call",
+          v.allowed is False)
+
+    # The real final line is still read when the prefix names another PR.
+    v = gate("github_fix_and_push", {"text": "own prepare"},
+             _fix_call("prepare", repo="other/repo", number=7) + "\n\n"
+             + _fix_call("prepare"))
+    check("the real final call is read when a prefix names another PR",
+          v.allowed is True)
+
+    # The target is parsed, not found as text: prose in a legitimate field is
+    # allowed to mention another repository.
+    v = gate(GH.ACTION_FIX_WRITE, {"text": "own write"},
+             _fix_call("write", path="backend/example.py",
+                       content="This came from other/repo #7.",
+                       message="see other/repo #7"))
+    check("a legitimate write may mention another repository in its text",
+          v.allowed is True)
+
+
+def t_worker_gate_other_targets_and_unparseable_calls():
+    notes = []
+    gate = W.worker_gate(REPO, 4, notes, tier_of=lambda a: "ask")
+    raw_cases = [
+        ("another repository",
+         {"stage": "prepare", "repo": "someone/else", "number": 4}),
+        ("another pull request",
+         {"stage": "prepare", "repo": REPO, "number": 41}),
+        ("a missing repository", {"stage": "prepare", "number": 4}),
+        ("a missing pull request number", {"stage": "prepare", "repo": REPO}),
+        ("neither repository nor number", {"stage": "prepare"}),
+        ("a non-text repository",
+         {"stage": "prepare", "repo": [REPO], "number": 4}),
+        ("a boolean number", {"stage": "prepare", "repo": REPO, "number": True}),
+        ("a fractional number",
+         {"stage": "prepare", "repo": REPO, "number": "4.0"}),
+        ("a non-numeric number",
+         {"stage": "prepare", "repo": REPO, "number": "four"}),
+        ("a zero number", {"stage": "prepare", "repo": REPO, "number": 0}),
+    ]
+    for label, args in raw_cases:
+        v = gate("github_fix_and_push", {"text": f"{REPO} #4"},
+                 _fix_call_args(args))
+        check(f"refused: {label}", v.allowed is False,
+              (v.allowed, getattr(v, "reason", "")))
+    v = gate("github_fix_and_push", {"text": "own"},
+             _fix_call("prepare", repo="  DARKNIGHT11ISH/epic-jarvis  ",
+                       number=" #4 "))
+    check("repository case/spaces and number spelling are normalized",
+          v.allowed is True)
+
+    v = gate("github_fix_and_push",
+             {"stage": "prepare", "repo": REPO, "number": 4}, "")
+    check("a mapping of the actual arguments is gated on its target",
+          v.allowed is True)
+    v = gate("github_fix_and_push", {"text": f"{REPO} #4"}, "")
+    check("a card that merely mentions the target is not enough",
+          v.allowed is False)
+    v = gate("github_fix_and_push", None, _fix_call("prepare"))
+    check("no detail is safe and still parses the prompt", v.allowed is True)
+    v = gate("github_fix_and_push", f"{REPO} #4", _fix_call("prepare"))
+    check("a non-dict detail is safe and still parses the prompt",
+          v.allowed is True)
+    v = gate("github_fix_and_push", {"text": ""},
+             {"stage": "prepare", "repo": REPO, "number": 4})
+    check("a dict prompt is handled safely", v.allowed is True)
+    v = gate("github_fix_and_push",
+             {"stage": "prepare", "repo": REPO, "number": 4},
+             _fix_call("prepare", repo="other/repo", number=7))
+    check("the prompt and a mapping must agree on the target",
+          v.allowed is False)
+    v = gate("github_fix_and_push",
+             {"stage": "prepare", "repo": "other/repo", "number": 7},
+             _fix_call("prepare"))
+    check("... in either direction", v.allowed is False)
+
+    bad_prompts = [
+        ("free text that names the PR", {"text": f"{REPO} #4"},
+         f"fix {REPO} #4"),
+        ("a prompt for another tool", {"text": ""},
+         "tool github_merge_pr " + json.dumps({"repo": REPO, "number": 4})),
+        ("malformed JSON", {"text": ""},
+         'tool github_fix_and_push {"stage": "prepare", "repo": '),
+        ("JSON that is not an object", {"text": ""},
+         'tool github_fix_and_push ["prepare"]'),
+        ("trailing text after the call", {"text": ""},
+         _fix_call("prepare") + " extra"),
+    ]
+    for label, detail, prompt in bad_prompts:
+        v = gate("github_fix_and_push", detail, prompt)
+        check(f"refused when the target cannot be parsed: {label}",
+              v.allowed is False)
+    v = gate("github_fix_and_push",
+             {"stage": "prepare", "repo": REPO, "number": 4},
+             'tool github_fix_and_push {"stage": "prepare", "repo": ')
+    check("a malformed tool line never falls back to a mapping",
+          v.allowed is False)
+    bad = W.worker_gate("", 4, [], tier_of=lambda a: "ask")
+    v = bad("github_fix_and_push", {"text": "x"}, _fix_call("prepare"))
+    check("an unreadable worker repository refuses every stage",
+          v.allowed is False)
+    bad = W.worker_gate(REPO, "not-a-number", [], tier_of=lambda a: "ask")
+    v = bad("github_fix_and_push", {"text": "x"}, _fix_call("prepare"))
+    check("an unreadable worker PR number refuses every stage",
+          v.allowed is False)
+
+
+def t_worker_gate_rejects_fields_the_stage_does_not_use():
+    """With the target correct, an extra field the stage's real schema does
+    not use is still refused (the allow-list is the second lock)."""
+    notes = []
+    gate = W.worker_gate(REPO, 4, notes, tier_of=lambda a: "ask")
+    own = f"{REPO} #4"
+    cases = [
+        ("prepare", "github_fix_and_push", {"message": own}),
+        ("prepare", "github_fix_and_push", {"worktree": "C:/scratch/copy"}),
+        ("conflict", "github_fix_and_push", {"path": "backend/example.py"}),
+        ("read", "github_fix_and_push",
+         {"worktree": "C:/scratch/copy", "path": "backend/example.py",
+          "query": "needle"}),
+        ("search", "github_fix_and_push",
+         {"worktree": "C:/scratch/copy", "query": "needle", "content": "x"}),
+        ("write", GH.ACTION_FIX_WRITE,
+         {"path": "backend/example.py", "content": "safe", "message": "ok",
+          "tests": ["backend/test_pr_worker.py"]}),
+        ("edit", GH.ACTION_FIX_WRITE,
+         {"path": "backend/example.py",
+          "edits": [{"old_text": "a", "new_text": "b"}], "message": "ok",
+          "query": own}),
+        ("check", "github_fix_and_push",
+         {"worktree": "C:/scratch/copy",
+          "tests": ["backend/test_pr_worker.py"], "path": "backend/example.py"}),
+        ("push", "github_fix_and_push",
+         {"worktree": "C:/scratch/copy", "message": own}),
+        ("write", GH.ACTION_FIX_WRITE,
+         {"path": "backend/example.py", "content": "safe", "message": "ok",
+          "delete": True}),
+    ]
+    for stage, action, extra in cases:
+        v = gate(action, {"text": "own stage"}, _fix_call(stage, **extra))
+        check(f"the {stage} stage refuses extra field(s): "
+              + ", ".join(sorted(extra)),
+              v.allowed is False, (v.allowed, getattr(v, "reason", "")))
+    # A local model can fill unused schema fields with null or an empty value.
+    # Those are not decoys and must not lose a legitimate turn; a populated
+    # unused field is still refused by the cases above.
+    v = gate(GH.ACTION_FIX_WRITE, {"text": "own write"},
+             _fix_call("write", path="backend/example.py", content="safe",
+                       message="one line", query=None, tests=[], reason="",
+                       note={}))
+    check("empty or null unused optional fields still allow an own-PR write",
+          v.allowed is True, (v.allowed, getattr(v, "reason", "")))
+    v = gate("github_fix_and_push", {"text": "own read"},
+             _fix_call("read", path="backend/example.py", query="needle"))
+    check("... while a populated unused field is still refused",
+          v.allowed is False, (v.allowed, getattr(v, "reason", "")))
+    v = gate("github_fix_and_push", {"text": "own"}, _fix_call("not-a-stage"))
+    check("an unknown stage is refused", v.allowed is False)
 
 
 def t_fix_with_model_passes_the_gate():
@@ -671,7 +917,11 @@ def t_fix_with_model_passes_the_gate():
     def turn(messages, gate_check):
         seen["prompt"] = messages[0]["content"]
         seen["gate"] = gate_check
-        gate_check(GH.ACTION_FIX_WRITE, {"repo": REPO}, f"{REPO} #9 " + GH.TEST_CHANGE_WORDS)
+        gate_check(GH.ACTION_FIX_WRITE,
+                   {"text": GH.TEST_CHANGE_WORDS + "\nFile: backend/test_pr_worker.py"},
+                   _fix_call("edit", number=9, path="backend/test_pr_worker.py",
+                             edits=[{"old_text": "a", "new_text": "b"}],
+                             message="change the existing test"))
         return {"answer": "stopped", "tools_ran": ["github_pr_read"]}
 
     out = W.fix_with_model(REPO, pr(9), ["rust"], turn=turn)
@@ -732,8 +982,10 @@ def t_lockdown_stops_the_worker():
         check("Lockdown: the merge itself refuses",
               W.merge(REPO, pr(1), fetch=gh).get("ok") is False)
         gate = W.worker_gate(REPO, 1, [], tier_of=lambda a: "ask")
-        check("Lockdown: the worker's gate refuses",
-              gate("github_fix_and_push", {"text": "x"}, f"{REPO} #1").allowed is False)
+        v = gate("github_fix_and_push", {"text": "own prepare"},
+                 _fix_call("prepare", number=1))
+        check("Lockdown: the worker's gate refuses even its own PR's fix",
+              v.allowed is False and "Lockdown" in v.reason, (v.allowed, v.reason))
     finally:
         W._lockdown_on = real
 
@@ -743,14 +995,15 @@ def t_worker_checks_only_in_the_locked_box():
     notes = []
     gate = W.worker_gate(REPO, 4, notes, tier_of=lambda a: "ask")
     here = f"fix {REPO} #4"
+    check_args = _fix_call("check", worktree="C:/scratch/copy")
     card = "\n".join([here, GH.FIX_CHECK_TOUCHES, "The locked box is not ready, so these "
                       "checks run with your own Windows permissions."])
     check("checks outside the box are refused",
-          gate("github_fix_and_push", {"text": card}, here).allowed is False)
+          gate("github_fix_and_push", {"text": card}, check_args).allowed is False)
     check("... and noted for the owner", bool(notes))
     card = "\n".join([here, GH.FIX_CHECK_TOUCHES, BOX.TEST_BOXED_LINE])
-    check("checks inside the box run",
-          gate("github_fix_and_push", {"text": card}, here).allowed is True)
+    check("checks inside the box run, for this PR's own target",
+          gate("github_fix_and_push", {"text": card}, check_args).allowed is True)
 
 
 class V:

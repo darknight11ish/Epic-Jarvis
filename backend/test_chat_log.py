@@ -2184,6 +2184,19 @@ def t_own_tools_do_not_mark_outside_text():
     finally:
         w.done()
 
+def t_the_agent_finds_the_conversation_of_a_copied_request():
+    import jarvis_chat_log as CL
+    cid = "11111111-2222-3333-4444-555555555555"
+    msgs = [{"role": "user", "content": "set a timer", "provenance": "typed"}]
+    CL.note_request({"conversation_id": cid, "messages": msgs})
+    check("the same question gets its conversation id back",
+          CL.noted_conversation(msgs) == cid)
+    check("another question does not",
+          CL.noted_conversation([{"role": "user", "content": "other"}]) == "")
+    CL.note_request({"messages": msgs})
+    check("a request with no id forgets the last one", CL.noted_conversation(msgs) == "")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

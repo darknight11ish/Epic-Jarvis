@@ -115,16 +115,24 @@ fun Modifier.pressable(
     role: Role = Role.Button,
     /** 48.dp, Android's own minimum; a call site that cannot fit one opts out. */
     minTouchTarget: Dp = 48.dp,
+    /** A control on Liquid Glass lifts toward the finger instead of sinking. */
+    lift: Boolean = false,
     onClick: () -> Unit,
 ): Modifier {
     val motion = LocalMotion.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val glass = LocalLiquid.current
+    val lifts = lift && glass.bend && !glass.still
     val scale by animateFloatAsState(
-        targetValue = if (pressed && !motion.reduced) 0.972f else 1f,
+        targetValue = if (pressed && !motion.reduced) {
+            if (lifts) 1.045f else 0.972f
+        } else {
+            1f
+        },
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessHigh,
+            stiffness = if (lifts) Spring.StiffnessLow / glass.slow.coerceIn(0.25f, 4f) else Spring.StiffnessHigh,
         ),
         label = "press",
     )

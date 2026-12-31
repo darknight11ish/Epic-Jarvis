@@ -1,0 +1,1 @@
+- **History's Rename, Merge with..., Delete and Export work again in the panel beside the chat.** Choosing one used to just close the menu; now the next step appears.

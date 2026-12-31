@@ -35,6 +35,7 @@ bool helpers_cloud_help
 bool humor
 bool jarvis_calendar
 bool job_helper
+bool just_results
 bool keep_next_model_ready
 bool learn_corrections
 bool learn_paraphrase
@@ -277,6 +278,7 @@ toggle learning-paraphrase
 toggle learning-sensitive
 toggle mn-follow-through
 toggle mn-humor
+toggle mn-just-results
 toggle mn-learn-corrections
 toggle mn-match-style
 toggle mn-pick-up
@@ -323,6 +325,7 @@ toggle-linked learning-paraphrase
 toggle-linked learning-sensitive
 toggle-linked mn-follow-through
 toggle-linked mn-humor
+toggle-linked mn-just-results
 toggle-linked mn-learn-corrections
 toggle-linked mn-match-style
 toggle-linked mn-pick-up

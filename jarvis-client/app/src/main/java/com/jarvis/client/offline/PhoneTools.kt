@@ -89,7 +89,7 @@ object PhoneTools {
 
     /** Said after a timer was handed to the Clock app. */
     fun timerSaid(seconds: Int, label: String?): String =
-        "Asked this phone's Clock app for a ${durationWords(seconds)} timer" +
+        "Asked this phone's Clock app for ${timerWords(seconds)}" +
             (label?.let { " (\"$it\")" } ?: "") +
             ". Check your Clock app, since Atlas can't confirm it was set; your PC doesn't know about it."
 
@@ -125,6 +125,14 @@ object PhoneTools {
             if (s > 0) add("$s second" + if (s == 1) "" else "s")
         }
         return parts.joinToString(" ").ifEmpty { "0 seconds" }
+    }
+
+    /** "a 2-minute timer", "an 8-minute timer", "a 1-hour 30-minute timer". */
+    fun timerWords(seconds: Int): String {
+        val span = durationWords(seconds).replace(Regex("(\\d+) (hour|minute|second)s?"), "$1-$2")
+        val number = span.substringBefore('-')
+        val article = if (number.startsWith("8") || number == "11" || number == "18") "an" else "a"
+        return "$article $span timer"
     }
 
     /** "7:05 AM", "12:00 PM", "12:30 AM". */

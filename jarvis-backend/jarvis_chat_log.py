@@ -1534,6 +1534,7 @@ class ChatLog:
         # and tags, never the words.
         self._live: "OrderedDict" = OrderedDict()   # (cid, sha256) -> entry
         self._taint: "OrderedDict" = OrderedDict()  # cid -> seq it was tainted from
+        self._other: dict = {}      # conversation ids: other_words()
         # The conversations this process has met (_seed), newest used last.
         # A conversation not in it is "unknown", and is asked about afresh -
         # after a restart, or after LIVE_MAX newer ones pushed it out.
@@ -1975,6 +1976,39 @@ class ChatLog:
                 del self._live[key]
 
     # -- taint for a conversation this process has not met ------------------
+    def other_words(self, conversation_id, messages, app_context: bool = False) -> bool:
+        """See the module's `other_words`. NOT the outside-text latch: it
+        changes only what the tool loop may do unasked, never learning or
+        which lane answers. Kept across a restart by the history file's own
+        `provenance` column (and by the marks the apps re-send)."""
+        if not (isinstance(conversation_id, str) and _CID.fullmatch(conversation_id)):
+            return False                # conversation_tainted already says yes
+        messages = messages if isinstance(messages, list) else []
+        live = _live_user_messages(messages)
+        start = next((i for i, m in enumerate(messages) if live and m is live[0]),
+                     len(messages))
+        with self._lock:
+            found = conversation_id in self._other or any(
+                isinstance(m, dict) and m.get("role") == "user" and _not_own(m)
+                for m in messages[:start])
+            if not found and self.db_path.exists():
+                try:
+                    with closing(self._connect()) as c:
+                        found = c.execute(
+                            "SELECT 1 FROM turns WHERE conversation_id=? AND role='user'"
+                            " AND provenance NOT IN (?, ?) LIMIT 1",
+                            (conversation_id,) + _OWN_MARKS).fetchone() is not None
+                except Exception:
+                    found = True
+            # The question being asked: a missing mark is left to the agent's
+            # own rule for it; a later turn finds it in the history.
+            if found or app_context or any(
+                    m.get("provenance") is not None and _not_own(m) for m in live):
+                self._other[conversation_id] = True
+                while len(self._other) > LIVE_MAX:
+                    self._other.pop(next(iter(self._other)))
+        return found
+
     def note_outside(self, conversation_id) -> bool:
         """Mark this conversation tainted NOW, before the turn is recorded.
 
@@ -5222,11 +5256,56 @@ def live_turn_any(text, skip_hushed: bool = False) -> Optional[dict]:
     return _log().live_turn_any(text, skip_hushed)
 
 
+_NOTED = threading.local()
+
+
+def _newest_words(messages) -> str:
+    for m in reversed(messages if isinstance(messages, list) else []):
+        if isinstance(m, dict) and m.get("role") == "user":
+            return json.dumps(m.get("content"), sort_keys=True, default=str)
+    return ""
+
+
+#: The only marks that mean "the owner's own words" (jarvis_agent._NOT_OWN_WORDS
+#: is every other one).
+_OWN_MARKS = ("typed", "voice")
+
+
+def _not_own(message) -> bool:
+    text, picture = _text_of(message.get("content"))
+    return bool((text.strip() or picture) and message.get("provenance") not in _OWN_MARKS)
+
+
+def note_request(body) -> None:
+    """Remember, for this request's thread only, which conversation the newest
+    question belongs to. The PC's chat route hands the agent a copy of the
+    request without `conversation_id`, so every follow-up question looked like
+    one from a chat this PC had never met, and was treated as if it had read
+    outside text (field test, 2026-12-31: a timer was refused)."""
+    cid = body.get("conversation_id") if isinstance(body, dict) else None
+    words = _newest_words(body.get("messages")) if isinstance(cid, str) else ""
+    _NOTED.seen = (cid, words) if words else None
+
+
+def noted_conversation(messages) -> str:
+    """The id note_request() saw on this thread for this same question, or ""."""
+    seen = getattr(_NOTED, "seen", None)
+    return seen[0] if seen and seen[1] == _newest_words(messages) else ""
+
+
 def conversation_tainted(conversation_id, messages=None) -> bool:
     """For jarvis_agent: has an earlier turn of this conversation read
     outside text? `messages`: the request's, as they arrived. Fails closed
     for a conversation this process has not met (G1)."""
     return _log().conversation_tainted(conversation_id, messages)
+
+
+def other_words(conversation_id, messages, app_context: bool = False) -> bool:
+    """For jarvis_agent: did an EARLIER turn of this conversation hold words
+    that are not the owner's own (pasted, shared, clipboard, a picture's
+    caption, an unchecked voice, an app's note) or a system message from the
+    app? The turn being asked now is remembered for the next one. Fails closed."""
+    return _log().other_words(conversation_id, messages, app_context)
 
 
 def note_outside(conversation_id) -> bool:

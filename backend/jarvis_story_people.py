@@ -1459,9 +1459,13 @@ def final_check(body: dict) -> dict:
         add(False, False, "Where memories differ, the story says so or leaves it open.",
             "You saved facts people remember differently. A short author's note can say that.")
     ready = all(r["ok"] for r in rows if r["must"])
+    open_words = "Not finished yet. Start with the first one."
+    if _done_copy(folder):
+        open_words = ("Your finished copy is still there. To make a new one, "
+                      "start with the first one.")
     return {"rows": rows, "ready": ready, "goal": goal,
             "said": (f"Nothing on my list is in the way. {who} has the last word." if ready else
-                     "Not finished yet. Start with the first one.") + " " + D.NEVER_CLEAN}
+                     open_words) + " " + D.NEVER_CLEAN}
 
 
 def finish(body: dict) -> dict:

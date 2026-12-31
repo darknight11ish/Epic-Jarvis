@@ -546,7 +546,10 @@ def book_pdf(body: dict) -> dict:
         handle.write(data)
     said = (f"Saved {target.name} in {folder.name}'s folder: {book['inside']} pages and a cover, "
             f"{P.SIZES[book['size']][0]}. Nothing was sent anywhere.")
-    return {"said": " ".join([said, *warn]), "file": target.name, "bytes": len(data)}
+    # The warnings are already on the screen, so they are not said twice.
+    if warn:
+        said += " Check the warnings on screen before you print."
+    return {"said": said, "file": target.name, "bytes": len(data)}
 
 
 def pdf_piece(pid, name, start) -> dict:

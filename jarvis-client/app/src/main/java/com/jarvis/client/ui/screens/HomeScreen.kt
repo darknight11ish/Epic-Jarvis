@@ -2,6 +2,16 @@ package com.jarvis.client.ui.screens
 
 import com.jarvis.client.ui.parts.scifiTrace
 import com.jarvis.client.ui.theme.liquidField
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
+import com.jarvis.client.ui.theme.LiquidPane
 import com.jarvis.client.ui.theme.LocalLiquid
 import androidx.compose.foundation.clickable
 import com.jarvis.client.net.ReplyQuote
@@ -94,6 +104,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -487,6 +498,8 @@ data class HomeState(
      * place a reader looks.
      */
     val navAlwaysShown: Boolean = true,
+    /** The tabs at the foot of the chat instead of at the top. */
+    val tabsAtBottom: Boolean = false,
     /** Simple Home (2026-12-26, [SimpleHome]): only the face, the chat and the box. */
     val simpleHome: Boolean = false,
     /**
@@ -1686,12 +1699,16 @@ fun HomeScreen(
             navShown = navShown,
             onNavToggle = if (navPinned) null else { shown -> navOpen = shown },
         )
+        // The full-screen face keeps them at the top, so nothing is over it.
+        val tabsBelow = state.tabsAtBottom && !voiceMode
+        val floatTabs = tabsBelow && navShown && !chatOnly && !imeVisible
         // Slides, not pops. With a fade alone AnimatedVisibility hands over
         // the row's whole height on the first frame and takes it back on the
         // last, so the face below jumped by the row's height each way.
         AnimatedVisibility(
             // Out of the way while typing: see HomeStatusBlock's `typing`.
-            visible = navShown && !chatOnly && !imeVisible,
+            // Or at the foot of the chat instead (UnderTabs), if picked.
+            visible = navShown && !chatOnly && !imeVisible && !tabsBelow,
             enter = expandVertically(motion.enter(), expandFrom = Alignment.Top) + fadeIn(motion.enter()),
             exit = shrinkVertically(motion.micro(), shrinkTowards = Alignment.Top) + fadeOut(motion.micro()),
         ) {
@@ -1799,6 +1816,7 @@ fun HomeScreen(
             if (peekChat) landOnNewest(listState)
         }
 
+        val listPadPx = with(LocalDensity.current) { 14.dp.roundToPx() }
         LaunchedEffect(state.streaming, state.followReply, state.focusApproval) {
             if (!state.streaming || !state.followReply || state.focusApproval != null) {
                 return@LaunchedEffect
@@ -1816,7 +1834,10 @@ fun HomeScreen(
                     last == null -> 0
                     // The reply is further down than anything on screen.
                     last.key != REPLY_KEY -> Int.MAX_VALUE
-                    else -> last.offset + last.size - info.viewportEndOffset
+                    // Less the room the floating tabs take, so the newest
+                    // words are followed to above the glass, not under it.
+                    else -> last.offset + last.size - info.viewportEndOffset +
+                        (info.afterContentPadding - listPadPx).coerceAtLeast(0)
                 }
             }.collect { overhang ->
                 if (handsOn || overhang <= 0) return@collect
@@ -1894,18 +1915,26 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 4.dp),
                     )
-                    ConversationList(
-                        state = state,
-                        showStopPlate = chatOnly,
-                        actions = actions,
-                        reply = reply,
-                        listState = listState,
-                        openAnswerMenuTick = answerMenuTick,
-                        openAnswerMenuServed = answerMenuServed,
-                        onAnswerMenuServed = { answerMenuServed = it },
+                    UnderTabs(
+                        state, actions, listState,
+                        floating = floatTabs,
                         modifier = Modifier.weight(1f).fillMaxWidth()
+                            // Sci-fi: one line when the waiting cards change.
                             .scifiTrace(state.pending.map { it.id }),
-                    )
+                    ) { listModifier, room ->
+                        ConversationList(
+                            state = state,
+                            showStopPlate = chatOnly,
+                            actions = actions,
+                            reply = reply,
+                            listState = listState,
+                            openAnswerMenuTick = answerMenuTick,
+                            openAnswerMenuServed = answerMenuServed,
+                            onAnswerMenuServed = { answerMenuServed = it },
+                            modifier = listModifier,
+                            bottomRoom = room,
+                        )
+                    }
                 }
             } else {
                 Layout(
@@ -1947,19 +1976,26 @@ fun HomeScreen(
                             modifier = Modifier.layoutId(PANE_HANDLE).fillMaxWidth(),
                         )
 
-                        ConversationList(
-                            state = state,
-                            showStopPlate = chatOnly,
-                            actions = actions,
-                            reply = reply,
-                            listState = listState,
-                            openAnswerMenuTick = answerMenuTick,
-                            openAnswerMenuServed = answerMenuServed,
-                            onAnswerMenuServed = { answerMenuServed = it },
-                            // Sci-fi: one line when the waiting cards change.
+                        UnderTabs(
+                            state, actions, listState,
+                            floating = floatTabs,
                             modifier = Modifier.layoutId(PANE_LIST)
-                                .scifiTrace(state.pending.map { it.id }),
-                        )
+                            // Sci-fi: one line when the waiting cards change.
+                            .scifiTrace(state.pending.map { it.id }),
+                        ) { listModifier, room ->
+                            ConversationList(
+                                state = state,
+                                showStopPlate = chatOnly,
+                                actions = actions,
+                                reply = reply,
+                                listState = listState,
+                                openAnswerMenuTick = answerMenuTick,
+                                openAnswerMenuServed = answerMenuServed,
+                                onAnswerMenuServed = { answerMenuServed = it },
+                                modifier = listModifier,
+                                bottomRoom = room,
+                            )
+                        }
                     },
                 ) { measurables, constraints ->
                     val width = constraints.maxWidth
@@ -1996,7 +2032,9 @@ fun HomeScreen(
                         }
                     }
                     val listFloor = with(density) { MIN_LIST_HEIGHT.toPx().roundToInt() }
-                    val most = (room - listFloor).coerceAtLeast(0)
+                    // Tabs at the foot of the list: it keeps their height too.
+                    val tabsRoom = if (floatTabs) with(density) { FLOATING_TABS_ROOM.roundToPx() } else 0
+                    val most = (room - listFloor - tabsRoom).coerceAtLeast(0)
                     faceHeight = maxOf(faceHeight, wanted).coerceIn(0, most)
                     // Too short to draw the face at all: keep just the row of
                     // doors, and give the rest of the pane to the conversation
@@ -2131,6 +2169,8 @@ private fun ConversationList(
     /** True when the bar with "Emergency stop" is hidden ("chat only"). */
     showStopPlate: Boolean = false,
     modifier: Modifier = Modifier,
+    /** Room left at the end of the list for the floating tabs ([UnderTabs]). */
+    bottomRoom: Dp = 0.dp,
 ) {
     val chrome = LocalChrome.current
     val motion = LocalMotion.current
@@ -2166,7 +2206,7 @@ private fun ConversationList(
     LazyColumn(
         state = listState,
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp + bottomRoom),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Approval cards come first: what needs the owner is at the top, with
@@ -2708,7 +2748,7 @@ private fun StatusWordsRow(
                 // Two lines, not one: an offline reason from the runtime
                 // is a sentence, and it is the one thing on this line
                 // that says what to do.
-                maxLines = 2,
+                maxLines = 6,
                 overflow = TextOverflow.Ellipsis,
             )
             // Why the link is most likely down, when Android says no
@@ -2718,7 +2758,7 @@ private fun StatusWordsRow(
                     vpnLine,
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.warnInk,
-                    maxLines = 2,
+                    maxLines = 6,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -2838,12 +2878,103 @@ private fun NavToggle(shown: Boolean, onToggle: (Boolean) -> Unit) {
     }
 }
 
+/** The height the tabs take at the foot of the conversation. */
+private val FLOATING_TABS_ROOM = 76.dp
+
+/** How far the conversation fades out at its edges under Liquid Glass. */
+private val SCROLL_FADE = 22.dp
+
+/**
+ * The conversation, with the tabs at its foot when the owner picked "Bottom"
+ * ([floating]). Under Liquid Glass they float over it: what scrolls under
+ * them is bent by the glass, and the words fade out at the list's edges. In
+ * every other theme, and while an approval card waits, there is no overlap:
+ * the list simply ends above the tabs, so nothing is ever drawn over a card.
+ * They are never over the face.
+ */
+@Composable
+private fun UnderTabs(
+    state: HomeState,
+    actions: HomeActions,
+    listState: LazyListState,
+    floating: Boolean,
+    modifier: Modifier = Modifier,
+    list: @Composable (Modifier, Dp) -> Unit,
+) {
+    val behind = rememberGraphicsLayer()
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val over = floating && LocalLiquid.current.bend && state.pending.isEmpty()
+    Box(modifier.onGloballyPositioned { origin = it.positionInRoot() }) {
+        Column(Modifier.fillMaxSize()) {
+            val listModifier = if (over) {
+                Modifier
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        // Recorded whole for the glass to bend; drawn faded here.
+                        behind.record { this@drawWithContent.drawContent() }
+                        drawLayer(behind)
+                        val fade = SCROLL_FADE.toPx().coerceAtMost(size.height / 4f)
+                        if (listState.canScrollBackward) {
+                            drawRect(
+                                Brush.verticalGradient(listOf(Color.Transparent, Color.Black), 0f, fade),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                        drawRect(
+                            Brush.verticalGradient(
+                                listOf(Color.Black, Color.Transparent), size.height - fade, size.height,
+                            ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+            } else {
+                Modifier
+            }
+            list(listModifier.weight(1f).fillMaxWidth(), if (over) FLOATING_TABS_ROOM else 0.dp)
+            if (floating && !over) NavRow(state, actions)
+        }
+        if (over) {
+            Box(Modifier.align(Alignment.BottomCenter)) {
+                NavRow(state, actions, under = behind, underOrigin = { origin })
+            }
+        }
+    }
+}
+
+/**
+ * What the tabs row sits on: a flat band with a line above it, or, with the
+ * Liquid Glass theme on, a floating pane of glass. The same buttons either way.
+ */
+@Composable
+private fun TabsGround(
+    band: Color,
+    under: GraphicsLayer?,
+    underOrigin: () -> Offset,
+    marks: Int,
+    onPick: (Int) -> Unit,
+    row: @Composable () -> Unit,
+) {
+    if (LocalLiquid.current.bend) {
+        LiquidPane(under = under, underOrigin = underOrigin, marks = marks, onPick = onPick) { row() }
+    } else {
+        Column(Modifier.fillMaxWidth().background(band)) {
+            Rule()
+            row()
+        }
+    }
+}
+
 /** Mind, Inbox, Live, Reminders, Settings and Help - the part of the old bar
  *  that may hide (Settings arrived 2026-10-08; Reminders replaced Appearance
  *  on 2026-11-02, and the Appearance screen itself is now reached only from
  *  Settings - see its own NavItem below). */
 @Composable
-private fun NavRow(state: HomeState, actions: HomeActions) {
+private fun NavRow(
+    state: HomeState,
+    actions: HomeActions,
+    under: GraphicsLayer? = null,
+    underOrigin: () -> Offset = { Offset.Zero },
+) {
     val chrome = LocalChrome.current
     // UI-AUDIT-2026-09-18 choice A1: icons + words, status separated
     // from navigation by a rule, Brain gets a real button, "Look"
@@ -2860,8 +2991,18 @@ private fun NavRow(state: HomeState, actions: HomeActions) {
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { com.jarvis.client.data.NavTabsStore.load(context) }
     val tabs by com.jarvis.client.data.NavTabsStore.tabs.collectAsState()
-    Column(Modifier.fillMaxWidth().background(chrome.surface1)) {
-        Rule()
+    // The same six places, for a drop dragged across the glass.
+    val open: (Int) -> Unit = { at ->
+        when (tabs.getOrNull(at)) {
+            com.jarvis.client.ui.NavTabs.BRAIN -> actions.onOpenBrain()
+            com.jarvis.client.ui.NavTabs.JOBS -> actions.onOpenInbox()
+            com.jarvis.client.ui.NavTabs.LIVE -> actions.onOpenLive()
+            com.jarvis.client.ui.NavTabs.REMINDERS -> actions.onOpenReminders()
+            com.jarvis.client.ui.NavTabs.SETTINGS -> actions.onOpenSettings()
+            com.jarvis.client.ui.NavTabs.HELP -> actions.onOpenFaq()
+        }
+    }
+    TabsGround(chrome.surface1, under, underOrigin, tabs.size, open) {
         Row(Modifier.fillMaxWidth()) {
             for (tab in tabs) {
                 when (tab) {
@@ -3429,7 +3570,30 @@ private fun HomeStatusBlock(
     var open by rememberSaveable { mutableStateOf(false) }
     if (kinds.isEmpty()) return
     val tallest = if (keyboardUp) 56.dp else 260.dp
-    Column(Modifier.fillMaxWidth().heightIn(max = tallest).verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    val under = LocalChrome.current.surface0
+    // A line cut in half at the bottom edge reads as hidden behind what is under
+    // it (field test, 2026-12-31). The fade says it scrolls.
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(max = tallest)
+            .drawWithContent {
+                drawContent()
+                if (scroll.canScrollForward) {
+                    val fade = 24.dp.toPx()
+                    drawRect(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, under),
+                            startY = size.height - fade,
+                            endY = size.height,
+                        ),
+                        topLeft = Offset(0f, size.height - fade),
+                    )
+                }
+            }
+            .verticalScroll(scroll),
+    ) {
         for (kind in if (open) kinds else kinds.take(1)) {
             val inset = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
             when (kind) {
@@ -4619,7 +4783,7 @@ private fun NavItem(
     Column(
         modifier
             .clip(LocalRadii.current.insetShape)
-            .pressable(onClick = onClick)
+            .pressable(onClick = onClick, lift = true)
             .padding(vertical = 4.dp)
             .heightIn(min = 48.dp)
             .minimumInteractiveComponentSize()
