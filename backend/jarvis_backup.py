@@ -820,7 +820,7 @@ NOT_BACKED_UP_PATHS = {
     # Like audit.db above it is a security trail rather than memory: a stale one
     # restored beside the chats from an earlier backup would claim deletions the
     # restored history contradicts.
-    "outside-log.jsonl": "an old list of what left this PC (jarvis_outside_log.py): host names and sizes, never content; recording is off since 2026-12-30 and old rows stay until deleted, and a restored old list would claim connections this install never made",
+    "outside-log.jsonl": "the 30-day list of what left this PC (jarvis_outside_log.py): host names and sizes, never content; it ages out by itself and a restored old list would claim connections this install never made",
     "voice_fixes.enc": "the tap-to-fix word list (jarvis_voice_fixes.py), encrypted with a key in this PC's Credential Manager that a backup does not carry, so a copy could not be opened",
     "purge-audit.jsonl": "a trail of deletions, never content; a stale one would claim deletions the restored history contradicts",
     # The self-awareness change journal (jarvis_quick.py, Wave 8.2, 2026-11-07):

@@ -561,8 +561,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     except Exception:                             # noqa: BLE001 - never costs the drop-in
         pass
     # "What left this PC" (jarvis_outside_log.py, 2026-12-21) rides on this same
-    # drop-in. Since 2026-12-30 this wires its read-only screen only: the
-    # recording hook is OFF by default and nothing here starts it.
+    # drop-in: its socket hook starts here, so it watches from the first
+    # connection this process makes, and it adds one read-only route.
     try:
         import jarvis_outside_log
         jarvis_outside_log.install(handler_cls, origin_ok=origin_ok, token_ok=token_ok,
