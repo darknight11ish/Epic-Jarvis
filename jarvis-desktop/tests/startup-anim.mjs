@@ -60,6 +60,8 @@ assert.equal(S.ribbonAt(1).alpha, 0);
 // it, its failure is only logged), and the page asks Atlas for nothing.
 const lib = read("../src-tauri/src/lib.rs");
 assert.match(lib, /if let Err\(err\) = windows::show_splash\(&handle\) \{\s*logfile::log/);
+// Only when the owner opens Atlas, never when Windows starts it by itself.
+assert.match(lib, /if !autostart::launched_at_login\(\) \{\s*if let Err\(err\) = windows::show_splash\(/);
 assert.equal(lib.split("show_splash").length, 2);
 for (const page of ["../src/splash.js", "../src/startup-anim.js"]) {
   assert.doesNotMatch(read(page), /\binvoke\(|\blisten\(|\bemit\(|fetch\(/, page);
