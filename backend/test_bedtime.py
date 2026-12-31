@@ -258,7 +258,8 @@ def stage(name):
 check("night gate: read, search and the boxed check run",
       stage("read").allowed and stage("search").allowed and stage("check").allowed)
 check("night gate: an edit in the copy runs",
-      gate(GH.ACTION_FIX_WRITE, {"text": where}, 'tool github_fix_and_push {"stage": "edit"}').allowed)
+      gate(GH.ACTION_FIX_WRITE, {"text": where},
+           'tool github_fix_and_push {"stage": "edit", "repo": "me/app", "number": "12"}').allowed)
 for name in ("push", "prepare", "conflict"):
     check(f"night gate: {name} is refused", not stage(name).allowed)
 check("night gate: a call whose stage cannot be read is refused",
