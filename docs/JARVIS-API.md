@@ -41031,6 +41031,47 @@ The owner's own words of 2026-11-24: *"also add a full github mode that gives fu
 
 **Where it is on screen, in the PC's own words.** Desktop: Settings, **What asks first**, under **Let the AI use this**, immediately below the master group switch - one checkbox whose two lines are the PC's `effect` and `where` (`src/asks-first.js`, `src/asks-first-settings.js`). Turning it ON needs `can_enable` (the phone and any older app say false), a live link and no other tool card waiting; ON is held on a stale link, and OFF never is. Phone: the same row, **read-only**, in the tools card (`net/AsksFirst.kt`, `ui/screens/AsksFirstPlate.kt`): it shows on/off and the same two lines, and offers **Turn off GitHub mode** only while it is on. The phone never offers ON. The app side is proved by `jarvis-desktop/tests/asks-first.mjs` and `jarvis-client/app/src/test/java/com/jarvis/client/AsksFirstTest.kt`, both of which build the payload **by hand** until the generated fixture carries the object (`tools/gen_asks_first_cases.py`, owned by the backend lane).
 
+### 190.15 The pull request worker's fix turn only changes its own pull request (added 2026-12-31)
+
+The worker's fix turn runs the local model with the standing `pr_worker_enable`
+switch as its yes, so `jarvis_pr_worker.worker_gate` is the gate for that turn.
+Audit finding H-2 showed it used to accept a fix call whenever the worker's
+repository name and `#<number>` appeared anywhere in the card or the full
+argument JSON. A decoy in an optional field (for example `message`) could
+therefore steer a `prepare`, `write` or `push` at another pull request or
+repository, under the standing yes. The gate now parses the actual
+`tool github_fix_and_push {json}` call the agent hands it and requires the
+call's own `repo` and `number` fields to be the worker's repository and pull
+request number, compared as GitHub does (case and surrounding spaces ignored).
+A missing, unreadable or different target is refused before the gate allows
+any stage, and a decoy field is never read as the target.
+
+Each stage may carry only the fields its real planner reads: `prepare` and
+`conflict` take `repo` and `number` only; `read` takes the copy, file and line
+range; `search` takes the copy, `query` and an optional `path`; `write` and
+`edit` take one file's change (`content` or `edits`) and the commit `message`;
+`check` takes the copy and optional `tests`; `push` takes the copy. Any other
+field is refused, so a decoy cannot ride along. A mapping of the arguments
+(tests and direct callers) goes through the same target and field checks. The
+existing guardrails are unchanged: Lockdown refuses everything, a check card
+that would run outside the locked box is refused, a change to an existing test
+in Atlas's own repository is refused and noted (the test/CI guard does not yet
+cover another repository - audit M-6), and a merge, comment or any non-fix
+action is refused.
+Empty or null unused optional fields are ignored rather than refusing a valid
+fix; any populated unused field is still refused.
+`jarvis_agent.py` and `jarvis_github.py` are not changed. The fix tool's
+`read`/`search` stages remain card-free local reads answered before the gate,
+confined to the prepared copy whose own marker names its repository and pull
+request; they are not a write or push path.
+
+Proved by `backend/test_pr_worker.py`: a decoy in each of `message`, `content`,
+`path`, `query`, `tests`, `edits` and `worktree` against another repository and
+another pull request number; missing, malformed and different targets; fake
+tool lines in a prefix or inside a field; a normal prepare, write, edit, check,
+push, read and search on the worker's own pull request; and the existing
+test-change, boxed-check and Lockdown cases.
+
 ## 191. Hands-free mode: every card read out, one spoken answer, and a text message the phone sends (2026-11-04)
 
 The owner's own request of 2026-11-04:
@@ -48588,8 +48629,11 @@ model with no tools. Nothing is sent, pushed or changed.
 `[pr_worker] repo` (never a fork's): the pull request worker's fix turn with a
 narrower gate that allows read, search, edit and check in the copy, checks only
 inside the locked box, and refuses prepare, conflict and push. Skipped while the
-pull request worker is on or trusted mode is open. "Push the bedtime fix for pull
-request 12" raises the ordinary push card (`github_fix_and_push`).
+pull request worker is on or trusted mode is open. That narrower gate also uses
+the worker's parsed-target check: the call must name that pull request's own
+repository and number and may carry only the fields its stage uses. "Push the
+bedtime fix for pull request 12" raises the ordinary push card
+(`github_fix_and_push`).
 
 **Chat:** "what did you get done", "read bedtime item 2", "stop the bedtime work",
 "what can you do while I sleep" (starts nothing). The morning briefing carries a

@@ -89,10 +89,19 @@ order: ...". "Put #2162 first" is `set_priority([2162])`; the order given is
 the order handled.
 
 WHAT IT NEVER DOES, WHATEVER THE SWITCH SAYS.
-  * It never changes a test that already exists. That needs the owner's yes
-    on its own card (his answer of 2026-12-15, "Only on a card"), and nobody
-    is there to answer a card during a sweep, so the worker's gate refuses it
-    and the row says which pull request is waiting for him.
+  * In Atlas's own repository it never changes a test that already exists.
+    That needs the owner's yes on its own card (his answer of 2026-12-15,
+    "Only on a card"), and nobody is there to answer a card during a sweep, so
+    the worker's gate refuses it and the row says which pull request is waiting
+    for him. For another repository the test/CI guard is not in place yet
+    (audit M-6); the owner's card and docs say so.
+  * It never changes another pull request or repository. The gate reads the
+    fix call's own parsed `repo` and `number` fields - never text found
+    anywhere in the card or prompt - and allows only the worker's repository
+    and pull request number, with only the fields that stage's real schema
+    uses. A decoy in `message`, `content`, `path`, `query`, `tests` or any
+    other field cannot redirect it, and a target that cannot be parsed is
+    refused.
   * It never merges anything the model asked to merge: the model is not
     offered the merge tool at all, and its gate refuses one. Only step 3,
     which reads the checks itself, merges.
@@ -242,7 +251,8 @@ exactly as shown. This worktree string is already JSON-safe:
    github_fix_and_push {{"stage": "push", "repo": "{repo}", "number": "{number}",
                           "worktree": "{worktree}"}}
 
-Rules: never change a test that already exists (a new test is fine). If the
+Rules: in Atlas's own repository, never change a test that already exists (a
+new test is fine). If the
 only fix is to change an existing test, stop and say which test and why. Never
 merge. If you cannot find the cause, stop and say what you found. Never say
 it is fixed unless the check table says the checks passed, and say what they
@@ -272,11 +282,12 @@ CARD_TEXT = "\n".join([
     "fix timed out; the fast watch keeps checking other pull requests while it "
     "waits, and the queue is never left stuck on one.",
     "",
-    "It never changes a test that already exists (that still asks you on a "
-    "card), never touches a draft, a held pull request or one with a conflict, "
-    "and never merges while a required check is failing or still running. A "
-    "pull request whose checks never started is called stalled and is not "
-    "merged or retried on its own.",
+    "In Atlas's own repository it never changes a test that already exists "
+    "(that still asks you on a card); for another repository that test-change "
+    "guard is not built yet. It never touches a draft, a held pull request or "
+    "one with a conflict, and never merges while a required check is failing or "
+    "still running. A pull request whose checks never started is called stalled "
+    "and is not merged or retried on its own.",
     "",
     "You can turn it off at any time, in chat or in Settings, and it stops at "
     "once.",
@@ -1136,38 +1147,207 @@ def _says_boxed(card: str) -> bool:
         return False
 
 
+#: The fields the real `github_fix_and_push` schema declares that each stage
+#: actually reads (`jarvis_github.plan_fix_and_push` and its stage helpers).
+#: The worker's gate allows only these, so a decoy cannot ride along in
+#: `message`, `content`, `path`, `query`, `tests`, `edits` or any other field:
+#:   prepare/conflict -> repo, number only (no worktree, no file fields);
+#:   read             -> the copy, one file, an optional line range;
+#:   search           -> the copy, the text to find, an optional path to narrow;
+#:   write/edit       -> one file's change (content or edits) and commit message;
+#:   check            -> the copy plus optional named tests;
+#:   push             -> the copy to push.
+_FIX_STAGE_FIELDS = {
+    "prepare": frozenset(("stage", "repo", "number")),
+    "conflict": frozenset(("stage", "repo", "number")),
+    "read": frozenset(("stage", "repo", "number", "worktree", "path",
+                       "start_line", "end_line")),
+    "search": frozenset(("stage", "repo", "number", "worktree", "query",
+                         "path")),
+    "write": frozenset(("stage", "repo", "number", "worktree", "path",
+                        "content", "edits", "message")),
+    "edit": frozenset(("stage", "repo", "number", "worktree", "path",
+                       "content", "edits", "message")),
+    "check": frozenset(("stage", "repo", "number", "worktree", "tests")),
+    "push": frozenset(("stage", "repo", "number", "worktree")),
+}
+
+#: The `jarvis_agent._gate_prompt` line the fix turn's gate reads. The real
+#: prompt is `tool github_fix_and_push <the full JSON arguments>`; the target is
+#: parsed from that JSON, never searched for as text.
+_FIX_CALL_MARKER = "tool " + FIX_TOOLS[0] + " "
+
+
+def _normalise_fix_repo(value) -> Optional[str]:
+    """A repository name as GitHub matches it: no surrounding spaces, no case.
+
+    Anything that is not text is no target at all, so a list or a dict cannot
+    be coerced into a matching string."""
+    if not isinstance(value, str):
+        return None
+    return value.strip().lower() or None
+
+
+def _normalise_fix_number(value) -> Optional[int]:
+    """A pull request number as an integer, or None.
+
+    `4`, `"4"`, `" #4 "` and `"04"` are the same target; `True`, `4.0`,
+    `"4x"`, `0` and `-1` are not a pull request number. The shapes match
+    `jarvis_github._check_number`."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int):
+        number = value
+    elif isinstance(value, str):
+        text = value.strip()
+        if text.startswith("#"):
+            text = text[1:].strip()
+        if not re.fullmatch(r"[0-9]+", text):
+            return None
+        number = int(text)
+    else:
+        return None
+    return number if number >= 1 else None
+
+
+def _looks_like_fix_call(value) -> bool:
+    """Whether a mapping carries a fix call's target, not just a card detail.
+
+    The real worker path passes the card as `{"text": ...}` and the arguments in
+    the prompt; a mapping with `repo` or `number` is supported for direct
+    callers/tests, and it still goes through the same target and stage checks.
+    """
+    return isinstance(value, dict) and any(
+        key in value for key in ("repo", "number"))
+
+
+def _fix_args_from_prompt(prompt) -> Optional[dict]:
+    """The arguments of the real `tool github_fix_and_push {json}` call, or None.
+
+    `jarvis_agent._card_words` can prepend a cover or job line to the tool line,
+    so the marker need not be first; it is always LAST and its JSON runs to the
+    end of the prompt. Only a marker at the start of a real line is tried, and
+    only a JSON object that consumes the rest of the prompt is accepted. Text
+    inside a decoy field (even one naming the tool) or a fake line in a prefix
+    is therefore never mistaken for the actual call."""
+    if _looks_like_fix_call(prompt):
+        return prompt
+    if not isinstance(prompt, str) or not prompt.strip():
+        return None
+    at = 0
+    while True:
+        at = prompt.find(_FIX_CALL_MARKER, at)
+        if at < 0:
+            return None
+        if at == 0 or prompt[at - 1] in "\n\r":
+            try:
+                args, end = json.JSONDecoder().raw_decode(
+                    prompt, at + len(_FIX_CALL_MARKER))
+            except ValueError:
+                args, end = None, at
+            if isinstance(args, dict) and not prompt[end:].strip():
+                return args
+        at += 1
+
+
+def _fix_target_refusal(args: dict, own_repo: Optional[str],
+                        own_number: Optional[int]) -> str:
+    """Why the parsed call is not for the worker's own pull request, or ""."""
+    if own_repo is None or own_number is None:
+        return ("the worker could not read which pull request it is fixing, "
+                "so it did nothing")
+    repo = _normalise_fix_repo(args.get("repo"))
+    number = _normalise_fix_number(args.get("number"))
+    if repo is None or number is None:
+        return ("the fix call did not name this pull request's repository and "
+                "number, so the worker did not run it")
+    if repo != own_repo or number != own_number:
+        return "the pull request worker only changes the pull request it is fixing"
+    return ""
+
+
 def worker_gate(repo: str, number, notes: list, *,
                 tier_of: Optional[Callable[[str], str]] = None) -> Callable:
     """The approval checker one fix turn runs under. Nobody can answer a card
     during a sweep, so every answer is decided here, and only for THIS pull
     request:
       * a card-free read (tier "auto") runs;
-      * the fix tool's stages for this pull request in this repository run;
-      * a change to a test that already exists is refused, and noted, because
-        it needs the owner's own card;
+      * the fix tool's stages for this pull request in this repository run,
+        only when the call's own parsed `repo` and `number` fields name this
+        pull request (case and surrounding spaces ignored) and only the fields
+        that stage's real schema uses are present;
+      * a change to a test that already exists in Atlas's own repository is
+        refused, and noted, because it needs the owner's own card (another
+        repository's test/CI guard is audit M-6);
       * everything else - a merge, a comment, another pull request - is refused.
     """
     GH = _gh()
     tier_of = tier_of or _tier
-    own = re.compile(rf"#{int(number)}(?!\d)")
-    repo_l = str(repo).lower()
+    own_repo = _normalise_fix_repo(repo)
+    own_number = _normalise_fix_number(number)
 
     def gate(action, detail=None, prompt=""):
         action = str(action or "")
-        words = f"{json.dumps(detail, default=str) if detail else ''}\n{prompt or ''}"
         if action in ("github_fix_and_push", GH.ACTION_FIX_WRITE):
             if _lockdown_on():
                 return _No(action, "Lockdown is on, so the worker changes nothing")
             card = str((detail or {}).get("text") or "") if isinstance(detail, dict) else ""
+            prompt_args = _fix_args_from_prompt(prompt)
+            prompt_has_call = (isinstance(prompt, str)
+                               and _FIX_CALL_MARKER in prompt)
+            detail_args = detail if _looks_like_fix_call(detail) else None
+            if prompt_args is None and prompt_has_call:
+                # A tool line was there and could not be parsed (malformed,
+                # not the last thing in the prompt, or no JSON object): never
+                # fall back to another shape for the target.
+                return _No(action, "the fix call's actual repository and pull "
+                                   "request could not be read, so the worker did "
+                                   "not run it")
+            args = prompt_args if prompt_args is not None else detail_args
+            if args is None:
+                return _No(action, "the fix call's actual repository and pull "
+                                   "request could not be read, so the worker did "
+                                   "not run it")
+            why = _fix_target_refusal(args, own_repo, own_number)
+            if (not why and detail_args is not None and detail_args is not args):
+                # A caller that passes the arguments as a mapping as well as in
+                # the tool line must not name a different target in either place.
+                why = _fix_target_refusal(detail_args, own_repo, own_number)
+            if why:
+                return _No(action, why)
+            stage = str(args.get("stage") or "prepare").strip().lower()
+            allowed = _FIX_STAGE_FIELDS.get(stage)
+            if allowed is None:
+                return _No(action, "the pull request worker only runs the fix "
+                                   "tool's real stages, so it did not run that stage")
+            # A local model can fill unused optional schema fields with null or
+            # an empty value. Those are not decoys, and refusing them lost a
+            # legitimate fix turn (independent review, 2026-12-31). Ignore only
+            # genuinely empty extras; any populated unused field still refuses.
+            def _empty_extra(value) -> bool:
+                return value is None or (
+                    isinstance(value, (str, list, dict)) and not value)
+            extra = sorted(str(k) for k, value in args.items()
+                           if k not in allowed and not _empty_extra(value))
+            if extra:
+                return _No(action, "the fix call has fields the " + stage +
+                                   " stage does not use (" + ", ".join(extra) +
+                                   "), so the worker did not run it")
             if GH.FIX_CHECK_TOUCHES in card and not _says_boxed(card):
                 notes.append("the checks need the locked box, which is not ready")
                 return _No(action, "the checks would run this pull request's code "
                                    "outside Atlas's locked box, so the worker did not "
                                    "run them. Stop and say so.")
-            if repo_l not in words.lower() or not own.search(words):
-                return _No(action, "the pull request worker only changes the pull "
-                                   "request it is fixing")
-            if action == GH.ACTION_FIX_WRITE and GH.TEST_CHANGE_WORDS in words:
+            # The card is the real plan's own words; a decoy in a legitimate
+            # write field (message/content) is not the plan. When no card was
+            # passed (direct callers and tests), the old words scan is kept.
+            test_words = card
+            if not test_words:
+                test_words = prompt if isinstance(prompt, str) else ""
+                if not test_words and isinstance(detail, dict):
+                    test_words = json.dumps(detail, default=str)
+            is_write = action == GH.ACTION_FIX_WRITE or stage in ("write", "edit")
+            if is_write and GH.TEST_CHANGE_WORDS in test_words:
                 notes.append("wants to change a test that already exists")
                 return _No(action, "a change to a test that already exists needs the "
                                    "owner's own card, so the worker did not make it. "
