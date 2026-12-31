@@ -27754,6 +27754,9 @@ def _feature_switch_intent(raw, target: str, on: bool, explicit: bool = False):
 #: direction must ask, that card is the module's - `_run_feature_change_apply`
 #: never reports "waiting" as done.
 CHANGE_BY_ASKING = frozenset({
+    # "Use Atlas Live without voice training" (2026-12-30): the setter owns the
+    # card (ON) and is at once OFF; an unchecked voice never reaches this.
+    "live_without_voice_training",
     # How full is this chat (2026-12-13, jarvis_chat_fullness.py).
     "chat_fullness_line",
     # Chat topic notes (2026-12-26, jarvis_chat_notes.py): ON is the module's
