@@ -22,6 +22,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Atlas writes app code itself](app-builder-writes-code.md)
 - [Better laid-out replies](reply-upgrades.md)
 - [Carry one message into a new chat or Atlas Live](carry-a-message.md)
+- [Choose notification types and how often, per device, in Atlas](notification-settings-per-device.md)
 - [Core Atlas and add-ons](core-and-add-ons.md)
 - [Default animations and motion styles](motion-and-animations.md)
 - [Effort levels on local models](effort-levels.md)
