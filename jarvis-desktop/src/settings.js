@@ -133,13 +133,9 @@ import {
   saveAnimationSpeed, saveFrameRate, saveThemeColours,
 } from "./motion.js";
 import {
-  GLASS_INFO, GLASS_LEVEL_LABELS, GLASS_LEVELS, GLASS_MODES, HIGH_CONTRAST_NOTE, readGlass,
-  readGlassLevel, saveGlass, saveGlassLevel,
-} from "./glass-look.js";
-import {
-  LIQUID_CONTRAST_NOTE, LIQUID_INFO, LIQUID_MODES, readClear, readLiquid, saveClear,
-  saveLiquid,
-} from "./liquid.js";
+  GLASS_CHOICE_INFO, GLASS_CHOICES, GLASS_CONTRAST_NOTE, readGlassChoice, readSeeThrough,
+  saveGlassChoice, saveSeeThrough,
+} from "./glass-choice.js";
 // The pilot's ONE generated binding call (2026-11-16). It is a module of its
 // own because the page is plain JavaScript: nothing reads the generated JSDoc
 // types unless a type-checked file calls them, and this file is far too big to
@@ -1053,127 +1049,63 @@ paintTextFont();
 followZoom(() => paintTextSize());
 paintTextSize();
 
-/* The glass look (glass-look.js, 2026-12-19): Off or On, this
-   computer's own. The page itself already follows other windows' changes
-   (the module script in settings.html); these buttons only show and save. */
-const glassBox = $("glass-look");
+/* The one "Glass" setting (glass-choice.js): one choice and one slider. The
+   page follows other windows' changes through glass-follow.js and
+   liquid-follow.js; these controls only show and save. */
+const glassBox = $("glass-choice");
 const glassNote = $("glass-note");
+const glassSlider = $("glass-clear");
+const glassValue = $("glass-clear-value");
 const GLASS_NOTE = glassNote ? glassNote.textContent.trim().replace(/\s+/g, " ") : "";
-
-const glassLevelBox = $("glass-level");
+const NOT_SAVED = "This computer would not save that. Nothing changed.";
 
 function paintGlassRow() {
-  const level = readGlassLevel();
-  for (const b of glassLevelBox?.querySelectorAll("button") ?? []) {
-    b.setAttribute("aria-pressed", String(b.dataset.glassLevel === level));
-  }
-  if (!glassBox) return;
-  const now = readGlass();
-  for (const b of glassBox.querySelectorAll("button")) {
+  const now = readGlassChoice();
+  const clear = readSeeThrough();
+  if (glassSlider) glassSlider.value = String(clear);
+  if (glassValue) glassValue.textContent = `${clear}%`;
+  for (const b of glassBox?.querySelectorAll("button") ?? []) {
     b.setAttribute("aria-pressed", String(b.dataset.glass === now));
   }
   if (!glassNote) return;
   const contrast = document.documentElement.getAttribute("data-theme") === "high-contrast";
-  glassNote.textContent = contrast && now !== "off"
-    ? HIGH_CONTRAST_NOTE
-    : (now === "off" ? GLASS_NOTE : GLASS_INFO[now].line);
+  glassNote.textContent = contrast && now !== "off" ? GLASS_CONTRAST_NOTE : GLASS_NOTE;
 }
 
 if (glassBox) {
-  for (const mode of GLASS_MODES) {
+  for (const choice of GLASS_CHOICES) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "choice";
-    b.dataset.glass = mode;
-    b.textContent = GLASS_INFO[mode].label;
-    b.title = GLASS_INFO[mode].line;
+    b.dataset.glass = choice;
+    b.textContent = GLASS_CHOICE_INFO[choice].label;
+    b.title = GLASS_CHOICE_INFO[choice].line;
     b.addEventListener("click", () => {
-      if (!saveGlass(mode)) {
-        if (glassNote) glassNote.textContent = "This computer would not save that. Nothing changed.";
+      if (!saveGlassChoice(choice)) {
+        if (glassNote) glassNote.textContent = NOT_SAVED;
         return;
       }
       paintGlassRow();
-      announce(`Glass look ${GLASS_INFO[mode].label}.`);
+      announce(`Glass ${GLASS_CHOICE_INFO[choice].label}.`);
     });
     glassBox.append(b);
   }
 }
-
-if (glassLevelBox) {
-  for (const level of GLASS_LEVELS) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "choice";
-    b.dataset.glassLevel = level;
-    b.textContent = GLASS_LEVEL_LABELS[level];
-    b.addEventListener("click", () => {
-      if (!saveGlassLevel(level)) {
-        if (glassNote) glassNote.textContent = "This computer would not save that. Nothing changed.";
-        return;
-      }
-      paintGlassRow();
-      announce(`Glass transparency ${GLASS_LEVEL_LABELS[level]}.`);
-    });
-    glassLevelBox.append(b);
-  }
-}
-
-/* The two glass themes (liquid.js, 2026-12-30): one choice and one
-   slider. The page follows other windows' changes through liquid-follow.js. */
-const liquidBox = $("liquid-look");
-const liquidNote = $("liquid-note");
-const liquidSlider = $("liquid-clear");
-const liquidValue = $("liquid-clear-value");
-const LIQUID_NOTE = liquidNote ? liquidNote.textContent.trim().replace(/\s+/g, " ") : "";
-const NOT_SAVED = "This computer would not save that. Nothing changed.";
-
-function paintLiquidRow() {
-  const now = readLiquid();
-  const clear = readClear();
-  if (liquidSlider) liquidSlider.value = String(clear);
-  if (liquidValue) liquidValue.textContent = `${clear}%`;
-  for (const b of liquidBox?.querySelectorAll("button") ?? []) {
-    b.setAttribute("aria-pressed", String(b.dataset.liquid === now));
-  }
-  if (!liquidNote) return;
-  const contrast = document.documentElement.getAttribute("data-theme") === "high-contrast";
-  liquidNote.textContent = contrast && now !== "off" ? LIQUID_CONTRAST_NOTE : LIQUID_NOTE;
-}
-
-if (liquidBox) {
-  for (const mode of LIQUID_MODES) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "choice";
-    b.dataset.liquid = mode;
-    b.textContent = LIQUID_INFO[mode].label;
-    b.title = LIQUID_INFO[mode].line;
-    b.addEventListener("click", () => {
-      if (!saveLiquid(mode)) {
-        if (liquidNote) liquidNote.textContent = NOT_SAVED;
-        return;
-      }
-      paintLiquidRow();
-      announce(`Glass theme ${LIQUID_INFO[mode].label}.`);
-    });
-    liquidBox.append(b);
-  }
-}
-if (liquidSlider) {
+if (glassSlider) {
   // Painted as the slider moves, so the owner sees what each step looks like.
-  liquidSlider.addEventListener("input", () => {
-    if (!saveClear(liquidSlider.value)) {
-      if (liquidNote) liquidNote.textContent = NOT_SAVED;
+  glassSlider.addEventListener("input", () => {
+    if (!saveSeeThrough(glassSlider.value)) {
+      if (glassNote) glassNote.textContent = NOT_SAVED;
       return;
     }
-    paintLiquidRow();
+    paintGlassRow();
   });
 }
-new MutationObserver(paintLiquidRow).observe(document.documentElement, {
+new MutationObserver(paintGlassRow).observe(document.documentElement, {
   attributes: true,
-  attributeFilter: ["data-theme", "data-liquid", "style"],
+  attributeFilter: ["data-theme", "data-glass", "data-liquid", "style"],
 });
-paintLiquidRow();
+paintGlassRow();
 
 /* The floating "Atlas needs you" card (needs-you-card.js): Off or On. Saving
    tells this window's card and "Open the card" line at once - the browser's

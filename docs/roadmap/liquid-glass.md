@@ -3,7 +3,7 @@ title: A truer Liquid Glass theme
 status: in-progress
 area: apps
 aliases: glass, ios look
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # A truer Liquid Glass theme
@@ -14,7 +14,7 @@ A much truer version of Apple's glass, off by default and replacing nothing. The
 
 ## Where it stands
 
-Paused. A first look is in an unmerged pull request; the truer version is partly built on a branch and not checked.
+Built on the PC and the phone, with one Glass choice and one see-through slider. Checked by automated tests only: nobody has looked at the phone version yet, and it has not been field tested.
 
 ## Open decisions
 

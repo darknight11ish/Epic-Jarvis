@@ -1027,27 +1027,26 @@ never one round each box, and none where a face is shown (nothing is drawn on or
 everywhere", "turn off switch animations" means `"plain"`). Each app keeps its own: the
 desktop in localStorage `jarvis.switches` (`switch-style.js`), the phone in
 `Look.toggleStyle`. Movement only: no card, nothing leaves the device.
-**`glass`** (2026-12-19; Off or On since 2026-12-22; strength since 2026-12-23), on both
-apps: `"off"`, `"on"`, `"low"`, `"medium"`, `"high"`, `"more"` or `"less"` - the optional
-glass look, on floating things only ("turn on the glass widgets with medium transparency";
-an older "full" or "lite" means on). `low`/`medium`/`high` set how see-through it is and
-turn it on; `more`/`less` move one step and turn it on. Each app keeps its own: the desktop
-in localStorage `jarvis.glass` and `jarvis.glassLevel` (`glass-look.js`, painted as
-`data-glass` and `data-glass-level` on the bar and the widget window), the phone in its Look
-record (`Look.glass`, `Look.glassLevel`), where it dresses the home screen widgets.
-Settings, the Brain, the phone's screens and approval cards stay solid. Every strength keeps
-text at 4.5:1 or better over a white or black background (the desktop draws small text
-stronger when the glass is more see-through). Paint only: no card, nothing leaves the device.
+**`glass`** (2026-12-19; one setting with the themes since 2026-12-31), on both apps:
+`"off"`, `"on"`, `"frosted"`, `"aurora"`, `"liquid"`, `"low"`, `"medium"`, `"high"`, `"more"`
+or `"less"`. The apps show one **Glass** choice (Off, Frosted, Aurora, Liquid) and one **How
+see-through** slider (0-100). *Frosted* is the floating things (the PC's bar and widget, the
+phone's home screen widgets; three strengths, from the slider). *Aurora* adds see-through panels
+and cards over soft colour. *Liquid* adds clear glass on the bars and tabs, which bends what is
+under it. `"on"` keeps the glass already picked, or Frosted; `low`/`medium`/`high` set the slider
+to 20/50/80 and `more`/`less` move it 25, turning the glass on if it was off.
+**`liquid_glass` and `aurora_glass`** (2026-12-30) are the same setting by name ("turn on liquid
+glass"): `"on"` picks it, `"off"` drops back to Frosted if it was the one showing, `more`/`less`
+move the slider and pick it. Each app keeps its own: the desktop in localStorage `jarvis.glass`,
+`jarvis.glassLevel`, `jarvis.liquid` and `jarvis.liquidClear` (`glass-choice.js`), the phone in
+its Look record (`Look.glassChoice`). Choices saved before the merge carry over. Approval cards
+and High Contrast stay solid. Paint and movement only: no card, nothing leaves the device.
 
-**`liquid_glass` and `aurora_glass`** (2026-12-30): `off`, `on`, `more`, `less` ("turn on liquid
-glass", "turn on aurora glass", "make the aurora glass more transparent"). `liquid_glass` (clear
-glass on the bars and tabs, like iOS) is the desktop's only; `aurora_glass` (see-through panels
-over a soft colour field) is on both. Each app keeps its own: the desktop in localStorage
-`jarvis.liquid` (`off`/`aurora`/`liquid`) and `jarvis.liquidClear` (0-100, `liquid.js`), the phone
-in its Look record (`Look.liquid`, `Look.liquidClear`). `more` and `less` move the slider 25 and
-turn that theme on; `off` leaves the other theme alone. For `liquid_glass` the slider runs from
-tinted and frosted (0) to ultra clear (100). The words "liquid glass" mean this from
-this date; before, they meant `glass`. Paint and movement only.
+**`tabs_position`** (2026-12-31), the phone only: `"top"` (the default) or `"bottom"` - where
+Home's row of tabs sits ("move the tabs to the bottom", "set the tabs position to top").
+Bottom is the foot of the chat, above the message box; on the full-screen face the tabs stay at
+the top. The phone keeps it in its Look record (`Look.tabsAtBottom`). No card, nothing leaves
+the device.
 
 **Faces and the glass look in everyday words** (2026-12-23). "load the dragon model",
 "switch to the dragon", "load the dragon atlas face model" pick the face, for every face in

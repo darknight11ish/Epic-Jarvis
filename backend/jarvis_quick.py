@@ -13233,6 +13233,11 @@ _APP_PACE = re.compile(
     r"(?:please )?(?:(?P<down>slow (?:down )?)|(?P<up>speed up ))(?:the |my )?animations"
     + _APP_TAIL
     + r"|(?:please )?make (?:the |my )?animations (?P<way>slower|faster)" + _APP_TAIL)
+#: "Move the tabs to the bottom", "put the tab bar at the top" (2026-12-31):
+#: the phone's `tabs_position`, the only setting that is moved somewhere.
+_APP_MOVE = re.compile(
+    r"(?:please )?(?:move|put) (?P<name>.+?) (?:back )?(?:to|at|on) (?:the )?"
+    r"(?P<value>top|bottom)" + _APP_TAIL)
 _APP_TOGGLE = re.compile(r"(?:please )?(?:(?P<on>" + _APP_ON + r")|(?P<off>" + _APP_OFF
                          + r")) (?P<name>.+?)" + _APP_TAIL)
 _APP_TOGGLE_AFTER = re.compile(r"(?:please )?(?:turn|switch) (?P<name>.+?) (?P<dir>on|off)"
@@ -13361,6 +13366,11 @@ def _app_setting(s: str) -> Optional[Intent]:
         setting = R.find_app_setting(m.group("name"))
         if setting is not None and setting.key == "glass":
             return Intent("app_setting", {"key": "glass", "value": m.group("way")})
+    m = _APP_MOVE.fullmatch(s)
+    if m:
+        setting = R.find_app_setting(m.group("name"))
+        if setting is not None and setting.key == "tabs_position":
+            return Intent("app_setting", {"key": setting.key, "value": m.group("value")})
     m = _APP_SET.fullmatch(s)
     if m:
         setting = R.find_app_setting(m.group("name"))
