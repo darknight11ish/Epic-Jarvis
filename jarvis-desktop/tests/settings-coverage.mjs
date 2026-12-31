@@ -133,8 +133,9 @@ await check("every generated switch row that is showing is found by its own labe
   // already hidden until the PC answers. 13 since 2026-12-23: "Start web
   // search by itself" in the Docker card, which also waits for the PC. 14
   // since 2026-12-27: "Block ads and trackers" waits for the PC the same way.
-  // A fifteenth still fails.
-  assert.ok(hiddenByLoad.length <= 14,
+  // 15 since 2026-12-31: "Tell me less" waits for the PC like the other
+  // How Atlas talks switches. A sixteenth still fails.
+  assert.ok(hiddenByLoad.length <= 15,
     `${hiddenByLoad.length} switches are hidden before any search: ${hiddenByLoad.join(",")}`);
 });
 
