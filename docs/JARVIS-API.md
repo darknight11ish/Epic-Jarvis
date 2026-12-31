@@ -48299,7 +48299,7 @@ On a yes: the words read from each still-unchanged picture are written to a **ne
 ## 281. The Story desk from chat (added 2026-12-26)
 
 **Plain words come first (2026-12-30).** "Add an idea (or note) to Nana's story/board: ...", "save an idea for Dad's
-story about the shed" and "open Nana's story" are read by plain code (`jarvis_quick`), before the roadmap: a
+story about the shed" and "open Nana's story" are read by plain code (`jarvis_quick`), before the roadmap, which takes an idea only when the command says roadmap right after the verb; any other "add an idea" asks where it goes. A
 sentence about a family's story never goes to the public roadmap card. An addition raises the same one `story_add`
 card. An "idea" about a story that names nobody is asked about, never published.
 
@@ -48742,7 +48742,7 @@ In chat or Atlas Live, "what has been tested?" gives the counts.
 `data` (base64, everything else). Anything else is `404`.
 
 **Changes have no route.** They come only from the owner's own words in chat
-("add this idea: ...", with or without a photo, link or document; "mark X done";
+("add an idea to the roadmap: ...", with or without a photo, link or document; "mark X done";
 "move X to in progress"), and each waits on one `roadmap_push` card (tier `ask`).
 On a yes Atlas commits to the branch `roadmap/from-atlas` and pushes it: never to
 main, never forced, and the owner's working files are not touched.

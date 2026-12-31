@@ -99,7 +99,7 @@ def story_words_never_reach_the_roadmap():
         check(f"not the public roadmap: {said}", name != "roadmap_change" and name is not None, name)
     check("a note goes to the desk", intent("add a note to Dad's story: he was eight")[0] == "story_add")
     check("open goes to the desk", intent("open Nana's story")[0] == "story_open")
-    check("an ordinary idea still goes to the roadmap", intent("add an idea: dark theme")[0] == "roadmap_change")
+    check("an idea that does not say roadmap is asked about", intent("add an idea: dark theme")[0] == "story_add")
     check("and one that names the roadmap", intent("add an idea to the roadmap: a story mode")[0]
           == "roadmap_change")
     said = P.chat_request({"add": "idea", "who": "Dad", "words": "the shed"}, gate=lambda a, d, p: Yes(),
@@ -303,19 +303,26 @@ def the_whole_turn_never_reaches_the_roadmap():
             got, out, made = turn(said)
             check("road map in the words is not the roadmap: " + said[-20:], not out and len(made) == 1, (out, made))
         for said in ("add an idea: Nana kept a tin of buttons", "save this idea: Grandpa liked turnips",
-                     "add an idea to Nana's chapter: the blue kettle", "add an idea to Nana's book: the blue kettle",
-                     "add an idea to the scrapbook: the blue kettle", "add an idea: a memoir of the shed",
-                     "add an idea: Nana kept a road map", "set a timer for 5 minutes and add an idea: Nana sang",
-                     "add an idea: Nana sang. Then add an idea: she hummed",
-                     "add an idea: bigger text for Dad", "add an idea for a user story template"):
+                     "add an idea to Nana's chapter: the blue kettle", "add an idea to the scrapbook: the blue kettle",
+                     "add an idea: a memoir of the shed", "add an idea: Nana kept a road map",
+                     "add an idea about the roadmap: dark mode", "add a shed idea: put it on the roadmap",
+                     "set a timer for 5 minutes and add an idea: Nana sang",
+                     "add an idea: Nana sang. Then add an idea: she hummed", "add an idea: bigger text",
+                     "add an idea for family calendar sharing", "add this idea: a photo wall",
+                     "add an idea for a user story template"):
             got, out, made = turn(said)
             check("asks or keeps it, never publishes: " + said[:40], not out, (out, made))
-            if not said.startswith("set a"):
+            if not said.startswith(("set a", "add a shed")):
                 check("and code answers, not the model: " + said[:40], got is not None)
-        for said in ("add an idea for family calendar sharing", "add an idea: family mode",
-                     "add an idea to the roadmap: bigger text for Dad", "add this to the roadmap: a user story template"):
+        for said in ("add an idea to the roadmap: bigger text for Dad", "add this to the road map: a story template",
+                     "add a new roadmap idea: family mode", "save this idea to the roadmap: dark mode",
+                     "please add an idea on the roadmap: a photo wall"):
             got, out, made = turn(said)
-            check("an ordinary roadmap request still works: " + said[:40], len(out) == 1 and not made, (got, made))
+            check("a named roadmap request still works: " + said[:40], len(out) == 1 and not made,
+                  (got and got.reply, made))
+        got, out, made = turn("add an idea to my shopping list: oat milk")
+        check("a list keeps its own words", not out and not (got and got.intent.startswith("story")),
+              got and got.intent)
         got, out, made = turn("add a note for Dad: buy batteries")
         check("a note for Dad stays a note", not out and not made and got is not None
               and got.intent.startswith("note"), (got and got.intent, made))

@@ -28670,9 +28670,10 @@ def _run_story_change(f: dict) -> Result:
         return Result(f"Opening the Story desk{f' for {name}' if name else ''}. On the phone it is under Brain, "
                       "Story desk.", "story_open", private=True, open_brain="stories")
     if f.get("ask_where"):
-        return Result("That sounds like it is about your family or a story, so I did not put it on the roadmap, "
-                      "which is public. Where should it go? For the Story desk, say \"add an idea to Nana's "
-                      "story: ...\". For Atlas's own public list, say \"add an idea to the roadmap: ...\".", "story_add", private=True)
+        return Result("I did not put that on the roadmap, which is public: I only do that when you say roadmap. "
+                      "Where should it go? For Atlas's public list, say \"add an idea to the roadmap: ...\". For "
+                      "someone's story, say \"add an idea to Nana's story: ...\". For your own notes, say \"add "
+                      "a note: ...\".", "story_add", private=True)
     try:
         import jarvis_story_people as SP
         said = SP.chat_request(f)
@@ -57459,15 +57460,6 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
             return it is not None and not it.name.startswith("note")
         if not any(_other(c) for c in clauses[1:]):
             return None
-    # A sentence about family is never cut into pieces where a later piece could
-    # reach the public roadmap on its own (2026-12-30).
-    try:
-        import jarvis_story_people as SP
-        if SP.private_words(text) and not SP.roadmap_named(text) and any(
-                (_roadmap_phrase(c) or Intent("", {})).name == "roadmap_change" for c in clauses):
-            return None
-    except ImportError:
-        pass
     uniq = []
     for c in clauses:
         if c.lower() not in [u.lower() for u in uniq]:

@@ -1,0 +1,1 @@
+- **2026-12-30 — The roadmap only when named:** An idea goes to the public roadmap only when the command itself says roadmap right after the verb, such as "add an idea to the roadmap: ..." (the owner's pick). The word anywhere later never counts, and any other "add an idea" asks where it should go. Rules: none.
