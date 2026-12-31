@@ -4418,6 +4418,15 @@ export async function open(browser, base, file, data, viewport) {
       localStorage.setItem("jarvis.settings.group", own || "all");
     }
   }, data && data.settingsGroup);
+  // Animations default to half speed; the screen tests run at full speed so
+  // their waits still match. motion.mjs covers the slower speeds.
+  await page.addInitScript(() => {
+    try {
+      if (!localStorage.getItem("jarvis.motion")) {
+        localStorage.setItem("jarvis.motion", JSON.stringify({ speed: "full" }));
+      }
+    } catch { /* a page with no storage */ }
+  });
   await page.addInitScript(bridge, {
     link: {}, pending: [], attention: ATTENTION_CLEAR, digest: DIGEST,
     telemetry: TELEMETRY, prefs: {}, answer: "", brain: BRAIN, theme: null,
