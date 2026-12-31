@@ -53,6 +53,9 @@ WHY = {
 
 #: key -> words that switch it, where the usual "turn off the X tool" is not it.
 SENTENCES = {
+    # The faces are listed in the visual spec, which a fresh install (and CI)
+    # has not got yet, so the list cannot supply an example.
+    "choice:face": ("set the face to arc", "control_set", ""),
     "tool:point_on_screen": ("turn off pointing on screen", "settings_bool",
                              "point_on_screen_enabled"),
 }
