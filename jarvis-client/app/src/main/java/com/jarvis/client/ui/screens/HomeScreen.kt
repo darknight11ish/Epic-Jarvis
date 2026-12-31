@@ -1,6 +1,15 @@
 package com.jarvis.client.ui.screens
 
 import com.jarvis.client.ui.theme.liquidField
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
 import com.jarvis.client.ui.theme.LiquidPane
 import com.jarvis.client.ui.theme.LocalLiquid
 import androidx.compose.foundation.clickable
@@ -1686,12 +1695,16 @@ fun HomeScreen(
             navShown = navShown,
             onNavToggle = if (navPinned) null else { shown -> navOpen = shown },
         )
+        val liquidTabs = LocalLiquid.current.bend
+        val floatTabs = liquidTabs && navShown && !chatOnly && !imeVisible
         // Slides, not pops. With a fade alone AnimatedVisibility hands over
         // the row's whole height on the first frame and takes it back on the
         // last, so the face below jumped by the row's height each way.
         AnimatedVisibility(
             // Out of the way while typing: see HomeStatusBlock's `typing`.
-            visible = navShown && !chatOnly && !imeVisible,
+            // Liquid Glass floats it over the conversation instead (UnderTabs),
+            // except over the full-screen face, where it stays up here.
+            visible = navShown && !chatOnly && !imeVisible && !(liquidTabs && !voiceMode),
             enter = expandVertically(motion.enter(), expandFrom = Alignment.Top) + fadeIn(motion.enter()),
             exit = shrinkVertically(motion.micro(), shrinkTowards = Alignment.Top) + fadeOut(motion.micro()),
         ) {
@@ -1799,6 +1812,7 @@ fun HomeScreen(
             if (peekChat) landOnNewest(listState)
         }
 
+        val listPadPx = with(LocalDensity.current) { 14.dp.roundToPx() }
         LaunchedEffect(state.streaming, state.followReply, state.focusApproval) {
             if (!state.streaming || !state.followReply || state.focusApproval != null) {
                 return@LaunchedEffect
@@ -1816,7 +1830,10 @@ fun HomeScreen(
                     last == null -> 0
                     // The reply is further down than anything on screen.
                     last.key != REPLY_KEY -> Int.MAX_VALUE
-                    else -> last.offset + last.size - info.viewportEndOffset
+                    // Less the room the floating tabs take, so the newest
+                    // words are followed to above the glass, not under it.
+                    else -> last.offset + last.size - info.viewportEndOffset +
+                        (info.afterContentPadding - listPadPx).coerceAtLeast(0)
                 }
             }.collect { overhang ->
                 if (handsOn || overhang <= 0) return@collect
@@ -1894,17 +1911,24 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 4.dp),
                     )
-                    ConversationList(
-                        state = state,
-                        showStopPlate = chatOnly,
-                        actions = actions,
-                        reply = reply,
-                        listState = listState,
-                        openAnswerMenuTick = answerMenuTick,
-                        openAnswerMenuServed = answerMenuServed,
-                        onAnswerMenuServed = { answerMenuServed = it },
+                    UnderTabs(
+                        state, actions, listState,
+                        floating = floatTabs,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
-                    )
+                    ) { listModifier, room ->
+                        ConversationList(
+                            state = state,
+                            showStopPlate = chatOnly,
+                            actions = actions,
+                            reply = reply,
+                            listState = listState,
+                            openAnswerMenuTick = answerMenuTick,
+                            openAnswerMenuServed = answerMenuServed,
+                            onAnswerMenuServed = { answerMenuServed = it },
+                            modifier = listModifier,
+                            bottomRoom = room,
+                        )
+                    }
                 }
             } else {
                 Layout(
@@ -1946,17 +1970,24 @@ fun HomeScreen(
                             modifier = Modifier.layoutId(PANE_HANDLE).fillMaxWidth(),
                         )
 
-                        ConversationList(
-                            state = state,
-                            showStopPlate = chatOnly,
-                            actions = actions,
-                            reply = reply,
-                            listState = listState,
-                            openAnswerMenuTick = answerMenuTick,
-                            openAnswerMenuServed = answerMenuServed,
-                            onAnswerMenuServed = { answerMenuServed = it },
+                        UnderTabs(
+                            state, actions, listState,
+                            floating = floatTabs,
                             modifier = Modifier.layoutId(PANE_LIST),
-                        )
+                        ) { listModifier, room ->
+                            ConversationList(
+                                state = state,
+                                showStopPlate = chatOnly,
+                                actions = actions,
+                                reply = reply,
+                                listState = listState,
+                                openAnswerMenuTick = answerMenuTick,
+                                openAnswerMenuServed = answerMenuServed,
+                                onAnswerMenuServed = { answerMenuServed = it },
+                                modifier = listModifier,
+                                bottomRoom = room,
+                            )
+                        }
                     },
                 ) { measurables, constraints ->
                     val width = constraints.maxWidth
@@ -1993,7 +2024,9 @@ fun HomeScreen(
                         }
                     }
                     val listFloor = with(density) { MIN_LIST_HEIGHT.toPx().roundToInt() }
-                    val most = (room - listFloor).coerceAtLeast(0)
+                    // The floating tabs sit over the list, so it keeps their height too.
+                    val tabsRoom = if (floatTabs) with(density) { FLOATING_TABS_ROOM.roundToPx() } else 0
+                    val most = (room - listFloor - tabsRoom).coerceAtLeast(0)
                     faceHeight = maxOf(faceHeight, wanted).coerceIn(0, most)
                     // Too short to draw the face at all: keep just the row of
                     // doors, and give the rest of the pane to the conversation
@@ -2125,6 +2158,8 @@ private fun ConversationList(
     /** True when the bar with "Emergency stop" is hidden ("chat only"). */
     showStopPlate: Boolean = false,
     modifier: Modifier = Modifier,
+    /** Room left at the end of the list for the floating tabs ([UnderTabs]). */
+    bottomRoom: Dp = 0.dp,
 ) {
     val chrome = LocalChrome.current
     val motion = LocalMotion.current
@@ -2160,7 +2195,7 @@ private fun ConversationList(
     LazyColumn(
         state = listState,
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp + bottomRoom),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Approval cards come first: what needs the owner is at the top, with
@@ -2832,14 +2867,81 @@ private fun NavToggle(shown: Boolean, onToggle: (Boolean) -> Unit) {
     }
 }
 
+/** The height the floating tabs take over the conversation. */
+private val FLOATING_TABS_ROOM = 76.dp
+
+/** How far the conversation fades out at its edges under Liquid Glass. */
+private val SCROLL_FADE = 22.dp
+
+/**
+ * The conversation, with the Liquid Glass tabs floating over its foot (only
+ * while [floating]): what scrolls under them is bent by the glass, and the
+ * words fade out at the list's edges. While an approval card waits there is
+ * no overlap and no fade - the list simply ends above the tabs, so nothing
+ * is ever drawn over a card. It is never over the face.
+ */
+@Composable
+private fun UnderTabs(
+    state: HomeState,
+    actions: HomeActions,
+    listState: LazyListState,
+    floating: Boolean,
+    modifier: Modifier = Modifier,
+    list: @Composable (Modifier, Dp) -> Unit,
+) {
+    val behind = rememberGraphicsLayer()
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val over = floating && state.pending.isEmpty()
+    Box(modifier.onGloballyPositioned { origin = it.positionInRoot() }) {
+        val listModifier = when {
+            over -> Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    // Recorded whole for the glass to bend; drawn faded here.
+                    behind.record { this@drawWithContent.drawContent() }
+                    drawLayer(behind)
+                    val fade = SCROLL_FADE.toPx().coerceAtMost(size.height / 4f)
+                    if (listState.canScrollBackward) {
+                        drawRect(
+                            Brush.verticalGradient(listOf(Color.Transparent, Color.Black), 0f, fade),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                    drawRect(
+                        Brush.verticalGradient(
+                            listOf(Color.Black, Color.Transparent), size.height - fade, size.height,
+                        ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+            floating -> Modifier.fillMaxSize().padding(bottom = FLOATING_TABS_ROOM)
+            else -> Modifier.fillMaxSize()
+        }
+        list(listModifier, if (over) FLOATING_TABS_ROOM else 0.dp)
+        if (floating) {
+            Box(Modifier.align(Alignment.BottomCenter)) {
+                NavRow(state, actions, under = if (over) behind else null, underOrigin = { origin })
+            }
+        }
+    }
+}
+
 /**
  * What the tabs row sits on: a flat band with a line above it, or, with the
  * Liquid Glass theme on, a floating pane of glass. The same buttons either way.
  */
 @Composable
-private fun TabsGround(band: Color, row: @Composable () -> Unit) {
+private fun TabsGround(
+    band: Color,
+    under: GraphicsLayer?,
+    underOrigin: () -> Offset,
+    marks: Int,
+    onPick: (Int) -> Unit,
+    row: @Composable () -> Unit,
+) {
     if (LocalLiquid.current.bend) {
-        LiquidPane { row() }
+        LiquidPane(under = under, underOrigin = underOrigin, marks = marks, onPick = onPick) { row() }
     } else {
         Column(Modifier.fillMaxWidth().background(band)) {
             Rule()
@@ -2853,7 +2955,12 @@ private fun TabsGround(band: Color, row: @Composable () -> Unit) {
  *  on 2026-11-02, and the Appearance screen itself is now reached only from
  *  Settings - see its own NavItem below). */
 @Composable
-private fun NavRow(state: HomeState, actions: HomeActions) {
+private fun NavRow(
+    state: HomeState,
+    actions: HomeActions,
+    under: GraphicsLayer? = null,
+    underOrigin: () -> Offset = { Offset.Zero },
+) {
     val chrome = LocalChrome.current
     // UI-AUDIT-2026-09-18 choice A1: icons + words, status separated
     // from navigation by a rule, Brain gets a real button, "Look"
@@ -2870,7 +2977,18 @@ private fun NavRow(state: HomeState, actions: HomeActions) {
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { com.jarvis.client.data.NavTabsStore.load(context) }
     val tabs by com.jarvis.client.data.NavTabsStore.tabs.collectAsState()
-    TabsGround(chrome.surface1) {
+    // The same six places, for a drop dragged across the glass.
+    val open: (Int) -> Unit = { at ->
+        when (tabs.getOrNull(at)) {
+            com.jarvis.client.ui.NavTabs.BRAIN -> actions.onOpenBrain()
+            com.jarvis.client.ui.NavTabs.JOBS -> actions.onOpenInbox()
+            com.jarvis.client.ui.NavTabs.LIVE -> actions.onOpenLive()
+            com.jarvis.client.ui.NavTabs.REMINDERS -> actions.onOpenReminders()
+            com.jarvis.client.ui.NavTabs.SETTINGS -> actions.onOpenSettings()
+            com.jarvis.client.ui.NavTabs.HELP -> actions.onOpenFaq()
+        }
+    }
+    TabsGround(chrome.surface1, under, underOrigin, tabs.size, open) {
         Row(Modifier.fillMaxWidth()) {
             for (tab in tabs) {
                 when (tab) {

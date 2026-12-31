@@ -730,6 +730,19 @@ class AppearanceStore(context: Context) {
      * look. NaN is refused by `isFinite` for the reason [parseBindings] gives,
      * and [Look.clamped] pulls anything out of range back in.
      */
+    /**
+     * The "How see-through" slider. Before the two sets of glass controls were
+     * one, the widgets had their own Low / Medium / High: with no glass theme
+     * on, that pick wins, so nothing changes for the owner.
+     */
+    private fun seeThrough(o: JSONObject, d: Look): Int {
+        val stored = o.optInt("liquid_clear", d.liquidClear)
+        val themed = o.optBoolean("liquid") || o.optBoolean("clear_glass")
+        if (themed || !o.has("glass_level")) return stored
+        val level = GlassLevel.byId(o.optString("glass_level"))
+        return if (GlassLevel.at(stored) == level) stored else level.seeThrough
+    }
+
     private fun loadLook(): Look = runCatching {
         val raw = prefs.getString(KEY_LOOK, null) ?: return Look()
         val o = JSONObject(raw)
@@ -767,7 +780,7 @@ class AppearanceStore(context: Context) {
             glassLevel = GlassLevel.byId(o.optString("glass_level")),
             liquid = b("liquid", d.liquid),
             clearGlass = b("clear_glass", d.clearGlass),
-            liquidClear = o.optInt("liquid_clear", d.liquidClear),
+            liquidClear = seeThrough(o, d),
             toggleStyle = SwitchStylePref.byId(o.optString("toggle_style")),
             needsYouCard = b("needs_you_card", d.needsYouCard),
             tabDots = b("tab_dots", d.tabDots),
@@ -993,6 +1006,9 @@ enum class GlassLevel(val id: String, val label: String) {
     HIGH("high", "High"),
     ;
 
+    /** Where this strength sits on the 0-100 "How see-through" slider. */
+    val seeThrough: Int get() = when (this) { LOW -> 20; MEDIUM -> 50; HIGH -> 80 }
+
     /** One step [more] see-through, or less, stopping at the ends. */
     fun step(more: Boolean): GlassLevel =
         entries[(ordinal + if (more) 1 else -1).coerceIn(0, entries.lastIndex)]
@@ -1000,6 +1016,13 @@ enum class GlassLevel(val id: String, val label: String) {
     companion object {
         /** Anything unknown, or a record saved before this existed, is Medium. */
         fun byId(id: String?): GlassLevel = entries.firstOrNull { it.id == id } ?: MEDIUM
+
+        /** The widget strength for a slider value. */
+        fun at(seeThrough: Int): GlassLevel = when {
+            seeThrough < 34 -> LOW
+            seeThrough > 66 -> HIGH
+            else -> MEDIUM
+        }
     }
 }
 
@@ -1158,6 +1181,26 @@ data class Look(
     val tapFaceOpensMind: Boolean = true,
 ) {
     /** Every number pulled into its range, and NaN back to its default. */
+    /** The one "Glass" choice these three flags add up to. */
+    val glassChoice: com.jarvis.client.ui.theme.GlassChoice
+        get() = when {
+            clearGlass -> com.jarvis.client.ui.theme.GlassChoice.LIQUID
+            liquid -> com.jarvis.client.ui.theme.GlassChoice.AURORA
+            glass == GlassPref.ON -> com.jarvis.client.ui.theme.GlassChoice.FROSTED
+            else -> com.jarvis.client.ui.theme.GlassChoice.OFF
+        }
+
+    fun withGlass(choice: com.jarvis.client.ui.theme.GlassChoice): Look = copy(
+        glass = if (choice == com.jarvis.client.ui.theme.GlassChoice.OFF) GlassPref.OFF else GlassPref.ON,
+        liquid = choice == com.jarvis.client.ui.theme.GlassChoice.AURORA,
+        clearGlass = choice == com.jarvis.client.ui.theme.GlassChoice.LIQUID,
+    )
+
+    /** The one "How see-through" slider: the app's panes and the widgets. */
+    fun withSeeThrough(value: Int): Look = value.coerceIn(0, 100).let {
+        copy(liquidClear = it, glassLevel = GlassLevel.at(it))
+    }
+
     fun clamped(): Look = copy(
         faceFraction = faceFraction.orIfNotFinite(DEFAULT_FACE_FRACTION)
             .coerceIn(MIN_FACE_FRACTION, MAX_FACE_FRACTION),

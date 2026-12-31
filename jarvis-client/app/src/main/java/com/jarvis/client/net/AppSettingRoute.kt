@@ -33,9 +33,11 @@ object AppSettingRoute {
         "keep_reading" to ON_OFF,
         "tidy_speech" to ON_OFF,
         "theme" to listOf("reactor", "daylight", "contrast"),
-        // The glass look (2026-12-19): Look.glass, by its GlassPref id.
-        // low/medium/high/more/less set Look.glassLevel and turn it on.
-        "glass" to listOf("off", "on", "low", "medium", "high", "more", "less"),
+        // The one "Glass" choice (Look.glassChoice); low/medium/high/more/less
+        // move its "How see-through" slider and turn it on.
+        "glass" to listOf(
+            "off", "on", "frosted", "aurora", "liquid", "low", "medium", "high", "more", "less",
+        ),
         // The Aurora Glass theme (2026-12-30): Look.liquid; more/less move
         // Look.liquidClear a step and turn it on.
         "aurora_glass" to listOf("off", "on", "more", "less"),
@@ -200,7 +202,7 @@ object AppSettingRoute {
         "theme" -> "That theme is already on."
         "text_size" -> "The text is already that size. Nothing changed."
         "text_font" -> "That font is already on. Nothing changed."
-        "glass" -> "The glass look is already set that way."
+        "glass" -> "Glass is already set that way."
         "aurora_glass" -> "Aurora Glass is already set that way."
         "liquid_glass" -> "Liquid Glass is already set that way."
         "toggle_style" -> "Switches already move that way."

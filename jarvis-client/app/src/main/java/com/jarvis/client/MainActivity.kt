@@ -2711,8 +2711,13 @@ class MainActivity : FragmentActivity() {
                 }
                 "visual_extras" -> {
                     val nowLook = appearance.look.value
-                    val wantLook = nowLook.copy(
-                        glass = com.jarvis.client.data.GlassPref.byId(change.value),
+                    val glassed = when {
+                        !on -> nowLook.withGlass(com.jarvis.client.ui.theme.GlassChoice.OFF)
+                        nowLook.glassChoice == com.jarvis.client.ui.theme.GlassChoice.OFF ->
+                            nowLook.withGlass(com.jarvis.client.ui.theme.GlassChoice.FROSTED)
+                        else -> nowLook
+                    }
+                    val wantLook = glassed.copy(
                         tabDots = on,
                         jobCard = on,
                     )
@@ -2747,45 +2752,56 @@ class MainActivity : FragmentActivity() {
                     if (settings.quickTiles.value.getOrNull(slot) == want) JarvisRuntime.setNotice(already)
                     else settings.setQuickTile(slot, want)
                 }
-                // The two glass themes: one on turns the other off; "off" leaves
-                // the other alone.
+                // The one "Glass" choice and its "How see-through" slider.
+                // "Aurora Glass" and "Liquid Glass" are still their own words
+                // in chat: on picks that choice, off drops back to Frosted.
                 "aurora_glass", "liquid_glass" -> {
                     val nowLook = appearance.look.value
-                    val bend = change.key == "liquid_glass"
-                    val step = change.value == "more" || change.value == "less"
-                    val wantLook = if (step || on) {
-                        nowLook.copy(
-                            liquid = !bend,
-                            clearGlass = bend,
-                            liquidClear = if (step) {
-                                com.jarvis.client.ui.theme.LiquidGlass.step(
-                                    nowLook.liquidClear, change.value == "more",
-                                )
-                            } else {
-                                nowLook.liquidClear
-                            },
-                        )
-                    } else if (bend) {
-                        nowLook.copy(clearGlass = false)
+                    val named = if (change.key == "liquid_glass") {
+                        com.jarvis.client.ui.theme.GlassChoice.LIQUID
                     } else {
-                        nowLook.copy(liquid = false)
+                        com.jarvis.client.ui.theme.GlassChoice.AURORA
+                    }
+                    val wantLook = when (change.value) {
+                        "on" -> nowLook.withGlass(named)
+                        "off" ->
+                            if (nowLook.glassChoice == named) {
+                                nowLook.withGlass(com.jarvis.client.ui.theme.GlassChoice.FROSTED)
+                            } else {
+                                nowLook
+                            }
+                        else -> nowLook.withGlass(named).withSeeThrough(
+                            com.jarvis.client.ui.theme.LiquidGlass.step(
+                                nowLook.liquidClear, change.value == "more",
+                            ),
+                        )
                     }
                     if (nowLook == wantLook) JarvisRuntime.setNotice(already)
                     else appearance.setLook(wantLook)
                 }
-                // The glass look (2026-12-19): a paint choice in the Look
-                // record, the same save the Appearance buttons make.
+                // A paint choice in the Look record, the same save the
+                // Appearance buttons make.
                 "glass" -> {
                     val nowLook = appearance.look.value
-                    val wantLook = when (change.value) {
-                        "off", "on" -> nowLook.copy(glass = com.jarvis.client.data.GlassPref.byId(change.value))
-                        "more", "less" -> nowLook.copy(
-                            glass = com.jarvis.client.data.GlassPref.ON,
-                            glassLevel = nowLook.glassLevel.step(change.value == "more"),
+                    val off = com.jarvis.client.ui.theme.GlassChoice.OFF
+                    // "On" keeps the glass already picked; a strength keeps it too.
+                    val shown = if (nowLook.glassChoice == off) {
+                        nowLook.withGlass(com.jarvis.client.ui.theme.GlassChoice.FROSTED)
+                    } else {
+                        nowLook
+                    }
+                    val picked = com.jarvis.client.ui.theme.GlassChoice.entries
+                        .firstOrNull { it.id == change.value }
+                    val wantLook = when {
+                        picked != null -> nowLook.withGlass(picked)
+                        change.value == "on" -> shown
+                        change.value == "more" || change.value == "less" -> shown.withSeeThrough(
+                            com.jarvis.client.ui.theme.LiquidGlass.step(
+                                nowLook.liquidClear, change.value == "more",
+                            ),
                         )
-                        else -> nowLook.copy(
-                            glass = com.jarvis.client.data.GlassPref.ON,
-                            glassLevel = com.jarvis.client.data.GlassLevel.byId(change.value),
+                        else -> shown.withSeeThrough(
+                            com.jarvis.client.data.GlassLevel.byId(change.value).seeThrough,
                         )
                     }
                     if (nowLook == wantLook) JarvisRuntime.setNotice(already)

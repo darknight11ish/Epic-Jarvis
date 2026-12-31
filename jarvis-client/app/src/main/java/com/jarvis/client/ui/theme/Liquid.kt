@@ -20,29 +20,14 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
  * let it through under a lit rim.
  *
  * LIQUID GLASS: glass on controls only, never on the words. The tabs row on
- * Home becomes a floating pane that bends what is behind it (LiquidPane.kt),
- * and the chosen mark in a row of choices flows to the next one like a drop.
- * Home's list does not scroll under the tabs row, so what the pane bends is
- * the colour ground behind the screen, not the list.
+ * Home floats over the foot of the conversation, bends what scrolls under it
+ * and fades the words at the list's edges; a drop follows a finger dragged
+ * along it (LiquidPane.kt, HomeScreen.kt's UnderTabs). The chosen mark in a
+ * row of choices flows to the next one like a drop (ChoiceDrop.kt).
  *
  * Both go on top of Reactor or Daylight, are off to start, and High Contrast
  * ignores them.
  */
-object LiquidWords {
-    const val TITLE = "Glass theme"
-    const val OFF = "Off"
-    const val AURORA = "Aurora Glass"
-    const val LIQUID = "Liquid Glass"
-    const val CAPTION = "Aurora Glass: see-through cards over soft colour. Liquid Glass: " +
-        "clear glass on the tabs row and choices only, which bends the colour behind it. " +
-        "Approval cards stay solid. Off to start."
-    const val CLEAR_TITLE = "How see-through"
-    const val CLEAR_CAPTION = "Left is tinted and almost solid, right is the clearest. Small text " +
-        "is drawn stronger as the glass gets clearer."
-    const val CONTRAST_NOTE =
-        "High Contrast keeps solid cards, so the glass themes wait until you pick another theme."
-}
-
 /** The one slider, 0 to 100, and what it means for a card. Pure, for tests. */
 object LiquidGlass {
     const val CLEAR_DEFAULT = 50

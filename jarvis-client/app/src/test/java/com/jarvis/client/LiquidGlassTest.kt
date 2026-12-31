@@ -3,6 +3,7 @@ package com.jarvis.client
 import androidx.compose.ui.graphics.Color
 import com.jarvis.client.net.AppSettingRoute
 import com.jarvis.client.ui.theme.Chrome
+import com.jarvis.client.ui.theme.GlassChoice
 import com.jarvis.client.ui.theme.Liquid
 import com.jarvis.client.ui.theme.LiquidGlass
 import com.jarvis.client.ui.theme.paneTint
@@ -78,6 +79,18 @@ class LiquidGlassTest {
                     assertTrue("${theme.id} at $clear: tab label is $r", r >= 4.5f)
                 }
             }
+        }
+    }
+
+    @Test
+    fun oneChoiceAndOneSliderCoverTheOldControls() {
+        val look = com.jarvis.client.data.Look()
+        assertEquals(GlassChoice.FROSTED, look.glassChoice)
+        for (choice in GlassChoice.entries) assertEquals(choice, look.withGlass(choice).glassChoice)
+        assertEquals(com.jarvis.client.data.GlassLevel.HIGH, look.withSeeThrough(80).glassLevel)
+        assertEquals(com.jarvis.client.data.GlassLevel.LOW, look.withSeeThrough(20).glassLevel)
+        for (level in com.jarvis.client.data.GlassLevel.entries) {
+            assertEquals(level, com.jarvis.client.data.GlassLevel.at(level.seeThrough))
         }
     }
 

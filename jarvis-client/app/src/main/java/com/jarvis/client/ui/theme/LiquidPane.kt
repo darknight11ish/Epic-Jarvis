@@ -5,6 +5,7 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
@@ -20,23 +21,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 /**
@@ -90,14 +98,26 @@ private val PANE_SHAPE = RoundedCornerShape(30.dp)
 /**
  * A floating pane of Liquid Glass with [content] on it.
  *
- * Three layers, back to front: its own copy of the screen's colour ground,
- * blurred and bent; the glass's tint, light and edges; then the content, which
- * is never blurred or bent. If this phone cannot build the shader, the pane is
+ * Three layers, back to front: its own copy of what is behind it (the
+ * screen's colour ground, and [under], the list scrolling beneath), blurred
+ * and bent; the glass's tint, light and edges; then the content, which is
+ * never blurred or bent. If this phone cannot build the shader, the pane is
  * the same without the bend. A press lights this pane from under the finger,
  * and only this pane.
+ *
+ * DRAG ([marks] above 0): slide a finger along the pane and a drop of glass
+ * follows it, stretching as it moves; lifting picks the mark under it
+ * ([onPick]). A plain tap still goes to the button under the finger.
  */
 @Composable
-fun LiquidPane(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun LiquidPane(
+    modifier: Modifier = Modifier,
+    under: GraphicsLayer? = null,
+    underOrigin: () -> Offset = { Offset.Zero },
+    marks: Int = 0,
+    onPick: (Int) -> Unit = {},
+    content: @Composable BoxScope.() -> Unit,
+) {
     val glass = LocalLiquid.current
     val chrome = LocalChrome.current
     val accent = LocalAccent.current
@@ -108,6 +128,9 @@ fun LiquidPane(modifier: Modifier = Modifier, content: @Composable BoxScope.() -
     val light = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val millis = LiquidGlass.millis(LiquidGlass.TOUCH_MS, glass)
+    val pick by rememberUpdatedState(onPick)
+    var dragging by remember { mutableStateOf(false) }
+    val drop = remember { Animatable(0f) }
     Box(
         modifier
             .fillMaxWidth()
@@ -115,6 +138,49 @@ fun LiquidPane(modifier: Modifier = Modifier, content: @Composable BoxScope.() -
             .shadow(10.dp, PANE_SHAPE)
             .clip(PANE_SHAPE)
             .onGloballyPositioned { origin = it.positionInRoot() }
+            .pointerInput(marks, glass.still, glass.slow) {
+                if (marks <= 0) return@pointerInput
+                // Watched before the buttons see it, and taken from them only
+                // once the finger has clearly moved sideways.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    var x = down.position.x
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            x = change.position.x
+                            if (!dragging && abs(x - down.position.x) > viewConfiguration.touchSlop) {
+                                dragging = true
+                                scope.launch { drop.snapTo(down.position.x) }
+                            }
+                            if (dragging) {
+                                change.consume()
+                                val to = x.coerceIn(0f, size.width.toFloat())
+                                scope.launch {
+                                    if (glass.still) {
+                                        drop.snapTo(to)
+                                    } else {
+                                        // About half the speed of Atlas's other movements.
+                                        drop.animateTo(
+                                            to,
+                                            spring(dampingRatio = 0.76f, stiffness = 220f / (glass.slow * glass.slow)),
+                                        )
+                                    }
+                                }
+                            }
+                            if (!change.pressed) {
+                                if (dragging && x >= 0f && x <= size.width) {
+                                    pick((x / size.width * marks).toInt().coerceIn(0, marks - 1))
+                                }
+                                break
+                            }
+                        }
+                    } finally {
+                        dragging = false
+                    }
+                }
+            }
             .pointerInput(millis) {
                 awaitEachGesture {
                     // Watched only: the button under the finger still gets it.
@@ -157,6 +223,10 @@ fun LiquidPane(modifier: Modifier = Modifier, content: @Composable BoxScope.() -
             translate(-origin.x, -origin.y) {
                 glassGround(glass, accent, chrome.cloudInk, screen)
             }
+            if (under != null) {
+                val from = underOrigin() - origin
+                translate(from.x, from.y) { drawLayer(under) }
+            }
         }
         val lit = if (chrome.dark) chrome.textHi else chrome.surface1
         Box(
@@ -164,6 +234,19 @@ fun LiquidPane(modifier: Modifier = Modifier, content: @Composable BoxScope.() -
                 .matchParentSize()
                 .drawBehind {
                     drawRect(paneTint(chrome.surface1, accent, glass.clear))
+                    if (dragging && marks > 0) {
+                        // Longer and flatter while it is moving fast.
+                        val stretch = minOf(1f, abs(drop.velocity) / (size.width * 3f))
+                        val wide = size.width / marks * (1f + 0.3f * stretch)
+                        val tall = (size.height - 8.dp.toPx()) * (1f - 0.16f * stretch)
+                        val at = Offset(drop.value - wide / 2f, (size.height - tall) / 2f)
+                        val round = CornerRadius(tall / 2f)
+                        drawRoundRect(accent.copy(alpha = 0.22f), at, Size(wide, tall), round)
+                        drawRoundRect(
+                            lit.copy(alpha = if (chrome.dark) 0.55f else 0.9f),
+                            at, Size(wide, tall), round, style = Stroke(1.dp.toPx()),
+                        )
+                    }
                     val t = light.value
                     if (t < 1f) {
                         val radius = size.height * (0.4f + 2.2f * t)

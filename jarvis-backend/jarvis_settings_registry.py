@@ -5501,14 +5501,15 @@ APP_SETTINGS: tuple = (
                ("the theme", "theme", "the colour theme", "the color theme",
                 "colour theme", "color theme", "the colour scheme", "the color scheme"),
                choices=_THEME_CHOICES),
-    # The glass look (2026-12-19, the owner: "I really like the glass widgets
-    # on ios. Can we integrate the full glass widgets as an option into
-    # atlas"). Off by default, and Off or On: floating things only (the
-    # owner, 2026-12-22) - the PC's bar and widget, the phone's home screen
-    # widgets. "Full" and "lite" were the older choices and now mean On. Each
-    # app keeps its own (desktop: glass-look.js; phone: Look.glass). Paint
-    # only: it changes no permission, reaches nothing and approves nothing.
-    AppSetting("glass", "Glass look", (APP_PC, APP_PHONE),
+    # The one "Glass" setting (2026-12-30: "Glass look", "Glass
+    # transparency", "Glass theme" and "How see-through" became one choice and
+    # one slider). Off, Frosted (the floating things: the PC's bar and widget,
+    # the phone's home screen widgets), Aurora or Liquid; "on" keeps the one
+    # picked, or Frosted. Low / medium / high and more / less move the slider.
+    # Each app keeps its own (desktop: glass-choice.js; phone:
+    # Look.glassChoice). Paint only: it changes no permission, reaches nothing
+    # and approves nothing.
+    AppSetting("glass", "Glass", (APP_PC, APP_PHONE),
                ("the glass look", "glass look", "glass", "the glass style",
                 "glass style", "the glass effect", "glass effect", "glass mode",
                 "the frosted glass look", "frosted glass", "the frosted look",
@@ -5519,6 +5520,8 @@ APP_SETTINGS: tuple = (
                choices=(("off", "off"), ("none", "off"), ("on", "on"),
                         ("full", "on"), ("full glass", "on"), ("lite", "on"),
                         ("lite glass", "on"),
+                        ("frosted", "frosted"), ("frosted glass", "frosted"),
+                        ("aurora", "aurora"), ("liquid", "liquid"),
                         # How see-through (2026-12-23): turns the look on too.
                         ("low", "low"), ("low transparency", "low"),
                         ("medium", "medium"), ("medium transparency", "medium"),
@@ -5526,12 +5529,10 @@ APP_SETTINGS: tuple = (
                         ("more transparent", "more"), ("more see through", "more"),
                         ("less transparent", "less"), ("less see through", "less")),
                on_value="on", off_value="off",
-               noun="the glass look"),
-    # The two glass themes (2026-12-30), each app's own setting, off to start.
-    # "More" or "less" moves their shared slider a step and turns that one on.
-    # Paint and movement only, like the glass look above. Both are on
-    # both apps (desktop: liquid.js; phone: Look.liquid for Aurora Glass and
-    # Look.clearGlass for Liquid Glass, the one like iOS).
+               noun="the glass"),
+    # Aurora and Liquid keep their own words too, both on both apps. On picks
+    # that glass, off drops back to Frosted, "more" or "less" moves the one
+    # slider a step and picks that glass.
     AppSetting("liquid_glass", "Liquid Glass theme", (APP_PC, APP_PHONE),
                ("liquid glass", "the liquid glass", "the liquid glass theme",
                 "liquid glass theme", "the liquid glass look", "liquid glass look",
@@ -5760,20 +5761,22 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
 
 
 def _glass_words(value: str, place: str) -> str:
-    """The answer for the glass look and how see-through it is (2026-12-23).
-    A strength also turns the look on, and the answer says so."""
-    off = 'To undo it, say "turn off the glass look".'
+    """The answer for the one "Glass" setting and its "How see-through" slider.
+    A strength also turns the glass on, and the answer says so."""
+    off = 'To undo it, say "turn off the glass".'
     if value == "off":
-        return f"On {place}, turning off the glass look. To undo it, say \"turn on the glass look\"."
+        return f"On {place}, turning off the glass. To undo it, say \"turn on the glass\"."
     if value == "on":
-        return (f"On {place}, turning on the glass look. For how see-through it is, say "
+        return (f"On {place}, turning on the glass. For how see-through it is, say "
                 f"\"set glass transparency to low\" (or medium or high). {off}")
+    if value in ("frosted", "aurora", "liquid"):
+        return f"On {place}, setting Glass to {value.capitalize()}. {off}"
     if value in ("more", "less"):
         back = "less" if value == "more" else "more"
-        return (f"On {place}, turning on the glass look and making it one step {value} "
+        return (f"On {place}, turning on the glass and making it one step {value} "
                 f"see-through, if there is a step left. To change it back, say "
                 f"\"make the glass {back} transparent\".")
-    return (f"On {place}, turning on the glass look with {value} transparency. To change it, "
+    return (f"On {place}, turning on the glass with {value} see-through. To change it, "
             f"say \"set glass transparency to low\" (or medium or high). {off}")
 
 

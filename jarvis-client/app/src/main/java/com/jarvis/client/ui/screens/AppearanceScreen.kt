@@ -1008,11 +1008,12 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(edges = it)) },
                                 )
                             }
-                            // The glass look (2026-12-19, Glass.kt and WidgetGlass.kt).
+                            // The one "Glass" setting (Glass.kt, Liquid.kt and
+                            // WidgetGlass.kt): one choice and one slider.
                             Setting(
                                 title = com.jarvis.client.ui.theme.GlassWords.TITLE,
                                 caption = if (
-                                    look.glass != com.jarvis.client.data.GlassPref.OFF &&
+                                    look.glassChoice != com.jarvis.client.ui.theme.GlassChoice.OFF &&
                                     LocalChrome.current.id == com.jarvis.client.ui.theme.Themes.CONTRAST.id
                                 ) {
                                     com.jarvis.client.ui.theme.GlassWords.CONTRAST_NOTE
@@ -1021,57 +1022,17 @@ fun AppearanceScreen(
                                 },
                             ) {
                                 Choices(
-                                    options = com.jarvis.client.data.GlassPref.entries,
-                                    isSelected = { it == look.glass },
+                                    options = com.jarvis.client.ui.theme.GlassChoice.entries,
+                                    isSelected = { it == look.glassChoice },
                                     label = { it.label },
-                                    onPick = { onLookChange(look.copy(glass = it)) },
+                                    onPick = { onLookChange(look.withGlass(it)) },
                                 )
                             }
-                            Setting(
-                                title = com.jarvis.client.ui.theme.GlassWords.LEVEL_TITLE,
-                                caption = com.jarvis.client.ui.theme.GlassWords.LEVEL_CAPTION,
-                            ) {
-                                Choices(
-                                    options = com.jarvis.client.data.GlassLevel.entries,
-                                    isSelected = { it == look.glassLevel },
-                                    label = { it.label },
-                                    onPick = { onLookChange(look.copy(glassLevel = it)) },
-                                )
-                            }
-                            // The Liquid Glass theme (2026-12-30, Liquid.kt).
-                            Setting(
-                                title = com.jarvis.client.ui.theme.LiquidWords.TITLE,
-                                caption = if (
-                                    (look.liquid || look.clearGlass) &&
-                                    LocalChrome.current.id == com.jarvis.client.ui.theme.Themes.CONTRAST.id
-                                ) {
-                                    com.jarvis.client.ui.theme.LiquidWords.CONTRAST_NOTE
-                                } else {
-                                    com.jarvis.client.ui.theme.LiquidWords.CAPTION
-                                },
-                            ) {
-                                Choices(
-                                    options = listOf(0, 1, 2),
-                                    isSelected = {
-                                        it == if (look.clearGlass) 2 else if (look.liquid) 1 else 0
-                                    },
-                                    label = {
-                                        listOf(
-                                            com.jarvis.client.ui.theme.LiquidWords.OFF,
-                                            com.jarvis.client.ui.theme.LiquidWords.AURORA,
-                                            com.jarvis.client.ui.theme.LiquidWords.LIQUID,
-                                        )[it]
-                                    },
-                                    onPick = {
-                                        onLookChange(look.copy(liquid = it == 1, clearGlass = it == 2))
-                                    },
-                                )
-                            }
-                            if (look.liquid || look.clearGlass) {
+                            if (look.glassChoice != com.jarvis.client.ui.theme.GlassChoice.OFF) {
                                 Setting(
-                                    title = com.jarvis.client.ui.theme.LiquidWords.CLEAR_TITLE +
+                                    title = com.jarvis.client.ui.theme.GlassWords.LEVEL_TITLE +
                                         ": ${look.liquidClear}%",
-                                    caption = com.jarvis.client.ui.theme.LiquidWords.CLEAR_CAPTION,
+                                    caption = com.jarvis.client.ui.theme.GlassWords.LEVEL_CAPTION,
                                 ) {
                                     // Saved when the finger lifts, not on every
                                     // step of the drag.
@@ -1082,7 +1043,7 @@ fun AppearanceScreen(
                                         value = dragged,
                                         onValueChange = { dragged = it },
                                         onValueChangeFinished = {
-                                            onLookChange(look.copy(liquidClear = dragged.roundToInt()))
+                                            onLookChange(look.withSeeThrough(dragged.roundToInt()))
                                         },
                                         valueRange = 0f..100f,
                                     )
