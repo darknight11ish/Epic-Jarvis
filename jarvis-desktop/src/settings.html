@@ -3434,6 +3434,32 @@
           <div class="choices" id="motion-areas" role="group" aria-label="What moves" hidden></div>
         </div>
 
+        <!-- Speed, frame rate and colours (2026-12-30, motion.js). -->
+        <div class="field">
+          <span class="label" id="anim-speed-label">Animation speed</span>
+          <div class="choices" id="anim-speed" role="group" aria-labelledby="anim-speed-label"></div>
+          <p class="note">
+            How fast things move. Half speed to start. Faces keep their own pace.
+            Or ask Atlas: "set animation speed to full speed".
+          </p>
+        </div>
+        <div class="field">
+          <span class="label" id="anim-rate-label">Animation frame rate</span>
+          <div class="choices" id="anim-rate" role="group" aria-labelledby="anim-rate-label"></div>
+          <p class="note">
+            The screen's own rate is smoothest. Windows' battery (energy) saver
+            holds it to 60 a second. Faces have their own frame rate setting.
+          </p>
+        </div>
+        <div class="field">
+          <span class="label" id="anim-colours-label">Theme colours in animations</span>
+          <div class="choices" id="anim-colours" role="group" aria-labelledby="anim-colours-label"></div>
+          <p class="note">
+            On: sparks, status pictures and the Sci-fi line use your colour theme.
+            Off: they stay Atlas blue.
+          </p>
+        </div>
+
         <!-- How switches move (2026-12-20, switch-style.js): this computer's own
              choice. Buttons like Glass look, built by settings.js from
              SWITCH_INFO so the words are switch-style.js's. -->

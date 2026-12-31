@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.LinkState
 import com.jarvis.client.net.MenuWords
 import com.jarvis.client.ui.theme.LocalAccent
+import com.jarvis.client.ui.theme.LocalAnimTint
 import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.ui.theme.LocalMotion
 import com.jarvis.client.ui.theme.LocalRadii
@@ -989,7 +990,7 @@ fun Toggle(
                     Modifier
                 },
             )
-            .chargeSparks(move, onColor),
+            .chargeSparks(move, if (enabled) LocalAnimTint.current else onColor),
         contentAlignment = Alignment.Center,
     ) {
         Box(

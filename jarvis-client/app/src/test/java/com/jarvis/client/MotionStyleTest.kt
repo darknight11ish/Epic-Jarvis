@@ -1,5 +1,8 @@
 package com.jarvis.client
 
+import com.jarvis.client.ui.theme.AnimationSpeed
+import com.jarvis.client.platform.AnimationClock
+import com.jarvis.client.data.ScreenRate
 import com.jarvis.client.data.motionChoiceFrom
 import com.jarvis.client.net.AppSettingRoute
 import com.jarvis.client.net.Steps
@@ -98,5 +101,37 @@ class MotionStyleTest {
         assertTrue(Steps.isWaiting("Waiting for your approval…"))
         assertTrue(Steps.isWaiting("Waking up the model…"))
         assertFalse(Steps.isWaiting(Steps.HEADLINE_THINKING))
+    }
+
+    @Test
+    fun `half speed is the start and takes twice as long`() {
+        val c = MotionChoice()
+        assertEquals(AnimationSpeed.HALF, c.speed)
+        assertEquals(2f, AnimationClock.factor(1f, c.speed.factor), 0.001f)
+        // "Remove animations" (scale 0) still wins at any speed.
+        assertEquals(0f, AnimationClock.factor(0f, 1f), 0f)
+        assertEquals(AnimationSpeed.FULL, AnimationSpeed.FULL.step(1))
+        assertEquals(AnimationSpeed.THREE_QUARTERS, AnimationSpeed.HALF.step(1))
+        val kept = c.copy(speed = AnimationSpeed.FULL, themeColours = false).withArea(MotionArea.CARDS, false)
+        assertEquals(AnimationSpeed.FULL, kept.speed)
+        assertFalse(kept.themeColours)
+    }
+
+    @Test
+    fun `only sci-fi draws an edge line, and never while things are still`() {
+        assertTrue(MotionChoice(MotionStyle.SCIFI).motion(false).edgeLine)
+        assertFalse(MotionChoice(MotionStyle.SCIFI).motion(true).edgeLine)
+        assertFalse(MotionChoice().motion(false).edgeLine)
+    }
+
+    @Test
+    fun `the screen's full rate is the pick, and battery saver lowers it`() {
+        val panel = listOf(60f, 90f, 120f)
+        assertEquals(120f, ScreenRate.choose(ScreenRate.FULL, panel).hz)
+        assertEquals(60f, ScreenRate.effective(ScreenRate.FULL, true))
+        assertEquals(60f, ScreenRate.effective(120f, true))
+        assertEquals(ScreenRate.FULL, ScreenRate.effective(ScreenRate.FULL, false))
+        assertEquals(null, ScreenRate.effective(null, true))
+        assertEquals(ScreenRate.FULL, ScreenRate.decode(ScreenRate.encode(ScreenRate.FULL)))
     }
 }

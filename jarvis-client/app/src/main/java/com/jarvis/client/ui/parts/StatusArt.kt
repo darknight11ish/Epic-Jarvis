@@ -36,7 +36,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jarvis.client.ui.theme.LocalAccent
+import com.jarvis.client.platform.AnimationClock
+import com.jarvis.client.ui.theme.LocalAnimTint
 import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.ui.theme.LocalMotion
 import com.jarvis.client.ui.theme.MotionArea
@@ -144,7 +145,7 @@ fun StatusArt(
     val pace = motion.loopPace
     val tone = colour ?: when (kind) {
         MotionArea.CHECKMARK, MotionArea.PADLOCK -> LocalChrome.current.okMark
-        else -> LocalAccent.current
+        else -> LocalAnimTint.current
     }
     val canvas = modifier.size(size)
     when (kind) {
@@ -269,7 +270,7 @@ fun StatusMomentHost() {
             showing = null
             delay(16)
             showing = kind
-            delay(MOMENT_MS)
+            delay(AnimationClock.stretched(MOMENT_MS))
             showing = null
         }
     }

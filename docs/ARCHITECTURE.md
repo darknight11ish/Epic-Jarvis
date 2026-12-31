@@ -3166,6 +3166,8 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+**Animation speed, frame rate and colours (2026-12-30), on both sides**, with these differences: the phone's frame rate is its Screen refresh rate pick (it asks the panel, which may refuse, and can also "Follow the phone"), while the desktop can only step its own animations at 60, because a page cannot change a monitor; the Sci-fi line goes round the whole screen area on the phone, and round the changed Brain view, Settings page or tab panel on the PC; Windows' battery saver holds only the PC's page animations to 60 (the PC's faces keep their own frame rate setting), while the phone's Battery Saver already lowers its face too.
+
 **The notice for a late update check (2026-12-27, JARVIS-API §158.6) is the PC's only.** It is about the PC's own update; the phone hears of it through the progress updates, when those are on.
 
 **Play queue (2026-12-27, JARVIS-API §291), on both sides**, with one difference: the phone lists a running queue on Home with Up, Remove, Skip and Stop, while the desktop lists and edits its queue by chat only ("what's in the queue", "remove number 2 from the queue"). Each device plays its own queue; a phone's sentence ending "on my PC" goes to the PC.

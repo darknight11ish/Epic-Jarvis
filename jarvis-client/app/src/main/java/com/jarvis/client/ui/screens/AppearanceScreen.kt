@@ -939,6 +939,32 @@ fun AppearanceScreen(
                                     }
                                 }
                             }
+                            Setting(
+                                title = com.jarvis.client.ui.theme.MotionWords.SPEED_TITLE,
+                                caption = com.jarvis.client.ui.theme.MotionWords.SPEED_CAPTION,
+                            ) {
+                                Choices(
+                                    options = com.jarvis.client.ui.theme.AnimationSpeed.entries,
+                                    isSelected = { it == look.motionChoice.speed },
+                                    label = { it.label },
+                                    onPick = {
+                                        onLookChange(look.copy(motionChoice = look.motionChoice.copy(speed = it)))
+                                    },
+                                )
+                            }
+                            Setting(
+                                title = com.jarvis.client.ui.theme.MotionWords.COLOURS_TITLE,
+                                caption = com.jarvis.client.ui.theme.MotionWords.COLOURS_CAPTION,
+                            ) {
+                                Choices(
+                                    options = listOf(true, false),
+                                    isSelected = { it == look.motionChoice.themeColours },
+                                    label = { if (it) "On" else "Off" },
+                                    onPick = {
+                                        onLookChange(look.copy(motionChoice = look.motionChoice.copy(themeColours = it)))
+                                    },
+                                )
+                            }
                             if (look.motionChoice.style == com.jarvis.client.ui.theme.MotionStyle.CUSTOM) {
                                 for (area in com.jarvis.client.ui.theme.MotionArea.entries) {
                                     Setting(title = area.label) {

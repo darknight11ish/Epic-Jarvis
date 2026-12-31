@@ -59,7 +59,8 @@ await check("turning an area off picks Custom and marks it", () => {
   assert.equal(r.attrs["data-motion"], "custom");
   assert.equal(r.attrs["data-motion-off"], "faces cards");
   M.saveMotionArea("cards", true, st, r);
-  assert.deepEqual(M.readMotion(st), { style: "custom", off: ["faces"] });
+  assert.deepEqual(M.readMotion(st),
+    { style: "custom", off: ["faces"], speed: "half", rate: "screen", themeColours: true });
 });
 await check("Windows' own setting always wins", () => {
   for (const style of M.MOTION_STYLES) {
@@ -147,6 +148,42 @@ await check("quiet hours: the start is quiet, the end is not, midnight is crosse
 });
 await check("the face page reads the same key", () => {
   assert.ok(read("faces.html").includes(`"${M.MOTION_KEY}"`));
+});
+
+await check("half speed is the start; faster and slower stop at the ends", () => {
+  assert.equal(M.readMotion(store()).speed, "half");
+  assert.equal(M.speedNow(store()), 0.5);
+  const st = store();
+  M.saveAnimationSpeed("faster", st, root());
+  assert.equal(M.readMotion(st).speed, "three_quarters");
+  M.saveAnimationSpeed("faster", st, root());
+  M.saveAnimationSpeed("faster", st, root());
+  assert.equal(M.readMotion(st).speed, "full");
+  assert.equal(M.saveAnimationSpeed("warp", st, root()), false);
+  M.saveMotionStyle("scifi", st, root());
+  assert.equal(M.readMotion(st).speed, "full", "a style keeps the speed");
+  assert.equal(M.scaledMs(200, store()), 400);
+});
+await check("the screen's rate unless 60 is picked or energy saver is on", () => {
+  assert.equal(M.capsAt60(M.normaliseMotion(null)), false);
+  assert.equal(M.capsAt60(M.normaliseMotion(null), true), true);
+  const st = store();
+  M.saveFrameRate("60", st, root());
+  assert.equal(M.capsAt60(M.readMotion(st)), true);
+});
+await check("theme colours on by default; off marks the page Atlas blue", () => {
+  const r = root();
+  const st = store();
+  M.saveThemeColours(false, st, r);
+  assert.equal(r.attrs["data-anim-colours"], "atlas");
+  M.saveThemeColours(true, st, r);
+  assert.equal(r.attrs["data-anim-colours"], undefined);
+});
+await check("sci-fi draws one line round the whole group, not one per box", () => {
+  const box = (left, top) => ({ left, top, width: 100, height: 40 });
+  assert.deepEqual(M.groupBox([box(10, 10), box(120, 10), box(10, 60)], 800, 600),
+    { left: 10, top: 10, width: 210, height: 90 });
+  assert.equal(M.groupBox([], 800, 600), null);
 });
 
 if (fails.length) process.exit(1);

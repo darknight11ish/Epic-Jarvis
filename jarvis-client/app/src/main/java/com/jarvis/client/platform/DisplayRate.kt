@@ -115,7 +115,8 @@ object DisplayRate {
      * from a settings row that has no Activity to hand.
      */
     fun setChosenHz(hz: Float?) {
-        _chosenHz.value = if (hz != null && hz.isFinite() && hz > 0f) hz else null
+        _chosenHz.value =
+            if (hz != null && hz.isFinite() && (hz > 0f || hz == ScreenRate.FULL)) hz else null
     }
 
     /** [setChosenHz]'s current value. */
@@ -173,13 +174,20 @@ object DisplayRate {
         val rates = modesOf(display)
         if (rates.isNotEmpty()) _modes.value = rates
 
-        val ask = ScreenRate.choose(_chosenHz.value, rates)
+        val saving = constrained(activity)
+        val picked = ScreenRate.effective(_chosenHz.value, saving)
+        val ask = ScreenRate.choose(picked, rates)
         val want = ask.hz ?: 0f
         _askedHz.value = want
         _pickChecked.value = false
         // Following the phone, or a panel that reported no rates at all: both
         // hand the choice back rather than guessing at a number.
-        _pickNote.value = if (ask.hz == null) ScreenRate.choose(null, rates).note else ask.note
+        _pickNote.value = when {
+            ask.hz == null -> ScreenRate.choose(null, rates).note
+            picked != _chosenHz.value ->
+                "Battery Saver is on or the phone is hot, so Atlas asks for ${ScreenRate.label(want)} Hz."
+            else -> ask.note
+        }
 
         runCatching {
             val attrs = activity.window.attributes

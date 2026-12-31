@@ -13223,6 +13223,11 @@ _APP_OFF = r"(?:turn off|switch off|disable)"
 _APP_TAIL = r"(?: (?:on|for) (?:this|my|the) (?:phone|computer|pc|app))?(?: please)?"
 _APP_SET = re.compile(r"(?:please )?(?:set|change|switch|make) (?P<name>.+?) (?:to|into) "
                       r"(?P<value>.+?)" + _APP_TAIL)
+#: "Slow down the animations", "make the animations faster" (2026-12-30).
+_APP_PACE = re.compile(
+    r"(?:please )?(?:(?P<down>slow (?:down )?)|(?P<up>speed up ))(?:the |my )?animations"
+    + _APP_TAIL
+    + r"|(?:please )?make (?:the |my )?animations (?P<way>slower|faster)" + _APP_TAIL)
 _APP_TOGGLE = re.compile(r"(?:please )?(?:(?P<on>" + _APP_ON + r")|(?P<off>" + _APP_OFF
                          + r")) (?P<name>.+?)" + _APP_TAIL)
 _APP_TOGGLE_AFTER = re.compile(r"(?:please )?(?:turn|switch) (?P<name>.+?) (?P<dir>on|off)"
@@ -13332,6 +13337,10 @@ def _app_setting(s: str) -> Optional[Intent]:
         value = R.app_setting("text_font").options().get(_squash(word))
         if value is not None:
             return Intent("app_setting", {"key": "text_font", "value": value})
+    m = _APP_PACE.fullmatch(s)
+    if m:
+        way = m.group("way") or ("slower" if m.group("down") else "faster")
+        return Intent("app_setting", {"key": "animation_speed", "value": way})
     value = _text_size_value(s)
     if value is not None:
         return Intent("app_setting", {"key": "text_size", "value": value})

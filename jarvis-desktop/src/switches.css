@@ -127,7 +127,7 @@ input[type="checkbox"].sw-charge:checked::after {
    over, before the PC confirms it and this plays. */
 @keyframes sw-wind {
   0% { transform: translateX(14px) scale(1); }
-  42% { transform: translateX(12px) scale(0.72, 1.05); box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 0.45); }
+  42% { transform: translateX(12px) scale(0.72, 1.05); box-shadow: 0 0 0 4px rgb(var(--anim-rgb, var(--accent-rgb)) / 0.45); }
   62% { transform: translateX(17px) scale(1.25, 0.85); }
   80% { transform: translateX(13px) scale(0.95); }
   100% { transform: translateX(14px) scale(1); }
@@ -150,7 +150,7 @@ input[type="checkbox"].sw-charge:checked::after {
 .sw-sweep {
   overflow: hidden;
   border-radius: var(--radius-control);
-  background: linear-gradient(105deg, transparent 35%, rgb(var(--accent-rgb) / 0.28) 50%,
+  background: linear-gradient(105deg, transparent 35%, rgb(var(--anim-rgb, var(--accent-rgb)) / 0.28) 50%,
     transparent 65%);
   background-size: 300% 100%;
   animation: sw-sweep 620ms var(--ease) 240ms both;
@@ -169,7 +169,7 @@ input[type="checkbox"].sw-charge:checked::after {
   left: -14px;
   width: 28px;
   height: 28px;
-  border: 2px solid var(--accent);
+  border: 2px solid rgb(var(--anim-rgb, var(--accent-rgb)));
   border-radius: 50%;
   animation: sw-ring 520ms var(--ease-out) 260ms both;
 }
@@ -187,7 +187,7 @@ input[type="checkbox"].sw-charge:checked::after {
   width: 7px;
   height: 2px;
   border-radius: 1px;
-  background: var(--accent);
+  background: rgb(var(--anim-rgb, var(--accent-rgb)));
   animation: sw-spark 540ms var(--ease-out) 270ms both;
 }
 

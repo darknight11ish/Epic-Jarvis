@@ -1,5 +1,15 @@
 package com.jarvis.client.ui
 
+import com.jarvis.client.ui.theme.LocalAnimTint
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -418,11 +428,44 @@ fun NavScreens(
     val cornerPx = with(LocalDensity.current) { 18.dp.toPx() }
     val shiftPx = with(LocalDensity.current) { 24.dp.toPx() }
 
+    // Sci-fi: one line round the whole screen area that changed, drawn once.
+    // One line for the group, never one per box (the owner, 2026-12-30).
+    val tint = LocalAnimTint.current
+    val edge = remember { Animatable(2f) }
+    var shownScreen by remember { mutableStateOf(nav.current) }
+    LaunchedEffect(nav.current) {
+        if (shownScreen == nav.current) return@LaunchedEffect
+        shownScreen = nav.current
+        if (!animate || !motion.edgeLine) return@LaunchedEffect
+        edge.snapTo(0f)
+        // 0 to 1 draws the line, 1 to 2 fades it away.
+        edge.animateTo(1f, tween(300, easing = motion.ease))
+        edge.animateTo(2f, tween(200))
+    }
+
     AnimatedContent(
         targetState = nav.current,
         // surface2 behind the screens, not the window's own colour: it is
         // what shows around a screen while a back swipe shrinks it.
-        modifier = modifier.fillMaxSize().background(chrome.surface2),
+        modifier = modifier.fillMaxSize().background(chrome.surface2).drawWithContent {
+            drawContent()
+            val t = edge.value
+            if (t > 0f && t < 2f) {
+                val inset = 6.dp.toPx()
+                val path = Path().apply {
+                    addRoundRect(
+                        RoundRect(
+                            inset, inset, size.width - inset, size.height - inset,
+                            CornerRadius(cornerPx),
+                        ),
+                    )
+                }
+                val measure = PathMeasure().apply { setPath(path, false) }
+                val part = Path()
+                measure.getSegment(0f, measure.length * t.coerceAtMost(1f), part, true)
+                drawPath(part, tint.copy(alpha = (2f - t).coerceIn(0f, 1f)), style = Stroke(2.dp.toPx()))
+            }
+        },
         transitionSpec = {
             when {
                 !animate -> EnterTransition.None togetherWith ExitTransition.None

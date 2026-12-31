@@ -97,9 +97,13 @@ internal fun ScreenRateSection(
                 // "Follow the phone" first, then every rate the panel really
                 // offers, ascending. Null stands for it, exactly as it is
                 // stored.
-                val options: List<Float?> = listOf<Float?>(null) + rates
+                val options: List<Float?> = listOf<Float?>(ScreenRate.FULL, null) + rates
                 Text(
-                    if (chosen == null) "Now: the phone decides." else "Now: asking for ${ScreenRate.label(chosen)} Hz.",
+                    when (chosen) {
+                        null -> "Now: the phone decides."
+                        ScreenRate.FULL -> "Now: the screen's full rate (60 under Battery Saver)."
+                        else -> "Now: asking for ${ScreenRate.label(chosen)} Hz."
+                    },
                     style = MaterialTheme.typography.labelLarge,
                     color = chrome.textHi,
                 )
@@ -115,6 +119,7 @@ internal fun ScreenRateSection(
                         label = { hz ->
                             when {
                                 hz == null -> "Follow the phone"
+                                hz == ScreenRate.FULL -> "Screen's full rate"
                                 ScreenRate.took(hz, panelHz) -> "${ScreenRate.label(hz)} Hz · now"
                                 else -> "${ScreenRate.label(hz)} Hz"
                             }
@@ -138,7 +143,9 @@ internal fun ScreenRateSection(
             // refused the rate it says exactly that.
             Text(
                 if (note.isBlank()) {
-                    if (chosen == null) {
+                    if (chosen == ScreenRate.FULL) {
+                        "Asking for the screen's full rate while Atlas is on screen."
+                    } else if (chosen == null) {
                         "Atlas is leaving the screen's refresh rate to your phone."
                     } else {
                         "Asking the screen for ${ScreenRate.label(chosen)} Hz while Atlas is on screen."
@@ -147,7 +154,9 @@ internal fun ScreenRateSection(
                     note
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = if (checked && chosen != null && !ScreenRate.took(chosen, panelHz)) {
+                color = if (checked && chosen != null &&
+                    !ScreenRate.took(if (chosen == ScreenRate.FULL) rates.lastOrNull() ?: panelHz else chosen, panelHz)
+                ) {
                     chrome.textHi
                 } else {
                     chrome.textMid

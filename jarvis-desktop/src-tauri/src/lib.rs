@@ -2687,6 +2687,8 @@ pub fn run() {
             // Keep the PC awake so Atlas answers the owner's other devices
             // (keep_awake.rs). Holds nothing on a satellite.
             keep_awake::spawn(handle.clone());
+            // Animations drop to 60 a second under battery saver (motion.js).
+            music::spawn_energy_watch(handle.clone());
 
             // A Watch with me session that was on when this app started gets
             // its sign back (look.rs).

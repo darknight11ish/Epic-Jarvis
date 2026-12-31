@@ -443,10 +443,11 @@ fun LiveScreen(
     // session that was already running plays nothing.
     val liveMove = key(status != null) { rememberSwitchMove(on, big = true) }
     val liveAccent = LocalAccent.current
+    val liveSparks = com.jarvis.client.ui.theme.LocalAnimTint.current
 
     Column(
         modifier.fillMaxSize().background(chrome.surface0).chargeSweep(liveMove)
-            .chargeSparks(liveMove, liveAccent).navigationBarsPadding().imePadding(),
+            .chargeSparks(liveMove, liveSparks).navigationBarsPadding().imePadding(),
     ) {
         TopBar(
             LiveRules.TITLE,
