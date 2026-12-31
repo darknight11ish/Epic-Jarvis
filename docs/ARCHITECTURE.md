@@ -615,6 +615,28 @@ a picture the owner attaches to a chat is cleaned the same way before any model 
 owner's "Yes, clean them too"), and one that cannot be checked is withheld;
 like the others, a pattern list never recognises everything.
 
+**The technical audit log is OFF unless the owner agreed (2026-12-31, LOG-03).**
+The daily JSON-lines record (`~/.openjarvis/logs/jarvis-YYYY-MM-DD.jsonl`) is
+written only when **both** `[logging] enabled = true` and
+`[logging] owner_consented = true` are in `jarvis-framework.toml`. A fresh
+install ships both false. An existing PC whose file still says only
+`enabled = true` - what every release before that date shipped - is OFF: the
+old value was the installer's default, not the owner's answer, and nothing
+rewrites the owner's file. `jarvis_framework.logging_enabled()` is false in all
+of those cases, `audit_log()` returns False without touching disk, and setting
+either key false stops the log at once. Writing is the single switch: the dead
+`log_every_routing_decision`, `log_every_tool_call` and
+`log_every_self_modification_attempt` flags were removed, and every remaining
+`[logging]` key is read by code (`enabled`/`owner_consented` here,
+`log_directory` in `log_dir()`, `retention_days` in `prune_logs()`,
+`redact_private_content_in_logs`/`log_unclassified_prompts` in `jarvis_gate`).
+The log is still not private - redaction is the gate's, per destination, and
+modules send ids and counts only. Skill discovery writes nothing and offers
+nothing while logging is off (its view says why), and tool history returns
+`logging: false` with a note that any counts come only from old log files left
+on disk for the cleanup command and the 90-day pruner. The outside log and the
+other histories are separate stores with their own decisions.
+
 **A key is not in the string at all: the blind credential vault**
 (2026-10-14, `jarvis_vault.py`, JARVIS-API §134). Every redactor above is a
 filter on text that already holds the secret - they reduce what a leak costs,

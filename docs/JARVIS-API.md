@@ -2366,7 +2366,7 @@ path ever appears in it (`routes.rs:67-101`).
 | `/api/animal` | GET / POST | `animal.rs` | `JarvisApi.animal` / `animalPost` | `animal.patch` (2026-09-28): the shared animal switches with the PC's words; ONE change per POST, no card. §93. |
 | `/api/feedback/counts` | GET | **no** | **no** (not built - see the `turn_id` note in §4) | `feedback.patch`. Token + origin. `{"facts": {"<fact id>": {"helpful", "harmful"}}, "skill_notes": {same shape}, "answers_marked": {"right", "wrong"}, "retire_cards_raised", "threshold": {"min_wrong": 5, "ratio": 3}, "note"}`. Match a fact id to its words with `/api/memory/facts`, and show `note` with the counts: a fact in a wrong answer did not necessarily cause it. `503` if `jarvis_feedback.py` is missing. |
 | `/api/feedback/mark?turn_id=<id>` | GET | **no** | **no** - not needed: the phone keeps the mark for the one answer on screen in memory, and that answer is gone when the app is | `feedback.patch`. The current mark on one answer: `200 {"turn_id", "mark"}` (`"right"`, `"wrong"` or `"none"`), `404` if the id is unknown on this machine. |
-| `/api/skills/suggestions` | GET | **no** | **no** | `skill-suggest.patch`. Read-only, same guard as `/api/skills`. `{available, enabled, recording, tier, why_off, min_repeats, window_days, every_hours, in_flight, next_offer_after, ledger_error, note, chains: [{chain, turns, last_seen, status}], offers: [newest first, up to 50]}`; `status` is `eligible`, `counting`, `asked_before`, `declined`, `saved` or `covered`. `{"available": false, "reason"}` if the module is missing. **No approve or save button on this screen** - an offer is decided only on its approval card (§3, action `modify_own_code`). |
+| `/api/skills/suggestions` | GET | **no** | **no** | `skill-suggest.patch`. Read-only, same guard as `/api/skills`. `{available, enabled, recording, tier, why_off, min_repeats, window_days, every_hours, in_flight, next_offer_after, ledger_error, note, chains: [{chain, turns, last_seen, status}], offers: [newest first, up to 50]}`; `status` is `eligible`, `counting`, `asked_before`, `declined`, `saved` or `covered`. `recording` is false and `why_off` says why when the technical audit log is off (the shipped default; it needs both `[logging] enabled = true` and `owner_consented = true` in `jarvis-framework.toml`); with logging off no chains are counted from old daily files and no offer is made. `{"available": false, "reason"}` if the module is missing. **No approve or save button on this screen** - an offer is decided only on its approval card (§3, action `modify_own_code`). |
 | `/api/history?limit=&before=&archived=` | GET | `brain/history.rs` `brain_history_list` (Brain, History) | `JarvisApi.history` (Brain, Chat history) | `chat-history.patch`, `jarvis_chat_log.py`, 2026-09-24 - **§18**. Token + origin. The switch's state (`enabled`, `recording`, `why_not`, `waiting`, `keep_days`, `encrypted`) and `conversations`, newest first: `[{id, title, started, updated, turns, device, has_voice, tainted, archived, merged}]` (`merged`: made by a merge, §18.10). `limit` 1-100 (default 30); `before=<updated>` pages to older ones. `archived=1` (or `true`) lists ONLY the archived chats; absent or `0` is the ordinary list - only the chats NOT archived (added 2026-10-30, §18.3). `503 {"available": false, "error", "reason"}` if `jarvis_chat_log.py` is missing. |
 | `/api/memory/learning` | GET | `brain_memory_learning_status` (`brain/auto_learn.rs`) | `JarvisApi.autoLearnSettings` | `auto-learn.patch`, `jarvis_auto_learn.py`, 2026-09-24 - **§19**. Token + origin. The learning switches in one read: `{"enabled", "auto", "auto_sensitive", "auto_waiting", "sensitive_waiting", "auto_last", "sensitive_last", ...}` (`enabled` is background learning's own switch). Before this, only the POST existed. `503 {"available": false, "error", "reason"}` if `jarvis_auto_learn.py` is missing. |
 | `/api/memory/auto?limit=&before=` | GET | `brain_memory_auto_list` (hidden with the other memory lists under Windows Hello) | `JarvisApi.autoFacts` (hidden under "Hide memory lists and chat history") | `auto-learn.patch` - **§19**. "Saved automatically": `{"facts": [{id, text, saved_at, provenance, device}], "auto", "auto_sensitive"}`, current facts only, newest first; `limit` 1-100 (default 30); `before=<saved_at>` pages to older ones (floored to whole seconds; a page never splits a second). |
@@ -48651,6 +48651,20 @@ It is read from the log Atlas already keeps: one line per turn that used tools
 (`agent.chain`), and one `tools.switch` line for every switch change. Quick
 commands that use no AI model are not tool calls and are not counted; editing
 the settings file by hand writes no line.
+
+**The technical audit log is off unless the owner agreed to it (LOG-03,
+2026-12-31).** `logging` is `jarvis_framework.logging_enabled()`: true only
+when **both** `[logging] enabled = true` and `[logging] owner_consented = true`
+are in `jarvis-framework.toml`. A fresh install ships both false; an existing
+PC whose file still says only `enabled = true` (what every earlier release
+shipped) is OFF, because that value was the installer's default, not the
+owner's answer. Nothing rewrites the owner's file; the owner agrees by setting
+both lines true by hand. When `logging` is false, `note` says so and that any
+counts here come only from old daily log files still on the PC: no new tool
+use or switch change is recorded, and the route still lists each tool's switch
+state. The desktop and the phone both print "Logging is off on this PC, so new
+use is not recorded." The dead `log_every_*` keys are gone; writing the log is
+the single switch.
 
 With `?app_locked=1` or `?hide_memory_lists=1`, or while the PC says it is
 locked: `{"ok": false, "withheld": true, "why", "tools": [], "changes": []}`.

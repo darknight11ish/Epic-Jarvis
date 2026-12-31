@@ -134,14 +134,35 @@ def _gate_lines_script(extra: str = "") -> str:
     )
 
 
+def _consented_cfg(folder: Path, log_directory=None) -> Path:
+    """A throwaway config that explicitly agrees to the technical audit log.
+
+    These cases are about WHERE audit lines go, so the child must write some.
+    The shipped default is OFF (and an old `enabled = true` alone is not
+    consent - test_audit_log_consent.py and the test at the bottom of this file
+    cover that), so a child that should write gets both keys true here. With no
+    log_directory the framework's own default is still ~/.openjarvis/logs under
+    the child's throwaway HOME, which is what cases (1) and (4) measure.
+    """
+    p = folder / "jarvis-framework.toml"
+    body = "[logging]\nenabled = true\nowner_consented = true\n"
+    if log_directory is not None:
+        body += f"log_directory = '{Path(log_directory).as_posix()}'\n"
+    p.write_text(body, encoding="utf-8")
+    return p
+
+
 def t_control_only_the_db_redirected_writes_the_real_log():
     """(1) The hazard: a suite that redirects ONLY its approvals DB still wrote
     the owner's real log. In a throwaway HOME, so nothing real is touched."""
     home = _fresh("jarvis-logiso-home-")
     db = _fresh("jarvis-logiso-approvals-") / "approvals.db"
+    cfgdir = _fresh("jarvis-logiso-config-")
+    cfg = _consented_cfg(cfgdir)
     try:
         r = _run(["-c", _gate_lines_script()],
-                 _child_env(home, JARVIS_APPROVALS_DB=str(db)))
+                 _child_env(home, JARVIS_APPROVALS_DB=str(db),
+                            JARVIS_FRAMEWORK_TOML=str(cfg)))
         check("CONTROL: the child ran", r.returncode == 0, r.stderr[-600:])
         files = _log_files(home)
         check("CONTROL: redirecting only the approvals DB still writes HOME's log",
@@ -153,7 +174,7 @@ def t_control_only_the_db_redirected_writes_the_real_log():
         check("CONTROL: ... while the approvals DB itself went to its own folder",
               not any("approvals" in p for p in files), files)
     finally:
-        _clean(home, db.parent)
+        _clean(home, db.parent, cfgdir)
 
 
 def t_the_runner_override_keeps_the_log_out_of_home():
@@ -163,10 +184,13 @@ def t_the_runner_override_keeps_the_log_out_of_home():
     home = _fresh("jarvis-logiso-home-")
     db = _fresh("jarvis-logiso-approvals-") / "approvals.db"
     logs = _fresh("jarvis-logiso-logs-")
+    cfgdir = _fresh("jarvis-logiso-config-")
+    cfg = _consented_cfg(cfgdir)
     try:
         r = _run(["-c", _gate_lines_script()],
                  _child_env(home, JARVIS_APPROVALS_DB=str(db),
-                            JARVIS_LOG_DIR=str(logs)))
+                            JARVIS_LOG_DIR=str(logs),
+                            JARVIS_FRAMEWORK_TOML=str(cfg)))
         check("the child ran", r.returncode == 0, r.stderr[-600:])
         check("nothing of Atlas's was written under HOME", _log_files(home) == [],
               _log_files(home))
@@ -184,7 +208,7 @@ def t_the_runner_override_keeps_the_log_out_of_home():
         check("... because the framework's own log_dir() says so",
               Path(said.get("log_dir", "/nonexistent")) == logs, said)
     finally:
-        _clean(home, db.parent, logs)
+        _clean(home, db.parent, logs, cfgdir)
 
 
 def t_the_override_wins_over_a_config_that_names_a_real_path():
@@ -197,6 +221,8 @@ def t_the_override_wins_over_a_config_that_names_a_real_path():
     config_named = home / "config-named-logs"
     try:
         cfg.write_text("[logging]\n"
+                       "enabled = true\n"
+                       "owner_consented = true\n"
                        f"log_directory = '{config_named.as_posix()}'\n",
                        encoding="utf-8")
         r = _run(["-c", _gate_lines_script()],
@@ -218,7 +244,10 @@ def t_the_default_is_unchanged_without_the_override():
     cfg = _fresh("jarvis-logiso-config-") / "jarvis-framework.toml"
     try:
         # A config with no [logging].log_directory: the fallback is LOG_DIR.
-        cfg.write_text("[autonomy]\n", encoding="utf-8")
+        # It explicitly agrees to the log so this case still measures where the
+        # lines go (the shipped default is OFF; see test_audit_log_consent.py).
+        cfg.write_text("[logging]\nenabled = true\nowner_consented = true\n",
+                       encoding="utf-8")
         r = _run(["-c", _gate_lines_script()],
                  _child_env(home, JARVIS_FRAMEWORK_TOML=str(cfg)))
         check("the child ran", r.returncode == 0, r.stderr[-600:])
@@ -358,7 +387,9 @@ def t_a_hand_run_test_file_gets_a_throwaway_log():
     fake = _fresh("jarvis-logiso-fake-")
     cfg = _fresh("jarvis-logiso-config-") / "jarvis-framework.toml"
     # A config with no [logging].log_directory: the fallback is the real folder.
-    cfg.write_text("[autonomy]\n", encoding="utf-8")
+    # It explicitly agrees to the log, so the guard has something to redirect.
+    cfg.write_text("[logging]\nenabled = true\nowner_consented = true\n",
+                   encoding="utf-8")
     redirected = None
     try:
         suite = _fake_suite(fake, "test_direct_run.py")
@@ -395,7 +426,8 @@ def t_the_override_still_wins_over_the_guard():
     fake = _fresh("jarvis-logiso-fake-")
     logs = _fresh("jarvis-logiso-logs-")
     cfg = _fresh("jarvis-logiso-config-") / "jarvis-framework.toml"
-    cfg.write_text("[autonomy]\n", encoding="utf-8")
+    cfg.write_text("[logging]\nenabled = true\nowner_consented = true\n",
+                   encoding="utf-8")
     try:
         suite = _fake_suite(fake, "test_direct_run.py")
         r = _run_file(suite, _child_env(home, JARVIS_FRAMEWORK_TOML=str(cfg),
@@ -421,7 +453,8 @@ def t_a_non_test_main_is_untouched():
     home = _fresh("jarvis-logiso-home-")
     fake = _fresh("jarvis-logiso-fake-")
     cfg = _fresh("jarvis-logiso-config-") / "jarvis-framework.toml"
-    cfg.write_text("[autonomy]\n", encoding="utf-8")
+    cfg.write_text("[logging]\nenabled = true\nowner_consented = true\n",
+                   encoding="utf-8")
     try:
         app = _fake_suite(fake, "fake_app.py")
         r = _run_file(app, _child_env(home, JARVIS_FRAMEWORK_TOML=str(cfg)))
@@ -449,6 +482,8 @@ def t_a_config_naming_a_temp_folder_is_left_alone():
     config_named = _fresh("jarvis-logiso-config-named-")
     cfg = _fresh("jarvis-logiso-config-") / "jarvis-framework.toml"
     cfg.write_text("[logging]\n"
+                   "enabled = true\n"
+                   "owner_consented = true\n"
                    f"log_directory = '{config_named.as_posix()}'\n",
                    encoding="utf-8")
     try:
@@ -466,6 +501,33 @@ def t_a_config_naming_a_temp_folder_is_left_alone():
               Path(said.get("log_dir", "/nonexistent")) == config_named, said)
     finally:
         _clean(home, fake, cfg.parent, config_named)
+
+
+def t_an_old_config_with_only_enabled_true_writes_nothing():
+    """(11) The old shipped shape is not consent. `enabled = true` alone - what
+    every install before 2026-12-31 had - writes nothing, even when
+    JARVIS_LOG_DIR names exactly where the log would go. Old files are neither
+    written nor deleted; logging is simply off until `owner_consented = true`."""
+    home = _fresh("jarvis-logiso-home-")
+    cfgdir = _fresh("jarvis-logiso-config-")
+    logs = _fresh("jarvis-logiso-logs-")
+    cfg = cfgdir / "jarvis-framework.toml"
+    cfg.write_text("[logging]\nenabled = true\n"
+                   f"log_directory = '{logs.as_posix()}'\n", encoding="utf-8")
+    try:
+        r = _run(["-c", _gate_lines_script()],
+                 _child_env(home, JARVIS_FRAMEWORK_TOML=str(cfg),
+                            JARVIS_LOG_DIR=str(logs)))
+        check("the old-config child ran", r.returncode == 0, r.stderr[-600:])
+        check("an old config with only enabled = true writes nothing",
+              _log_files(logs) == [], _log_files(logs))
+        check("... and nothing under HOME either", _log_files(home) == [],
+              _log_files(home))
+        said = json.loads((r.stdout or "{}").splitlines()[0] or "{}")
+        check("... while log_dir() still reports the folder it would have used",
+              Path(said.get("log_dir", "/nonexistent")) == logs, said)
+    finally:
+        _clean(home, cfgdir, logs)
 
 
 def _clean(*paths):

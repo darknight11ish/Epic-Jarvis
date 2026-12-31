@@ -432,6 +432,19 @@ def t_the_config_ships_with_the_setting_it_needs():
           "retention_days" in src, f"looked in {toml}")
     check("...and its logging section is the one that owns it",
           "[logging]" in src, f"looked in {toml}")
+    # LOG-03 (2026-12-31): the technical audit log ships OFF, and the old dead
+    # log_every_* flags are gone. The consent behaviour itself is proved in
+    # test_audit_log_consent.py; this pins the template this suite reads.
+    try:
+        import tomllib
+        logging_cfg = tomllib.loads(src).get("logging", {})
+    except Exception:
+        logging_cfg = {}
+    check("the shipped config ships the technical audit log OFF",
+          logging_cfg.get("enabled") is False
+          and logging_cfg.get("owner_consented") is False, logging_cfg)
+    check("... and has no dead log_every_* flags",
+          not [k for k in logging_cfg if k.startswith("log_every_")], logging_cfg)
 
 
 if __name__ == "__main__":

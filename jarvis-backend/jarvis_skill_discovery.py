@@ -6,6 +6,11 @@ Every time the tool loop (jarvis_agent.run_local_turn) finishes a turn that
 used tools, it writes ONE line to the audit log Atlas already keeps: a random
 turn id and the names of the tools, in order, with whether each one ran. No
 arguments, no results, no words from the conversation - tool names only.
+That line is written only while the owner has agreed to the technical audit
+log: `[logging] enabled = true` AND `owner_consented = true` in
+jarvis-framework.toml. With logging off (the shipped default, and the state of
+an older PC whose file says only `enabled = true`) nothing is written and no
+skill offer is made; `view()` says why.
 
 This module reads those lines back, counts which chains of tools (for example
 "notes_search, then calendar_read") have run in several separate turns, and
@@ -149,6 +154,24 @@ def _fw_audit(event: str, detail: dict) -> bool:
     return bool(_fw().audit_log(event, detail))
 
 
+def _recording(*, log_dir=None) -> bool:
+    """Whether tool-using turns are being counted for a skill offer.
+
+    A caller that hands in its own `log_dir` is reading a log it chose (a test,
+    or a bespoke reader), so that counts as on. The live log is read only when
+    the owner has agreed to the technical audit log: `logging_enabled()` is
+    false for a fresh install and for an old config that still says only
+    `enabled = true`, so no stale count can become an offer on a PC that never
+    agreed.
+    """
+    if log_dir is not None:
+        return True
+    try:
+        return bool(_fw().logging_enabled())
+    except Exception:
+        return False
+
+
 def _fw_tier(action: str) -> str:
     return str(_fw().action_tier(action))
 
@@ -195,6 +218,10 @@ def record_turn(steps: list, *, origin: Optional[str] = None,
     `origin` is for the backend to set, never the model: "owner" for a turn
     the owner typed or said. It is recorded only when given; a record that
     carries an origin other than "owner" is not counted (see read_turns).
+
+    When the owner has not agreed to the technical audit log, `audit_log()`
+    writes nothing and this returns False, so the tool loop does not ask for
+    an offer either.
     """
     clean = []
     for s in steps or []:
@@ -573,6 +600,8 @@ def plan(*, now: Optional[float] = None, log_dir=None, ledger=None,
     s = settings or _settings()
     if not s["enabled"]:
         return None
+    if not _recording(log_dir=log_dir):
+        return None
     now = time.time() if now is None else float(now)
     try:
         rows = load_ledger(ledger)
@@ -793,6 +822,8 @@ def maybe_offer_async(**kwargs) -> bool:
     starts ONE background thread that plans and, if there is something to
     offer, raises the card. Returns whether a thread was started. Never
     blocks the caller and never raises."""
+    if kwargs.get("log_dir") is None and not _recording():
+        return False
     if not _IN_FLIGHT.acquire(blocking=False):
         return False
 
@@ -858,10 +889,7 @@ def view(*, now: Optional[float] = None, log_dir=None, ledger=None,
         tier = (tier_of or _fw_tier)(ACTION)
     except Exception:
         tier = "unknown"
-    try:
-        recording = bool(_fw().logging_enabled()) if log_dir is None else True
-    except Exception:
-        recording = False
+    recording = _recording(log_dir=log_dir)
     out = {
         "available": True,
         "enabled": s["enabled"],
@@ -871,15 +899,22 @@ def view(*, now: Optional[float] = None, log_dir=None, ledger=None,
         "window_days": s["window_days"],
         "every_hours": s["every_hours"],
         "in_flight": _IN_FLIGHT.locked(),
-        "note": "Counted from tool names in the local audit log. No conversation "
-                "text is read, stored or sent anywhere. An offer arrives as an "
-                "ordinary approval card (action modify_own_code), one at a time.",
+        "note": "Counted from tool names in the local audit log, which is "
+                "written only while the technical audit log is on. No "
+                "conversation text is read, stored or sent anywhere. An offer "
+                "arrives as an ordinary approval card (action modify_own_code), "
+                "one at a time.",
     }
     why_off = None
     if not s["enabled"]:
         why_off = "turned off in jarvis-framework.toml ([skills] enabled or suggest_skills)"
     elif not recording:
-        why_off = "the audit log is off ([logging] enabled = false), so nothing is counted"
+        try:
+            why_off = (_fw().logging_off_reason() or
+                       "the technical audit log is off")
+        except Exception:
+            why_off = "the technical audit log is off"
+        why_off += ", so nothing is counted and no offers are made"
     elif tier != "ask":
         why_off = (f"{ACTION} is tier {tier!r}; offers need 'ask', so none are made")
     out["why_off"] = why_off
@@ -890,9 +925,14 @@ def view(*, now: Optional[float] = None, log_dir=None, ledger=None,
         rows = []
         out["ledger_error"] = str(exc)
     last = _last_offer_at(rows)
-    out["next_offer_after"] = (last + s["every_hours"] * 3600) if last is not None else None
+    out["next_offer_after"] = ((last + s["every_hours"] * 3600)
+                               if recording and last is not None else None)
     decisions = _decisions(rows)
-    counts = count_chains(read_turns(s["window_days"], log_dir=log_dir, now=now))
+    # With logging off, old daily files may still sit on disk for the cleanup
+    # command; they are not counted here, so a stale routine cannot appear as
+    # an eligible offer on a PC whose owner never agreed to the log.
+    counts = (count_chains(read_turns(s["window_days"], log_dir=log_dir, now=now))
+              if recording else {})
     top = ranked(counts, 1)[:20]
     chains = []
     for c in top:

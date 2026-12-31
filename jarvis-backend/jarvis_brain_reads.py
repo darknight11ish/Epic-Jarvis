@@ -165,6 +165,14 @@ TOOL_CHANGES_SHOWN = 30
 TOOL_HISTORY_NOTE = ("Counts what the AI model asked for. Answers that needed no "
                      "AI model, and changes made by editing the settings file, are "
                      "not listed.")
+#: Shown instead of TOOL_HISTORY_NOTE while the technical audit log is off: the
+#: reader may still find old daily files, and says plainly that nothing new is
+#: being recorded. The log is off by default and on only with the owner's
+#: explicit `[logging] enabled = true` and `owner_consented = true`.
+TOOL_HISTORY_NOTE_OFF = ("The technical audit log is off on this PC, so new tool "
+                         "use and tool switch changes are not recorded. Anything "
+                         "counted here comes only from old log files already on "
+                         "this PC.")
 #: One person's dossier (Pillar 16's read-only builder, #540's module), opened
 #: by clicking a person in the apps' "People and things" (LM-4). A GET; the
 #: module is the authority on the answer and on its own privacy rule.
@@ -630,7 +638,10 @@ def tool_history_view(params, *, history=None, enabled=None, known=None,
                       label=None, logging=None) -> tuple:
     """(status, reply) for GET /api/tools/history: every tool with whether it
     is on, how often it ran in the last 90 days, and the latest on/off changes.
-    The keyword arguments are for tests."""
+    `logging` is the technical audit log's real state: when it is off (the
+    shipped default unless the owner agreed), the answer says so and its
+    `note` says any counts are only from old log files. The keyword arguments
+    are for tests."""
     view = _lock_view(params)
     if view.get("locked"):
         return 200, {"ok": False, "withheld": True, "why": view.get("why") or "",
@@ -648,7 +659,9 @@ def tool_history_view(params, *, history=None, enabled=None, known=None,
         label = label or AF.tool_label
         if logging is None:
             import jarvis_framework as fw
-            logging = fw.logging_enabled() if hasattr(fw, "logging_enabled") else True
+            # Missing logging_enabled() means an older framework we cannot ask:
+            # do not claim the log is on. Newer code always has the function.
+            logging = bool(fw.logging_enabled()) if hasattr(fw, "logging_enabled") else False
     except Exception as exc:                                 # noqa: BLE001
         return 503, {"ok": False, "error": f"Tool history is not available on this PC "
                                            f"({type(exc).__name__})."}
@@ -684,7 +697,9 @@ def tool_history_view(params, *, history=None, enabled=None, known=None,
                      "changed": (newest.get(name) or {}).get("at")})
     rows.sort(key=lambda r: (-(r["last_used"] or 0), not r["on"], r["label"].lower()))
     return 200, {"ok": True, "withheld": False, "days": TOOL_HISTORY_DAYS,
-                 "logging": bool(logging), "note": TOOL_HISTORY_NOTE, "tools": rows,
+                 "logging": bool(logging),
+                 "note": TOOL_HISTORY_NOTE if logging else TOOL_HISTORY_NOTE_OFF,
+                 "tools": rows,
                  "changes": changes[::-1][:TOOL_CHANGES_SHOWN]}
 
 

@@ -64,8 +64,15 @@ os.environ["JARVIS_NTFY_SERVER"] = ""
 os.environ["JARVIS_APPROVAL_TIMEOUT"] = "2.0"
 os.environ["JARVIS_FRAMEWORK_TOML"] = str(_TMP / "jarvis-framework.toml")
 (_TMP / "config").mkdir(parents=True, exist_ok=True)
-(_TMP / "jarvis-framework.toml").write_bytes(
-    (HERE / "rebuilt" / "jarvis-framework.toml").read_bytes())
+# This suite reads audit lines back from its own log (unapproved, refused,
+# chat-* actions), so its temp settings explicitly agree to the technical audit
+# log. The shipped default is OFF, and an old `enabled = true` alone is not
+# consent (test_audit_log_consent.py proves both).
+_SHIPPED_TOML = (HERE / "rebuilt" / "jarvis-framework.toml").read_bytes()
+_CONSENTED_TOML = _SHIPPED_TOML.replace(
+    b"[logging]\nenabled = false\nowner_consented = false",
+    b"[logging]\nenabled = true\nowner_consented = true")
+(_TMP / "jarvis-framework.toml").write_bytes(_CONSENTED_TOML)
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
@@ -240,8 +247,7 @@ def fresh():
         AF._T_STATE["withdrawn"].clear()
         AF._T_STATE["latest"].clear()
         AF._T_STATE["last"].clear()
-    (_TMP / "jarvis-framework.toml").write_bytes(
-        (HERE / "rebuilt" / "jarvis-framework.toml").read_bytes())
+    (_TMP / "jarvis-framework.toml").write_bytes(_CONSENTED_TOML)
     AF._reload()
     EXECUTED.clear()
 

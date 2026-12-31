@@ -94,6 +94,14 @@ if str(HERE / "rebuilt") not in sys.path:
 # instant, card-free stop could not be tested at all.
 shutil.copyfile(HERE / "rebuilt" / "jarvis-framework.toml",
                 _TMP / "config" / "jarvis-framework.toml")
+# This suite reads the audit lines a grant and a revoke write, so its temp
+# settings explicitly agree to the technical audit log. The shipped default is
+# OFF, and an old `enabled = true` alone is not consent
+# (test_audit_log_consent.py proves both).
+_cfg_path = _TMP / "config" / "jarvis-framework.toml"
+_cfg_path.write_bytes(_cfg_path.read_bytes().replace(
+    b"[logging]\nenabled = false\nowner_consented = false",
+    b"[logging]\nenabled = true\nowner_consented = true"))
 
 import jarvis_agent as AG  # noqa: E402
 import jarvis_search as WS  # noqa: E402

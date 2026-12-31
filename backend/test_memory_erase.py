@@ -78,7 +78,11 @@ import jarvis_framework as FW  # noqa: E402
 #: surviving suites redirect this by patching `load_framework`; the two lines
 #: below do exactly that, the same way backend/test_skill_discovery.py does.
 LOGS = _TMP / "logs"
-_CFG = {"logging": {"enabled": True, "log_directory": str(LOGS)}}
+# This suite reads back the audit lines it wrote, so its temp config explicitly
+# agrees to the technical audit log (`enabled` AND `owner_consented`; an old
+# `enabled = true` alone is not consent - see test_audit_log_consent.py).
+_CFG = {"logging": {"enabled": True, "owner_consented": True,
+                    "log_directory": str(LOGS)}}
 FW.load_framework = lambda *a, **k: json.loads(json.dumps(_CFG))
 
 PASSED, FAILED = [], []

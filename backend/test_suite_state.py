@@ -126,10 +126,22 @@ def _run(args, env):
 
 def _owner_like_backend() -> Path:
     """A backend folder shaped like the owner's: the shipped modules, and the
-    shipped config BESIDE them, whose log_directory is ~/.openjarvis/logs/."""
+    shipped config BESIDE them, whose log_directory is ~/.openjarvis/logs/.
+
+    The technical audit log is explicitly turned ON for this control: the
+    control measures where audit lines go, and the shipped default is OFF
+    (test_audit_log_consent.py proves the default). Only the [logging]
+    enabled/owner_consented pair changes; log_directory is the shipped one."""
     d = R.stage()
-    shutil.copy2(TOML, d / R.CONFIG_NAME)
+    (d / R.CONFIG_NAME).write_text(_logging_on_toml(), encoding="utf-8", newline="\n")
     return d
+
+
+def _logging_on_toml() -> str:
+    """The shipped config with the technical audit log explicitly agreed to."""
+    return TOML.read_text(encoding="utf-8").replace(
+        "[logging]\nenabled = false\nowner_consented = false",
+        "[logging]\nenabled = true\nowner_consented = true")
 
 
 def t_the_config_copy_changes_only_log_directory():
@@ -152,11 +164,17 @@ def t_the_config_copy_changes_only_log_directory():
 
 def t_a_ci_run_leaves_home_alone():
     staged = R.stage()
+    cfgdir = Path(tempfile.mkdtemp(prefix="jarvis-state-cfg-"))
+    cfg = cfgdir / "jarvis-framework.toml"
+    cfg.write_text(_logging_on_toml(), encoding="utf-8", newline="\n")
     try:
         for suite in (SUITE, SUITE_REBUILT):
             home = Path(tempfile.mkdtemp(prefix="jarvis-empty-home-"))
             try:
-                r_direct = _run([HERE / suite], _env(home, JARVIS_BACKEND=str(staged)))
+                # The suite must write some audit lines for the guard to have
+                # something to redirect, so its config says yes explicitly.
+                r_direct = _run([HERE / suite], _env(
+                    home, JARVIS_BACKEND=str(staged), JARVIS_FRAMEWORK_TOML=str(cfg)))
                 before = _jarvis_files(home)
                 check(f"CONTROL (Ruling 8.5): {suite} run on its own writes NOTHING "
                       f"of Atlas's into HOME", before == [], before)
@@ -174,7 +192,8 @@ def t_a_ci_run_leaves_home_alone():
                     shutil.rmtree(where_direct, ignore_errors=True)
                 shutil.rmtree(home)
                 home.mkdir()
-                r = _run([HERE / "run_suites.py", suite], _env(home))
+                r = _run([HERE / "run_suites.py", suite],
+                         _env(home, JARVIS_FRAMEWORK_TOML=str(cfg)))
                 check(f"run_suites.py {suite} passes", r.returncode == 0, r.stdout[-800:])
                 # Only Atlas's own folder counts: onnxruntime (which the voice
                 # suites load) keeps a cache in ~/.cache whatever anyone does.
@@ -184,6 +203,7 @@ def t_a_ci_run_leaves_home_alone():
                 shutil.rmtree(home, ignore_errors=True)
     finally:
         shutil.rmtree(staged, ignore_errors=True)
+        shutil.rmtree(cfgdir, ignore_errors=True)
 
 
 def t_an_owner_like_run_leaves_home_alone():

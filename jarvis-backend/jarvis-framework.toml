@@ -1349,8 +1349,24 @@ complexity_threshold = 0.40
 # ------------------------------------------------------------------------
 # 6. LOGGING & AUDIT TRAIL
 # ------------------------------------------------------------------------
+# The technical audit log (~/.openjarvis/logs/jarvis-YYYY-MM-DD.jsonl) is OFF
+# unless the owner has explicitly agreed. It is not needed for the gate to
+# work: it is a debugging and forensics record of gate and routing events
+# (action names, ids, tiers, counts), kept 90 days.
+#
+# To agree, BOTH lines must be true:
+#     enabled = true
+#     owner_consented = true
+# `enabled = true` alone does nothing. A PC upgraded from a release that
+# shipped `enabled = true` (before 2026-12-31) still says only that: the old
+# value was the installer's default, not the owner's answer, so logging stays
+# OFF until `owner_consented = true` is added by hand. Nothing rewrites this
+# file for you and there is no in-app switch; edit this file and restart the
+# backend. Setting either line false turns the log off at once. Old daily
+# files are left for the cleanup command and the 90-day pruner below.
 [logging]
-enabled = true
+enabled = false
+owner_consented = false
 log_directory = "~/.openjarvis/logs/"
 # How many days of audit log to keep. After this many days a whole day's file
 # (jarvis-<date>.jsonl) is deleted, not trimmed or compressed. 0 or less keeps
@@ -1358,22 +1374,21 @@ log_directory = "~/.openjarvis/logs/"
 # event pump calls once a day; today's file is never deleted, even if it is
 # quiet enough to look old.
 retention_days = 90
-log_every_routing_decision = true      # lane, gate, reason, complexity score
-log_every_tool_call = true
-log_every_self_modification_attempt = true   # pass or fail, applied or not
+# Redaction is per-destination: jarvis_gate._redact obeys this line before a
+# gate line reaches the writer. The central writer itself does not redact, and
+# the log is not a private store - modules are expected to send ids and counts
+# only. A failed write prints once to stderr instead of vanishing.
 redact_private_content_in_logs = true  # log that a gate fired, never the private text
 
-# PARTIALLY ENFORCED. Written today, one JSON line each, to log_directory:
-#   - every routing decision (lane, gate, reason, complexity, taint)
-#   - every gate event: auto, notify, asked, approved, denied, expired, refused
-# Not written yet: self-modification attempts, since no self-mod pipeline
-# exists to attempt anything (see pipeline_implemented above).
-# A failed log write now prints once to stderr instead of vanishing.
-# retention_days is now enforced too (2026-10-05): until then nothing called
-# prune_logs(), so the log grew with no cap - about 0.4 MB a day, ~130 MB a
-# year, for ever.
-persistence_implemented = true
-log_write_failures_are_visible = true
+# What the log holds when the two lines above are both true: one JSON line per
+# event in log_directory - every gate event (auto, notify, asked, approved,
+# denied, expired, refused), routing decisions (lane, gate, reason, complexity,
+# taint), and the events other modules write through audit_log(). There is no
+# self-modification-attempt event because no self-mod pipeline exists to
+# attempt anything. Writing the log is controlled by the single switch above;
+# the old log_every_routing_decision, log_every_tool_call and
+# log_every_self_modification_attempt keys were never read and were removed
+# on 2026-12-31.
 
 # OFF by default, and it should stay off except while you are deliberately
 # tuning the classifier. The gate maps a free-text confirmation prompt onto an

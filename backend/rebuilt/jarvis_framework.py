@@ -632,12 +632,13 @@ def all_tiers() -> dict:
 # What the config promises, and therefore what this has to do:
 #
 #   log_directory = "~/.openjarvis/logs/"      -> expanduser, and honour it
-#   persistence_implemented = true             -> "one JSON line each"
-#   log_write_failures_are_visible = true      -> "A failed log write now
-#                                                 prints once to stderr
-#                                                 instead of vanishing."
+#   enabled = true and owner_consented = true  -> write at all; anything else
+#                                                 writes nothing (see
+#                                                 logging_enabled below)
+#   one JSON line each, and a failed log write prints once to stderr instead
+#   of vanishing.
 #
-# That last line is a requirement, not a description, and it is the reason
+# That last part is a requirement, not a description, and it is the reason
 # this function is more than three lines long.
 
 _LOG_LOCK = threading.Lock()
@@ -686,11 +687,49 @@ def log_dir() -> Path:
 
 
 def logging_enabled() -> bool:
+    """Whether the technical audit log may be written.
+
+    OFF unless the owner has explicitly agreed. Two settings must BOTH say so
+    under `[logging]`:
+
+        enabled = true            the switch
+        owner_consented = true    the owner's own agreement
+
+    A missing config, a missing key, or any value that is not the boolean
+    True is OFF. That includes the old shipped config, which said only
+    `enabled = true`: that value was the installer's default, not the owner's
+    answer, so upgrading this code stops the log on an existing PC without
+    editing the owner's file and without treating the old default as consent.
+    A fresh install ships both false. To agree, the owner sets both true by
+    hand (the shipped jarvis-framework.toml comments say so).
+
+    The audit trail is useful for debugging and for the gate's record; it is
+    not needed for the gate to work, and the owner's rule (2026-12-30) is no
+    log without agreement or necessity. So this fails CLOSED, never open.
+    """
     cfg = section("logging")
-    # Default true: the config ships with enabled = true, and a missing config
-    # should not silently turn the audit trail off. A log that is not written
-    # is indistinguishable from an event that did not happen.
-    return bool(cfg.get("enabled", True))
+    return cfg.get("enabled") is True and cfg.get("owner_consented") is True
+
+
+def logging_off_reason() -> str:
+    """A short plain sentence saying why `logging_enabled()` is false, or "".
+
+    Read by the skill-discovery view so a screen says the real reason (switched
+    off vs the owner has not agreed), instead of the old, no-longer-true
+    "([logging] enabled = false)".
+    """
+    cfg = section("logging")
+    if logging_enabled():
+        return ""
+    if cfg.get("enabled") is not True:
+        if cfg.get("owner_consented") is True:
+            return ("the technical audit log is off: `[logging] enabled` is not true "
+                    "in jarvis-framework.toml")
+        return ("the technical audit log is off by default: set both "
+                "`[logging] enabled = true` and `owner_consented = true` in "
+                "jarvis-framework.toml to agree")
+    return ("the technical audit log is off: the owner has not agreed to it "
+            "(`[logging] owner_consented` is not true in jarvis-framework.toml)")
 
 
 def audit_log(event: str, detail: Optional[dict] = None) -> bool:
@@ -708,6 +747,13 @@ def audit_log(event: str, detail: Optional[dict] = None) -> bool:
     records why that must not move: redaction is per-destination, and a
     redactor shared between a local log and an outbound push is how the same
     bug was shipped three times. A log-level redactor here would be a fourth.
+
+    WHEN IT IS OFF. `logging_enabled()` is false unless the owner has agreed
+    to the technical audit log (both `[logging] enabled = true` and
+    `owner_consented = true`). Then this returns False without touching the
+    disk at all: callers stay best-effort and no directory or file is made.
+    Old daily logs already on disk are left for `prune_logs()`/cleanup and are
+    never deleted here.
     """
     global _LOG_FAILED
     if not logging_enabled():
@@ -872,6 +918,7 @@ def status() -> dict:
         "config_dir": str(CONFIG_DIR),
         "log_dir": str(log_dir()),
         "logging_enabled": logging_enabled(),
+        "logging_owner_consented": section("logging").get("owner_consented") is True,
         "classified_actions": len(all_tiers()),
         "unknown_action_tier": unknown_action_tier(),
         "toml_parser": getattr(_toml, "__name__", None),

@@ -113,6 +113,24 @@ from _where import require_shipped  # noqa: E402
 require_shipped("jarvis_agent.py")
 import jarvis_agent as AG  # noqa: E402
 import _ollama_wire as W  # noqa: E402
+# This suite reads its own audit lines back (agent.owed, agent.owed_ran, ...),
+# so it explicitly agrees to the technical audit log for this run. The shipped
+# default is OFF, and an old `enabled = true` alone is not consent
+# (test_audit_log_consent.py proves both). JARVIS_LOG_DIR already points the
+# log at this run's throwaway folder above.
+import jarvis_framework as _FW  # noqa: E402
+_ORIG_LOAD = _FW.load_framework
+
+
+def _load_with_logging(*a, **k):
+    d = _ORIG_LOAD(*a, **k)
+    if isinstance(d, dict):
+        d.setdefault("logging", {}).update({"enabled": True,
+                                            "owner_consented": True})
+    return d
+
+
+_FW.load_framework = _load_with_logging
 
 # The owner's own settings must not reach these requests: the manner line and
 # the model/preset knowledge line are this PC's state, and are pinned by their

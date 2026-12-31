@@ -97,6 +97,18 @@ def main() -> int:
     check("a tool in the log but no longer built in is still listed", "shell_exec" in rows)
     check("one change logged twice is shown once, newest first",
           [c["on"] for c in out["changes"]] == [False, True], out["changes"])
+    # With the technical audit log off, the route says so and its note says
+    # any counts are only old files on the PC (test_audit_log_consent covers
+    # the real framework state; this pins the route's own words).
+    code, off = B.tool_history_view({}, **{**view, "logging": False})
+    check("logging off is reported and explained",
+          code == 200 and off.get("logging") is False
+          and off.get("note") == B.TOOL_HISTORY_NOTE_OFF
+          and "old log files" in off.get("note", ""), (code, off.get("logging"),
+                                                       off.get("note")))
+    check("... while the old counts are still listed honestly",
+          any(r["tool"] == "web_search" and r["used"] == 3 for r in off["tools"]),
+          off.get("tools"))
     code, out = B.tool_history_view({"app_locked": ["1"]}, **view)
     check("App lock withholds it", out.get("withheld") is True and out["tools"] == [], out)
     check("the path is one of this module's",

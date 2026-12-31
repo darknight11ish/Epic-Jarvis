@@ -272,8 +272,8 @@ class Framework(unittest.TestCase):
     def test_audit_log_survives_an_unserialisable_value(self):
         d = Path(_TMP) / "logs1"
         orig = FW.load_framework
-        FW.load_framework = lambda *a, **k: {"logging": {"enabled": True,
-                                                         "log_directory": str(d)}}
+        FW.load_framework = lambda *a, **k: {"logging": {
+            "enabled": True, "owner_consented": True, "log_directory": str(d)}}
         try:
             self.assertTrue(FW.audit_log("weird", {"p": Path("/x"), "s": {1, 2}}))
             written = "".join(f.read_text() for f in d.glob("*.jsonl"))
@@ -287,8 +287,8 @@ class Framework(unittest.TestCase):
         entry that cannot be parsed, which is the same as not having it."""
         d = Path(_TMP) / "logs2"
         orig = FW.load_framework
-        FW.load_framework = lambda *a, **k: {"logging": {"enabled": True,
-                                                         "log_directory": str(d)}}
+        FW.load_framework = lambda *a, **k: {"logging": {
+            "enabled": True, "owner_consented": True, "log_directory": str(d)}}
         try:
             def spam(n):
                 for i in range(40):

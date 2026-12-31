@@ -4978,12 +4978,22 @@ this repo:
 Guessing turns from timestamps would merge two turns a minute apart. The tool
 loop is the only code that knows where a turn starts and ends, so it writes
 the record - one `agent.chain` line per tool-using turn, into the **same**
-audit log, through the same writer. Still one log.
+audit log, through the same writer. Still one log. Since LOG-03 (2026-12-31)
+that line is written only while the technical audit log is on: `[logging]
+enabled = true` **and** `owner_consented = true`. With logging off (the shipped
+default) nothing is written, `record_turn()` returns False, the tool loop does
+not ask for an offer, and `plan()` makes none from old daily files;
+`/api/skills/suggestions` reports `recording: false` and says why in `why_off`.
 
 ## Rules it keeps (each has a test)
 
 - Counting only. Nothing in the module opens a network connection; the test
   replaces `socket.connect` with an error for the whole run.
+- Recorded only with the owner's agreement. The one audit line per tool-using
+  turn goes through `jarvis_framework.audit_log()`, which writes nothing unless
+  `[logging] enabled = true` and `owner_consented = true` are both in
+  `jarvis-framework.toml`. Without that consent no turn is counted and no
+  skill offer is made.
 - The skill text is built from tool **names** and the tool descriptions in
   `jarvis_agent.TOOLS`, which this project wrote. None of your messages are
   copied into it (OpenJarvis's version copies your past questions in as
@@ -5044,8 +5054,11 @@ audit log, through the same writer. Still one log.
 | `suggest_every_hours` | `24` | at most one card per this many hours. |
 
 Setting `modify_own_code = "never"` under `[autonomy.tiers]` also stops
-offers - and every other self-change - outright. If `[logging] enabled =
-false`, nothing is recorded, so nothing is ever offered.
+offers - and every other self-change - outright. The technical audit log ships
+OFF: `[logging] enabled = false` and `owner_consented = false`. It records
+nothing unless both are set true by hand (an old file that says only
+`enabled = true` is not consent), and when it is off nothing is recorded, so
+nothing is ever offered from new turns.
 
 ## `skill-suggest.patch` — the read-only route
 

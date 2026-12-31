@@ -50,16 +50,23 @@ BASE_TOML = REPO / "jarvis-backend" / "jarvis-framework.toml"
 GATE_BASE = REPO / "jarvis-backend" / "jarvis_gate.py"
 API_DOC = REPO / "docs" / "JARVIS-API.md"
 
-#: A settings file with the two tables the write path needs, and an EMPTY
+#: A settings file with the tables the write path needs, and an EMPTY
 #: [phone_apps], so "the list starts empty" is a fact of the fixture and not of
-#: whatever this PC happens to hold. The writer must work on the owner's real
-#: file too, so `t_the_owners_own_shape_is_left_alone` uses the shipped one.
+#: whatever this PC happens to hold. It also explicitly agrees to the technical
+#: audit log because this suite reads the phone_apps.* lines back; the shipped
+#: default is OFF and an old `enabled = true` alone is not consent. The writer
+#: must work on the owner's real file too, so
+#: `t_the_owners_own_shape_is_left_alone` uses the shipped one.
 MINIMAL = """# a fixture, not the owner's file
 [tools]
 enabled = ["web_search", "change_setting"]
 
 [autonomy.tiers]
 change_own_config = "ask"
+
+[logging]
+enabled = true
+owner_consented = true
 
 [phone_apps]
 """

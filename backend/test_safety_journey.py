@@ -84,7 +84,13 @@ require_shipped("jarvis_agent.py", "jarvis_owner_check.py", "jarvis_stop_all.py"
                 "jarvis_claims.py", "jarvis_vault_tools.py")
 
 _SHIPPED_TOML = (HERE / "rebuilt" / "jarvis-framework.toml").read_text(encoding="utf-8")
-_TOML.write_text(_SHIPPED_TOML, encoding="utf-8", newline="\n")
+# This suite reads its own audit lines back (gate.approved, gate.unstamped_
+# approval), so its temp config explicitly agrees to the technical audit log.
+# The shipped default is OFF; an old `enabled = true` alone is not consent.
+_LOGGING_ON_TOML = _SHIPPED_TOML.replace(
+    "[logging]\nenabled = false\nowner_consented = false",
+    "[logging]\nenabled = true\nowner_consented = true")
+_TOML.write_text(_LOGGING_ON_TOML, encoding="utf-8", newline="\n")
 
 # jarvis_gate.py is the owner's file: the installed one when there is one, else
 # the published base. Copied ALONE into its own folder, so nothing else in the
@@ -512,7 +518,7 @@ def t_an_unknown_action_is_never_approved_silently():
     # The settings file at its LOOSEST: unknown actions "auto", by name and by
     # default. Even so the gate must stop and ask.
     head = "[autonomy.tiers]\n"
-    loose = _SHIPPED_TOML.replace(head, head + 'unclassified_tool = "auto"\n', 1).replace(
+    loose = _LOGGING_ON_TOML.replace(head, head + 'unclassified_tool = "auto"\n', 1).replace(
         'unknown_action_tier = "ask"', 'unknown_action_tier = "auto"', 1)
     old_unknown = GATE.UNKNOWN_TIER
     try:
@@ -559,7 +565,7 @@ def t_an_unknown_action_is_never_approved_silently():
     finally:
         AG.TOOLS.pop(name, None)
         GATE.UNKNOWN_TIER = old_unknown
-        _TOML.write_text(_SHIPPED_TOML, encoding="utf-8", newline="\n")
+        _TOML.write_text(_LOGGING_ON_TOML, encoding="utf-8", newline="\n")
         GATE.fw.reload_framework()
 
 

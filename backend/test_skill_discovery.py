@@ -54,7 +54,11 @@ require_shipped("jarvis_skill_discovery.py", "jarvis_agent.py")
 import jarvis_skill_discovery as SD  # noqa: E402
 
 LOGS = _TMP / "logs"
-_CFG = {"logging": {"enabled": True, "log_directory": str(LOGS)},
+# This suite reads back the lines it wrote, so its temp config explicitly
+# agrees to the technical audit log (which ships OFF; an old `enabled = true`
+# alone is not consent). The off behaviour is checked in test_audit_log_consent.
+_CFG = {"logging": {"enabled": True, "owner_consented": True,
+                    "log_directory": str(LOGS)},
         "autonomy": {"tiers": {"modify_own_code": "ask"}},
         "skills": {"enabled": True}}
 FW.load_framework = lambda *a, **k: json.loads(json.dumps(_CFG))

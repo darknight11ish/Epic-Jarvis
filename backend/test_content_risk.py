@@ -70,6 +70,17 @@ os.environ["OPENJARVIS_CONFIG_DIR"] = str(TMP / "config")
 os.environ["JARVIS_CONFIG_DIR"] = str(TMP / "config")
 os.environ["JARVIS_LOG_DIR"] = str(TMP / "logs")
 (TMP / "config").mkdir(parents=True, exist_ok=True)
+# This suite reads back the audit rows it wrote (content_risk.rushed), so its
+# temp config explicitly agrees to the technical audit log. The shipped default
+# is OFF, and an old `enabled = true` alone is not consent
+# (test_audit_log_consent.py proves both).
+_SHIPPED = (REPO / "backend" / "rebuilt" / "jarvis-framework.toml").read_text(
+    encoding="utf-8")
+_TOML = TMP / "config" / "jarvis-framework.toml"
+_TOML.write_text(_SHIPPED.replace(
+    "[logging]\nenabled = false\nowner_consented = false",
+    "[logging]\nenabled = true\nowner_consented = true"), encoding="utf-8")
+os.environ["JARVIS_FRAMEWORK_TOML"] = str(_TOML)
 
 # The published base is a complete program: jarvis_content_risk imports
 # jarvis_framework beside it and borrows jarvis_skills' rule table. Appended,
