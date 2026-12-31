@@ -1,5 +1,8 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
+import com.jarvis.client.ui.theme.LocalAccent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -81,7 +84,7 @@ fun MakeScreen(
     var idea by rememberSaveable { mutableStateOf("") }
     var asked by rememberSaveable { mutableStateOf("") }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0)) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk)) {
         TopBar(data?.label("title") ?: "Make your own", onBack, subtitle = data?.label("line"))
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())

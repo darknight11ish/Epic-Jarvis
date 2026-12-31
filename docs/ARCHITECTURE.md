@@ -3166,6 +3166,17 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+**One-sided for now: Liquid Glass** (2026-12-30). Aurora Glass is on both apps; Liquid Glass
+(bending bars and tabs, the draggable drop) is the desktop's only. On the desktop it bends only
+what is inside Atlas's own windows (Windows does not let a page read the desktop behind the Atlas
+bar). The phone version is not built: its tabs row sits above the list rather than over it, so there
+is nothing under it to bend without rearranging Home, and it could not be looked at where this was
+written (no emulator). It waits until the owner has approved the look on the PC.
+
+Its movements are all multiplied by one CSS variable, `--motion-slow` (1 by default), which is where
+an animation speed setting plugs in. No frame rate is capped: they run at the screen's own rate. Nothing the glass
+draws goes on or over Atlas's face or mark (`FACE_SELECTOR` in `liquid.js`).
+
 **The notice for a late update check (2026-12-27, JARVIS-API §158.6) is the PC's only.** It is about the PC's own update; the phone hears of it through the progress updates, when those are on.
 
 **Play queue (2026-12-27, JARVIS-API §291), on both sides**, with one difference: the phone lists a running queue on Home with Up, Remove, Skip and Stop, while the desktop lists and edits its queue by chat only ("what's in the queue", "remove number 2 from the queue"). Each device plays its own queue; a phone's sentence ending "on my PC" goes to the PC.
