@@ -129,6 +129,8 @@ import { readSwitchStyle, saveSwitchStyle, isStill, STILL_NOTE, SWITCH_INFO, SWI
 import {
   AREA_LABELS, MOTION_AREAS, MOTION_INFO, MOTION_STYLES, SYSTEM_NOTE,
   readMotion, saveMotionArea, saveMotionStyle, systemAsksStill,
+  ANIMATION_SPEEDS, ANIMATION_RATES, ANIMATION_RATE_INFO, SPEED_INFO,
+  saveAnimationSpeed, saveFrameRate, saveThemeColours,
 } from "./motion.js";
 import {
   GLASS_INFO, GLASS_LEVEL_LABELS, GLASS_LEVELS, GLASS_MODES, HIGH_CONTRAST_NOTE, readGlass,
@@ -1383,6 +1385,12 @@ function paintMotionRows() {
     }
   }
   if (motionNote) motionNote.textContent = systemAsksStill() ? SYSTEM_NOTE : MOTION_INFO[now.style].line;
+  for (const b of document.querySelectorAll("button[data-anim-pick]")) {
+    const [kind, value] = b.dataset.animPick.split(":");
+    const mine = kind === "speed" ? now.speed
+      : kind === "rate" ? now.rate : (now.themeColours ? "on" : "off");
+    b.setAttribute("aria-pressed", String(value === mine));
+  }
 }
 
 function motionButton(label, title, save, said) {
@@ -1418,6 +1426,20 @@ if (motionAreas) {
       () => `${AREA_LABELS[area]} ${readMotion().off.includes(area) ? "held still" : "move"}.`);
     b.dataset.motionArea = area;
     motionAreas.append(b);
+  }
+}
+for (const [id, kind, values, label, save] of [
+  ["anim-speed", "speed", ANIMATION_SPEEDS, (v) => SPEED_INFO[v].label, saveAnimationSpeed],
+  ["anim-rate", "rate", ANIMATION_RATES, (v) => ANIMATION_RATE_INFO[v].label, saveFrameRate],
+  ["anim-colours", "colours", ["on", "off"], (v) => (v === "on" ? "On" : "Off"),
+    (v) => saveThemeColours(v === "on")],
+]) {
+  const box = $(id);
+  if (!box) continue;
+  for (const value of values) {
+    const b = motionButton(label(value), "", () => save(value), () => `${label(value)}.`);
+    b.dataset.animPick = `${kind}:${value}`;
+    box.append(b);
   }
 }
 paintMotionRows();

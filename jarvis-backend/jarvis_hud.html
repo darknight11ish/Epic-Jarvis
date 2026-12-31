@@ -145,6 +145,8 @@
     else root.removeAttribute("data-motion-off");
   }
   jarvisPaintMotion();
+  /* Speed, frame rate and animation colours are motion.js's own job. */
+  import("./motion.js").then(function (m) { m.followMotion(); }).catch(function () {});
   window.addEventListener("focus", jarvisPaintMotion);
   window.addEventListener("storage", function (e) {
     if (e.key === null || e.key === "jarvis.motion") jarvisPaintMotion();
@@ -3699,7 +3701,18 @@ html[data-hud-shell="split-stage"] .dock-label{
 /* The Motion setting's styles (2026-12-21, motion.js). Standard adds nothing,
    so this file changes no page until the owner picks something else. Linked
    after the page's own stylesheets so it wins over their speeds. Movement
-   only: no colour and no size, so nothing is ever hidden by it. */
+   only: no size, so nothing is ever hidden by it. The one colour here is the
+   "theme colours in animations" switch turned off. The overall speed is not
+   here: motion.js sets it on each animation as it starts. */
+
+/* A delay runs out before the page can set an animation's speed, so delays
+   are stretched here (motion.js sets the attribute). */
+:root { --anim-stretch: 2; }
+:root[data-anim-speed="three_quarters"] { --anim-stretch: 1.3333; }
+:root[data-anim-speed="full"] { --anim-stretch: 1; }
+:root[data-anim-colours="atlas"] {
+  --anim-rgb: 56 240 255;
+}
 
 :root[data-motion="calm"] {
   --ease: ease-out;
@@ -3781,12 +3794,14 @@ html.jarvis-asleep *::after {
 }
 
 .view:not([hidden]),
+.tabpanel:not([hidden]),
 body.settings-grouped main.page > :not([data-other-group]) {
   animation: page-fade calc(260ms * var(--pace, 1)) ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .view:not([hidden]),
+  .tabpanel:not([hidden]),
   body.settings-grouped main.page > :not([data-other-group]) {
     animation: none;
   }
@@ -9315,25 +9330,39 @@ async function sendOrQueue(){
   fqPaint();
 }
 
-/* Steps under answers (answer-steps.js): the same checklist the Atlas bar
- * shows, under a finished answer here, when the setting is on and a tool was
- * used. */
+/* Steps under answers: the Atlas bar's checklist (answer-steps.js, same
+ * setting and the same words) under a finished answer here. Written out in
+ * this page, not imported: the browser HUD serves only the files on its list. */
 function paintAnswerSteps(node, data){
-  if(!node || !data || !data.length) return;
-  import("./answer-steps.js").then((a) => {
-    if(!a.stepsOn()) return;
-    const lines = a.stepLines(a.finishSteps(data.reduce((rows, d) => a.addStep(rows, d), [])));
-    if(!lines.length) return;
-    const ul = document.createElement("ul");
-    ul.className = "answer-steps-rows";
-    ul.setAttribute("aria-label", a.STEPS_WORDS.title);
-    for(const line of lines){
-      const li = document.createElement("li");
-      li.textContent = line;
-      ul.appendChild(li);
+  let on = false;
+  try{ on = localStorage.getItem("jarvis.answerSteps") === "on"; }catch(e){}
+  if(!on || !node || !data) return;
+  const rows = [];
+  for(const d of data){
+    const tool = d && typeof d.tool === "string" && d.tool
+      ? (d.tool === "unknown" ? "a tool Atlas does not have" : d.tool) : "a tool";
+    if(d.phase === "tool_started") rows.push({tool, state:"now"});
+    else if(d.phase === "tool_refused") rows.push({tool, state:"refused"});
+    else if(d.phase === "tool_finished"){
+      const open = rows.filter(r => r.tool === tool && r.state === "now").pop();
+      const state = d.ok === false ? "failed" : "done";
+      if(open) open.state = state; else rows.push({tool, state});
     }
-    node.parentElement.appendChild(ul);
-  }).catch(() => {});
+  }
+  if(!rows.length) return;
+  const words = rows.map(r => r.state === "failed" ? `\u2717 ${r.tool} failed`
+    : r.state === "refused" ? `\u2717 ${r.tool} not allowed` : `\u2713 Used ${r.tool}`);
+  const shown = words.length <= 8 ? words
+    : words.slice(0, 7).concat(`and ${words.length - 7} more`);
+  const ul = document.createElement("ul");
+  ul.className = "answer-steps-rows";
+  ul.setAttribute("aria-label", "What Atlas did");
+  for(const line of shown){
+    const li = document.createElement("li");
+    li.textContent = line;
+    ul.appendChild(li);
+  }
+  node.parentElement.appendChild(ul);
 }
 
 async function send(){

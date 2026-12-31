@@ -2000,7 +2000,10 @@ class ChatLog:
                             (conversation_id,) + _OWN_MARKS).fetchone() is not None
                 except Exception:
                     found = True
-            if found or app_context or any(_not_own(m) for m in live):
+            # The question being asked: a missing mark is left to the agent's
+            # own rule for it; a later turn finds it in the history.
+            if found or app_context or any(
+                    m.get("provenance") is not None and _not_own(m) for m in live):
                 self._other[conversation_id] = True
                 while len(self._other) > LIVE_MAX:
                     self._other.pop(next(iter(self._other)))
