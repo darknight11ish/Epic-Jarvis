@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.parts
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
 import com.jarvis.client.ui.theme.LocalLiquid
 import com.jarvis.client.ui.theme.LiquidGlass
 import androidx.compose.ui.graphics.Brush
@@ -53,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.LinkState
 import com.jarvis.client.net.MenuWords
 import com.jarvis.client.ui.theme.LocalAccent
+import com.jarvis.client.ui.theme.LocalAnimTint
 import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.ui.theme.LocalMotion
 import com.jarvis.client.ui.theme.LocalRadii
@@ -1015,7 +1018,7 @@ fun Toggle(
                     Modifier
                 },
             )
-            .chargeSparks(move, onColor),
+            .chargeSparks(move, if (enabled) LocalAnimTint.current else onColor),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -1102,7 +1105,18 @@ fun Section(
 ) {
     // Only the head Section of a foldable menu takes this; anything inside it draws as normal.
     val fold = LocalMenuFold.current
-    Column(modifier.fillMaxWidth()) {
+    // Sci-fi: the one group the owner just opened, folded or added to.
+    var height by remember { mutableIntStateOf(0) }
+    var settled by remember { mutableStateOf(false) }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .onSizeChanged {
+                if (height != 0) settled = true
+                height = it.height
+            }
+            .scifiTrace(if (settled) height else 0, onlyActed = true),
+    ) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

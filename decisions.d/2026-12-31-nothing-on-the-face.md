@@ -1,1 +1,1 @@
-- **2026-12-31 — Nothing animated on or over any face:** the owner wants no added effects there, so the PC bar's small face lost its rim, state glows, squeeze and voice pulse.
+- **2026-12-31 — Nothing animated on or over any face:** the owner wants no added effects there, so the PC bar's small face lost its rim, state glows, squeeze and voice pulse. Rules: none.

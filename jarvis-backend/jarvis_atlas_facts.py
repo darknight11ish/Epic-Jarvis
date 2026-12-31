@@ -197,8 +197,10 @@ EXTRA_FACTS = (
      "Off by default; use Lite if the blur feels slow.",
      "glassy, glass look"),
     ("Motion setting",
-     "How much the apps move: Still, Calm, Standard, Lively, Liquid, Sci-fi or Custom.",
-     "Settings, or say \"set motion to calm\" or \"turn off animations\".",
+     "How much the apps move: Still, Calm, Standard, Lively, Liquid, Sci-fi or Custom, "
+     "plus Animation speed (half speed to start).",
+     "Settings, or say \"set motion to calm\", \"turn off animations\" or "
+     "\"set animation speed to full speed\".",
      "No card.",
      "It can only reduce what Windows or Android already allow.",
      "change the animations, turn off animations, motion"),

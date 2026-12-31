@@ -18805,7 +18805,7 @@ function visibleTabOrder() {
 /** The Edit button (menu-edit.js). Built on the first repaint, if the page has room. */
 let editMode = null;
 function startEditMode() {
-  const settings = $("open-settings");
+  const settings = $("refresh"); // the top bar's own buttons
   const view = $("view-galaxy");
   if (!settings || !view?.parentNode || typeof document.createComment !== "function") return null;
   const host = settings.parentNode;

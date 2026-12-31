@@ -41,6 +41,9 @@ object AppSettingRoute {
         "aurora_glass" to listOf("off", "on", "more", "less"),
         // The one Motion setting (2026-12-21): Look.motionChoice.
         "motion" to listOf("still", "calm", "standard", "lively", "liquid", "scifi", "custom"),
+        "animation_speed" to listOf("half", "three_quarters", "full", "faster", "slower"),
+        "animation_rate" to listOf("screen", "60"),
+        "animation_theme_colours" to ON_OFF,
         "motion_faces" to ON_OFF,
         "motion_switches" to ON_OFF,
         "motion_pages" to ON_OFF,

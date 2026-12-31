@@ -5456,6 +5456,36 @@ APP_SETTINGS: tuple = (
                         ("scifi", "scifi"), ("custom", "custom"), ("off", "still")),
                on_value="standard", off_value="still",
                noun="motion"),
+    # How fast things move, how often they are drawn, and whose colours the
+    # highlights use (2026-12-30, the owner: "Half speed looks like a good
+    # default, but make it so the user can adjust the speed easily through
+    # setting and chat"). Each app keeps its own (desktop: motion.js; phone:
+    # Look.motionChoice and the Screen refresh rate pick). Movement only.
+    AppSetting("animation_speed", "Animation speed", (APP_PC, APP_PHONE),
+               ("animation speed", "the animation speed", "the speed of the animations",
+                "the speed of animations"),
+               choices=(("half speed", "half"), ("half", "half"), ("slow", "half"),
+                        ("three quarters", "three_quarters"),
+                        ("three quarter speed", "three_quarters"),
+                        ("three quarters speed", "three_quarters"),
+                        ("medium", "three_quarters"), ("full speed", "full"),
+                        ("full", "full"), ("normal", "full"), ("fast", "full"),
+                        ("faster", "faster"), ("slower", "slower")),
+               noun="the animation speed"),
+    AppSetting("animation_rate", "Animation frame rate", (APP_PC, APP_PHONE),
+               ("animation frame rate", "the animation frame rate",
+                "animation refresh rate", "the animation refresh rate"),
+               choices=(("screens full rate", "screen"), ("the screens full rate", "screen"),
+                        ("full rate", "screen"), ("full", "screen"), ("native", "screen"),
+                        ("screen", "screen"), ("60", "60"), ("60 a second", "60"),
+                        ("60 hz", "60"), ("60 fps", "60")),
+               noun="the animation frame rate"),
+    AppSetting("animation_theme_colours", "Theme colours in animations",
+               (APP_PC, APP_PHONE),
+               ("theme colours in animations", "theme colors in animations",
+                "theme colours for animations", "theme colors for animations",
+                "animation theme colours", "animation theme colors"),
+               noun="theme colours in animations"),
     # Custom's areas: turning one off (or on) picks Custom.
     AppSetting("motion_faces", "Face animation", (APP_PC, APP_PHONE),
                ("face animations", "the face animations", "face motion", "face movement",
@@ -5718,6 +5748,8 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
         return _liquid_words(setting.noun, value, place), {"key": setting.key, "value": value}
     if setting.key == "floating_size":
         return _floating_size_words(value, surface, place), {"key": setting.key, "value": value}
+    if setting.key == "animation_speed":
+        return _speed_words(value, place), {"key": setting.key, "value": value}
     if setting.key == "text_size":
         return _text_size_words(value, place), {"key": setting.key, "value": value}
     if setting.key == "text_font":
@@ -5775,6 +5807,18 @@ def _glass_words(value: str, place: str) -> str:
                 f"\"make the glass {back} transparent\".")
     return (f"On {place}, turning on the glass look with {value} transparency. To change it, "
             f"say \"set glass transparency to low\" (or medium or high). {off}")
+
+
+def _speed_words(value: str, place: str) -> str:
+    """The answer for how fast animations play."""
+    if value in ("faster", "slower"):
+        back = "slower" if value == "faster" else "faster"
+        return (f"On {place}, making the animations one step {value}, if there is a step "
+                f"left. To change it back, say \"make the animations {back}\".")
+    named = {"half": "half speed", "three_quarters": "three quarters speed",
+             "full": "full speed"}[value]
+    return (f"On {place}, playing animations at {named}. To change it, say \"set "
+            "animation speed to half speed\" (or three quarters or full speed).")
 
 
 def _liquid_words(name: str, value: str, place: str) -> str:
