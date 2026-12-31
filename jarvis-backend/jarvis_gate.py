@@ -263,9 +263,13 @@ def _expire_overdue(c: sqlite3.Connection) -> int:
     if c.execute(f"SELECT 1 FROM approvals WHERE {overdue} LIMIT 1",
                  args).fetchone() is None:
         return 0
+    # The prompt and detail have served their purpose once the request can no
+    # longer be answered. Clearing them here matches what decide() does for a
+    # person's yes or no, and stops an expired card keeping a verbatim shell
+    # command or recipient list for ever.
     cur = c.execute(
-        f"UPDATE approvals SET state='expired', decided=?"
-        f" WHERE {overdue}",
+        f"UPDATE approvals SET state='expired', decided=?,"
+        f" prompt=NULL, detail=NULL WHERE {overdue}",
         (now, *args))
     return cur.rowcount
 
@@ -3233,7 +3237,8 @@ def withdraw(request_id: str, why: str = "") -> bool:
     """
     _init()
     with closing(_connect()) as c:
-        cur = c.execute("UPDATE approvals SET state='expired', decided=?"
+        cur = c.execute("UPDATE approvals SET state='expired', decided=?,"
+                        " prompt=NULL, detail=NULL"
                         " WHERE id=? AND state='pending'",
                         (time.time(), request_id))
         gone = cur.rowcount > 0
