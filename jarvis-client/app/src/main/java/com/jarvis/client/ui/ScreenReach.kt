@@ -30,6 +30,8 @@ fun Screen.reach(): Reach = when (this) {
     Screen.HISTORY,
     // The words and the matching are this app's own copy: no PC needed.
     Screen.MAKE,
+    // The feature list, the rules and the FAQ are this app's own copy.
+    Screen.HELP,
     // Read and kept on this phone alone.
     Screen.SCREENSHOTS,
     -> Reach.WORKS_ALONE
@@ -50,5 +52,6 @@ fun Screen.reach(): Reach = when (this) {
     Screen.STORY,
     Screen.TASKS,
     Screen.MODES,
+    Screen.PRIVACY,
     -> Reach.NEEDS_PC
 }

@@ -244,6 +244,22 @@ enum class Screen {
      * label. Last, for the same reason as every entry above it.
      */
     MODES,
+
+    /**
+     * "Privacy" (ui/screens/PrivacyScreen.kt, the owner's screen rework of
+     * 2026-12-30): the main privacy controls, including what may leave the PC
+     * and what Atlas remembers, with a way to where each is changed. Opened
+     * from Home's More menu and Find. Added at the end, for the same reason as
+     * every entry above it.
+     */
+    PRIVACY,
+
+    /**
+     * "Help" (ui/screens/HelpScreen.kt, the same screen rework): start here,
+     * everything Atlas can do, the tutorials and FAQ, and the rules. The FAQ,
+     * the feature list and the tutorials keep their own screens.
+     */
+    HELP,
 }
 
 /**

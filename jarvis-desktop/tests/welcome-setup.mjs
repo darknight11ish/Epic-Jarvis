@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, "..", "src");
@@ -31,7 +31,7 @@ globalThis.__TAURI__ = {
   },
 };
 
-const B = await import(join(SRC, "welcome-bridge.js"));
+const B = await import(pathToFileURL(join(SRC, "welcome-bridge.js")).href);
 const rust = readFileSync(RUST, "utf8");
 const py = readFileSync(PY, "utf8");
 const page = readFileSync(join(SRC, "welcome-settings.js"), "utf8");

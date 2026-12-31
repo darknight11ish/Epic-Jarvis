@@ -423,7 +423,10 @@ object OpenPlace {
         "all-features" to Where.Go(Screen.FEATURES, null),
         "find" to Where.Go(Screen.FIND, null),
         "search" to Where.Go(Screen.FIND, null),
-        "help" to Where.Go(Screen.FAQ, null),
+        "help" to Where.Go(Screen.HELP, null),
+        // "open the privacy page" (X-Jarvis-Route open_brain: "privacy").
+        "privacy" to Where.Go(Screen.PRIVACY, null),
+        "privacy-page" to Where.Go(Screen.PRIVACY, null),
         "checks" to Where.Go(Screen.CHECKS, null),
         "readiness" to Where.Go(Screen.CHECKS, null),
         "platform-checks" to Where.Go(Screen.CHECKS, null),

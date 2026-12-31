@@ -548,9 +548,9 @@ async function openTutorials(box) {
   }
   try {
     await invoke("open_fix_place", { place: TUTORIALS_PLACE });
-    say(box, "Opened the Brain's \"Tutorials and the FAQ\" tab.");
+    say(box, "Opened Help in the Brain window, on \"Tutorials and the FAQ\".");
   } catch (error) {
-    say(box, `${problemWords(error)} It is in the Brain window, on \"Tutorials and the FAQ\".`, "bad");
+    say(box, `${problemWords(error)} It is in the Brain window, under Help, on \"Tutorials and the FAQ\".`, "bad");
   }
 }
 
@@ -692,7 +692,7 @@ function prepareRows() {
   aloud.id = "fr-read-aloud";
   aloud._paint = paintReadAloud;
   const help = row("Where to find help",
-    "The first button opens the Brain window's \"Tutorials and the FAQ\" tab, which is where the questions and the step-by-step lessons live. The other two scroll to cards on this page.",
+    "The first button opens Help in the Brain window, on \"Tutorials and the FAQ\", which is where the questions and the step-by-step lessons live. The other two scroll to cards on this page.",
     []);
   help.id = "fr-help";
   paintHelp(help);

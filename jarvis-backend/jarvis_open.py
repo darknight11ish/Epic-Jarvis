@@ -546,6 +546,11 @@ _BRAIN_PLACES = {
     "help": "tutorials",
     "the help": "tutorials",
     "help page": "tutorials",
+    # The Privacy page (the owner's screen rework of 2026-12-30). "open
+    # privacy" and "open privacy settings" stay Windows' own page.
+    "privacy page": "privacy",
+    "atlas privacy": "privacy",
+    "atlas privacy page": "privacy",
     # The Projects tab of the Brain (2026-12-11, "open my projects" was
     # answered as a program called "projects"). Phone and PC both have it.
     "projects": "projects",
@@ -583,6 +588,19 @@ _NOTES_NOTE = "Your notes are in the Brain window, under Notes."
 #: and the answer says where the list is inside it.
 _REMINDERS_WORDS = frozenset({"reminders", "my reminders", "coming up"})
 _REMINDERS_NOTE = "Your reminders are in the Brain window, under My day, in Coming up."
+
+
+def brain_card(opened: "Opened") -> str:
+    """Where inside the Brain window an answer points, or "" for the window
+    itself. brain.js's showPlace reads it; an app that does not know the field
+    opens the Brain, which is what it did before."""
+    if opened.target == "privacy":
+        return "privacy"
+    if opened.note == _NOTES_NOTE:
+        return "brain.memory.notes"
+    if opened.note == _REMINDERS_NOTE:
+        return "coming-up"
+    return ""
 
 
 def _settings_section_words(key: str) -> Optional[str]:
@@ -831,12 +849,15 @@ def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str
     if opened.kind == "brain":
         if not this_pc:
             # The phone has its own Tasks screen and opens it (open_brain).
+            if opened.target == "privacy":
+                return "Opening Privacy."
             return "Opening your tasks." if opened.target == "tasks" else ON_PC
         what = {"brain": "the Brain",
                 "history": "your earlier chats",
                 "tutorials": "the tutorials and the FAQ",
                 "projects": "your projects",
                 "stories": "the Story desk",
+                "privacy": "the Privacy page",
                 "tasks": "your tasks"}.get(opened.target,
                                                                "the Brain")
         line = f"Opening {what} on this PC."

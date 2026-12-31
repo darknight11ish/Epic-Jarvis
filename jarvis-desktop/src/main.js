@@ -2424,6 +2424,17 @@ function openBrainFromRoute(route) {
       /* no storage: the desk still opens, and the answer's own words say where */
     }
   }
+  // "open my notes", "open the privacy page": the same field names the Brain,
+  // and `open_place` says where inside it (jarvis_open.brain_card).
+  if (route.open_brain === "brain" && typeof route.open_place === "string" && route.open_place) {
+    try {
+      localStorage.setItem(BRAIN_PLACE_KEY, JSON.stringify({ place: route.open_place, at: Date.now() }));
+    } catch {
+      /* no storage: the Brain opens where it was, and the answer's own words say where */
+    }
+    invoke("open_fix_place", { place: "brain" });
+    return;
+  }
   if (
     route.open_brain === "brain" ||
     route.open_brain === "tutorials" ||

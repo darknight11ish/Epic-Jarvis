@@ -1964,6 +1964,26 @@ export const MENUS = [
     ]
   },
   {
+    "id": "brain.tab.privacy",
+    "title": "Privacy",
+    "about": "The main privacy controls: what may leave this PC, what Atlas remembers, and what it may do.",
+    "apps": [
+      "desktop"
+    ],
+    "area": "brain",
+    "view": "privacy",
+    "kind": "tab",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": false,
+    "why": "",
+    "names": [
+      "privacy",
+      "the privacy page"
+    ]
+  },
+  {
     "id": "brain.tab.tutorials",
     "title": "Tutorials and the FAQ",
     "about": "How Atlas works, step by step, and the answers to the usual questions.",
@@ -3635,6 +3655,8 @@ export const ALIASES = {
   "pip": "settings.pip-mode",
   "preset selector": "settings.focus-presets",
   "presets": "settings.focus-presets",
+  "privacy": "brain.tab.privacy",
+  "privacy page": "brain.tab.privacy",
   "progress": "brain.projects.progress",
   "projects": "brain.tab.projects",
   "projects and goals": "group.goals-projects",

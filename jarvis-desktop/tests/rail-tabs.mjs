@@ -232,9 +232,9 @@ await check("Tutorials and the FAQ is on the rail, wired like its siblings", asy
   assert.ok(VIEWS.includes("tutorials"), "tutorials is not a view in brain.js");
   const item = ITEMS.find((i) => i.id === "tutorials");
   assert.ok(item, "tab-tutorials is missing from the rail");
-  // The label names both halves since 2026-10-08 (PR #108's own retitle): the
-  // desktop's FAQ moved into this tab, so it is no longer only tutorials.
-  assert.match(item.markup, /<span class="rail-label">Tutorials and the FAQ<\/span>/);
+  // "Help" since the screen rework of 2026-12-30: the tutorials and the FAQ are
+  // one of its four tabs.
+  assert.match(item.markup, /<span class="rail-label">Help<\/span>/);
   assert.match(item.markup, /role="tab"/);
   assert.equal(item.hidden, false,
     "Tutorials and the FAQ is an everyday tab, not one of the four behind Advanced");
@@ -243,7 +243,7 @@ await check("Tutorials and the FAQ is on the rail, wired like its siblings", asy
   const advancedAt = ITEMS.map((i, n) => (ADVANCED.includes(i.id) ? n : -1)).filter((n) => n > -1);
   assert.ok(here > ITEMS.findIndex((i) => i.id === "projects") && here < Math.min(...advancedAt),
     "Tutorials and the FAQ belongs with the everyday tabs, above the Advanced group");
-  assert.match(JS, /case "tutorials":[\s\S]{0,600}?showTutorials\(\$\("tutorials-root"\)\)/,
+  assert.match(JS, /case "tutorials":[\s\S]{0,900}?showTutorials\(\$\("tutorials-root"\)\)/,
     "the tutorials view is on the rail but nothing draws it");
   // One Help place: the tab is also where Help goes, so the view must be
   // openable by name (the palette writes exactly this string).

@@ -4427,6 +4427,16 @@ export async function open(browser, base, file, data, viewport) {
       }
     } catch { /* a page with no storage */ }
   });
+  // And every card of a Brain view, whichever tab it is on (view-tabs.js);
+  // tests/help-page.mjs passes `viewTabs` and covers the tabs themselves.
+  if (!(data && data.viewTabs)) {
+    await page.addInitScript(() => {
+      // An init script can run before there is an <html> element.
+      const all = () => { document.documentElement.dataset.tabs = "all"; };
+      if (document.documentElement) all();
+      else document.addEventListener("DOMContentLoaded", all);
+    });
+  }
   await page.addInitScript(bridge, {
     link: {}, pending: [], attention: ATTENTION_CLEAR, digest: DIGEST,
     telemetry: TELEMETRY, prefs: {}, answer: "", brain: BRAIN, theme: null,

@@ -788,6 +788,9 @@ import { loadModelsCache, saveModelsCache } from "./models-cache.js";
 // `model-advisor.js` holds the words and the reading, so they can be proved
 // without a browser; this window draws them.
 import * as Advisor from "./model-advisor.js";
+import { showPrivacy } from "./privacy-page.js";
+import { RULES_NOTE, showHelp } from "./help-page.js";
+import { revealInTabs, selectMarkedTab, selectTab, setTabMark, wireViewTabs } from "./view-tabs.js";
 import { setFill, statusArt } from "./status-art.js";
 import * as BenchChoices from "./bench-choices.js";
 import { applyPreset } from "./focus-presets-bridge.js";
@@ -823,13 +826,14 @@ const VIEWS = {
   tasks: { title: "Tasks", sub: "running, scheduled, finished and approved" },
   work: { title: "Work", sub: "focus, habits, coaches and quizzes" },
   projects: { title: "Projects", sub: "what you are working on, your goals, and the numbers you track" },
+  privacy: { title: "Privacy", sub: "the main privacy controls: what may leave this PC, what Atlas remembers, and what it may do" },
   // The owner's own request (2026-10-05): a skippable intro and a tutorial for
   // each major part, the same ones the phone shows, with reading progress kept
   // on this PC and shared by both apps (JARVIS-API section 114). Named for the
   // FAQ it also answers since 2026-10-08, when the Settings card "Help and FAQ"
   // was folded in here - the same words the phone's own menu carries
   // (`brain.tab.tutorials`, PR #108's retitle).
-  tutorials: { title: "Tutorials and the FAQ", sub: "how Atlas works, step by step - and the answers to the usual questions" },
+  tutorials: { title: "Help", sub: "start here, everything Atlas can do, the tutorials and FAQ, and the rules" },
   // Named in plain words (2026-11-09, the IA recommendations): "Galaxy" on
   // its own never said what the picture is. The view's key, its id and its
   // tab's id all stay `galaxy`, and the button that opens it from the HUD
@@ -879,6 +883,8 @@ const VIEW_SECTIONS = {
   myday: ["calendar"],
   // Read through its own command (brain/projects.rs), by projects-panel.js.
   projects: [],
+  // Its rows read their own two states (privacy-page.js).
+  privacy: [],
   trust: ["content_risk", "ledger"],
   watch: ["watch", "watch_report"],
 };
@@ -1535,6 +1541,13 @@ async function showView(name, { reload = true } = {}) {
   if (name === "memory") landOnWaitingCards();
 }
 
+/** Scrolls to a card, switching its view to the tab that holds it first. */
+function scrollToCard(card, how = { block: "start" }) {
+  if (!card) return;
+  revealInTabs(card);
+  card.scrollIntoView(how);
+}
+
 /**
  * The Memory view opens on the cards waiting for you.
  *
@@ -1553,7 +1566,7 @@ async function showView(name, { reload = true } = {}) {
 function landOnWaitingCards() {
   const card = $("memory-waiting-card");
   if (!card || card.hidden) return;
-  card.scrollIntoView({ block: "start" });
+  scrollToCard(card);
 }
 
 /** Paints whichever view is showing from `state.data`. */
@@ -1635,7 +1648,16 @@ function render(name) {
       renderWatch();
       renderWatchReport();
       break;
+    case "privacy":
+      showPrivacy($("privacy-root"), { invoke: IS_TAURI ? invoke : null, open: openFromPage });
+      break;
     case "tutorials":
+      $("help-rules-note").textContent = RULES_NOTE;
+      showHelp({
+        start: $("help-start-root"),
+        everything: $("help-everything-root"),
+        rules: $("help-rules-root"),
+      }, { open: openFromPage, check: checkTheLink });
       // Its own read of the catalogue and the FAQ, and it draws itself: the
       // steps, where the owner has read to, and the search box (tutorials.js).
       // Nothing here is held on a stale link - reading a tutorial acts on
@@ -4127,6 +4149,7 @@ function renderProposals() {
   if (live) faultL.view = live;
   faultL.live = Boolean(live);
   const items = Array.isArray(body.pending) ? body.pending : [];
+  setTabMark($("view-memory"), "waiting", items.length);
   dom.memoryProposals.replaceChildren();
   if (faultL.live || faultL.said) dom.memoryProposals.append(faultNode());
   if (items.length) {
@@ -5702,7 +5725,7 @@ async function goToTopics(topicId) {
   await loadTopics();
   const card = $("topics-card");
   if (card) {
-    card.scrollIntoView({ block: "start" });
+    scrollToCard(card);
     const h = $("topics-title");
     if (h) h.focus({ preventScroll: true });
   }
@@ -5721,7 +5744,7 @@ function topicsHiddenNode(n) {
   const line = el("p", "hint topics-hidden-line", `${words} `);
   line.append(button(Topics.WORDS.title, () => {
     const card = $("topics-card");
-    if (card) card.scrollIntoView({ block: "start" });
+    scrollToCard(card);
     const h = $("topics-title");
     if (h) h.focus({ preventScroll: true });
   }));
@@ -8699,7 +8722,7 @@ async function showSavedList() {
   if (state.view !== "memory") await showView("memory");
   const card = $("memory-auto-card");
   if (card) {
-    card.scrollIntoView({ block: "start" });
+    scrollToCard(card);
     dom.memoryAutoList.focus({ preventScroll: true });
   }
 }
@@ -8738,8 +8761,7 @@ async function openSavedList() {
   if (state.view !== "memory") await showView("memory");
   paintSavedLine();
   await loadSavedFacts();
-  const box = dom.memorySavedLine;
-  if (box) box.scrollIntoView({ block: "nearest" });
+  scrollToCard(dom.memorySavedLine, { block: "nearest" });
 }
 
 function savedFactsNode() {
@@ -10444,9 +10466,29 @@ function compareNow(c) {
   return now;
 }
 
+/**
+ * The "Chats for me" tab's mark: a chat that stopped for the owner (a captcha
+ * or a sign-in page, a question, a support offer). A count only.
+ */
+function markChats() {
+  const stopped = (kind, v, s) => Boolean(s && s.state === "paused"
+    && (handoffPcLine(v.handoff, kind, s.id) || stuckPcLine(v.handoff, kind, s.id)));
+  let waiting = 0;
+  const bot = cb.view?.session;
+  if (bot && ((bot.live && bot.question) || stopped("chatbot", cb.view, bot))) waiting += 1;
+  const compare = cb.view?.compare;
+  if (compare?.live && compare.members.some((m) => m.question)) waiting += 1;
+  const help = sp.view?.chat;
+  if (help && ((help.live && (help.offer || help.question)) || stopped("support", sp.view, help))) {
+    waiting += 1;
+  }
+  markWorkTab("chats", waiting);
+}
+
 function paintChatbot() {
   const box = dom.chatbot;
   if (!box) return;
+  markChats();
   const v = cb.view;
   if (dom.chatbotVersion) dom.chatbotVersion.textContent = v ? chatbotVersionLine(v) : "";
   if (!v) {
@@ -11020,6 +11062,7 @@ function handoffAlert(line, tone) {
 function paintSupport() {
   const box = dom.support;
   if (!box) return;
+  markChats();
   const v = sp.view;
   if (dom.supportVersion) dom.supportVersion.textContent = v ? supportVersionLine(v) : "";
   if (!v) {
@@ -19168,11 +19211,23 @@ async function showPlace(place) {
     // topic (topic controls). Nothing changes until Change is tapped.
     await goToTopics(Topics.readTopicPlace(takePlaceExtras()).topicId);
   } else if (place === TUTORIALS_PLACE) {
+    // The "Read the FAQ" door and the palette's Help row mean the tutorials and
+    // FAQ, not Help's "Start here" tab.
+    selectTab($("view-tutorials"), "tutorials");
     // Help, since 2026-10-08: the palette's own Help row leaves this place,
     // and it is the view's key as well, so the branch below would catch it -
     // named here so the one Help destination is greppable and cannot be
     // renamed out from under the palette by accident.
     await showView(place);
+  } else if (/^brain\.[a-z0-9.-]+$/.test(String(place)) && menuCard(place) && !tasksPartOf(place)) {
+    // A card asked for by its menu id (Find anything, "open my notes"): its
+    // view, its tab, and then the card itself.
+    takePlaceExtras();
+    const card = menuCard(place);
+    const view = card.closest(".view").id.replace(/^view-/, "");
+    if (ADVANCED_VIEWS.includes(view) && !advancedOpen) dom.advancedToggle?.click();
+    await showView(view);
+    scrollToCard(card);
   } else if (place === "coming-up") {
     // Coming up is on My day.
     await showView("myday");
@@ -19191,11 +19246,31 @@ async function showPlace(place) {
     await showView(place);
     // A main-screen card's Open also names the card on that tab.
     const card = takePlaceExtras()?.card;
-    if (typeof card === "string") document.getElementById(card)?.scrollIntoView({ block: "start" });
+    if (typeof card === "string") scrollToCard(document.getElementById(card));
+    else if (place === "work") openWaitingTab();
   } else {
     return false;
   }
   return true;
+}
+
+/** The card (or row) in a view with this menu id, or null. */
+function menuCard(id) {
+  // The Notes card has no menu id of its own; "open my notes" still means it.
+  if (id === "brain.memory.notes") return $("notes-card");
+  return document.querySelector(`.view [data-menu-id="${String(id)}"]`);
+}
+
+/** "Open Work": the tab with something waiting, now or once Work has read it. */
+let wantWaitingTabUntil = 0;
+function openWaitingTab() {
+  wantWaitingTabUntil = selectMarkedTab($("view-work")) ? 0 : Date.now() + 8_000;
+}
+
+/** Marks a Work tab, and takes "Open Work" to it if it is still waiting. */
+function markWorkTab(tab, waiting) {
+  setTabMark($("view-work"), tab, waiting);
+  if (waiting && Date.now() < wantWaitingTabUntil) openWaitingTab();
 }
 
 /** The Tasks page part holding the card with this menu id, or "". */
@@ -19269,6 +19344,29 @@ function openSettingsAt(place) {
   }
 }
 
+/**
+ * Where a row on the Privacy and Help pages goes: a Settings card, or a card in
+ * another view of this window. Navigation only.
+ */
+async function openFromPage(to) {
+  if (to.window === "settings") return openSettingsAt(to.place);
+  if (to.window === "help") {
+    selectTab($("view-tutorials"), to.tab);
+    if (to.card) $("view-tutorials").querySelector(to.card)?.scrollIntoView({ block: "start" });
+    return;
+  }
+  if (ADVANCED_VIEWS.includes(to.view) && !advancedOpen) dom.advancedToggle?.click();
+  await showView(to.view);
+  if (to.card) scrollToCard(document.getElementById(to.card));
+}
+
+/** Help's "Is the PC connected?": asks the link to try again, says where it is. */
+function checkTheLink() {
+  const link = currentLink();
+  if (!link.connected) reconnect();
+  return linkWords(link).short;
+}
+
 // The two links the Brain IA audit (2026-11-09) put in place of the controls
 // this window used to duplicate. `skills-menu` is the Settings Skills card's
 // id; `learning` is the Learning card's.
@@ -19305,6 +19403,9 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
     if (place === HISTORY_PLACE || place === TUTORIALS_PLACE || place === "work" || place === "modes") goToPlace(place);
   });
 }
+
+// Tabs inside a view (view-tabs.js); before the first showView.
+wireViewTabs(document);
 
 // The interruption budget's two pickers: filled once here, and kept in step
 // with what the PC holds by renderLive().

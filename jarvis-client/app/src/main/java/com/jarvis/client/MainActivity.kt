@@ -3758,6 +3758,7 @@ class MainActivity : FragmentActivity() {
                 JarvisRuntime.photosAnsweredHere()
             }
             val pairingExempt = nav.current == Screen.CHECKS || nav.current == Screen.FAQ ||
+                nav.current == Screen.HELP ||
                 nav.current == Screen.SECURITY || nav.current == Screen.SETTINGS
             val hadDesktop = JarvisRuntime.settings.host.value.isNotBlank()
             if (!paired && (choosePairing || (phoneOnlyMode && repairing))) {
@@ -3772,7 +3773,7 @@ class MainActivity : FragmentActivity() {
                         phoneOnlyChosen = true
                         nav.resetTo(Screen.HOME)
                     },
-                    onOpenHelp = { nav.go(Screen.FAQ) },
+                    onOpenHelp = { nav.go(Screen.HELP) },
                     modifier = root,
                 )
                 return@JarvisTheme
@@ -3820,6 +3821,7 @@ class MainActivity : FragmentActivity() {
             // null/absent until paired, exactly as they already are on Checks.
             if ((!paired || repairing) && (!phoneOnlyMode || repairing || choosePairing) &&
                 nav.current != Screen.CHECKS && nav.current != Screen.FAQ &&
+                nav.current != Screen.HELP &&
                 nav.current != Screen.SECURITY && nav.current != Screen.SETTINGS
             ) {
                 val replacing = paired
@@ -4040,7 +4042,7 @@ class MainActivity : FragmentActivity() {
                     onOpenReadiness = { nav.go(Screen.CHECKS) },
                     modifier = root,
                     onHostChange = { pairingHost = it },
-                    onOpenHelp = { nav.go(Screen.FAQ) },
+                    onOpenHelp = { nav.go(Screen.HELP) },
                     onCancel = if (replacing) leaveRepair else null,
                 )
                 return@JarvisTheme
@@ -4756,6 +4758,9 @@ class MainActivity : FragmentActivity() {
                         onShowPrivate = ::showPrivateLists,
                         showPrivateBusy = ownerCheckBusy.value,
                     ) else HistoryScreen(
+                        // Privacy's "Chat history" lands on the switch.
+                        initialSection = sectionFor(Screen.HISTORY),
+                        onSectionConsumed = sectionConsumed,
                         // Only turning the switch ON waits for this - rule 4.
                         canAct = link == LinkState.CONNECTED && !stale,
                         onBack = { nav.back() },
@@ -5076,6 +5081,29 @@ class MainActivity : FragmentActivity() {
                         modifier = root,
                     )
 
+                    Screen.HELP -> com.jarvis.client.ui.screens.HelpScreen(
+                        onBack = { nav.back() },
+                        linkWord = when (link) {
+                            com.jarvis.client.LinkState.CONNECTED -> "Connected"
+                            com.jarvis.client.LinkState.RECONNECTING -> "Reconnecting"
+                            com.jarvis.client.LinkState.OFFLINE -> "Not connected"
+                        },
+                        onOpen = { row ->
+                            val screen = row.screen
+                            if (screen != null) {
+                                com.jarvis.client.ui.MenuPlaces.menuFor(screen.name, row.section)
+                                    ?.let { JarvisRuntime.menus.showForVisit(it) }
+                                pendingSection = row.section
+                                pendingSectionScreen = screen.name
+                                nav.go(screen)
+                            }
+                        },
+                        paired = paired,
+                        onOpenFeatures = { nav.go(Screen.FEATURES) },
+                        onOpenFaq = { nav.go(Screen.FAQ) },
+                        modifier = root,
+                    )
+
                     Screen.FAQ -> FaqScreen(
                         onBack = { nav.back() },
                         modifier = root,
@@ -5106,6 +5134,20 @@ class MainActivity : FragmentActivity() {
                     Screen.FEATURES -> FeaturesScreen(
                         onBack = { nav.back() },
                         onOpenMake = { nav.go(Screen.MAKE) },
+                        modifier = root,
+                    )
+
+                    Screen.PRIVACY -> com.jarvis.client.ui.screens.PrivacyScreen(
+                        onBack = { nav.back() },
+                        // The same road "open <a place>" takes: a section the
+                        // owner hid is shown for this visit only.
+                        onOpen = { row ->
+                            com.jarvis.client.ui.MenuPlaces.menuFor(row.screen.name, row.section)
+                                ?.let { JarvisRuntime.menus.showForVisit(it) }
+                            pendingSection = row.section
+                            pendingSectionScreen = row.screen.name
+                            nav.go(row.screen)
+                        },
                         modifier = root,
                     )
 
@@ -6322,7 +6364,8 @@ class MainActivity : FragmentActivity() {
                                 // is the SETTINGS screen's callback, not Home's),
                                 // and Home has no Appearance button any more.
                                 onOpenSettings = { nav.go(Screen.SETTINGS) },
-                                onOpenFaq = { nav.go(Screen.FAQ) },
+                                onOpenFaq = { nav.go(Screen.HELP) },
+                                onOpenPrivacy = { nav.go(Screen.PRIVACY) },
                                 // A card on the owner's Home HUD (2026-11-02).
                                 // The layout says WHICH cards are on Home and in
                                 // what order; where one opens is the card's own

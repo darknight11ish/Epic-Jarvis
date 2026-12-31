@@ -730,6 +730,13 @@ MENUS: tuple = (
     # brain.html says them too. Two menus MAY answer to one spoken name when
     # it is the same words in both apps (test_menu_visibility.py, "no spoken
     # name means two things"): they are one place in two layouts.
+    # Privacy (the owner's screen rework of 2026-12-30): a page that gathers
+    # the main privacy controls and what may leave this PC, with a way to where
+    # each is changed. The phone reaches its own from More, which is a screen
+    # rather than a menu.
+    _m("brain.tab.privacy", "Privacy",
+       "The main privacy controls: what may leave this PC, what Atlas remembers, and what it may do.",
+       (DESKTOP,), area="brain", view="privacy", kind="tab", names=("privacy", "the privacy page")),
     _m("brain.tab.tutorials", "Tutorials and the FAQ",
        "How Atlas works, step by step, and the answers to the usual questions.",
        (DESKTOP,), area="brain", view="tutorials", kind="tab",
@@ -1015,7 +1022,8 @@ MENUS: tuple = (
 _VIEW_TAB = {"memory": "brain.tab.memory", "history": "brain.tab.history",
              "faculties": "brain.tab.faculties", "work": "brain.tab.work", "tasks": "brain.tab.tasks",
              "projects": "brain.tab.projects", "galaxy": "brain.tab.galaxy",
-             "now": "brain.tab.now", "trust": "brain.tab.trust", "watch": "brain.tab.watch"}
+             "now": "brain.tab.now", "trust": "brain.tab.trust", "watch": "brain.tab.watch",
+             "privacy": "brain.tab.privacy"}
 
 
 def _finish(m: Menu) -> Menu:
