@@ -63,6 +63,10 @@ test("a denied card is the PC's sentence, and says whether the mode really moved
 test("the words the page falls back to are the PC's own, word for word", () => {
   const py = read("../../backend/jarvis_handsfree.py");
   assert.ok(py.includes(`LABEL = "${LABEL}"`), "the label is the Python module's");
+  assert.ok(py.includes(`DETAIL = "${DETAIL}"`), "the detail is the Python module's");
+  assert.ok(DETAIL.includes("owner-only") && DETAIL.includes("voice print") &&
+    DETAIL.includes("broad mode (any voice accepted)"),
+    "the detail states the owner-only + trained-print condition");
   assert.ok(py.includes("SAID_APPROVED") && py.includes("SAID_DENIED"),
     "the sentences the page says are the module's own");
   assert.ok(MISSING.startsWith("Your PC's Atlas does not have hands-free mode yet"));

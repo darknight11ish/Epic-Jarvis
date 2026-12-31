@@ -41011,6 +41011,21 @@ spoken 'yes' answers nothing" - **for this mode only**, by the owner's
 precedence. The old sentence is still in that file, marked superseded;
 `decisions.d/2026-11-04-handsfree-voice-approval.md` is the record.
 
+**THE VOICE CHECK MUST BE OWNER-ONLY AND HAVE A PRINT (2026-12-31, audit
+finding H-4).** `jarvis_voice.verify`'s `is_owner` alone is not enough: in
+`[voice] mode = "broad"` it answers True for any voice with no print. Spoken
+approvals therefore require ALL of: hands-free mode on; the voice check
+switched on and in mode `"owner"`; the verdict's own `mode` = `"owner"`;
+`is_owner` True; a `voice_print` label on the verdict; and a print found by
+`find_profile`. Broad mode (or any other voice mode) is refused with its own
+honest sentence, enabling hands-free is refused while the voice check is off
+or not owner-only, and a read-out says spoken answers are off instead of
+inviting a yes the PC will refuse. A no-print owner-mode refusal says plainly
+that no print is trained; it no longer says "say no", because the voice check
+refuses every clip before any words are made when no print exists. The shipped
+defaults stay `mode = "owner"` and `[handsfree] enabled = false`. The narrow
+refusal is in `jarvis_handsfree.py`; the voice check itself is unchanged.
+
 **THIS SECTION IS THE FROZEN CONTRACT.** The Android lane builds the phone half
 against it and must not need to read `backend/jarvis_handsfree.py` to do so.
 Everything here is a name, a field or a window; nothing here is advice.
@@ -41043,6 +41058,13 @@ that card is approved. **OFF is immediate and raises nothing.** That asymmetry
 is the rule every loosening setting in this project follows: taking a power away
 is always safe.
 
+**A spoken yes needs an owner-only voice check and a print.** Turning ON is
+refused before any card (`409`, with an honest `error`) when `[voice] enabled`
+is off or `[voice] mode` is not `"owner"` (broad, or any unknown value): the
+mode would promise a voice check it does not have. In owner mode with no print
+enrolled, ON is allowed (read-outs and taps still work), but no spoken answer
+is accepted until a print is trained; the enable card says so.
+
 ### 191.2 `GET /api/handsfree` - a read
 
 ```json
@@ -41065,8 +41087,14 @@ lately. `reading` is the newest read-out (`card_id`, `action`, `say`,
 
 Request `{"enabled": true|false}`. Answers `200 {"ok", "enabled", "changed",
 "message"}`; ON refused by its card answers `403 {"ok": false, "enabled": false,
-"error": "<the gate's own sentence>"}`; a settings file that cannot be written
-answers `409`. Idempotent: ON already on asks nobody, and says so.
+"error": "<the gate's own sentence>"}`; ON refused because the voice check is
+switched off, in broad mode, or any other non-owner mode answers `409 {"ok":
+false, "enabled": false, "error": "<the honest reason>"}` and raises NO card; a
+settings file that cannot be written also answers `409`. Idempotent: ON already
+on asks nobody, and says so. (If the voice mode changes to broad after
+hands-free is already on, the mode stays on for read-outs and taps, and every
+spoken answer is refused per 191.5; the next ON request still reports it is
+already on.)
 
 ### 191.4 The read-out event: `handsfree_card`
 
@@ -41081,7 +41109,10 @@ announced once on `/api/events`:
 
 - **`say` is the card's own plain words**: `jarvis_gate.notice_for`'s `title`,
   then who the card reaches and what it sends, then the notice's `body` (the
-  risk), then `jarvis_card_words.HANDSFREE_ASK`.
+  risk), then `jarvis_card_words.HANDSFREE_ASK` while the voice check is
+  switched on and in mode `"owner"`. When the voice check is switched off or in
+  any other mode, the read-out ends with a plain "spoken answers are off"
+  sentence instead, never the yes/no prompt, because the PC would refuse it.
   The "who and what" part (2026-12-27, the owner's pick) is read from the card's
   own words (`jarvis_handsfree.who_and_what`): an email's To, Cc and Subject
   (never its body); a text or chat message's recipient and words (left out when
@@ -41132,12 +41163,25 @@ most 30 seconds (`MAX_SECONDS`); a longer one is refused, never truncated.
    feature said "transcribe, then verify"; that order would break the rule, so
    the code verifies first. A clip that is not the owner is `403` with
    `say` = "That was not your voice, so nothing was decided.", `heard` = `""`.
+   **The verdict must also really be an owner-only check:** the voice check
+   switched on and in mode `"owner"`; the verdict's `mode` = `"owner"`;
+   `is_owner` True; a `voice_print` label; and a print found by `find_profile`.
+   `jarvis_voice.verify` returns `is_owner = True, mode = "broad"` for ANY
+   voice when `[voice] mode = "broad"`, so broad mode is refused here before
+   any transcription, with `403` and `say` = "Your voice check is set to accept
+   any voice (broad mode), so I won't take a spoken answer. Answer the card on
+   your screen, and set the voice check back to owner-only first." Any other
+   non-owner mode, a missing verdict mode, or the voice check switched off is
+   refused the same way with the matching honest sentence; broad mode never
+   gets the no-print sentence. If hands-free is already on when the mode is
+   changed, the answer is still refused.
 5. **No enrolled print means no spoken yes.** `verify` answers False with "no
-   enrolled voice profile - run enrolment first", and that becomes `403` with
+   enrolled voice profile - run enrolment first" (or its verdict carries no
+   `voice_print` label, or `has_print` finds none), and that becomes `403` with
    `say` = "I can't tell your voice from anyone else's until you train my
-   voice, so I won't take a yes by voice. Say no, or answer the card on your
-   screen." This is deliberately STRICTER than "a voice yes counts for every
-   card": that decision assumes the check can run, and without a print a yes is
+   voice, so I won't take a spoken answer. Answer the card on your screen."
+   This is deliberately STRICTER than "a voice yes counts for every card": that
+   decision assumes the check can run, and without a print a yes is
    indistinguishable from a recording.
 6. **The words are made ON THIS PC** by `jarvis_speech._transcribe` (the
    installed sherpa STT) - **a client never does speech-to-text**, and the clip
@@ -41164,7 +41208,7 @@ Answers:
 | 200 | `{"ok": true, "heard", "decision": "approved"` or `"denied"`, `"card_state"`, `"say"`}` | decided |
 | 200 | `{"ok": false, "heard", "decision": "again", "card_state": "pending", "say"}` | unclear, asked once more |
 | 400 | `{"ok": false, "decision": "refused", "error"}` | no card id, no clip, an unreadable clip, a mismatched sample rate, or a clip over 30 s |
-| 403 | `{"ok": false, "decision": "refused", "say"}` | the mode is off, or the voice was not the owner's (or there is no print) |
+| 403 | `{"ok": false, "decision": "refused", "say"}` | the mode is off, the voice was not the owner's, there is no print, or the voice check is not owner-only (broad, off, or another mode) |
 | 409 | `{"ok": false, "decision": "refused", "card_state"}` | no read-out, past the window, the card is gone, or it was already decided |
 | 503 | `{"ok": false, "decision": "refused", "error"}` | the voice check, the transcription or the decision could not run; nothing was decided |
 
@@ -41245,8 +41289,9 @@ and events are called by the phone lane and not yet by the desktop.
   `jarvis_handsfree`. With the mode off, a risky card still needs Windows Hello
   on the PC or the phone's own lock and signature, exactly as before. The only
   new writer of a stamp is `jarvis_handsfree.approve_one`, and it is reachable
-  only through the route above, only with the mode ON, and only after the voice
-  print passed. `backend/test_handsfree.py` pins both halves.
+  only through the route above, only with the mode ON, and only after the
+  owner-only voice check passed with a print. `backend/test_handsfree.py` pins
+  both halves.
 - **No new setting, route or event changes the card, the queue or the gate.**
   `/api/pending`, the card's shape, its words, `expires_in`, Windows Hello, the
   deny rule and the two ceremonies of the 2026-10-23 ruling are all as they
@@ -41256,26 +41301,38 @@ and events are called by the phone lane and not yet by the desktop.
 
 ### 191.8 What is PROVED, and what is not
 
-`backend/test_handsfree.py` - 175 checks, 0 failed, no model, no microphone, no
+`backend/test_handsfree.py` - 261 checks, 0 failed, no model, no microphone, no
 network: the switch off in both templates, OFF instant and cardless, ON one card
-and refused leaves it off, the writer changing one line, the read-out's four
-fields and its card's own words, nothing approved by reading a card out, a
-spoken yes stamping then deciding, a spoken no stamping nothing, unclear asked
-once then denied, the 60-second window, a card never read out, a stranger's clip
-refused before any words, no print means no spoken yes, nothing decided with the
-mode off, a card already gone, a clip that cannot be read, the closed
-vocabulary, the Hello card approvable by voice only in hands-free (and the gate
-still refusing an unstamped approval), the voice checked before transcription,
-the text card's exact words, the three refusals, the `phone_command` payload,
-the receipt made only by the phone's result, an unknown id refused, a failed
-send recorded honestly, the audit receipt's clip hash, and the routes' shapes.
+and refused leaves it off, ON refused (409, no card) while the voice check is in
+broad mode, another mode, or switched off, the enable card and settings detail
+stating the owner-only + trained-print condition, the writer changing one line,
+the read-out's four fields and its card's own words, the read-out saying spoken
+answers are off instead of inviting a yes when the voice check is not
+owner-only, nothing approved by reading a card out, a spoken yes stamping then
+deciding, a spoken no stamping nothing, unclear asked once then denied, the
+60-second window, a card never read out, a stranger's clip refused before any
+words, a real broad-mode `Verdict` (any voice, no print) refused with the broad
+sentence, a non-owner or missing verdict mode refused, no print refused
+(including the real owner-mode `verify` answer) with the training sentence, a
+valid owner-mode yes with a print approved, a real `jarvis_voice.verify`
+owner-mode success (stand-in embedder and in-memory print) approved through the
+same gate, the refusal sentences' honesty, nothing decided with the mode off, a
+card already gone, a clip that cannot be read, the closed vocabulary, the Hello
+card approvable by voice only in hands-free (and the gate still refusing an
+unstamped approval), the voice checked before transcription, the text card's
+exact words, the three refusals, the `phone_command` payload, the receipt made
+only by the phone's result, an unknown id refused, a failed send recorded
+honestly, the audit receipt's clip hash, and the routes' shapes.
 
 **NOT VERIFIED on this tree, said plainly:** no real microphone clip, no real
 sherpa STT and no real voice print have been run against this route (the suite
-uses stand-ins for all three); no phone has ever received a `phone_command` or
-sent an SMS; and the desktop Settings row and the phone's screens are the two
-app lanes' own work. A desk test with a real clip and the owner's phone is the
-next step, and it is a field test, not a unit test.
+uses stand-ins for all three). The broad-mode refusal, the no-print refusal and
+the owner-mode success do call the real `jarvis_voice.verify`; its embedder and
+print are stand-ins, so no real speaker model or enrolled print has been run
+here. No phone has ever received a `phone_command` or sent an SMS; and the
+desktop Settings row and the phone's screens are the two app lanes' own work. A
+desk test with a real clip and the owner's phone is the next step, and it is a
+field test, not a unit test.
 
 ## 192. The product check: one tool, one route, and why there is no score
 

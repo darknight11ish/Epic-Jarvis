@@ -1018,11 +1018,14 @@ places between screens. Presentation only - no approval logic changed.
   `docs/JARVIS-API.md` §191 and
   `decisions.d/2026-11-04-handsfree-voice-approval.md`, which also list the
   guard rails that make it narrower than that sentence feared: the voice print
-  is checked BEFORE any words are made, no enrolled print means no spoken yes, a
-  closed vocabulary decides, one card gets one decision, and the mode itself
-  takes one approval card to turn on. With the mode off, the old rule is exactly
-  what happens: a spoken "yes" still answers nothing. For the same reason no
-  sentence says "until you say yes" any more ("until you approve the card").
+  is checked BEFORE any words are made, no enrolled print means no spoken yes,
+  the check must be switched on and in owner-only mode (a broad-mode or other
+  non-owner check refuses enabling and refuses every spoken answer - added
+  2026-12-31, audit H-4), a closed vocabulary decides, one card gets one
+  decision, and the mode itself takes one approval card to turn on. With the
+  mode off, the old rule is exactly what happens: a spoken "yes" still answers
+  nothing. For the same reason no sentence says "until you say yes" any more
+  ("until you approve the card").
 - **An expired card is dead on every screen, and says one sentence
   (2026-10-28).** The owner's ruling - *"the cards on android should match the
   cards on desktop"* - found that they did not, and that the phone was the one
