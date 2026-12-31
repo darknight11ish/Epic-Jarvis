@@ -369,6 +369,7 @@ await check("the book cover: one click works straight after typing an answer", a
   await page.click("[data-k=cv-step-1]");
   await page.click("#st-cv-picture");
   await page.keyboard.type("a red gate");      // no change yet: that comes with the next press
+  await page.locator("[data-k=cv-next]").scrollIntoViewIfNeeded();   // a mouse cannot press below the window
   const next = await page.locator("[data-k=cv-next]").boundingBox();
   await page.mouse.move(next.x + next.width / 2, next.y + next.height / 2);
   await page.mouse.down();               // held, as a person's finger is, while the save lands

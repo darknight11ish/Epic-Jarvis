@@ -90,8 +90,13 @@ function check(key, label, on, onchange) {
 
 function details(key, summary, ...body) {
   const node = el("details", { class: "st-more", open: opened.has(key) },
-    el("summary", { "data-k": key }, summary), ...body);
-  node.addEventListener("toggle", () => (node.open ? opened.add(key) : opened.delete(key)));
+    el("summary", { "data-k": key, onclick: () => (node.open ? opened.delete(key) : opened.add(key)) },
+      summary), ...body);
+  // "toggle" arrives a moment late: a redraw in between would lose the click
+  // (so the click above records it at once), and a replaced node must not undo it.
+  node.addEventListener("toggle", () => {
+    if (node.isConnected) node.open ? opened.add(key) : opened.delete(key);
+  });
   return node;
 }
 
