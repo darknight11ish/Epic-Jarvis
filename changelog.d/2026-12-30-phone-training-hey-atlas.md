@@ -1,0 +1,1 @@
+- **Voice training on the phone records "Hey Atlas" again:** four of the twelve sentences now start with it, so your PC can learn how you say it, even with a phone or PC that has not been updated. A training that cannot build that check no longer deletes the one you had; both apps say so and why.

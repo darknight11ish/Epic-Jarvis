@@ -189,7 +189,11 @@ export function lastTrainingLine(last, status) {
       const phrase = phraseOf(status);
       let suffix = "";
       if (wake.startsWith("built")) suffix = ` Its "${phrase}" check was built too.`;
-      else if (wake.startsWith("kept")) suffix = ` Its "${phrase}" check is the one you had.`;
+      else if (wake.startsWith("kept")) {
+        // "kept the one you had: <why>" - a new one could not be built.
+        const why = wake.includes(": ") ? wake.slice(wake.indexOf(": ") + 2).replace(/\.$/, "") : "no reason given";
+        suffix = ` A new "${phrase}" check could not be built (${why}), so your earlier one is still used. If "${phrase}" stops hearing you, clear your voice training and train again.`;
+      }
       else if (wake.startsWith("being built")) suffix = ` Its "${phrase}" check is being built from the same sentences.`;
       else if (wake.trim()) {
         const why = wake.replace(/^not built/, "").replace(/^[:\s]+/, "").replace(/\.$/, "");

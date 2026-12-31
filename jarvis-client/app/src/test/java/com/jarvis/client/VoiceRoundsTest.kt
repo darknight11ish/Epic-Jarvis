@@ -2,6 +2,7 @@ package com.jarvis.client
 
 import com.jarvis.client.net.JarvisJson
 import com.jarvis.client.net.VoiceStrict
+import com.jarvis.client.net.VoiceTrainingLast
 import com.jarvis.client.voice.VoiceRounds
 import com.jarvis.client.voice.VoiceTraining
 import kotlinx.serialization.json.JsonObject
@@ -70,6 +71,50 @@ class VoiceRoundsTest {
         val body = JarvisJson.parseToJsonElement(VoiceRounds.body(p, 0, clips(12), "phone")).jsonObject
         assertEquals(setOf("mic", "clips"), body.keys)
         assertNull(VoiceRounds.more(older, 2))
+    }
+
+    // ------------------------------------------------- the "Hey Atlas" lines --
+
+    private fun wakeLines(list: List<String>) = list.filter { it.startsWith("Hey Atlas, ") }
+
+    @Test
+    fun `this PC's phrases carry four Hey Atlas sentences, and the phone records them`() {
+        val v = view("strong_untrained")
+        assertEquals(4, wakeLines(v.readPhrases).size)
+        assertEquals(v.readPhrases, VoiceRounds.phrases(v))
+    }
+
+    @Test
+    fun `an older PC's phrases with no Hey Atlas get the phrase put in front`() {
+        val plain = listOf(
+            "The blue boat floats slowly.", "Please speak clearly.", "My eyes see a fire.",
+            "She sells fresh fish.", "Six thick sticks.", "Judge the fox.", "Light the lamp.",
+            "Rain falls on the roof.", "The train leaves.", "On the way home.",
+            "Please remember the folder.", "It was a cold morning.",
+        )
+        val v = view("strong_untrained").copy(readPhrases = plain)
+        val got = VoiceRounds.phrases(v)
+        assertEquals(12, got.size)
+        assertEquals(4, wakeLines(got).size)
+        assertEquals("Hey Atlas, please speak clearly.", got[1])
+        assertEquals("Hey Atlas, six thick sticks.", got[4])
+        assertEquals("the other eight are word for word", 8, got.count { it in plain })
+        // Every kind of training reads the same list, so clip numbers agree.
+        assertEquals(got, VoiceRounds.plan(v).phrases)
+        assertEquals(got, VoiceRounds.more(v, 1)!!.phrases)
+        assertTrue(wakeLines(VoiceRounds.phrases(v.copy(readPhrases = plain.take(3)))).size >= 2)
+    }
+
+    @Test
+    fun `the last-training line says when the Hey Atlas check was kept or is still being built`() {
+        fun line(wake: String) = VoiceTraining.lastLine(
+            VoiceTrainingLast(outcome = "enrolled", samples = 12, wakeCheck = wake),
+        )!!
+        val kept = line("kept the one you had: \"Hey Atlas\" was heard in 0 of the sentences")
+        assertTrue(kept, "could not be built" in kept && "earlier one is still used" in kept)
+        assertTrue(kept, "heard in 0 of the sentences" in kept)
+        assertTrue("still being built" in line("being built from the same sentences"))
+        assertTrue("was not built (no reason)." in line("not built: no reason"))
     }
 
     // ---------------------------------------------------------- the bodies --
