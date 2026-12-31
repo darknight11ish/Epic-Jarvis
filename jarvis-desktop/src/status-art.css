@@ -14,7 +14,7 @@
 }
 
 /* ── Waiting: sand falls, then the glass turns over ─────────────────────── */
-.sa-wait { color: var(--accent); animation: sa-turn calc(3.6s * var(--loop-pace, 1)) ease-in-out infinite; }
+.sa-wait { color: rgb(var(--anim-rgb, var(--accent-rgb))); animation: sa-turn calc(3.6s * var(--loop-pace, 1)) ease-in-out infinite; }
 .sa-wait .sa-sand { fill: currentColor; stroke: none; }
 .sa-wait .sa-sand-top { transform-origin: 12px 10.6px; transform: scale(0.75); animation: sa-empty calc(3.6s * var(--loop-pace, 1)) linear infinite; }
 .sa-wait .sa-sand-low { transform-origin: 12px 20.2px; transform: scale(0.6); animation: sa-heap calc(3.6s * var(--loop-pace, 1)) linear infinite; }
@@ -27,11 +27,11 @@
 /* ── Done: the ring, then the tick, draw themselves once ────────────────── */
 .sa-done { color: var(--ok); }
 .sa-done .sa-ring { opacity: 0.35; stroke-dasharray: 100; animation: sa-draw calc(0.45s * var(--pace, 1)) ease-out both; }
-.sa-done .sa-tick { stroke-width: 2.2; stroke-dasharray: 100; animation: sa-draw calc(0.4s * var(--pace, 1)) ease-out calc(0.25s * var(--pace, 1)) both; }
+.sa-done .sa-tick { stroke-width: 2.2; stroke-dasharray: 100; animation: sa-draw calc(0.4s * var(--pace, 1)) ease-out calc(0.25s * var(--pace, 1) * var(--anim-stretch, 1)) both; }
 @keyframes sa-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 
 /* ── Sending: a paper plane takes off ───────────────────────────────────── */
-.sa-send { color: var(--accent); animation: sa-takeoff 1.3s cubic-bezier(0.5, 0, 0.6, 1) both; }
+.sa-send { color: rgb(var(--anim-rgb, var(--accent-rgb))); animation: sa-takeoff 1.3s cubic-bezier(0.5, 0, 0.6, 1) both; }
 .sa-send .sa-trail { opacity: 0.45; }
 @keyframes sa-takeoff {
   0% { transform: translate(-28px, 20px) rotate(10deg); opacity: 0; }
@@ -41,7 +41,7 @@
 }
 
 /* ── Downloading or updating: the orb fills ─────────────────────────────── */
-.sa-fill { color: var(--accent); }
+.sa-fill { color: rgb(var(--anim-rgb, var(--accent-rgb))); }
 .sa-fill .sa-water { fill: currentColor; fill-opacity: 0.55; stroke: none; animation: sa-wave calc(1.6s * var(--loop-pace, 1)) linear infinite; }
 .sa-fill .sa-rise { transform: translateY(var(--sa-y, 9px)); transition: transform calc(0.4s * var(--pace, 1)) ease-out; }
 .sa-fill.sa-unknown .sa-rise { animation: sa-rise calc(2.4s * var(--loop-pace, 1)) ease-in-out infinite; }
@@ -53,14 +53,14 @@
 /* The shackle's left leg is 2.5 longer than it looks: that end (11% of the path)
    stays hidden while shut, and shows as the shackle lifts and the right leg
    comes free. */
-.sa-approve .sa-shackle { stroke-dasharray: 100 100; animation: sa-unlock 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.35s both; }
+.sa-approve .sa-shackle { stroke-dasharray: 100 100; animation: sa-unlock 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) calc(0.35s * var(--anim-stretch, 1)) both; }
 @keyframes sa-unlock {
   from { transform: translateY(0); stroke-dashoffset: -11.3; }
   to { transform: translateY(-2.5px); stroke-dashoffset: 0; }
 }
 
 /* ── Quiet hours: a moon, and stars drifting by it ──────────────────────── */
-.sa-quiet { color: var(--accent); }
+.sa-quiet { color: rgb(var(--anim-rgb, var(--accent-rgb))); }
 .sa-quiet .sa-star { fill: currentColor; stroke: none; opacity: 0.8; animation: sa-drift calc(5s * var(--loop-pace, 1)) ease-in-out infinite; }
 .sa-quiet .sa-star-b { animation-delay: -1.7s; }
 .sa-quiet .sa-star-c { animation-delay: -3.3s; }
@@ -82,9 +82,10 @@ html[data-state] .pulse[data-sa] {
 
 .sa-moment {
   position: fixed;
+  /* Low in the window, clear of the face. */
   left: 50%;
-  top: 50%;
-  margin: -28px 0 0 -28px;
+  bottom: 12px;
+  margin: 0 0 0 -28px;
   z-index: 2147483000;
   pointer-events: none;
 }

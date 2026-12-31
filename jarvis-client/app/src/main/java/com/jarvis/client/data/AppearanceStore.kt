@@ -217,7 +217,15 @@ class AppearanceStore(context: Context) {
         tellFace()
     }
 
-    private val _screenRate = MutableStateFlow(ScreenRate.decode(prefs.getString(ScreenRate.PREFS_KEY, null)))
+    // Never picked: the screen's full rate (2026-12-30, the owner). A saved
+    // "follow" or a number is left exactly as it was.
+    private val _screenRate = MutableStateFlow(
+        if (!prefs.contains(ScreenRate.PREFS_KEY)) {
+            ScreenRate.FULL
+        } else {
+            ScreenRate.decode(prefs.getString(ScreenRate.PREFS_KEY, null))
+        },
+    )
 
     /**
      * The **screen's** refresh rate the owner picked, or null to follow the
@@ -237,7 +245,7 @@ class AppearanceStore(context: Context) {
      * whatever the phone was using.
      */
     fun setScreenRate(hz: Float?) {
-        val clean = if (hz != null && hz.isFinite() && hz > 0f) hz else null
+        val clean = if (hz != null && hz.isFinite() && (hz > 0f || hz == ScreenRate.FULL)) hz else null
         prefs.edit { putString(ScreenRate.PREFS_KEY, ScreenRate.encode(clean)) }
         _screenRate.value = clean
     }
@@ -697,6 +705,8 @@ class AppearanceStore(context: Context) {
         put("motion", l.motion.id)
         put("motion_style", l.motionChoice.style.id)
         put("motion_off", l.motionChoice.off.joinToString(",") { it.id })
+        put("motion_speed", l.motionChoice.speed.id)
+        put("anim_theme_colours", l.motionChoice.themeColours)
         put("still_animal", l.stillAnimal)
         put("compact", l.compact)
         put("sharp", l.sharp)
@@ -754,6 +764,9 @@ class AppearanceStore(context: Context) {
                 if (o.has("motion_style")) o.optString("motion_style") else null,
                 o.optString("motion_off"),
                 o.optString("motion"),
+            ).copy(
+                speed = com.jarvis.client.ui.theme.AnimationSpeed.byId(o.optString("motion_speed")),
+                themeColours = b("anim_theme_colours", true),
             ),
             stillAnimal = b("still_animal", d.stillAnimal),
             compact = b("compact", d.compact),
