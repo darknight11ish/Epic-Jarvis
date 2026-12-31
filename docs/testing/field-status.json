@@ -379,10 +379,10 @@
   },
   "updates": {
    "pc": {
-    "result": "partly",
-    "date": "2026-10-31",
-    "source": "docs/FIELD-TEST-2026-10-31-RUN.md section 3; HANDOFF-2026-12-27.md",
-    "note": "On 31 Oct the update script ran with the back-end part skipped. A PC update on 26 Dec failed and rolled back."
+    "result": "passed",
+    "date": "2026-12-30",
+    "source": "docs/FIELD-TEST-STORY-DESK-2026-12-30.md",
+    "note": "Update everything brought the PC to 0.2.1130."
    }
   },
   "backend-supports": {
@@ -711,6 +711,14 @@
     "date": "2026-12-21",
     "source": "docs/FIELD-TEST-2026-12-21.md row 14",
     "note": "The status line wrongly said the model was not running."
+   }
+  },
+  "story-desk": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-12-30",
+    "source": "docs/FIELD-TEST-STORY-DESK-2026-12-30.md",
+    "note": "Writing, checking and the Word file worked. Four faults found; fixes are being built. Recording not tried."
    }
   }
  },

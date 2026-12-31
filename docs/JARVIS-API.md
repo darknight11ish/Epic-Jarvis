@@ -1845,7 +1845,12 @@ true**: an older PC reads any body with clips in it as a training. The
 status also carries `gate.prints` = `{phone, desktop, general}`, each
 `{trained, samples, threshold, created, needs_retraining}`, and
 `gate.training.last.wake_check` (the "hey Atlas" verifier built from the
-same training, `jarvis_wakeword.py`).
+same training, `jarvis_wakeword.py`). Its values: `being built from ...`,
+`built from N "Hey Atlas" sentences`, `kept the one you had: <why>` (a new one
+could not be built, so the earlier one is still used - a training never deletes
+a working check, 2026-12-30; only `{"mode": "clear"}` does), or
+`not built: <why>`. It is built from the clips that start with the phrase, so
+four of the plan's `read_phrases` do.
 
 **`/api/voice/turn` - Smart Turn** (`voice-turn.patch`, module
 `jarvis_turn.py`, added 2026-09-24). "Has the speaker finished, or only
@@ -9857,14 +9862,13 @@ get the hidden version. "Your code is 482913" becomes "Your code is [a
 one-time code, hidden]"; a password-reset, magic sign-in, verify or confirm
 link becomes "[a sign-in link, hidden]"; a link carrying a long
 random-looking piece becomes "[a link with a private code, hidden]". The
-preview is hidden first and cut at 400 characters after, never leaving half
-a marker. Without `jarvis_mail_mask.py` the text is withheld ("[not shown:
+preview is hidden first and cut after, never leaving half a marker. Without `jarvis_mail_mask.py` the text is withheld ("[not shown:
 jarvis_mail_mask.py is missing on this PC]"), never shown as it is.
 
 What counts as a code: 4 to 8 digits, "123-456", "G-482913", or capitals
 and digits ("X7K9P2", only right after "code"), near a code word (code, OTP,
 passcode, verification, one-time, 2FA, two-step, security code, PIN, sign
-in, log in) - or anywhere in a message whose subject says so ("Your
+in, log in) or drawn one digit per box - or anywhere in a message whose subject says so ("Your
 verification code"). Kept: prices, percentages, years, order / invoice /
 booking / tracking / account numbers, phone numbers, dates and ordinary
 links. `backend/test_mail_mask.py`: 27 cases hidden, 26 kept, and of
@@ -9875,12 +9879,30 @@ near "sign in" or "log in", and any link with a long random piece (a
 newsletter's tracking link included).
 
 **What it cannot catch**: a code with no code word near it and none in the
-subject; a code written in words, split oddly, in a picture, or in an
-HTML-only email (those have no preview at all); code words in other
-languages; a link without `http://` or `www.`; a sign-in link with neither a
-telling word nor a long random piece; anything past the first 1,600
-characters. It lowers the risk; it does not make an email safe to send
+subject; a code written in words, in letters drawn one per box, or in a
+picture; code words in other languages; a link without `http://` or `www.`;
+a sign-in link with neither a telling word nor a long random piece; the
+ordinary-word tail of a long link that was wrapped onto a second line. Only
+the first 6,000 characters of a message are looked at, and nothing after
+them is returned. It lowers the risk; it does not make an email safe to send
 anywhere.
+
+### What of a message is read (2026-12-30)
+
+The owner's choice: **the message's text, up to a size limit, never
+attachments**. `email_check` and the email notes ask the server for the
+message's structure (`BODYSTRUCTURE`) and the From, Subject, Date and
+Message-ID lines, then for ONE text part with `BODY.PEEK[n]<0.131072>`: the
+plain-text one, or the HTML one when there is no plain one or it is empty.
+A part with a file name, or marked as an attachment, and a forwarded message
+are never asked for. It is unpacked (base64, quoted-printable, character
+set), HTML becomes words (scripts, styles and hidden blocks dropped; no link
+or picture is ever opened), codes and links are hidden on that result, and
+the preview is at most 3,000 characters. Several messages share about 7,000
+characters of result (never under 160 each), so ten messages show only a
+little of each; a shortened one ends in `[...]`. The notes' model gets at
+most 1,200. The morning briefing and "tell me when" still read headers
+only.
 
 ## 26. Sending email (added 2026-09-25)
 

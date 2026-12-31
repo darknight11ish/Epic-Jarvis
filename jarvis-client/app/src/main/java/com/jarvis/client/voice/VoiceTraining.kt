@@ -379,6 +379,14 @@ object VoiceTraining {
         // this sentence cannot name a phrase the phone's own spotter lacks.
         wakeCheck.startsWith("built") ->
             " Its \"${OrtWakeModels.WAKE_PHRASE}\" check was built too."
+        // Said while the PC is still building it (it can take a minute).
+        wakeCheck.startsWith("being built") ->
+            " Its \"${OrtWakeModels.WAKE_PHRASE}\" check is still being built."
+        wakeCheck.startsWith("kept") ->
+            " A new \"${OrtWakeModels.WAKE_PHRASE}\" check could not be built (" +
+                wakeCheck.substringAfter(": ", "no reason given").trimEnd('.') +
+                "), so your earlier one is still used. If \"${OrtWakeModels.WAKE_PHRASE}\" " +
+                "stops hearing you, clear your voice training and train again."
         else -> " Its \"${OrtWakeModels.WAKE_PHRASE}\" check was not built (" +
             wakeCheck.removePrefix("not built").trimStart(':', ' ').trimEnd('.') + ")."
     }

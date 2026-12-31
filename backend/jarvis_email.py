@@ -64,13 +64,17 @@ otherwise Windows Credential Manager, under `IMAP_USER_TARGET` /
 ("Accounts"). This module never writes either to disk and never puts the
 password in a `Plan` or `describe()`'s output.
 
-WHAT A "PREVIEW" ACTUALLY SHOWS, AND WHY IT IS SHORT
-The full body of an email can be arbitrarily large and can carry attachments,
-tracking pixels, and HTML nobody asked Atlas to render. `_preview` takes
-only the first text/plain part, strips it to plain characters, and caps it
-at `_MAX_PREVIEW_CHARS` - short enough to say "here is roughly what this
-is about", never long enough to be the whole message. Providers text the
-model reads should say what a message needs, not reproduce it.
+WHAT A "PREVIEW" ACTUALLY SHOWS (the message's text, up to a size limit)
+The owner's choice of 2026-12-30: "The message text - up to a size limit,
+never attachments". Atlas first asks the server how the message is built
+(BODYSTRUCTURE), then fetches ONE text part: the plain-text one, or, when
+there is none (or it is empty), the formatted (HTML) one turned into words.
+Attachments are never asked for. At most `_FETCH_BYTES` of that part are
+downloaded, it is unpacked (base64 / quoted-printable / the character set),
+and the preview is at most `_MAX_PREVIEW_CHARS`. Several messages at once
+share `_RESULT_BUDGET`, so each shows less: the local 8B model has little
+room. Nothing in the text is ever followed, opened or loaded: no links, no
+pictures; it is outside text someone else wrote.
 
 ONE-TIME CODES AND SIGN-IN LINKS ARE HIDDEN (the Muse audit, 2026-09-25).
 Every subject, preview and sender name read here goes through `_hide`
@@ -89,7 +93,10 @@ file calls except itself.
 
 from __future__ import annotations
 
+import base64
 import email
+import html
+import json
 import os
 import re
 import time
@@ -115,7 +122,13 @@ _DEFAULT_MAILBOX = "INBOX"
 
 _MAX_MESSAGES = 25
 _MAX_HEADER_CHARS = 300
-_MAX_PREVIEW_CHARS = 400
+#: The most text of one message that is ever returned.
+_MAX_PREVIEW_CHARS = 3000
+#: Several messages share this many characters of result (JSON), so each
+#: preview gets shorter; the agent cuts anything over 8,000.
+_RESULT_BUDGET = 7000
+#: ... but never less than this each.
+_MIN_PREVIEW_CHARS = 160
 
 
 #: A mail server on this PC itself - a "bridge" program, such as Proton Mail
@@ -268,9 +281,10 @@ def describe(p: Plan) -> str:
         f"search {p.criterion}, limit {p.limit}.",
         auth_line,
         "",
-        "For each message: sender, subject, date, and a short plain-text "
-        f"preview capped at {_MAX_PREVIEW_CHARS} characters. Full message "
-        "bodies and attachments are never read.",
+        "For each message: sender, subject, date, and the text of the message, "
+        f"up to {_MAX_PREVIEW_CHARS} characters (less when there are several). "
+        "One-time codes and sign-in links are hidden. Attachments are never "
+        "downloaded, and nothing is marked as read.",
         "",
         "What leaves this machine: the IMAP login handshake to that host, "
         "and nothing else. Not your other files, not your conversation.",
@@ -292,17 +306,19 @@ _FETCH_TIMEOUT = 30.0
 #: another is remembered.
 TAINT_WHY = "email_read"
 
-#: How many bytes of the TEXT part a preview read may ask for. `(RFC822)`
-#: downloads the WHOLE message, attachments included, into this process's
-#: memory; `BODY.PEEK[TEXT]<0.n>` asks for the first n bytes of the text part
-#: only, and PEEK means the message is never marked `\Seen`.
-_PREVIEW_BYTES = 2048
+#: How many bytes of ONE text part may be downloaded. Shop mail often has
+#: tens of kilobytes of styling before the first word, hence this much.
+#: `(RFC822)` would download the WHOLE message, attachments included.
+_FETCH_BYTES = 131072
 
-#: The ONE fetch item `_default_fetch_messages` sends: named header fields
-#: plus at most `_PREVIEW_BYTES` bytes of text, every part with BODY.PEEK so
-#: nothing is marked as read and no attachment is ever downloaded.
-_FETCH_ITEM = ("(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID)] "
-               "BODY.PEEK[TEXT]<0.%d>)" % _PREVIEW_BYTES)
+#: The first fetch `_read_one` sends: how the message is built, and the named
+#: header fields. BODY.PEEK, so nothing is marked as read. The second fetch
+#: asks for one text part only: `BODY.PEEK[<section>]<0.n>`.
+_FETCH_ITEM = "(BODYSTRUCTURE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID)])"
+
+#: Marks, in the small message `_read_one` rebuilds, that the download stopped
+#: at `_FETCH_BYTES` - so the last half-word is dropped, never shown.
+_CUT_HEADER = "X-Atlas-Cut"
 
 
 def _latch_taint(why: str = TAINT_WHY) -> bool:
@@ -370,16 +386,171 @@ def _untrusted(text: str) -> str:
     return "<untrusted_email>%s</untrusted_email>" % text
 
 
+def _imap_items(data) -> dict:
+    """One FETCH answer as {"BODYSTRUCTURE": ..., "BODY[...]": bytes}.
+
+    imaplib hands back the server's words in pieces, with each literal ({n}
+    bytes) apart; they are joined again and read as IMAP's bracketed lists.
+    Returns {} for anything it cannot follow - never raises."""
+    try:
+        chunks = []
+        for item in data or ():
+            if isinstance(item, tuple):
+                chunks.extend(x for x in item[:2] if isinstance(x, bytes))
+            elif isinstance(item, bytes):
+                chunks.append(item)
+        buf = b"".join(chunks)
+        stack, i, n = [[]], 0, len(buf)
+        while i < n:
+            c = buf[i:i + 1]
+            if c in b" \r\n":
+                i += 1
+            elif c == b"(":
+                if len(stack) > 30:
+                    return {}
+                stack.append([])
+                i += 1
+            elif c == b")":
+                if len(stack) == 1:
+                    return {}
+                done = stack.pop()
+                stack[-1].append(done)
+                i += 1
+            elif c == b'"':
+                i += 1
+                out = bytearray()
+                while i < n and buf[i:i + 1] != b'"':
+                    if buf[i:i + 1] == b"\\":
+                        i += 1
+                    out += buf[i:i + 1]
+                    i += 1
+                i += 1
+                stack[-1].append(bytes(out).decode("utf-8", "replace"))
+            elif c == b"{":
+                j = buf.index(b"}", i)
+                size = int(buf[i + 1:j])
+                stack[-1].append(buf[j + 1:j + 1 + size])
+                i = j + 1 + size
+            else:
+                j, inside = i, 0
+                while j < n:
+                    ch = buf[j:j + 1]
+                    if ch == b"[":
+                        inside += 1
+                    elif ch == b"]":
+                        inside -= 1
+                    elif not inside and ch in b' ()"\r\n':
+                        break
+                    j += 1
+                atom = buf[i:j].decode("ascii", "replace")
+                stack[-1].append(None if atom.upper() == "NIL" else atom)
+                i = max(j, i + 1)
+        found = {}
+        for group in stack[0]:
+            if isinstance(group, list):
+                for key, value in zip(group[::2], group[1::2]):
+                    if isinstance(key, str):
+                        found[key.upper()] = value
+        return found
+    except Exception:
+        return {}
+
+
+def _pairs(node) -> dict:
+    if not isinstance(node, list):
+        return {}
+    return {str(k).lower(): str(v) for k, v in zip(node[::2], node[1::2])}
+
+
+def _text_parts(node, section: str = "", depth: int = 0):
+    """(kind, section number, charset, encoding) for every text/plain and
+    text/html part of a BODYSTRUCTURE that is not an attachment. A part with a
+    file name, or marked "attachment", is one; so is a forwarded message."""
+    if depth > 20 or not isinstance(node, list) or not node:
+        return
+    if isinstance(node[0], list):                       # multipart
+        k = 0
+        while k < len(node) and isinstance(node[k], list):
+            k += 1
+        where = node[k + 2] if len(node) > k + 2 else None
+        if isinstance(where, list) and where and str(where[0]).lower() == "attachment":
+            return
+        for i, child in enumerate(node[:min(k, 100)], 1):
+            yield from _text_parts(child, f"{section}.{i}" if section else str(i), depth + 1)
+        return
+    if len(node) < 7 or str(node[0]).lower() != "text":
+        return
+    kind = str(node[1]).lower()
+    if kind not in ("plain", "html"):
+        return
+    params = _pairs(node[2])
+    where = node[9] if len(node) > 9 and isinstance(node[9], list) else []
+    disposition = str(where[0]).lower() if where else ""
+    named = list(params) + list(_pairs(where[1] if len(where) > 1 else None))
+    if disposition == "attachment" or any(x.startswith(("name", "filename")) for x in named):
+        return
+    yield (kind, section or "1", params.get("charset", ""), str(node[5] or ""))
+
+
+def _token(value: str) -> str:
+    """A charset or encoding name that is safe to write into a header line."""
+    return re.sub(r"[^A-Za-z0-9._:+-]", "", str(value or ""))[:40]
+
+
+def _read_one(fetch: Callable[[str], tuple]) -> Optional[bytes]:
+    """One message as a small RFC 822 message - the named headers, plus ONE
+    text part still packed as the server holds it - or None. `fetch(spec)` is
+    imaplib's fetch for this message. Plain text first; the formatted part
+    only when there is no plain one, or the plain one is empty."""
+    status, data = fetch(_FETCH_ITEM)
+    if status != "OK" or not data:
+        return None
+    got = _imap_items(data)
+    headers = next((v for k, v in got.items()
+                    if k.startswith("BODY[HEADER") and isinstance(v, bytes)), None)
+    if headers is None:     # the answer could not be followed: headers only
+        headers = next((item[1] for item in data
+                        if isinstance(item, tuple) and len(item) >= 2
+                        and b"HEADER" in item[0].upper()), None)
+    if headers is None:
+        return None
+    headers = headers.rstrip(b"\r\n") + b"\r\n"
+    parts = list(_text_parts(got.get("BODYSTRUCTURE")))
+    raw = headers + b"\r\n"
+    for want in ("plain", "html"):
+        part = next((p for p in parts if p[0] == want), None)
+        if part is None:
+            continue
+        kind, section, charset, encoding = part
+        if not re.fullmatch(r"\d+(?:\.\d+)*", section):
+            continue
+        status, data = fetch("(BODY.PEEK[%s]<0.%d>)" % (section, _FETCH_BYTES))
+        if status != "OK" or not data:
+            continue
+        body = next((v for k, v in _imap_items(data).items()
+                     if k.startswith("BODY[") and isinstance(v, (bytes, str))), None)
+        if not body:
+            continue
+        if isinstance(body, str):
+            body = body.encode("utf-8", "replace")
+        extra = "Content-Type: text/%s; charset=%s\r\n" % (kind, _token(charset) or "utf-8")
+        extra += "Content-Transfer-Encoding: %s\r\n" % (_token(encoding) or "7bit")
+        if len(body) >= _FETCH_BYTES:
+            extra += _CUT_HEADER + ": yes\r\n"
+        raw = headers + extra.encode("ascii") + b"\r\n" + body[:_FETCH_BYTES]
+        if _body_text(email.message_from_bytes(raw)):
+            break
+    return raw
+
+
 def _default_fetch_messages(p: Plan) -> list:
     """The real IMAP call. `imaplib` is stdlib - no new dependency.
 
     ONE connection: a logged-in, READ-ONLY mailbox is searched, then each of
-    the `limit` newest matches is fetched with `_FETCH_ITEM` - named header
-    fields plus at most `_PREVIEW_BYTES` bytes of the text part, with
-    BODY.PEEK so nothing is marked as read. Attachments are never requested
-    and whole messages are never downloaded. The two parts are joined into one
-    small RFC 822 message per match, the same shape the parser below already
-    reads. Credentials are read fresh, never cached.
+    the `limit` newest matches is read by `_read_one`: its structure and
+    named headers, then one text part, up to `_FETCH_BYTES`, with BODY.PEEK so
+    nothing is marked as read. Attachments are never requested and whole
+    messages are never downloaded. Credentials are read fresh, never cached.
 
     Fails closed BEFORE any socket is opened when no username is configured:
     an unauthenticated plan would otherwise open TLS and try `login("", "")`,
@@ -408,20 +579,9 @@ def _default_fetch_messages(p: Plan) -> list:
         ids = ids[-p.limit:][::-1]  # newest first
         raw_messages = []
         for msg_id in ids:
-            status, msg_data = conn.fetch(msg_id, _FETCH_ITEM)
-            if status != "OK" or not msg_data:
-                continue
-            parts = []
-            for item in msg_data:
-                if isinstance(item, tuple) and len(item) >= 2 and isinstance(item[1], bytes):
-                    parts.append(item[1])
-            if not parts:
-                continue
-            headers = parts[0]
-            body = parts[1] if len(parts) > 1 else b""
-            if b"\r\n\r\n" not in headers and b"\n\n" not in headers:
-                headers = headers + b"\r\n\r\n"
-            raw_messages.append(headers + body)
+            raw = _read_one(lambda spec, n=msg_id: conn.fetch(n, spec))
+            if raw is not None:
+                raw_messages.append(raw)
         return raw_messages
     finally:
         try:
@@ -460,38 +620,221 @@ def _decode(value: Optional[str]) -> str:
     return "".join(out)
 
 
-def _preview(msg: "email.message.Message") -> str:
-    """The first text/plain part, stripped and capped. HTML-only messages
-    get no preview rather than raw markup - showing tags is worse than
-    showing nothing, and rendering HTML is not this module's job."""
-    part = None
-    if msg.is_multipart():
-        for candidate in msg.walk():
-            if candidate.get_content_type() == "text/plain":
-                part = candidate
-                break
-    elif msg.get_content_type() == "text/plain":
-        part = msg
-    if part is None:
-        return ""
-    try:
+#: Tags whose insides are never words a person reads.
+_HTML_SKIP = ("head", "template", "noscript", "svg", "object")
+#: Tags that start a new line or cell. Every other tag joins what is on both
+#: sides of it, so a code split into <span>s stays one code.
+_HTML_BREAKS = frozenset((
+    "address", "article", "aside", "blockquote", "body", "br", "caption", "center",
+    "dd", "div", "dl", "dt", "figure", "footer", "h1", "h2", "h3", "h4", "h5",
+    "h6", "header", "hr", "li", "main", "nav", "ol", "p", "pre", "section",
+    "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul"))
+_HTML_VOID = frozenset(("area", "base", "br", "col", "embed", "hr", "img", "input",
+                        "link", "meta", "source", "track", "wbr"))
+#: font-size:0 is deliberately NOT here: shop mail uses it on layout tables.
+_HTML_HIDDEN = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden", re.I)
+
+
+#: One tag, with its attributes. Every choice in it starts differently, so it
+#: never backtracks; a tag with no end simply does not match.
+_HTML_TAG = re.compile(
+    r"""<(/?)([A-Za-z][^\s/>]*)((?:[^>=]|=\s*"[^"]*"|=\s*'[^']*'|=(?!\s*["']))*)>""")
+_HTML_ATTR = re.compile(r"""([^\s=/]+)(?:=("[^"]*"|'[^']*'|[^\s]*))?""")
+#: Tags whose insides are not markup at all: jumped over to their end tag.
+_HTML_RAW = {name: re.compile(r"</%s\b[^>]*>" % name, re.I)
+             for name in ("script", "style", "title")}
+
+
+def _html_words(source: str) -> str:
+    """The words of an HTML email: no tags, no scripts or styles, no text the
+    sender marked as hidden. Nothing is fetched: links and pictures are
+    attributes, and attributes are dropped.
+
+    One walk forward, never back. Python's own `html.parser` is not used: on
+    broken tags it takes minutes for a hundred kilobytes, and anyone can send
+    a broken email. Something left unfinished (a tag or comment with no end)
+    ends the text there."""
+    out, still_open, hidden, at, size = [], [], 0, 0, len(source)
+    while at < size:
+        lt = source.find("<", at)
+        if lt < 0:
+            lt = size
+        if not hidden:
+            out.append(source[at:lt])
+        if lt >= size:
+            break
+        if source.startswith("<!--", lt):
+            end = source.find("-->", lt + 4)
+            at = size if end < 0 else end + 3
+            continue
+        if source.startswith(("<!", "<?"), lt):
+            end = source.find(">", lt + 2)
+            at = size if end < 0 else end + 1
+            continue
+        next_two = source[lt + 1:lt + 3]
+        if not (next_two[:1].isalpha() or (next_two[:1] == "/" and next_two[1:].isalpha())):
+            if not hidden:
+                out.append("<")                       # "2 < 3" is just text
+            at = lt + 1
+            continue
+        found = _HTML_TAG.match(source, lt)
+        if not found:
+            break
+        closing, tag, attrs = found.group(1), found.group(2).lower(), found.group(3)
+        at = found.end()
+        if tag in _HTML_BREAKS:
+            out.append("\n")
+        if closing:
+            for i in range(len(still_open) - 1, max(len(still_open) - 60, 0) - 1, -1):
+                if still_open[i][0] == tag:
+                    hidden -= sum(h for _, h in still_open[i:])
+                    del still_open[i:]
+                    break
+            continue
+        if tag in _HTML_RAW:
+            end = _HTML_RAW[tag].search(source, at)
+            at = size if not end else end.end()
+            continue
+        if tag in _HTML_VOID or attrs.rstrip().endswith("/"):
+            continue
+        if tag == "body":                             # an unclosed <head> ends
+            still_open, hidden = [], 0
+        if tag in ("p", "li", "tr", "td", "th") and still_open and still_open[-1][0] == tag:
+            hidden -= still_open.pop()[1]
+        values = {k.lower(): v for k, v in _HTML_ATTR.findall(attrs)}
+        hide = int(tag in _HTML_SKIP or "hidden" in values
+                   or bool(_HTML_HIDDEN.search(values.get("style", ""))))
+        if len(still_open) < 500:
+            still_open.append((tag, hide))
+            hidden += hide
+    return html.unescape("".join(out))
+
+
+def _text_leaves(msg, depth: int = 0):
+    """The message's text parts, never an attachment or a forwarded message."""
+    if depth > 20 or msg.get_content_disposition() == "attachment":
+        return
+    if msg.get_content_maintype() == "multipart":
+        payload = msg.get_payload()
+        for part in payload if isinstance(payload, list) else ():
+            yield from _text_leaves(part, depth + 1)
+    elif (msg.get_content_type() in ("text/plain", "text/html")
+          and not msg.get_filename() and not msg.get_param("name")):
+        yield msg
+
+
+def _unpack(part) -> str:
+    """One part's bytes, unpacked and turned into characters. "" when the
+    packing is broken: never the packed letters themselves."""
+    encoding = str(part.get("Content-Transfer-Encoding", "")).strip().lower()
+    if encoding == "base64":
+        packed = str(part.get_payload()).encode("ascii", "ignore")
+        clean = re.sub(rb"[^A-Za-z0-9+/]", b"", packed.split(b"=", 1)[0])
+        if len(clean) * 10 < len(b"".join(packed.split(b"=", 1)[0].split())) * 9:
+            return ""                                   # this is not base64
+        clean = clean[:len(clean) - (len(clean) % 4 == 1)]   # a cut-off end
+        raw = base64.b64decode(clean + b"=" * (-len(clean) % 4))
+    else:
         raw = part.get_payload(decode=True) or b""
-        charset = part.get_content_charset() or "utf-8"
-        try:
-            text = raw.decode(charset, errors="replace")
-        except (LookupError, UnicodeDecodeError):
-            # A header naming a charset this Python does not know (LookupError)
-            # or a codec that rejects the bytes outright must not lose the whole
-            # preview: fall back to UTF-8 with replacement, exactly as
-            # `_decode` already does for headers.
-            text = raw.decode("utf-8", errors="replace")
+    charset = part.get_content_charset() or "utf-8"
+    try:
+        return raw.decode(charset, errors="replace")
+    except Exception:
+        # A header naming a charset this Python does not know (LookupError),
+        # or a codec that rejects the bytes outright, must not lose the text.
+        return raw.decode("utf-8", errors="replace")
+
+
+#: A web address that a mail program wrapped onto the next line: the address,
+#: then one unbroken piece that can only be its tail (it has = & % ? _ / in it,
+#: or is a long mix of letters and digits).
+_WRAPPED_LINK = re.compile(
+    r"(https?://[^\s<>\"]{30,})[ \t]?\n[ \t]*"
+    r"(?!https?://)((?=[^\s<>\"]*[=&%?_/])[^\s<>\"]+"
+    r"|(?=[^\s<>\"]*\d)(?=[^\s<>\"]*[A-Za-z])[^\s<>\"]{12,})(?=\s|$|>)")
+
+
+#: A link, then a line holding one unbroken piece and nothing else.
+_LINK_THEN_PIECE = re.compile(
+    r"(https?://[^\s<>\"]+)[ \t]?\n[ \t]*(?!https?://)([^\s<>\"]+)(?=[ \t]*(?:\n|$))")
+
+
+def _join_wrapped_links(text: str) -> str:
+    """Put a link a mail program wrapped back together before it is judged.
+
+    Two rules. Any long link takes a next piece that can only be its tail. A
+    link that is going to be HIDDEN (a sign-in or reset link) also takes a
+    piece alone on the next line, whatever it looks like: joining to something
+    hidden can only hide more."""
+    try:
+        import jarvis_mail_mask as MASK
+        hidden = MASK._link_mark
+    except Exception:
+        def hidden(_url):
+            return None
+    for _ in range(8):
+        text, a = _WRAPPED_LINK.subn(r"\1\2", text)
+        b = 0
+
+        def join(m):
+            nonlocal b
+            if not hidden(m.group(1)) or (
+                    # An ordinary word ("Thanks") is not a link's tail, unless
+                    # the link stops mid-way.
+                    m.group(1)[-1] not in "=?&-_%/"
+                    and re.fullmatch(r"[A-Za-z][a-z]{0,11}[.,!:]?", m.group(2))):
+                return m.group(0)
+            b += 1
+            return m.group(1) + m.group(2)
+        text = _LINK_THEN_PIECE.sub(join, text)
+        if not (a or b):
+            break
+    return text
+
+
+def _body_text(msg) -> str:
+    """The message's words: the plain-text part, else the HTML one turned into
+    words. Unpacked, cleaned of invisible characters and chat markers, on one
+    line - but NOT yet masked: only `_preview` may hand it on."""
+    try:
+        parts = list(_text_leaves(msg))
+        cut = bool(msg.get(_CUT_HEADER))
+        for want in ("text/plain", "text/html"):
+            part = next((p for p in parts if p.get_content_type() == want), None)
+            if part is None:
+                continue
+            text = _unpack(part).replace("\r\n", "\n")
+            if want == "text/html" or re.match(r"\s*<(?:!doctype\s+html|html)\b", text, re.I):
+                if cut and text.rfind("<") > text.rfind(">"):
+                    text = text[:text.rfind("<")]
+                text = _html_words(text)
+            if cut:
+                text = text.rsplit(None, 1)[0] if len(text.split()) > 1 else ""
+            # Cleaned BEFORE the masking, so nothing removed later can join two
+            # halves of a code back together.
+            text = _outside_plain(text)
+            text = "".join(ch for ch in text if ch not in "\u00ad\u034f\u180e\u2060\ufeff")
+            text = re.sub(r"<(https?://[^<>]{0,2000})>",
+                          lambda m: "<" + "".join(m.group(1).split()) + ">", text)
+            text = _join_wrapped_links(text)
+            text = " ".join(text.split())
+            if text:
+                return text
     except Exception:
         return ""
-    text = re.sub(r"\s+", " ", text).strip()
-    # Codes and sign-in links hidden BEFORE the cut, so a link the cut would
-    # have split is still recognised; the subject tells it whether the
-    # message carries a code.
-    return _hide(text, _decode(msg.get("Subject")), cap=_MAX_PREVIEW_CHARS)
+    return ""
+
+
+def _preview(msg: "email.message.Message") -> str:
+    """The message's text, unpacked, then codes and sign-in links hidden,
+    then capped. Hidden BEFORE the cut, so a link the cut would have split is
+    still recognised; the subject tells it whether the message carries a
+    code."""
+    try:
+        subject = _decode(msg.get("Subject"))
+    except Exception:
+        subject = ""
+    return _hide(_body_text(msg), subject or " ", cap=_MAX_PREVIEW_CHARS)
 
 
 #: What stands in for email text when jarvis_mail_mask.py is missing.
@@ -559,19 +902,39 @@ class Box:
         return [u.decode("ascii", "replace") for u in (data[0] or b"").split()]
 
     def fetch(self, uid: str) -> Optional[bytes]:
-        """Headers and a short preview of one message, or None."""
-        status, msg_data = self.conn.uid("FETCH", uid, _FETCH_ITEM)
-        if status != "OK" or not msg_data:
-            return None
-        parts = [item[1] for item in msg_data
-                 if isinstance(item, tuple) and len(item) >= 2 and isinstance(item[1], bytes)]
-        if not parts:
-            return None
-        headers = parts[0]
-        body = parts[1] if len(parts) > 1 else b""
-        if b"\r\n\r\n" not in headers and b"\n\n" not in headers:
-            headers = headers + b"\r\n\r\n"
-        return headers + body
+        """Headers and one text part of one message (`_read_one`), or None."""
+        return _read_one(lambda spec: self.conn.uid("FETCH", uid, spec))
+
+
+def _fit(result: dict) -> None:
+    """Shorten the previews, all to the same length, until the whole result
+    fits `_RESULT_BUDGET`. Short ones are left alone."""
+    messages = result["messages"]
+    full = [m["preview"] for m in messages]
+    if not any(full):
+        return
+    try:
+        import jarvis_mail_mask as MASK
+        cut = MASK.cap
+    except Exception:
+        def cut(text, limit):
+            return text[:limit]
+
+    def trim(limit):
+        for m, text in zip(messages, full):
+            short = text if len(text) <= limit else cut(text, limit - 6).rstrip() + " [...]"
+            m["preview"] = short
+            m["untrusted"]["preview"] = _untrusted(short)
+
+    low, high = _MIN_PREVIEW_CHARS, _MAX_PREVIEW_CHARS
+    while low < high:
+        mid = (low + high + 1) // 2
+        trim(mid)
+        if len(json.dumps(result, ensure_ascii=False)) <= _RESULT_BUDGET:
+            low = mid
+        else:
+            high = mid - 1
+    trim(low)
 
 
 def _parse_message(raw: bytes) -> dict:
@@ -582,6 +945,15 @@ def _parse_message(raw: bytes) -> dict:
         "date": _decode(msg.get("Date"))[:_MAX_HEADER_CHARS],
         "preview": _preview(msg),
     }
+
+
+def _safe_parse(raw: bytes) -> dict:
+    """One hostile message must not fail the whole read."""
+    try:
+        return _parse_message(raw)
+    except Exception:
+        return {"from": "", "subject": "[Atlas could not read this message]",
+                "date": "", "preview": ""}
 
 
 #: How long the count's connection may take, in seconds. The preview's own
@@ -1141,7 +1513,7 @@ def run(p: Plan, *, fetch_messages: Optional[Callable[[Plan], list]] = None,
                 "reason": f"the connection failed: {type(exc).__name__}: {exc}",
                 "messages": []}
 
-    parsed = [_parse_message(raw) for raw in raw_messages[:p.limit]]
+    parsed = [_safe_parse(raw) for raw in raw_messages[:p.limit]]
     messages = []
     inj = []
     for m in parsed:
@@ -1163,6 +1535,8 @@ def run(p: Plan, *, fetch_messages: Optional[Callable[[Plan], list]] = None,
             clean["injection"] = found
             inj.extend(found)
         messages.append(clean)
-    return {"ok": True, "messages": messages, "mailbox": p.mailbox,
-            "criterion": p.criterion, "tainted": _latch_taint(),
-            "injection": inj[:20]}
+    result = {"ok": True, "messages": messages, "mailbox": p.mailbox,
+              "criterion": p.criterion, "tainted": _latch_taint(),
+              "injection": inj[:20]}
+    _fit(result)
+    return result

@@ -11,12 +11,12 @@ WHAT THIS MODULE OWNS
   * `plan()` - the phrase material the apps will show:
       - `read_phrases`: a phonetically balanced, varied set (every English vowel
         and the common consonant clusters, short / medium / long sentences),
-        written to be read aloud, not the old repeated sentence.
+        written to be read aloud, not the old repeated sentence. Four of them
+        are sent with the wake phrase in front (`WAKE_LINE_IDS`).
       - `free_speech`: 2-3 prompts ("introduce yourself", "describe your day",
         "read this passage") so enrollment hears the owner's real speaking
         style, not only reading voice.
-      - `wake_phrases`: a SEPARATE, fixed set. The wake detector has its own
-        words and they are not mixed into the voice-print material.
+      - `wake_phrases`: the detector's own word, named for the apps.
   * `CONDITIONS` - close; 2-3 m away on a table; background noise (fan/TV);
     another room/time. Old stored names map forwards ("far" -> "table").
   * live adaptation RULES and small state, pure and local:
@@ -64,7 +64,8 @@ from typing import Optional
 # --------------------------------------------------------------------------
 
 #: The fixed wake words. The wake detector has its own vocabulary; these are
-#: NOT training prompts and must never be mixed into the voice-print set.
+#: not training prompts by themselves (a sentence may start with one, see
+#: `WAKE_LINE_IDS`).
 #: The phrase that ships since 2026-11-25 is "hey Atlas", so this names it; a
 #: PC set to `wake_phrase = "hey_jarvis"` still uses that phrase for waking,
 #: and this list only says what the product ships (2026-11-25).
@@ -139,18 +140,52 @@ def clean_condition(value) -> str:
     return _LEGACY.get(c, "close")
 
 
+#: The reading phrases that are sent starting with the wake phrase (2026-12-30).
+#: The phone records `read_phrases` and nothing else - an installed phone
+#: cannot be changed from here - so the "Hey Atlas" sentences the PC's own
+#: wake check is built from (`jarvis_wakeword.build_verifier`, which needs two
+#: where its spotter hears the phrase) have to be in that list. They take the
+#: place of four plain sentences, so there are still twelve. The phone app uses
+#: the same four for a PC that sends none (`VoiceRounds.kt`).
+WAKE_LINE_IDS = ("vowel-2", "consonant-2", "medium-2", "long-2")
+
+
+def _wake_title() -> str:
+    """The wake phrase THIS PC is set to, as a person writes it."""
+    try:
+        import jarvis_wakeword
+        return str(jarvis_wakeword.phrase_title()) or "Hey Atlas"
+    except Exception:
+        return "Hey Atlas"
+
+
+def read_phrases() -> list:
+    """`READ_PHRASES`, with the wake phrase in front of `WAKE_LINE_IDS`."""
+    title = _wake_title()
+    out = []
+    for p in READ_PHRASES:
+        row = dict(p)
+        if row["id"] in WAKE_LINE_IDS:
+            text = row["text"]
+            row["text"] = f"{title}, {text[0].lower()}{text[1:]}"
+            row["words"] += len(title.split())
+        out.append(row)
+    return out
+
+
 def plan() -> dict:
     """The apps' training plan: phrases, free-speech prompts, wake words and
     conditions. Stable shape; a screen reads it and shows it."""
     return {"version": 1,
-            "read_phrases": [dict(p) for p in READ_PHRASES],
+            "read_phrases": read_phrases(),
             "free_speech": [dict(p) for p in FREE_SPEECH],
             "wake_phrases": list(WAKE_PHRASES),
             "conditions": [dict(c) for c in CONDITIONS],
             "min_clips": 3, "max_clips_per_round": 12,
             "words": ("Read the short sentences aloud, then speak about yourself "
                       "in your own words. Each round is recorded in a different "
-                      "condition; the wake words are kept separate.")}
+                      "condition. Some sentences start with the wake phrase, so "
+                      "Atlas learns how you say it.")}
 
 
 # --------------------------------------------------------------------------
