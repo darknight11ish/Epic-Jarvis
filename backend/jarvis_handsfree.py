@@ -59,14 +59,14 @@ feature wrote "transcribe, then verify"; that order would break the rule, so
 this module verifies first and the sentence a refused clip hears is the
 voice module's own "that was not your voice".
 
-NO ENROLLED VOICE PRINT MEANS NO SPOKEN YES.
+NO ENROLLED VOICE PRINT MEANS NO SPOKEN YES - AND A NO IS NOT TAKEN EITHER.
 `jarvis_voice.verify` answers False with "no enrolled voice profile - run
 enrolment first", and this module turns that into one plain sentence rather
 than falling back to vocabulary alone: without a print, a yes is
-indistinguishable from a recording, so only a DENY is accepted from a voice
-there. That is deliberately stricter than "a voice yes counts for every
-card" - the owner's decision assumes the check can run, and it says so in
-`docs/JARVIS-API.md` rather than hiding it.
+indistinguishable from a recording, so EVERY spoken answer - yes or no - is
+refused before any words are made. That is deliberately stricter than "a
+voice yes counts for every card" - the owner's decision assumes the check can
+run, and it says so in `docs/JARVIS-API.md` rather than hiding it.
 
 OWNER-ONLY MODE, AND A PRINT: FAIL CLOSED (2026-12-31, audit H-4).
 `jarvis_voice.verify`'s `is_owner` alone is NOT enough: in
@@ -77,7 +77,10 @@ switched on and set to `"owner"`; the verdict itself in mode `"owner"`; its
 found by `find_profile` (`has_print`). Broad mode - or any other mode - is
 refused with its own honest sentence before a single word is made, and the
 enable path refuses to turn hands-free on while the voice check is off or not
-owner-only. A read-out never invites a spoken yes the PC will refuse.
+owner-only. A read-out ends with an honest "spoken answers are off" sentence
+instead of inviting a spoken yes when the check is off, not owner-only, has no
+print, has no voice-ID model to compare with, or has a print that needs
+retraining.
 
 Standard library only, plus the backend modules it calls lazily. No network,
 no subprocess, no audio device: the clip arrives in the request body.
@@ -165,6 +168,14 @@ SAID_NO_PRINT = ("I can't tell your voice from anyone else's until you train my 
                  "voice, so I won't take a spoken answer. Answer the card on "
                  "your screen.")
 SAID_NOT_YOUR_VOICE = "That was not your voice, so nothing was decided."
+SAID_NO_MODEL = ("The voice-ID model is not installed, so I can't check your "
+                 "voice. Answer the card on your screen, and install the "
+                 "voice-ID model first.")
+SAID_RETRAIN = ("Your voice print doesn't match the voice check in use, so I "
+                "can't check your voice until you train my voice again. Answer "
+                "the card on your screen.")
+SAID_VOICE_UNCHECKED = ("I couldn't check your voice, so I won't take a spoken "
+                        "answer. Answer the card on your screen.")
 SAID_BROAD = ("Your voice check is set to accept any voice (broad mode), so I "
               "won't take a spoken answer. Answer the card on your screen, and "
               "set the voice check back to owner-only first.")
@@ -206,7 +217,7 @@ SAID_ASK = 'Say "yes" to approve it or "no" to refuse.'
 #: module sends on `GET /api/handsfree`; these are what it shows when the PC is
 #: too old to send them, so the two copies cannot say the switch two ways.
 LABEL = "Hands-free mode"
-DETAIL = "Off (the default): every card needs a tap, exactly as it always has. On: every approval card that starts waiting is read out to your phone - for an email or a message that includes who it goes to and its subject or words, out loud - and one word - yes, yeah, confirm, approve, do it, go ahead, okay, or no, nope, deny, cancel, stop, don't - answers THAT one card, within a minute of hearing it. It also answers the cards that would otherwise wait for Windows Hello or your phone's fingerprint; that is the part to understand before turning it on. The words are made on your PC, never by the phone; Atlas checks the voice is yours BEFORE it turns the clip into words, and a spoken answer counts only when the voice check is set to owner-only and a voice print is trained - with no print trained, or with the voice check in broad mode (any voice accepted), spoken answers are refused; turning hands-free on is refused while the voice check is off or not owner-only; and one card gets one decision - an unclear answer is asked once more and then treated as a no. Turning it on raises one approval card. Turning it off is instant and asks nothing."
+DETAIL = "Off (the default): every card needs a tap, exactly as it always has. On: every approval card that starts waiting is read out to your phone - for an email or a message that includes who it goes to and its subject or words, out loud - and one word - yes, yeah, confirm, approve, do it, go ahead, okay, or no, nope, deny, cancel, stop, don't - answers THAT one card, within a minute of hearing it. It also answers the cards that would otherwise wait for Windows Hello or your phone's fingerprint; that is the part to understand before turning it on. The words are made on your PC, never by the phone; Atlas checks the voice is yours BEFORE it turns the clip into words, and a spoken answer counts only when the voice check is set to owner-only, a voice print is trained, and the voice-ID model is installed - with no print trained, the voice-ID model missing, or the voice check in broad mode (any voice accepted), spoken answers are refused and the read-out says so; turning hands-free on is refused while the voice check is off or not owner-only; and one card gets one decision - an unclear answer is asked once more and then treated as a no. Turning it on raises one approval card. Turning it off is instant and asks nothing."
 
 
 class Refused(ValueError):
@@ -246,8 +257,11 @@ def _framework() -> dict:
 
 def _voice_setting() -> tuple[bool, str]:
     """`[voice]` switched on, and its mode - read where `jarvis_voice.verify`
-    reads them. An absent `[voice]` section is the shipped default: switched
-    on and owner-only. Anything unreadable fails closed."""
+    reads them. An absent (or unparseable) `[voice]` section is the shipped
+    default: switched on and owner-only - the same default `verify()` itself
+    falls back to. A section of the wrong shape reads as switched off. This is
+    the config read, not the security gate: `answer()` still requires an
+    owner-mode verdict with a print."""
     try:
         voice = _framework().get("voice") or {}
     except Exception:
@@ -278,27 +292,46 @@ def _enable_refusal() -> str:
     return ""
 
 
+def _uncompared_refusal(reason: str) -> str:
+    """A print was found, but `verify()` refused before comparing it (no
+    voice-ID model, a print/model mismatch, short or unreadable audio). Use
+    the verdict's own reason so the owner is never told to train a voice they
+    already have when training cannot help."""
+    low = str(reason or "").lower()
+    if "no voice-id model" in low:
+        return SAID_NO_MODEL
+    if "no enrolled voice profile" in low:
+        return SAID_NO_PRINT
+    if "re-enrol" in low or "train your voice" in low:
+        return SAID_RETRAIN
+    return SAID_VOICE_UNCHECKED
+
+
 def _voice_refusal(*, printed: bool, print_label: str, voice_on: bool,
-                   voice_mode: str, verdict_mode: str) -> str:
+                   voice_mode: str, verdict_mode: str, reason: str = "") -> str:
     """One honest sentence for a voice check that cannot decide a card.
 
     The configuration comes first (switched off / broad / other), then a
-    missing print, then a real "not your voice". Never blames a missing print
-    when the real reason is broad mode."""
+    missing print, then a print that was found but could not be compared (the
+    verdict's own reason says which), then a real "not your voice". Never
+    blames a missing print when the real reason is broad mode or no model."""
     if not voice_on:
         return SAID_VOICE_OFF
     if voice_mode == "broad" or verdict_mode == "broad":
         return SAID_BROAD
     if voice_mode != "owner" or verdict_mode != "owner":
         return SAID_NOT_OWNER_ONLY
-    if not printed or not print_label:
+    if not printed:
         return SAID_NO_PRINT
+    if not print_label:
+        return _uncompared_refusal(reason)
     return SAID_NOT_YOUR_VOICE
 
 
 def _readout_ask() -> str:
-    """The read-out's closing sentence: how to answer when the voice check is
-    owner-only, or the honest "spoken answers are off" when it is not."""
+    """The read-out's closing sentence: how to answer only when a spoken
+    answer could actually pass the owner check; otherwise the honest "spoken
+    answers are off" sentence for the real reason."""
     on, mode = _voice_setting()
     if not on:
         return SAID_VOICE_OFF_READOUT
@@ -306,6 +339,15 @@ def _readout_ask() -> str:
         return SAID_BROAD_READOUT
     if mode != "owner":
         return SAID_NOT_OWNER_READOUT
+    ready, why = _spoken_ready()
+    if not ready:
+        if why == "no_print":
+            return SAID_NO_PRINT
+        if why == "no_model":
+            return SAID_NO_MODEL
+        if why == "retrain":
+            return SAID_RETRAIN
+        return SAID_VOICE_UNCHECKED
     try:
         import jarvis_card_words
         return jarvis_card_words.HANDSFREE_ASK
@@ -492,13 +534,14 @@ _ON_CARD = ("Turn on hands-free mode. While it is on, every approval card is "
             "the cards that would otherwise wait for Windows Hello or your "
             "phone's fingerprint, and that is the part to understand before "
             "saying yes. A spoken answer only counts when the voice check is "
-            "set to owner-only and a voice print is trained: with no print "
-            "enrolled, or with the voice check in broad mode (any voice "
-            "accepted), a spoken answer is refused and the card waits for a "
-            "tap. The answer must be one word from a short list (yes, yeah, "
-            "confirm, approve, do it, go ahead, okay / no, nope, deny, cancel, "
-            "stop, don't), within a minute of the card being read out. "
-            "Turning it off is instant and raises nothing.")
+            "set to owner-only, a voice print is trained, and the voice-ID "
+            "model is installed: with no print enrolled, the voice-ID model "
+            "missing, or the voice check in broad mode (any voice accepted), a "
+            "spoken answer is refused and the card waits for a tap. The answer "
+            "must be one word from a short list (yes, yeah, confirm, approve, "
+            "do it, go ahead, okay / no, nope, deny, cancel, stop, don't), "
+            "within a minute of the card being read out. Turning it off is "
+            "instant and raises nothing.")
 
 
 def status() -> dict:
@@ -848,9 +891,63 @@ def _has_print() -> bool:
         return False
 
 
+def _spoken_ready() -> tuple[bool, str]:
+    """(could a spoken answer actually pass the owner check now?, why not).
+
+    The read-out's readiness check, not an approval: `answer()` still runs the
+    full `verify()` with all its checks. `"no_print"` is no profile found;
+    `"no_model"` is no voice-ID model to compare with; `"retrain"` is a print
+    that does not match the model in use; `"unreadable"` is the voice module
+    unable to answer. `jarvis_voice.status()` is asked only when a speaker
+    model file (or a speechbrain-trained print) could exist, so a missing
+    model never starts a download from a read-out; its model load is cached
+    after the first card."""
+    try:
+        import jarvis_voice as V
+    except Exception:
+        return False, "no_model"
+    try:
+        prof, _label = V.find_profile("")
+    except Exception:
+        return False, "unreadable"
+    if prof is None:
+        return False, "no_print"
+    try:
+        have_file = bool(V.speaker_model_path().is_file())
+        trained_on = str(getattr(prof, "embedder", "") or "")
+    except Exception:
+        return False, "unreadable"
+    if not have_file and trained_on != "ecapa":
+        return False, "no_model"
+    try:
+        st = V.status()
+    except Exception:
+        return False, "unreadable"
+    if not st.get("enabled") or str(st.get("mode", "owner") or "owner").strip().lower() != "owner":
+        return False, "unreadable"
+    if not st.get("speaker_model"):
+        return False, "no_model"
+    if not st.get("enrolled"):
+        return False, "no_print"
+    if st.get("needs_retraining"):
+        return False, "retrain"
+    return True, ""
+
+
 def _verify_default(samples, sample_rate: int):
+    """The owner check, with the embedder `jarvis_speech` gives it.
+
+    `jarvis_voice.verify` uses the non-semantic spectral fallback when no
+    embedder is passed, and owner mode refuses that fallback - so passing none
+    (as this module used to) refused every owner-mode yes as "no voice-ID
+    model". The same EcapaEmbedder-or-fallback choice as `jarvis_speech` runs
+    the real check, and a machine with no model still fails closed."""
     import jarvis_voice
-    return jarvis_voice.verify(samples, sample_rate=sample_rate)
+    try:
+        embedder = jarvis_voice.EcapaEmbedder()
+    except Exception:
+        embedder = jarvis_voice.Embedder()
+    return jarvis_voice.verify(samples, embedder, sample_rate=sample_rate)
 
 
 def _transcribe_default(samples, sample_rate: int) -> str:
@@ -973,7 +1070,8 @@ def answer(card_id, data_b64, sample_rate=SAMPLE_RATE, *, gate=None,
                                            "mode": verdict_mode or voice_mode})
         said = _voice_refusal(printed=printed, print_label=print_label,
                               voice_on=voice_on, voice_mode=voice_mode,
-                              verdict_mode=verdict_mode)
+                              verdict_mode=verdict_mode,
+                              reason=str(getattr(verdict, "reason", "") or ""))
         return 403, {"ok": False, "heard": "", "decision": "refused",
                      "card_state": "unchanged", "say": said,
                      "error": said}

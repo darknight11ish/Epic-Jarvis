@@ -1021,7 +1021,9 @@ places between screens. Presentation only - no approval logic changed.
   is checked BEFORE any words are made, no enrolled print means no spoken yes,
   the check must be switched on and in owner-only mode (a broad-mode or other
   non-owner check refuses enabling and refuses every spoken answer - added
-  2026-12-31, audit H-4), a closed vocabulary decides, one card gets one
+  2026-12-31, audit H-4), a read-out says spoken answers are off when no print,
+  no voice-ID model or a print needing retraining means a spoken yes cannot pass
+  (also added 2026-12-31), a closed vocabulary decides, one card gets one
   decision, and the mode itself takes one approval card to turn on. With the
   mode off, the old rule is exactly what happens: a spoken "yes" still answers
   nothing. For the same reason no sentence says "until you say yes" any more
