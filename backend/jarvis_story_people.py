@@ -957,19 +957,58 @@ _ADD_RX = re.compile(_PUT + _WHOSE + r" " + _PAGE + r"(?P<rest>(?:\b|(?=\W)).*)"
 _ADD_NAME_RX = re.compile(_PUT + r"(?P<x>[^:,.?!]{1,60}?)\s*(?P<rest>:.*)", re.I | re.S)
 _OPEN_RX = re.compile(_ASKING + r"(?:open|show me|show|go to|take me to|bring up) " + _WHOSE
                       + r" (?:life story|story board|storyboard|stories|story|board)", re.I)
-_IDEA_RX = re.compile(_ASKING + r"(?:add|save|put)(?: (?:this as )?(?:an?|new|a new))? idea\b", re.I)
+_IDEA_RX = re.compile(_ASKING + r"(?:add|save|put)(?: this(?: as)?)?(?: (?:an?|new|a new|another))? idea\b", re.I)
 #: A sentence about a family story, whatever else it says: used to keep it off the public roadmap.
 _STORY_WORDS = re.compile(
     r"\b(?:stories|story|story ?desk|storyboard|memoirs?)\b"
     r"|\b(?:to|on|for|in|into|onto|about) (?:(?:my|our|the) )?(?:[\w'-]+ ){0,3}?[\w-]+'s board\b"
     r"|\b(?:to|on|for|in|into|onto) (?:(?:my|our) )?" + _KIN + r"(?:'s)? board\b"
     r"|\b(?:to|on) my (?:story ?)?board\b"
-    r"|\b(?:idea|note) (?:for|about) (?:(?:my|our) )?" + _KIN + r"\b", re.I)
+    r"|\b(?:idea|note) (?:for|about) (?:(?:my|our) )?(?!family\b(?!'s))" + _KIN + r"\b", re.I)
 
 
 def _plain_said(text) -> str:
     said = str(text or "").replace("\u2019", "'").strip()
     return re.sub(r"^\W*(?:(?:hey|ok|okay) )?atlas[,:]? +", "", said, flags=re.I)
+
+
+#: The owner naming the roadmap as the place. Only the command part counts, never
+#: the words being saved: "road map" inside a story must not publish it.
+_ROADMAP_NAMED = re.compile(r"\b(?:to|on|onto|for) (?:(?:the|my|our|atlas(?:'s)?) )?road ?map\b"
+                            r"|\broad ?map (?:idea|item|entry)\b", re.I)
+#: A relative, or a kind of keepsake writing, anywhere in the sentence.
+_PRIVATE = re.compile(
+    r"\b(?:mum|mom|mummy|mommy|mother|dad|daddy|father|grandma|grandpa|granny|gran|grandad|granddad|"
+    r"grandmother|grandfather|nana|nan|auntie|aunt|uncle|sister|brother|cousin|niece|nephew|wife|husband|"
+    r"son|daughter|grandparents|parents|relatives)(?:'s|s'|s)?\b"
+    r"|\b(?:stor(?:y|ies)|story ?desk|storyboard|memoirs?|chapters?|scrap ?books?|books?)\b", re.I)
+
+
+def roadmap_named(text) -> bool:
+    command = re.split(r":|[.!?;]|\s-\s|\bthat\b|\babout\b", _plain_said(text), maxsplit=1, flags=re.I)[0]
+    return bool(_ROADMAP_NAMED.search(command))
+
+
+def private_words(text) -> bool:
+    """True when a sentence names family, a keepsake, or anyone on the desk."""
+    said = " ".join(_plain_said(text).split())
+    if _PRIVATE.search(said) or story_words(said):
+        return True
+    try:
+        if not D.root(must=False):
+            return False
+        for folder in D._person_dirs():
+            try:
+                called = str(D._notes(folder)["profile"].get("called") or "")
+            except D.Refused:
+                called = ""
+            for name in (folder.name, called):
+                name = re.sub(r"\s*\([^()]*\)\s*$", "", name).strip()
+                if len(name) > 2 and re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", said, re.I):
+                    return True
+    except (D.Refused, OSError):
+        return True                                     # never publish on a doubt
+    return False
 
 
 def story_words(text) -> bool:
@@ -998,7 +1037,7 @@ def story_words(text) -> bool:
 def hear_change(text) -> "dict | None":
     """{"add": "idea"/"note", ...} or {"desk_open": ...} for a sentence about one person's story."""
     said = _plain_said(text)
-    if not said or len(said) > 6000 or re.search(r"\broad ?map\b", said.split(":")[0], re.I):
+    if not said or len(said) > 6000 or roadmap_named(said):
         return None
     m = _OPEN_RX.fullmatch(" ".join(said.split()).rstrip(" .!?"))
     if m:
@@ -1011,8 +1050,8 @@ def hear_change(text) -> "dict | None":
         except (D.Refused, OSError):
             return None
         return {"desk_open": found[0][1] if len(found) == 1 else ""} if found else None
-    # An "idea" about a story that names nobody: ask where, never publish it.
-    unplaced = {"ask_where": True} if _IDEA_RX.match(said) and _STORY_WORDS.search(" ".join(said.split())) else None
+    # An idea about family or a story that has no place on the desk: ask where, never publish it.
+    unplaced = {"ask_where": True} if _IDEA_RX.match(said) and private_words(said) else None
     m, mine = _ADD_RX.fullmatch(said), False
     if m:
         mine = bool(m.group("mine"))
@@ -1022,6 +1061,9 @@ def hear_change(text) -> "dict | None":
         if not m:
             return unplaced
         who = m.group("x")
+        # "add a note for Dad: buy batteries" is an ordinary note.
+        if (m.group("kind") or "").lower() == "note" and not re.search(r"stor|memoir", who, re.I):
+            return None
     try:
         found = _named(who) if D.root(must=False) else []
         if not found and mine:

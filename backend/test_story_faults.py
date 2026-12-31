@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import os
+import socket
 import sys
 import tempfile
 import threading
@@ -250,10 +251,12 @@ def story_work_offers_general():
 
 
 def main() -> int:
+    nothing_online()
     setup()
     for part in (story_words_never_reach_the_roadmap, headings_and_names, keep_out_is_said_on_copies, rename,
                  cards, think_with_me, cover, the_chat_never_says_it_is_done_while_the_card_waits,
-                 the_card_check_reads_the_words_not_atlas_s_own_lines, story_work_offers_general):
+                 the_card_check_reads_the_words_not_atlas_s_own_lines, story_work_offers_general,
+                 t_the_leftover_thought_and_the_wrong_correction, the_whole_turn_never_reaches_the_roadmap):
         try:
             part()
         except Exception as exc:                            # noqa: BLE001 - a missing part is a failure
@@ -261,6 +264,63 @@ def main() -> int:
     print()
     print("all passed" if not FAILED else f"{len(FAILED)} failed: {FAILED}")
     return 1 if FAILED else 0
+
+
+def nothing_online():
+    """Q.answer can reach for model files; no test goes online (critic, 2026-12-30)."""
+    os.environ["HF_HUB_OFFLINE"] = os.environ["TRANSFORMERS_OFFLINE"] = "1"
+
+    def refuse(*_a, **_k):
+        raise OSError("tests stay offline")
+    socket.socket.connect = socket.socket.connect_ex = refuse
+    socket.create_connection = socket.getaddrinfo = refuse
+
+
+def the_whole_turn_never_reaches_the_roadmap():
+    """Through Q.answer, which splits a message into several requests."""
+    import jarvis_roadmap as RM
+    import jarvis_story_people as P
+    published, cards = [], []
+    real = RM.chat_change, P.chat_request
+    RM.chat_change = lambda what, f, *a, **k: published.append(f.get("text")) or "card"
+    P.chat_request = lambda heard, **k: cards.append(heard) or "card"
+    try:
+        for name in ("Grandma", "Dad"):
+            D.person_add({"name": name}) if not any(d.name == name for d in D._person_dirs()) else None
+
+        def turn(said):
+            del published[:], cards[:]
+            got = Q.answer(said, conversation="t")
+            return got, list(published), list(cards)
+
+        for tail in (". Then add an idea: the second half", ", and add an idea that the second half",
+                     ". Also add an idea: the second half", " and then add an idea: the second half"):
+            got, out, made = turn("add an idea to Nana's story: the first half" + tail)
+            check("second sentence stays with the story: " + tail[:14], not out and len(made) == 1
+                  and "second half" in made[0]["words"] and "first half" in made[0]["words"], (out, made))
+        for said in ("add an idea to Dad's story: the old road map in the car",
+                     "add an idea to Dad's story: we drove on the roadmap we drew"):
+            got, out, made = turn(said)
+            check("road map in the words is not the roadmap: " + said[-20:], not out and len(made) == 1, (out, made))
+        for said in ("add an idea: Nana kept a tin of buttons", "save this idea: Grandpa liked turnips",
+                     "add an idea to Nana's chapter: the blue kettle", "add an idea to Nana's book: the blue kettle",
+                     "add an idea to the scrapbook: the blue kettle", "add an idea: a memoir of the shed",
+                     "add an idea: Nana kept a road map", "set a timer for 5 minutes and add an idea: Nana sang",
+                     "add an idea: Nana sang. Then add an idea: she hummed",
+                     "add an idea: bigger text for Dad", "add an idea for a user story template"):
+            got, out, made = turn(said)
+            check("asks or keeps it, never publishes: " + said[:40], not out, (out, made))
+            if not said.startswith("set a"):
+                check("and code answers, not the model: " + said[:40], got is not None)
+        for said in ("add an idea for family calendar sharing", "add an idea: family mode",
+                     "add an idea to the roadmap: bigger text for Dad", "add this to the roadmap: a user story template"):
+            got, out, made = turn(said)
+            check("an ordinary roadmap request still works: " + said[:40], len(out) == 1 and not made, (got, made))
+        got, out, made = turn("add a note for Dad: buy batteries")
+        check("a note for Dad stays a note", not out and not made and got is not None
+              and got.intent.startswith("note"), (got and got.intent, made))
+    finally:
+        RM.chat_change, P.chat_request = real
 
 
 def t_the_leftover_thought_and_the_wrong_correction():

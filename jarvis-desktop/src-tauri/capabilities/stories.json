@@ -10,7 +10,6 @@
     "core:path:default",
     "core:webview:default",
     "core:window:default",
-    "core:window:allow-destroy",
     "core:webview:allow-set-webview-zoom",
     "core:webview:allow-internal-toggle-devtools",
     "theme-read",

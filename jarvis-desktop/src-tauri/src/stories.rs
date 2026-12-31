@@ -348,6 +348,18 @@ pub async fn stories_do(
     Ok(answer(status, &text))
 }
 
+/// Closes the Story desk once its page has saved (windows.rs asks it first).
+/// Its own window only: the page holds no permission to destroy any other.
+#[tauri::command]
+pub async fn stories_close(window: tauri::WebviewWindow) -> Result<(), String> {
+    if window.label() != crate::windows::STORIES_LABEL {
+        return Err("Only the Story desk can close itself this way.".to_string());
+    }
+    window
+        .destroy()
+        .map_err(|e| format!("unable to close the Story desk: {e}"))
+}
+
 /// Opens the Story desk. `async` for the reason `commands::open_faces` is:
 /// building a window inside a plain command deadlocks on Windows.
 #[tauri::command]

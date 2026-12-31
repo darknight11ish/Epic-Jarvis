@@ -2647,7 +2647,7 @@ permissions = ["allow-view-copy-get", "allow-view-copy-do"]
 [[set]]
 identifier = "stories-desk"
 description = "Read the Story desk, do ONE allow-listed thing to it, switch its family view (full screen, Atlas's other windows put away) and check spelling on this PC. It answers no approval."
-permissions = ["allow-stories-get", "allow-stories-do", "allow-stories-family", "allow-story-grammar"]
+permissions = ["allow-stories-get", "allow-stories-do", "allow-stories-family", "allow-stories-close", "allow-story-grammar"]
 
 # Share a copy (share_copy.rs, docs/DESIGN-SEND-A-COPY.md): the Brain's
 # chats, notes and projects, and the Story desk's pages. Atlas sends nothing.

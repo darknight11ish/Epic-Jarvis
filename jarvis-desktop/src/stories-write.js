@@ -938,8 +938,8 @@ S.beforeClose = async () => {
     S.toast("A recording is still going. Stop it before you close, or press close again.", true);
     return false;
   }
-  const win = window.__TAURI__ && window.__TAURI__.window;
-  if (win) await win.getCurrentWindow().destroy();
+  const core = window.__TAURI__ && window.__TAURI__.core;
+  if (core) await core.invoke("stories_close");
   return true;
 };
 

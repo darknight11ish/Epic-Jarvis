@@ -1277,7 +1277,7 @@ pub fn show_stories(app: &AppHandle) -> Result<(), String> {
 /// [`show_stories`] without the app lock. Only lock.rs and it call this.
 /// Asks the Story desk page to save before it goes; a page with no answer just closes.
 const BEFORE_CLOSE: &str = "window.Stories && window.Stories.beforeClose \
-    ? window.Stories.beforeClose() : window.__TAURI__.window.getCurrentWindow().destroy()";
+    ? window.Stories.beforeClose() : window.__TAURI__.core.invoke('stories_close')";
 
 /// Ask on the first press; a second press within a minute closes.
 fn close_should_ask(asked: Option<std::time::Instant>, now: std::time::Instant) -> bool {
@@ -1301,7 +1301,8 @@ mod story_close_tests {
     #[test]
     fn the_page_may_close_its_own_window() {
         let caps = include_str!("../capabilities/stories.json");
-        assert!(caps.contains("core:window:allow-destroy"));
+        assert!(!caps.contains("core:window:allow-destroy"));
+        assert!(BEFORE_CLOSE.contains("stories_close"));
         assert!(BEFORE_CLOSE.contains("beforeClose"));
     }
 }

@@ -349,11 +349,12 @@ _P_MOVE = _rx(r"move\s+(.{1,120}?)\s+(?:to|into|back\s+to)\s+" + _STATUS_RX + _O
 
 
 def _family_story(text: str) -> bool:
+    """True when this must not be offered to the public list without the owner naming it."""
     try:
-        import jarvis_story_people
-        return jarvis_story_people.story_words(text)
+        import jarvis_story_people as SP
+        return SP.private_words(text) and not SP.roadmap_named(text)
     except Exception:                                       # noqa: BLE001 - never publish on a doubt
-        return bool(re.search(r"\b(?:stor(?:y|ies)|memoirs?)\b|'s board\b", text, re.I))
+        return bool(re.search(r"\b(?:stor(?:y|ies)|memoirs?|nana|grand\w+|mum|mom|dad)\b|'s board\b", text, re.I))
 
 
 def parse(text: str, ideas: Callable[[], list] = load) -> Optional[tuple]:
@@ -385,7 +386,7 @@ def parse(text: str, ideas: Callable[[], list] = load) -> Optional[tuple]:
         if m:
             # The roadmap is public. A family's story never goes there unless the
             # sentence names the roadmap itself (2026-12-30).
-            if not re.search(r"\broad\s?map\b", head, re.I) and _family_story(head):
+            if _family_story(head):
                 return None
             return "add", {"text": (m.group(1) or "").strip()}
     for rx in (_P_MARK, _P_MOVE):

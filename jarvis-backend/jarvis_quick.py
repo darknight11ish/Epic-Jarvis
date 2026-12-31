@@ -28670,9 +28670,9 @@ def _run_story_change(f: dict) -> Result:
         return Result(f"Opening the Story desk{f' for {name}' if name else ''}. On the phone it is under Brain, "
                       "Story desk.", "story_open", private=True, open_brain="stories")
     if f.get("ask_where"):
-        return Result("That sounds like it is about someone's story, so I did not put it on the roadmap, which is "
-                      "public. For the Story desk, say \"add an idea to Nana's story: ...\". For Atlas's own list, "
-                      "say \"add an idea to the roadmap: ...\".", "story_add", private=True)
+        return Result("That sounds like it is about your family or a story, so I did not put it on the roadmap, "
+                      "which is public. Where should it go? For the Story desk, say \"add an idea to Nana's "
+                      "story: ...\". For Atlas's own public list, say \"add an idea to the roadmap: ...\".", "story_add", private=True)
     try:
         import jarvis_story_people as SP
         said = SP.chat_request(f)
@@ -57302,6 +57302,9 @@ _MULTI_WHOLE_OWNERS = frozenset({"note_create", "chat_tag",
                                  # "when I say X, A, then B" saves ONE routine
                                  # (2026-12-13); its steps must not run now.
                                  "routine_save", "calendar_add",
+                                 # Everything after a story's colon is the story's
+                                 # words, and must never be split off (2026-12-30).
+                                 "story_add",
                                  # One question with commas or two halves (2026-12-24).
                                  "wake_ask", "wake_ask_on",
                                  "wake_background"})
@@ -57456,6 +57459,15 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
             return it is not None and not it.name.startswith("note")
         if not any(_other(c) for c in clauses[1:]):
             return None
+    # A sentence about family is never cut into pieces where a later piece could
+    # reach the public roadmap on its own (2026-12-30).
+    try:
+        import jarvis_story_people as SP
+        if SP.private_words(text) and not SP.roadmap_named(text) and any(
+                (_roadmap_phrase(c) or Intent("", {})).name == "roadmap_change" for c in clauses):
+            return None
+    except ImportError:
+        pass
     uniq = []
     for c in clauses:
         if c.lower() not in [u.lower() for u in uniq]:

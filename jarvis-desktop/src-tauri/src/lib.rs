@@ -1760,6 +1760,7 @@ pub fn run() {
             stories::stories_get,
             stories::stories_do,
             stories::stories_family,
+            stories::stories_close,
             stories::open_stories,
             // View copy (view_copy.rs): the Brain's own card.
             view_copy::view_copy_get,

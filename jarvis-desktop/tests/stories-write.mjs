@@ -164,13 +164,13 @@ function fakePc() {
     window.__streams.push(stream);
     return stream;
   };
-  window.__TAURI__ = { window: { getCurrentWindow: () => ({ destroy: async () => { window.__destroyed += 1; } }) },
-    event: { listen: async () => () => {} }, core: { invoke: async (command, args) => {
+  window.__TAURI__ = { event: { listen: async () => () => {} }, core: { invoke: async (command, args) => {
     if (command === "story_grammar") {
       const at = args.text.indexOf("the the");
       return at < 0 ? [] : [{ from: at, to: at + 7, kind: "repeat", say: "Twice?", words: ["the"] }];
     }
     if (command === "stories_family") return null;
+    if (command === "stories_close") { window.__destroyed += 1; return null; }
     const body = command === "stories_get" ? args.query : args.body;
     calls.push({ command, body: { ...body, data: body.data && body.data.length, wav: body.wav && body.wav.length } });
     const answer = command === "stories_get" ? get(body) : post(body);

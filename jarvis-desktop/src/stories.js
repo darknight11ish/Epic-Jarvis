@@ -292,7 +292,9 @@ const listed = (desk) => JSON.stringify((desk.people || []).map((p) => [p.id, p.
 async function refreshPeople() {
   if (!state.desk || state.desk.state !== "ready") return;
   const desk = await get({ what: "desk" });
-  if (!desk.ok || listed(desk) === listed(state.desk)) return;
+  if (!desk.ok) return;
+  presetOffer(desk.preset_offer);              // the PC sends it once, so it is shown, never dropped
+  if (listed(desk) === listed(state.desk)) return;
   await refresh();
 }
 
