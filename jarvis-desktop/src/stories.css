@@ -426,3 +426,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 17
   .st-drawer.plan .st-drawer-body { overflow: visible; }
   .st-drawer.plan .st-noprint, .st-drawer.plan .st-drawer-head button { display: none; }
 }
+
+/* The one offer to switch preset for story work (stories.js presetOffer). */
+#st-preset-offer { position: fixed; right: 16px; bottom: 16px; max-width: 420px; z-index: 55; display: grid; gap: 8px; }

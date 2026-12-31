@@ -89,8 +89,9 @@ def publish_check(body: dict) -> dict:
     names = [r["name"] for r in D.people_named(text, D._all_said(folder))]
     people = [{"name": n, "answer": kept["people"].get(n, "")} for n in names]
     waiting = [p["name"] for p in people if p["answer"] in ("", "change")]
-    add(not waiting, "Everyone named in it has been asked.",
-        "Still to sort out: " + ", ".join(waiting[:8]) + ". The list may include places; mark those \"No one to ask\".")
+    add(not waiting, "Everyone whose name Atlas noticed has been asked.",
+        "Still to sort out: " + ", ".join(waiting[:8]) + ". Choose an answer for each below. The list may include "
+        "places or other words (mark those \"No one to ask\"), and Atlas can miss a name.")
     pictures = [p for p in W._files(folder) if p.suffix.lower() in W.PICTURES]
     photos = [{"id": D._id("x", p.name), "name": p.name, "ok": p.name in kept["photos"]} for p in pictures]
     add(all(p["ok"] for p in photos), "For each photo you use, you know who took it and may print it.",

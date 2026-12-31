@@ -450,6 +450,7 @@ fn main() {
             "stories_get",
             "stories_do",
             "stories_family",
+            "stories_close",
             "open_stories",
             // View copy (view_copy.rs): a read, and preview or make, for the Brain only.
             "view_copy_get",

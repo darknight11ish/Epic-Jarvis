@@ -66,6 +66,7 @@ internal fun StoryPersonScreen(
     onFamily: (Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onRenamed: (String) -> Unit = {},
 ) {
     val story = JarvisRuntime.story
     val desk by story.desk.collectAsState()
@@ -153,7 +154,7 @@ internal fun StoryPersonScreen(
                         val close = { inside = "" }
                         if (inside.isNotEmpty()) BackHandler(onBack = close)
                         when (inside) {
-                            "cover" -> StoryCoverScreen(story, d, p, close)
+                            "cover" -> StoryCoverScreen(story, d, p, family, close)
                             "finish" -> StoryFinishScreen(
                                 story, d, p, family, close,
                                 onBook = { inside = "book" }, onPrint = { inside = "print" },
@@ -161,7 +162,7 @@ internal fun StoryPersonScreen(
                             "book" -> StoryBookScreen(story, d, p, family) { inside = "finish" }
                             "print" -> StoryPrintScreen(story, d, p, family, close)
                             "checkin" -> CheckInPage(story, d, p, family, close)
-                            else -> StoryMoreTab(story, d, p, family, onFamily) { inside = it }
+                            else -> StoryMoreTab(story, d, p, family, onFamily, onRenamed) { inside = it }
                         }
                     }
                 }
@@ -448,6 +449,7 @@ private fun StoryMoreTab(
     p: StoryDesk.Person,
     family: Boolean,
     onFamily: (Boolean) -> Unit,
+    onRenamed: (String) -> Unit,
     onOpen: (String) -> Unit,
 ) {
     var leaving by remember { mutableStateOf(false) }
@@ -484,7 +486,7 @@ private fun StoryMoreTab(
         Secondary("Finish the story", Modifier.fillMaxWidth()) { onOpen("finish") }
         Secondary("Print family copies", Modifier.fillMaxWidth()) { onOpen("print") }
         Secondary("Book cover", Modifier.fillMaxWidth()) { onOpen("cover") }
-        ProfileSection(story, desk, p)
+        ProfileSection(story, desk, p, onRenamed)
         NoticedSection(story, desk, p, family)
         if (!family) CareSection(story, desk, p)
         StoryNotesSection(story, p, family)
@@ -508,7 +510,12 @@ private fun StoryMoreTab(
 }
 
 @Composable
-private fun ProfileSection(story: StoryController, desk: StoryDesk.Desk, p: StoryDesk.Person) {
+private fun ProfileSection(
+    story: StoryController,
+    desk: StoryDesk.Desk,
+    p: StoryDesk.Person,
+    onRenamed: (String) -> Unit,
+) {
     var editing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val chrome = LocalChrome.current
@@ -540,6 +547,18 @@ private fun ProfileSection(story: StoryController, desk: StoryDesk.Desk, p: Stor
             StoryBox(story, "p-born", born, { born = it }, label = "Born")
             StoryBox(story, "p-place", place, { place = it }, label = "Where they are from")
             StoryBox(story, "p-about", about, { about = it }, label = "Anything else", singleLine = false)
+            var name by rememberSaveable { mutableStateOf(p.name) }
+            StoryBox(story, "p-name", name, { name = it }, label = "Their name (also their folder's name)")
+            Secondary("Change their name", Modifier.fillMaxWidth(), enabled = name.isNotBlank()) {
+                scope.launch {
+                    val a = story.renamePerson(p.id, name.trim())
+                    val id = StoryDesk.madeId(a.body, "person")
+                    if (a.ok && id.isNotEmpty()) {
+                        editing = false
+                        onRenamed(id)
+                    }
+                }
+            }
             Primary("Save", Modifier.fillMaxWidth()) {
                 scope.launch {
                     val a = story.setProfile(

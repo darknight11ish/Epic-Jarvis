@@ -28,6 +28,22 @@ let edited = null;            // the owner's own changes to the prompt
 let asked = 0;
 let timer = 0;
 
+/* Typing in a box and then pressing a button saves first, and the redraw used to remove the
+   button before the click landed. So a redraw waits until the pointer is up. */
+let pressed = false;
+let owed = false;
+const release = () => {
+  pressed = false;
+  setTimeout(() => {
+    if (!owed || pressed) return;
+    owed = false;
+    drawAnswers();
+  }, 0);
+};
+document.addEventListener("pointerdown", () => (pressed = true), true);
+document.addEventListener("pointerup", release, true);
+document.addEventListener("pointercancel", release, true);
+
 const desk = () => state.desk || {};
 const choices = (k) => (desk().cover_choices || {})[k] || [];
 
@@ -161,7 +177,8 @@ async function save(change) {
     return false;
   }
   kept = { ...res.cover };
-  drawAnswers();
+  if (pressed) owed = true;
+  else drawAnswers();
   clearTimeout(timer);
   timer = setTimeout(build, 150);
   return true;
@@ -284,9 +301,11 @@ async function addPicture(file) {
 function drawResult() {
   if (!made) {
     result.replaceChildren(el("h4", {}, "Your request"), el("p", { class: "st-quiet-text" },
-      madeFail || "It appears here as you answer, starting with question 2."));
+      (state.family && /kept private/i.test(madeFail) ? "Your answers touch something private, so no request was made."
+        : madeFail) || "It appears here as you answer, starting with question 2."));
     return;
   }
+  const look = made.look.filter((l) => !state.family || !(made.private_look || []).includes(l));
   const box = el("textarea", { class: "st-prompt", "data-k": "cv-prompt", 
     "aria-label": "The request, you can change it",
     rows: 16, value: edited === null ? made.prompt : edited });
@@ -302,7 +321,7 @@ function drawResult() {
         drawResult();
       } }, "Start again from my answers")),
     el("div", { class: "st-before", role: "note" }, el("h4", {}, "Before you copy"), el("p", {}, made.sent),
-      made.look.length ? el("ul", {}, made.look.map((l) => el("li", {}, l))) : null),
+      look.length ? el("ul", {}, look.map((l) => el("li", {}, l))) : null),
     el("div", { class: "st-row" },
       copyButton("Copy", () => box.value, "The request", "st-btn st-primary", "cv-copy"),
       copyButton("Copy without lettering", () => made.plain,
@@ -347,5 +366,6 @@ S.on("open", () => {
   result.replaceChildren();
 });
 S.on("person", load);
+S.on("family", () => { if (owner) drawResult(); });
 
 window.StoriesCover = { node: () => root };
