@@ -10689,8 +10689,9 @@ the same `jarvis_manner.TOUCHES` table. `POST /api/manner`
 `{"just_results": true|false}`, at once, no card either way; `GET /api/manner`
 lists it in `touches`, so both apps draw the switch. While on, the local model
 is told to give the result only (`jarvis_manner.JUST_NOTE`: failures, things
-needing a yes and safety matters are still said) and the "how sure" line comes
-only when asked. By chat or Atlas Live: "tell me less", "just the result",
+needing a yes and safety matters are still said; a chosen personality gets the
+same note; crisis turns never) and the "how sure" line is added by itself only
+for a warning or an unsure answer. By chat or Atlas Live: "tell me less", "just the result",
 "turn off tell me less". "Show me every step" turns on "Steps under answers".
 It changes wording only: never a card, a warning or what Atlas does.
 

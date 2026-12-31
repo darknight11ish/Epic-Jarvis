@@ -446,14 +446,18 @@ def assess(question: str, answer: str, steps=(), facts=(), verdict=None) -> dict
         lab = band(val, line)
         rec = {"at": time.time(), "kind": kind, "score": val, "band": lab,
                "reason": reason_of(sig), "matters": matters(kind, question, d),
-               "unsure": val < line}
+               "unsure": val < line,
+               # a strong warning (a failed tool, a claim nothing backs, a
+               # saved-memory conflict): "Tell me less" never hides it
+               "warn": any(p <= -30 for p, _c, _r in sig)}
         d["records"].append(rec)
         _save(d)
     return dict(rec, wording=d["wording"], show=d["show"])
 
 
 def _told_less() -> bool:
-    """The owner's "Tell me less" switch: the line then comes only when asked."""
+    """The owner's "Tell me less" switch: the line then comes only for a
+    warning or an unsure answer."""
     try:
         import jarvis_manner
         return jarvis_manner.touch_enabled("just_results") is True
@@ -465,7 +469,9 @@ def should_show(a: dict) -> bool:
     """Unprompted: only when unsure or when it matters. Never for a plain
     confident answer."""
     mode = a.get("show")
-    if mode in ("never", "asked") or _told_less():
+    if mode in ("never", "asked"):
+        return False
+    if _told_less() and not (a["unsure"] or a.get("warn")):
         return False
     if mode == "unsure":
         return bool(a["unsure"])

@@ -143,7 +143,17 @@ try:
     MN.touch_enabled = lambda name: False
     check("an unsure answer shows the line as usual", C.should_show(unsure))
     MN.touch_enabled = lambda name: name == "just_results"
-    check("Tell me less: the line comes only when asked", not C.should_show(unsure))
+    check("Tell me less: an unsure answer still shows its warning", C.should_show(unsure))
+    fairly = {"show": "auto", "unsure": False, "matters": True, "band": "fairly sure"}
+    check("... a merely 'fairly sure' line is cut", not C.should_show(fairly))
+    failed = [{"tool": "read_file", "ran": True, "ok": False}]
+    check("... a failed tool is still said",
+          "failed" in C.after_answer("what is in my notes file?", "It says hello.", failed))
+    both = failed + [{"tool": "web_search", "ran": True, "ok": True}]
+    check("... also when a lookup beside it worked",
+          "failed" in C.after_answer("how much is my health plan?", "It is 5.", both))
+    check("... a search that was claimed and not made is still said",
+          "search" in C.after_answer("what is new?", "I searched the web and found nothing."))
     check("... and the model is told to give the result only", MN.JUST_NOTE in MN.note("warm"))
 finally:
     MN.touch_enabled = real
