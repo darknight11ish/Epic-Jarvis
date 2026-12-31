@@ -48,6 +48,14 @@ def _no_run(*_a, **_k):
 
 
 socket.socket.connect = _no_network
+
+
+def _appearance_faces():
+    """What the running server would list. The suite runner copies backend/
+    alone, with no visual spec beside it, so no face could be named."""
+    return [{"id": "arc", "name": "Arc"}, {"id": "orbit", "name": "Orbit"}]
+
+
 _answer, Q.answer = Q.answer, _no_run
 
 FAILED = []

@@ -53,9 +53,6 @@ WHY = {
 
 #: key -> words that switch it, where the usual "turn off the X tool" is not it.
 SENTENCES = {
-    # The faces come from the visual spec, and two copies of it differ, so
-    # name one that both have.
-    "choice:face": ("set the face to orbit", "control_set", ""),
     "tool:point_on_screen": ("turn off pointing on screen", "settings_bool",
                              "point_on_screen_enabled"),
 }
