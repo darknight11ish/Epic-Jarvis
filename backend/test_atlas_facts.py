@@ -55,6 +55,17 @@ import jarvis_recent_changes as RC  # noqa: E402
 
 TODAY = datetime.date(2026, 12, 22)
 
+
+class _Day(datetime.date):
+    @classmethod
+    def today(cls):
+        return datetime.date(2026, 12, 22)
+
+
+# The record below stops at TODAY, so the module must not read the real date:
+# on 31 December "this week" slid past every entry and the run went red.
+F.datetime = type("_Clock", (), {"date": _Day, "timedelta": datetime.timedelta})
+
 QUESTIONS = (
     # --- what is new ----------------------------------------------------
     ("what is new since last week", r"meeting|live|branch|review|preset|correct"),
