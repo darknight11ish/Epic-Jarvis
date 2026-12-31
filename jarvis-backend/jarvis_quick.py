@@ -2102,6 +2102,15 @@ def _cw_calendar(args: dict) -> str:
     return "google" if said in ("google", "gmail") else "atlas"
 
 
+def _google_reads_locked() -> bool:
+    """Whether Lockdown is stopping Google Calendar reads right now."""
+    try:
+        import jarvis_google_calendar as G
+        return bool(G.lockdown_on())
+    except Exception:                                           # noqa: BLE001
+        return False
+
+
 def _cw_google_rows(now: float) -> tuple:
     """(events in the Atlas calendar's shape, None) or (None, why not)."""
     try:
@@ -2111,6 +2120,8 @@ def _cw_google_rows(now: float) -> tuple:
     except Exception:
         got = {}
     if not got.get("ok"):
+        if got.get("lockdown"):
+            return None, str(got.get("reason"))
         return None, "Google Calendar could not be read just now."
     out = []
     for row in got.get("events") or []:
@@ -2195,7 +2206,9 @@ def _cw_google_plan(LC, do: str, args: dict, now: float) -> tuple:
         return no("a repeat or a reminder cannot be set on a Google event from here. "
                   "Use the Atlas calendar for that, or set it in Google Calendar.")
     rows, why_not = _cw_google_rows(now)
-    if rows is None:
+    if rows is None and not (do == "add" and _google_reads_locked()):
+        # Adding needs nothing read first, so Lockdown (which stops the read)
+        # still lets it ask on its card. Changing or removing needs the event.
         return no(why_not)
     try:
         before = None
@@ -4871,6 +4884,11 @@ def match(text, now: Optional[float] = None,
             if at >= 0:
                 rule.f["title"] = str(text)[at:at + len(rule.f["title"])]
         return rule
+    # Someone's story (2026-12-30): before the roadmap, which is public, and before
+    # the notes and app grammar, which would take "add a note" and "open".
+    got = _story_change(text)
+    if got is not None:
+        return got
     # The roadmap (2026-12-16): strict phrases, before the grammar below.
     got = _roadmap_phrase(text)
     if got is not None:
@@ -13210,6 +13228,11 @@ _APP_OFF = r"(?:turn off|switch off|disable)"
 _APP_TAIL = r"(?: (?:on|for) (?:this|my|the) (?:phone|computer|pc|app))?(?: please)?"
 _APP_SET = re.compile(r"(?:please )?(?:set|change|switch|make) (?P<name>.+?) (?:to|into) "
                       r"(?P<value>.+?)" + _APP_TAIL)
+#: "Slow down the animations", "make the animations faster" (2026-12-30).
+_APP_PACE = re.compile(
+    r"(?:please )?(?:(?P<down>slow (?:down )?)|(?P<up>speed up ))(?:the |my )?animations"
+    + _APP_TAIL
+    + r"|(?:please )?make (?:the |my )?animations (?P<way>slower|faster)" + _APP_TAIL)
 _APP_TOGGLE = re.compile(r"(?:please )?(?:(?P<on>" + _APP_ON + r")|(?P<off>" + _APP_OFF
                          + r")) (?P<name>.+?)" + _APP_TAIL)
 _APP_TOGGLE_AFTER = re.compile(r"(?:please )?(?:turn|switch) (?P<name>.+?) (?P<dir>on|off)"
@@ -13319,6 +13342,10 @@ def _app_setting(s: str) -> Optional[Intent]:
         value = R.app_setting("text_font").options().get(_squash(word))
         if value is not None:
             return Intent("app_setting", {"key": "text_font", "value": value})
+    m = _APP_PACE.fullmatch(s)
+    if m:
+        way = m.group("way") or ("slower" if m.group("down") else "faster")
+        return Intent("app_setting", {"key": "animation_speed", "value": way})
     value = _text_size_value(s)
     if value is not None:
         return Intent("app_setting", {"key": "text_size", "value": value})
@@ -13816,7 +13843,12 @@ def _run_backup(intent: Intent, peer=None, local=None) -> Result:
         elif days >= 14 and n == "backup_when":
             last += " It is time for a new one: say \"back up now\"."
     if n == "backup_when":
-        return Result(last, n)
+        try:
+            import jarvis_backup_auto as A
+            warning = A.view()["warning"] if st["folder"] else ""
+        except Exception:
+            warning = ""
+        return Result(f"{last} {warning}".strip(), n)
     if not st["folder"]:
         return Result(last, n, open_settings="backup")
     if B.one_code_ready():
@@ -22199,6 +22231,8 @@ def _run_price_radar_flight(f: dict) -> "Result":
         answer = _price_radar_engine_lookup(origin, dest, depart, ret)
     except Exception:                       # noqa: BLE001 - network/page/parse
         return Result(PRICE_RADAR_NOTICE + " " + PRICE_RADAR_DISCLAIMER, "price_radar_flight")
+    if (answer or {}).get("reason") == "lockdown":
+        return Result(str(answer.get("why") or "Lockdown is on."), "price_radar_flight")
     body = _price_radar_fares(answer, origin, dest, depart, ret)
     return Result(body + " " + PRICE_RADAR_DISCLAIMER, "price_radar_flight")
 
@@ -23509,7 +23543,7 @@ def _free_google(days: list, now: float) -> tuple:
     except Exception:
         return None, {}, "failed"
     if not got.get("ok"):
-        return None, {}, "failed"
+        return None, {}, "lockdown" if got.get("lockdown") else "failed"
     spans, all_day, odd = [], {}, False
     for row in got.get("events") or []:
         start = _free_stamp(row.get("start"))
@@ -23570,6 +23604,9 @@ def _free_checked(settings: dict, google_state: str) -> str:
                 "Atlas calendar only.")
     if google_state == "failed":
         return "I could not check Google Calendar, so this is your Atlas calendar only."
+    if google_state == "lockdown":
+        return ("Lockdown is on, so I did not check Google Calendar. This is your Atlas "
+                "calendar only.")
     return "I checked your Atlas calendar only."
 
 
@@ -23618,6 +23655,10 @@ def _run_free_time(LC, f: dict, now: float) -> Result:
         start, end = f["from"], f["to"]
     google, google_days, google_state = _free_google(days, now)
     if not settings.get("on"):
+        if google_state == "lockdown":
+            return Result("Lockdown is on, so I did not check Google Calendar, and the Atlas "
+                          "calendar is off on this PC. I cannot tell when you are free.",
+                          "local_calendar_read")
         if google is None:
             return Result("The Atlas calendar is off on this PC, so I cannot tell when "
                           "you are free. Turning it back on is instant: Settings, "
@@ -27727,6 +27768,9 @@ def _feature_switch_intent(raw, target: str, on: bool, explicit: bool = False):
 #: direction must ask, that card is the module's - `_run_feature_change_apply`
 #: never reports "waiting" as done.
 CHANGE_BY_ASKING = frozenset({
+    # "Use Atlas Live without voice training" (2026-12-30): the setter owns the
+    # card (ON) and is at once OFF; an unchecked voice never reaches this.
+    "live_without_voice_training",
     # How full is this chat (2026-12-13, jarvis_chat_fullness.py).
     "chat_fullness_line",
     # Chat topic notes (2026-12-26, jarvis_chat_notes.py): ON is the module's
@@ -27882,6 +27926,8 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-20: watching a website job (ON asks its card) and running it in
     # the background (at once both ways).
     "live_view", "background_web_jobs",
+    # 2026-12-30: the PC's App control switch. ON asks its one card, OFF is at once.
+    "app_control_pc",
     # 2026-12-20: paying with a card the website saved (ON asks its card).
     "pay_saved_card",
     # 2026-12-13: the checks between briefings. A Limits row through
@@ -28615,6 +28661,37 @@ def _story_checkin(text) -> Optional[Intent]:
     except Exception:
         return None
     return Intent("story_checkin", got) if got else None
+
+
+def _story_change(text) -> Optional[Intent]:
+    """Adding to, or opening, one person's story: jarvis_story_people.hear_change."""
+    try:
+        import jarvis_story_people as SP
+        got = SP.hear_change(text)
+    except Exception:
+        return None
+    if not got:
+        return None
+    return Intent("story_open" if "desk_open" in got else "story_add", got)
+
+
+def _run_story_change(f: dict) -> Result:
+    """One card for an addition; the desk itself for "open". Private either way."""
+    if "desk_open" in f:
+        name = f.get("desk_open")
+        return Result(f"Opening the Story desk{f' for {name}' if name else ''}. On the phone it is under Brain, "
+                      "Story desk.", "story_open", private=True, open_brain="stories")
+    if f.get("ask_where"):
+        return Result("I did not put that on the roadmap, which is public: I only do that when you say roadmap. "
+                      "Where should it go? For Atlas's public list, say \"add an idea to the roadmap: ...\". For "
+                      "someone's story, say \"add an idea to Nana's story: ...\". For your own notes, say \"add "
+                      "a note: ...\".", "story_add", private=True)
+    try:
+        import jarvis_story_people as SP
+        said = SP.chat_request(f)
+    except Exception as exc:
+        said = f"I could not add to that story ({type(exc).__name__}), so nothing was added."
+    return Result(said, "story_add", private=True)
 
 
 def _run_story_checkin(f: dict) -> Result:
@@ -40057,7 +40134,7 @@ NOTE_CHANGE_REFUSAL = (
 OBSIDIAN_STYLE_REFUSAL = (
     'That is not one of my features on this PC. Atlas does not change your '
     'Obsidian theme, styles or templates - only Obsidian does that. Open '
-    '"Everything Atlas can do" - Brain, Tutorials and the FAQ - to read the '
+    '"Everything Atlas can do" - Brain, then Help - to read the '
     'whole list.')
 #: The organizer's own sentence when it cannot be planned at all (module absent).
 ORGANIZER_MISSING = (
@@ -40909,7 +40986,7 @@ def _run_note_open(title: str) -> Result:
         return Result(str(body.get("said") or NE.CHAT_NO_NOTE.format(title)), "note_open")
     said = ('Opening the Brain on this PC. Your notes are under Notes - look for '
             '"{0}" there.'.format(body["title"]))
-    return Result(said, "note_open", open_brain="brain")
+    return Result(said, "note_open", open_brain="brain", open_place="brain.memory.notes")
 
 
 # --------------------------------------------------------------------------
@@ -55188,6 +55265,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return Result(INCOGNITO_ALREADY if temporary else INCOGNITO_HOW, n)
     if n == "story_checkin":
         return _run_story_checkin(intent.f or {})
+    if n in ("story_add", "story_open"):
+        return _run_story_change(intent.f or {})
     if n == "open_app":
         # "open Notion", "open settings", "open Atlas settings"
         # (jarvis_open.py, 2026-10-10). Nothing is opened from here: the app
@@ -55233,6 +55312,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
                 here = bool(OC.from_this_pc(peer, local))
             except Exception:
                 here = True
+        if not here and opened.kind == "brain" and opened.target == "privacy":
+            # The phone has its own Privacy screen and opens it (open_brain).
+            return Result(OPEN.words(opened, this_pc=here), n, open_brain="privacy")
         if phone and opened.kind in ("brain", "jarvis"):
             # 2026-10-31, the owner's "Atlas knows which app I am talking
             # from" requirement: the phone cannot open a window on the PC, and
@@ -55270,8 +55352,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
             # already opens (main.js openBrainFromRoute, the HUD's injected
             # bootstrap, plain_errors.rs open_fix_place) - no new field, no
             # new command, and no route change.
+            # A place inside the Brain rides in `open_place`; `open_brain`
+            # stays "brain" for it, which every app already opens.
+            place = OPEN.brain_card(opened) if here else ""
             return Result(OPEN.words(opened, this_pc=here), n,
-                          open_brain=opened.target)
+                          open_brain="brain" if opened.target == "privacy" else opened.target,
+                          open_place=place or None)
         return Result(OPEN.words(opened, this_pc=here), n,
                       open_app=(None if opened.kind == "jarvis" else opened.target),
                       open_app_kind=opened.kind,
@@ -57236,6 +57322,9 @@ _MULTI_WHOLE_OWNERS = frozenset({"note_create", "chat_tag",
                                  # "when I say X, A, then B" saves ONE routine
                                  # (2026-12-13); its steps must not run now.
                                  "routine_save", "calendar_add",
+                                 # Everything after a story's colon is the story's
+                                 # words, and must never be split off (2026-12-30).
+                                 "story_add",
                                  # One question with commas or two halves (2026-12-24).
                                  "wake_ask", "wake_ask_on",
                                  "wake_background"})
@@ -58556,6 +58645,17 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     because this module is copied to the owner's PC whole. The route is told
     apart from a direct caller by what only it passes: no scheduler of its
     own, the request's address, and the app's conversation id."""
+    # Atlas Live with no trained voice: mark the words before anything reads
+    # them (jarvis_private_chat does too; either may run first), and answer
+    # only the few things an unchecked voice may do.
+    try:
+        import jarvis_live
+        jarvis_live.mark_unverified(body)
+        unchecked = jarvis_live.is_unverified_turn(body)
+    except Exception:                                   # noqa: BLE001
+        unchecked = False
+    if unchecked:
+        return _answer_unchecked(body, sched=sched, now=now, private=private)
     peer = _asking_peer(peer, local, client_surface)
     res = _answer_turn_shown(body, sched=sched, now=now, peer=peer, local=local,
                              private=private, client_surface=client_surface,
@@ -58571,6 +58671,52 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
         except Exception:                   # noqa: BLE001 - never a failed turn
             pass
     return res
+
+
+#: THE ONLY fast-path answers an unverified voice gets (the owner's picks of
+#: 2026-12-30: timers, reminders and to-dos by voice work without training).
+#: A new one is added, how long is left is said, or a TIMER is cancelled.
+#: Nothing else is changed or removed, and nothing saved is read back. Everything else goes to the model,
+#: which has its own short list (jarvis_agent.UNCHECKED_TOOLS).
+UNCHECKED_INTENTS = frozenset({"timer_set", "timer_status", "timer_cancel",
+                               "reminder_set", "todo_add"})
+
+
+def _answer_unchecked(body, *, sched=None, now: Optional[float] = None,
+                      private: Optional[bool] = None) -> Optional[Result]:
+    """The fast path for a question said by a voice nobody checked. None: ask
+    the model. No offers, choices, routines, history or learning."""
+    try:
+        if private or _private_body(body):
+            return None
+        import jarvis_wellbeing
+        if (jarvis_wellbeing.crisis_in_turn(body.get("messages"))
+                or jarvis_wellbeing.checkin_note_in_turn(body.get("messages"))):
+            return None
+        last, text = _newest_plain_message(body)
+        # Only a question said in Atlas Live: any other unverified one goes to
+        # the model, as before.
+        if last is None or body.get("said_in_live") is not True or not str(text or "").strip():
+            return None
+        now = time.time() if now is None else now
+        intent = match(text, now, conversation_of(body))
+        if intent is None or intent.name not in UNCHECKED_INTENTS:
+            return None
+        # A "reminder" that opens an app or starts an update is not a reminder.
+        if any(intent.f.get(k) for k in ("open_app", "update", "allow")):
+            return None
+        if _switched_off_addon(intent.name):
+            return None
+        if sched is None:
+            import jarvis_schedule
+            sched = jarvis_schedule.get()
+        res = run(intent, sched, now, conversation=conversation_of(body), temporary=True,
+                  live=True)
+        if res is not None:
+            res.undo = []
+        return res
+    except Exception:                                   # noqa: BLE001 - the model answers
+        return None
 
 
 def _asking_peer(peer, local, client_surface: Optional[str] = None):
@@ -59351,6 +59497,8 @@ def route_fields(res: Result) -> dict:
         # per device, so the app that asked applies it to itself - the same
         # additive road as open_settings above.
         out["face_tuning"] = res.face_tuning
+    if res.open_brain == "brain" and res.open_place:
+        out["open_place"] = res.open_place
     if res.open_brain:
         # "Forget a time frame" (jarvis_forget_range.py, 2026-09-28): the
         # Brain place both apps open, with the list already filled in.

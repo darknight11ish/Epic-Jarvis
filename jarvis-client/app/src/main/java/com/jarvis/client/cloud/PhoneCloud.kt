@@ -24,6 +24,12 @@ import kotlinx.serialization.json.put
  *  - OFF until the owner turns it on ([PhoneCloudSettings]), and each question
  *    asks first on a card: "Send once", "Yes for this session" or "No"
  *    ([CloudGrant]). Nothing is ever sent without one of those taps.
+ *  - THE CARD SAYS IT ALL (the owner, 2026-12-30): it shows every word that
+ *    will be sent ([CloudRequest.words]) and names every service that may get
+ *    them, in order. A yes covers only the services it named
+ *    ([CloudState.named]); any other needs a new card.
+ *  - Words read from this phone's screenshots are refused here, so every path
+ *    to a cloud service is covered ([CloudState.fromScreenshot]).
  *  - Only the typed question leaves the phone, with one fixed line of
  *    instructions ([CloudRequest]). No memory, key facts, earlier messages,
  *    files, pictures, settings or the pairing token: CLAUDE.md rule 1.
@@ -36,6 +42,9 @@ import kotlinx.serialization.json.put
  *  - The services are tried in order, and one that says "too many" or fails
  *    rests for a minute ([CloudRoster]); a refused key is skipped until it is
  *    saved again.
+ *  - OpenRouter hands a question to a company it picks, so it is always asked
+ *    to use only ones that keep nothing ([CloudRoute.askKeepNothing]). If it
+ *    has none, that is said, and it is never asked again without it.
  *  - Every answer says where it came from and why ([CloudWords.answered]).
  *
  * The free services are the ones the Live research picked (PR #2208's
@@ -48,6 +57,8 @@ import kotlinx.serialization.json.put
 data class CloudRoute(
     val id: String,
     val name: String,
+    /** The company that receives the question, as the card names it. */
+    val company: String,
     val host: String,
     val path: String,
     val model: String,
@@ -55,6 +66,8 @@ data class CloudRoute(
     val keyFrom: String,
     /** The free limits as the service states them, in plain words. */
     val limit: String,
+    /** Ask for zero data retention on every request (OpenRouter's `provider.zdr`). */
+    val askKeepNothing: Boolean = false,
 ) {
     val url: String get() = "https://$host$path"
 }
@@ -64,6 +77,7 @@ object CloudRoutes {
     val GROQ = CloudRoute(
         id = "groq",
         name = "Groq",
+        company = "Groq",
         host = "api.groq.com",
         path = "/openai/v1/chat/completions",
         model = "openai/gpt-oss-20b",
@@ -74,6 +88,7 @@ object CloudRoutes {
     val CEREBRAS = CloudRoute(
         id = "cerebras",
         name = "Cerebras",
+        company = "Cerebras",
         host = "api.cerebras.ai",
         path = "/v1/chat/completions",
         model = "gpt-oss-120b",
@@ -84,11 +99,13 @@ object CloudRoutes {
     val OPENROUTER = CloudRoute(
         id = "openrouter",
         name = "OpenRouter's free models",
+        company = "OpenRouter",
         host = "openrouter.ai",
         path = "/api/v1/chat/completions",
         model = "openrouter/free",
         keyFrom = "openrouter.ai/keys",
         limit = "50 questions a day (1,000 after a one-time \$10 top-up); it picks a free model each time",
+        askKeepNothing = true,
     )
 
     /** In the order they are tried. */
@@ -157,33 +174,45 @@ object CloudPrivacy {
     }
 }
 
-/** The owner's answer on the card, and how long a "Yes for this session" lasts. */
+/**
+ * The owner's answer on the card, how long a "Yes for this session" lasts, and
+ * which services the card named. A yes never reaches a service it did not name.
+ */
 class CloudGrant(private val clock: () -> Long = System::currentTimeMillis) {
 
     enum class Answer { ONCE, SESSION, NO }
 
     private var until = 0L
+    private var sessionFor: Set<String> = emptySet()
     private var once: String? = null
+    private var onceFor: Set<String> = emptySet()
 
     /** True while a "Yes for this session" still holds. Never true by itself. */
     val active: Boolean get() = clock() < until
 
-    /** True when the owner's tap covers [question]: a session yes, or "Send once" for these words. */
-    fun allows(question: String): Boolean = active || once == question
+    /** True when a session yes still holds and its card named [route]. */
+    fun covers(route: CloudRoute): Boolean = active && route.id in sessionFor
+
+    /** The services (ids) that may get [question]: a session yes's, and "Send once"'s for these words. */
+    fun named(question: String): Set<String> =
+        (if (active) sessionFor else emptySet()) +
+            (if (once == CloudRequest.words(question)) onceFor else emptySet())
 
     /** "Send once" is used up by the one send it was tapped for. */
-    fun spend() { once = null }
+    fun spend() { once = null; onceFor = emptySet() }
 
-    fun answer(a: Answer, question: String? = null) {
+    /** [routes]: the services the card named. With none, the yes covers none. */
+    fun answer(a: Answer, question: String? = null, routes: List<CloudRoute> = emptyList()) {
+        val ids = routes.map { it.id }.toSet()
         when (a) {
-            Answer.SESSION -> until = clock() + SESSION_MILLIS
-            Answer.NO -> { until = 0L; once = null }
-            Answer.ONCE -> once = question
+            Answer.SESSION -> { until = clock() + SESSION_MILLIS; sessionFor = ids }
+            Answer.NO -> end()
+            Answer.ONCE -> { once = question?.let(CloudRequest::words); onceFor = ids }
         }
     }
 
     /** Turning the backup off, or a new day of the app, ends the session. */
-    fun end() { until = 0L; once = null }
+    fun end() { until = 0L; sessionFor = emptySet(); spend() }
 
     companion object {
         /** Two hours, the same as Atlas Live's "this session" (PR #2208's SESSION_MINUTES). */
@@ -199,8 +228,10 @@ data class CloudState(
     val pcLockdown: Boolean,
     /** The chat is Incognito (temporary). */
     val incognito: Boolean,
-    /** The owner's tap covers this question ([CloudGrant.allows]). */
-    val granted: Boolean,
+    /** The services (ids) the owner's yes named for this question; empty means no yes. */
+    val named: Set<String>,
+    /** The words hold something read from a screenshot (`ScreenshotStore.carries`). */
+    val fromScreenshot: Boolean,
 )
 
 /**
@@ -220,10 +251,12 @@ class CloudPermit private constructor(val route: CloudRoute, val question: Strin
         fun check(route: CloudRoute, question: String, state: CloudState): Verdict {
             CloudPrivacy.reason(question)?.let { return Verdict.Refused(CloudWords.stays(it)) }
             return when {
+                state.fromScreenshot -> Verdict.Refused(CloudWords.SCREENSHOT)
                 !state.enabled -> Verdict.Refused(CloudWords.SAID_OFF)
                 state.pcLockdown -> Verdict.Refused(CloudWords.LOCKDOWN)
                 state.incognito -> Verdict.Refused(CloudWords.INCOGNITO)
-                !state.granted -> Verdict.Refused(CloudWords.DECLINED)
+                state.named.isEmpty() -> Verdict.Refused(CloudWords.DECLINED)
+                route.id !in state.named -> Verdict.Refused(CloudWords.NOT_NAMED)
                 !CloudNever.allowed(route) || CloudRoutes.byId(route.id) != route ->
                     Verdict.Refused(CloudWords.NONE_READY)
                 else -> Verdict.Allowed(CloudPermit(route, question))
@@ -240,10 +273,19 @@ class CloudRoster(private val clock: () -> Long = System::currentTimeMillis) {
 
     fun usable(hasKey: (CloudRoute) -> Boolean): List<CloudRoute> {
         val now = clock()
-        return CloudRoutes.ALL.filter {
-            CloudNever.allowed(it) && hasKey(it) && it.id !in refused && (restUntil[it.id] ?: 0L) <= now
-        }
+        return mayTry(hasKey).filter { (restUntil[it.id] ?: 0L) <= now }
     }
+
+    /**
+     * The services a card names: every one that may get the question, in order.
+     * One that is resting is named too, because it may be back by the tap.
+     * Empty when none could be tried right now.
+     */
+    fun onCard(hasKey: (CloudRoute) -> Boolean): List<CloudRoute> =
+        if (usable(hasKey).isEmpty()) emptyList() else mayTry(hasKey)
+
+    private fun mayTry(hasKey: (CloudRoute) -> Boolean): List<CloudRoute> =
+        CloudRoutes.ALL.filter { CloudNever.allowed(it) && hasKey(it) && it.id !in refused }
 
     /** "Too many", a server error or no answer: rest a minute. */
     fun rest(route: CloudRoute) { restUntil[route.id] = clock() + REST_MILLIS }
@@ -271,19 +313,45 @@ object CloudRequest {
     const val MAX_TOKENS = 700
     const val MAX_QUESTION_CHARS = 2_000
 
+    /**
+     * The exact words that are sent for [question]. The card shows these and
+     * [body] sends these, so what is shown and what is sent are the same.
+     */
+    fun words(question: String): String {
+        val cut = question.trim().take(MAX_QUESTION_CHARS)
+        // Never half of a two-part character (an emoji) at the cut.
+        return (if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut).trim()
+    }
+
+    /** True when only the start of [question] fits in one request. */
+    fun isCut(question: String): Boolean = words(question) != question.trim()
+
     fun body(route: CloudRoute, question: String): String = buildJsonObject {
         put("model", route.model)
         put(
             "messages",
             buildJsonArray {
                 add(buildJsonObject { put("role", "system"); put("content", SYSTEM) })
-                add(buildJsonObject { put("role", "user"); put("content", question.take(MAX_QUESTION_CHARS)) })
+                add(buildJsonObject { put("role", "user"); put("content", words(question)) })
             },
         )
         put("max_tokens", MAX_TOKENS)
         put("temperature", 0.6)
         put("stream", false)
+        // OpenRouter: only companies that keep nothing, or it refuses the request
+        // (openrouter.ai/docs/features/zdr). The PC asks the same.
+        if (route.askKeepNothing) put("provider", buildJsonObject { put("zdr", true) })
     }.toString()
+
+    /** What a reply from [route] came to. */
+    fun outcome(route: CloudRoute, code: Int, reply: String): CloudOutcome = when {
+        code == 401 || code == 403 -> CloudOutcome.KeyRefused
+        code == 429 -> CloudOutcome.TooMany
+        // OpenRouter answers 404 when no company it has meets the "keep nothing" ask.
+        code == 404 && route.askKeepNothing -> CloudOutcome.NoneKeepsNothing
+        code !in 200..299 -> CloudOutcome.Failed("HTTP $code")
+        else -> parse(reply)?.let { CloudOutcome.Answered(it) } ?: CloudOutcome.Failed("no answer in the reply")
+    }
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -303,13 +371,15 @@ sealed interface CloudOutcome {
     data object TooMany : CloudOutcome
     /** 401 or 403: the key was refused. */
     data object KeyRefused : CloudOutcome
+    /** OpenRouter has no free model right now that keeps nothing. Never asked again without that. */
+    data object NoneKeepsNothing : CloudOutcome
     /** Anything else: a server error, no network, no answer in time. */
     data class Failed(val why: String) : CloudOutcome
 }
 
 /**
- * Tries the usable services in order for ONE question, asking [CloudPermit]
- * before each, and says which answered. [send] is the network; tests pass a fake.
+ * Tries the usable services the owner's yes named, in order, for ONE question,
+ * asking [CloudPermit] before each, and says which answered. [send] is the network; tests pass a fake.
  */
 class PhoneCloudBackup(
     private val roster: CloudRoster,
@@ -318,7 +388,12 @@ class PhoneCloudBackup(
     private val send: suspend (CloudPermit) -> CloudOutcome,
 ) {
     sealed interface Result {
-        data class Answered(val route: CloudRoute, val text: String) : Result
+        /** [before]: the services asked first, which may have seen the question too. */
+        data class Answered(
+            val route: CloudRoute,
+            val text: String,
+            val before: List<CloudRoute> = emptyList(),
+        ) : Result
         data class NoAnswer(val line: String) : Result
     }
 
@@ -326,19 +401,33 @@ class PhoneCloudBackup(
         CloudPrivacy.reason(question)?.let { return Result.NoAnswer(CloudWords.stays(it)) }
         val routes = roster.usable(hasKey)
         if (routes.isEmpty()) return Result.NoAnswer(CloudWords.NONE_READY)
+        val words = CloudRequest.words(question)
+        val asked = mutableListOf<CloudRoute>()
+        var noneKeepsNothing = false
         for (route in routes) {
-            val permit = when (val v = CloudPermit.check(route, question, state(question))) {
+            val now = state(words)
+            // A service the yes did not name is passed over, never asked.
+            if (now.named.isNotEmpty() && route.id !in now.named) continue
+            val permit = when (val v = CloudPermit.check(route, words, now)) {
                 is CloudPermit.Verdict.Refused -> return Result.NoAnswer(v.line)
                 is CloudPermit.Verdict.Allowed -> v.permit
             }
             when (val out = send(permit)) {
-                is CloudOutcome.Answered -> return Result.Answered(route, out.text)
+                is CloudOutcome.Answered -> return Result.Answered(route, out.text, asked.toList())
                 CloudOutcome.TooMany -> roster.rest(route)
                 CloudOutcome.KeyRefused -> roster.refuse(route)
+                CloudOutcome.NoneKeepsNothing -> { roster.rest(route); noneKeepsNothing = true }
                 is CloudOutcome.Failed -> roster.rest(route)
             }
+            asked += route
         }
-        return Result.NoAnswer(CloudWords.ALL_FAILED)
+        return Result.NoAnswer(
+            when {
+                asked.isEmpty() -> CloudWords.NOT_NAMED
+                noneKeepsNothing -> CloudWords.NONE_KEEPS_NOTHING
+                else -> CloudWords.ALL_FAILED
+            },
+        )
     }
 }
 
@@ -407,7 +496,8 @@ object CloudWords {
         "When your PC can't be reached, Atlas can send just the question you typed to a free " +
             "cloud model, after you tap yes on a card. Nothing else goes: no memory, key facts, " +
             "earlier messages, files, pictures or settings, and a question that looks private " +
-            "stays on this phone. It is not private: the service sees the question. You make " +
+            "stays on this phone. It is not private: the service sees the question, and if one " +
+            "doesn't answer, the next one the card names is asked. You make " +
             "each free account and key yourself; Atlas never makes one."
     const val SWITCH = "Offer the free cloud when my PC is off"
     const val SWITCH_ON = "On. Each question asks you first."
@@ -434,14 +524,38 @@ object CloudWords {
     const val FIRST_CHOSEN_PHONE = "This phone answers first; the cloud is offered after."
     const val FIRST_CHOSEN_CLOUD = "The free cloud is offered first; the phone answers if you say no."
 
-    fun ask(question: String, route: CloudRoute): String =
-        "Your PC can't be reached. Send just this question to ${route.name}'s free cloud? " +
-            "It is not private: ${route.name} sees these words and nothing else.\n\n\"${question.trim().take(160)}\""
+    /** The card: who may get the question, in order, then every word that is sent. */
+    fun ask(question: String, routes: List<CloudRoute>): String =
+        "Your PC can't be reached. " + card(question, routes)
+
+    /** "Groq, then Cerebras, then OpenRouter". */
+    fun names(routes: List<CloudRoute>): String = routes.joinToString(", then ") { it.company }
+
+    fun card(question: String, routes: List<CloudRoute>): String = buildString {
+        append("Send just this question to a free cloud service? It goes to ${names(routes)}")
+        if (routes.size > 1) {
+            append(", stopping at the first that answers. It is not private: each one asked sees these words")
+        } else {
+            append(". It is not private: ${names(routes)} sees these words")
+        }
+        append(" and nothing else of yours.")
+        if (routes.any { it.askKeepNothing }) append(" $OPENROUTER_PICKS")
+        if (CloudRequest.isCut(question)) append(" $CUT")
+        append("\n\n\"${CloudRequest.words(question)}\"")
+    }
+
+    const val OPENROUTER_PICKS =
+        "OpenRouter passes it to a company it picks; Atlas asks it to use only ones that keep nothing."
+    const val CUT = "Your question is long, so only the part shown here is sent (2,000 characters)."
+    const val SCROLL = "Scroll the box above to read every word."
 
     const val ONCE = "Send once"
     const val SESSION = "Yes for this session"
     const val NO = "No"
-    const val SESSION_NOTE = "\"Yes for this session\" lasts two hours, or until you turn the free cloud off."
+
+    fun sessionNote(routes: List<CloudRoute>): String =
+        "\"Yes for this session\" sends your next questions with no card, to ${names(routes)} only. " +
+            "It lasts two hours, or until you turn the free cloud off."
 
     const val WORKING = "Asking the free cloud…"
     const val WAITING_CARD =
@@ -451,15 +565,26 @@ object CloudWords {
     const val LOCKDOWN = "Not sent: Lockdown was on the last time this phone heard from your PC."
     const val INCOGNITO = "Not sent: an Incognito chat never uses the cloud."
     const val NONE_READY = "No free cloud service is ready: add a key in Home, More, Local AI."
+    const val NOT_NAMED =
+        "Not sent: the services you said yes to aren't ready now. Ask again for a new card."
+    const val SCREENSHOT =
+        "Not sent: this holds words from a screenshot on this phone, and those never go to a cloud service."
+    const val NONE_KEEPS_NOTHING =
+        "The free cloud didn't answer. OpenRouter has no free model right now that keeps nothing, so Atlas " +
+            "did not use it."
     const val ALL_FAILED =
         "The free cloud services didn't answer just now (busy or out of free questions). Try again in a minute."
 
     fun stays(why: String): String =
         "This question looks private (it mentions $why), so it stays on this phone and waits for your PC."
 
-    fun answered(route: CloudRoute): String =
-        "(Answered by ${route.name}'s free cloud, because your PC can't be reached. Not private: " +
-            "${route.name} saw only this question.)"
+    fun answered(route: CloudRoute, before: List<CloudRoute> = emptyList()): String =
+        "(Answered by ${route.company}'s free cloud, because your PC can't be reached. Not private: " +
+            "${route.company} saw only this question.${alsoSeen(before)})"
+
+    /** Says which services were asked first and did not answer, or nothing. */
+    fun alsoSeen(before: List<CloudRoute>): String =
+        if (before.isEmpty()) "" else " Asked first, and may have seen it too: ${before.joinToString(", ") { it.company }}."
 
     const val SAID_ON =
         "The free cloud is on for when your PC is off. Each question asks you on a card first, " +

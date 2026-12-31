@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
 import android.os.Build
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -445,7 +447,7 @@ fun SettingsScreen(
     val menus by JarvisRuntime.menus.view.collectAsState()
     DisposableEffect(Unit) { onDispose { JarvisRuntime.menus.endVisit() } }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk).navigationBarsPadding()) {
         TopBar("Settings", onBack)
 
         // Scrolls BY KEY, not by position: a hidden menu (docs/JARVIS-API.md section 109) moves
@@ -1216,6 +1218,8 @@ fun SettingsScreen(
                         panelHz = screenPanelHz,
                         note = screenRateNote,
                         checked = screenRateChecked,
+                        askedHz = com.jarvis.client.platform.DisplayRate.askedHz
+                            .collectAsState().value,
                         onPick = onScreenRateChange,
                         onRecheck = onScreenRateRecheck,
                     )

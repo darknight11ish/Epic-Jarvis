@@ -147,6 +147,7 @@ import com.jarvis.client.ui.screens.WakeWordSwitchesCard
 import com.jarvis.client.ui.screens.VoiceCheckScreen
 import com.jarvis.client.ui.screens.VoiceTrainingScreen
 import com.jarvis.client.ui.screens.VoicesScreen
+import com.jarvis.client.ui.theme.LocalAccent
 import com.jarvis.client.ui.theme.JarvisTheme
 import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.ui.theme.LocalMotion
@@ -936,9 +937,8 @@ class MainActivity : FragmentActivity() {
                     }
                 }
                 outcome.fold(
-                    onSuccess = { count ->
-                        phoneBackupLine.value = "Saved $count settings. Keep this file and its " +
-                            "password together - the password is the only thing that opens it."
+                    onSuccess = { line ->
+                        phoneBackupLine.value = line
                         phoneBackupLineIsWarning.value = false
                     },
                     onFailure = { failure ->
@@ -1501,6 +1501,9 @@ class MainActivity : FragmentActivity() {
         // The one voice-check setting: read the PC's answer when the card is
         // shown. A read only - nothing is changed by opening Settings.
         LaunchedEffect(Unit) { JarvisRuntime.voiceCheckRead() }
+        val liveUntrainedOn by JarvisRuntime.liveUntrained.collectAsState()
+        val liveUntrainedNotice by JarvisRuntime.liveUntrainedNotice.collectAsState()
+        LaunchedEffect(Unit) { JarvisRuntime.liveUntrainedRead() }
 
         WakeWordSwitchesCard(
             state = wakeWord,
@@ -1591,6 +1594,9 @@ class MainActivity : FragmentActivity() {
             voiceCheck = voiceCheckOn,
             onVoiceCheck = { on -> lifecycleScope.launch { JarvisRuntime.setVoiceCheck(on) } },
             voiceCheckNotice = voiceCheckNotice,
+            untrained = liveUntrainedOn,
+            onUntrained = { on -> lifecycleScope.launch { JarvisRuntime.setLiveUntrained(on) } },
+            untrainedNotice = liveUntrainedNotice,
             // "Listen while my PC is off" (2026-12-13): this phone's own switch.
             wakeAway = wakeAwayOn,
             onWakeAway = { on -> JarvisRuntime.settings.setWakeAway(on) },
@@ -1956,6 +1962,11 @@ class MainActivity : FragmentActivity() {
         // than a frame or two after it - and it is a cheap comparison when
         // nothing changed.
         SideEffect { FaceQuality.configure(faceTuning, phoneSaver, phoneHeat) }
+        // Ask again when Battery Saver or heat changes: 60 while saving, and
+        // back to the pick afterwards.
+        LaunchedEffect(phoneSaver, phoneHeat) {
+            DisplayRate.applyChosen(this@MainActivity, window.peekDecorView())
+        }
 
         // The lock and fingerprint settings, and the lock clock. `lockTick`
         // is read here so that every change to the clock recomposes.
@@ -1986,7 +1997,9 @@ class MainActivity : FragmentActivity() {
         // this long after `nav.current` has already changed (ui/Nav.kt), so the
         // capture flag must outlast it - see below (the 2026-10-24 round-2
         // audit, L2).
-        val exitFadeMs = LocalMotion.current.enterMs
+        val exitFadeMs = com.jarvis.client.platform.AnimationClock.stretched(
+            LocalMotion.current.enterMs.toLong(),
+        )
         // And while an approval card shows the picture of a web form Atlas
         // filled in (FormReview; the card raises this before it asks for it).
         val formPictureShown = com.jarvis.client.net.FormReview.shown.collectAsState().value > 0
@@ -2203,15 +2216,10 @@ class MainActivity : FragmentActivity() {
         val lockdown by JarvisRuntime.lockdown.collectAsState()
         val modesView by JarvisRuntime.modes.collectAsState()
         // A mode with the Simple screen: Simple Home while it is on (net/Modes.kt).
-        LaunchedEffect(modesView?.active?.layout, modesView == null) {
+        val modeActivation = modesView?.active?.let { "${it.name}@${it.at}" }.orEmpty()
+        LaunchedEffect(modeActivation, modesView?.active?.layout, modesView == null) {
             val view = modesView ?: return@LaunchedEffect
-            val kept = getSharedPreferences("modes", android.content.Context.MODE_PRIVATE)
-            val now = appearance.look.value
-            val step = com.jarvis.client.net.Modes.homeStep(
-                view.active?.layout.orEmpty(), now.simpleHome, kept.getBoolean("set_simple_home", false),
-            ) ?: return@LaunchedEffect
-            appearance.setLook(now.copy(simpleHome = step.first))
-            kept.edit().putBoolean("set_simple_home", step.second).apply()
+            appearance.stepModeHome(modeActivation, view.active?.layout.orEmpty())
         }
         val trusted by JarvisRuntime.trusted.collectAsState()
 
@@ -2754,6 +2762,20 @@ class MainActivity : FragmentActivity() {
                     if (settings.quickTiles.value.getOrNull(slot) == want) JarvisRuntime.setNotice(already)
                     else settings.setQuickTile(slot, want)
                 }
+                "aurora_glass" -> {
+                    val nowLook = appearance.look.value
+                    val wantLook = when (change.value) {
+                        "more", "less" -> nowLook.copy(
+                            liquid = true,
+                            liquidClear = com.jarvis.client.ui.theme.LiquidGlass.step(
+                                nowLook.liquidClear, change.value == "more",
+                            ),
+                        )
+                        else -> nowLook.copy(liquid = on)
+                    }
+                    if (nowLook == wantLook) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(wantLook)
+                }
                 // The glass look (2026-12-19): a paint choice in the Look
                 // record, the same save the Appearance buttons make.
                 "glass" -> {
@@ -2782,6 +2804,37 @@ class MainActivity : FragmentActivity() {
                     )
                     if (nowLook.motionChoice == want) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(motionChoice = want))
+                }
+                "animation_speed" -> {
+                    val nowLook = appearance.look.value
+                    val now = nowLook.motionChoice.speed
+                    val speed = when (change.value) {
+                        "faster" -> now.step(1)
+                        "slower" -> now.step(-1)
+                        else -> com.jarvis.client.ui.theme.AnimationSpeed.byId(change.value)
+                    }
+                    if (speed == now) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(motionChoice = nowLook.motionChoice.copy(speed = speed)))
+                }
+                "animation_theme_colours" -> {
+                    val nowLook = appearance.look.value
+                    val want = nowLook.motionChoice.copy(themeColours = change.value == "on")
+                    if (want == nowLook.motionChoice) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(motionChoice = want))
+                }
+                "animation_rate" -> {
+                    val want = if (change.value == "60") {
+                        com.jarvis.client.data.ScreenRate.SAVER_HZ
+                    } else {
+                        com.jarvis.client.data.ScreenRate.FULL
+                    }
+                    if (appearance.screenRate.value == want) {
+                        JarvisRuntime.setNotice(already)
+                    } else {
+                        appearance.setScreenRate(want)
+                        DisplayRate.setChosenHz(want)
+                        DisplayRate.applyChosen(this@MainActivity, window.peekDecorView())
+                    }
                 }
                 "motion_faces", "motion_switches", "motion_pages", "motion_cards",
                 "motion_hourglass", "motion_checkmark", "motion_plane",
@@ -3547,6 +3600,7 @@ class MainActivity : FragmentActivity() {
             transitions = look.transitions,
             switchStyle = com.jarvis.client.ui.theme.SwitchStyle.valueOf(look.toggleStyle.name),
             motionChoice = look.motionChoice,
+            liquid = com.jarvis.client.ui.theme.Liquid(look.liquid, look.liquidClear),
         ) {
             val root = Modifier
                 .fillMaxSize()
@@ -3712,6 +3766,7 @@ class MainActivity : FragmentActivity() {
                 JarvisRuntime.photosAnsweredHere()
             }
             val pairingExempt = nav.current == Screen.CHECKS || nav.current == Screen.FAQ ||
+                nav.current == Screen.HELP ||
                 nav.current == Screen.SECURITY || nav.current == Screen.SETTINGS
             val hadDesktop = JarvisRuntime.settings.host.value.isNotBlank()
             if (!paired && (choosePairing || (phoneOnlyMode && repairing))) {
@@ -3726,7 +3781,7 @@ class MainActivity : FragmentActivity() {
                         phoneOnlyChosen = true
                         nav.resetTo(Screen.HOME)
                     },
-                    onOpenHelp = { nav.go(Screen.FAQ) },
+                    onOpenHelp = { nav.go(Screen.HELP) },
                     modifier = root,
                 )
                 return@JarvisTheme
@@ -3774,6 +3829,7 @@ class MainActivity : FragmentActivity() {
             // null/absent until paired, exactly as they already are on Checks.
             if ((!paired || repairing) && (!phoneOnlyMode || repairing || choosePairing) &&
                 nav.current != Screen.CHECKS && nav.current != Screen.FAQ &&
+                nav.current != Screen.HELP &&
                 nav.current != Screen.SECURITY && nav.current != Screen.SETTINGS
             ) {
                 val replacing = paired
@@ -3833,6 +3889,7 @@ class MainActivity : FragmentActivity() {
                         // pair answered and is being kept.
                         var wrote = false
                         var connected = false
+                        JarvisRuntime.pairingNow = true
                         try {
                             // Off the main thread. `setToken` generates a
                             // hardware-backed AES key on first pair, which is
@@ -3853,6 +3910,9 @@ class MainActivity : FragmentActivity() {
                             val result = JarvisRuntime.handshake()
                             if (result is ApiResult.Ok) {
                                 connected = true
+                                // A different PC: what waited for the old one is dropped.
+                                JarvisRuntime.phoneSync.bind(JarvisRuntime.settings.host.value)
+                                JarvisRuntime.pairingNow = false
                                 busy = false
                                 paired = true
                                 // A PC was added: Atlas becomes the full one. The
@@ -3954,6 +4014,9 @@ class MainActivity : FragmentActivity() {
                                     if (oldToken.isNotEmpty()) JarvisRuntime.tokens.setToken(oldToken)
                                 }
                             }
+                            // After the put-back, so nothing is sent to an
+                            // address that did not answer.
+                            JarvisRuntime.pairingNow = false
                             // Only after the put-back: re-enabling Connect
                             // first would let a second tap read the failed
                             // address as the "old" one to restore.
@@ -3987,7 +4050,7 @@ class MainActivity : FragmentActivity() {
                     onOpenReadiness = { nav.go(Screen.CHECKS) },
                     modifier = root,
                     onHostChange = { pairingHost = it },
-                    onOpenHelp = { nav.go(Screen.FAQ) },
+                    onOpenHelp = { nav.go(Screen.HELP) },
                     onCancel = if (replacing) leaveRepair else null,
                 )
                 return@JarvisTheme
@@ -4704,6 +4767,9 @@ class MainActivity : FragmentActivity() {
                         onShowPrivate = ::showPrivateLists,
                         showPrivateBusy = ownerCheckBusy.value,
                     ) else HistoryScreen(
+                        // Privacy's "Chat history" lands on the switch.
+                        initialSection = sectionFor(Screen.HISTORY),
+                        onSectionConsumed = sectionConsumed,
                         // Only turning the switch ON waits for this - rule 4.
                         canAct = link == LinkState.CONNECTED && !stale,
                         onBack = { nav.back() },
@@ -5030,6 +5096,29 @@ class MainActivity : FragmentActivity() {
                         modifier = root,
                     )
 
+                    Screen.HELP -> com.jarvis.client.ui.screens.HelpScreen(
+                        onBack = { nav.back() },
+                        linkWord = when (link) {
+                            com.jarvis.client.LinkState.CONNECTED -> "Connected"
+                            com.jarvis.client.LinkState.RECONNECTING -> "Reconnecting"
+                            com.jarvis.client.LinkState.OFFLINE -> "Not connected"
+                        },
+                        onOpen = { row ->
+                            val screen = row.screen
+                            if (screen != null) {
+                                com.jarvis.client.ui.MenuPlaces.menuFor(screen.name, row.section)
+                                    ?.let { JarvisRuntime.menus.showForVisit(it) }
+                                pendingSection = row.section
+                                pendingSectionScreen = screen.name
+                                nav.go(screen)
+                            }
+                        },
+                        paired = paired,
+                        onOpenFeatures = { nav.go(Screen.FEATURES) },
+                        onOpenFaq = { nav.go(Screen.FAQ) },
+                        modifier = root,
+                    )
+
                     Screen.FAQ -> FaqScreen(
                         onBack = { nav.back() },
                         modifier = root,
@@ -5060,6 +5149,20 @@ class MainActivity : FragmentActivity() {
                     Screen.FEATURES -> FeaturesScreen(
                         onBack = { nav.back() },
                         onOpenMake = { nav.go(Screen.MAKE) },
+                        modifier = root,
+                    )
+
+                    Screen.PRIVACY -> com.jarvis.client.ui.screens.PrivacyScreen(
+                        onBack = { nav.back() },
+                        // The same road "open <a place>" takes: a section the
+                        // owner hid is shown for this visit only.
+                        onOpen = { row ->
+                            com.jarvis.client.ui.MenuPlaces.menuFor(row.screen.name, row.section)
+                                ?.let { JarvisRuntime.menus.showForVisit(it) }
+                            pendingSection = row.section
+                            pendingSectionScreen = row.screen.name
+                            nav.go(row.screen)
+                        },
                         modifier = root,
                     )
 
@@ -6276,7 +6379,8 @@ class MainActivity : FragmentActivity() {
                                 // is the SETTINGS screen's callback, not Home's),
                                 // and Home has no Appearance button any more.
                                 onOpenSettings = { nav.go(Screen.SETTINGS) },
-                                onOpenFaq = { nav.go(Screen.FAQ) },
+                                onOpenFaq = { nav.go(Screen.HELP) },
+                                onOpenPrivacy = { nav.go(Screen.PRIVACY) },
                                 // A card on the owner's Home HUD (2026-11-02).
                                 // The layout says WHICH cards are on Home and in
                                 // what order; where one opens is the card's own
@@ -6556,7 +6660,8 @@ class MainActivity : FragmentActivity() {
             )
             // The paper plane and the opening padlock, over whatever is shown;
             // it takes no touches (ui/parts/StatusArt.kt).
-            if (!pipNow.value) com.jarvis.client.ui.parts.StatusMomentHost()
+            // Not on Atlas Live, where the face fills the screen.
+            if (!pipNow.value && nav.current != Screen.LIVE) com.jarvis.client.ui.parts.StatusMomentHost()
             // What changed in the last update, once (2026-12-27). Never over a
             // waiting approval card. Not reached while the app is locked.
             com.jarvis.client.ui.screens.WhatsNewPopupHost(wait = pending.isNotEmpty())

@@ -1,4 +1,5 @@
 bool antislop
+bool app_control_pc
 bool ask_before_every_search
 bool auto_tools
 bool background_learning
@@ -41,6 +42,7 @@ bool learn_sensitive_topics
 bool lights_without_card
 bool live_view
 bool live_wake_alone_starts
+bool live_without_voice_training
 bool match_style
 bool media_index
 bool merge_repeats
@@ -98,6 +100,7 @@ bool wifi_auto_reconnect
 bool worth_cards
 bool write_like_me
 bool-no-toggle antislop
+bool-no-toggle app_control_pc
 bool-no-toggle auto_tools
 bool-no-toggle background_web_jobs
 bool-no-toggle big_coder
@@ -129,6 +132,7 @@ bool-no-toggle keep_next_model_ready
 bool-no-toggle lights_without_card
 bool-no-toggle live_view
 bool-no-toggle live_wake_alone_starts
+bool-no-toggle live_without_voice_training
 bool-no-toggle media_index
 bool-no-toggle merge_repeats
 bool-no-toggle model_switch_every_time

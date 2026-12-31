@@ -3752,7 +3752,82 @@ def _page_file(name: str) -> Repair:
                   why="the browser page asks for this file and gets 'not found'")
 
 
+#: A chat question OpenRouter refuses because nobody there keeps nothing is said
+#: in plain words, not as the service's own error text (2026-12-30).
+CLOUD_REFUSAL_WORDS = Repair(
+    name="cloud-refusal-words",
+    filename="jarvis_hud.py",
+    probes=("first_error = _api.refusal_in_words(exc)",),
+    anchor=("                    first_error = exc\n"
+            "                    break\n"),
+    replace_with=_block("repair-cloud-refusal-words.txt"),
+    why="a refusal from OpenRouter shows its raw error instead of a plain sentence",
+)
+
+
+#: The relay never called the composer on a PC whose ollama-direct.patch is the
+#: older version (2026-12-30): chat questions left without keep-nothing.
+_NO_LANE = "            except Exception:\n                _state = {}\n"
+CLOUD_REQUEST_BODY = Repair(
+    name="cloud-request-body",
+    filename="jarvis_hud.py",
+    probes=("body.update(_api.cloud_request_body(",),
+    anchor=_NO_LANE,
+    replace_with=_NO_LANE + _block("repair-cloud-request-body.txt"),
+    why="a chat question to OpenRouter does not ask it to keep nothing",
+)
+
+#: The privacy fix for expired/withdrawn approval cards (2026-12-30). Three
+#: places end a card without a person's yes or no; all three used to leave the
+#: prompt and detail on the row. A gate that already carries all three new
+#: lines is "already"; an older gate gets them in one write.
+CLEAR_APPROVAL_PROMPTS = Repair(
+    name="clear-approval-prompts",
+    filename="jarvis_gate.py",
+    probes=(
+        """prompt=NULL, detail=NULL WHERE {overdue}""",
+        """prompt=NULL, detail=NULL"
+                          " WHERE id=? AND state='pending'", (time.time(), rid))""",
+        """prompt=NULL, detail=NULL"
+                        " WHERE id=? AND state='pending'",
+                        (time.time(), request_id))""",
+    ),
+    pieces=(
+        Piece(
+            """        f"UPDATE approvals SET state='expired', decided=?"
+        f" WHERE {overdue}",
+""",
+            """        f"UPDATE approvals SET state='expired', decided=?,"
+        f" prompt=NULL, detail=NULL WHERE {overdue}",
+""",
+        ),
+        Piece(
+            """                c.execute("UPDATE approvals SET state='expired', decided=?"
+                          " WHERE id=? AND state='pending'", (time.time(), rid))
+""",
+            """                c.execute("UPDATE approvals SET state='expired', decided=?,"
+                          " prompt=NULL, detail=NULL"
+                          " WHERE id=? AND state='pending'", (time.time(), rid))
+""",
+        ),
+        Piece(
+            """        cur = c.execute("UPDATE approvals SET state='expired', decided=?"
+                        " WHERE id=? AND state='pending'",
+                        (time.time(), request_id))
+""",
+            """        cur = c.execute("UPDATE approvals SET state='expired', decided=?,"
+                        " prompt=NULL, detail=NULL"
+                        " WHERE id=? AND state='pending'",
+                        (time.time(), request_id))
+""",
+        ),
+    ),
+    why="an expired or withdrawn approval card kept its prompt and detail for ever",
+)
+
+
 TODAYS_PIECES = (
+    CLOUD_REQUEST_BODY, CLOUD_REFUSAL_WORDS,
     SKILL_FILE_KINDS, SKILL_INSTALL_GUARD,
     HUD_MODEL_ADDRESS, LEARNER_MODEL_ADDRESS, GALAXY_CORE_NAME,
     UNSTAMPED_NAME, BANNER_NAME,
@@ -3760,7 +3835,7 @@ TODAYS_PIECES = (
     ABOUT_YOU_CHAT, FACTS_NOT_PROOF, LOCKDOWN_PUSH, VOICE_CARD_TITLE,
     TOOL_CARD_NAME, FALLBACK_CARD_NAME, TOOL_UNDO_WARNING, LIVE_CLOUD_VOICE_RISK,
     LIVE_CLOUD_VOICE_NO_RULE, LIVE_CLOUD_TOOL_RESULT_RISK, LIVE_CLOUD_TOOL_RESULT_NO_RULE, CLOUD_REVIEW_RISK,
-    CLOUD_REVIEW_NO_RULE,
+    CLOUD_REVIEW_NO_RULE, CLEAR_APPROVAL_PROMPTS,
     *(_page_file(name) for name in PAGE_FILES),
 )
 

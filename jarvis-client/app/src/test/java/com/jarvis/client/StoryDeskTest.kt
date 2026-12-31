@@ -41,6 +41,34 @@ class StoryDeskTest {
         assertNull(StoryDesk.desk(null))
     }
 
+    @Test fun privateCoverLinesAreHeldBackWhileFamilyIsHere() {
+        val p = StoryDesk.coverPrompt(obj("""{"look":["Check names.","Go gently."],"private_look":["Go gently."]}"""))
+        assertEquals(listOf("Check names."), StoryDesk.looks(p, family = true))
+        assertEquals(2, StoryDesk.looks(p, family = false).size)
+    }
+
+    @Test fun aKeptOutMomentThatStartsMidLineMarksThatLine() {
+        val m = StoryDesk.Mark("m", "r", 8.0, "", true, 9.0, "")
+        assertEquals(m, StoryDesk.markFor(listOf(m), 5.0, 16.0))
+        assertNull(StoryDesk.markFor(listOf(m), 16.0, 30.0))
+        val long = m.copy(at = 2.0, until = 20.0)
+        assertEquals(long, StoryDesk.markFor(listOf(long), 16.0, 30.0))
+    }
+
+    @Test fun readsTheOfferThePagesSetAsideAndWhoseACardIs() {
+        val d = StoryDesk.desk(
+            obj("""{"state":"ready","preset_offer":{"line":"Switch?","why":"w",
+                "choices":[{"id":"switch","label":"Switch to General"}]}}"""),
+        )!!
+        assertEquals("switch", d.presetOffer!!.choices.single().id)
+        assertEquals("Switch to General", d.presetOffer!!.choices[0].name)
+        assertNull(StoryDesk.desk(obj("""{"state":"ready"}"""))!!.presetOffer)
+        val p = StoryDesk.person(obj("""{"ok":true,"id":"p_1","pages_aside":[{"id":"g_1","title":"Oops"}]}"""))!!
+        assertEquals("Oops", p.pagesAside.single().title)
+        assertEquals("Atlas's question", StoryDesk.whoseCard("atlas"))
+        assertEquals("your idea", StoryDesk.whoseCard("me"))
+    }
+
     @Test fun readsWhatAtlasAsksInsteadOfGuessing() {
         val p = StoryDesk.person(
             obj("""{"ok":true,"id":"p_1","unsure":[{"id":"speaker:r_1:Speaker 1","kind":"speaker",

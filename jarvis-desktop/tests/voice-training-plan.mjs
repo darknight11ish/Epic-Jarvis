@@ -91,7 +91,7 @@ check("twelve balanced read phrases, and three free-speech prompts, exactly the 
   assert.ok(VT.FREE_SPEECH.every((p) => Array.isArray(p.seconds) && p.seconds.length === 2));
 });
 
-check("the wake words are a separate fixed set, never training material", () => {
+check("the wake words are named, and four read phrases start with them", () => {
   const wakes = VT.wakePhrasesOf(S.strong_ready);
   assert.deepEqual([...wakes], ["hey Atlas"]);
   assert.deepEqual(wakes, PLAN.wake_phrases);
@@ -102,8 +102,11 @@ check("the wake words are a separate fixed set, never training material", () => 
   assert.equal(VT.phraseTitle("hey_atlas"), "Hey Atlas");
   assert.equal(VT.phraseTitle("hey_jarvis"), "Hey Jarvis");
   assert.equal(VT.phraseTitle("Hey Atlas"), "Hey Atlas");
+  // 2026-12-30: the phone records the read phrases and nothing else, so the
+  // PC's check of how the owner says the phrase is built from these four.
+  assert.equal(VT.READ_PHRASES.filter((p) => p.text.startsWith("Hey Atlas, ")).length, 4);
   for (const p of [...VT.READ_PHRASES, ...VT.FREE_SPEECH]) {
-    assert.doesNotMatch(p.text.toLowerCase(), /hey (jarvis|atlas)/);
+    assert.doesNotMatch(p.text.toLowerCase(), /hey jarvis/);
   }
 });
 

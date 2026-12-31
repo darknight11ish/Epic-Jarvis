@@ -667,6 +667,8 @@ def handler(ctx, params: dict) -> dict:
     m = alert_mode()
     if m == "off":
         return {"mode": "off", "checked": 0, "note": "the watcher is switched off"}
+    if jarvis_watch.lockdown_on():
+        return {"mode": m, "checked": 0, "note": "Lockdown is on, so nothing was read"}
     prs = []
     if params.get("pr"):
         prs.append(params.get("pr"))

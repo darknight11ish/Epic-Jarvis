@@ -121,6 +121,34 @@ def t_change_and_remove():
           out.get("ok") is False and SENT == [], (out, SENT))
 
 
+def t_lockdown():
+    """Lockdown stops the read; an add still asks on its card (2026-12-30)."""
+    now = world("lockdown")
+    real, gets = G.lockdown_on, []
+    was = G._TRANSPORT
+
+    def counting(method, url, body, headers):
+        if method == "GET":
+            gets.append(url)
+        return was(method, url, body, headers)
+
+    G.lockdown_on, G._TRANSPORT = (lambda: True), counting
+    try:
+        state, card = plan(now, do="change", calendar="google", title="dentist", time="16:30")
+        check("Lockdown: a change cannot read the event, and says why",
+              "Lockdown is on" in state.get("problem", "") and gets == [] and SENT == [],
+              (state, gets))
+        state, card = plan(now, do="add", calendar="google", title="Haircut",
+                           date="2026-12-18", time="14:00")
+        check("... an add is still put on a card, with nothing read",
+              state.get("calendar") == "google" and "sent to Google" in card
+              and gets == [] and SENT == [], (state, card, gets))
+        out = Q.calendar_write_run(state, now=now, verdict=NO)
+        check("... and without a yes nothing is sent", not out.get("ok") and SENT == [], out)
+    finally:
+        G.lockdown_on, G._TRANSPORT = real, was
+
+
 def t_which_calendar():
     now = world("which")
     state, _ = plan(now, do="add", title="Walk", date="2026-12-18", time="09:00")
@@ -205,7 +233,7 @@ def t_through_the_agent_one_card():
 
 
 def main() -> int:
-    for t in (t_add, t_change_and_remove, t_which_calendar, t_refusals,
+    for t in (t_add, t_change_and_remove, t_lockdown, t_which_calendar, t_refusals,
               t_through_the_agent_one_card):
         try:
             t()

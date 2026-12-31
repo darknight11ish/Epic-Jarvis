@@ -17,7 +17,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Never open to the public internet.** Your phone reaches your PC only over your own private network, Tailscale or NordVPN Meshnet. Atlas never makes a public link to itself.  
   *Who and when:* It is the second of the five fixed rules. The record I have does not say what day it was set.  
   *Change it:* This one is fixed: no switch turns it off.
-- **Keys are kept secret.** Atlas may hold keys for services you connect. A key goes only to the service it belongs to, is never written in a log, and is never saved as plain text.  
+- **Keys are kept secret.** Atlas may hold keys for services you connect. A key goes only to the service it belongs to, and is never saved as plain text. Atlas also keeps keys out of its logs by design and with scrubbers that look for known key shapes, but those scrubbers are a safety net, not a guarantee.  
   *Who and when:* You decided on 17 September 2026 to allow keys. Before that they were banned completely.  
   *Change it:* This one is fixed: no switch turns it off.
 - **Atlas never approves its own requests.** When something needs your yes, only you can give it. A yes can cover one named job, or trusted mode for one hour; it expires, ends on restart and lists what it did. GitHub has three shortcuts you may switch on: one card for a whole job, no card to re-run a test or open a draft, and projects whose pull requests merge by themselves. The last two stay on until you turn them off. If an app may be showing old information, you cannot approve until it reconnects.  
@@ -50,6 +50,9 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **A schedule asks when you set it up.** When something you schedule needs your yes, one card asks as you set it up. It then runs without asking unless something differs from what you approved; then it waits and asks. You can allow some differences. A repeat asks again after 30 days. Daily backups are the one exception: one card turns them on and they stay on until you turn them off.  
   *Who and when:* You decided it on 27 December 2026.  
   *Change it:* Delete it under Coming up to stop it. Loosening what may differ takes a card.
+- **Live before your voice is trained is limited.** Atlas Live needs your voice trained first, unless you turn on "Use Atlas Live without voice training". Then I can't tell who is speaking: it starts from a button, the phone must be unlocked, and by voice I only add timers, reminders and to-dos, or cancel a timer. Web searches, lights, plugs and fans ask on a card. Nothing goes to an online AI.  
+  *Who and when:* You picked these limits on 30 December 2026.  
+  *Change it:* It is off until you turn it on, with a card. Turning it off is immediate.
 
 ## Memory and chats
 
@@ -77,7 +80,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Your chats are kept on your PC, locked.** Chats and what you say by voice are saved on your PC, encrypted, which means scrambled so other programs cannot read them.  
   *Who and when:* You decided it on 24 September 2026.  
   *Change it:* You can switch chat history off in Settings. Turning it off is immediate.
-- **Temporary chats leave nothing behind.** A temporary chat uses none of your memory, saves none, and is not kept in chat history.  
+- **Temporary chats are not kept in history or learned from.** A temporary chat uses none of your saved memory, is not kept in chat history, and is never learned from. Other local records may still note that a turn happened.  
   *Who and when:* The record calls it your decision, from 25 September 2026.  
   *Change it:* This one is fixed: no switch turns it off.
 - **Habits and moods are never learned.** What you log as a habit or a mood stays in that log. It never becomes a saved fact about you.  
@@ -95,7 +98,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Memory improvements are tested first.** A change to how I find memories stays off until a test on your PC shows it helps.  
   *Who and when:* It was decided on 26 September 2026, after memory research.  
   *Change it:* "Quieter recall" is one of these. You can turn it on by asking.
-- **Modes never let me do more.** A mode can change how I talk and look, pick a face and a model, hold tools back and make security stricter. It can never make me ask less or do more.  
+- **Modes never let me do more.** A mode can change how I talk and look, pick a face and a model, hold tools back and make security stricter. It can never make me ask less or do more. A rule of yours leaves what you set by hand, and never raises security: only a mode you start does.  
   *Who and when:* Not your own request, as far as my record shows. You asked for modes on 8 December 2026, kept to wording and look. On 27 December 2026 you asked for modes to be a core part of Atlas, shared by both apps and easy to change. Letting a mode pick what memory focuses on is planned but not built yet.  
   *Change it:* There is no switch for it. Changing it means changing Atlas itself.
 
@@ -119,8 +122,12 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 30 December 2026, Keys are kept secret: The promise about logs was made accurate: the scrubbers are a safety net, not a guarantee.
 - 30 December 2026, Atlas never approves its own requests: You let the phone read and scroll your listed apps without a card when you ask. You can have it ask every time.
 - 30 December 2026, Atlas never approves its own requests: Turning that no-card reading and scrolling back on now asks for your fingerprint or PIN on the phone.
+- 30 December 2026, Temporary chats are not kept in history or learned from: The promise was made accurate: other local records may still note that a turn happened.
+- 30 December 2026, Modes never let me do more: A mode turned on by a rule now leaves what you set by hand, and never raises security.
+- 30 December 2026, Live before your voice is trained is limited: You let Atlas Live start before your voice is trained, with limits.
 - 29 December 2026, A schedule asks when you set it up: You chose one approval for daily backups: they stay on until you turn them off.
 - 27 December 2026, Screenshots never go to a cloud model: You said screenshots are never to be scanned by a cloud model.
 - 27 December 2026, Chores off you, not your choices: You added it.

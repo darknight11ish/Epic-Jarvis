@@ -415,6 +415,20 @@ fn header(response: &reqwest::Response, name: &str) -> Option<String> {
         .map(str::to_string)
 }
 
+/// One allowed HUD read's body with the private lists taken out when they are
+/// hidden. `hud_get` is the only caller; keeping the decision in this one
+/// function lets the tests hold what the command really runs, without a Tauri
+/// app. The redaction covers every allowed route, so `/api/conversations` and
+/// `/api/conversations/deleted` (audit finding H-3, 2026-12-31) are hidden
+/// with `/api/history` and the rest.
+fn hud_read_body(path: &str, body: String, private_hidden: bool) -> String {
+    if private_hidden {
+        crate::lock::redact_hud_read(path, &body)
+    } else {
+        body
+    }
+}
+
 /// One of the HUD page's reads ([`allowed_get`]), with the token added here.
 #[tauri::command]
 pub async fn hud_get(app: AppHandle, path: String) -> Result<HudReply, String> {
@@ -437,14 +451,13 @@ pub async fn hud_get(app: AppHandle, path: String) -> Result<HudReply, String> {
             return Err("the Atlas server sent a reply too large for the HUD".to_string());
         }
     }
-    let mut body = String::from_utf8_lossy(&bytes).into_owned();
+    let body = String::from_utf8_lossy(&bytes).into_owned();
     // "Windows Hello for memory lists and chat history" (lock.rs) covers the
-    // HUD's copies too: its graph loses its fact and person dots, and its
-    // "what the brain reached for" trace is not shown, until Show on the
-    // Brain has passed Windows Hello (privacy finding B1, 2026-09-28).
-    if crate::lock::private_hidden(&app) {
-        body = crate::lock::redact_hud_read(&path, &body);
-    }
+    // HUD's copies too: its graph loses its fact and person dots, its chat
+    // inventories and "what the brain reached for" trace are hidden, until
+    // Show on the Brain has passed Windows Hello (privacy finding B1,
+    // 2026-09-28; audit finding H-3, 2026-12-31).
+    let body = hud_read_body(&path, body, crate::lock::private_hidden(&app));
     Ok(HudReply {
         status,
         content_type,
@@ -730,6 +743,55 @@ mod tests {
         assert!(wants_the_bar(r#"{"open_app_kind":"jarvis"}"#));
         assert!(!wants_the_bar(r#"{"lane":"x","face_tuning":"sharper"}"#));
         assert!(!wants_the_bar("not json"));
+    }
+
+    /// Audit finding H-3 (2026-12-31): both chat inventories the HUD may read
+    /// are on the allow-list, and the body `hud_get` hands the page is the
+    /// redacted one while the private lists are hidden - never the titles.
+    /// With the lists visible the PC's own answer is passed through, so the
+    /// lock is the only thing that hides it.
+    #[test]
+    fn the_hud_conversation_reads_are_redacted_before_the_page_sees_them() {
+        let title = "Zebra-Quartz-7731 HUD chat title";
+        let list = serde_json::json!({
+            "enabled": true, "recording": true, "undo_minutes": 10,
+            "conversations": [{"id": "c0123456789", "title": title}]
+        })
+        .to_string();
+        let deleted = serde_json::json!({
+            "ok": true, "undo_minutes": 60,
+            "conversations": [
+                {"id": "c0123456789", "title": title, "deleted": 1790000000,
+                 "seconds_left": 42}
+            ]
+        })
+        .to_string();
+        for (path, body) in [
+            ("/api/conversations", &list),
+            ("/api/conversations/deleted", &deleted),
+        ] {
+            assert_eq!(
+                allowed_get(path).as_deref(),
+                Some(path),
+                "{path} is not a HUD read any more"
+            );
+            let shown = hud_read_body(path, body.clone(), true);
+            assert!(!shown.contains("Zebra"), "{path} reached the page: {shown}");
+            let v: serde_json::Value = serde_json::from_str(&shown).unwrap();
+            assert_eq!(v["conversations"], serde_json::json!([]));
+            assert_eq!(v["hidden"], true);
+            assert_eq!(v["hidden_count"], 1);
+            assert_eq!(hud_read_body(path, body.clone(), false), *body);
+        }
+        // A body the lock cannot read fails closed before it reaches the page.
+        assert_eq!(
+            hud_read_body(
+                "/api/conversations/deleted",
+                format!("not json {title}"),
+                true
+            ),
+            r#"{"available":false,"hidden":true}"#
+        );
     }
 
     #[test]

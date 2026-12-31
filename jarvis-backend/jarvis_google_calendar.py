@@ -1212,10 +1212,30 @@ _NOT_CONNECTED_WORDS = (
 _SAYS_NOT_CONNECTED = re.compile(r"(?i)\bnot connected\b")
 
 
+#: What a read says while Lockdown is on (the owner, 2026-12-30).
+LOCKDOWN_READ_WORDS = ("Lockdown is on, so Atlas did not read Google Calendar. Lockdown is "
+                       "turned off on the PC (Settings, What asks first).")
+
+
+def lockdown_on() -> bool:
+    """Lockdown (jarvis_asks_first.py): False without that module; True if it
+    cannot be read. These reads have no card, so under Lockdown they stop.
+    jarvis_google_tasks.py asks the same."""
+    try:
+        import jarvis_asks_first
+    except ImportError:
+        return False
+    try:
+        return bool(jarvis_asks_first.lockdown_on())
+    except Exception:                                       # noqa: BLE001
+        return True
+
+
 def list_events(days_ahead: int = 7, *, now: Optional[datetime] = None,
                 transport: Optional[Callable] = None) -> dict:
     """The next N days, by whichever way is chosen. Card-free: a read of the
-    owner's own calendar on his own PC.
+    owner's own calendar on his own PC. Under Lockdown it reads nothing, by
+    either way (the private link is a Google read too).
 
     Always returns {"ok", "connected", "events", "reason"?} - "not connected
     yet" is an honest answer, never an empty calendar."""
@@ -1223,6 +1243,9 @@ def list_events(days_ahead: int = 7, *, now: Optional[datetime] = None,
     if chosen == "off":
         return {"ok": False, "connected": False, "events": [],
                 "reason": _NOT_CONNECTED_WORDS}
+    if lockdown_on():
+        return {"ok": False, "connected": True, "events": [], "lockdown": True,
+                "reason": LOCKDOWN_READ_WORDS}
     if chosen == "ical":
         return _list_ical(days_ahead, now=now)
     try:

@@ -129,11 +129,17 @@ import { readSwitchStyle, saveSwitchStyle, isStill, STILL_NOTE, SWITCH_INFO, SWI
 import {
   AREA_LABELS, MOTION_AREAS, MOTION_INFO, MOTION_STYLES, SYSTEM_NOTE,
   readMotion, saveMotionArea, saveMotionStyle, systemAsksStill,
+  ANIMATION_SPEEDS, ANIMATION_RATES, ANIMATION_RATE_INFO, SPEED_INFO,
+  saveAnimationSpeed, saveFrameRate, saveThemeColours,
 } from "./motion.js";
 import {
   GLASS_INFO, GLASS_LEVEL_LABELS, GLASS_LEVELS, GLASS_MODES, HIGH_CONTRAST_NOTE, readGlass,
   readGlassLevel, saveGlass, saveGlassLevel,
 } from "./glass-look.js";
+import {
+  LIQUID_CONTRAST_NOTE, LIQUID_INFO, LIQUID_MODES, readClear, readLiquid, saveClear,
+  saveLiquid,
+} from "./liquid.js";
 // The pilot's ONE generated binding call (2026-11-16). It is a module of its
 // own because the page is plain JavaScript: nothing reads the generated JSDoc
 // types unless a type-checked file calls them, and this file is far too big to
@@ -1112,6 +1118,63 @@ if (glassLevelBox) {
   }
 }
 
+/* The two glass themes (liquid.js, 2026-12-30): one choice and one
+   slider. The page follows other windows' changes through liquid-follow.js. */
+const liquidBox = $("liquid-look");
+const liquidNote = $("liquid-note");
+const liquidSlider = $("liquid-clear");
+const liquidValue = $("liquid-clear-value");
+const LIQUID_NOTE = liquidNote ? liquidNote.textContent.trim().replace(/\s+/g, " ") : "";
+const NOT_SAVED = "This computer would not save that. Nothing changed.";
+
+function paintLiquidRow() {
+  const now = readLiquid();
+  const clear = readClear();
+  if (liquidSlider) liquidSlider.value = String(clear);
+  if (liquidValue) liquidValue.textContent = `${clear}%`;
+  for (const b of liquidBox?.querySelectorAll("button") ?? []) {
+    b.setAttribute("aria-pressed", String(b.dataset.liquid === now));
+  }
+  if (!liquidNote) return;
+  const contrast = document.documentElement.getAttribute("data-theme") === "high-contrast";
+  liquidNote.textContent = contrast && now !== "off" ? LIQUID_CONTRAST_NOTE : LIQUID_NOTE;
+}
+
+if (liquidBox) {
+  for (const mode of LIQUID_MODES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.liquid = mode;
+    b.textContent = LIQUID_INFO[mode].label;
+    b.title = LIQUID_INFO[mode].line;
+    b.addEventListener("click", () => {
+      if (!saveLiquid(mode)) {
+        if (liquidNote) liquidNote.textContent = NOT_SAVED;
+        return;
+      }
+      paintLiquidRow();
+      announce(`Glass theme ${LIQUID_INFO[mode].label}.`);
+    });
+    liquidBox.append(b);
+  }
+}
+if (liquidSlider) {
+  // Painted as the slider moves, so the owner sees what each step looks like.
+  liquidSlider.addEventListener("input", () => {
+    if (!saveClear(liquidSlider.value)) {
+      if (liquidNote) liquidNote.textContent = NOT_SAVED;
+      return;
+    }
+    paintLiquidRow();
+  });
+}
+new MutationObserver(paintLiquidRow).observe(document.documentElement, {
+  attributes: true,
+  attributeFilter: ["data-theme", "data-liquid", "style"],
+});
+paintLiquidRow();
+
 /* The floating "Atlas needs you" card (needs-you-card.js): Off or On. Saving
    tells this window's card and "Open the card" line at once - the browser's
    own storage event only reaches the OTHER windows. */
@@ -1322,6 +1385,12 @@ function paintMotionRows() {
     }
   }
   if (motionNote) motionNote.textContent = systemAsksStill() ? SYSTEM_NOTE : MOTION_INFO[now.style].line;
+  for (const b of document.querySelectorAll("button[data-anim-pick]")) {
+    const [kind, value] = b.dataset.animPick.split(":");
+    const mine = kind === "speed" ? now.speed
+      : kind === "rate" ? now.rate : (now.themeColours ? "on" : "off");
+    b.setAttribute("aria-pressed", String(value === mine));
+  }
 }
 
 function motionButton(label, title, save, said) {
@@ -1357,6 +1426,20 @@ if (motionAreas) {
       () => `${AREA_LABELS[area]} ${readMotion().off.includes(area) ? "held still" : "move"}.`);
     b.dataset.motionArea = area;
     motionAreas.append(b);
+  }
+}
+for (const [id, kind, values, label, save] of [
+  ["anim-speed", "speed", ANIMATION_SPEEDS, (v) => SPEED_INFO[v].label, saveAnimationSpeed],
+  ["anim-rate", "rate", ANIMATION_RATES, (v) => ANIMATION_RATE_INFO[v].label, saveFrameRate],
+  ["anim-colours", "colours", ["on", "off"], (v) => (v === "on" ? "On" : "Off"),
+    (v) => saveThemeColours(v === "on")],
+]) {
+  const box = $(id);
+  if (!box) continue;
+  for (const value of values) {
+    const b = motionButton(label(value), "", () => save(value), () => `${label(value)}.`);
+    b.dataset.animPick = `${kind}:${value}`;
+    box.append(b);
   }
 }
 paintMotionRows();
@@ -5502,6 +5585,8 @@ const vc = {
   check: $("voice-check"),
   last: $("voice-last"),
   talk: $("voice-talk"),
+  untrained: $("voice-untrained"),
+  untrainedNote: $("voice-untrained-note"),
   wake: $("voice-wake"),
   verifier: $("voice-verifier"),
   stopWord: $("voice-stop-word"),
@@ -5601,8 +5686,53 @@ function vcPaint(status) {
   paintOneMoment();
 }
 
+/* "Use Atlas Live without voice training" (2026-12-30; live.rs
+   `live_untrained`). The box shows only what the PC says: an ON still waiting
+   for its card is not ticked. */
+function paintUntrained(answer) {
+  if (!vc.untrained) return;
+  const known = Boolean(answer) && typeof answer.on === "boolean";
+  if (known) vc.untrained.checked = answer.on;
+  vc.untrained.disabled = !known;
+  vcLine(vc.untrainedNote, answer && answer.waiting
+    ? "Waiting for your approval on the card."
+    : "");
+}
+
+async function loadUntrained() {
+  if (!IS_TAURI || !vc.untrained) return;
+  try {
+    paintUntrained(await invoke("live_untrained", { enabled: null }));
+  } catch (error) {
+    vc.untrained.disabled = true;
+    vcLine(vc.untrainedNote, scProblemWords(error));
+  }
+}
+
+if (vc.untrained) {
+  vc.untrained.addEventListener("change", async () => {
+    const enabled = vc.untrained.checked;
+    vc.untrained.disabled = true;
+    try {
+      const answer = await invoke("live_untrained", { enabled });
+      if (answer && answer.waiting) {
+        vc.untrained.checked = false;
+        vc.untrained.disabled = false;
+        vcLine(vc.untrainedNote, answer.message || "Waiting for your approval on the card.");
+      } else {
+        paintUntrained(answer);
+        vcLine(vc.untrainedNote, (answer && answer.message) || "");
+      }
+    } catch (error) {
+      await loadUntrained();
+      vcLine(vc.untrainedNote, scProblemWords(error));
+    }
+  });
+}
+
 async function loadVoice() {
   if (!IS_TAURI || !vc.card) return;
+  loadUntrained();
   const seq = ++vcReadSeq;
   let answer;
   try {

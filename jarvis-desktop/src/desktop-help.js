@@ -85,7 +85,9 @@ export const DESKTOP_FAQ = Object.freeze([
     id: "jarvis-live",
     q: "What is Atlas Live, and how do I end it?",
     a: "A back-and-forth voice conversation. Click Live in the Atlas bar and just " +
-      "talk, with no wake phrase. It needs your voice trained (Settings, then Voice). " +
+      "talk, with no wake phrase. It needs your voice trained (Settings, then Voice), " +
+      "unless you turn on \"Use Atlas Live without voice training\" there (off by default; " +
+      "it then does very little by voice). " +
       "Your voice is checked once for the Live session on this PC. Cards still need " +
       "a click. To end it, click End Live, say \"Okay Atlas, that's all for now\", " +
       "or stay silent for 90 seconds.",

@@ -1311,6 +1311,24 @@ def _fetch_bytes(opener, url: str) -> bytes:
     return bytes(raw)
 
 
+#: What a refresh or a mailbox check says instead of going out (Lockdown,
+#: jarvis_asks_first.py). Neither raises a card, so under Lockdown neither runs.
+LOCKDOWN_WORDS = ("Lockdown is on, so Atlas does not {what} until you turn Lockdown off "
+                  "(on the PC, Settings, What asks first). Nothing was changed.")
+
+
+def _lockdown_on() -> bool:
+    """False without that module; True if Lockdown cannot be read."""
+    try:
+        import jarvis_asks_first
+    except ImportError:
+        return False
+    try:
+        return bool(jarvis_asks_first.lockdown_on())
+    except Exception:                           # noqa: BLE001
+        return True
+
+
 def sync_directory(*, opener=None, url: str = "", now=None) -> dict:
     """Download the directory, parse it, cache it here, import it. Never raises.
 
@@ -1323,6 +1341,10 @@ def sync_directory(*, opener=None, url: str = "", now=None) -> dict:
     """
     resolved = str(url or DIRECTORY_URL)
     moment = _now_moment(now)
+    if _lockdown_on():
+        return {"ok": False, "count": 0, "skipped": 0, "email": 0, "web_form": 0,
+                "source": resolved, "cache": str(brokers_cache_path()),
+                "error": "Lockdown is on, so nothing was downloaded"}
     try:
         raw = _fetch_bytes(opener or urllib.request.urlopen, resolved)
     except Exception as exc:                    # noqa: BLE001 - said, never raised
@@ -3194,6 +3216,11 @@ def check_replies(*, imap=None, opener=None, now=None) -> tuple:
     no socket and never touches the owner's real Gmail account.
     """
     moment = _now_moment(now)
+    if _lockdown_on():
+        return 200, {"ok": False, "replies": 0, "click": 0, "confirmed": 0,
+                     "checked": 0, "removed": 0, "still_listed": 0,
+                     "unverified": 0,
+                     "said": LOCKDOWN_WORDS.format(what="read your mailbox")}
     if not gmail_state().get("ready"):
         return 200, {"ok": False, "replies": 0, "click": 0, "confirmed": 0,
                      "checked": 0, "removed": 0, "still_listed": 0,

@@ -1,5 +1,8 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
+import com.jarvis.client.ui.theme.LocalAccent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -154,7 +157,7 @@ fun InboxScreen(
         reads.all { it == SectionRead.Read || it == SectionRead.Absent } &&
             reads.any { it == SectionRead.Read }
         )
-    Column(modifier.fillMaxSize().background(chrome.surface0)) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk)) {
         // `null`, not "", when the line has nothing to say: TopBar would draw an
         // empty second line under the title and make the bar taller for nothing.
         TopBar("Jobs and approvals", onBack, subtitle = budgetLine(attention, pendingCards).takeIf { it.isNotEmpty() })

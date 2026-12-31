@@ -1008,6 +1008,20 @@ padlock, which are only movement, are not shown. Desktop: `status-art.js`; phone
 It can only reduce what Windows or Android already allow. The desktop keeps it in
 localStorage `jarvis.motion` (`motion.js`), the phone in `Look.motionChoice`. Movement
 only: no card, nothing leaves the device.
+**`animation_speed`** (2026-12-30), on both apps: `"half"` (the default), `"three_quarters"`,
+`"full"`, or `"faster"` / `"slower"` for one step ("slow down the animations"). It stretches
+page, card, switch and status-picture animation; faces keep their own pace. Windows' and
+Android's "less motion" still win. Desktop: `motion.js` sets each CSS animation's
+`playbackRate`; phone: Compose's `MotionDurationScale` (`platform/AnimationClock.kt`).
+**`animation_rate`** (2026-12-30), on both apps: `"screen"` (the default: the screen's own
+rate) or `"60"`. Battery saver holds it to 60. On the phone this is the Screen refresh rate
+pick (which also keeps "Follow the phone" and each rate the screen offers); the desktop
+steps CSS animations at 60. Endless loops (spinners, the waiting hourglass) are not held
+to 60 on the PC.
+**`animation_theme_colours`** (2026-12-30), on/off on both apps, on by default: sparks,
+status pictures and the Sci-fi line use the colour theme, or stay Atlas blue.
+With `motion` `"scifi"`, a change of panel or tab draws ONE line round the part that changed (never the whole screen),
+never one round each box, and none where a face is shown (nothing is drawn on or over the face). No card, nothing leaves the device.
 **`toggle_style`** (2026-12-20), on both apps: `"importance"` (the default), `"charge"`,
 `"drop"` or `"plain"` - how switches move ("make my switches plain", "use the sparks
 everywhere", "turn off switch animations" means `"plain"`). Each app keeps its own: the
@@ -1024,6 +1038,16 @@ record (`Look.glass`, `Look.glassLevel`), where it dresses the home screen widge
 Settings, the Brain, the phone's screens and approval cards stay solid. Every strength keeps
 text at 4.5:1 or better over a white or black background (the desktop draws small text
 stronger when the glass is more see-through). Paint only: no card, nothing leaves the device.
+
+**`liquid_glass` and `aurora_glass`** (2026-12-30): `off`, `on`, `more`, `less` ("turn on liquid
+glass", "turn on aurora glass", "make the aurora glass more transparent"). `liquid_glass` (clear
+glass on the bars and tabs, like iOS) is the desktop's only; `aurora_glass` (see-through panels
+over a soft colour field) is on both. Each app keeps its own: the desktop in localStorage
+`jarvis.liquid` (`off`/`aurora`/`liquid`) and `jarvis.liquidClear` (0-100, `liquid.js`), the phone
+in its Look record (`Look.liquid`, `Look.liquidClear`). `more` and `less` move the slider 25 and
+turn that theme on; `off` leaves the other theme alone. For `liquid_glass` the slider runs from
+tinted and frosted (0) to ultra clear (100). The words "liquid glass" mean this from
+this date; before, they meant `glass`. Paint and movement only.
 
 **Faces and the glass look in everyday words** (2026-12-23). "load the dragon model",
 "switch to the dragon", "load the dragon atlas face model" pick the face, for every face in
@@ -1492,6 +1516,15 @@ the PC, no app change needed:
   and before the crisis help line, which stays last. No new field in the
   stream; no app change needed. Questions, "if ..." sentences, things done
   earlier and remembering do not count as claims.
+- **A message that moves money to a new account gets one plain warning**
+  (2026-12-30, `jarvis_injection.money_moved`, kind `money_moved` in
+  `jarvis_agent.postscript_lines`). When the newest question's pasted, shared or
+  clipboard text (or a typed message with its own From:/Subject: lines), or an
+  email, calendar, file, picture or screen a tool read for it, says to pay a new or
+  changed account, the answer ends with "**Check before you pay:** ...". Local
+  and cloud answers alike, a shorter wording when read aloud, never on a crisis
+  turn. It is an ordinary `content` delta; nothing is blocked and no field or app
+  change is needed. English only.
 - **A claim no tool backed gets one plain correction line** (2026-10-25, the
   live campaign, `backend/jarvis_agent.py` `_claim_corrections`). A turn may
   also carry a **correction** after the model's words and before the finish
@@ -1836,7 +1869,12 @@ true**: an older PC reads any body with clips in it as a training. The
 status also carries `gate.prints` = `{phone, desktop, general}`, each
 `{trained, samples, threshold, created, needs_retraining}`, and
 `gate.training.last.wake_check` (the "hey Atlas" verifier built from the
-same training, `jarvis_wakeword.py`).
+same training, `jarvis_wakeword.py`). Its values: `being built from ...`,
+`built from N "Hey Atlas" sentences`, `kept the one you had: <why>` (a new one
+could not be built, so the earlier one is still used - a training never deletes
+a working check, 2026-12-30; only `{"mode": "clear"}` does), or
+`not built: <why>`. It is built from the clips that start with the phrase, so
+four of the plan's `read_phrases` do.
 
 **`/api/voice/turn` - Smart Turn** (`voice-turn.patch`, module
 `jarvis_turn.py`, added 2026-09-24). "Has the speaker finished, or only
@@ -5267,6 +5305,20 @@ title (or learn that a chat exists) from a locked PC. `POST
 below), for every id - a locked PC must not answer "found" versus "not
 found".
 
+The desktop HUD's own copy takes the same withholding: `hud_proxy.rs` runs
+`lock/rules.rs` `redact_hud_read` on every allowed read while the lists are
+hidden, and `/api/history`, `/api/conversations` and
+`/api/conversations/deleted` all share the closed list redaction (§18.11).
+It keeps only safe counts and status (booleans and whole numbers), drops
+every row and every field it does not know, and answers a body it cannot
+read with `{"available": false, "hidden": true}` rather than the original.
+The same lock hides a pending `chat_tag_suggest` card in `/api/pending`: its
+detail, prompt and summary become the card's own safe `text_hidden` sentence,
+every other card stays, and an unreadable queue fails closed. The hidden
+Brain History uses the same redactor and therefore drops `why_not`; it falls
+back to its generic "not recording" line, while the visible list is
+unchanged.
+
 `GET /api/history/conversation?id=<id>`
 
 ```json
@@ -6017,7 +6069,7 @@ can be brought back. When the window is up it is deleted for good.
 | Route | Method | Body | Answer |
 | --- | --- | --- | --- |
 | `/api/history/settings` | POST | exactly `{"undo_minutes": 0\|10\|60}` | 200, the history status with `undo_minutes` and a plain `message` |
-| `/api/conversations/deleted` | GET | | 200 `{"ok": true, "undo_minutes", "conversations": [{"id", "title", "deleted", "seconds_left"}]}`, newest first |
+| `/api/conversations/deleted` | GET | | 200 `{"ok": true, "undo_minutes", "conversations": [{"id", "title", "deleted", "seconds_left"}]}`, newest first. The desktop HUD's hidden copy adds `hidden: true`, `hidden_count` and `conversations: []` (last bullet below) |
 | `/api/conversations/restore` | POST | exactly `{"id": "<conversation id>"}` | 200 `{"ok": true, "id", "title"}` |
 
 - **Where it lives.** `jarvis_chat_log` (the bin, `hold_delete`, `restore`,
@@ -6040,6 +6092,17 @@ can be brought back. When the window is up it is deleted for good.
   by deleting it, so restoring changes nothing in memory.
 - **Desktop:** Settings -> "Undo window for deleting a chat" (a choice list);
   the HUD History sidebar's **Recently deleted** with **Restore**.
+- **While the private lists are hidden, the desktop HUD's Recently deleted
+  loses every row.** The HUD's one read path runs `redact_hud_read`; like
+  `/api/history` and `/api/conversations`, the answer keeps `ok` and
+  `undo_minutes`, adds `hidden: true` and `hidden_count`, empties
+  `conversations`, and drops every other field (audit finding H-3,
+  2026-12-31). A body that is not JSON or has no `conversations` array answers
+  `{"available": false, "hidden": true}` rather than the original. The HUD's
+  History sidebar draws the same hidden sentence as its regular list, drops
+  any rows it already held and re-reads when `private-hidden` or
+  `security-changed` fires. The backend's own `423` for a hidden list still
+  covers a direct (browser) read.
 - **Phone:** History settings -> "Undo window for deleting a chat" (three
   choices); History -> **Recently deleted** (Show), each chat with the time
   it has left and **Restore**. Both are hidden while the private lists are
@@ -8245,6 +8308,14 @@ in Rust by the same shared call (`commands.rs::open_app_from_route`) from
 either chat. Backend: `backend/test_jarvis_open.py` (243 checks), including
 that real programs, the refusals and "open my calendar" are unchanged.
 
+**A place inside the Brain (2026-12-30).** With `open_brain: "brain"` an answer
+may also carry `open_place`, naming where inside the Brain: `"privacy"` ("open
+the privacy page"; "open privacy settings" stays Windows' own page),
+`"brain.memory.notes"` ("open my notes", a note opened by name) or
+`"coming-up"` ("open reminders"). The desktop switches to that page and tab; an
+app that does not read it opens the Brain as before. The phone is sent
+`open_brain: "privacy"` for its own Privacy screen.
+
 **The Tasks page (2026-12-27).** "open my tasks" / "open tasks" / "open task
 history" sends `open_brain: "tasks"`: the desktop opens the Brain on its Tasks
 tab (`open_fix_place` accepts `"tasks"`, and `"coming-up"` for its Scheduled
@@ -9848,14 +9919,13 @@ get the hidden version. "Your code is 482913" becomes "Your code is [a
 one-time code, hidden]"; a password-reset, magic sign-in, verify or confirm
 link becomes "[a sign-in link, hidden]"; a link carrying a long
 random-looking piece becomes "[a link with a private code, hidden]". The
-preview is hidden first and cut at 400 characters after, never leaving half
-a marker. Without `jarvis_mail_mask.py` the text is withheld ("[not shown:
+preview is hidden first and cut after, never leaving half a marker. Without `jarvis_mail_mask.py` the text is withheld ("[not shown:
 jarvis_mail_mask.py is missing on this PC]"), never shown as it is.
 
 What counts as a code: 4 to 8 digits, "123-456", "G-482913", or capitals
 and digits ("X7K9P2", only right after "code"), near a code word (code, OTP,
 passcode, verification, one-time, 2FA, two-step, security code, PIN, sign
-in, log in) - or anywhere in a message whose subject says so ("Your
+in, log in) or drawn one digit per box - or anywhere in a message whose subject says so ("Your
 verification code"). Kept: prices, percentages, years, order / invoice /
 booking / tracking / account numbers, phone numbers, dates and ordinary
 links. `backend/test_mail_mask.py`: 27 cases hidden, 26 kept, and of
@@ -9866,12 +9936,30 @@ near "sign in" or "log in", and any link with a long random piece (a
 newsletter's tracking link included).
 
 **What it cannot catch**: a code with no code word near it and none in the
-subject; a code written in words, split oddly, in a picture, or in an
-HTML-only email (those have no preview at all); code words in other
-languages; a link without `http://` or `www.`; a sign-in link with neither a
-telling word nor a long random piece; anything past the first 1,600
-characters. It lowers the risk; it does not make an email safe to send
+subject; a code written in words, in letters drawn one per box, or in a
+picture; code words in other languages; a link without `http://` or `www.`;
+a sign-in link with neither a telling word nor a long random piece; the
+ordinary-word tail of a long link that was wrapped onto a second line. Only
+the first 6,000 characters of a message are looked at, and nothing after
+them is returned. It lowers the risk; it does not make an email safe to send
 anywhere.
+
+### What of a message is read (2026-12-30)
+
+The owner's choice: **the message's text, up to a size limit, never
+attachments**. `email_check` and the email notes ask the server for the
+message's structure (`BODYSTRUCTURE`) and the From, Subject, Date and
+Message-ID lines, then for ONE text part with `BODY.PEEK[n]<0.131072>`: the
+plain-text one, or the HTML one when there is no plain one or it is empty.
+A part with a file name, or marked as an attachment, and a forwarded message
+are never asked for. It is unpacked (base64, quoted-printable, character
+set), HTML becomes words (scripts, styles and hidden blocks dropped; no link
+or picture is ever opened), codes and links are hidden on that result, and
+the preview is at most 3,000 characters. Several messages share about 7,000
+characters of result (never under 160 each), so ten messages show only a
+little of each; a shortened one ends in `[...]`. The notes' model gets at
+most 1,200. The morning briefing and "tell me when" still read headers
+only.
 
 ## 26. Sending email (added 2026-09-25)
 
@@ -13789,9 +13877,20 @@ copy gets its own random code kept inside the locked main file.
 `/api/backup/auto` `{"on"}` (on is one card, off is immediate, any device);
 `/api/backup/place` `{"place": "cloud"|"usb"|"second_pc", "path"}` (one card;
 `""` removes); `/api/backup/options` `{"hide"|"show"}` (any device),
-`{"before_update"}`, `{"keep", "on"}`, `{"keep_days": 7..90}`.
+`{"before_update"}`, `{"keep", "on"}`, `{"accept_shrink": true}` (PC only);
+`/api/backup/code/check` `{"code"}` (PC only) opens the newest backup made with
+the current code, in memory, and writes nothing back.
 `POST /api/backup/restore` takes `"program": true` to put Atlas's program files
-back too; without it they are left alone. `GET /api/backup` and `/status` carry
+back too, and `"permissions": true` to put the permission settings
+back too. Without it a restore puts back only the settings files on a short
+list of the owner's own content and looks (`SAFE_SETTINGS`); every other
+settings file (including any added later), `jarvis-framework.toml`, skills and
+plug-in folders stay as they are and are named in the result. Saved yeses in the
+restored databases (scheduled jobs' approve-ahead records, job grants, a
+project's cloud sharing) are cleared. A repeating scheduled job that is not a
+plain alarm or reminder, and anything that runs something, comes back paused; a
+request still waiting on its card is dropped; unfinished background jobs are
+cancelled. `GET /api/backup` and `/status` carry
 `one_code` (state, hidden list, warning; paths only from the PC).
 
 **Daily.** A thread looks every 5 minutes. If a day has passed (or an hour after
@@ -13802,11 +13901,27 @@ said in the warning and tried again. A second PC must be a `.ts.net`, `.nord`
 or 100.64.0.0/10 share. "Before every update" stops the update if the backup
 cannot be made.
 
-**Retention** (with a code): files made with it are kept `keep_days` (14); the
-newest five, anything marked keep, the only copy of the story folder and any
+**Retention** (with a code): one copy for each of the newest five days (every copy of the latest day), anything marked keep, the only copy of the story folder and any
 file that cannot be read right now are always kept. Files with their own codes
 keep the newest 5, as before. **In an extra place Atlas removes only files it
-copied there itself.** Story recordings are not copied to the extra places.
+copied there itself.** The newest story copy goes to an extra place only if that place was set up
+(or the story switch turned on) with a card that said so (`places[x].stories`).
+Cleanup anywhere removes only files this PC made (its signing key, or a noted
+name for files with their own codes), so a new PC pointed at the old PC's folder
+removes none of them. Hiding a place or "before every update" from another device
+raises a notice. A backup's unlocked working copies are removed at start-up if
+a crash left them in the temporary folder.
+
+**Vanished data.** Each archive's row counts are compared with the last good
+one (facts, chats, projects, decks, notes, and whole databases). If something
+that mattered is gone or under half, no old copy is removed anywhere and
+"Delete older backups" is refused, until it comes back or the owner presses "I
+meant to remove it". `one_code` carries `data_shrunk`.
+
+**Telling the owner.** A new failure of an automatic run, vanished data, and a
+last good backup more than 3 days old (daily on) each raise one plain notice.
+The briefing gets a "Backups" line only when something is wrong or the
+three-monthly code check is due (`code_check_due`, hideable as `code_check`).
 
 **Failures.** A settings file that cannot be read stops every change and
 deletion (and an update, if it was asked to back up first); a last good copy is
@@ -16602,7 +16717,10 @@ One action per request; only these fixed words are read.
 
 | Body | What it does | Held on a stale link? |
 |---|---|---|
-| `{"do": "start", "device", "by"?: "button"\|"tray"\|"hotkey", "minutes"?, "conversation_id"?}` | Starts Live on that device (ends one on the other). **No card** ("What asks first" lists it as a fixed row, "Start Atlas Live - does it without asking"). 409 with `"needs": "voice"` and, in `error`, "Atlas Live didn't start: it needs your voice trained first - Settings, then Voice." (the phone's: "- Settings, then Train my voice.") until the owner's voice print and the better voice model are there; both apps add a button that goes there. On Standby it starts and says "Waking up, a few seconds"; otherwise it loads the everyday model. Returns `status` and the `say` line | Yes |
+| `{"do": "start", "device", "by"?: "button"\|"tray"\|"hotkey", "minutes"?, "conversation_id"?}` | Starts Live on that device (ends one on the other). **No card** ("What asks first" lists it as a fixed row, "Start Atlas Live - does it without asking"). 409 with `"needs": "voice"` and, in `error`, "Atlas Live didn't start: it needs your voice trained first - Settings, then Voice." (the phone's: "- Settings, then Train my voice.") until the owner's voice print and the better voice model are there; both apps add a button that goes there. **Unless** the switch below is on and there is no print at all (2026-12-30): then a `button`, `tray` or `hotkey` start gives an untrained session (never a voice start; the phone only with `"locked": false`, the PC only while Windows is unlocked, else 409 `"needs": "unlock"`). Its status has `untrained: true`, `untrained_words` and `reminder` (a sentence, or null) plus `voice_reminders`; its utterance replies carry `unverified_voice: true`; its chat turns are judged as `voice_unverified` (temporary: no memories, no history, no learning, no online AI). **Both apps send the message itself with `provenance: "voice_unverified"` (and `live: true`), and send it that way again in later history;** the PC still marks by its own record as a backstop, including a spoken question sent with a picture, and its learner skips such messages on every later turn. By voice: timers, reminders and to-dos are added and only a timer cancelled; web searches, lights, plugs and fans ask on a card; an approved step still owed waits for the owner's own turn. On Standby it starts and says "Waking up, a few seconds"; otherwise it loads the everyday model. Returns `status` and the `say` line | Yes |
+| `{"do": "untrained", "enabled"?: bool}` | "Use Atlas Live without voice training", **off by default**. No `enabled` reads it: `{on, waiting, default: false, words, message}`. `true` answers 202 while **one card** (`change_own_config`, tier `ask`) waits; `false` is immediate, withdraws a waiting card and ends an untrained session. Turning it on or off and its card add **no audit events** | Turning it on only |
+| `{"do": "unlocked", "device": "phone", "locked": bool}` | The phone's word, about once a second during an untrained session, that it is unlocked. `locked: true` (or anything unreadable) ends it; no word for 20 s stops the PC hearing it, 60 s ends it | **Never** |
+| `{"do": "voice_reminder", "action": "dismiss"\|"off"\|"on"}` | "Not now", "Don't remind me" and back on. No card. When it was last shown and how many times is kept in the PC's memory for the running process only, so a restart may show the first reminder again; only the `off` choice is saved (`live/voice-reminder.json`, an `off` boolean and nothing else) | **Never** |
 | `{"do": "stop", "why"?: "owner"\|"app_lock"\|"locked"\|"screen_lock"\|"fgs_refused"\|"mic_permission"\|"mic_stopped", "device"?}` | Ends it. `screen_lock` ("The phone's screen locked.") is the phone's, under its "End Live when: Only when the phone's screen locks" (63.4). The last three are the PHONE's own microphone-service reasons (2026-10-17), each with its own sentence: `fgs_refused` ("Android ended it: it would not let Atlas Live use the microphone in the background."), `mic_permission` ("Atlas needs the microphone for Atlas Live. Allow it, then start Live again."), `mic_stopped` ("The microphone stopped. Start Atlas Live again from the Live screen."). **Any other `why`, or none, ends as `unknown`** ("Live ended.") - never `owner`, which both apps word "You ended it." | **Never** |
 | `{"do": "active", "device"?, "conversation_id"?}` | The owner typed, or tapped a quick answer, in Live: the quiet clock starts again, as a spoken sentence does. `conversation_id` names the session's chat when it has none yet (a voice or tray start; the first one wins). Nothing typed comes here (the words go to the chat route as usual); it can only keep open a session that is already on | **Never** |
 | `{"do": "extend", "minutes"?}` | More time (20 by default), never more than 2 hours ahead | Yes |
@@ -18330,10 +18448,19 @@ loosen what asks first", which covers both uses of that card.
   weather (`jarvis_sky`) reads neither Open-Meteo nor Home Assistant while
   Lockdown is on, drops the weather already drawn, and says why under the
   setting; it reads again as soon as Lockdown is off.
+- **Work that goes out by itself, or with no card** (added 2026-12-30,
+  `backend/test_lockdown_workers.py`): the pull request worker (its full look and
+  its fast watch) and merging by itself read and change nothing; the repository,
+  topic and pull request check watches do not ask GitHub, and mark nothing as
+  looked at, so the first look afterwards catches up; the instant email watch
+  closes its open connection at once (`jarvis_tellme.stop_for_lockdown`); a flight
+  price lookup, the data broker list and the removal-reply mailbox check answer
+  that Lockdown is on. The GitHub library search asks with a card.
 - **Refused while on**: loosening any action (409), and turning the lights
   setting on (409).
 
-**Not covered, said plainly.** The ntfy push (ARCHITECTURE section 4, "ntfy
+**Not covered, said plainly.** "Is there an update?" still reads the published
+version number from GitHub; nothing of the owner's is in that request. The ntfy push (ARCHITECTURE section 4, "ntfy
 push"; text made from Atlas's own tables, never payload) is sent from the
 owner's `jarvis_gate.py`. Since 2026-12-11 (PR 1939) it stops while Lockdown is
 on, but only on a PC that has the published base's `jarvis_gate.py`; the patcher
@@ -26124,11 +26251,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Fifty-nine of them (`jarvis_limits.LIMITS` holds these
-fifty-nine written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Sixty of them (`jarvis_limits.LIMITS` holds these
+sixty written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-sixty-seven rows long. Only the fifty-nine are listed here; the eight are built from
+sixty-eight rows long. Only the sixty are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -26142,6 +26269,7 @@ no-second-copy reason as the numbers below):
 | `say_missed_tool` | whether an answer may end with one line saying a switched-off tool might have helped (at most once a day for each tool, no button, nothing turned on; `[tools].say_missed_tool`, on by default; chat and Atlas Live: "turn off missed tool hints") | neither direction asks - it only says something | both |
 | `web_book_after_search` | whether a browser plan that ends in the click that sends a form may follow a web search or a web page in the same request (`[web_tasks].book_after_search`, off by default; `jarvis_web_tasks.py`; chat and Atlas Live: "turn on forms after a web search"). Only after public web reads (never a mail, a file or a note), only on a site the owner's words or this request's search results named, and the Submit card still asks and says how the site was found | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
 | `web_site_logins` | whether a browser plan may type a login the owner saved for that exact website (`[web_tasks].site_logins`, off by default; `jarvis_web_tasks.py` part 2; chat and Atlas Live: "turn on website logins"). The model writes `<secret>site_username</secret>` / `<secret>site_password</secret>`; the value comes from Credential Manager (`Jarvis/site-login/<site>/username|password`) at the moment of typing, only when the page is on that site (with or without `www.`, never a subdomain) and is `https` (no secret is ever typed on an `http` page), after one `use_site_login` card per site. An `https` `/login`, `/signin`, `/sign-in` or `/log-in` page does not stop the run while a step types that login or is the click directly after; anything else there, a captcha, a second factor, `/auth/`, `/sso/` or another company's sign-in page still stops with `needs_owner`; a missing login raises the PC's connect card (kind `site_login`) and the plan waits for it. "what website logins have you saved", "forget my login for <site>" (at once), "save a login for <site>" (the PC's card). Account by account (2026-12-26): "stop signing in to <site>" / "let Atlas sign in to <site>"; a password the site refuses pauses that site; "stay signed in to <site>" asks its first-use card again and then keeps that site's cookies scrambled in `signed-in/<site>.bin` (key in Credential Manager) until "sign out of <site>", a pause, or 30 days unused; reading such a site always needs a card. "sign me in to <site>" (chat or Atlas Live, only while this is on and browser control is on) is one step run by fixed code, no model: one `use_site_login` card, then it opens `https://<site>/login` (or the address given with "the sign-in page for <site> is <https address>"), types the login once only if the page is on that very site, presses the sign-in button and says what happened; two name or password boxes, or no single button, and it stops rather than guess. Each saved login also has two switches in the answer of `GET /api/limits` (`signin_on:<site>`, `signin_stay:<site>`, made from the login list, neither direction asks: the first-use card still comes before anything is typed or kept) | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
+| `app_control` | the PC's App control switch (`[app_control].enabled`, off by default; `jarvis_app_control.py`, section 146; chat: "turn on app control") | turning it ON asks one card (`change_own_config`); OFF is at once | both |
 | `web_auto_tools` | what happens when a request needs a switched-off tool (`[web_tasks].auto_tools`, off by default; `jarvis_web_tasks.py` part 3; chat and Atlas Live: "turn on automatic tools"). Read from the owner's own typed or spoken words only (`TASK_TOOLS`). **Off = ask me first:** every needed tool raises the Tools page's own `enable_reading_tool` card with a line naming the request, at most two per message; a yes keeps it on (`jarvis_asks_first.set_tools_enabled`), a no is remembered for that chat. **On:** a low-risk tool (`LOW_RISK_TOOLS`: web search and page reading, the calculator) is on for that request only and nothing is written; a tool that touches privacy (`ASK_FIRST_TOOLS`) still raises the card. Neither happens under Lockdown, over a mode or a switched-off add-on, with web search switched off, on a private or crisis turn, or on a Live turn the cloud-voice setting narrowed | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
 | `web_live_view` | whether, while a browser plan runs in the visible browser, both apps may show a picture of that tab taken after every step (`[web_tasks].live_view`, off by default; `jarvis_web_tasks.py` part 4; chat and Atlas Live: "turn on the live view"). The picture is taken on the browser's own thread, held in memory for the owner's two apps only (`GET /api/browser/live?picture=1`), never given to a model or saved, and dropped when the plan ends; without it the route still answers the one-line status | turning it ON asks one card (`raise_a_limit`), because a page can show the owner's own details; OFF is at once | both |
 | `web_background` | whether the visible browser starts minimized, so a website job does not take over the PC's screen (`[web_tasks].background`, off by default; chat and Atlas Live: "turn on background mode"). Applies the next time the browser starts; the window can be opened from the taskbar at any time | neither direction asks - it only makes Atlas show less | both |
@@ -30406,10 +30534,15 @@ stay last.
 
 **The switch.** `[app_control] enabled = false` in the framework template. A
 settings file with no `[app_control]` table reads as OFF - a missing section is
-never permission - and this slice adds no way to switch it on. While it is
+never permission. Since 2026-12-30 the owner can switch it in either app
+(Settings, "Limits and frequency", the `app_control` row of `POST
+/api/limits/settings`, also "turn on app control" in chat): ON asks one
+`change_own_config` card, OFF is at once. It opens the door only - every tap or
+typing still has its own card, and the phone's own switch, app list and
+Android's Accessibility switch still apply. While it is
 off, all three routes answer `409 {"ok": false, "available": false, "error":
-"App control is switched off on this PC. It is off by default, and this build
-has no switch yet - nothing was changed."}` - and the planning route calls no
+"App control is switched off on this PC. It is off by default - you can turn it
+on in Settings, under Limits and frequency. Nothing was changed."}` - and the planning route calls no
 model at all.
 
 ### `scroll` and `read` on `/run` (added 2026-12-30)
@@ -38564,7 +38697,7 @@ and a caller that fails one gets the ordinary 403/401.
 |---|---|---|---|
 | `/api/self` | GET | the portrait (184.2). Optional `?app_locked=1` / `?hide_memory_lists=1` can only WITHHOLD the private counts (184.4). `X-Jarvis-Client` is echoed back in `client`; it decides nothing, the same rule `/api/version` states | none - read only |
 | `/api/self/version` | GET | the `version` block alone (184.7): `app_version`, `app_version_source`, `api_version`, `server`, **`pid`**, `started_at`, `deploy` and the `_jarvis-state.json` **`manifest`** summary (`recorded`, `written`, `files_recorded`, `files_verified`, `resealed`). Cheap on purpose - it reads no big module and is cached for 60 s | none - read only |
-| `/api/conversations` | GET | the SAME body `GET /api/history` answers, including `limit`/`before`/`kind`/`tag`/`archived`, and the same App-lock withholding. It is an adapter onto `jarvis_chat_log`'s own handler, not a second list | none - read only |
+| `/api/conversations` | GET | the SAME body `GET /api/history` answers, including `limit`/`before`/`kind`/`tag`/`archived`, and the same App-lock withholding. It is an adapter onto `jarvis_chat_log`'s own handler, not a second list. The desktop HUD's copy is redacted like `/api/history` while the private lists are hidden: every row and unknown field goes, `hidden: true`, `hidden_count` and only the safe counts/status stay, and a body that is not JSON or has no `conversations` array becomes `{"available": false, "hidden": true}` (audit finding H-3, 2026-12-31; §18.11) | none - read only |
 | `/api/conversations/<id>` | GET | the SAME body `GET /api/history/conversation?id=` answers, with the same `400`/`404`/`423`/`503` | none - read only |
 | `/api/conversations/clear` | POST | **202** `{"ok", "waiting": true, "id", "title", "messages", "action": "conversation_clear", "message"}` and ONE approval card; phase two deletes that one id only after a person approves (184.6) | **ONE** `conversation_clear` card (tier `ask`) |
 | `/api/self/refresh` | POST | re-reads the inventory NOW and answers `{ok, schema, client, counts, changed, said}` (184.9); a GET is `405 {"error": "use POST to refresh the self portrait"}` | none - it re-reads, it changes nothing |
@@ -40906,6 +41039,47 @@ The owner's own words of 2026-11-24: *"also add a full github mode that gives fu
 **The local model still answers first, and the mode does not lower the bar.** Nothing here touches `[routing] complexity_threshold` (`0.40` in `jarvis-framework.toml`) or the order of the router's gates. The one thing that lets a turn past it is the pairing already built: the local model answers, and a **coding** turn may reach the cloud only after the local model has failed **twice in the same conversation** (`STRIKES_FOR_FALLBACK = 2`). GitHub mode therefore buys fewer cards, not a shorter path to the cloud.
 
 **Where it is on screen, in the PC's own words.** Desktop: Settings, **What asks first**, under **Let the AI use this**, immediately below the master group switch - one checkbox whose two lines are the PC's `effect` and `where` (`src/asks-first.js`, `src/asks-first-settings.js`). Turning it ON needs `can_enable` (the phone and any older app say false), a live link and no other tool card waiting; ON is held on a stale link, and OFF never is. Phone: the same row, **read-only**, in the tools card (`net/AsksFirst.kt`, `ui/screens/AsksFirstPlate.kt`): it shows on/off and the same two lines, and offers **Turn off GitHub mode** only while it is on. The phone never offers ON. The app side is proved by `jarvis-desktop/tests/asks-first.mjs` and `jarvis-client/app/src/test/java/com/jarvis/client/AsksFirstTest.kt`, both of which build the payload **by hand** until the generated fixture carries the object (`tools/gen_asks_first_cases.py`, owned by the backend lane).
+
+### 190.15 The pull request worker's fix turn only changes its own pull request (added 2026-12-31)
+
+The worker's fix turn runs the local model with the standing `pr_worker_enable`
+switch as its yes, so `jarvis_pr_worker.worker_gate` is the gate for that turn.
+Audit finding H-2 showed it used to accept a fix call whenever the worker's
+repository name and `#<number>` appeared anywhere in the card or the full
+argument JSON. A decoy in an optional field (for example `message`) could
+therefore steer a `prepare`, `write` or `push` at another pull request or
+repository, under the standing yes. The gate now parses the actual
+`tool github_fix_and_push {json}` call the agent hands it and requires the
+call's own `repo` and `number` fields to be the worker's repository and pull
+request number, compared as GitHub does (case and surrounding spaces ignored).
+A missing, unreadable or different target is refused before the gate allows
+any stage, and a decoy field is never read as the target.
+
+Each stage may carry only the fields its real planner reads: `prepare` and
+`conflict` take `repo` and `number` only; `read` takes the copy, file and line
+range; `search` takes the copy, `query` and an optional `path`; `write` and
+`edit` take one file's change (`content` or `edits`) and the commit `message`;
+`check` takes the copy and optional `tests`; `push` takes the copy. Any other
+field is refused, so a decoy cannot ride along. A mapping of the arguments
+(tests and direct callers) goes through the same target and field checks. The
+existing guardrails are unchanged: Lockdown refuses everything, a check card
+that would run outside the locked box is refused, a change to an existing test
+in Atlas's own repository is refused and noted (the test/CI guard does not yet
+cover another repository - audit M-6), and a merge, comment or any non-fix
+action is refused.
+Empty or null unused optional fields are ignored rather than refusing a valid
+fix; any populated unused field is still refused.
+`jarvis_agent.py` and `jarvis_github.py` are not changed. The fix tool's
+`read`/`search` stages remain card-free local reads answered before the gate,
+confined to the prepared copy whose own marker names its repository and pull
+request; they are not a write or push path.
+
+Proved by `backend/test_pr_worker.py`: a decoy in each of `message`, `content`,
+`path`, `query`, `tests`, `edits` and `worktree` against another repository and
+another pull request number; missing, malformed and different targets; fake
+tool lines in a prefix or inside a field; a normal prepare, write, edit, check,
+push, read and search on the worker's own pull request; and the existing
+test-change, boxed-check and Lockdown cases.
 
 ## 191. Hands-free mode: every card read out, one spoken answer, and a text message the phone sends (2026-11-04)
 
@@ -44213,7 +44387,12 @@ The snapshot itself is typed JSON (`data/SettingsBackup.kt`): strings,
 booleans, ints, longs, floats and string sets survive a restore as the types
 they were.
 
-- **Scope: settings only.** The list is `SettingsBackup.FILES` - this phone's
+- **Amended 2026-12-30: the file also holds what was made on the phone**
+  (`data/PhoneContent.kt`): notes, "My day" reminders, calendar, lists and
+  briefing, and place reminders with their spots. Snapshot format 2; a format 1
+  file still restores. A restore ADDS these and never removes; chats,
+  automations and memory stay out.
+- **Scope of the settings part.** The list is `SettingsBackup.FILES` - this phone's
   settings, appearance, menus, history-view preferences, app-control list and
   notification allow-list. `EXCLUDED_FILES` names every other preferences
   file with its reason: `jarvis_secure` (the pairing token, behind the
@@ -47843,12 +48022,15 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 | `page_save` | `page`, `text`, `was` (the `sha` it started from) | 409 if changed elsewhere; the old version is saved first |
 | `page_state` | `page`, `state`: `rough`, `working`, `read`, `agreed` | |
 | `page_order` | `pages[]` | |
+| `page_aside` | `page`, `back` | moves a mistaken page into the person's "pages put aside" folder, or back. Nothing is deleted. `what=person` lists them in `pages_aside[]` `{id, title}` |
+| `person_rename` | `name` | renames the person's folder and answers their new `person` id. 409 onto another person, or while a recording is coming in or being typed |
+| `preset_answer` | `act`: `switch`, `not_now` or `never` | the one tap on `preset_offer` (below). `switch` is the ordinary preset change to General with its own approval card |
 | `feedback` (model) | `page`, `kind`: `check`, `sources`, `read`, `outline`, `questions`, `eyes` (with `who`: `grandchild`, `named`, `there`, `stranger`), `people`; `text`, `part` | notes on a page; never a rewrite. `eyes` answers what such a reader MIGHT wonder (`notes[]` `{quote, might, ask}`, `viewpoint`, `part`, `parts`), never what a real person felt. `people` (counted by code) answers `people[]` `{name, lines, times}` and the `differ` facts |
 | `checkin` | `every`: `off`, `week`, `two`, `month`; `done` | where one story is: `lines[]`, `question`, `step`, `tree` (`stage` 0 to 7, `name`, `say`, `next`, and counts to draw it from), `checkin` `{every, last, days, due}`. Built by code |
 | `final_check` | - | `rows[]`, `ready`, `goal`, `said` |
 | `finish` | `title` | one Word file in "finished", only when the check is ready |
 | `export` | `title` | one draft Word file beside the person's folders |
-| `card` | `id`, `text`, `col`, `tag`, `by` (`me`/`them`), `before`, `file`, `page`, `rec`, `at`, `remove` | one board card |
+| `card` | `id`, `text`, `col`, `tag`, `by` (`me`/`them`/`atlas`, `atlas` being a question Atlas suggested), `before`, `file`, `page`, `rec`, `at`, `remove` | one board card. It moves only when `col` changes or `before` is sent |
 | `care` | `kind`: `avoid`, `gently`, `unwritten`, `helps`; `words`; or `remove` | "go gently" notes |
 | `note` | `id`, `words`, `mine`, `remove` | `mine` is hidden while "Family is here" is on |
 | `sitting` | `went`, `words` | answers one kind next step |
@@ -47887,6 +48069,15 @@ print wrongly; `warnings` says when the font has no letter at all.
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
 
 ### Questions from recordings (added 2026-12-27)
+
+**The preset offer (2026-12-30).** `GET /api/stories` (the desk) may carry `preset_offer`
+`{line, why, choices[{id, label}]}` when the preset in use is Coding, Tasks & Documents, Pictures & Screens or
+Medical Expert. It is sent once in a while (ten minutes apart at most), follows "don't suggest this again" and
+"stop suggesting presets", and nothing switches without the tap and the card. Story words in a chat turn get the
+same offer through the ordinary preset suggestion. General and General Uncensored are never offered away from.
+
+`cover_prompt` also answers `private_look[]`: the lines of `look[]` that quote a "go gently" note. Both apps leave
+them out while "Family is here" is on.
 
 `GET /api/stories?what=person` also answers `unsure`: a list of at most 12 open questions,
 `{id, kind, question, choices}` with, for `kind: "speaker"`, `{rec, speaker, sample, at}`. `kind` is
@@ -48049,8 +48240,15 @@ Not yet: projects, recordings, transcripts, photos, notes, facts and board cards
 
 "Find me an app that ...", "is there an app to ...", typed or in Atlas Live, is
 answered by plain code (`backend/jarvis_app_finder.py`), no route and no model.
+**It asks first, every time (2026-12-30).** One `search_the_web` approval card
+shows all three sets of search words and where they go; nothing is sent without
+a person's yes (tier `ask` and outcome `approved`). A setting that would run
+`search_the_web` with no card means nothing is searched; under Lockdown such a
+setting becomes `ask`. If the card is not answered at once, the reply says to
+ask again, which shows the result (kept in memory for 10 minutes).
+
 It searches three ways through the owner's own web search (section on web
-search; its switch, offline mode and "ask before every web search" hold):
+search; its switch and offline mode hold):
 `site:f-droid.org/packages`, `site:github.com android app`, and "best android
 app". It lists up to three from each, with the request's words that a result's
 own short description does not mention, links Google Play's search
@@ -48210,6 +48408,11 @@ On a yes: the words read from each still-unchanged picture are written to a **ne
 
 ## 281. The Story desk from chat (added 2026-12-26)
 
+**Plain words come first (2026-12-30).** "Add an idea (or note) to Nana's story/board: ...", "save an idea for Dad's
+story about the shed" and "open Nana's story" are read by plain code (`jarvis_quick`), before the roadmap, which takes an idea only when the command says roadmap right after the verb; any other "add an idea" asks where it goes. A
+sentence about a family's story never goes to the public roadmap card. An addition raises the same one `story_add`
+card. An "idea" about a story that names nobody is asked about, never published.
+
 Two tools in `jarvis_agent.py`; the work is `jarvis_story_people.chat_sheet` /
 `chat_plan` / `chat_run`. **No route and no app screen:** an addition raises an
 ordinary approval card, so both apps already show it. **Built and tested on the
@@ -48330,10 +48533,13 @@ Request: `{"items": [...]}`, at most 50. Each item:
 | Field | |
 |---|---|
 | `id` | 8-64 of `A-Za-z0-9_-`, made on the phone |
-| `kind` | `reminder`, `alarm`, `timer`, `note` or `chat` |
+| `kind` | `reminder`, `alarm`, `timer`, `note`, `chat`, and since 2026-12-30 `repeating` or `list_item` |
+| `repeat` | for `repeating`: `daily`, `weekdays`, `weekly`, `monthly` or `yearly`; `due` is the next time the phone rings it |
+| `first` | for `repeating`, optional: the first date, `YYYY-MM-DD`, so a monthly or yearly one keeps its day (the 31st is not fixed to the 28th by February) |
+| `list` | for `list_item`: the list's name |
 | `text` | the owner's words, at most 4000 characters |
 | `made` | when, epoch seconds |
-| `due` | for the three that ring, epoch seconds |
+| `due` | for those that ring, epoch seconds |
 | `answer` | for `chat`, what the phone's model said |
 | `retry` | `true` after the owner tapped "Try again" on a refused or unsure item |
 
@@ -48360,6 +48566,25 @@ fact from it, in one conversation per day (`phone-YYYYMMDD`).
 
 The phone lists only what was typed: nothing heard by its own talk button, and
 nothing from an Incognito chat.
+
+Reminders and list items made in the phone's own "My day" are copied (the
+owner, 2026-12-30): the phone keeps its own and rings it itself. It skips the
+PC's notice for that job only while it still has that reminder and rings it at
+the PC's time; one deleted on the phone or moved on the PC rings from the PC
+too. A repeat that starts later is `kept` until its first time is next, so it
+cannot ring early. Calendar entries are not copied. After copying, an edit or
+delete on one side does not change the other. Anything said with the talk
+button while the PC was away is never copied, and neither is anything saved in
+My day before copying existed (the phone cannot tell which of it was spoken).
+
+What waits, and what counts as copied, belongs to one PC. Unpairing, or pairing
+with a different address, drops what was waiting and copies My day afresh. The
+phone knows a PC only by its address, so the same PC at a new address counts as
+a different one (the ledger here stops anything being added twice).
+
+Known limits: if the phone and the PC are in different time zones a repeat may
+ring twice or at the PC's clock time; if the answer to a send is lost and the
+item is deleted on the phone before the next send, the PC keeps its copy.
 
 A PC without this route answers 404: the phone keeps everything and says to
 update Atlas on the PC.
@@ -48413,8 +48638,11 @@ model with no tools. Nothing is sent, pushed or changed.
 `[pr_worker] repo` (never a fork's): the pull request worker's fix turn with a
 narrower gate that allows read, search, edit and check in the copy, checks only
 inside the locked box, and refuses prepare, conflict and push. Skipped while the
-pull request worker is on or trusted mode is open. "Push the bedtime fix for pull
-request 12" raises the ordinary push card (`github_fix_and_push`).
+pull request worker is on or trusted mode is open. That narrower gate also uses
+the worker's parsed-target check: the call must name that pull request's own
+repository and number and may carry only the fields its stage uses. "Push the
+bedtime fix for pull request 12" raises the ordinary push card
+(`github_fix_and_push`).
 
 **Chat:** "what did you get done", "read bedtime item 2", "stop the bedtime work",
 "what can you do while I sleep" (starts nothing). The morning briefing carries a
@@ -48627,7 +48855,27 @@ In chat or Atlas Live, "what has been tested?" gives the counts.
 `data` (base64, everything else). Anything else is `404`.
 
 **Changes have no route.** They come only from the owner's own words in chat
-("add this idea: ...", with or without a photo, link or document; "mark X done";
+("add an idea to the roadmap: ...", with or without a photo, link or document; "mark X done";
 "move X to in progress"), and each waits on one `roadmap_push` card (tier `ask`).
 On a yes Atlas commits to the branch `roadmap/from-atlas` and pushes it: never to
 main, never forced, and the owner's working files are not touched.
+
+## Lockdown and keeping nothing: the four gaps closed (added 2026-12-30)
+
+- **Google reads stop under Lockdown.** `jarvis_google_calendar.list_events`
+  (both ways, the private link too) answers
+  `{"ok": false, "connected": true, "events": [], "lockdown": true, "reason"}`
+  and `jarvis_google_tasks.list_tasks` answers
+  `{"ok": false, "lockdown": true, "message"}`; neither makes any request.
+  Adding an event or a task still asks on its card. Changing or removing an
+  event, or ticking a task off, needs a fresh read, so it does not work while
+  Lockdown is on.
+- **No automatic model download under Lockdown**: the memory-search and
+  re-rank models (`jarvis_memory`) and the voice check's speechbrain model
+  (`jarvis_voice`). One already on the PC is used as before.
+- **OpenRouter keeps nothing on every request**: chatbot conversations, a chat
+  question, and Atlas Live's tool rounds send `"provider": {"zdr": true}`. A
+  404 or 503 from it is said in plain words; the phone's free cloud asks the same.
+- **The phone's free cloud card** shows every word that will be sent and names
+  every service that may get it; a yes covers only those. Words read from the
+  phone's screenshots are refused on every cloud path.

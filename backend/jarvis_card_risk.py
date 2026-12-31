@@ -356,6 +356,21 @@ def _note_on() -> bool:
         return True
 
 
+_STORY_CARD = re.compile(r"^(?:Add an idea card to |Add a note about |Add a person to the Story desk)")
+_OWN_TAIL = re.compile(r"(?:\n\n(?:Atlas read outside text in this conversation, so it asks before writing to your notes\."
+                       r"|Your newest message [^\n]*, so Atlas asks before writing to your notes\.))?"
+                       r"(?:\n\nWhat shaped this request:\n(?:- [^\n]*(?:\n|$))+)?\s*$")
+
+
+def _for_the_model(text: str) -> str:
+    """What the local model is asked about. On a Story desk card, Atlas's own explanation under
+    the words is taken off: a small model read it as "pushes you to hurry". The words the card
+    would save stay whole, and the rules above still see everything."""
+    if not _STORY_CARD.match(text):
+        return text
+    return _OWN_TAIL.sub("", text, count=1)
+
+
 def _wants_note(action: str, text: str) -> bool:
     return action in CONTENT_ACTIONS or _SHAPED in text
 
@@ -500,7 +515,7 @@ def _note_for(card_id: str, action: str, text: str) -> dict:
         else:
             start = False
     if start:
-        _spawn(_check, card_id, text)
+        _spawn(_check, card_id, _for_the_model(text))
         with _AI_LOCK:
             got = _AI.get(card_id, got)
     return dict(got)

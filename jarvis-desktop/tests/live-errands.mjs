@@ -178,5 +178,13 @@ check("main.js: a slow Live answer is asked about or moved, and a yes moves it",
   assert.match(main, /errand: true/);
 });
 
+check("no trained voice: a slow answer is never offered or moved to the background", () => {
+  for (const choice of ["ask", "hand_off"]) {
+    assert.equal(E.liveSlowStep(choice, 999, { unverified: true }), "none");
+    assert.notEqual(E.liveSlowStep(choice, 999), "none");
+  }
+  assert.match(main, /unverified: Boolean\(live\.status\?\.untrained\) \|\| state\.lastAsked === "voice_unverified"/);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

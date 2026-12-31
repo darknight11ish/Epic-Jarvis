@@ -1721,6 +1721,22 @@ def set_live_view(on: bool, *, peer=None, local=None) -> Outcome:
                                   "Done. Website jobs are no longer shown as pictures."))
 
 
+def set_app_control(on: bool, *, peer=None, local=None) -> Outcome:
+    """The PC's App control switch (jarvis_app_control.py): `[app_control]
+    enabled`, through jarvis_limits.change. ON asks its one card there; OFF is
+    at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the App control switch")
+    code, out = LIM.change({"key": "app_control", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. App control is on on this PC. Every tap or typing "
+                                  "still asks with its own card, and your phone's own App "
+                                  "control switch and app list still apply." if on else
+                                  "Done. App control is off on this PC."))
+
+
 def set_background_web(on: bool, *, peer=None, local=None) -> Outcome:
     """Website jobs in the background (2026-12-20): `[web_tasks] background`.
     At once either way: it only changes whether the browser starts minimized."""
@@ -1937,6 +1953,21 @@ def set_voice_check_locked(on: bool, *, peer=None, local=None) -> Outcome:
         return _missing("the voice check on your phone")
     try:
         code, out = LV.request_voice_check({"enabled": bool(on)})
+    except Exception as exc:
+        return Outcome(False, f"That could not be saved ({type(exc).__name__}), "
+                              f"so nothing was changed.")
+    return _say(code, out)
+
+
+def set_live_untrained(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Use Atlas Live without voice training" (the owner, 2026-12-30), off by
+    default: `jarvis_live.request_untrained`, OFF at once, ON is ONE card."""
+    try:
+        import jarvis_live as LV
+    except Exception:
+        return _missing("Atlas Live without voice training")
+    try:
+        code, out = LV.request_untrained({"enabled": bool(on)})
     except Exception as exc:
         return Outcome(False, f"That could not be saved ({type(exc).__name__}), "
                               f"so nothing was changed.")
@@ -4404,6 +4435,11 @@ BOOL_SETTINGS: tuple = (
                 "the website live view", "watching atlas on a website",
                 "the browser live view"),
                None, set_live_view),
+    # The PC's App control switch (2026-12-30).
+    BoolSetting("app_control_pc",
+               ("app control", "app control on this pc", "app control on the pc",
+                "pc app control", "the pc's app control"),
+               None, set_app_control),
     BoolSetting("background_web_jobs",
                ("website jobs in the background", "background website jobs",
                 "background mode", "the background mode", "running website jobs in the background",
@@ -4547,6 +4583,11 @@ BOOL_SETTINGS: tuple = (
                # flipped talk-to-type (measured 2026-12-02,
                # t_the_wake_words_own_title_points_at_the_working_phrase).
                None, set_talk_to_type),
+    BoolSetting("live_without_voice_training",
+               ("atlas live without voice training", "live without voice training",
+                "using atlas live without training my voice",
+                "using atlas live without voice training"),
+               None, set_live_untrained),
     BoolSetting("voice_check_locked",
                ("only checking my voice on a locked phone",
                 "checking my voice only on a locked phone",
@@ -4829,6 +4870,12 @@ def _one_setting(keys) -> Optional["BoolSetting"]:
     return next((b for b in BOOL_SETTINGS if b.key == key), None)
 
 
+def _lost_control(name: str) -> bool:
+    """True when dropping the filler word "control" leaves one bare word of a
+    longer name ("app control" -> "app"), which must not match on its own."""
+    return "control" in name.lower().split() and len(_setting_words(name).split()) == 1
+
+
 def find_bool_setting_words(words: str) -> Optional["BoolSetting"]:
     """The ONE plain on/off setting `words` names, or None.
 
@@ -4856,6 +4903,8 @@ def find_bool_setting_words(words: str) -> Optional["BoolSetting"]:
     exact: dict = {}
     for b in BOOL_SETTINGS:
         for name in b.names:
+            if _lost_control(name) and "control" not in str(words).lower():
+                continue
             exact.setdefault(_setting_words(name), set()).add(b.key)
     if text in exact:
         return _one_setting(exact[text])
@@ -4888,6 +4937,8 @@ def find_bool_setting_words(words: str) -> Optional["BoolSetting"]:
     for b in BOOL_SETTINGS:
         for name in b.names:
             mine = set(_setting_words(name).split())
+            if _lost_control(name):
+                continue
             if mine and mine <= theirs:
                 found.add(b.key)
                 break
@@ -5303,6 +5354,12 @@ PHONE_VOLUME_CHOICES = (
     ("mute", "mute"), ("unmute", "unmute"),
 ) + tuple((str(n), str(n)) for n in range(0, 101, 10))
 
+_GLASS_THEME_CHOICES = (
+    ("off", "off"), ("on", "on"),
+    ("more transparent", "more"), ("more see through", "more"), ("clearer", "more"),
+    ("less transparent", "less"), ("less see through", "less"), ("more solid", "less"),
+)
+
 APP_SETTINGS: tuple = (
     AppSetting("text_size", "Text size", (APP_PC, APP_PHONE),
                ("the text size", "text size", "the font size", "font size",
@@ -5399,6 +5456,36 @@ APP_SETTINGS: tuple = (
                         ("scifi", "scifi"), ("custom", "custom"), ("off", "still")),
                on_value="standard", off_value="still",
                noun="motion"),
+    # How fast things move, how often they are drawn, and whose colours the
+    # highlights use (2026-12-30, the owner: "Half speed looks like a good
+    # default, but make it so the user can adjust the speed easily through
+    # setting and chat"). Each app keeps its own (desktop: motion.js; phone:
+    # Look.motionChoice and the Screen refresh rate pick). Movement only.
+    AppSetting("animation_speed", "Animation speed", (APP_PC, APP_PHONE),
+               ("animation speed", "the animation speed", "the speed of the animations",
+                "the speed of animations"),
+               choices=(("half speed", "half"), ("half", "half"), ("slow", "half"),
+                        ("three quarters", "three_quarters"),
+                        ("three quarter speed", "three_quarters"),
+                        ("three quarters speed", "three_quarters"),
+                        ("medium", "three_quarters"), ("full speed", "full"),
+                        ("full", "full"), ("normal", "full"), ("fast", "full"),
+                        ("faster", "faster"), ("slower", "slower")),
+               noun="the animation speed"),
+    AppSetting("animation_rate", "Animation frame rate", (APP_PC, APP_PHONE),
+               ("animation frame rate", "the animation frame rate",
+                "animation refresh rate", "the animation refresh rate"),
+               choices=(("screens full rate", "screen"), ("the screens full rate", "screen"),
+                        ("full rate", "screen"), ("full", "screen"), ("native", "screen"),
+                        ("screen", "screen"), ("60", "60"), ("60 a second", "60"),
+                        ("60 hz", "60"), ("60 fps", "60")),
+               noun="the animation frame rate"),
+    AppSetting("animation_theme_colours", "Theme colours in animations",
+               (APP_PC, APP_PHONE),
+               ("theme colours in animations", "theme colors in animations",
+                "theme colours for animations", "theme colors for animations",
+                "animation theme colours", "animation theme colors"),
+               noun="theme colours in animations"),
     # Custom's areas: turning one off (or on) picks Custom.
     AppSetting("motion_faces", "Face animation", (APP_PC, APP_PHONE),
                ("face animations", "the face animations", "face motion", "face movement",
@@ -5455,7 +5542,7 @@ APP_SETTINGS: tuple = (
                ("the glass look", "glass look", "glass", "the glass style",
                 "glass style", "the glass effect", "glass effect", "glass mode",
                 "the frosted glass look", "frosted glass", "the frosted look",
-                "frosted look", "liquid glass", "the liquid glass look",
+                "frosted look",
                 "the glass widgets", "glass widgets", "the glass widget", "glass widget",
                 "the glass transparency", "glass transparency", "the glass strength",
                 "glass strength"),
@@ -5470,6 +5557,25 @@ APP_SETTINGS: tuple = (
                         ("less transparent", "less"), ("less see through", "less")),
                on_value="on", off_value="off",
                noun="the glass look"),
+    # The two glass themes (2026-12-30), each app's own setting, off to start.
+    # "More" or "less" moves their shared slider a step and turns that one on.
+    # Paint and movement only, like the glass look above. Liquid Glass (the
+    # one like iOS) is on the PC only until the phone can bend light; Aurora
+    # Glass is on both (desktop: liquid.js; phone: Look.liquid).
+    AppSetting("liquid_glass", "Liquid Glass theme", (APP_PC,),
+               ("liquid glass", "the liquid glass", "the liquid glass theme",
+                "liquid glass theme", "the liquid glass look", "liquid glass look",
+                "the liquid glass transparency", "liquid glass transparency"),
+               choices=_GLASS_THEME_CHOICES,
+               on_value="on", off_value="off",
+               noun="Liquid Glass"),
+    AppSetting("aurora_glass", "Aurora Glass theme", (APP_PC, APP_PHONE),
+               ("aurora glass", "the aurora glass", "the aurora glass theme",
+                "aurora glass theme", "the aurora glass look", "aurora glass look",
+                "the aurora glass transparency", "aurora glass transparency"),
+               choices=_GLASS_THEME_CHOICES,
+               on_value="on", off_value="off",
+               noun="Aurora Glass"),
     # The floating "Atlas needs you" card (2026-12-19, the owner, of Claude
     # Duet's floating "Claude needs you" card: "I like this mini screen
     # preview that's interactive ... Can you integrate it into atlas for
@@ -5638,8 +5744,12 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
     shown = setting.value_words(value)
     if setting.key == "glass":
         return _glass_words(value, place), {"key": setting.key, "value": value}
+    if setting.key in ("liquid_glass", "aurora_glass"):
+        return _liquid_words(setting.noun, value, place), {"key": setting.key, "value": value}
     if setting.key == "floating_size":
         return _floating_size_words(value, surface, place), {"key": setting.key, "value": value}
+    if setting.key == "animation_speed":
+        return _speed_words(value, place), {"key": setting.key, "value": value}
     if setting.key == "text_size":
         return _text_size_words(value, place), {"key": setting.key, "value": value}
     if setting.key == "text_font":
@@ -5697,6 +5807,33 @@ def _glass_words(value: str, place: str) -> str:
                 f"\"make the glass {back} transparent\".")
     return (f"On {place}, turning on the glass look with {value} transparency. To change it, "
             f"say \"set glass transparency to low\" (or medium or high). {off}")
+
+
+def _speed_words(value: str, place: str) -> str:
+    """The answer for how fast animations play."""
+    if value in ("faster", "slower"):
+        back = "slower" if value == "faster" else "faster"
+        return (f"On {place}, making the animations one step {value}, if there is a step "
+                f"left. To change it back, say \"make the animations {back}\".")
+    named = {"half": "half speed", "three_quarters": "three quarters speed",
+             "full": "full speed"}[value]
+    return (f"On {place}, playing animations at {named}. To change it, say \"set "
+            "animation speed to half speed\" (or three quarters or full speed).")
+
+
+def _liquid_words(name: str, value: str, place: str) -> str:
+    """The answer for one of the two glass themes (2026-12-30)."""
+    said = name.lower()
+    if value == "off":
+        return f"On {place}, turning off {name}. To undo it, say \"turn on {said}\"."
+    if value in ("more", "less"):
+        back = "less" if value == "more" else "more"
+        return (f"On {place}, turning on {name} and making it one step {value} "
+                f"see-through, if there is a step left. To change it back, say "
+                f"\"make the {said} {back} transparent\".")
+    return (f"On {place}, turning on {name}. For how see-through it is, say "
+            f"\"make the {said} more transparent\" (or less). To undo it, say "
+            f"\"turn off {said}\".")
 
 
 def _text_size_words(value: str, place: str) -> str:
@@ -10403,6 +10540,7 @@ _WEB_LIMIT = {
     "auto_tools": "web_auto_tools",
     "live_view": "web_live_view",
     "background_web_jobs": "web_background",
+    "app_control_pc": "app_control",
     "pay_saved_card": "web_pay_saved_card",
 }
 find_bool_setting_words = _not_a_neighbouring_limit(

@@ -1,0 +1,1 @@
+- **Safer backups (2026-12-30).** Atlas keeps the newest five backups, stops removing old ones if your data suddenly shrinks, tells you when a backup fails or is old, asks every three months to check your recovery code still opens one, and on restore says what changes and leaves your permission settings alone unless you tick them.

@@ -450,7 +450,8 @@ object SettingsSearch {
             quotes = listOf(
                 "Off by default. Atlas acts only while this is on and only in the apps " +
                     "you add below. Every tap or typing needs one card. " +
-                    "Android's own Accessibility switch must be on too.",
+                    "Android's own Accessibility switch must be on too, and the PC's own " +
+                    "switch (Settings, Limits and frequency).",
             ),
             source = SCREEN + listOf(
                 PLATES + "AppControlPlate.kt", PLATES + "AppCommandsPlate.kt",

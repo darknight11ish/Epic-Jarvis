@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
 import com.jarvis.client.ui.parts.rememberSwitchMove
 import com.jarvis.client.ui.parts.chargeSparks
 import com.jarvis.client.ui.parts.chargeSweep
@@ -438,15 +440,12 @@ fun LiveScreen(
         }
     }
 
-    // Live starting is a big switch turning on (SwitchStyle.kt): the ring,
-    // sparks and sweep, once it is really on. Keyed on the first read, so a
-    // session that was already running plays nothing.
-    val liveMove = key(status != null) { rememberSwitchMove(on, big = true) }
     val liveAccent = LocalAccent.current
 
+    // No switch effects on this screen: it holds the face, and nothing is
+    // drawn on or over it (the owner, 2026-12-30).
     Column(
-        modifier.fillMaxSize().background(chrome.surface0).chargeSweep(liveMove)
-            .chargeSparks(liveMove, liveAccent).navigationBarsPadding().imePadding(),
+        modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk).navigationBarsPadding().imePadding(),
     ) {
         TopBar(
             LiveRules.TITLE,
@@ -475,6 +474,15 @@ fun LiveScreen(
                     onClick = { act { JarvisRuntime.liveStartNew() } },
                 )
             }
+        }
+        // No trained voice (2026-12-30): said for the whole session, on both
+        // layouts, with the reminder when the PC says one is due.
+        if (on) {
+            UntrainedVoiceNotice(
+                status = status,
+                onTrainVoice = onTrainVoice,
+                onReminder = { action -> act { JarvisRuntime.liveVoiceReminder(action) } },
+            )
         }
         if (full) {
             LiveFullStage(
@@ -1174,3 +1182,41 @@ private const val STEADY_GLOW = 0.4f
 private const val CAPTIONS_MAX = 200
 private const val MORE_MAX = 220
 private const val ROUND_SIZE = 72
+
+/** The untrained-voice line and, when due, the reason to train it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UntrainedVoiceNotice(
+    status: kotlinx.serialization.json.JsonObject?,
+    onTrainVoice: () -> Unit,
+    onReminder: (String) -> Unit,
+) {
+    fun text(key: String): String? =
+        (status?.get(key) as? kotlinx.serialization.json.JsonPrimitive)
+            ?.takeIf { it.isString }?.content
+    val words = text("untrained_words") ?: return
+    val reminder = text("reminder")
+    val remindersOff =
+        (status?.get("voice_reminders") as? kotlinx.serialization.json.JsonPrimitive)?.content == "false"
+    val chrome = LocalChrome.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Text(
+            words,
+            style = MaterialTheme.typography.bodySmall,
+            color = chrome.warnInk,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        if (reminder != null) {
+            Text(reminder, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Quiet(LiveRules.TRAIN_VOICE, color = chrome.textHi, onClick = onTrainVoice)
+            if (reminder != null) {
+                Quiet(LiveRules.NOT_NOW, onClick = { onReminder("dismiss") })
+                Quiet(LiveRules.NO_REMINDERS, onClick = { onReminder("off") })
+            } else if (remindersOff) {
+                Quiet(LiveRules.REMIND_AGAIN, onClick = { onReminder("on") })
+            }
+        }
+    }
+}

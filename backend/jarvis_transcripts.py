@@ -172,6 +172,16 @@ def _allowed(path: str):
     return DOCS.allowed_path(path)
 
 
+def _may(path: str, *, write: bool = False) -> None:
+    """Refuse a path on the "Protected from Atlas" list. Asked again when the
+    job runs: the list may have changed since the card, and `_allowed()` lets a
+    read-only folder through because reading there is fine."""
+    import jarvis_documents as DOCS
+    why = DOCS.off_limits(str(path), write=write)
+    if why:
+        raise Refused(why)
+
+
 def _audit(event: str, detail: dict) -> None:
     fw = _framework()
     if fw is None:
@@ -780,6 +790,7 @@ def render(*, recording: str, seconds: float, lines: list, speakers: list,
 def write_new(path: str, text: str, recording: str = "") -> str:
     """Write `text` to a NEW file (O_EXCL). If the name was taken meanwhile, the
     next free " (n)" name beside `recording`. Returns the path written."""
+    _may(path, write=True)
     target, tried = path, [path]
     for _ in range(50):
         try:
@@ -810,6 +821,8 @@ def transcribe_job(job: dict, *, decode: Optional[Callable] = None,
         try:
             if not os.path.isfile(source):
                 raise Refused("the recording is not there any more")
+            _may(source)
+            _may(output, write=True)
             seconds = (decode or decode_to_wav)(source, wav)
         except Refused as exc:
             return _update_job(job_id, state="failed", message=str(exc))
@@ -1083,9 +1096,10 @@ def run_names(plan: dict, *, snapshot: Optional[Callable] = None) -> dict:
         return {"ok": False, "error": "that change was not worked out, so nothing was changed."}
     path = str(plan["transcript"])
     try:
+        _may(path, write=True)
         text, data = _read_transcript(path)
-    except (ValueError, OSError) as exc:
-        return {"ok": False, "error": f"{exc}. Nothing was changed."}
+    except (ValueError, OSError, Refused) as exc:
+        return {"ok": False, "error": f"{str(exc).rstrip('.')}. Nothing was changed."}
     if hashlib.sha256(data).hexdigest() != plan.get("sha256"):
         return {"ok": False, "error": "that transcript changed after the card was shown, so "
                                       "nothing was changed. Ask again to see the new card."}
@@ -1364,6 +1378,7 @@ def run_clean(plan: dict) -> dict:
 
 
 def _write_clean(path: str, text: str, source: str) -> str:
+    _may(path, write=True)
     target, tried = path, [path]
     for _ in range(50):
         try:
@@ -1661,6 +1676,10 @@ def run_book(plan: dict) -> dict:
              "makes mistakes; check names and dates against the recordings. Each question "
              "starts a new story. Edit freely - this file is yours."]
     data = _book_docx(title, intro, chapters)
+    try:
+        _may(str(plan["output"]), write=True)
+    except Refused as exc:
+        return {"ok": False, "error": str(exc)}
     target, tried = str(plan["output"]), [str(plan["output"])]
     folder = os.path.dirname(target)
     for _ in range(50):

@@ -795,6 +795,12 @@ def _read_one_moment():
     return M.one_moment_enabled() is True
 
 
+def _read_live_without_voice_training():
+    """"Use Atlas Live without voice training": jarvis_live's own saved switch."""
+    import jarvis_live as M
+    return M.untrained_setting() is True
+
+
 def _read_voice_check_locked():
     """2026-11-03: "Only check my voice on a locked phone", read from the
     module that owns the rule - jarvis_live.voice_check_setting() is the same
@@ -991,6 +997,7 @@ STATE_READERS = {
     "website_logins": lambda: _read_notify("web_site_logins"),
     "auto_tools": lambda: _read_notify("web_auto_tools"),
     "live_view": lambda: _read_notify("web_live_view"),
+    "app_control_pc": lambda: _read_notify("app_control"),
     "background_web_jobs": lambda: _read_notify("web_background"),
     "pay_saved_card": lambda: _read_notify("web_pay_saved_card"),
     "keep_next_model_ready": lambda: _read_notify("swap_warm"),
@@ -1020,6 +1027,7 @@ STATE_READERS = {
     # 2026-11-03: "Check my voice when my phone is locked" (the owner's ask).
     # Its one rule lives in jarvis_live.voice_check_needed(); this reads the
     # same answer the PC acts on, never a second copy.
+    "live_without_voice_training": _read_live_without_voice_training,
     "voice_check_locked": _read_voice_check_locked,
     # 2026-11-08: the auto Wi-Fi reconnect (owner ruling Q4) is a registry
     # switch, so it gets its state reader here like every other one - "is
@@ -3379,6 +3387,7 @@ NO_COMMAND_REASON = {
     "folders": ('multi-field', 'A multi-field or multi-step control (a file or folder picked on the PC, several values at once, or a route that lives in a patch-carried file): one typed value cannot reach the same setter safely yet. Recorded as a gap with an owner rather than guessed.', 'voiceprint-wiring'),
     "documents": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "make-your-own": ('read-only', 'An information or navigation page - it shows facts or opens a place. There is no setting here to change.', 'none-needed'),
+    "privacy-page": ('read-only', 'An information or navigation page - it shows facts or opens a place. There is no setting here to change.', 'none-needed'),
     "tutorials": ('read-only', 'An information or navigation page - it shows facts or opens a place. There is no setting here to change.', 'none-needed'),
     "pc-help": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "github-watchlist": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),

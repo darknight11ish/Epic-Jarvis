@@ -1040,6 +1040,8 @@ permissions = [
   "allow-hide-backup-option",
   "allow-set-backup-before-update",
   "allow-keep-backup",
+  "allow-check-backup-code",
+  "allow-accept-backup-shrink",
   # "Free up space" (storage.rs, 2026-12-29): a read-only dry run (sizes only),
   # and asking to clear what the owner ticked - one approval card on the PC,
   # held on a stale link.
@@ -1226,6 +1228,10 @@ permissions = [
   # only, never changes the enrolled voice; no card, not held on a stale link.
   "allow-reset-voice-adaptation",
   "allow-set-voice-setting",
+  # "Use Atlas Live without voice training" (the owner, 2026-12-30): reads or
+  # asks the PC's switch. ON is one approval card on the PC and held on a stale
+  # link; OFF is immediate.
+  "allow-live-untrained",
   "allow-check-voice-with-someone-else",
   "allow-propose-voice-threshold",
   "allow-get-custom-voices",
@@ -2645,7 +2651,7 @@ permissions = ["allow-view-copy-get", "allow-view-copy-do"]
 [[set]]
 identifier = "stories-desk"
 description = "Read the Story desk, do ONE allow-listed thing to it, switch its family view (full screen, Atlas's other windows put away) and check spelling on this PC. It answers no approval."
-permissions = ["allow-stories-get", "allow-stories-do", "allow-stories-family", "allow-story-grammar"]
+permissions = ["allow-stories-get", "allow-stories-do", "allow-stories-family", "allow-stories-close", "allow-story-grammar"]
 
 # The Reader window (reader.rs). Only that window holds this set.
 [[set]]

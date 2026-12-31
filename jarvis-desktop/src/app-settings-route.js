@@ -15,7 +15,10 @@
  */
 
 import { nextGlassLevel, readGlassLevel, saveGlass, saveGlassLevel } from "./glass-look.js";
-import { saveMotionArea, saveMotionStyle } from "./motion.js";
+import { readClear, readLiquid, saveClear, saveLiquid, stepClear } from "./liquid.js";
+import {
+  saveAnimationSpeed, saveFrameRate, saveMotionArea, saveMotionStyle, saveThemeColours,
+} from "./motion.js";
 import { setFont } from "./font-choice.js";
 import { saveSwitchStyle } from "./switch-style.js";
 import { CARD_KEY, saveCardSetting } from "./needs-you-card.js";
@@ -38,6 +41,9 @@ export const PC_KEYS = Object.freeze({
   theme: ["reactor", "daylight", "contrast"],
   // The one Motion setting (2026-12-21) and its Custom areas: motion.js.
   motion: ["still", "calm", "standard", "lively", "liquid", "scifi", "custom"],
+  animation_speed: ["half", "three_quarters", "full", "faster", "slower"],
+  animation_rate: ["screen", "60"],
+  animation_theme_colours: ["on", "off"],
   motion_faces: ["on", "off"],
   motion_switches: ["on", "off"],
   motion_pages: ["on", "off"],
@@ -53,6 +59,10 @@ export const PC_KEYS = Object.freeze({
   // The glass look (2026-12-19): this computer's own, in glass-look.js.
   // low/medium/high/more/less set how see-through it is, and turn it on.
   glass: ["off", "on", "low", "medium", "high", "more", "less"],
+  // The Liquid Glass theme (2026-12-30): liquid.js. more/less move
+  // its slider a step, and turn it on.
+  liquid_glass: ["off", "on", "more", "less"],
+  aurora_glass: ["off", "on", "more", "less"],
   // The floating "Atlas needs you" card (2026-12-19): needs-you-card.js.
   needs_you_card: ["on", "off"],
   // "A new conversation starts after ..." (2026-12-20, the settings review):
@@ -302,6 +312,18 @@ export async function applyAppSetting(change, deps) {
         const save = typeof deps.saveMotionStyle === "function" ? deps.saveMotionStyle : saveMotionStyle;
         return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
       }
+      case "animation_speed": {
+        const save = typeof deps.saveAnimationSpeed === "function" ? deps.saveAnimationSpeed : saveAnimationSpeed;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "animation_rate": {
+        const save = typeof deps.saveFrameRate === "function" ? deps.saveFrameRate : saveFrameRate;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "animation_theme_colours": {
+        const save = typeof deps.saveThemeColours === "function" ? deps.saveThemeColours : saveThemeColours;
+        return save(on) ? "" : failedLine(new Error("this computer would not save it"));
+      }
       case "motion_faces":
       case "motion_switches":
       case "motion_pages":
@@ -369,6 +391,22 @@ export async function applyAppSetting(change, deps) {
         const readLevel = typeof deps.readGlassLevel === "function" ? deps.readGlassLevel : readGlassLevel;
         const want = nextGlassLevel(change.value, readLevel());
         return level(want) && save("on") ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "liquid_glass":
+      case "aurora_glass": {
+        const look = change.key === "aurora_glass" ? "aurora" : "liquid";
+        const save = typeof deps.saveLiquid === "function" ? deps.saveLiquid : saveLiquid;
+        const refused = () => failedLine(new Error("this computer would not save it"));
+        if (change.value === "on") return save(look) ? "" : refused();
+        if (change.value === "off") {
+          // "Turn off" one glass leaves the other alone.
+          const now = typeof deps.readLiquid === "function" ? deps.readLiquid : readLiquid;
+          if (now() !== look) return "";
+          return save("off") ? "" : refused();
+        }
+        const clear = typeof deps.saveClear === "function" ? deps.saveClear : saveClear;
+        const read = typeof deps.readClear === "function" ? deps.readClear : readClear;
+        return clear(stepClear(read(), change.value)) && save(look) ? "" : refused();
       }
       case "idle_new":
         // saveIdleNewChoice answers with what was really saved.

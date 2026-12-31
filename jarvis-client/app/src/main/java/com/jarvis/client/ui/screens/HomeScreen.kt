@@ -1,5 +1,8 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.parts.scifiTrace
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
 import androidx.compose.foundation.clickable
 import com.jarvis.client.net.ReplyQuote
 import android.content.Intent
@@ -1120,6 +1123,8 @@ data class HomeActions(
      */
     val onOpenSettings: () -> Unit,
     val onOpenFaq: () -> Unit,
+    /** The Privacy screen (2026-12-30), from More. */
+    val onOpenPrivacy: () -> Unit = {},
     /**
      * One of this phone's own Home cards, opened from the Home HUD
      * (2026-11-02). The id is a [HudLayout][com.jarvis.client.net.HudLayout]
@@ -1671,7 +1676,7 @@ fun HomeScreen(
     Column(
         modifier
             .fillMaxSize()
-            .background(LocalChrome.current.surface0)
+            .background(LocalChrome.current.surface0).liquidField(LocalLiquid.current, LocalAccent.current, LocalChrome.current.cloudInk)
             .navigationBarsPadding()
             .imePadding(),
     ) {
@@ -1898,7 +1903,8 @@ fun HomeScreen(
                         openAnswerMenuTick = answerMenuTick,
                         openAnswerMenuServed = answerMenuServed,
                         onAnswerMenuServed = { answerMenuServed = it },
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        modifier = Modifier.weight(1f).fillMaxWidth()
+                            .scifiTrace(state.pending.map { it.id }),
                     )
                 }
             } else {
@@ -1950,7 +1956,9 @@ fun HomeScreen(
                             openAnswerMenuTick = answerMenuTick,
                             openAnswerMenuServed = answerMenuServed,
                             onAnswerMenuServed = { answerMenuServed = it },
-                            modifier = Modifier.layoutId(PANE_LIST),
+                            // Sci-fi: one line when the waiting cards change.
+                            modifier = Modifier.layoutId(PANE_LIST)
+                                .scifiTrace(state.pending.map { it.id }),
                         )
                     },
                 ) { measurables, constraints ->
@@ -2023,43 +2031,46 @@ fun HomeScreen(
             // One box (the owner's choice 1A, 2026-11-30): the things that need
             // the owner in a hurry sit right above the chat box, where a thumb
             // is, and every other Home card is one tap behind "Cards".
-            if (!lean) {
-                PresetLoadingLine()
-                // The task the PC is working through, with its step and time
-                // left (TaskProgressPlate.kt; the same 4-second read as the
-                // preset line, so no new request). Drawn only while one runs.
-                TaskProgressHomeLine()
-            }
-            // Simple Home keeps the row's safety chips (Stop and Approvals: a
-            // safety control is never behind a menu) and moves only its Cards
-            // button into More (SimpleHome.kt).
-            if (!chatOnly) {
-                HomeBar(
-                    layout = hudLayout,
-                    menus = hudMenus,
-                    onOpen = actions.onOpenHudCard,
-                    onStop = { stopScope.launch { actions.onStopEverything() } },
-                    onOpenCards = { cardsOpen = true },
-                    waiting = state.pending.size,
-                    showCards = !state.simpleHome,
+            // Sci-fi: the message box and its buttons are one group, one line.
+            Column(Modifier.fillMaxWidth().scifiTrace(Unit, onArrival = true)) {
+                if (!lean) {
+                    PresetLoadingLine()
+                    // The task the PC is working through, with its step and time
+                    // left (TaskProgressPlate.kt; the same 4-second read as the
+                    // preset line, so no new request). Drawn only while one runs.
+                    TaskProgressHomeLine()
+                }
+                // Simple Home keeps the row's safety chips (Stop and Approvals: a
+                // safety control is never behind a menu) and moves only its Cards
+                // button into More (SimpleHome.kt).
+                if (!chatOnly) {
+                    HomeBar(
+                        layout = hudLayout,
+                        menus = hudMenus,
+                        onOpen = actions.onOpenHudCard,
+                        onStop = { stopScope.launch { actions.onStopEverything() } },
+                        onOpenCards = { cardsOpen = true },
+                        waiting = state.pending.size,
+                        showCards = !state.simpleHome,
+                    )
+                }
+                ReadingStopLine()
+                Composer(
+                    state,
+                    draft,
+                    actions,
+                    micLevel,
+                    onOpenMore = { moreOpen = true },
+                    coachTick = coachTick,
+                    // "Was this answer right?" (the owner's field test of
+                    // 2026-11-01): open the answer's own menu instead of sending
+                    // the words. Only a FINISHED answer has one - the same test
+                    // that draws the chevron - so the box can say why nothing
+                    // happened instead of opening a menu on half a reply.
+                    onOpenAnswerMenu = { answerMenuTick += 1 },
+                    hasFinishedAnswer = hasFinishedAnswer,
                 )
             }
-            ReadingStopLine()
-            Composer(
-                state,
-                draft,
-                actions,
-                micLevel,
-                onOpenMore = { moreOpen = true },
-                coachTick = coachTick,
-                // "Was this answer right?" (the owner's field test of
-                // 2026-11-01): open the answer's own menu instead of sending
-                // the words. Only a FINISHED answer has one - the same test
-                // that draws the chevron - so the box can say why nothing
-                // happened instead of opening a menu on half a reply.
-                onOpenAnswerMenu = { answerMenuTick += 1 },
-                hasFinishedAnswer = hasFinishedAnswer,
-            )
         }
     }
     // The shared More menu, drawn once for whichever surface opened it: the
@@ -2971,7 +2982,7 @@ internal fun hudCardPlace(id: String): Pair<Screen, String?>? {
         "entry.appearance" -> return Screen.APPEARANCE to null
         "entry.voice-check" -> return Screen.VOICE_CHECK to null
         "entry.settings" -> return Screen.SETTINGS to null
-        "entry.help" -> return Screen.FAQ to null
+        "entry.help" -> return Screen.HELP to null
         "entry.history" -> return Screen.HISTORY to null
         "entry.checks" -> return Screen.CHECKS to null
     }
@@ -3128,7 +3139,7 @@ private fun HomeCardsDialog(
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(chrome.surface0)
+                .background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
@@ -7631,8 +7642,10 @@ private fun PromiseOfferCard(question: String, onYes: () -> Unit, onNo: () -> Un
 
 /**
  * The free cloud's card ([com.jarvis.client.cloud.PhoneCloudAndroid.ask]):
- * the question, which service would see it, and three answers. Nothing is
- * sent until "Send once" or "Yes for this session" is tapped.
+ * every service that may see the question, in order, every word that is sent,
+ * and three answers. Nothing is sent until "Send once" or "Yes for this
+ * session" is tapped. A long question scrolls inside the card (it can be 2,000
+ * characters), so the answers and the chat box stay on screen.
  */
 @Composable
 private fun CloudAskCard(ask: com.jarvis.client.cloud.PhoneCloudAndroid.Ask) {
@@ -7647,12 +7660,25 @@ private fun CloudAskCard(ask: com.jarvis.client.cloud.PhoneCloudAndroid.Ask) {
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         val asks = if (com.jarvis.client.JarvisRuntime.phoneOnlyNow()) {
-            com.jarvis.client.cloud.PhoneOnlyCloud.ask(ask.question, ask.route)
+            com.jarvis.client.cloud.PhoneOnlyCloud.ask(ask.question, ask.routes)
         } else {
-            w.ask(ask.question, ask.route)
+            w.ask(ask.question, ask.routes)
         }
-        Text(asks, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
-        Text(w.SESSION_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+        val scroll = remember(ask) { androidx.compose.foundation.ScrollState(0) }
+        val ime = WindowInsets.ime
+        val density = LocalDensity.current
+        val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+        // A share of the screen, and less of it while the keyboard is up.
+        val tallest = (LocalConfiguration.current.screenHeightDp * (if (typing) 0.18f else 0.32f)).dp
+        Box(Modifier.fillMaxWidth().heightIn(max = tallest).verticalScroll(scroll)) {
+            // No line limit and no ellipsis: every word shown is every word sent.
+            Text(asks, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        }
+        // Int.MAX_VALUE is Compose's own value before the first layout.
+        if (scroll.maxValue in 1 until Int.MAX_VALUE) {
+            Text(w.SCROLL, style = MaterialTheme.typography.labelSmall, color = chrome.textHi)
+        }
+        Text(w.sessionNote(ask.routes), style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
         Row {
             Quiet(w.ONCE, onClick = { com.jarvis.client.JarvisRuntime.acceptCloudAsk(forSession = false) })
             Spacer(Modifier.width(8.dp))
@@ -7872,6 +7898,9 @@ private fun HomeMoreMain(
         // Help left the tabs row on 2026-12-27 (five buttons), so it is here.
         MoreRow(MoreMenuWords.HELP, detail = MoreMenuWords.HELP_DETAIL) {
             onDismiss(); actions.onOpenFaq()
+        }
+        MoreRow(MoreMenuWords.PRIVACY, detail = MoreMenuWords.PRIVACY_DETAIL) {
+            onDismiss(); actions.onOpenPrivacy()
         }
         MoreRow(
             MoreMenuWords.HISTORY,

@@ -2643,6 +2643,10 @@ class Heard:
     #: `dictate_polished` only: the whole utterance was this edit command
     #: ("shorter", "undo", ...), so there are no words to put in the box.
     command: str = ""
+    #: Atlas Live with no trained voice (jarvis_live's untrained session): no
+    #: voice check ran on this clip. The apps keep what it asks on screen, and
+    #: ignore the phone's own "read remembered answers aloud".
+    unverified_voice: bool = False
 
     def as_dict(self) -> dict:
         """What /api/voice/utterance sends back - assuming, as the desktop's
@@ -3037,6 +3041,20 @@ class _SessionTrusted:
 
     def __init__(self, strictness: str = ""):
         self.strictness = str(strictness or "")
+
+
+class _Unverified:
+    """A clip of an UNTRAINED Live session: no voice print exists, so no check
+    could run. `is_owner` is True so the words are used, and every "real
+    check" question answers no (`strictness` empty, mode not "session"):
+    nothing private or remembered is read aloud, nothing is learned."""
+    is_owner = True
+    score = 0.0
+    threshold = 0.0
+    mode = "untrained"
+    voice_print = ""
+    strictness = ""
+    reason = ""
 
 
 class _QuickMessage:
@@ -4056,6 +4074,11 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         embedder = None
         steps["owner_check"] = 0.0
         steps["owner_check_early"] = 0.0
+    elif live_trust == "unverified":
+        # Atlas Live with no trained voice (jarvis_live's header): nothing to
+        # check against. The words are used, marked unverified below.
+        verdict = _Unverified()
+        embedder = None
     elif quick:
         # The phone's mic press: no speaker model is run, at all - the one
         # surface the owner asked for on 2026-11-02. `_QuickMessage` is
@@ -4094,7 +4117,8 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
     # pressed Start, or like "hey Atlas" when Live was started by voice
     # (jarvis_live.trust_source - one switch there decides).
     trust_src = _live_trust_source(mic) if live else source
-    trusted = _source_trusted(trust_src)
+    unverified = live_trust == "unverified"
+    trusted = _source_trusted(trust_src) and not unverified
     common = dict(score=verdict.score, threshold=verdict.threshold,
                   source=source, mode=verdict.mode, seconds=seconds,
                   wake_score=spot.score if spot else 0.0,
@@ -4134,7 +4158,8 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                   # under "only trust the talk button" a clip from anywhere
                   # else keeps it on screen unless the owner allowed it (the
                   # owner's decision, 2026-09-28).
-                  screen_aloud=_screen_aloud(trust_src, trusted))
+                  screen_aloud=_screen_aloud(trust_src, trusted) and not unverified,
+                  unverified_voice=unverified)
 
     if not verdict.is_owner:
         # Not the owner: the words made beside the check are thrown away
@@ -4220,7 +4245,12 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         if words:
             _flow("note_heard", t_in, steps, source=source, mic=mic,
                   waited_ms=waited_ms, cold=cold)
-            _note_for_history(words, verdict, embedder, trust_src)
+            if unverified:
+                # Never "voice" in the history or to the learner, and the
+                # chat turn that carries these words is marked (mark_unverified).
+                jarvis_live.note_unverified(words)
+            else:
+                _note_for_history(words, verdict, embedder, trust_src)
 
     def other_device() -> Heard:
         # The same words, heard by the owner's other device and already
@@ -4240,6 +4270,10 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         if found and rest:
             text = rest
         said = _live_phrase(text)
+        if unverified and said is not None and said[0] in ("extend", "hold"):
+            # Keeping the microphone open longer is not for a voice nobody
+            # checked: the button does it.
+            said = None
         if said is not None and said[0] == "end":
             try:
                 jarvis_live.ENGINE.stop("bye", device=mic)
@@ -4276,7 +4310,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         except Exception:
             pass
         timed(text)
-        errand = _live_errand(text)
+        errand = None if unverified else _live_errand(text)
         if errand:
             # "In the background, ..." (Live errands, 2026-12-19): the job,
             # without the phrase, for the app to start and keep listening.

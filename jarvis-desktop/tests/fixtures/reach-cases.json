@@ -36,8 +36,8 @@
         "why": "Better answers"
        },
        {
-        "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "asks": "A card every time, showing the words",
+        "lockdown": "Asks",
         "name": "\"Find me an app\"",
         "offline": "Stops it",
         "sends": "What you said the app should do (3 searches)",
@@ -73,7 +73,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "First download of a missing memory-search or voice-check model",
         "offline": "Stops it",
         "sends": "The model's name",
@@ -164,7 +164,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Google Calendar and Tasks, reading",
         "offline": "Stops it",
         "sends": "Your access key, dates",
@@ -173,7 +173,7 @@
        },
        {
         "asks": "A card every time",
-        "lockdown": "Asks",
+        "lockdown": "Asks to add. Changing or ticking off needs a read, which it stops",
         "name": "Google Calendar and Tasks, changing",
         "offline": "Stops it",
         "sends": "Title, time, place, notes",
@@ -200,7 +200,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Asks",
         "name": "GitHub library search",
         "offline": "Stops it",
         "sends": "A few words about the idea, and your key",
@@ -218,7 +218,7 @@
        },
        {
         "asks": "One card, then by themselves",
-        "lockdown": "Stops merging, not reading",
+        "lockdown": "Stops them",
         "name": "GitHub watches and the pull request worker",
         "offline": "Stops it",
         "sends": "Your key, project and topic words",
@@ -236,7 +236,7 @@
        },
        {
         "asks": "One card for each batch",
-        "lockdown": "Asks; reading replies is NOT stopped",
+        "lockdown": "Asks or stops",
         "name": "Privacy removal",
         "offline": "Stops it",
         "sends": "Your name, home address, phone and email",
@@ -295,7 +295,7 @@
        },
        {
         "asks": "One card to switch on",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Flight prices",
         "offline": "Stops it",
         "sends": "Route, dates, cabin",
@@ -398,7 +398,7 @@
         "lockdown": "As last heard from the PC",
         "name": "Free cloud when the PC is off (off as shipped)",
         "offline": "Phone Offline stops it",
-        "sends": "Your question, up to 2,000 characters. The card names only the first company and shows only the first 160 characters",
+        "sends": "Your question, up to 2,000 characters; the card shows every word sent and names every company that may get it. \"Cloud first\" also sends this chat's earlier cloud messages",
         "to": "Groq, then Cerebras, then OpenRouter: up to three on one yes",
         "why": "To answer without the PC"
        },
@@ -443,7 +443,7 @@
     },
     "notes": [
      "Atlas keeps no list of the exact words it sent, apart from chatbot conversations in History.",
-     "Cloud chat and Live questions are sent without asking OpenRouter to keep nothing; only chatbot conversations ask that.",
+     "Every OpenRouter request (chat, Live, chatbot conversations, the phone's free cloud) asks it to use only companies that keep nothing. When it has none for a model it refuses, so some free models may not work. What the other companies keep is up to their own terms.",
      "\"What left this PC\" shows the time, feature, website and size. It misses web searches through SearXNG, chatbot website windows, Atlas's own browser, commands, plug-ins, code pushes and model downloads. Switching the \"answer style\" plug-in off stops it recording.",
      "Every website also sees your internet address. What Windows, Android, Ollama, Docker, SearXNG and each company do by themselves is not covered here."
     ],
@@ -820,8 +820,8 @@
         "why": "Better answers"
        },
        {
-        "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "asks": "A card every time, showing the words",
+        "lockdown": "Asks",
         "name": "\"Find me an app\"",
         "offline": "Stops it",
         "sends": "What you said the app should do (3 searches)",
@@ -857,7 +857,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "First download of a missing memory-search or voice-check model",
         "offline": "Stops it",
         "sends": "The model's name",
@@ -948,7 +948,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Google Calendar and Tasks, reading",
         "offline": "Stops it",
         "sends": "Your access key, dates",
@@ -957,7 +957,7 @@
        },
        {
         "asks": "A card every time",
-        "lockdown": "Asks",
+        "lockdown": "Asks to add. Changing or ticking off needs a read, which it stops",
         "name": "Google Calendar and Tasks, changing",
         "offline": "Stops it",
         "sends": "Title, time, place, notes",
@@ -984,7 +984,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Asks",
         "name": "GitHub library search",
         "offline": "Stops it",
         "sends": "A few words about the idea, and your key",
@@ -1002,7 +1002,7 @@
        },
        {
         "asks": "One card, then by themselves",
-        "lockdown": "Stops merging, not reading",
+        "lockdown": "Stops them",
         "name": "GitHub watches and the pull request worker",
         "offline": "Stops it",
         "sends": "Your key, project and topic words",
@@ -1020,7 +1020,7 @@
        },
        {
         "asks": "One card for each batch",
-        "lockdown": "Asks; reading replies is NOT stopped",
+        "lockdown": "Asks or stops",
         "name": "Privacy removal",
         "offline": "Stops it",
         "sends": "Your name, home address, phone and email",
@@ -1079,7 +1079,7 @@
        },
        {
         "asks": "One card to switch on",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Flight prices",
         "offline": "Stops it",
         "sends": "Route, dates, cabin",
@@ -1182,7 +1182,7 @@
         "lockdown": "As last heard from the PC",
         "name": "Free cloud when the PC is off (off as shipped)",
         "offline": "Phone Offline stops it",
-        "sends": "Your question, up to 2,000 characters. The card names only the first company and shows only the first 160 characters",
+        "sends": "Your question, up to 2,000 characters; the card shows every word sent and names every company that may get it. \"Cloud first\" also sends this chat's earlier cloud messages",
         "to": "Groq, then Cerebras, then OpenRouter: up to three on one yes",
         "why": "To answer without the PC"
        },
@@ -1227,7 +1227,7 @@
     },
     "notes": [
      "Atlas keeps no list of the exact words it sent, apart from chatbot conversations in History.",
-     "Cloud chat and Live questions are sent without asking OpenRouter to keep nothing; only chatbot conversations ask that.",
+     "Every OpenRouter request (chat, Live, chatbot conversations, the phone's free cloud) asks it to use only companies that keep nothing. When it has none for a model it refuses, so some free models may not work. What the other companies keep is up to their own terms.",
      "\"What left this PC\" shows the time, feature, website and size. It misses web searches through SearXNG, chatbot website windows, Atlas's own browser, commands, plug-ins, code pushes and model downloads. Switching the \"answer style\" plug-in off stops it recording.",
      "Every website also sees your internet address. What Windows, Android, Ollama, Docker, SearXNG and each company do by themselves is not covered here."
     ],
@@ -1600,8 +1600,8 @@
         "why": "Better answers"
        },
        {
-        "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "asks": "A card every time, showing the words",
+        "lockdown": "Asks",
         "name": "\"Find me an app\"",
         "offline": "Stops it",
         "sends": "What you said the app should do (3 searches)",
@@ -1637,7 +1637,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "First download of a missing memory-search or voice-check model",
         "offline": "Stops it",
         "sends": "The model's name",
@@ -1728,7 +1728,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Google Calendar and Tasks, reading",
         "offline": "Stops it",
         "sends": "Your access key, dates",
@@ -1737,7 +1737,7 @@
        },
        {
         "asks": "A card every time",
-        "lockdown": "Asks",
+        "lockdown": "Asks to add. Changing or ticking off needs a read, which it stops",
         "name": "Google Calendar and Tasks, changing",
         "offline": "Stops it",
         "sends": "Title, time, place, notes",
@@ -1764,7 +1764,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Asks",
         "name": "GitHub library search",
         "offline": "Stops it",
         "sends": "A few words about the idea, and your key",
@@ -1782,7 +1782,7 @@
        },
        {
         "asks": "One card, then by themselves",
-        "lockdown": "Stops merging, not reading",
+        "lockdown": "Stops them",
         "name": "GitHub watches and the pull request worker",
         "offline": "Stops it",
         "sends": "Your key, project and topic words",
@@ -1800,7 +1800,7 @@
        },
        {
         "asks": "One card for each batch",
-        "lockdown": "Asks; reading replies is NOT stopped",
+        "lockdown": "Asks or stops",
         "name": "Privacy removal",
         "offline": "Stops it",
         "sends": "Your name, home address, phone and email",
@@ -1859,7 +1859,7 @@
        },
        {
         "asks": "One card to switch on",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Flight prices",
         "offline": "Stops it",
         "sends": "Route, dates, cabin",
@@ -1962,7 +1962,7 @@
         "lockdown": "As last heard from the PC",
         "name": "Free cloud when the PC is off (off as shipped)",
         "offline": "Phone Offline stops it",
-        "sends": "Your question, up to 2,000 characters. The card names only the first company and shows only the first 160 characters",
+        "sends": "Your question, up to 2,000 characters; the card shows every word sent and names every company that may get it. \"Cloud first\" also sends this chat's earlier cloud messages",
         "to": "Groq, then Cerebras, then OpenRouter: up to three on one yes",
         "why": "To answer without the PC"
        },
@@ -2007,7 +2007,7 @@
     },
     "notes": [
      "Atlas keeps no list of the exact words it sent, apart from chatbot conversations in History.",
-     "Cloud chat and Live questions are sent without asking OpenRouter to keep nothing; only chatbot conversations ask that.",
+     "Every OpenRouter request (chat, Live, chatbot conversations, the phone's free cloud) asks it to use only companies that keep nothing. When it has none for a model it refuses, so some free models may not work. What the other companies keep is up to their own terms.",
      "\"What left this PC\" shows the time, feature, website and size. It misses web searches through SearXNG, chatbot website windows, Atlas's own browser, commands, plug-ins, code pushes and model downloads. Switching the \"answer style\" plug-in off stops it recording.",
      "Every website also sees your internet address. What Windows, Android, Ollama, Docker, SearXNG and each company do by themselves is not covered here."
     ],
@@ -2408,8 +2408,8 @@
         "why": "Better answers"
        },
        {
-        "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "asks": "A card every time, showing the words",
+        "lockdown": "Asks",
         "name": "\"Find me an app\"",
         "offline": "Stops it",
         "sends": "What you said the app should do (3 searches)",
@@ -2445,7 +2445,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "First download of a missing memory-search or voice-check model",
         "offline": "Stops it",
         "sends": "The model's name",
@@ -2536,7 +2536,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Google Calendar and Tasks, reading",
         "offline": "Stops it",
         "sends": "Your access key, dates",
@@ -2545,7 +2545,7 @@
        },
        {
         "asks": "A card every time",
-        "lockdown": "Asks",
+        "lockdown": "Asks to add. Changing or ticking off needs a read, which it stops",
         "name": "Google Calendar and Tasks, changing",
         "offline": "Stops it",
         "sends": "Title, time, place, notes",
@@ -2572,7 +2572,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Asks",
         "name": "GitHub library search",
         "offline": "Stops it",
         "sends": "A few words about the idea, and your key",
@@ -2590,7 +2590,7 @@
        },
        {
         "asks": "One card, then by themselves",
-        "lockdown": "Stops merging, not reading",
+        "lockdown": "Stops them",
         "name": "GitHub watches and the pull request worker",
         "offline": "Stops it",
         "sends": "Your key, project and topic words",
@@ -2608,7 +2608,7 @@
        },
        {
         "asks": "One card for each batch",
-        "lockdown": "Asks; reading replies is NOT stopped",
+        "lockdown": "Asks or stops",
         "name": "Privacy removal",
         "offline": "Stops it",
         "sends": "Your name, home address, phone and email",
@@ -2667,7 +2667,7 @@
        },
        {
         "asks": "One card to switch on",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Flight prices",
         "offline": "Stops it",
         "sends": "Route, dates, cabin",
@@ -2770,7 +2770,7 @@
         "lockdown": "As last heard from the PC",
         "name": "Free cloud when the PC is off (off as shipped)",
         "offline": "Phone Offline stops it",
-        "sends": "Your question, up to 2,000 characters. The card names only the first company and shows only the first 160 characters",
+        "sends": "Your question, up to 2,000 characters; the card shows every word sent and names every company that may get it. \"Cloud first\" also sends this chat's earlier cloud messages",
         "to": "Groq, then Cerebras, then OpenRouter: up to three on one yes",
         "why": "To answer without the PC"
        },
@@ -2815,7 +2815,7 @@
     },
     "notes": [
      "Atlas keeps no list of the exact words it sent, apart from chatbot conversations in History.",
-     "Cloud chat and Live questions are sent without asking OpenRouter to keep nothing; only chatbot conversations ask that.",
+     "Every OpenRouter request (chat, Live, chatbot conversations, the phone's free cloud) asks it to use only companies that keep nothing. When it has none for a model it refuses, so some free models may not work. What the other companies keep is up to their own terms.",
      "\"What left this PC\" shows the time, feature, website and size. It misses web searches through SearXNG, chatbot website windows, Atlas's own browser, commands, plug-ins, code pushes and model downloads. Switching the \"answer style\" plug-in off stops it recording.",
      "Every website also sees your internet address. What Windows, Android, Ollama, Docker, SearXNG and each company do by themselves is not covered here."
     ],
@@ -3600,8 +3600,8 @@
         "why": "Better answers"
        },
        {
-        "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "asks": "A card every time, showing the words",
+        "lockdown": "Asks",
         "name": "\"Find me an app\"",
         "offline": "Stops it",
         "sends": "What you said the app should do (3 searches)",
@@ -3637,7 +3637,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "First download of a missing memory-search or voice-check model",
         "offline": "Stops it",
         "sends": "The model's name",
@@ -3728,7 +3728,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Google Calendar and Tasks, reading",
         "offline": "Stops it",
         "sends": "Your access key, dates",
@@ -3737,7 +3737,7 @@
        },
        {
         "asks": "A card every time",
-        "lockdown": "Asks",
+        "lockdown": "Asks to add. Changing or ticking off needs a read, which it stops",
         "name": "Google Calendar and Tasks, changing",
         "offline": "Stops it",
         "sends": "Title, time, place, notes",
@@ -3764,7 +3764,7 @@
        },
        {
         "asks": "No",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Asks",
         "name": "GitHub library search",
         "offline": "Stops it",
         "sends": "A few words about the idea, and your key",
@@ -3782,7 +3782,7 @@
        },
        {
         "asks": "One card, then by themselves",
-        "lockdown": "Stops merging, not reading",
+        "lockdown": "Stops them",
         "name": "GitHub watches and the pull request worker",
         "offline": "Stops it",
         "sends": "Your key, project and topic words",
@@ -3800,7 +3800,7 @@
        },
        {
         "asks": "One card for each batch",
-        "lockdown": "Asks; reading replies is NOT stopped",
+        "lockdown": "Asks or stops",
         "name": "Privacy removal",
         "offline": "Stops it",
         "sends": "Your name, home address, phone and email",
@@ -3859,7 +3859,7 @@
        },
        {
         "asks": "One card to switch on",
-        "lockdown": "Does NOT stop it",
+        "lockdown": "Stops it",
         "name": "Flight prices",
         "offline": "Stops it",
         "sends": "Route, dates, cabin",
@@ -3962,7 +3962,7 @@
         "lockdown": "As last heard from the PC",
         "name": "Free cloud when the PC is off (off as shipped)",
         "offline": "Phone Offline stops it",
-        "sends": "Your question, up to 2,000 characters. The card names only the first company and shows only the first 160 characters",
+        "sends": "Your question, up to 2,000 characters; the card shows every word sent and names every company that may get it. \"Cloud first\" also sends this chat's earlier cloud messages",
         "to": "Groq, then Cerebras, then OpenRouter: up to three on one yes",
         "why": "To answer without the PC"
        },
@@ -4007,7 +4007,7 @@
     },
     "notes": [
      "Atlas keeps no list of the exact words it sent, apart from chatbot conversations in History.",
-     "Cloud chat and Live questions are sent without asking OpenRouter to keep nothing; only chatbot conversations ask that.",
+     "Every OpenRouter request (chat, Live, chatbot conversations, the phone's free cloud) asks it to use only companies that keep nothing. When it has none for a model it refuses, so some free models may not work. What the other companies keep is up to their own terms.",
      "\"What left this PC\" shows the time, feature, website and size. It misses web searches through SearXNG, chatbot website windows, Atlas's own browser, commands, plug-ins, code pushes and model downloads. Switching the \"answer style\" plug-in off stops it recording.",
      "Every website also sees your internet address. What Windows, Android, Ollama, Docker, SearXNG and each company do by themselves is not covered here."
     ],

@@ -1,5 +1,16 @@
 package com.jarvis.client.ui
 
+import com.jarvis.client.ui.parts.traceTouches
+import com.jarvis.client.ui.theme.LocalAnimTint
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -240,6 +251,22 @@ enum class Screen {
      * label. Last, for the same reason as every entry above it.
      */
     MODES,
+
+    /**
+     * "Privacy" (ui/screens/PrivacyScreen.kt, the owner's screen rework of
+     * 2026-12-30): the main privacy controls, including what may leave the PC
+     * and what Atlas remembers, with a way to where each is changed. Opened
+     * from Home's More menu and Find. Added at the end, for the same reason as
+     * every entry above it.
+     */
+    PRIVACY,
+
+    /**
+     * "Help" (ui/screens/HelpScreen.kt, the same screen rework): start here,
+     * everything Atlas can do, the tutorials and FAQ, and the rules. The FAQ,
+     * the feature list and the tutorials keep their own screens.
+     */
+    HELP,
 }
 
 /**
@@ -429,7 +456,7 @@ fun NavScreens(
         targetState = nav.current,
         // surface2 behind the screens, not the window's own colour: it is
         // what shows around a screen while a back swipe shrinks it.
-        modifier = modifier.fillMaxSize().background(chrome.surface2),
+        modifier = modifier.fillMaxSize().background(chrome.surface2).traceTouches(),
         transitionSpec = {
             when {
                 !animate -> EnterTransition.None togetherWith ExitTransition.None

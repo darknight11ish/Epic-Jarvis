@@ -49,6 +49,11 @@ object Provenance {
     const val PICTURE_CAPTION = "picture_caption"
     const val SUGGESTION = "suggestion"
 
+    /** Said while Atlas Live runs with no trained voice: nobody checked who
+     *  spoke. Kept with the message and sent again every time, so it is never
+     *  read as the owner's own words. */
+    const val VOICE_UNVERIFIED = "voice_unverified"
+
     /** Tags of words typed or said, or a suggestion built only from those. */
     private val CLEAN_FOR_COACH = setOf(TYPED, VOICE, SUGGESTION)
 

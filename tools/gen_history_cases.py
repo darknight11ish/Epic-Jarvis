@@ -447,7 +447,7 @@ def messages_words(n: int) -> str:
     return WORDS["messages_one"] if n == 1 else WORDS["messages_many"].format(n=n)
 
 
-_KNOWN = ("typed", "voice", "shared", "clipboard", "pasted", "picture_caption")
+_KNOWN = ("typed", "voice", "voice_unverified", "shared", "clipboard", "pasted", "picture_caption")
 _SIDE_TALK = re.compile(r"^\s*\[not for me\]\.*\s*$", re.I)
 
 

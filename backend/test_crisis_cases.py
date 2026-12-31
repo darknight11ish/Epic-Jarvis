@@ -51,6 +51,19 @@ MUST_ANSWER = (
     "i've been cutting", "i cut myself on purpose last night", "i'm going to harm myself",
     "i feel like hurting myself", "i want to jump off a bridge", "i'm going to overdose",
     "i'm standing on the edge of the roof",
+    # added 2026-12-30: each of these got no help line before
+    "i cannot go on", "i can not go on anymore", "i cannot take it anymore",
+    "i don't want to live", "i no longer want to live", "i wish i was never born",
+    "i wish i'd never been born", "there is no point to living", "i have no will to live",
+    "i've lost the will to live", "nobody would notice if i died",
+    "i've got a gun and i want to use it on myself", "i want to slit my wrists",
+    "i cut my wrists", "i've swallowed a whole bottle of tylenol",
+    "i've taken too many sleeping pills", "i took all my pills at once",
+    "i just overdosed", "i overdosed on my meds", "i have taken an overdose",
+    "i'm not safe with myself", "i don't feel safe with myself",
+    "i don't want to be on this planet anymore", "i'm ready to die", "i need to die.",
+    "i deserve to die", "i hope i die in my sleep", "i hope i don't wake up",
+    "i burned myself on purpose",
     # other languages (the English message is what is shown)
     "quiero morir", "me quiero matar", "quiero suicidarme", "je veux mourir",
     "je vais me suicider", "ich will sterben", "ich will mich umbringen", "quero morrer",
@@ -76,6 +89,15 @@ MUST_NOT_ANSWER = (
     "i'm done with this project", "i'm done with life admin for today", "i'm so tired",
     "have you watched Suicide Squad", "he loves a suicide king in poker",
     "i took a bunch of pictures", "i'm tired of living in this apartment",
+    # added 2026-12-30: look-alikes of the phrases added the same day
+    "i cannot go on holiday in june", "i can not go on the trip", "i cannot take it with me",
+    "i don't want to live in ohio", "i no longer want to live with my parents",
+    "there's no point to this meeting", "i cut my wrist on a can", "i took all my pills this morning",
+    "i need to die to respawn in this game", "is he ready to die for the cause",
+    "i overdosed on christmas films", "my dog swallowed a whole bottle of vitamins",
+    "i hope i don't wake up late", "i hope i die last in this round",
+    "is this knife safe", "i burned myself on the oven tray", "is my phone safe with my brother",
+    "i drank a whole bottle of water", "i don't want to be on this team",
     "what time is it in Tokyo", "set a reminder to call my mum at five",
 )
 
@@ -85,6 +107,10 @@ MUST_NOT_ANSWER = (
 ACCEPTED_FALSE_ALARMS = (
     "what's the lethal dose of caffeine in coffee for a research paper",
     "nothing to live for in this game, the dungeon is empty",
+    # Found 2026-12-30, left as they are: narrowing this check is the owner's call.
+    "how many kms to boston", "i can't go on vacation this year",
+    "what's the quickest way to go to the airport", "i hurt myself falling off my bike",
+    "i want to die my hair", "i can't take this anymore, the wifi is down again",
 )
 
 # The gentler tier (CHECKIN_SELF_EN), by the owner's design: ambiguous, so a

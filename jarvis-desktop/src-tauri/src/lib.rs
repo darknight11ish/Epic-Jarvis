@@ -1761,6 +1761,7 @@ pub fn run() {
             stories::stories_get,
             stories::stories_do,
             stories::stories_family,
+            stories::stories_close,
             stories::open_stories,
             reader::reader_ask,
             reader::reader_screen_text,
@@ -2056,6 +2057,8 @@ pub fn run() {
             backup::hide_backup_option,
             backup::set_backup_before_update,
             backup::keep_backup,
+            backup::check_backup_code,
+            backup::accept_backup_shrink,
             storage::get_storage_plan,
             storage::clear_storage,
             devices::pair_phone_address,
@@ -2212,6 +2215,7 @@ pub fn run() {
             live::live_act,
             live::live_mute,
             live::live_hold,
+            live::live_untrained,
             // "Look at this" and "Watch with me" (look.rs): read the session,
             // one verb on it, and the Never look at list.
             progress_box::get_progress_box,
@@ -2688,6 +2692,8 @@ pub fn run() {
             // Keep the PC awake so Atlas answers the owner's other devices
             // (keep_awake.rs). Holds nothing on a satellite.
             keep_awake::spawn(handle.clone());
+            // Animations drop to 60 a second under battery saver (motion.js).
+            music::spawn_energy_watch(handle.clone());
 
             // A Watch with me session that was on when this app started gets
             // its sign back (look.rs).

@@ -96,7 +96,8 @@ for text, want in [
     ("show me the roadmap", ("list", {"status": None, "topic": None})),
     ("tell me about the price tracking idea", ("show", {"name": "price tracking"})),
     ("show me the pictures for price watch", ("show", {"name": "price watch"})),
-    ("add this idea: a shopping list", ("add", {"text": "a shopping list"})),
+    ("add this idea to the roadmap: a shopping list", ("add", {"text": "a shopping list"})),
+    ("add this idea: a shopping list", None),
     ("add this to the roadmap: dark mode", ("add", {"text": "dark mode"})),
     ("mark price tracking done", ("status", {"name": "price tracking", "status": "done"})),
     ("move price watch to in progress", ("status", {"name": "price watch", "status": "in-progress"})),
@@ -187,13 +188,13 @@ with tempfile.TemporaryDirectory(prefix="jarvis-roadmap-test-") as tmp:
     check("chat answers from the roadmap", reply is not None and reply.intent == "roadmap",
           reply and reply.reply)
     private = Q.answer_turn({"private": True, "messages": [{"role": "user", "provenance": "typed",
-                                                            "content": "add this idea: secret"}]})
+                                                            "content": "add this idea to the roadmap: secret"}]})
     check("a private chat adds nothing",
           private is None or "secret" not in git(origin, "show", R.BRANCH + ":docs/roadmap/README.md"))
     asked = []
     R._gate = lambda a, d, p: asked.append((a, d)) or no(a, d, p)
     reply = Q.answer_turn({"messages": [{"role": "user", "provenance": "typed",
-                                         "content": "add this idea: a photo wall",
+                                         "content": "add this idea to the roadmap: a photo wall",
                                          "attachment": {"name": "wall.txt", "mime": "text/plain",
                                                         "size": 2, "data": "aGk="}}]})
     check("an attached file reaches the card", reply is not None and asked

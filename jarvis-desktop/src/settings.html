@@ -33,6 +33,7 @@
     <link rel="stylesheet" href="motion.css" />
     <script type="module" src="motion-on.js"></script>
     <link rel="stylesheet" href="font-choice.css" />
+    <link rel="stylesheet" href="liquid.css" />
     <script type="module" src="font-choice.js"></script>
   </head>
   <body>
@@ -941,6 +942,20 @@
           <p class="sc-line" id="voice-check"></p>
           <p class="sc-line" id="voice-last" hidden></p>
           <p class="sc-line" id="voice-talk"></p>
+
+          <h3 class="subhead">Use Atlas Live without voice training</h3>
+          <p class="note">
+            Atlas Live can then start from a button before your voice is trained.
+            Atlas cannot tell who is speaking, so by voice it only adds timers,
+            reminders and to-dos or cancels a timer; web searches, lights, plugs and
+            fans ask on a card; private answers are shown, not read aloud; and your
+            phone has to be unlocked.
+          </p>
+          <label class="satellite-switch">
+            <input id="voice-untrained" class="tick" type="checkbox" disabled />
+            <span>Use Atlas Live without voice training</span>
+          </label>
+          <p class="sc-line" id="voice-untrained-note" role="status" hidden></p>
           <p class="sc-line" id="vt-model" hidden>
             <span id="vt-model-text"></span>
             <a id="vt-model-link" href="#" data-external="true" hidden></a>
@@ -3421,6 +3436,28 @@
           </p>
         </div>
 
+        <!-- Aurora Glass and Liquid Glass (2026-12-30, liquid.js): this
+             computer's own, off to start. -->
+        <div class="field">
+          <span class="label" id="liquid-label">Glass theme</span>
+          <div class="choices" id="liquid-look" role="group" aria-labelledby="liquid-label"></div>
+          <p class="note" id="liquid-note">
+            Aurora Glass: soft colour behind see-through panels. Liquid Glass:
+            clear glass on the bars and tabs only, with a tab marker that flows
+            like a drop and can be dragged. Both work with Reactor or Daylight,
+            keep approval cards solid, and are off to start. Or ask Atlas:
+            "turn on liquid glass".
+          </p>
+          <label class="label" for="liquid-clear">How see-through: <output id="liquid-clear-value" for="liquid-clear">50%</output></label>
+          <input type="range" id="liquid-clear" min="0" max="100" step="5" />
+          <p class="note">
+            Left is tinted and almost solid, right is ultra clear. Small text is drawn
+            stronger as the glass gets clearer, so it stays readable. The bar and
+            the widget stay more solid than the rest, because your desktop is
+            behind them.
+          </p>
+        </div>
+
         <!-- The one Motion setting (2026-12-21, motion.js): this computer's own
              choice. Built by settings.js from MOTION_INFO. The area buttons
              show only in Custom. -->
@@ -3432,6 +3469,34 @@
             Atlas: "set motion to calm".
           </p>
           <div class="choices" id="motion-areas" role="group" aria-label="What moves" hidden></div>
+        </div>
+
+        <!-- Speed, frame rate and colours (2026-12-30, motion.js). -->
+        <div class="field">
+          <span class="label" id="anim-speed-label">Animation speed</span>
+          <div class="choices" id="anim-speed" role="group" aria-labelledby="anim-speed-label"></div>
+          <p class="note">
+            How fast things move. Half speed to start. Faces keep their own pace.
+            Or ask Atlas: "set animation speed to full speed".
+          </p>
+        </div>
+        <div class="field">
+          <span class="label" id="anim-rate-label">Animation frame rate</span>
+          <div class="choices" id="anim-rate" role="group" aria-labelledby="anim-rate-label"></div>
+          <p class="note">
+            The screen's own rate is smoothest. Windows' battery (energy) saver
+            holds it to 60 a second. Loops that never end (spinners, the waiting
+            hourglass) still run at the screen's rate. Faces have their own frame
+            rate setting.
+          </p>
+        </div>
+        <div class="field">
+          <span class="label" id="anim-colours-label">Theme colours in animations</span>
+          <div class="choices" id="anim-colours" role="group" aria-labelledby="anim-colours-label"></div>
+          <p class="note">
+            On: sparks, status pictures and the Sci-fi line use your colour theme.
+            Off: they stay Atlas blue.
+          </p>
         </div>
 
         <!-- How switches move (2026-12-20, switch-style.js): this computer's own
@@ -4130,6 +4195,10 @@
         <p class="state" id="bk-state" role="status">Asking Atlas…</p>
         <div id="bk-body" hidden>
           <p class="sc-line" id="bk-warn" data-tone="warn" role="status" hidden></p>
+          <div class="row" id="bk-shrunk-row" hidden>
+            <span class="note">Only if you removed it on purpose:</span>
+            <button class="btn small" id="bk-shrunk" type="button">I meant to remove it</button>
+          </div>
           <p class="note" id="bk-last"></p>
           <div class="row">
             <button class="btn small" id="bk-now" type="button">Back up now</button>
@@ -4151,11 +4220,21 @@
             <span class="sc-line" id="bk-one-line"></span>
             <button class="btn small" id="bk-one" type="button">Set up a code</button>
           </div>
+          <!-- Every three months: type the code, to prove a backup opens. -->
+          <div class="row" id="bk-check-row" hidden>
+            <span class="label">Check my code</span>
+            <span class="sc-line" id="bk-check-line"></span>
+            <input id="bk-check-code" type="text" placeholder="Recovery code"
+                   autocomplete="off" spellcheck="false" aria-label="Recovery code to check">
+            <button class="btn small" id="bk-check" type="button">Check it opens</button>
+            <button class="btn small" id="bk-check-hide" type="button">Don't show me this</button>
+          </div>
           <!-- A plain div, not class="card", for the reason given at bk-phone. -->
           <div id="bk-setup" hidden>
             <h3 class="subhead">Your recovery code</h3>
             <p class="note" id="bk-setup-warn"></p>
             <p class="sc-line" id="bk-setup-code" style="font-family: monospace; font-size: 1.1em"></p>
+            <p class="note">Copying puts the code on the clipboard. Windows clipboard history or clipboard sync can keep it, or send it to your other devices. Writing it down is safer.</p>
             <div class="row">
               <button class="btn small" id="bk-setup-copy" type="button">Copy</button>
               <input id="bk-setup-typed" type="text" placeholder="Type the code back"
@@ -4227,6 +4306,7 @@
             <h3 class="subhead" id="bk-code-title">Write this down now</h3>
             <p class="note" id="bk-code-warn"></p>
             <p class="sc-line" id="bk-code" style="font-family: monospace; font-size: 1.1em"></p>
+            <p class="note">Copying puts the code on the clipboard. Windows clipboard history or clipboard sync can keep it, or send it to your other devices. Writing it down is safer.</p>
             <div class="row">
               <button class="btn small" id="bk-code-copy" type="button">Copy</button>
               <button class="btn small" id="bk-code-done" type="button">I've saved it</button>
@@ -4239,6 +4319,10 @@
           <label class="satellite-switch" id="bk-program-row" hidden>
             <input id="bk-program" class="tick" type="checkbox" />
             <span>When restoring, put back Atlas's program files too (only needed if Atlas itself is broken)</span>
+          </label>
+          <label class="satellite-switch" id="bk-permissions-row" hidden>
+            <input id="bk-permissions" class="tick" type="checkbox" />
+            <span>When restoring, also put back that day's permission settings, skills, plug-ins and saved yeses (what Atlas may do without asking)</span>
           </label>
           <ul class="sc-cards" id="bk-list"></ul>
           <p class="note" id="bk-erase-limit"></p>
@@ -4754,7 +4838,7 @@
         <div id="as-rows"></div>
         <div class="block" id="roadmap">
           <h3 class="subhead" id="rm-title">Work in progress and ideas</h3>
-          <p class="note">From your copy of the repository. To change it, tell Atlas: "add this idea: ..." or "mark ... done". A card comes first.</p>
+          <p class="note">From your copy of the repository. To change it, tell Atlas: "add an idea to the roadmap: ..." or "mark ... done". A card comes first.</p>
           <div id="rm-rows"></div>
           <p class="status" id="rm-status" role="status"></p>
         </div>
@@ -5425,5 +5509,6 @@
     <script type="module" src="setup-settings.js"></script>
     <script type="module" src="welcome-settings.js"></script>
     <script type="module" src="skills-menu-settings.js"></script>
+    <script type="module" src="liquid-follow.js"></script>
   </body>
 </html>

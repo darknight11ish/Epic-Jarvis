@@ -51,6 +51,7 @@
     <link rel="stylesheet" href="motion.css" />
     <script type="module" src="motion-on.js"></script>
     <link rel="stylesheet" href="font-choice.css" />
+    <link rel="stylesheet" href="liquid.css" />
     <script type="module" src="font-choice.js"></script>
   </head>
   <body>
@@ -664,9 +665,14 @@
           </div>
           <p class="jarvis-live-hint" id="jarvis-live-hint" hidden></p>
           <p class="jarvis-live-hint jarvis-live-temporary" id="jarvis-live-temporary" hidden></p>
+          <p class="jarvis-live-hint jarvis-live-temporary" id="jarvis-live-untrained" hidden></p>
+          <p class="jarvis-live-hint" id="jarvis-live-reminder" hidden></p>
           <div class="jarvis-live-actions">
             <button id="jarvis-live-move" class="text-button" type="button" hidden>Move it here</button>
             <button id="jarvis-live-fix" class="text-button" type="button" hidden>Open Settings, then Voice</button>
+            <button id="jarvis-live-not-now" class="text-button" type="button" hidden>Not now</button>
+            <button id="jarvis-live-no-reminders" class="text-button" type="button" hidden>Don't remind me</button>
+            <button id="jarvis-live-remind-again" class="text-button" type="button" hidden>Remind me again</button>
             <button id="jarvis-live-show-card" class="text-button" type="button" hidden>Show the card</button>
             <button id="jarvis-live-carry-on" class="text-button" type="button" hidden>Carry on</button>
             <button id="jarvis-live-resume" class="text-button" type="button" hidden>Resume Live</button>
@@ -1461,5 +1467,6 @@
     <script type="module" src="mode-chip.js"></script>
     <script type="module" src="focus-presets-bar.js"></script>
     <script type="module" src="preset-loading-bar.js"></script>
+    <script type="module" src="liquid-follow.js"></script>
   </body>
 </html>

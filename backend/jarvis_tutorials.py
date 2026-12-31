@@ -952,11 +952,12 @@ CATALOGUE = (
              "where": "Settings \u2192 Connection"},
             {"title": "Where to find help from here",
              "body": "The last row's first button opens the Brain on its "
-                     "Tutorials and the FAQ tab - the same place the palette's "
+                     "Help page, on its Tutorials and the FAQ tab - the same place "
+                     "the palette's "
                      "Help row opens. The other two buttons stay on this page. "
                      "If you are reading this lesson, that button worked: the "
                      "paragraph beside it says what each one does.",
-             "where": "Brain \u2192 Tutorials and the FAQ"},
+             "where": "Brain \u2192 Help"},
         ),
     },
     {

@@ -450,6 +450,7 @@ fn main() {
             "stories_get",
             "stories_do",
             "stories_family",
+            "stories_close",
             "open_stories",
             // The Reader window (reader.rs).
             "reader_ask",
@@ -955,6 +956,8 @@ fn main() {
             "hide_backup_option",
             "set_backup_before_update",
             "keep_backup",
+            "check_backup_code",
+            "accept_backup_shrink",
             // Settings' "Free up space" (2026-12-29): a dry-run size list and
             // one approval card for the ticked things only.
             "get_storage_plan",
@@ -1503,6 +1506,7 @@ fn main() {
             "live_act",
             "live_mute",
             "live_hold",
+            "live_untrained",
             // "Look at this" and "Watch with me" (look.rs): read the session
             // (fixed words and minutes, never a word from the screen), one
             // verb on it (start - no card, held on a stale link and under App

@@ -513,6 +513,15 @@ class GeminiVoice:
         LC = _lc()
         if LC.setting("voice") != "gemini_free":
             return self._no(WORDS["not_chosen"])
+        try:
+            import jarvis_live                                  # noqa: PLC0415
+            open_voice = jarvis_live.ENGINE.untrained_on()
+        except Exception:
+            open_voice = False
+        if open_voice:
+            # With no voice to check, what is said could be anyone's: it
+            # stays on this PC.
+            return self._no("Gemini's voice needs your voice trained first.")
         lock = self._lockdown_on()
         if lock is None:
             return self._no(WORDS["no_check"])

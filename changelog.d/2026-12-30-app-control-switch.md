@@ -1,0 +1,1 @@
+- **App control now has its own switch.** Settings, "Limits and frequency", on the PC and the phone (or say "turn on app control"). It is off by default; turning it on asks one card, and every tap or typing still has its own card.

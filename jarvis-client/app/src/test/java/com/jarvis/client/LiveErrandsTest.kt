@@ -137,6 +137,14 @@ class LiveErrandsTest {
     }
 
     @Test
+    fun `no trained voice - a slow answer is never offered or moved`() {
+        for (choice in listOf("ask", "hand_off")) {
+            assertEquals("none", LiveErrands.slowStep(choice, 999.0, unverified = true))
+            assertTrue(LiveErrands.slowStep(choice, 999.0) != "none")
+        }
+    }
+
+    @Test
     fun `slow answers - the owner's answer to the question, every case`() {
         for (c in table["slow"]!!.jsonObject["reply"]!!.jsonArray.map { it.jsonObject }) {
             assertEquals("${c["text"]}", c.str("want"), LiveErrands.slowReply(c.s("text")))

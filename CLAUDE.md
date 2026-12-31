@@ -454,6 +454,13 @@ are.
 Two PRs that both rewrite those figures always conflict, and **a conflicted pull
 request gets no CI at all**.
 
+## Keep the "What's built and tested" page current
+
+The owner's rule, 2026-12-30. After a piece of work or a field test, update the
+Roadmap page both apps show: `docs/roadmap/*.md` (status and "Where it stands")
+and `docs/testing/field-status.json` (only real PC or phone runs). Short, plain
+and well organized, so it can be read quickly.
+
 ## PowerShell: ONE line, ready to copy
 
 The owner runs these by pasting into a terminal. A multi-line block is a

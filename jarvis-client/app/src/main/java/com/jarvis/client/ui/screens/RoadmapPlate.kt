@@ -96,7 +96,7 @@ internal fun RoadmapPlate() {
             Text("Work in progress and ideas", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
             Text(
                 "Ideas and work in progress, from your PC's copy of the repository. To change it, tell Atlas: " +
-                    "\"add this idea: ...\" or \"mark ... done\". A card comes first.",
+                    "\"add an idea to the roadmap: ...\" or \"mark ... done\". A card comes first.",
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textLo,
             )

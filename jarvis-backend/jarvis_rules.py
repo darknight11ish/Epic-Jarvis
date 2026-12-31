@@ -118,13 +118,17 @@ RULES = (
        why_asks=r"(?:open|make|create|use)\b.{0,20}\b(?:public (?:links?|tunnels?)|tunnels?|ngrok)"),
     _r("keys", "fixed", "Keys are kept secret",
        "Atlas may hold keys for services you connect. A key goes only to the service "
-       "it belongs to, is never written in a log, and is never saved as plain text.",
+       "it belongs to, and is never saved as plain text. Atlas also keeps keys out of "
+       "its logs by design and with scrubbers that look for known key shapes, but those "
+       "scrubbers are a safety net, not a guarantee.",
        "A leaked key would let someone use your account.",
        "you", "You decided on 17 September 2026 to allow keys. Before that they were "
        "banned completely.", _KEEP,
        ("CLAUDE.md", "the owner reversed the old blanket ban on 2026-09-17"),
        r"api keys?|\bkeys?\b|access tokens?",
-       changed=(("2026-09-17", "You allowed keys. Before that they were banned."),)),
+       changed=(("2026-09-17", "You allowed keys. Before that they were banned."),
+                ("2026-12-30", "The promise about logs was made accurate: the scrubbers "
+                               "are a safety net, not a guarantee."))),
     _r("no_self_approve", "fixed", "Atlas never approves its own requests",
        "When something needs your yes, only you can give it. A yes can cover one named "
        "job, or trusted mode for one hour; it expires, ends on restart and lists what "
@@ -243,13 +247,15 @@ RULES = (
        ("CLAUDE.md", "is kept on the PC by default"),
        r"chat history|keeping (?:my )?chats|sav(?:e|ing) (?:my )?chats|voice transcripts?",
        now=("Chat history", _history)),
-    _r("temporary", "memory", "Temporary chats leave nothing behind",
-       "A temporary chat uses none of your memory, saves none, and is not kept in chat "
-       "history.",
+    _r("temporary", "memory", "Temporary chats are not kept in history or learned from",
+       "A temporary chat uses none of your saved memory, is not kept in chat history, and "
+       "is never learned from. Other local records may still note that a turn happened.",
        "So you can talk about something without it being remembered.",
        "you", "The record calls it your decision, from 25 September 2026.", _KEEP,
        ("docs/ARCHITECTURE.md", "A temporary chat uses and makes no memory"),
-       r"(?:temporary|private|incognito) chats?"),
+       r"(?:temporary|private|incognito) chats?",
+       changed=(("2026-12-30", "The promise was made accurate: other local records may "
+                               "still note that a turn happened."),)),
     _r("growth", "asking", "Chores off you, not your choices",
        "I take chores off you, not your choices. I offer and you decide. I teach when "
        "you want to learn, stay honest, never guilt you or act like a person who needs "
@@ -306,7 +312,8 @@ RULES = (
        now=("Quieter recall", _quiet)),
     _r("modes", "memory", "Modes never let me do more",
        "A mode can change how I talk and look, pick a face and a model, hold tools back "
-       "and make security stricter. It can never make me ask less or do more.",
+       "and make security stricter. It can never make me ask less or do more. A rule of yours "
+       "leaves what you set by hand, and never raises security: only a mode you start does.",
        "So switching a mode never loosens anything by accident.",
        "check", "You asked for modes on 8 December 2026, kept to wording and look. On 27 "
        "December 2026 you asked for modes to be a core part of Atlas, shared by both apps "
@@ -316,7 +323,9 @@ RULES = (
        r"modes?(?: (?:changing|touching|and) .*)?",
        changed=(("2026-12-22", "You chose to let a mode pick what memory focuses on. Planned, not built yet."),
                 ("2026-12-27", "A mode can now also pick a colour, face and model, hold tools "
-                               "back and raise security. It still never loosens anything."))),
+                               "back and raise security. It still never loosens anything."),
+                ("2026-12-30", "A mode turned on by a rule now leaves what you set by hand, and "
+                               "never raises security."))),
 
     _r("no_bulk", "asking", "No \"approve all\" button",
        "Each request gets its own yes or no.",
@@ -419,6 +428,20 @@ RULES = (
        r"(?:one )?presets?(?: models?)?",
        why_asks=r"(?:run|load|use)\b.{0,20}\b(?:two|both|several) (?:presets?|models?)\b.{0,20}\b(?:at once|at the same time|together)",
        changed=(("2026-11-17", "Replaced the older plan of one model per graphics card."),)),
+    _r("live_untrained", "asking", "Live before your voice is trained is limited",
+       "Atlas Live needs your voice trained first, unless you turn on \"Use Atlas Live "
+       "without voice training\". Then I can't tell who is speaking: it starts from a "
+       "button, the phone must be unlocked, and by voice I only add timers, reminders and "
+       "to-dos, or cancel a timer. Web searches, lights, plugs and fans ask on a card. "
+       "Nothing goes to an online AI.",
+       "So a TV or someone else in the room cannot do things in your name.",
+       "you", "You picked these limits on 30 December 2026.",
+       "It is off until you turn it on, with a card. Turning it off is immediate.",
+       ("backend/jarvis_live.py", "Use Atlas Live without voice training"),
+       r"(?:atlas )?live without (?:voice )?training|untrained (?:atlas )?live",
+       why_asks=r"(?:use|start)\b.{0,30}\blive\b.{0,30}\bwithout\b.{0,20}\btrain\w*",
+       changed=(("2026-12-30", "You let Atlas Live start before your voice is trained, "
+                              "with limits."),)),
     _r("boot_mic", "limits", "Phone listening needs a tap after a restart",
        "After your phone restarts, \"Hey Atlas\" on the phone stays off until you tap "
        "the notice.",

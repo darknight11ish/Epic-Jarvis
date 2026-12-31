@@ -237,7 +237,7 @@ def card(body: dict) -> dict:
                        "by": "me", "on": _today()})
     if "text" in body:
         row["text"] = D._words(body["text"], 600)
-    for key, choices in (("col", COLUMNS), ("tag", TAGS), ("by", ("me", "them"))):
+    for key, choices in (("col", COLUMNS), ("tag", TAGS), ("by", ("me", "them", "atlas"))):
         if key in body:
             if body[key] not in choices:
                 raise D.Refused("That is not one of the choices.")
@@ -253,7 +253,8 @@ def card(body: dict) -> dict:
         raise D.Refused("Write a few words on the card.")
     if new and len(notes["board"]) >= CARDS_MAX:
         raise D.Refused(f"This board already has {CARDS_MAX} cards.", 409)
-    if new or "col" in body or "before" in body:
+    was = next((r.get("col") for r in notes["board"] if r.get("id") == row["id"]), None)
+    if new or row["col"] != was or "before" in body:        # new words alone never move a card
         rest = [r for r in notes["board"] if r.get("id") != row["id"]]
         at = next((i for i, r in enumerate(rest) if r.get("id") == body.get("before")), len(rest))
         rest.insert(at, row)
@@ -455,6 +456,8 @@ def file_set(body: dict) -> dict:
     path = _file(folder, body.get("file"))
     if body.get("aside") is True:
         there = folder / D.ASIDE
+        D._may_write(there)
+        D._may_write(path)
         there.mkdir(exist_ok=True)
         os.rename(path, D._free_path(there, path.stem, path.suffix))
         return {"said": "Moved to the \"put aside\" folder. Nothing was deleted."}
@@ -942,6 +945,150 @@ def hear(text) -> "dict | None":
     return None
 
 
+# ---- adding to someone's story, and opening it (2026-12-30) -----------------------
+# "Add an idea to Nana's story: ...", "save an idea for Dad's story about the
+# flood". These words belong to a family: they go to the desk, on this PC, and
+# never anywhere else (the roadmap is public, so see story_words()).
+
+_PUT = (_ASKING + r"(?:add|save|put|jot down|jot|make a note of|keep)(?: (?:an?|this|that|another|a new))?"
+        r"(?: (?P<kind>idea|note))?(?: card)? (?:to|on|for|in|into|onto|about) ")
+_PAGE = r"(?:life story|story board|storyboard|story desk|stories|story|memoirs?|board)"
+_ADD_RX = re.compile(_PUT + _WHOSE + r" " + _PAGE + r"(?P<rest>(?:\b|(?=\W)).*)", re.I | re.S)
+_ADD_NAME_RX = re.compile(_PUT + r"(?P<x>[^:,.?!]{1,60}?)\s*(?P<rest>:.*)", re.I | re.S)
+_OPEN_RX = re.compile(_ASKING + r"(?:open|show me|show|go to|take me to|bring up) " + _WHOSE
+                      + r" (?:life story|story board|storyboard|stories|story|board)", re.I)
+_IDEA_RX = re.compile(_ASKING + r"(?:add|save|put)(?: this(?: as)?)?(?: (?:an?|new|a new|another))? idea\b", re.I)
+_NOTES_NAMED = re.compile(r"\b(?:to|in|into|on) (?:(?:my|the|a) )?(?:[\w'-]+ ){0,3}?(?:notes?|list)\b", re.I)
+#: A sentence about a family story, whatever else it says: used to keep it off the public roadmap.
+_STORY_WORDS = re.compile(
+    r"\b(?:stories|story|story ?desk|storyboard|memoirs?)\b"
+    r"|\b(?:to|on|for|in|into|onto|about) (?:(?:my|our|the) )?(?:[\w'-]+ ){0,3}?[\w-]+'s board\b"
+    r"|\b(?:to|on|for|in|into|onto) (?:(?:my|our) )?" + _KIN + r"(?:'s)? board\b"
+    r"|\b(?:to|on) my (?:story ?)?board\b"
+    r"|\b(?:idea|note) (?:for|about) (?:(?:my|our) )?(?!family\b(?!'s))" + _KIN + r"\b", re.I)
+
+
+def _plain_said(text) -> str:
+    said = str(text or "").replace("\u2019", "'").strip()
+    return re.sub(r"^\W*(?:(?:hey|ok|okay) )?atlas[,:]? +", "", said, flags=re.I)
+
+
+def story_words(text) -> bool:
+    """True when these words are about someone's story, so they must stay off anything public."""
+    said = " ".join(_plain_said(text).split())
+    if _STORY_WORDS.search(said):
+        return True
+    try:
+        if not D.root(must=False):
+            return False
+        for folder in D._person_dirs():
+            try:
+                called = str(D._notes(folder)["profile"].get("called") or "")
+            except D.Refused:
+                called = ""
+            for name in (folder.name, called):
+                name = re.sub(r"\s*\([^()]*\)\s*$", "", name).strip()
+                if len(name) > 2 and re.search(r"(?<!\w)(?:to|on|for|about) " + re.escape(name) + r"(?!\w)",
+                                               said, re.I):
+                    return True
+    except (D.Refused, OSError):
+        return False
+    return False
+
+
+def hear_change(text) -> "dict | None":
+    """{"add": "idea"/"note", ...} or {"desk_open": ...} for a sentence about one person's story."""
+    said = _plain_said(text)
+    import jarvis_roadmap as RM
+    if not said or len(said) > 6000 or RM.names_roadmap(said):
+        return None
+    m = _OPEN_RX.fullmatch(" ".join(said.split()).rstrip(" .!?"))
+    if m:
+        try:
+            if not D.root(must=False):
+                return None
+            found = _named("me" if m.group("mine") else m.group("x"))
+            if not found and m.group("mine"):
+                found = _named("myself")
+        except (D.Refused, OSError):
+            return None
+        return {"desk_open": found[0][1] if len(found) == 1 else ""} if found else None
+    # An "idea" with no place named: ask where. Notes and lists keep their own.
+    command = said.split(":")[0]
+    unplaced = ({"ask_where": True} if (_IDEA_RX.match(said) or RM.add_shaped(said))
+                and not _NOTES_NAMED.search(command) else None)
+    m, mine = _ADD_RX.fullmatch(said), False
+    if m:
+        mine = bool(m.group("mine"))
+        who = "me" if mine else m.group("x")
+    else:
+        m = _ADD_NAME_RX.fullmatch(said)                    # "add an idea for Nana: ..."
+        if not m:
+            return unplaced
+        who = m.group("x")
+        # "add a note for Dad: buy batteries" is an ordinary note.
+        if (m.group("kind") or "").lower() == "note" and not re.search(r"stor|memoir", who, re.I):
+            return None
+    try:
+        found = _named(who) if D.root(must=False) else []
+        if not found and mine:
+            found, who = _named("myself"), "myself"
+    except (D.Refused, OSError):
+        found = []
+    # Without the word "story", only someone really on the desk makes it ours.
+    if not found and (mine or (not re.search(r"stor|memoir", said, re.I) and not story_words(said))):
+        return unplaced
+    words = re.sub(r"^\s*(?:[:,-]+|that says\b|saying\b|that\b|about\b)\s*", "", m.group("rest").strip(), flags=re.I)
+    words = " ".join(re.sub(r"^\s*[:,-]+\s*", "", words).split()).rstrip()
+    return {"add": (m.group("kind") or "idea").lower(), "who": " ".join(who.split()), "words": words}
+
+
+_WAITING = threading.Lock()
+
+
+def _gate(action: str, detail: dict, prompt: str):
+    import jarvis_gate
+    return jarvis_gate.check(action, detail, prompt=prompt)
+
+
+def _spawn(fn) -> None:
+    threading.Thread(target=fn, name="jarvis-story-card", daemon=True).start()
+
+
+def chat_request(heard: dict, *, wait_s: float = 1.5, gate=None, spawn=None) -> str:
+    """Put up the one story_add card; save only on a yes. Returns what to say."""
+    what = heard["add"]
+    if not heard.get("words"):
+        return f"What should the {what} say? Say it all in one go, like: add a {what} to their story: the words."
+    state, card_words = chat_plan({"add": what, "name": heard.get("who"), "words": heard["words"]})
+    if state.get("problem"):
+        said = str(state["problem"])
+        return said[:1].upper() + said[1:]
+    if not _WAITING.acquire(blocking=False):
+        return "A story card is already waiting for your yes. Answer that one first."
+    done, result = threading.Event(), {}
+
+    def run():
+        try:
+            verdict = (gate or _gate)("story_add", {"text": card_words}, card_words)
+            if getattr(verdict, "allowed", False) is not True:
+                result["say"] = "You didn't say yes, so nothing was added."
+                return
+            got = chat_run(state)
+            result["say"] = got["said"] if got.get("ok") else str(got.get("error"))
+        except Exception as exc:                            # noqa: BLE001
+            result["say"] = f"That did not work ({type(exc).__name__}), so nothing was added."
+        finally:
+            _WAITING.release()
+            done.set()
+
+    (spawn or _spawn)(run)
+    if done.wait(wait_s):
+        return result.get("say", "")
+    return (f"I've put up a card. The {what} is not saved yet: it is waiting for your yes on the card. "
+            "It stays on this PC.")
+
+
 def opens_book(heard: dict) -> str:
     """The person whose book view the app that asked should open, or "" when it should not."""
     found = heard.get("found") or []
@@ -1304,7 +1451,7 @@ def final_check(body: dict) -> dict:
         slips = [r for r in D.check(text) if r["kind"] == "double"]
         add(False, not slips, f"No doubled words in \"{path.stem}\".", "Look at: " + ", ".join(
             r["quote"] for r in slips[:6]) if slips else "", path)
-        people.update(D._names(text))
+        people.update(D._names(text, starts=True, known=said))
     if notes["share"] == "anyone":
         add(False, not people, "People named in it know about it.", "It may be read by anyone. Would each of these people "
             "mind: " + ", ".join(sorted(people.values())[:12]) + "?")
@@ -1328,6 +1475,7 @@ def finish(body: dict) -> dict:
     title = D._clean_name(body.get("title"), 80) or f"{folder.name} - stories"
     data = D.manuscript(title, [(p.stem, D._page_text(D._inside(p))[0]) for p in files], points=points, spacing=spacing)
     base = folder / FINISHED
+    D._may_write(base)
     base.mkdir(exist_ok=True)
     target = D._free_path(D._inside(base), title, ".docx")
     with open(target, "xb") as handle:
@@ -1436,6 +1584,14 @@ _SPARK = {"type": "object", "required": ["questions", "together", "angle", "angl
     "angle": {"type": "string", "enum": list(ANGLES)}, "angle_why": {"type": "string"}}}
 
 
+#: A question that takes for granted a link between two things.
+_LINKS = re.compile(r"\b(?:same|both|that (?:summer|winter|spring|autumn|year|day|night|week))\b", re.I)
+
+
+def _presumes(question: str, cards: str) -> bool:
+    return any(m.group(0).lower() not in cards.lower() for m in _LINKS.finditer(question))
+
+
 def spark(body: dict) -> dict:
     """Think with the board: questions about what is on it, cards that may belong together,
     and one shape to try from Atlas's own list. It never puts a card on the board."""
@@ -1462,17 +1618,17 @@ def spark(body: dict) -> dict:
             continue
         ids = list(dict.fromkeys(cards[n - 1]["id"] for n in row.get("cards") or []
                                  if isinstance(n, int) and 1 <= n <= len(cards)))
-        why = D._words(row.get("why"), 200)
-        if len(ids) >= 2 and D._own_words(why, text):
-            together.append({"cards": ids, "why": why})
-    qs = _kept(out.get("questions"), text, notes)
+        # The model's own reason is never shown: it has claimed things no card says
+        # ("both happened the same winter"). The words here are code's, and a question.
+        if len(ids) >= 2:
+            together.append({"cards": ids, "why": "Could these belong in one story?"})
+    qs = [q for q in _kept(out.get("questions"), text, notes) if not _presumes(q, text)]
     angle = ANGLES.get(out.get("angle"))
-    why = D._words(out.get("angle_why"), 200)
     if not qs and not together:
         raise D.Refused(D.MODEL_AWAY, 503)
     return {"help": "", "questions": qs, "together": together[:3],
             "angle": {"id": out["angle"], "name": angle[0], "about": angle[1],
-                      "why": why if D._own_words(why, text) else ""} if angle else None,
+                      "why": ""} if angle else None,
             "said": "Tap a question to put it under \"To ask\". The ideas stay yours."}
 
 

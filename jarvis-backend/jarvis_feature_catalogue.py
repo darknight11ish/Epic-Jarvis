@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 214 rows from features/features.json.
+The owner's feature list, as data: 215 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 cf6b1157683cd21adc97b54c9aa0a4d3579d9e3bd71524e8c0d95bfc27c8c369); the apps' Features pages read their own
+`features/features.json` (sha256 213ade26ffb89202e3e5fbb564ed8dc61e3d00e2ea679ed3327eef250c3971b4); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "cf6b1157683cd21adc97b54c9aa0a4d3579d9e3bd71524e8c0d95bfc27c8c369"
+SOURCE_SHA256 = "213ade26ffb89202e3e5fbb564ed8dc61e3d00e2ea679ed3327eef250c3971b4"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -205,7 +205,7 @@ FEATURES = (
         "what": "A back-and-forth voice conversation you start and stop, with no wake word between turns.",
         "where": "Press Start Live in the Atlas bar, or say \"Hey Atlas, let's talk\". On the phone, Live on Home or the Quick Settings tile. A PC hotkey can start and end it (asked for once, off until you pick one).",
         "asks": "Cards are still decided by tapping, never by voice. Ending Live never asks.",
-        "limit": "Not full-duplex, so a turn takes a couple of seconds. Your voice is checked once per Live session, not on every sentence, and side remarks meant for someone else are ignored and not kept.",
+        "limit": "Not full-duplex, so a turn takes a couple of seconds. Your voice is checked once per Live session, not on every sentence, and side remarks meant for someone else are ignored and not kept. It needs your voice trained, unless you turn on \"Use Atlas Live without voice training\" (off by default, one card): then it starts from a button, the phone must be unlocked, by voice it only adds timers, reminders and to-dos or cancels a timer, and web searches, lights, plugs and fans ask on a card.",
         "surface": "both",
         "covers": ["safety.live-stop", "talking", "phone-live"],
     },
@@ -940,7 +940,7 @@ FEATURES = (
         "group": "Notes and files",
         "title": "Tutorials and the FAQ",
         "what": "Step-by-step tutorials with your place kept, and the usual questions answered.",
-        "where": "PC: Brain, Tutorials and the FAQ. Phone: Brain, Tutorials and the FAQ. On the PC that one place also holds the \"Everything Atlas can do\" button.",
+        "where": "PC: Brain, Help, then Tutorials and the FAQ. Phone: More, then Help. On both, Help also holds \"Everything Atlas can do\".",
         "asks": "No card - reading works even while the connection is catching up.",
         "limit": "The two apps answer different questions, because they run into different problems. On the PC the two halves are drawn on one page: the questions both apps answer, then the ones only this computer's program has.",
         "surface": "both",
@@ -961,7 +961,7 @@ FEATURES = (
         "id": "web-search",
         "group": "Notes and files",
         "title": "Web search",
-        "what": "Atlas looks something up on the web. \"Find me an app that ...\" searches F-Droid, GitHub and the web for one, lists what each description doesn't mention, links Google Play's search and offers the app builder. It installs nothing.",
+        "what": "Atlas looks something up on the web. \"Find me an app that ...\" searches F-Droid, GitHub and the web for one after one approval card, lists what each description doesn't mention, links Google Play's search and offers the app builder. It installs nothing.",
         "where": "Just ask. The provider is chosen in Settings, Web search - SearXNG by default, then DuckDuckGo, Exa, Tavily, Brave and DeepSeek.",
         "asks": "A search straight from your own question goes without asking. After outside text, or when the search words would repeat something private, one card shows the exact words. A setting makes it ask every time.",
         "limit": "If the chosen provider is down, Atlas says so and offers to switch - it never silently uses another. Brave can cost money past its monthly credit, and DeepSeek charges $0.75 for 1,000 searches from the account's balance.",
@@ -1553,13 +1553,13 @@ FEATURES = (
         "id": "phone-settings-backup",
         "group": "Phone",
         "title": "Set up a new phone from a settings backup",
-        "what": "One password-locked file that holds this phone's own settings, so a new or wiped phone can be set up without going through every switch again.",
+        "what": "One password-locked file that holds this phone's settings and the notes, reminders, calendar and lists made on it, so a new or wiped phone can be set up again.",
         "where": "Settings, Phone settings backup. Save a backup asks for a password and then opens Android's own file picker; Restore from a backup asks for that password and opens the backup file.",
-        "asks": "No card, and nothing reaches the PC: you choose where the file goes, and a restore changes only this phone's settings.",
-        "limit": "The password is the only thing that opens the file - lose it and Atlas cannot recover the backup. Your pairing token is never in it, and neither are chats, saved memories, pictures or logs, so a restored phone pairs with your PC again. The PC's own backups are a different card, with a different recovery code.",
+        "asks": "No card, and nothing reaches the PC: you choose where the file goes. A restore replaces this phone's settings and only adds the notes, reminders and lists.",
+        "limit": "The password is the only thing that opens the file - lose it and Atlas cannot recover the backup. Your pairing token is never in it, and neither are chats, saved memories, automations, pictures or logs, so a restored phone pairs with your PC again. The PC's own backups are a different card, with a different recovery code.",
         "surface": "phone",
         "surface_reason": "The desktop has no counterpart and none is wanted: the PC's own backup is the Backups card, a different file with a different recovery code, and the phone cannot read or write it (docs/ARCHITECTURE.md section 8).",
-        "aliases": ["back up my phone settings", "restore my phone settings on a new phone", "move my settings to a new phone"],
+        "aliases": ["back up my phone settings", "restore my phone settings on a new phone", "move my settings to a new phone", "back up my notes and reminders"],
         "covers": [],
     },
     {
@@ -2003,7 +2003,7 @@ FEATURES = (
         "what": "Locked backups into a folder you pick, opened by one recovery code you set up once. Atlas can make them by itself each day when something changed, copy them to a cloud folder, USB drive or second PC, and back up before every update. Your phone reads what is in that folder and can ask the PC to make a new one. If you switch it on, your Story desk folder goes along in a second locked file (on the PC: Settings, Backups, or say \"turn on story backup\").",
         "where": "Settings, Backups. On the phone too, in Settings.",
         "asks": "Setting the folder raises one card. Restoring is one card that always needs Windows Hello. Turning automatic backups on, or adding a place, is one card each. With no recovery code set up yet, a backup asked for from the phone is written only once you say you have saved the code it shows.",
-        "limit": "Locked with a recovery code only you have, shown once - lose the code and the backups are useless, and Atlas cannot recover it. Atlas must be running for the daily backup. Atlas cannot prove from the phone that a backup opens: only the code opens one, and codes are only typed on the PC. Daily copies are kept for two weeks, the newest always, and older ones only if you mark them to keep. Backups made before you set up one code follow the old rule: the newest five. Erased facts stay in older backups until they age out. The story copy is made only from the PC, is kept for the newest two backups, and comes back into a new folder.",
+        "limit": "Locked with a recovery code only you have, shown once - lose the code and the backups are useless, and Atlas cannot recover it. Atlas must be running for the daily backup. Atlas cannot prove from the phone that a backup opens: only the code opens one, and codes are only typed on the PC. Atlas keeps the newest five copies, and older ones only if you mark them to keep. Backups made before you set up one code follow the old rule: the newest five. Erased facts stay in older backups until they age out. The story copy is made only from the PC, is kept for the newest two backups, and comes back into a new folder.",
         "surface": "both",
         "aliases": ["backups", "makes one locked backup file into a folder i pick", "back up my family stories"],
         "covers": ["settings.backup", "backups"],
@@ -2544,5 +2544,16 @@ FEATURES = (
         "surface": "both",
         "aliases": ["plugins", "drop-in plugins", "plugin list", "turns one of your drop-in plugins on or off when i ask in chat"],
         "covers": [],
+    },
+    {
+        "id": "privacy-page",
+        "group": "Safety",
+        "title": "The Privacy page",
+        "what": "One page that gathers the main privacy controls and links: what may leave your PC, what Atlas remembers, what it may do, and where your locks and backups are. It is not every record Atlas keeps on this PC. It only shows and opens: every switch stays where it was.",
+        "where": "PC: Brain, then Privacy. Phone: More, then Privacy.",
+        "asks": "No. It changes nothing.",
+        "limit": "Some lines say Open instead of On or Off; the place it opens shows the state.",
+        "surface": "both",
+        "covers": ["brain.tab.privacy"],
     },
 )

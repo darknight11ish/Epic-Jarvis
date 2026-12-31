@@ -2089,7 +2089,9 @@ def t_restore_never_writes_outside_its_own_folders():
 def _fake_backup(folder: Path, name: str, size: int = None, age_s: float = 0) -> Path:
     """A file that looks like a backup by name and size (not openable)."""
     f = folder / name
-    f.write_bytes(b"x" * (size if size is not None else B.MIN_FILE_BYTES + 50))
+    body = b"x" * (size if size is not None else B.MIN_FILE_BYTES + 50)
+    f.write_bytes((B.MAGIC + body)[:len(body)])
+    B._auto().note_own(name)          # as if this PC had written it
     t = time.time() - age_s
     os.utime(f, (t, t))
     return f
@@ -3819,7 +3821,8 @@ def _restore_once(conf, backups, out, *, safety_fn=None, apply_fn=None):
     real_audit = B._audit
     B._audit = collector
     try:
-        B.request_restore({"name": out["name"], "code": out["recovery_code"]}, here=True,
+        B.request_restore({"name": out["name"], "code": out["recovery_code"],
+                           "permissions": True}, here=True,
                           gate=approve, tier_of=tier_ask, spawn=sync_spawn,
                           armed=lambda: True, safety_fn=safety_fn, apply_fn=apply_fn)
     finally:
@@ -4054,7 +4057,7 @@ def t_m1_a_backup_carrying_the_record_file_is_refused():
                      json.dumps({"outcome": "INJECTED", "message": "INJECTED"}))
     code = B.generate_code()
     (backups / "crafted.jbak").write_bytes(B.encrypt_blob(buf.getvalue(), code))
-    B.request_restore({"name": "crafted.jbak", "code": code}, here=True,
+    B.request_restore({"name": "crafted.jbak", "code": code, "permissions": True}, here=True,
                       gate=approve, tier_of=tier_ask, spawn=sync_spawn,
                       armed=lambda: True)
     res = B.take_restore_result() or {}
@@ -4115,7 +4118,7 @@ def t_m1v1_a_mixed_case_bookkeeping_entry_cannot_land_on_ntfs():
     # through the whole restore route as well, so the receipt is right too
     code = B.generate_code()
     (backups / "crafted-case.jbak").write_bytes(B.encrypt_blob(crafted, code))
-    B.request_restore({"name": "crafted-case.jbak", "code": code}, here=True,
+    B.request_restore({"name": "crafted-case.jbak", "code": code, "permissions": True}, here=True,
                       gate=approve, tier_of=tier_ask, spawn=sync_spawn,
                       armed=lambda: True)
     res = B.take_restore_result() or {}

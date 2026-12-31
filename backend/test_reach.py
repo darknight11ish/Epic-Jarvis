@@ -896,11 +896,21 @@ def t_what_can_go_out():
           "stays on this pc" not in said and "nothing leaves" not in said)
     check("... and it says no exact words are kept",
           any("no list of the exact words" in n for n in o["notes"]))
-    find = [r for r in rows if "Find me an app" in r["name"]][0]
-    import inspect
-    import jarvis_app_finder as F
-    check("... Find me an app: the line says Lockdown does not stop it, while it does not",
-          ("NOT" in find["lockdown"]) == ("lockdown" not in inspect.getsource(F).lower()), find)
+    by = {r["name"]: r for r in rows}
+    find = by['"Find me an app"']
+    check("... Find me an app: the line says it asks on a card, under Lockdown too",
+          "card" in find["asks"] and find["lockdown"] == "Asks", find)
+    for name in ("Google Calendar and Tasks, reading",
+                 "First download of a missing memory-search or voice-check model"):
+        check(f"... {name}: the line says Lockdown stops it",
+              by[name]["lockdown"] == "Stops it", by[name])
+    free = by["Free cloud when the PC is off (off as shipped)"]
+    check("... the phone's free cloud: the card shows it all and names every company",
+          "every word sent" in free["sends"] and "every company" in free["sends"]
+          and "160" not in free["sends"], free)
+    check("... OpenRouter: the note says every request asks it to keep nothing",
+          any("Every OpenRouter request" in n for n in o["notes"])
+          and "without asking openrouter" not in said)
 
 
 def t_both_apps_say_the_same_words():
