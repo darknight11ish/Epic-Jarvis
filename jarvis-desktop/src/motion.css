@@ -1,7 +1,18 @@
 /* The Motion setting's styles (2026-12-21, motion.js). Standard adds nothing,
    so this file changes no page until the owner picks something else. Linked
    after the page's own stylesheets so it wins over their speeds. Movement
-   only: no colour and no size, so nothing is ever hidden by it. */
+   only: no size, so nothing is ever hidden by it. The one colour here is the
+   "theme colours in animations" switch turned off. The overall speed is not
+   here: motion.js sets it on each animation as it starts. */
+
+/* A delay runs out before the page can set an animation's speed, so delays
+   are stretched here (motion.js sets the attribute). */
+:root { --anim-stretch: 2; }
+:root[data-anim-speed="three_quarters"] { --anim-stretch: 1.3333; }
+:root[data-anim-speed="full"] { --anim-stretch: 1; }
+:root[data-anim-colours="atlas"] {
+  --anim-rgb: 56 240 255;
+}
 
 :root[data-motion="calm"] {
   --ease: ease-out;
@@ -83,12 +94,14 @@ html.jarvis-asleep *::after {
 }
 
 .view:not([hidden]),
+.tabpanel:not([hidden]),
 body.settings-grouped main.page > :not([data-other-group]) {
   animation: page-fade calc(260ms * var(--pace, 1)) ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .view:not([hidden]),
+  .tabpanel:not([hidden]),
   body.settings-grouped main.page > :not([data-other-group]) {
     animation: none;
   }

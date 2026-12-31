@@ -1,0 +1,1 @@
+- **Nothing is drawn over the Atlas face (2026-12-30).** The Sci-fi line is left out round anything that holds a face, and it goes round one changed group (the Home message box and buttons, waiting cards, a tab panel, a section you just opened), never the whole screen, and the small sent and approved pictures now appear low on the screen. The face's own animation is unchanged.

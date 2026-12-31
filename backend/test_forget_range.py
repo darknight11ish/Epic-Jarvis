@@ -503,7 +503,7 @@ def _world_with_things():
     w.a = w.fact("The owner moved to Leeds", at(2026, 9, 3))
     w.b = w.fact("The owner's lease ends in December", at(2026, 9, 6))
     with closing(sqlite3.connect(w.mem.path)) as c:
-        c.execute("UPDATE facts SET valid_to=? WHERE id=?", (at(2026, 12, 31), w.b))
+        c.execute("UPDATE facts SET valid_to=? WHERE id=?", (at(2099, 12, 31), w.b))
         c.commit()
     w.keep = w.fact("The owner likes pears", at(2026, 9, 8))
     w.chat("conv-trip-00001", "Plan the trip to Rome", at(2026, 9, 4, 9), answer="Sure - when?")

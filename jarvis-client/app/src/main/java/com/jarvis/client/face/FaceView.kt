@@ -1,5 +1,6 @@
 package com.jarvis.client.face
 
+import com.jarvis.client.ui.parts.marksFace
 import android.opengl.GLSurfaceView
 import android.os.SystemClock
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -538,6 +539,8 @@ fun FaceView(
     }
     Box(
         modifier
+            // No Sci-fi line on, over or round a face (the owner, 2026-12-30).
+            .marksFace()
             .semantics {
                 contentDescription = spoken
                 liveRegion = LiveRegionMode.Polite
