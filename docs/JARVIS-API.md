@@ -1031,7 +1031,8 @@ glass on the bars and tabs, like iOS) is the desktop's only; `aurora_glass` (see
 over a soft colour field) is on both. Each app keeps its own: the desktop in localStorage
 `jarvis.liquid` (`off`/`aurora`/`liquid`) and `jarvis.liquidClear` (0-100, `liquid.js`), the phone
 in its Look record (`Look.liquid`, `Look.liquidClear`). `more` and `less` move the slider 25 and
-turn that theme on; `off` leaves the other theme alone. The words "liquid glass" mean this from
+turn that theme on; `off` leaves the other theme alone. For `liquid_glass` the slider runs from
+tinted and frosted (0) to ultra clear (100). The words "liquid glass" mean this from
 this date; before, they meant `glass`. Paint and movement only.
 
 **Faces and the glass look in everyday words** (2026-12-23). "load the dragon model",

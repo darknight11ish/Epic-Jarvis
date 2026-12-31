@@ -69,9 +69,32 @@ export const LIQUID_RANGES = Object.freeze({
   board: Object.freeze({ solid: 0.97, clear: 0.84 }),
   nav: Object.freeze({ solid: 0.92, clear: 0.34 }),
   card: Object.freeze({ solid: 0.94, clear: 0.56 }),
-  /* Liquid Glass is far clearer than Aurora, but only on bars and tabs. */
-  clearNav: Object.freeze({ solid: 0.7, clear: 0.1 }),
+  /* Liquid Glass alone, and only on bars and tabs: the slider runs from
+     "tinted" (nearly solid) to "ultra clear", as Apple's does. */
+  clearNav: Object.freeze({ solid: 0.92, clear: 0.08 }),
 });
+
+/** Liquid Glass: blur behind the glass (px) and accent tint mixed into it (%),
+ *  at the tinted end and the ultra clear end of the slider. */
+export const LIQUID_FROST = Object.freeze({ solid: 11, clear: 1.5 });
+export const LIQUID_TINT = Object.freeze({ solid: 14, clear: 0 });
+
+const between = (range, clear) =>
+  Math.round((range.solid + (range.clear - range.solid) * (normaliseClear(clear) / 100)) * 10) / 10;
+export const frostAt = (clear) => between(LIQUID_FROST, clear);
+export const tintAt = (clear) => between(LIQUID_TINT, clear);
+
+/**
+ * One number that slows or speeds every glass movement: a multiplier on each
+ * duration, read from the CSS variable --motion-slow on <html>. 1 is the
+ * default pace (already calm: half of Atlas's first motion clips); 2 is twice
+ * as slow. An animation speed setting only has to set that variable.
+ */
+export function slowness(doc) {
+  const raw = doc.defaultView?.getComputedStyle?.(doc.documentElement).getPropertyValue("--motion-slow");
+  const n = parseFloat(raw ?? "");
+  return Number.isFinite(n) && n > 0 ? Math.min(4, Math.max(0.25, n)) : 1;
+}
 
 /** From this "see-through" value up, muted text is drawn as full text. */
 export const LIQUID_FULL_TEXT_AT = 75;
@@ -126,6 +149,8 @@ export function paintLiquid(mode, clear, root = globalThis.document?.documentEle
     root.removeAttribute("data-liquid");
     root.removeAttribute("data-liquid-text");
     for (const s of vars) root.style?.removeProperty(name(s));
+    root.style?.removeProperty("--lg-frost");
+    root.style?.removeProperty("--lg-tint");
     return;
   }
   const c = normaliseClear(clear);
@@ -133,6 +158,8 @@ export function paintLiquid(mode, clear, root = globalThis.document?.documentEle
   if (c >= LIQUID_FULL_TEXT_AT) root.setAttribute("data-liquid-text", "full");
   else root.removeAttribute("data-liquid-text");
   for (const s of vars) root.style?.setProperty(name(s), `${Math.round(keepAt(s, c) * 1000) / 10}%`);
+  root.style?.setProperty("--lg-frost", `${frostAt(c)}px`);
+  root.style?.setProperty("--lg-tint", `${tintAt(c)}%`);
 }
 
 function save(key, value, storage) {
@@ -405,6 +432,99 @@ function followPointer(doc) {
   }, { passive: true });
 }
 
+/* ---------------------------------------- Liquid Glass alone: touch and edge */
+
+export const TOUCH_MS = 1100;
+
+/**
+ * A press lights the glass from under the pointer and the light spreads through
+ * THAT pane only - never its neighbours, so one thing lights at a time.
+ */
+function followTouch(doc) {
+  const win = doc.defaultView;
+  doc.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || calm(doc)) return;
+    if (doc.documentElement.getAttribute("data-liquid") !== "liquid") return;
+    if (doc.documentElement.getAttribute("data-theme") === "high-contrast") return;
+    const el = event.target?.closest?.(CLEAR_REFRACT_SELECTOR);
+    if (!el || el.matches(".shell, .widget-shell")) return;
+    const rect = el.getBoundingClientRect();
+    const pane = doc.createElement("div");
+    pane.className = "lg-touch";
+    pane.setAttribute("aria-hidden", "true");
+    Object.assign(pane.style, {
+      left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`,
+      borderRadius: win.getComputedStyle(el).borderRadius,
+    });
+    const light = doc.createElement("i");
+    const size = Math.min(260, Math.max(rect.width, rect.height));
+    Object.assign(light.style, {
+      left: `${event.clientX - rect.left - size / 2}px`, top: `${event.clientY - rect.top - size / 2}px`,
+      width: `${size}px`, height: `${size}px`,
+    });
+    pane.appendChild(light);
+    doc.body.appendChild(pane);
+    if (!light.animate) return void pane.remove();
+    const run = light.animate(
+      [
+        { transform: "scale(0.2)", opacity: 0 },
+        { transform: "scale(0.9)", opacity: 1, offset: 0.3 },
+        { transform: "scale(1.8)", opacity: 0 },
+      ],
+      { duration: TOUCH_MS * slowness(doc), easing: "ease-out" },
+    );
+    run.id = "lg-touch";
+    run.onfinish = () => pane.remove();
+  });
+}
+
+/**
+ * The scroll edge: while the settings search floats over the page, what slides
+ * under it softens and fades first, so the words on the glass stay readable.
+ */
+function createScrollEdge(doc) {
+  const win = doc.defaultView;
+  let edge = null;
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const search = doc.querySelector(".settings-search");
+    const rect = search?.getBoundingClientRect();
+    const show = doc.documentElement.getAttribute("data-liquid") === "liquid" &&
+      doc.documentElement.getAttribute("data-theme") !== "high-contrast" &&
+      rect && rect.width > 0 && rect.top <= 10;
+    if (!show) {
+      edge?.classList.remove("on");
+      return;
+    }
+    if (!edge) {
+      edge = doc.createElement("div");
+      edge.className = "lg-edge";
+      edge.setAttribute("aria-hidden", "true");
+      doc.body.appendChild(edge);
+    }
+    Object.assign(edge.style, {
+      left: `${rect.left}px`, width: `${rect.width}px`, height: `${rect.bottom + 22}px`,
+    });
+    edge.classList.add("on");
+  };
+  const schedule = () => { if (!frame) frame = win.requestAnimationFrame(update); };
+  doc.addEventListener("scroll", schedule, { capture: true, passive: true });
+  win.addEventListener("resize", schedule);
+  new win.MutationObserver(schedule)
+    .observe(doc.documentElement, { attributes: true, attributeFilter: ["data-liquid", "data-theme"] });
+  schedule();
+}
+
+/** A window you are not using: its glass dims, as Apple's does. */
+function followFocus(win) {
+  const root = win.document.documentElement;
+  win.addEventListener("blur", () => {
+    if (root.getAttribute("data-liquid") === "liquid") root.setAttribute("data-liquid-away", "");
+  });
+  win.addEventListener("focus", () => root.removeAttribute("data-liquid-away"));
+}
+
 /** Keeps an open window in step, as glass-look.js's followGlass does. */
 export function followLiquid(win = globalThis.window, storage = globalThis.localStorage) {
   if (!win?.document) return () => {};
@@ -418,6 +538,9 @@ export function followLiquid(win = globalThis.window, storage = globalThis.local
   repaint();
   createRefraction(win.document);
   followPointer(win.document);
+  followTouch(win.document);
+  createScrollEdge(win.document);
+  followFocus(win);
   createDrops(win.document);
   return () => {
     win.removeEventListener("storage", onStorage);

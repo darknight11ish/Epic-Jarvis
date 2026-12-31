@@ -106,6 +106,28 @@ await check("every page wears it, and the desktop app's main window too", () => 
   assert.ok(boot.includes('"liquid.css"') && boot.includes('"liquid-follow.js"'));
 });
 
+await check("the slider runs from tinted and frosted to ultra clear", () => {
+  assert.ok(L.frostAt(0) > L.frostAt(50) && L.frostAt(50) > L.frostAt(100));
+  assert.ok(L.tintAt(0) > L.tintAt(100) && L.tintAt(100) === 0);
+  const root = fakeRoot();
+  L.paintLiquid("liquid", 50, root);
+  assert.ok(root.vars["--lg-frost"] && root.vars["--lg-tint"]);
+  L.paintLiquid("off", 50, root);
+  assert.deepEqual(root.vars, {});
+});
+
+await check("one variable slows every glass movement, and nothing caps the frame rate", async () => {
+  const doc = (v) => ({ documentElement: {}, defaultView: { getComputedStyle: () => ({ getPropertyValue: () => v }) } });
+  assert.equal(L.slowness(doc("")), 1);
+  assert.equal(L.slowness(doc(" 2 ")), 2);
+  assert.equal(L.slowness(doc("0")), 1);
+  const drop = await import("../src/liquid-drop.js");
+  assert.ok(drop.DROP_MS >= 1200, "a calm pace");
+  for (const f of ["src/liquid.js", "src/liquid-drop.js"]) {
+    assert.ok(!/setInterval|1000 \/ (30|60)/.test(read(f)), f);
+  }
+});
+
 /* ---- contrast -------------------------------------------------------- */
 
 const css = read("src/theme.css");
@@ -153,6 +175,18 @@ for (const theme of ["deep-space", "paper"]) {
           const r = ratio(colour(ink), ground);
           assert.ok(r >= 4.5, `${surfaceName} at ${clear}: ${name} is ${r.toFixed(2)}`);
         }
+      }
+    }
+  });
+
+  await check(`${theme}: words on Liquid Glass tabs stay readable from tinted to ultra clear`, () => {
+    const under = over(rgb("--info-rgb"), over(rgb("--accent-rgb"), bg, 0.2), 0.22);
+    for (let clear = 0; clear <= 100; clear += 5) {
+      const tinted = over(rgb("--accent-rgb"), surface, L.tintAt(clear) / 100);
+      const ground = over(tinted, under, L.keepAt("clearNav", clear) * surface[3]);
+      for (const [name, ink] of Object.entries(inks(t, clear))) {
+        const r = ratio(colour(ink), ground);
+        assert.ok(r >= 4.5, `clearNav at ${clear}: ${name} is ${r.toFixed(2)}`);
       }
     }
   });

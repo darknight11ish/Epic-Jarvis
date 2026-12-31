@@ -252,6 +252,115 @@ html[data-liquid="liquid"]:not([data-theme="high-contrast"]) body .card:not(.she
   outline: none;
 }
 
+/* ---- Liquid Glass alone: the current material ---------------------------
+   From Apple's published description of Liquid Glass as of iOS 27 (more
+   diffusion, a darker edge, brighter highlights, a slider from tinted to
+   ultra clear, a soft scroll edge, light under your finger). Durations are
+   all multiplied by --motion-slow (1 unless a speed setting says more). */
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]) {
+  --lg-light: color-mix(in srgb, var(--text) 56%, transparent);
+  --lg-edge: rgb(var(--shade-rgb) / 0.6);
+}
+
+html[data-liquid="liquid"][data-theme="paper"] {
+  --lg-light: var(--surface-1);
+  --lg-edge: rgb(var(--shade-rgb) / 0.22);
+}
+
+/* Tint and frost follow the slider. */
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]) :is(.rail, .settings-rail, .settings-jump, #hud-stage-nav, .settings-search) {
+  background-color: color-mix(in srgb,
+    color-mix(in srgb, rgb(var(--accent-rgb)) var(--lg-tint, 0%), var(--surface-1))
+    var(--lg-keep-clear-nav), transparent);
+}
+
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]) :is(.rail, .settings-rail, .settings-jump, #hud-stage-nav, .settings-search) {
+  -webkit-backdrop-filter: blur(var(--lg-frost, 4px)) saturate(170%);
+  backdrop-filter: blur(var(--lg-frost, 4px)) saturate(170%);
+}
+
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]) :is(.rail, .settings-rail, .settings-jump, #hud-stage-nav, .settings-search)[style*="--lg-refract"] {
+  backdrop-filter: blur(var(--lg-frost, 4px)) var(--lg-refract, blur(0px)) saturate(170%);
+}
+
+/* The darker edge that lifts the pane off what is behind it. */
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]) :is(.shell, .rail, .settings-rail, .settings-jump, #hud-stage-nav, .settings-search) {
+  box-shadow:
+    inset var(--lg-sx, 1.5px) var(--lg-sy, 1.5px) 1px -0.5px var(--lg-light),
+    inset calc(var(--lg-sx, 1.5px) * -1) calc(var(--lg-sy, 1.5px) * -1) 1px -0.5px var(--lg-light),
+    inset 0 0 0 0.5px var(--lg-rim),
+    inset 0 0 18px var(--lg-glow),
+    0 0 0 1px var(--lg-edge),
+    0 10px 30px var(--lg-shadow);
+  transition: box-shadow calc(700ms * var(--motion-slow, 1)) ease,
+    background-color calc(700ms * var(--motion-slow, 1)) ease;
+}
+
+/* A window you are not using: flatter glass, so the one you are on stands out. */
+html[data-liquid="liquid"][data-liquid-away] :is(.rail, .settings-rail, .settings-jump, #hud-stage-nav, .settings-search) {
+  box-shadow: inset 0 0 0 0.5px var(--lg-rim), 0 4px 12px var(--lg-shadow);
+}
+
+/* Words on very clear glass keep a soft halo of the page's colour. */
+html[data-liquid="liquid"][data-liquid-text="full"]:not([data-theme="high-contrast"]) :is(.rail-item, .hud-nav-tab, .settings-rail button) {
+  text-shadow: 0 0 6px var(--bg-window), 0 0 2px var(--bg-window);
+}
+
+/* A press lifts the control toward you, then settles back. */
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]):not([data-motion="still"]) :is(.rail-item, .hud-nav-tab, .settings-rail button, .choices button) {
+  transition: transform calc(520ms * var(--motion-slow, 1)) cubic-bezier(0.3, 1.5, 0.5, 1),
+    background-color calc(360ms * var(--motion-slow, 1)) ease,
+    border-color calc(360ms * var(--motion-slow, 1)) ease;
+}
+
+html[data-liquid="liquid"]:not([data-theme="high-contrast"]):not([data-motion="still"]) :is(.rail-item, .hud-nav-tab, .settings-rail button, .choices button):active {
+  transform: scale(1.045);
+}
+
+/* The light under your finger (liquid.js). One pane at a time. */
+.lg-touch {
+  position: fixed;
+  z-index: 41;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lg-touch i {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--text) 20%, transparent), var(--lg-glow) 50%, transparent);
+}
+
+/* The scroll edge under the floating search. */
+.lg-edge {
+  position: fixed;
+  top: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(to bottom, var(--bg-window) 8%, transparent);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent);
+  transition: opacity calc(500ms * var(--motion-slow, 1)) ease;
+}
+
+.lg-edge.on { opacity: 0.9; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-liquid="liquid"] :is(.rail-item, .hud-nav-tab, .settings-rail button, .choices button):active { transform: none; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-liquid="liquid"] :is(.rail, .settings-rail, .settings-jump, #hud-stage-nav, .settings-search) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .lg-edge { display: none; }
+}
+
 /* ---- the drop (liquid-drop.js) ----------------------------------------- */
 .lg-drop {
   position: fixed;
@@ -270,6 +379,7 @@ html[data-liquid="liquid"]:not([data-theme="high-contrast"]) body .card:not(.she
 
 /* Lifted: while it moves or is held. Clearer, brighter, and a real lens. */
 .lg-drop.lifted {
+  transition: box-shadow calc(400ms * var(--motion-slow, 1)) ease;
   background: color-mix(in srgb, var(--text) 3%, transparent);
   box-shadow:
     inset 2px 2px 2px -1px var(--lg-light),

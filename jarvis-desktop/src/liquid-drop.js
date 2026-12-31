@@ -11,7 +11,7 @@
  * window's layout or markup changes. Nothing moves when motion is off or
  * Windows asks for reduced motion, and there is no drop in any other theme.
  */
-import { calm, makeLens } from "./liquid.js";
+import { calm, makeLens, slowness } from "./liquid.js";
 
 /** Tab groups: the drop stays, and can be dragged. */
 export const DROP_NAV = Object.freeze([
@@ -21,8 +21,10 @@ export const DROP_NAV = Object.freeze([
 /** Rows of choices: the drop appears only while it travels. */
 export const DROP_CHOICES = Object.freeze({ group: ".choices", chosen: '.choice[aria-pressed="true"]', item: ".choice" });
 
-export const DROP_MS = 620;
-const STEPS = 48;
+/* A calm pace (2026-12-30, the owner: animations are way too fast): half the
+   speed of the first build. --motion-slow stretches or shortens it. */
+export const DROP_MS = 1240;
+const STEPS = 72;
 
 /**
  * The frames of one trip, from one box to another: a damped spring for the
@@ -30,7 +32,7 @@ const STEPS = 48;
  * { t, x, y, sx, sy } with x/y the offset from the destination.
  */
 export function dropFrames(from, to, steps = STEPS) {
-  const damping = 0.7;
+  const damping = 0.76;
   const omega = 13; // per whole trip
   const omegaD = omega * Math.sqrt(1 - damping * damping);
   const place = (t) =>
@@ -134,7 +136,7 @@ export function createDrops(doc) {
         offset: f.t,
         transform: `translate(${f.x.toFixed(2)}px, ${f.y.toFixed(2)}px) scale(${f.sx.toFixed(3)}, ${f.sy.toFixed(3)})`,
       })),
-      { duration: DROP_MS, easing: "linear" },
+      { duration: DROP_MS * slowness(doc), easing: "linear" },
     );
     run.id = "lg-drop";
     state.run = run;

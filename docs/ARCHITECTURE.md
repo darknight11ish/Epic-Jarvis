@@ -3169,8 +3169,12 @@ and in this paragraph.
 **One-sided for now: Liquid Glass** (2026-12-30). Aurora Glass is on both apps; Liquid Glass
 (bending bars and tabs, the draggable drop) is the desktop's only. On the desktop it bends only
 what is inside Atlas's own windows (Windows does not let a page read the desktop behind the Atlas
-bar). The phone needs an AGSL bend over a captured layer; it is the next step, after the look has
-been approved on the PC.
+bar). The phone version is not built: its tabs row sits above the list rather than over it, so there
+is nothing under it to bend without rearranging Home, and it could not be looked at where this was
+written (no emulator). It waits until the owner has approved the look on the PC.
+
+Its movements are all multiplied by one CSS variable, `--motion-slow` (1 by default), which is where
+an animation speed setting plugs in. No frame rate is capped: they run at the screen's own rate.
 
 **The notice for a late update check (2026-12-27, JARVIS-API §158.6) is the PC's only.** It is about the PC's own update; the phone hears of it through the progress updates, when those are on.
 
