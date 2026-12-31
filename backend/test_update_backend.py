@@ -173,7 +173,7 @@ def _make_root() -> Path:
 
 
 @contextmanager
-def _no_pin(repo, *, ref=None, say=print, installed=""):
+def _no_pin(repo, *, ref=None, say=print, installed="", managed=False):
     """`deploy_source`'s answer for a fixture that is NOT a git checkout.
 
     The Q5 pin (2026-11-27) resolves a commit before anything runs, and every
@@ -4671,11 +4671,19 @@ def _with_source_pubkey(pubkey):
 
 @contextmanager
 def _with_feed(manifest):
-    """Make the REAL `read_published_release` read `manifest`, with no network."""
+    """Make the REAL `read_published_release` read `manifest`, with no network.
+
+    Pass an exception instance instead of a dict to make the feed unreadable.
+    """
     before = (U.updater_endpoint, U._open_json)
     U.updater_endpoint = (lambda repo:
                           "https://example.invalid/desktop-latest/latest.json")
-    U._open_json = lambda url: dict(manifest)
+    if isinstance(manifest, BaseException):
+        def opener(url):
+            raise manifest
+    else:
+        opener = lambda url: dict(manifest)
+    U._open_json = opener
     try:
         yield
     finally:
@@ -4757,9 +4765,60 @@ def t_the_release_the_app_chose_wins_over_a_newer_published_one():
             got = U.resolve_deploy_commit(repo)
         check("an unsigned pin that does not match the verified manifest is refused",
               got["commit"] == "" and got.get("refuse") is True, got)
+        with _with_env_pin(newer[:12], "0.2.1068", None):
+            got = U.resolve_deploy_commit(repo)
+        check("the installed app's real 12-character unsigned pin matches the "
+              "verified manifest's full commit by prefix",
+              got["commit"] == newer and got.get("release_version") == "0.2.1068",
+              got)
+        with _with_env_pin(newer[:12], "0.2.1067", None):
+            got = U.resolve_deploy_commit(repo)
+        check("... a short pin with the wrong version is still refused",
+              got["commit"] == "" and got.get("refuse") is True, got)
 
 
-def t_the_app_deploys_origin_main_not_the_checkout_s_head():
+def t_the_installs_own_short_pin_still_updates_to_the_signed_release():
+    """The app's build commit is 12 characters (`build.rs` uses `--short=12`).
+
+    `this_build_pin` is therefore an unsigned 12-character pin. It must still
+    update when it matches the verified manifest's full signed commit; before
+    this test the code required all 40 characters and refused the app's own
+    "Update everything" when nothing was newer.
+    """
+    root = _make_root()
+    fixture = _pin_repo(root)
+    repo, backend = fixture["repo"], fixture["backend"]
+    key, key_id, pubkey = _source_key()
+    version = "0.2.519"
+    manifest = _manifest(
+        version, fixture["origin"],
+        _sign_source(key, key_id, version, fixture["origin"]))
+    seen, said = {}, []
+    fake = FakeRun(_refusal_then_suites(repo, backend))
+    with (_with_source_pubkey(pubkey), _with_feed(manifest),
+          _with_env_pin(fixture["origin"][:12], version, None)):
+        code = U.update(repo, backend, "responsive", run=fake, say=said.append,
+                        clock=lambda: 0.0, timings_path=root / "timings.json",
+                        deploy=_pin_deploy(backend, seen), full_proof=True)
+    check("the installed app's 12-character pin updates to the manifest's full "
+          "signed commit",
+          code == 0 and seen.get("sha") == fixture["origin"],
+          (code, seen.get("sha"), fixture["origin"]))
+    check("... and the PIN line names the signed release",
+          any(line.startswith("PIN  the published desktop release 0.2.519")
+              for line in said),
+          [line for line in said if line.startswith("PIN")])
+    check("... and its throwaway copy is gone when the run ends",
+          _only_worktree(repo), _worktrees(repo))
+
+
+def t_a_deploy_managed_install_without_a_signed_release_refuses_origin_main():
+    """Audit H-1: a deploy-managed install must not fall back to origin/main.
+
+    Before the follow-up it deployed origin/main whenever the manifest named
+    no commit. That is an unsigned code choice, so a deploy-managed install
+    now refuses; a newer origin/main is not a fallback.
+    """
     root = _make_root()
     fixture = _pin_repo(root)
     repo, backend = fixture["repo"], fixture["backend"]
@@ -4771,32 +4830,23 @@ def t_the_app_deploys_origin_main_not_the_checkout_s_head():
                         clock=lambda: 0.0, timings_path=root / "timings.json",
                         deploy=_pin_deploy(backend, seen), full_proof=True)
     tail = "\n".join(said)
-    check("the checkout really is one commit behind origin/main (the fixture)",
+    check("the fixture really has a newer origin/main to fall back to",
           fixture["head"] != fixture["origin"]
-          and _pin_git(repo, "rev-parse", "HEAD") == fixture["head"]
           and _pin_git(repo, "rev-parse", "origin/main") == fixture["origin"],
           fixture["head"])
-    check("the app-triggered update deploys origin/main's commit, NOT the "
-          "checkout's HEAD",
-          code == 0 and seen.get("sha") == fixture["origin"],
-          (code, seen.get("sha"), fixture["origin"], fixture["head"]))
-    check("... from a clean DETACHED copy (no branch of the owner's is moved)",
-          seen.get("head_ref") == "HEAD" and seen.get("status") == "",
-          (seen.get("head_ref"), seen.get("status")))
-    check("... carrying that commit's bytes, not the checkout's",
-          seen.get("base") == NEW["one.py"], seen.get("base"))
-    check("... and the run says so: the PIN line names the commit and that it is "
-          "not this folder's HEAD",
-          any(line.startswith("PIN  ") and fixture["origin"][:12] in line
-              and "not from this folder's own HEAD" in line for line in said),
-          [line for line in said if line.startswith("PIN")])
-    check("... the run finished and proved the live files against the PINNED "
-          "tree (the checkout's base holds the other bytes)",
-          code == 0 and "ALL DONE" in tail, (code, said[-6:]))
-    suites = [cmd for cmd in fake.calls if not _is_patcher(cmd)]
-    check("... and the proof ran the PINNED tree's suites, not the checkout's",
-          bool(suites) and str(repo) not in suites[0][2],
-          suites[0][:3] if suites else [])
+    check("a deploy-managed install with no signed release commit REFUSES "
+          "rather than deploying origin/main",
+          code == 1 and seen == {} and "REFUSED" in tail,
+          (code, seen, said[-6:]))
+    check("... and the sentence states the deploy-managed rule and that "
+          "origin/main and the folder were NOT deployed",
+          "deploy-managed" in tail and "signed commit" in tail
+          and "origin/main and the manifest's own commit were NOT deployed "
+              "in its place" in tail,
+          said[-8:])
+    check("... no patch stack, suite or throwaway copy ran",
+          fake.calls == [] and _only_worktree(repo),
+          (fake.calls[:2], _worktrees(repo)))
     check("the owner's checkout is untouched: same HEAD, same bytes, no new "
           "branch, nothing uncommitted",
           _pin_git(repo, "rev-parse", "HEAD") == fixture["head"]
@@ -4805,8 +4855,6 @@ def t_the_app_deploys_origin_main_not_the_checkout_s_head():
           and (repo / "jarvis-backend" / "one.py").read_bytes() == OLD["one.py"],
           (_pin_git(repo, "rev-parse", "HEAD"),
            _pin_git(repo, "status", "--porcelain")))
-    check("... and the throwaway copy is GONE when the run ends",
-          _only_worktree(repo), _worktrees(repo))
 
 
 def t_a_manual_ref_head_still_deploys_the_commit_head_names():
@@ -4928,11 +4976,15 @@ def t_a_pin_that_cannot_be_made_refuses_instead_of_deploying_the_checkout():
     check("a deploy-managed install with nothing to pin REFUSES instead of "
           "deploying the checkout", code == 1 and deploys == [],
           (code, deploys, said[-4:]))
-    check("... the sentence names what could not be read (the release AND the fetch)",
-          "REFUSED" in tail and "published release could not be read" in tail
-          and "origin/main could not be read" in tail, said[-6:])
-    check("... and it says in so many words that the folder was NOT deployed in "
-          "its place", "was NOT deployed in its place" in tail, said[-6:])
+    check("... the sentence names the deploy-managed rule and the unreadable "
+          "release",
+          "REFUSED" in tail and "deploy-managed" in tail
+          and "signed commit" in tail
+          and "published release could not be read" in tail, said[-6:])
+    check("... and it says in so many words that origin/main and the folder "
+          "were NOT deployed in its place",
+          "origin/main and the manifest's own commit were NOT deployed in its "
+          "place" in tail, said[-6:])
     check("... nothing was written and no new version is claimed",
           (backend / "VERSION").read_text(encoding="utf-8") == "0.2.518"
           and (backend / "one.py").read_bytes() == OLD["one.py"],
@@ -4951,8 +5003,8 @@ def t_a_failed_deploy_still_removes_the_throwaway_copy():
     repo, backend = fixture["repo"], fixture["backend"]
     seen, said = {}, []
     fake = FakeRun(_refusal_then_suites(repo, backend))
-    with _with_published({"version": "", "commit": "",
-                          "why": "not recorded (this test)"}):
+    with _with_published({"version": "0.2.519", "commit": fixture["origin"],
+                          "why": ""}):
         code = U.update(repo, backend, "responsive", run=fake, say=said.append,
                         clock=lambda: 0.0, timings_path=root / "timings.json",
                         deploy=_pin_deploy(backend, seen, refuse=True),

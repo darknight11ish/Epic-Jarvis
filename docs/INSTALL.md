@@ -1465,19 +1465,21 @@ take). It is steps 1, 2 and 4 below, in the one order that works - do those by
 hand instead when it stops and says why. The phone is still step 3.
 
 **What it checks before touching the backend.** When your PC's Atlas is
-deploy-managed (the shape the desktop app's own updates leave behind:
-`DEPLOY-MANIFEST` beside `VERSION`), the backend half is updated by
-`tools\update_backend.py`. Before it checks out or runs any code, that tool
-verifies the published release's `source_signature`: the same minisign
-signature, against the same public key the desktop app carries, over the
-release's version and full commit. The desktop app's own Settings -> Updates
-and the phone's update do the same check. If the release page's commit or
-version was changed without re-signing, or the signature is missing, malformed
-or made with another key, the update stops and says so; nothing is deployed
-from that commit, from `origin/main`, or from the folder by hand. A developer
+deploy-managed (`DEPLOY-MANIFEST` beside `VERSION`), the backend half is
+updated by `tools\update_backend.py`. Before it checks out or runs any code,
+that tool verifies the published release's `source_signature`: the same
+minisign signature, against the same public key the desktop app carries, over
+the release's version and full commit. The desktop app's own Settings ->
+Updates and the phone's update do the same check. If the release page's commit
+or version was changed without re-signing, the signature is missing, malformed
+or made with another key, the release page cannot be read, it names no commit,
+or the signed commit is not in this checkout, the update stops and says so;
+nothing is deployed from `origin/main` or from the folder by hand. A developer
 who means to deploy a commit they chose can run `py -3 tools\update_backend.py
 --repo <repo> --backend <backend> --ref <commit>`: that is the documented
-developer path, not the release-managed update.
+developer path, not the release-managed update. A **patch-only** install (no
+`DEPLOY-MANIFEST`) is not this route: it still pulls the newest code and runs
+the patch stack, and is not covered by the release's source signature.
 
 **You do not have to close Atlas first.** The command waits up to 90 seconds for
 you to close it (it says what to click), or closes it for you if you add `-Force`
@@ -1545,12 +1547,14 @@ only proves the app download. The backend half is patched from the release's
 commit, so that commit is signed too: `latest.json` carries `source_signature`,
 a minisign signature over `atlas-source-v1`, the release's version and its full
 commit. The desktop app, the phone's update and the manual
-`scripts\update-jarvis.ps1` (through `tools\update_backend.py`) all verify it
-against the same pinned public key (`plugins.updater.pubkey`) before moving the
-program folder or checking out any code. A manifest that names a different
-commit with an old signature, or whose signature is missing, malformed or made
-with another key, is refused: nothing runs from it, and the update stops
-instead of falling back to another commit.
+`scripts\update-jarvis.ps1` (through `tools\update_backend.py`, for a
+deploy-managed backend) all verify it against the same pinned public key
+(`plugins.updater.pubkey`) before moving the program folder or checking out any
+code. A manifest that names a different commit with an old signature, or whose
+signature is missing, malformed or made with another key, is refused: nothing
+runs from it, and the update stops instead of falling back to another commit.
+A patch-only manual install still takes the patch-stack route and is not
+covered by this source signature.
 
 **What a signing key is, in one line.** Two files made together: the
 **private** key stamps each installer (kept secret, on your PC and in

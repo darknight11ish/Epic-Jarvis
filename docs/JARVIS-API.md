@@ -44721,18 +44721,26 @@ running.
 **The release's code is checked first (2026-12-30).** `latest.json` carries
 `source_signature`: CI signs the version and the full commit with the updater
 key. The desktop's "Update everything", this phone route, and - since security
-audit H-1 was fixed on 2026-12-31 - the documented manual command
-`scripts\update-jarvis.ps1` all move the program folder or check out a commit
-only to the code that signature proves; otherwise nothing runs. This run hands
-the commit and the signed record to the backend tool
+audit H-1 was fixed on 2026-12-31 - the deploy-managed path of the documented
+manual command `scripts\update-jarvis.ps1` all move the program folder or check
+out a commit only to code the signature proves. On a deploy-managed install a
+missing signed commit, an unreadable release page, or a signed commit this
+checkout cannot resolve is a refusal; `origin/main` is never deployed in its
+place. A patch-only manual install (no `DEPLOY-MANIFEST`) still pulls the newest
+code and runs the patch stack; that older path is not source-signature checked.
+This run hands the commit and the signed record to the backend tool
 (`JARVIS_UPDATE_RELEASE_COMMIT` / `JARVIS_UPDATE_RELEASE_SOURCE_SIGNATURE`),
 which verifies that record again with the same pinned key
 (`tools/update_backend.py`), and `update-jarvis.ps1` then pulls nothing. A
 commit named only by the environment is a hint: it must match a manifest the
 tool verifies itself, so an inherited or forged value cannot choose unreviewed
-code. The manual command passes no `--ref`; a developer typing `--ref <commit>`
-is the one documented escape from the release pin. A run started by hand at the
-PC is checked too now. Someone who can merge into `main` still gets a signed
+code. The installed app's real build commit is 12 characters, so without a
+signed record its pin must match the verified manifest's version and the
+commit's prefix; the tool still deploys the manifest's full signed commit.
+The manual command passes no `--ref`; a developer typing `--ref <commit>`
+is the one documented escape from the release pin. A manual run against a
+deploy-managed backend is checked too; a patch-only manual run still uses the
+patch stack. Someone who can merge into `main` still gets a signed
 release. Since 2026-12-30 nothing installs without the owner's tap: the desktop's quiet
 install is gone, and the switch `updates.auto_install_signed` only keeps Atlas
 checking every few hours and telling him.
