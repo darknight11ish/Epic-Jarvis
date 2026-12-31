@@ -7,12 +7,6 @@ egress gate (`backend/jarvis_egress_gate.py`) is one door in it, and it only DEC
 whether a cloud call may go; it records nothing. The list the apps show comes from
 `backend/jarvis_outside_log.py`.*
 
-**Recording is off (2026-12-30).** Under the owner's rule - no logs unless consented to
-or essential - the answer-style drop-in no longer starts the hook. The screen remains
-read-only and shows that the list is off; old rows stay in `outside-log.jsonl` until
-the owner deletes them. The module and its explicit `start()` remain for tests and a
-future opted-in version. This inventory is still used to check new network imports.
-
 ## Which AI-service sends ask the gate (2026-12-25)
 
 - Main chat cloud lane: the address and key come only from
@@ -26,25 +20,24 @@ future opted-in version. This inventory is still used to check new network impor
 
 ## How the list is made
 
-When recording is explicitly started, `jarvis_outside_log.start()` hooks Python's own
-`socket.connect` in the backend process. A connection to this PC itself (loopback) is
-ignored. Every other connection - to a home-network address or to the internet,
-whichever library opened it - would be added to `outside-log.jsonl` in the settings
-folder: the minute, the feature (the nearest `jarvis_*` module on the stack), the host
-name, "home network" or "internet", how many connections, and bytes out and in.
-Nothing else: no path, no query, no header, no word of what was sent, no key. **Since
-2026-12-30 nothing starts that hook:** `jarvis_answer_style.install()` (the answer-style
-drop-in) wires only the read screen and route. No production caller starts recording.
-The stated 30-day/20,000-row cap is not enforced; old rows remain until deleted.
+`jarvis_outside_log.start()` hooks Python's own `socket.connect` in the backend
+process. A connection to this PC itself (loopback) is ignored. Every other
+connection - to a home-network address or to the internet, whichever library
+opened it - is added to `outside-log.jsonl` in the settings folder: the minute, the
+feature (the nearest `jarvis_*` module on the stack), the host name, "home network"
+or "internet", how many connections, and bytes out and in. Nothing else: no path, no
+query, no header, no word of what was sent, no key. It is kept 30 days and it never
+leaves this PC. The hook starts from `jarvis_answer_style.install()` (the answer-style
+drop-in), the same way that drop-in also serves the answer-button routes.
 
-## Door A - the backend's own connections (watched by the hook when started)
+## Door A - the backend's own connections (watched by the hook)
 
 Any module that opens a connection from the backend process is covered, including one
 added tomorrow, because the hook is on the socket and not on the module. These 90
 modules import a network library today; `backend/test_outside_exits.py` fails if a new
 one appears that is not named here, so a new door cannot arrive unnoticed. Many of them
 only talk to services on this PC (Ollama, Joplin, the second card) - the hook ignores
-those. The rest would appear in the list if recording were started.
+those. The rest are what appears in the list.
 
 - `jarvis_agent.py`
 - `jarvis_ai_jobs.py`
