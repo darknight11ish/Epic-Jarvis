@@ -88,7 +88,8 @@ export const DESKTOP_FAQ = Object.freeze([
       "the Atlas bar and talk. To stop, click End Live, say \"Okay Atlas, that's all " +
       "for now\", or stay quiet for 90 seconds. Live needs your voice trained first " +
       "(Settings, then Voice), unless you turn on \"Use Atlas Live without voice " +
-      "training\" there; it then does very little by voice. Cards always need a click.",
+      "training\" there; it then does very little by voice. " +
+      "Your voice is checked once for the Live session on this PC. Cards always need a click.",
     where: "The Atlas bar, and Settings → Voice",
   },
   {

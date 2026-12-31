@@ -9330,25 +9330,39 @@ async function sendOrQueue(){
   fqPaint();
 }
 
-/* Steps under answers (answer-steps.js): the same checklist the Atlas bar
- * shows, under a finished answer here, when the setting is on and a tool was
- * used. */
+/* Steps under answers: the Atlas bar's checklist (answer-steps.js, same
+ * setting and the same words) under a finished answer here. Written out in
+ * this page, not imported: the browser HUD serves only the files on its list. */
 function paintAnswerSteps(node, data){
-  if(!node || !data || !data.length) return;
-  import("./answer-steps.js").then((a) => {
-    if(!a.stepsOn()) return;
-    const lines = a.stepLines(a.finishSteps(data.reduce((rows, d) => a.addStep(rows, d), [])));
-    if(!lines.length) return;
-    const ul = document.createElement("ul");
-    ul.className = "answer-steps-rows";
-    ul.setAttribute("aria-label", a.STEPS_WORDS.title);
-    for(const line of lines){
-      const li = document.createElement("li");
-      li.textContent = line;
-      ul.appendChild(li);
+  let on = false;
+  try{ on = localStorage.getItem("jarvis.answerSteps") === "on"; }catch(e){}
+  if(!on || !node || !data) return;
+  const rows = [];
+  for(const d of data){
+    const tool = d && typeof d.tool === "string" && d.tool
+      ? (d.tool === "unknown" ? "a tool Atlas does not have" : d.tool) : "a tool";
+    if(d.phase === "tool_started") rows.push({tool, state:"now"});
+    else if(d.phase === "tool_refused") rows.push({tool, state:"refused"});
+    else if(d.phase === "tool_finished"){
+      const open = rows.filter(r => r.tool === tool && r.state === "now").pop();
+      const state = d.ok === false ? "failed" : "done";
+      if(open) open.state = state; else rows.push({tool, state});
     }
-    node.parentElement.appendChild(ul);
-  }).catch(() => {});
+  }
+  if(!rows.length) return;
+  const words = rows.map(r => r.state === "failed" ? `\u2717 ${r.tool} failed`
+    : r.state === "refused" ? `\u2717 ${r.tool} not allowed` : `\u2713 Used ${r.tool}`);
+  const shown = words.length <= 8 ? words
+    : words.slice(0, 7).concat(`and ${words.length - 7} more`);
+  const ul = document.createElement("ul");
+  ul.className = "answer-steps-rows";
+  ul.setAttribute("aria-label", "What Atlas did");
+  for(const line of shown){
+    const li = document.createElement("li");
+    li.textContent = line;
+    ul.appendChild(li);
+  }
+  node.parentElement.appendChild(ul);
 }
 
 async function send(){

@@ -354,6 +354,7 @@ await check("the book cover: answers become a request to copy, and nothing is se
 await check("the book cover: ideas asked straight after typing use what was just typed", async () => {
   const { page, done } = await rosa();
   await page.click("#st-tab-finish");
+  await page.click("[data-k=cover]");
   await page.click("[data-k=cv-step-1]");
   await page.fill("#st-cv-picture", "a blue bicycle by a bakery wall");
   await page.click("[data-k=cv-ideas]");     // no Tab first: the click is what saves it
@@ -381,6 +382,7 @@ await check("the book cover: one click works straight after typing an answer", a
 await check("the book cover: the private gentle note is hidden while family is here", async () => {
   const { page, done } = await rosa();
   await page.click("#st-tab-finish");
+  await page.click("[data-k=cover]");
   await page.click("[data-k=cv-step-1]");
   await page.fill("#st-cv-picture", "her brother Tomas at the gate");
   await page.press("#st-cv-picture", "Tab");
