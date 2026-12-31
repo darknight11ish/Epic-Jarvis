@@ -4488,7 +4488,7 @@
     "id": "privacy-page",
     "group": "Safety",
     "title": "The Privacy page",
-    "what": "One page that shows what Atlas keeps, what may leave your PC, what it may do, and where your locks and backups are. It only shows and opens: every switch stays where it was.",
+    "what": "One page that gathers the main privacy controls and links: what may leave your PC, what Atlas remembers, what it may do, and where your locks and backups are. It is not every record Atlas keeps on this PC. It only shows and opens: every switch stays where it was.",
     "where": "PC: Brain, then Privacy. Phone: More, then Privacy.",
     "asks": "No. It changes nothing.",
     "limit": "Some lines say Open instead of On or Off; the place it opens shows the state.",

@@ -63,6 +63,21 @@ class HelpPageTest {
     }
 
     @Test
+    fun `the Rules tab shows the truthful temporary-chat and key promises`() {
+        val rules = HelpPage.readRules(File(asset, HelpPage.RULES_ASSET).readText()).flatMap { it.rules }
+        val temporary = rules.first { it.title.startsWith("Temporary chats") }
+        assertTrue("a temporary chat still claims to leave nothing behind",
+            !temporary.what.contains("leave nothing behind", ignoreCase = true))
+        assertTrue("a temporary chat does not say other local records may note the turn",
+            temporary.what.contains("Other local records may still note that a turn happened"))
+        val keys = rules.first { it.title == "Keys are kept secret" }
+        assertTrue("a key still claims never to be written in a log",
+            !keys.what.contains("never written in a log", ignoreCase = true))
+        assertTrue("the key rule does not say the scrubbers are a safety net, not a guarantee",
+            keys.what.contains("safety net, not a guarantee"))
+    }
+
+    @Test
     fun `it is the newest screen`() {
         // Screens are only ever added at the end (the back stack is saved as names).
         assertEquals(Screen.HELP, Screen.entries.last())

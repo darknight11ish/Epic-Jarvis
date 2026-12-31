@@ -220,7 +220,7 @@ object FindAnything {
         ),
         Row(
             id = "place.privacy", title = "Privacy",
-            about = "What Atlas keeps, what may leave your PC, and what it may do.",
+            about = "The main privacy controls: what may leave your PC, what Atlas remembers, and what it may do.",
             screen = Screen.PRIVACY, section = null, words = "privacy private", menu = false,
             kind = "screen",
         ),

@@ -85,6 +85,18 @@ await check("Help searches the feature list and lists the rules", async () => {
   await page.waitForSelector("#help-rules-root .feat-item");
 });
 
+await check("the Rules tab says only what the code does", async () => {
+  const words = await page.textContent("#help-rules-root");
+  assert.ok(words.includes("Temporary chats are not kept in history or learned from"),
+    "the temporary-chat rule is missing or still makes the old promise");
+  assert.ok(!words.includes("leave nothing behind"), "a temporary chat still claims to leave nothing behind");
+  assert.ok(words.includes("Other local records may still note that a turn happened"),
+    "the temporary-chat rule does not say other local records may note the turn");
+  assert.ok(words.includes("safety net, not a guarantee"),
+    "the key rule does not say the scrubbers are only a safety net");
+  assert.ok(!words.includes("never written in a log"), "a key still claims never to be written in a log");
+});
+
 await check("Privacy draws its four cards", async () => {
   await pick("privacy");
   await page.waitForSelector("#privacy-root .page-card");

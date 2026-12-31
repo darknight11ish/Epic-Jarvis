@@ -2,11 +2,12 @@
  * privacy-page.js - Brain -> Privacy (the owner's screen rework of 2026-12-30,
  * picture "1-privacy").
  *
- * One place to see what Atlas keeps, what may leave the PC and what it may do.
- * It adds no ability: every row opens the card where that thing is already
- * changed, and the few states it shows ("On", "Off") come from reads this
- * window already makes elsewhere. A state it cannot read stays "Open" rather
- * than a guess.
+ * One place to see the main privacy controls: what may leave the PC, what
+ * Atlas remembers and what it may do. It is not every record Atlas keeps on
+ * this PC. It adds no ability: every row opens the card where that thing is
+ * already changed, and the few states it shows ("On", "Off") come from reads
+ * this window already makes elsewhere. A state it cannot read stays "Open"
+ * rather than a guess.
  */
 
 import { rowCard, setRowWord } from "./page-rows.js";
@@ -61,8 +62,10 @@ export const PRIVACY_CARDS = [
 ];
 
 export const PRIVACY_NOTE =
-  "Nothing is changed on this page. Each line opens the place where it is changed, " +
-  "and every switch also stays where it was.";
+  "This page gathers the main privacy controls and links. It is not a complete list of " +
+  "every record Atlas keeps on your PC: other records Atlas writes by itself are not " +
+  "shown here. Nothing is changed on this page. Each line opens the place where it is " +
+  "changed, and every switch also stays where it was.";
 
 /** The words for the learning rows, from the PC's learning status. */
 export function learningWords(status) {

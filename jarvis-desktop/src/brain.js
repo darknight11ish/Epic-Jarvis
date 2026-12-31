@@ -826,7 +826,7 @@ const VIEWS = {
   tasks: { title: "Tasks", sub: "running, scheduled, finished and approved" },
   work: { title: "Work", sub: "focus, habits, coaches and quizzes" },
   projects: { title: "Projects", sub: "what you are working on, your goals, and the numbers you track" },
-  privacy: { title: "Privacy", sub: "what Atlas keeps, what may leave this PC, and what it may do" },
+  privacy: { title: "Privacy", sub: "the main privacy controls: what may leave this PC, what Atlas remembers, and what it may do" },
   // The owner's own request (2026-10-05): a skippable intro and a tutorial for
   // each major part, the same ones the phone shows, with reading progress kept
   // on this PC and shared by both apps (JARVIS-API section 114). Named for the

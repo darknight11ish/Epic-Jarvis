@@ -1966,7 +1966,7 @@ export const MENUS = [
   {
     "id": "brain.tab.privacy",
     "title": "Privacy",
-    "about": "What Atlas keeps, what may leave this PC, and what it may do.",
+    "about": "The main privacy controls: what may leave this PC, what Atlas remembers, and what it may do.",
     "apps": [
       "desktop"
     ],

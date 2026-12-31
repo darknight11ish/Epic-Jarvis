@@ -3,7 +3,7 @@
 The owner's feature list, as data: 215 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 b708092b43b04384c8a9bc102b64774a0f9e1086ff71fb228fc5e8ecfb48073a); the apps' Features pages read their own
+`features/features.json` (sha256 11c89806c517a3b1964311f9eb626fd7b6253b42fe9f8315a629e75387e5c08e); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "b708092b43b04384c8a9bc102b64774a0f9e1086ff71fb228fc5e8ecfb48073a"
+SOURCE_SHA256 = "11c89806c517a3b1964311f9eb626fd7b6253b42fe9f8315a629e75387e5c08e"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -2549,7 +2549,7 @@ FEATURES = (
         "id": "privacy-page",
         "group": "Safety",
         "title": "The Privacy page",
-        "what": "One page that shows what Atlas keeps, what may leave your PC, what it may do, and where your locks and backups are. It only shows and opens: every switch stays where it was.",
+        "what": "One page that gathers the main privacy controls and links: what may leave your PC, what Atlas remembers, what it may do, and where your locks and backups are. It is not every record Atlas keeps on this PC. It only shows and opens: every switch stays where it was.",
         "where": "PC: Brain, then Privacy. Phone: More, then Privacy.",
         "asks": "No. It changes nothing.",
         "limit": "Some lines say Open instead of On or Off; the place it opens shows the state.",
