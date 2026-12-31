@@ -14,4 +14,4 @@ A simple page first (how fast and how often Atlas answered this week) and a deta
 
 ## Where it stands
 
-Paused. A design exists and the totals are started on a branch; neither screen is built.
+The simple page is approved. The detailed page is drawn with seven tabs, plus Mark's choice of all the ideas borrowed from other projects (speed ranges per model, click a slow answer, filter by clicking, model-change marks, time per tool). The slowest answers stay on the PC. Neither screen is built; it comes after the screen rework.

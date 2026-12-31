@@ -14,7 +14,7 @@ Put real thought into the default animations on PC and Android, and each motion 
 
 ## Where it stands
 
-Research, a draft motion spec and preview videos exist. Not final and nothing built.
+Research and a draft motion spec exist. The first preview videos were not good enough to choose from (no real face), so new ones were made with the real face and screens and sent to Mark to look at. Their motion is drawn for the video. Nothing built.
 
 ## Open decisions
 
