@@ -44720,12 +44720,20 @@ running.
 
 **The release's code is checked first (2026-12-30).** `latest.json` carries
 `source_signature`: CI signs the version and the full commit with the updater
-key. Both doors (this one and the desktop's "Update everything") move the
-program folder only to that commit and only when the signature checks out;
-otherwise nothing runs. This run hands the commit to the backend tool
-(`JARVIS_UPDATE_RELEASE_COMMIT`), and `update-jarvis.ps1` then pulls nothing.
-A run started by hand at the PC is not checked. Someone who can merge into
-`main` still gets a signed release. Since 2026-12-30 nothing installs without the owner's tap: the desktop's quiet
+key. The desktop's "Update everything", this phone route, and - since security
+audit H-1 was fixed on 2026-12-31 - the documented manual command
+`scripts\update-jarvis.ps1` all move the program folder or check out a commit
+only to the code that signature proves; otherwise nothing runs. This run hands
+the commit and the signed record to the backend tool
+(`JARVIS_UPDATE_RELEASE_COMMIT` / `JARVIS_UPDATE_RELEASE_SOURCE_SIGNATURE`),
+which verifies that record again with the same pinned key
+(`tools/update_backend.py`), and `update-jarvis.ps1` then pulls nothing. A
+commit named only by the environment is a hint: it must match a manifest the
+tool verifies itself, so an inherited or forged value cannot choose unreviewed
+code. The manual command passes no `--ref`; a developer typing `--ref <commit>`
+is the one documented escape from the release pin. A run started by hand at the
+PC is checked too now. Someone who can merge into `main` still gets a signed
+release. Since 2026-12-30 nothing installs without the owner's tap: the desktop's quiet
 install is gone, and the switch `updates.auto_install_signed` only keeps Atlas
 checking every few hours and telling him.
 
@@ -44741,9 +44749,12 @@ checking every few hours and telling him.
   card, approving it with a fingerprint, and the PC updating - is still owed,
   and this section says so rather than implying it happened.
 - **The update pulls the newest code.** `scripts/update-jarvis.ps1` is the
-  manual updater, and it fetches this repository's newest code before patching;
-  a checkout with local changes it cannot fast-forward stays as it is on that
-  script's own terms (it refuses rather than guessing).
+  manual updater. For a patch-only backend it fetches this repository's newest
+  code before patching; a checkout with local changes it cannot fast-forward
+  stays as it is on that script's own terms (it refuses rather than guessing).
+  For a deploy-managed backend the backend half does not pull: it deploys only
+  the commit the release's signed source record proves (above), and otherwise
+  refuses.
 - **A PC approval races a phone approval at most one way, and loses safely.**
   If the owner approves the phone's card on the PC, the desktop runs its own
   updater AND the backend's helper wakes: the lock means exactly one patches,

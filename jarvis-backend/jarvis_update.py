@@ -1791,6 +1791,10 @@ def _git(repo: Path, *args: str):
 #: program folder decides which key is trusted (the suite keeps the two equal).
 RELEASE_PUBKEY = ("dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMwRTM3MDZERTdGQUI0Q0UKUldU"
                   "T3RQcm5iWERqTUsxQmVreWlJWDRiYWlBR3ZXRXB3ZndRMXljR001ZUw5VDRUM0FCS2thZ2QK")
+#: The signed record the helper hands the backend tool beside the commit and
+#: version it chose, so the tool verifies the same release again and an
+#: inherited JARVIS_UPDATE_RELEASE_COMMIT cannot choose unreviewed code.
+RELEASE_SIGNATURE_ENV = "JARVIS_UPDATE_RELEASE_SOURCE_SIGNATURE"
 NOT_CHECKED = ("The new release's code could not be checked against its signature, so "
                "the program folder was not moved.")
 
@@ -1829,14 +1833,15 @@ def verified_commit(manifest, *, pubkey: str = RELEASE_PUBKEY) -> Optional[str]:
 
 
 def _published_release() -> Optional[tuple]:
-    """(version, signed commit) of the newest published release, or None."""
+    """(version, signed commit, source_signature) of the newest release, or None."""
     try:
         import jarvis_quick
         manifest, _why = jarvis_quick._release_manifest()
     except Exception:                                   # noqa: BLE001
         return None
     commit = verified_commit(manifest) if manifest else None
-    return (str(manifest["version"]), commit) if commit else None
+    return ((str(manifest["version"]), commit,
+             str(manifest.get("source_signature") or "")) if commit else None)
 
 
 def _published_commit() -> Optional[str]:
@@ -1961,6 +1966,11 @@ def helper_main(argv=None) -> int:
                                      "could not be checked against its signature. "
                                      "Nothing was changed.")
             return 1
+        version, commit = release[0], release[1]
+        # The signed record goes with the pin so the backend tool can verify the
+        # same release again; a pin without it must match a manifest the tool
+        # verifies itself, so an inherited environment value cannot bypass it.
+        signature = release[2] if len(release) > 2 else ""
         # Before the script is read: an old folder means an old updater.
         moved = bring_folder_to_release(Path(args.script).parent.parent,
                                         release=lambda: release[1])
@@ -1973,7 +1983,12 @@ def helper_main(argv=None) -> int:
         env = child_env()
         # The same pin the desktop's own press hands the backend tool, so it
         # deploys the checked release and nothing newer.
-        env["JARVIS_UPDATE_RELEASE_VERSION"], env["JARVIS_UPDATE_RELEASE_COMMIT"] = release
+        env["JARVIS_UPDATE_RELEASE_VERSION"] = version
+        env["JARVIS_UPDATE_RELEASE_COMMIT"] = commit
+        if signature:
+            env[RELEASE_SIGNATURE_ENV] = signature
+        else:
+            env.pop(RELEASE_SIGNATURE_ENV, None)
         proc = subprocess.Popen(
             _updater_argv(Path(args.script), Path(args.backend)),
             cwd=str(args.backend), env=env,

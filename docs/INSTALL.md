@@ -1464,6 +1464,21 @@ release page once, a few hundred bytes, so the plan can say which route it would
 take). It is steps 1, 2 and 4 below, in the one order that works - do those by
 hand instead when it stops and says why. The phone is still step 3.
 
+**What it checks before touching the backend.** When your PC's Atlas is
+deploy-managed (the shape the desktop app's own updates leave behind:
+`DEPLOY-MANIFEST` beside `VERSION`), the backend half is updated by
+`tools\update_backend.py`. Before it checks out or runs any code, that tool
+verifies the published release's `source_signature`: the same minisign
+signature, against the same public key the desktop app carries, over the
+release's version and full commit. The desktop app's own Settings -> Updates
+and the phone's update do the same check. If the release page's commit or
+version was changed without re-signing, or the signature is missing, malformed
+or made with another key, the update stops and says so; nothing is deployed
+from that commit, from `origin/main`, or from the folder by hand. A developer
+who means to deploy a commit they chose can run `py -3 tools\update_backend.py
+--repo <repo> --backend <backend> --ref <commit>`: that is the documented
+developer path, not the release-managed update.
+
 **You do not have to close Atlas first.** The command waits up to 90 seconds for
 you to close it (it says what to click), or closes it for you if you add `-Force`
 - which cuts off whatever Atlas was doing at that moment. It starts Atlas
@@ -1524,6 +1539,18 @@ missing key, or a signature that does not verify means nothing is run, and the
 script builds the app from this folder instead. The app's own
 **Settings → Updates** button checks the same signature; add `-FromSource` to
 build from this folder if you would rather nothing was downloaded at all.
+
+**What it checks before using the release's code.** That installer signature
+only proves the app download. The backend half is patched from the release's
+commit, so that commit is signed too: `latest.json` carries `source_signature`,
+a minisign signature over `atlas-source-v1`, the release's version and its full
+commit. The desktop app, the phone's update and the manual
+`scripts\update-jarvis.ps1` (through `tools\update_backend.py`) all verify it
+against the same pinned public key (`plugins.updater.pubkey`) before moving the
+program folder or checking out any code. A manifest that names a different
+commit with an old signature, or whose signature is missing, malformed or made
+with another key, is refused: nothing runs from it, and the update stops
+instead of falling back to another commit.
 
 **What a signing key is, in one line.** Two files made together: the
 **private** key stamps each installer (kept secret, on your PC and in

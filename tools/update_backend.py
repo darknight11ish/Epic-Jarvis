@@ -27,18 +27,35 @@ An unknown mode is refused before anything runs.
 
 WHICH CODE IT DEPLOYS (the owner's ruling Q5, 2026-11-27)
 
-The app-triggered update deploys a COMMIT, not the program folder's HEAD. It
-resolves the published desktop release's own `commit` from `latest.json` (the
-file the app's updater already downloads), else `origin/main` after a READ-ONLY
+The update deploys a COMMIT, not the program folder's HEAD. It resolves the
+published desktop release's own `commit` from `latest.json` (the file the
+app's updater already downloads), else `origin/main` after a READ-ONLY
 `git fetch origin`, and reads the whole run from a clean detached worktree at
 that commit - so the backend half and the desktop half come from one release.
-When the app starts the run it has already downloaded its own installer, and
-names that release's commit (JARVIS_UPDATE_RELEASE_COMMIT), so `latest.json` is
-not read a second time (2026-12-27).
+THE MANIFEST IS NOT TRUSTED BY ITSELF (security audit H-1, 2026-12-30): a
+commit named by `latest.json` is used only when its `source_signature` verifies
+with the pinned minisign key (`RELEASE_PUBKEY` below, a copy of the desktop's
+`plugins.updater.pubkey`) over the SAME signed text the desktop app and the
+phone route check - `atlas-source-v1`, the version and the full 40-character
+commit. A manifest whose commit was changed without re-signing, or whose
+signature is missing, malformed or made with another key, is refused before any
+checkout, patcher or suite runs; nothing is deployed in its place. A manifest
+that records no commit at all is the older writer's "not recorded" shape and
+still falls through to `origin/main`.
+
+When the app or phone starts the run it names the release it chose
+(`JARVIS_UPDATE_RELEASE_COMMIT`, `JARVIS_UPDATE_RELEASE_VERSION`). That pin is
+never a way round the check: when the parent also hands over the signed record
+(`JARVIS_UPDATE_RELEASE_SOURCE_SIGNATURE`) it is verified here again, and a pin
+without one must match a manifest THIS tool verifies itself. An inherited or
+forged environment value therefore cannot choose unreviewed code. A signed
+record that is present and wrong is a refusal, not a reason to ignore the pin.
 `git fetch` writes no working-tree file, so the owner's checkout is left exactly
 as they left it, and the throwaway worktree is removed on every exit path.
 `--ref HEAD` / `--ref <branch>` / `--ref <commit>` is the developer's own
-override and the only way to deploy something else: the app never passes it.
+override and the ONLY way to deploy code other than the verified release or
+`origin/main`: the app and the manual wrapper never pass it. It is documented
+as a developer checkout, not a release-managed update.
 A run that cannot be pinned does NOT fall back to the working tree - a
 deploy-managed install refuses with a sentence, and a patch-only install says
 out loud that it is using the folder it always used. (DEF-099: the stale local
@@ -296,6 +313,7 @@ pace). It runs nothing.
 from __future__ import annotations
 
 import ast
+import base64
 import concurrent.futures
 import hashlib
 import json
@@ -3785,6 +3803,19 @@ bounded_proof._checks = {}
 #      --commit writes a manifest with no commit key at all, so a reader can
 #      tell 'not recorded'" - so a manifest without one is NOT RECORDED and
 #      falls through to 2. This tool never invents a commit.
+#      A RECORDED COMMIT IS USED ONLY WHEN `source_signature` PROVES IT. CI
+#      signs `atlas-source-v1\nversion=<version>\ncommit=<full commit>\n` with
+#      the updater key and writes the minisign signature into the manifest as
+#      `source_signature` (security audit H-1, 2026-12-30). The check here is
+#      the same one the desktop app (`release_source.rs`) and the phone route
+#      (`backend/jarvis_update.py`) already do: the pinned `RELEASE_PUBKEY`
+#      below - a copy of `plugins.updater.pubkey`, never a key read from the
+#      manifest or from the environment - verifies BOTH the signature over the
+#      signed text and the trusted-comment signature. A tampered commit with an
+#      old signature, a missing/junk/wrong-key signature, and a changed version
+#      are all REFUSED (`refuse` in the reader's answer): no checkout, patcher
+#      or suite runs, and neither the manifest's commit nor `origin/main` is
+#      quietly used instead. A signature with no commit is refused too.
 #   2. `origin/main`, AFTER A READ-ONLY `git fetch origin`. Read-only is the
 #      whole of it: a fetch writes no working-tree file, creates no branch and
 #      moves no checkout, so the owner's folder is exactly as they left it. This
@@ -3817,11 +3848,38 @@ bounded_proof._checks = {}
 # `backend_update.rs`, which has no `--ref` and no field that could add one - so
 # an app-triggered run always gets 1 or 2 above. A run given `--ref` deploys the
 # commit that name resolves to, from the same kind of clean copy, and says so.
+# `scripts/update-jarvis.ps1` never passes it either: the documented manual
+# command relies on this tool's own verification before any checkout or run. A
+# developer typing `--ref` is the one documented escape from the release pin.
+#
+# THE PARENT'S PIN CANNOT SKIP THE CHECK. `JARVIS_UPDATE_RELEASE_COMMIT` /
+# `JARVIS_UPDATE_RELEASE_VERSION` are how the desktop app and the phone updater
+# name the release they already chose. When the parent also passes the signed
+# record (`JARVIS_UPDATE_RELEASE_SOURCE_SIGNATURE`), it is verified here with
+# the same key and text; a present-but-invalid record is a refusal. Without it
+# the pin is only a HINT: it must name the exact version and commit a manifest
+# THIS tool verifies itself. An inherited, stale or forged environment value
+# therefore cannot choose unreviewed code, and it cannot turn a refused
+# manifest into a deployment. The only way to name another commit is `--ref`.
 
 #: The app's own updater config, relative to the program folder. The manifest
 #: URL is READ from it, never typed a second time here, so this tool can only
 #: ever ask the one host the app's own updater already asks.
 UPDATER_CONFIG_REL = Path("jarvis-desktop") / "src-tauri" / "tauri.conf.json"
+#: `plugins.updater.pubkey` from the desktop's `tauri.conf.json`: the minisign
+#: key the release's source record is signed with. A COPY, so nothing in the
+#: manifest, the checkout or the environment decides which key is trusted.
+#: `backend/test_update_backend.py` keeps it equal to the app's key and to
+#: `backend/jarvis_update.py`'s `RELEASE_PUBKEY` (the phone route's copy).
+RELEASE_PUBKEY = ("dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMwRTM3MDZERTdGQUI0Q0UKUldU"
+                  "T3RQcm5iWERqTUsxQmVreWlJWDRiYWlBR3ZXRXB3ZndRMXljR001ZUw5VDRUM0FCS2thZ2QK")
+#: The signed record a parent that already verified the release hands down. It
+#: is checked here AGAIN; it is not an assertion this tool takes on trust.
+RELEASE_SIGNATURE_ENV = "JARVIS_UPDATE_RELEASE_SOURCE_SIGNATURE"
+#: The commit and version a parent chose. Without the signature above they are
+#: not trusted on their own (see `resolve_deploy_commit`).
+RELEASE_COMMIT_ENV = "JARVIS_UPDATE_RELEASE_COMMIT"
+RELEASE_VERSION_ENV = "JARVIS_UPDATE_RELEASE_VERSION"
 #: How long one manifest read may take. Short on purpose: this runs before an
 #: update, and a release page that is slow is not worth hanging for when the
 #: fallback (`origin/main`) is a usable answer.
@@ -3943,58 +4001,155 @@ def _open_json(url: str):
     return json.loads(raw.decode("utf-8", "replace"))
 
 
-def read_published_release(repo, *, opener=None) -> dict:
-    """{"version", "commit", "why"} - the desktop release the app's updater reads.
+def _signed_source_text(version: str, commit: str) -> bytes:
+    """What CI signs (`updater-manifest.mjs` `signedSourceText`).
 
-    ONE plain HTTPS GET of that feed. `commit` is "" when the manifest does not
-    record one, and `why` says which of the two happened: "not recorded" is a
-    fact about the manifest, not a failure of the read, and a reader that
-    invented a commit from it would be DEF-099 in a new coat.
+    The SAME bytes as `backend/jarvis_update.py`'s `_signed_source_text` and
+    `jarvis-desktop/src-tauri/src/release_source.rs`'s `signed_text`.
+    """
+    return f"atlas-source-v1\nversion={version}\ncommit={commit}\n".encode()
+
+
+def _verify_source_record(manifest, *, pubkey=None) -> tuple:
+    """(commit, why) - the full commit the signed source record proves, or "".
+
+    Fails closed. `source_signature` is the base64 of a four-line minisign
+    signature over `_signed_source_text(version, full commit)`; this is the
+    same check as `backend/jarvis_update.py`'s `verified_commit` and the
+    desktop's `release_source.rs`. The key is the pinned `RELEASE_PUBKEY` (tests
+    may pass a throwaway one); never a key named by the manifest or environment.
+    Both the signature over the signed text and the signature over the trusted
+    comment must verify, and the signature's key id must match the key's.
+    """
+    key_b64 = RELEASE_PUBKEY if pubkey is None else pubkey
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    except Exception:                                   # noqa: BLE001 - fail closed
+        return "", ("the release's signed record of its code could not be checked "
+                    "because Python's `cryptography` package is not installed on "
+                    "this PC")
+    # The same strict fields the phone's `verified_commit` and the app's
+    # `release_source.rs` require: a lowercase 40-character commit, the version
+    # as recorded, and the signature as recorded. Nothing is normalised here,
+    # because the signature is over those exact strings.
+    commit = str(manifest.get("commit") or "")
+    if len(commit) != 40 or set(commit) - set("0123456789abcdef"):
+        return "", "the release does not name a full 40-character commit sha"
+    version = str(manifest.get("version") or "")
+    signature = str(manifest.get("source_signature") or "")
+    if not signature:
+        return "", "the release has no signed record of its code"
+    try:
+        key = base64.b64decode(base64.b64decode(key_b64).decode().splitlines()[1])
+        lines = base64.b64decode(signature, validate=True).decode().splitlines()
+        signed = base64.b64decode(lines[1])
+        trusted = lines[2].split("trusted comment: ", 1)[1]
+        kind, key_id, sig = signed[:2], signed[2:10], signed[10:]
+        if key[:2] != b"Ed" or key_id != key[2:10] or kind not in (b"Ed", b"ED"):
+            return "", "the release's signed record of its code does not check out"
+        message = _signed_source_text(version, commit)
+        if kind == b"ED":
+            message = hashlib.blake2b(message).digest()
+        public = Ed25519PublicKey.from_public_bytes(key[10:])
+        public.verify(sig, message)
+        public.verify(base64.b64decode(lines[3]), sig + trusted.encode())
+    except Exception:                                   # noqa: BLE001 - fail closed
+        return "", "the release's signed record of its code does not check out"
+    return commit, ""
+
+
+def verified_source_commit(manifest, *, pubkey=None) -> str:
+    """The commit the signed record proves for this version, else ""."""
+    return _verify_source_record(manifest, pubkey=pubkey)[0]
+
+
+def read_published_release(repo, *, opener=None, pubkey=None) -> dict:
+    """{"version", "commit", "source_signature", "why", "refuse"} for the feed.
+
+    ONE plain HTTPS GET of the desktop's release feed. `commit` is returned ONLY
+    when `source_signature` proves it for this exact version and full commit
+    with the pinned key (see `_verify_source_record`). It is "" otherwise, and
+    `refuse` says whether that is a refusal or the older writer's harmless
+    "not recorded" shape:
+
+      * `refuse` True - the manifest names a commit or a signature that does not
+        verify (tampered commit/version, missing/junk/wrong-key signature, a
+        malformed commit, or a signature with no commit). Nothing may deploy.
+      * `refuse` False with `commit` "" - no commit was recorded, or the feed
+        could not be read. The caller falls through to `origin/main` as before.
 
     `opener` is the test seam: the suite passes a function that answers with a
     fixture document, so no test ever touches the network.
     """
+    def answer(version="", commit="", source_signature="", why="", refuse=False):
+        return {"version": version, "commit": commit,
+                "source_signature": source_signature, "why": why,
+                "refuse": bool(refuse)}
+
     url = updater_endpoint(repo)
     if not url:
-        return {"version": "", "commit": "",
-                "why": ("this program folder has no readable desktop updater "
-                        "config, so the published release was not read")}
+        return answer(why=("this program folder has no readable desktop updater "
+                           "config, so the published release was not read"))
     try:
         doc = (opener or _open_json)(url)
     except Exception as exc:                            # noqa: BLE001 - never a crash
-        return {"version": "", "commit": "",
-                "why": (f"the published release could not be read "
-                        f"({type(exc).__name__}: {exc})")}
+        return answer(why=(f"the published release could not be read "
+                           f"({type(exc).__name__}: {exc})"))
     if not isinstance(doc, dict):
-        return {"version": "", "commit": "",
-                "why": "the published release was not a JSON object"}
+        return answer(why="the published release was not a JSON object")
     version = str(doc.get("version") or "").strip()
     raw = doc.get("commit")
-    commit = str(raw or "").strip().lower()
+    commit = str(raw or "").strip()
+    signature = str(doc.get("source_signature") or "")
     if commit and not re.fullmatch(r"[0-9a-f]{7,40}", commit):
-        return {"version": version, "commit": "",
-                "why": (f"the published release names a commit that is not a "
-                        f"hex sha ({raw!r})")}
+        return answer(version, why=(f"the published release names a commit that is "
+                                    f"not a hex sha ({raw!r})"), refuse=True)
     if not commit:
-        return {"version": version, "commit": "",
-                "why": "the published release records no commit (not recorded)"}
-    return {"version": version, "commit": commit, "why": ""}
+        if signature:
+            return answer(version, source_signature=signature,
+                          why=("the published release has a source signature but "
+                               "names no commit"), refuse=True)
+        return answer(version, source_signature=signature,
+                      why="the published release records no commit (not recorded)")
+    checked, why = _verify_source_record(
+        # The signed text uses the version as recorded, not the display copy.
+        {"version": str(doc.get("version") or ""), "commit": commit,
+         "source_signature": signature}, pubkey=pubkey)
+    if not checked:
+        return answer(version, source_signature=signature, why=why, refuse=True)
+    return answer(version, commit=checked, source_signature=signature)
 
 
 def release_pinned_by_app(environ=None):
-    """The release the desktop app already chose for this run, or None.
+    """The release the desktop app or phone updater already chose, or None.
 
-    The app downloads its own installer FIRST and names that release here, so
-    both halves come from one release even when a newer one is published while
-    this run works (seen 2026-12-27). Same shape as `read_published_release`;
-    anything that is not a hex commit is ignored and the feed is read as before.
+    The parent names the commit and version it chose (`JARVIS_UPDATE_RELEASE_*`,
+    seen 2026-12-27) so both halves come from one release even when a newer one
+    is published while this run works. That pin NEVER bypasses the signature
+    check: when the parent also passes its signed record
+    (`RELEASE_SIGNATURE_ENV`) it is verified here again, and a wrong one is a
+    refusal; without one, `resolve_deploy_commit` requires the pin to match a
+    manifest this tool verifies itself. A value that is not a hex commit is
+    ignored and the feed is read as before.
     """
     env = os.environ if environ is None else environ
-    commit = str(env.get("JARVIS_UPDATE_RELEASE_COMMIT") or "").strip().lower()
+    commit = str(env.get(RELEASE_COMMIT_ENV) or "").strip()
     if not re.fullmatch(r"[0-9a-f]{7,40}", commit):
         return None
-    version = str(env.get("JARVIS_UPDATE_RELEASE_VERSION") or "").strip()
-    return {"version": version, "commit": commit, "why": ""}
+    version = str(env.get(RELEASE_VERSION_ENV) or "").strip()
+    signature = str(env.get(RELEASE_SIGNATURE_ENV) or "").strip()
+    if not signature:
+        return {"version": version, "commit": commit, "source_signature": "",
+                "why": "", "refuse": False}
+    checked, why = _verify_source_record(
+        {"version": version, "commit": commit, "source_signature": signature})
+    if not checked:
+        return {"version": version, "commit": "", "source_signature": signature,
+                "why": (f"the release the app named could not be checked: {why}. "
+                        f"Nothing was deployed in its place"),
+                "refuse": True}
+    return {"version": version, "commit": checked,
+            "source_signature": signature, "why": "", "refuse": False}
 
 
 def installed_commit(backend) -> str:
@@ -4011,15 +4166,23 @@ def installed_commit(backend) -> str:
 
 
 def resolve_deploy_commit(repo, *, ref=None, installed="") -> dict:
-    """{"commit", "from", "why", "note"} - what this run deploys, and in whose words.
+    """{"commit", "from", "why", "note", "refuse"} - what this run deploys.
 
     `ref` is the developer's `--ref ...`, and it is the ONLY way to deploy
-    something other than the published release's commit or `origin/main`. An
-    empty `commit` means "could not be pinned" and `why` is the sentence that
-    says why; `note` is something worth saying about a pin that DID happen.
+    something other than the signature-verified release's commit or
+    `origin/main`. An empty `commit` means "could not be pinned" and `why` is
+    the sentence that says why; `note` is something worth saying about a pin
+    that DID happen.
 
-    Nothing here touches the working tree except `git fetch`, and nothing here
-    decides whether the run may continue: the two install shapes treat a `why`
+    `refuse` True means a release record named code it could not prove (see
+    `read_published_release` / `release_pinned_by_app`). The caller must stop:
+    deploying the working tree or `origin/main` in its place would be exactly
+    the silent bypass this check exists to prevent.
+
+    The environment pin a parent passes is verified, or must match a manifest
+    this tool verifies itself; it is never accepted on its own. Nothing here
+    touches the working tree except `git fetch`, and nothing here decides
+    whether the run may continue: the two install shapes treat a plain `why`
     differently, so the caller decides (see `_update_locked`) and this function
     never quietly substitutes the folder it was given.
     """
@@ -4045,7 +4208,52 @@ def resolve_deploy_commit(repo, *, ref=None, installed="") -> dict:
         note = (f"the read-only git fetch did not finish ({err or code}), so this "
                 f"run could only use a commit this checkout already had")
     pinned = release_pinned_by_app()
-    release = pinned or read_published_release(repo)
+    release = None
+    if pinned:
+        if pinned.get("refuse"):
+            # The parent shipped a signed record and it does not verify (or the
+            # pin itself is malformed): a refusal, never "ignore the pin and
+            # read the manifest instead".
+            return {"commit": "", "from": "", "note": note,
+                    "why": pinned["why"], "refuse": True}
+        if pinned.get("source_signature"):
+            # The parent passed the signed record and it verified above. This
+            # is how the app's chosen release still wins over a newer manifest.
+            release = pinned
+        else:
+            # No signed record from the parent: the environment value is only a
+            # HINT and must name the exact release THIS tool's own manifest
+            # verification proves. An inherited or forged pin cannot choose
+            # unreviewed code, and cannot turn a bad signature into a deploy.
+            manifest = read_published_release(repo)
+            if manifest.get("refuse"):
+                return {"commit": "", "from": "", "note": note,
+                        "why": (f"the release named by the environment "
+                                f"({pinned['commit'][:12]}) could not be checked "
+                                f"against the published manifest: "
+                                f"{manifest['why']}. Nothing was deployed in its "
+                                f"place"),
+                        "refuse": True}
+            if (manifest.get("commit") == pinned["commit"]
+                    and str(manifest.get("version") or "") == pinned["version"]):
+                release = pinned
+            else:
+                return {"commit": "", "from": "", "note": note,
+                        "why": (f"the release named by the environment "
+                                f"({pinned['commit'][:12]}, version "
+                                f"{pinned['version'] or 'unknown'}) is not the "
+                                f"release the published manifest's signature "
+                                f"proves ({(manifest.get('commit') or 'none')[:12]}, "
+                                f"version {manifest.get('version') or 'unknown'}). "
+                                f"Nothing was deployed in its place"),
+                        "refuse": True}
+    else:
+        release = read_published_release(repo)
+        if release.get("refuse"):
+            return {"commit": "", "from": "", "note": note,
+                    "why": (f"the published release was refused: {release['why']}. "
+                            f"Nothing was deployed in its place"),
+                    "refuse": True}
     published = ""
     release_why = release["why"]
     if release["commit"]:
@@ -4849,6 +5057,24 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
             f"{DEPLOY_MANIFEST_NAME}. If this install is really a legacy patch-only "
             f"one, delete {backend / DEPLOY_MANIFEST_NAME} instead. Then run the "
             "update again.")
+        say("DONE WITH PROBLEMS - nothing was run and nothing is claimed as updated.")
+        return 1
+    if source.get("refuse"):
+        # THE RELEASE RECORD NAMED CODE ITS SIGNATURE DOES NOT PROVE (security
+        # audit H-1, 2026-12-30). This is a refusal for EVERY install shape: the
+        # manifest's commit, `origin/main` and the folder the tool was run from
+        # are all explicitly NOT deployed in its place. Nothing has been read
+        # from a checkout yet; the worktree is only made after this returns.
+        say("")
+        say(f"REFUSED  {source['why']}.")
+        say("This update only deploys code the published release's signed record "
+            "proves: the version and the full commit are covered by the pinned "
+            "minisign key, the same key the desktop app and the phone use. The "
+            "program folder, origin/main and the manifest's own commit were NOT "
+            "deployed in its place.")
+        say("Nothing was changed. Install the release from the desktop app's "
+            "Settings -> Updates or from the phone, or run this tool by hand with "
+            "--ref <commit> only if you are a developer deploying code you chose.")
         say("DONE WITH PROBLEMS - nothing was run and nothing is claimed as updated.")
         return 1
     if source.get("why") and evidence.get("managed"):

@@ -1111,7 +1111,7 @@ def t_no_child_of_the_updater_is_given_the_pairing_token():
                 "from": "0.2.456", "to": "0.2.460",
                 "request_id": "req-sentinel"})
             real_release = U._published_release
-            U._published_release = lambda: ("0.2.460", COMMIT)
+            U._published_release = lambda: ("0.2.460", COMMIT, TEST_SIG)
             helper_code = U.helper_main([
                 "--state", str(U.state_path()),
                 "--script", str(Path("C:/fake/repo/scripts/update-jarvis.ps1")),
@@ -1156,6 +1156,12 @@ def t_no_child_of_the_updater_is_given_the_pairing_token():
         check(f"{label}: ... while keeping the settings the updater reads",
               env.get("JARVIS_CONFIG_DIR") == os.environ.get("JARVIS_CONFIG_DIR")
               and env.get(U.PATCHER_ENV) == "1", sorted(env))
+    script_env = (calls[-1]["kwargs"].get("env") or {}) if calls else {}
+    check("the updater script is handed the signed source record with the pin",
+          script_env.get("JARVIS_UPDATE_RELEASE_VERSION") == "0.2.460"
+          and script_env.get("JARVIS_UPDATE_RELEASE_COMMIT") == COMMIT
+          and script_env.get(U.RELEASE_SIGNATURE_ENV) == TEST_SIG,
+          sorted(script_env))
 
     # The dict is what the module builds; a REAL process is what a child is.
     probe = "import json, os; print(json.dumps(dict(os.environ)))"
@@ -1270,7 +1276,7 @@ def t_the_phone_is_told_how_far_the_backend_half_is():
     U._write_state = lambda phase, **kw: (writes.append((phase, kw.get("progress"))),
                                           real[1](phase, **kw))[1]
     U.bring_folder_to_release = lambda repo, **kw: ""
-    pinned, U._published_release = U._published_release, lambda: ("0.2.900", COMMIT)
+    pinned, U._published_release = U._published_release, lambda: ("0.2.900", COMMIT, TEST_SIG)
     U.half_done_words = lambda backend: ""
     try:
         code = U.helper_main(["--state", str(U.state_path()), "--script", "x.ps1",
@@ -1489,7 +1495,7 @@ def t_an_early_unproven_line_survives_the_rest_of_the_run():
     U._updater_argv = lambda script, backend: [
         sys.executable, "-c", "print(%r)" % "\n".join(lines)]
     U.bring_folder_to_release = lambda repo, **kw: ""
-    pinned, U._published_release = U._published_release, lambda: ("0.2.900", COMMIT)
+    pinned, U._published_release = U._published_release, lambda: ("0.2.900", COMMIT, TEST_SIG)
     U.half_done_words = lambda backend: ""
     try:
         U.helper_main(["--state", str(U.state_path()), "--script", "x.ps1",
