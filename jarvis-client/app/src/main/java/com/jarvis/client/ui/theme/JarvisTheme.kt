@@ -1,5 +1,8 @@
 package com.jarvis.client.ui.theme
 
+import com.jarvis.client.platform.AnimationClock
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.SideEffect
 import com.jarvis.client.R
 import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -77,6 +80,12 @@ val LocalAccent: ProvidableCompositionLocal<Color> =
 val LocalRadii: ProvidableCompositionLocal<Radii> = staticCompositionLocalOf { Radii() }
 
 val LocalMotion: ProvidableCompositionLocal<Motion> = staticCompositionLocalOf { Motion() }
+
+/** "Atlas blue": animation highlights when theme colours are turned off. */
+val AtlasBlue = Color(0xFF38F0FF)
+
+/** The colour of animation highlights: the theme's accent, or [AtlasBlue]. */
+val LocalAnimTint: ProvidableCompositionLocal<Color> = compositionLocalOf { AtlasBlue }
 
 /** Comfortable or Compact padding. See [Spacing]. */
 val LocalSpacing: ProvidableCompositionLocal<Spacing> = staticCompositionLocalOf { Spacing() }
@@ -212,6 +221,8 @@ data class Motion(
     val held: Set<MotionArea> = emptySet(),
     /** How much slower the repeating pictures run; Calm is slower. */
     val loopPace: Float = 1f,
+    /** Sci-fi draws one line round the whole panel that changed. */
+    val edgeLine: Boolean = false,
 ) {
     private fun d(ms: Int) = if (reduced) 0 else ms
 
@@ -431,7 +442,7 @@ fun JarvisTheme(
         val t0 = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
-            val linear = ((now - t0) / 1_000_000f / THEME_FADE_MS).coerceIn(0f, 1f)
+            val linear = ((now - t0) / 1_000_000f / THEME_FADE_MS * motionChoice.speed.factor).coerceIn(0f, 1f)
             if (linear >= 1f) break
             fade = ThemeFade(start, chrome, JarvisEase.transform(linear))
         }
@@ -449,6 +460,8 @@ fun JarvisTheme(
     val fromAccent = remember(fade.origin, idleColor) { accentFor(fade.origin, idleColor) }
     val accent = if (fade.t >= 1f) toAccent else lerp(fromAccent, toAccent, fade.t)
     val motion = remember(reduced, motionChoice) { motionChoice.motion(reduced) }
+    // Every Compose animation in the app plays at the chosen speed.
+    SideEffect { AnimationClock.speed = motionChoice.speed.factor }
     val spacing = remember(compact) { Spacing(compact = compact) }
     val radii = if (sharp) Radii.SHARP else DEFAULT_RADII
 
@@ -517,6 +530,7 @@ fun JarvisTheme(
         LocalAccent provides accent,
         LocalRadii provides radii,
         LocalMotion provides motion,
+        LocalAnimTint provides if (motionChoice.themeColours) accent else AtlasBlue,
         LocalSpacing provides spacing,
         LocalPlateEdges provides edges,
         LocalSwitchStyle provides motionChoice.switchStyleFor(switchStyle),

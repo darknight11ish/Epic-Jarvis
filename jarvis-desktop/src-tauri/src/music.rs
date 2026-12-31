@@ -222,6 +222,36 @@ fn playing() -> bool {
     false
 }
 
+/// How often the pages are told whether battery (energy) saver is on.
+const ENERGY_EVERY: Duration = Duration::from_secs(20);
+
+/// What a page is told: motion.js reads this to hold animations to 60 a second.
+fn energy_script(saver: bool) -> String {
+    format!(
+        "window.__atlasEnergySaver = {saver}; window.dispatchEvent(new Event(\"atlas-motion\"));"
+    )
+}
+
+/// Tells every window about Windows' battery (energy) saver. A small script
+/// rather than a command: nothing is asked of the page and nothing is granted
+/// to it. Every time, not only on a change, so a window opened later hears it.
+pub fn spawn_energy_watch(app: tauri::AppHandle) {
+    use tauri::Manager;
+    let watch = move || loop {
+        let script = energy_script(battery_saver());
+        for window in app.webview_windows().values() {
+            let _ = window.eval(&script);
+        }
+        std::thread::sleep(ENERGY_EVERY);
+    };
+    if let Err(e) = std::thread::Builder::new()
+        .name("atlas-energy".into())
+        .spawn(watch)
+    {
+        eprintln!("could not watch the energy saver: {e}");
+    }
+}
+
 /// Windows' battery saver: the characters rest with the rest of the PC.
 #[cfg(windows)]
 fn battery_saver() -> bool {
@@ -238,6 +268,13 @@ fn battery_saver() -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_pages_are_told_about_energy_saver_in_plain_script() {
+        assert!(super::energy_script(true).starts_with("window.__atlasEnergySaver = true;"));
+        assert!(super::energy_script(false).starts_with("window.__atlasEnergySaver = false;"));
+        assert!(super::energy_script(true).contains("atlas-motion"));
+    }
+
     use super::*;
 
     #[test]
