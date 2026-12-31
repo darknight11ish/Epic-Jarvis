@@ -48,7 +48,7 @@ def _words(camel: str) -> str:
 def faces() -> list:
     """(name, apps) for every face either app offers."""
     desk = {f["name"] for f in _spec()["faces"] if not f.get("archived")}
-    phone_src = "".join(_read(p) for p in sorted((PHONE / "face").glob("*.kt")))
+    phone_src = "".join(_read(p) for p in sorted((PHONE / "face").glob("*.kt"), key=lambda p: p.name))
     listed = re.search(r"val all: List<Face> = listOf\((.*?)\)", phone_src, re.S).group(1)
     phone = set()
     for obj in re.findall(r"\w+", listed):
@@ -100,8 +100,8 @@ def screens() -> list:
     """Every desktop window and phone screen. A new one with no name above
     still appears, under its file name."""
     out = [(_DESKTOP.get(p.stem, p.stem.replace("-", " ").replace("_", " ").title()), "desktop")
-           for p in sorted(DESK.glob("*.html"))]
-    for p in sorted((PHONE / "ui" / "screens").glob("*Screen.kt")):
+           for p in sorted(DESK.glob("*.html"), key=lambda p: p.name)]
+    for p in sorted((PHONE / "ui" / "screens").glob("*Screen.kt"), key=lambda p: p.name):
         name = _words(p.stem)
         out.append((_PHONE.get(name, name), "phone"))
     return out

@@ -143,6 +143,6 @@ SCREENS = (
     ('Task Diff', 'phone'),
     ('Tasks', 'phone'),
     ('Voice Check', 'phone'),
-    ('Voices', 'phone'),
     ('Voice Training', 'phone'),
+    ('Voices', 'phone'),
 )
