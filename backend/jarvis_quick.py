@@ -14292,6 +14292,11 @@ def _menu_visibility(s: str) -> Optional[Intent]:
     verb, name, suffix = m.group(1), m.group(2), m.group(3)
     action = _MENU_VERB[verb]
     known = MV.resolve(name) is not None
+    # "card" is only Pin's word, and pinning is never guessed: "pin chat to the
+    # second card" is the model lanes', and "hide the sim card" is nobody's.
+    if (suffix == "card" or action in ("pin", "unpin")) and not (
+            known and action in ("pin", "unpin")):
+        return None
     if action == "show" and not known:
         return None
     if verb == "show" and suffix == "section":
