@@ -570,8 +570,10 @@ check("the regular list still says it is hidden and keeps no rows", () => {
   const forgetAt = MODULE.indexOf("function forgetTitles()");
   assert.notEqual(forgetAt, -1, "the History panel never forgets titles on a lock event");
   const forgetBody = MODULE.slice(forgetAt, MODULE.indexOf("\n    }\n", forgetAt));
-  for (const line of ["state.list = []", "state.binned = []", "state.tags = []",
-    "state.meta = { hidden: true }", "body.textContent = \"\""]) {
+  for (const line of ["state.loadSeq += 1", "state.list = []",
+    "state.binned = []", "state.tags = []", "state.meta = { hidden: true }",
+    "body.textContent = \"\"", "pickUpSeq++", "clearPickUp()",
+    "closeMenu(false)"]) {
     assert.ok(forgetBody.includes(line), "forgetTitles is missing " + line);
   }
   assert.match(MODULE, /privacy\.listen\("private-hidden", forgetTitles\)/);

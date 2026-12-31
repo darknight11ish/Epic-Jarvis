@@ -5298,6 +5298,12 @@ hidden, and `/api/history`, `/api/conversations` and
 It keeps only safe counts and status (booleans and whole numbers), drops
 every row and every field it does not know, and answers a body it cannot
 read with `{"available": false, "hidden": true}` rather than the original.
+The same lock hides a pending `chat_tag_suggest` card in `/api/pending`: its
+detail, prompt and summary become the card's own safe `text_hidden` sentence,
+every other card stays, and an unreadable queue fails closed. The hidden
+Brain History uses the same redactor and therefore drops `why_not`; it falls
+back to its generic "not recording" line, while the visible list is
+unchanged.
 
 `GET /api/history/conversation?id=<id>`
 

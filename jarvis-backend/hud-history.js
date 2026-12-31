@@ -1375,12 +1375,20 @@ import {
      *  hidden; clearing first is the rule the Galaxy, Reminders and Calendar
      *  panels keep, so a title already drawn never outlives the lock. */
     function forgetTitles() {
+      // Invalidate any read already in flight, so a response that began before
+      // the lock cannot repaint the rows after this point.
+      state.loadSeq += 1;
       state.list = [];
       state.binned = [];
       state.tags = [];
       state.meta = { hidden: true };
       state.error = "";
       body.textContent = "";
+      // The pick-up offer and an open row menu live outside this panel's
+      // `body`; clear them too, and cancel an in-flight pick-up read.
+      pickUpSeq++;
+      clearPickUp();
+      closeMenu(false);
       announce(HISTORY_HIDDEN);
       if (state.open) refresh();
     }

@@ -618,6 +618,12 @@ pub fn redact_graph(body: serde_json::Value) -> serde_json::Value {
 ///   in a field the redactor has not heard of. A body that is not JSON or not
 ///   that shape becomes `{"available": false, "hidden": true}`, never the
 ///   original.
+/// * `/api/pending` (the HUD's approval queue): a pending `chat_tag_suggest`
+///   card carries the chat's title in its `detail`/`prompt`/`summary`. The
+///   stream and notification surfaces already pass this queue through
+///   `stream::hide_private_cards`; the HUD's own read now does too, keeping
+///   every other card and failing closed on an unreadable queue (audit H-3
+///   follow-up, 2026-12-31).
 ///
 /// `/api/memory/pending` is NOT changed: the HUD shows only how many cards
 /// wait, never their words (jarvis_hud.html), and the Brain's own hidden
@@ -671,6 +677,41 @@ pub fn redact_hud_read(path: &str, body: &str) -> String {
             Ok(v) => crate::brain::history::redact_tags(v).to_string(),
             Err(_) => serde_json::json!({ "available": false, "hidden": true }).to_string(),
         },
+        // The HUD's approval queue (audit H-3 follow-up, 2026-12-31). A
+        // pending `chat_tag_suggest` card carries its chat's title in
+        // `detail`; the stream and notification surfaces already run
+        // `hide_private_cards`, but the HUD's own read did not. Apply the same
+        // safe sentence, keep every other card, and fail closed if the queue
+        // cannot be read so the page cannot show a title left in a bad body.
+        "/api/pending" => {
+            let hidden_pending = || {
+                serde_json::json!({
+                    "available": false, "pending": [], "items": [], "hidden": true
+                })
+                .to_string()
+            };
+            let mut v: serde_json::Value = match serde_json::from_str(body) {
+                Ok(v) => v,
+                Err(_) => return hidden_pending(),
+            };
+            let mut seen = false;
+            if let Some(list) = v.get_mut("pending").and_then(|p| p.as_array_mut()) {
+                crate::stream::hide_private_cards(list, true);
+                seen = true;
+            }
+            if let Some(list) = v.get_mut("items").and_then(|p| p.as_array_mut()) {
+                crate::stream::hide_private_cards(list, true);
+                seen = true;
+            }
+            if let Some(list) = v.as_array_mut() {
+                crate::stream::hide_private_cards(list, true);
+                seen = true;
+            }
+            if !seen {
+                return hidden_pending();
+            }
+            v.to_string()
+        }
         _ => body.to_string(),
     }
 }
@@ -1446,5 +1487,61 @@ mod tests {
             approval_message(None),
             "Approve an Atlas action\nCheck the card before you confirm."
         );
+    }
+
+    /// Audit H-3 follow-up (2026-12-31): the HUD's own `/api/pending` read
+    /// carried the pending queue, and a pending `chat_tag_suggest` card has
+    /// the chat's title in its detail. The stream and notification surfaces
+    /// already hide it; the HUD read now does the same, leaves other cards
+    /// alone, and fails closed on an unreadable queue.
+    #[test]
+    fn the_hud_pending_read_hides_a_pending_chat_title_under_the_lock() {
+        let title = "Zebra-Quartz-7731 pending chat title";
+        let safe = "Chat: A chat from 28 Sep, 14:05";
+        let body = serde_json::json!({
+            "available": true,
+            "pending": [
+                {"id": "p1", "action": "chat_tag_suggest",
+                 "detail": {"text": format!("Chat: \"{title}\""),
+                            "text_hidden": safe},
+                 "prompt": title, "summary": title, "risk": {"why": "x"}},
+                {"id": "p2", "action": "send_email",
+                 "detail": {"text": "Send the note?"},
+                 "prompt": "Send the note?"}
+            ],
+            "history": []
+        });
+        let out = redact_hud_read("/api/pending", &body.to_string());
+        assert!(!out.contains("Zebra"), "a chat title survived: {out}");
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["pending"][0]["detail"], serde_json::json!({"text": safe}));
+        assert_eq!(v["pending"][0]["prompt"], safe);
+        assert_eq!(v["pending"][0]["summary"], safe);
+        assert_eq!(
+            v["pending"][1]["detail"],
+            serde_json::json!({"text": "Send the note?"})
+        );
+        assert_eq!(v["pending"][1]["prompt"], "Send the note?");
+
+        let bare = serde_json::json!([
+            {"id": "p3", "action": "chat_tag_suggest",
+             "detail": {"text": title, "text_hidden": safe}}
+        ]);
+        let out = redact_hud_read("/api/pending", &bare.to_string());
+        assert!(!out.contains("Zebra"), "a bare queue leaked a title: {out}");
+        assert!(out.contains(safe));
+
+        for bad in [
+            format!("not json {title}"),
+            serde_json::json!({"available": false, "error": title}).to_string(),
+        ] {
+            let out = redact_hud_read("/api/pending", &bad);
+            assert!(!out.contains("Zebra"), "an unreadable queue leaked: {out}");
+            let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+            assert_eq!(v["available"], false);
+            assert_eq!(v["pending"], serde_json::json!([]));
+            assert_eq!(v["items"], serde_json::json!([]));
+            assert_eq!(v["hidden"], true);
+        }
     }
 }
