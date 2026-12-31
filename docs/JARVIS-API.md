@@ -1845,7 +1845,12 @@ true**: an older PC reads any body with clips in it as a training. The
 status also carries `gate.prints` = `{phone, desktop, general}`, each
 `{trained, samples, threshold, created, needs_retraining}`, and
 `gate.training.last.wake_check` (the "hey Atlas" verifier built from the
-same training, `jarvis_wakeword.py`).
+same training, `jarvis_wakeword.py`). Its values: `being built from ...`,
+`built from N "Hey Atlas" sentences`, `kept the one you had: <why>` (a new one
+could not be built, so the earlier one is still used - a training never deletes
+a working check, 2026-12-30; only `{"mode": "clear"}` does), or
+`not built: <why>`. It is built from the clips that start with the phrase, so
+four of the plan's `read_phrases` do.
 
 **`/api/voice/turn` - Smart Turn** (`voice-turn.patch`, module
 `jarvis_turn.py`, added 2026-09-24). "Has the speaker finished, or only

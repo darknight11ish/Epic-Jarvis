@@ -86,9 +86,38 @@ object VoiceRounds {
         4 to "in another room, or at a different time of day",
     )
 
-    /** The PC's balanced phrases, or today's twelve when the PC sent none (an older PC). */
-    fun phrases(view: VoiceStrict.View): List<String> =
-        view.readPhrases.ifEmpty { VoiceTraining.SENTENCES }
+    /**
+     * The PC's balanced phrases, or today's twelve when the PC sent none (an
+     * older PC). Either way some of them start with "Hey Atlas": the PC builds
+     * its own check of how the owner says it from those, and needs at least
+     * [MIN_WAKE_LINES] where it hears the phrase. A PC from before 2026-12-30
+     * sends a list with none, so this phone puts the phrase in front of the
+     * same four sentences a newer PC does (`WAKE_LINE_IDS`). The list keeps
+     * its length and order, so clip numbers still mean what they did.
+     */
+    fun phrases(view: VoiceStrict.View): List<String> = withWakeLines(
+        view.readPhrases.ifEmpty { VoiceTraining.SENTENCES },
+    )
+
+    private const val MIN_WAKE_LINES = 2
+
+    /** Where `vowel-2`, `short-1`, `medium-2` and `long-2` sit in the PC's twelve. */
+    private val WAKE_LINE_AT = listOf(1, 6, 8, 10)
+
+    private fun withWakeLines(list: List<String>): List<String> {
+        val wake = OrtWakeModels.WAKE_PHRASE
+        if (list.count { it.contains(wake, ignoreCase = true) } >= MIN_WAKE_LINES) return list
+        val at = WAKE_LINE_AT.filter { it < list.size }
+            .takeIf { it.size >= MIN_WAKE_LINES }
+            ?: list.indices.take(MIN_WAKE_LINES)
+        return list.mapIndexed { i, s ->
+            if (i in at && !s.contains(wake, ignoreCase = true)) {
+                "$wake, " + s.replaceFirstChar { it.lowercase() }
+            } else {
+                s
+            }
+        }
+    }
 
     /** How many condition rounds this PC asks for (four in the merged contract; 3 on an older one). */
     fun roundCount(view: VoiceStrict.View): Int =

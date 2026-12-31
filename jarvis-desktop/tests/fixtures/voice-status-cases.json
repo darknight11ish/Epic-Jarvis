@@ -466,8 +466,8 @@
                   "consonants"
                 ],
                 "id": "vowel-2",
-                "text": "Please speak clearly about the meeting on Thursday.",
-                "words": 7
+                "text": "Hey Atlas, please speak clearly about the meeting on Thursday.",
+                "words": 9
               },
               {
                 "focus": [
@@ -512,8 +512,8 @@
                   "consonants"
                 ],
                 "id": "short-1",
-                "text": "Light the lamp.",
-                "words": 3
+                "text": "Hey Atlas, light the lamp.",
+                "words": 5
               },
               {
                 "focus": [
@@ -530,8 +530,8 @@
                   "diphthongs"
                 ],
                 "id": "medium-2",
-                "text": "The train to town leaves at half past eight.",
-                "words": 9
+                "text": "Hey Atlas, the train to town leaves at half past eight.",
+                "words": 11
               },
               {
                 "focus": [
@@ -548,8 +548,8 @@
                   "varied"
                 ],
                 "id": "long-2",
-                "text": "Please remember to bring the green folder to my office before the morning meeting on Friday.",
-                "words": 13
+                "text": "Hey Atlas, please remember to bring the green folder to my office before the morning meeting on Friday.",
+                "words": 15
               },
               {
                 "focus": [
@@ -565,7 +565,7 @@
             "wake_phrases": [
               "hey Atlas"
             ],
-            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
+            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition. Some sentences start with the wake phrase, so Atlas learns how you say it."
           }
         },
         "voice_id_model": "titanet"
@@ -1281,8 +1281,8 @@
                   "consonants"
                 ],
                 "id": "vowel-2",
-                "text": "Please speak clearly about the meeting on Thursday.",
-                "words": 7
+                "text": "Hey Atlas, please speak clearly about the meeting on Thursday.",
+                "words": 9
               },
               {
                 "focus": [
@@ -1327,8 +1327,8 @@
                   "consonants"
                 ],
                 "id": "short-1",
-                "text": "Light the lamp.",
-                "words": 3
+                "text": "Hey Atlas, light the lamp.",
+                "words": 5
               },
               {
                 "focus": [
@@ -1345,8 +1345,8 @@
                   "diphthongs"
                 ],
                 "id": "medium-2",
-                "text": "The train to town leaves at half past eight.",
-                "words": 9
+                "text": "Hey Atlas, the train to town leaves at half past eight.",
+                "words": 11
               },
               {
                 "focus": [
@@ -1363,8 +1363,8 @@
                   "varied"
                 ],
                 "id": "long-2",
-                "text": "Please remember to bring the green folder to my office before the morning meeting on Friday.",
-                "words": 13
+                "text": "Hey Atlas, please remember to bring the green folder to my office before the morning meeting on Friday.",
+                "words": 15
               },
               {
                 "focus": [
@@ -1380,7 +1380,7 @@
             "wake_phrases": [
               "hey Atlas"
             ],
-            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
+            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition. Some sentences start with the wake phrase, so Atlas learns how you say it."
           }
         },
         "voice_id_model": "titanet"
@@ -2096,8 +2096,8 @@
                   "consonants"
                 ],
                 "id": "vowel-2",
-                "text": "Please speak clearly about the meeting on Thursday.",
-                "words": 7
+                "text": "Hey Atlas, please speak clearly about the meeting on Thursday.",
+                "words": 9
               },
               {
                 "focus": [
@@ -2142,8 +2142,8 @@
                   "consonants"
                 ],
                 "id": "short-1",
-                "text": "Light the lamp.",
-                "words": 3
+                "text": "Hey Atlas, light the lamp.",
+                "words": 5
               },
               {
                 "focus": [
@@ -2160,8 +2160,8 @@
                   "diphthongs"
                 ],
                 "id": "medium-2",
-                "text": "The train to town leaves at half past eight.",
-                "words": 9
+                "text": "Hey Atlas, the train to town leaves at half past eight.",
+                "words": 11
               },
               {
                 "focus": [
@@ -2178,8 +2178,8 @@
                   "varied"
                 ],
                 "id": "long-2",
-                "text": "Please remember to bring the green folder to my office before the morning meeting on Friday.",
-                "words": 13
+                "text": "Hey Atlas, please remember to bring the green folder to my office before the morning meeting on Friday.",
+                "words": 15
               },
               {
                 "focus": [
@@ -2195,7 +2195,7 @@
             "wake_phrases": [
               "hey Atlas"
             ],
-            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
+            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition. Some sentences start with the wake phrase, so Atlas learns how you say it."
           }
         },
         "voice_id_model": "titanet"
@@ -2916,8 +2916,8 @@
                   "consonants"
                 ],
                 "id": "vowel-2",
-                "text": "Please speak clearly about the meeting on Thursday.",
-                "words": 7
+                "text": "Hey Atlas, please speak clearly about the meeting on Thursday.",
+                "words": 9
               },
               {
                 "focus": [
@@ -2962,8 +2962,8 @@
                   "consonants"
                 ],
                 "id": "short-1",
-                "text": "Light the lamp.",
-                "words": 3
+                "text": "Hey Atlas, light the lamp.",
+                "words": 5
               },
               {
                 "focus": [
@@ -2980,8 +2980,8 @@
                   "diphthongs"
                 ],
                 "id": "medium-2",
-                "text": "The train to town leaves at half past eight.",
-                "words": 9
+                "text": "Hey Atlas, the train to town leaves at half past eight.",
+                "words": 11
               },
               {
                 "focus": [
@@ -2998,8 +2998,8 @@
                   "varied"
                 ],
                 "id": "long-2",
-                "text": "Please remember to bring the green folder to my office before the morning meeting on Friday.",
-                "words": 13
+                "text": "Hey Atlas, please remember to bring the green folder to my office before the morning meeting on Friday.",
+                "words": 15
               },
               {
                 "focus": [
@@ -3015,7 +3015,7 @@
             "wake_phrases": [
               "hey Atlas"
             ],
-            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
+            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition. Some sentences start with the wake phrase, so Atlas learns how you say it."
           }
         },
         "voice_id_model": "titanet"
@@ -3736,8 +3736,8 @@
                   "consonants"
                 ],
                 "id": "vowel-2",
-                "text": "Please speak clearly about the meeting on Thursday.",
-                "words": 7
+                "text": "Hey Atlas, please speak clearly about the meeting on Thursday.",
+                "words": 9
               },
               {
                 "focus": [
@@ -3782,8 +3782,8 @@
                   "consonants"
                 ],
                 "id": "short-1",
-                "text": "Light the lamp.",
-                "words": 3
+                "text": "Hey Atlas, light the lamp.",
+                "words": 5
               },
               {
                 "focus": [
@@ -3800,8 +3800,8 @@
                   "diphthongs"
                 ],
                 "id": "medium-2",
-                "text": "The train to town leaves at half past eight.",
-                "words": 9
+                "text": "Hey Atlas, the train to town leaves at half past eight.",
+                "words": 11
               },
               {
                 "focus": [
@@ -3818,8 +3818,8 @@
                   "varied"
                 ],
                 "id": "long-2",
-                "text": "Please remember to bring the green folder to my office before the morning meeting on Friday.",
-                "words": 13
+                "text": "Hey Atlas, please remember to bring the green folder to my office before the morning meeting on Friday.",
+                "words": 15
               },
               {
                 "focus": [
@@ -3835,7 +3835,7 @@
             "wake_phrases": [
               "hey Atlas"
             ],
-            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
+            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition. Some sentences start with the wake phrase, so Atlas learns how you say it."
           }
         },
         "voice_id_model": "titanet"
@@ -4567,8 +4567,8 @@
                   "consonants"
                 ],
                 "id": "vowel-2",
-                "text": "Please speak clearly about the meeting on Thursday.",
-                "words": 7
+                "text": "Hey Atlas, please speak clearly about the meeting on Thursday.",
+                "words": 9
               },
               {
                 "focus": [
@@ -4613,8 +4613,8 @@
                   "consonants"
                 ],
                 "id": "short-1",
-                "text": "Light the lamp.",
-                "words": 3
+                "text": "Hey Atlas, light the lamp.",
+                "words": 5
               },
               {
                 "focus": [
@@ -4631,8 +4631,8 @@
                   "diphthongs"
                 ],
                 "id": "medium-2",
-                "text": "The train to town leaves at half past eight.",
-                "words": 9
+                "text": "Hey Atlas, the train to town leaves at half past eight.",
+                "words": 11
               },
               {
                 "focus": [
@@ -4649,8 +4649,8 @@
                   "varied"
                 ],
                 "id": "long-2",
-                "text": "Please remember to bring the green folder to my office before the morning meeting on Friday.",
-                "words": 13
+                "text": "Hey Atlas, please remember to bring the green folder to my office before the morning meeting on Friday.",
+                "words": 15
               },
               {
                 "focus": [
@@ -4666,7 +4666,7 @@
             "wake_phrases": [
               "hey Atlas"
             ],
-            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
+            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition. Some sentences start with the wake phrase, so Atlas learns how you say it."
           }
         },
         "voice_id_model": "titanet"
@@ -5387,8 +5387,8 @@
                   "consonants"
                 ],
                 "id": "vowel-2",
-                "text": "Please speak clearly about the meeting on Thursday.",
-                "words": 7
+                "text": "Hey Atlas, please speak clearly about the meeting on Thursday.",
+                "words": 9
               },
               {
                 "focus": [
@@ -5433,8 +5433,8 @@
                   "consonants"
                 ],
                 "id": "short-1",
-                "text": "Light the lamp.",
-                "words": 3
+                "text": "Hey Atlas, light the lamp.",
+                "words": 5
               },
               {
                 "focus": [
@@ -5451,8 +5451,8 @@
                   "diphthongs"
                 ],
                 "id": "medium-2",
-                "text": "The train to town leaves at half past eight.",
-                "words": 9
+                "text": "Hey Atlas, the train to town leaves at half past eight.",
+                "words": 11
               },
               {
                 "focus": [
@@ -5469,8 +5469,8 @@
                   "varied"
                 ],
                 "id": "long-2",
-                "text": "Please remember to bring the green folder to my office before the morning meeting on Friday.",
-                "words": 13
+                "text": "Hey Atlas, please remember to bring the green folder to my office before the morning meeting on Friday.",
+                "words": 15
               },
               {
                 "focus": [
@@ -5486,7 +5486,7 @@
             "wake_phrases": [
               "hey Atlas"
             ],
-            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
+            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition. Some sentences start with the wake phrase, so Atlas learns how you say it."
           }
         },
         "voice_id_model": "titanet"
@@ -6207,8 +6207,8 @@
                   "consonants"
                 ],
                 "id": "vowel-2",
-                "text": "Please speak clearly about the meeting on Thursday.",
-                "words": 7
+                "text": "Hey Atlas, please speak clearly about the meeting on Thursday.",
+                "words": 9
               },
               {
                 "focus": [
@@ -6253,8 +6253,8 @@
                   "consonants"
                 ],
                 "id": "short-1",
-                "text": "Light the lamp.",
-                "words": 3
+                "text": "Hey Atlas, light the lamp.",
+                "words": 5
               },
               {
                 "focus": [
@@ -6271,8 +6271,8 @@
                   "diphthongs"
                 ],
                 "id": "medium-2",
-                "text": "The train to town leaves at half past eight.",
-                "words": 9
+                "text": "Hey Atlas, the train to town leaves at half past eight.",
+                "words": 11
               },
               {
                 "focus": [
@@ -6289,8 +6289,8 @@
                   "varied"
                 ],
                 "id": "long-2",
-                "text": "Please remember to bring the green folder to my office before the morning meeting on Friday.",
-                "words": 13
+                "text": "Hey Atlas, please remember to bring the green folder to my office before the morning meeting on Friday.",
+                "words": 15
               },
               {
                 "focus": [
@@ -6306,7 +6306,7 @@
             "wake_phrases": [
               "hey Atlas"
             ],
-            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition; the wake words are kept separate."
+            "words": "Read the short sentences aloud, then speak about yourself in your own words. Each round is recorded in a different condition. Some sentences start with the wake phrase, so Atlas learns how you say it."
           }
         },
         "voice_id_model": "titanet"

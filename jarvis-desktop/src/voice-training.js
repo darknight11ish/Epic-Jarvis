@@ -66,21 +66,23 @@ export const CONDITIONS = Object.freeze([
 /**
  * The PC plan's twelve balanced read phrases (`READ_PHRASES`): every English
  * vowel, the consonant clusters that matter for a microphone, and short,
- * medium and long sentences. The PC sends the real list; this is the
+ * medium and long sentences. Four start with the wake phrase, so a phone,
+ * which records only this list, teaches the PC how the owner says it.
+ * The PC sends the real list; this is the
  * documented copy, held equal by tests/voice-training-plan.mjs.
  */
 export const READ_PHRASES = Object.freeze([
   { id: "vowel-1", text: "The blue boat floats slowly over the cold deep water.", focus: ["vowels", "long"], words: 10 },
-  { id: "vowel-2", text: "Please speak clearly about the meeting on Thursday.", focus: ["vowels", "consonants"], words: 7 },
+  { id: "vowel-2", text: "Hey Atlas, please speak clearly about the meeting on Thursday.", focus: ["vowels", "consonants"], words: 9 },
   { id: "vowel-3", text: "My eyes see a bright fire by the white gate.", focus: ["vowels", "diphthongs"], words: 10 },
   { id: "consonant-1", text: "She sells fresh fish from the shelf by the shore.", focus: ["consonants", "fricatives"], words: 10 },
   { id: "consonant-2", text: "Six thick sticks stand beside the strong tree.", focus: ["consonants", "clusters"], words: 8 },
   { id: "consonant-3", text: "Judge the quick brown fox before the jazz band.", focus: ["consonants", "clusters", "short"], words: 9 },
-  { id: "short-1", text: "Light the lamp.", focus: ["short", "consonants"], words: 3 },
+  { id: "short-1", text: "Hey Atlas, light the lamp.", focus: ["short", "consonants"], words: 5 },
   { id: "medium-1", text: "Rain falls on the roof while the kettle sings.", focus: ["medium", "vowels"], words: 9 },
-  { id: "medium-2", text: "The train to town leaves at half past eight.", focus: ["medium", "diphthongs"], words: 9 },
+  { id: "medium-2", text: "Hey Atlas, the train to town leaves at half past eight.", focus: ["medium", "diphthongs"], words: 11 },
   { id: "long-1", text: "On the way home I stopped at the market and bought apples, bread and a small paper bag of rice.", focus: ["long", "varied"], words: 15 },
-  { id: "long-2", text: "Please remember to bring the green folder to my office before the morning meeting on Friday.", focus: ["long", "varied"], words: 13 },
+  { id: "long-2", text: "Hey Atlas, please remember to bring the green folder to my office before the morning meeting on Friday.", focus: ["long", "varied"], words: 15 },
   { id: "natural-1", text: "It was a cold morning, and the car would not start.", focus: ["natural", "varied"], words: 9 },
 ]);
 
