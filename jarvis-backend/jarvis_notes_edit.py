@@ -596,7 +596,7 @@ def _error(code: int, message: str, *, state: str = "") -> tuple:
 # ---------------------------------------------------------------------------
 
 
-def handle_list(query: str = "") -> tuple:
+def handle_list(query: str = "", *, limit=None) -> tuple:
     """Every note in the vault: path, title, size and mtime - never its text."""
     vault, why = _vault()
     if vault is None:
@@ -650,8 +650,9 @@ def handle_list(query: str = "") -> tuple:
     except OSError as exc:
         return _error(503, f"The vault could not be read ({type(exc).__name__}).")
     found.sort(key=lambda n: (-n["mtime"], n["path"]))
-    truncated = len(found) > MAX_NOTES
-    notes = found[:MAX_NOTES]
+    limit = MAX_NOTES if limit is None else limit     # 0: every note
+    truncated = bool(limit) and len(found) > limit
+    notes = found[:limit] if limit else found
     return 200, {"ok": True, "root": str(vault), "count": len(notes),
                  "notes": notes, "truncated": bool(truncated)}
 
@@ -5053,6 +5054,32 @@ def _drop_undo_point(point: dict) -> None:
                 return
 
 
+def _undo_change_words(saved: bytes, current: bytes) -> str:
+    """What an undo will change, for its card: the lines taken out and put
+    back, or only how many while the owner's lists are hidden."""
+    import difflib
+    old = current.decode("utf-8", "replace").splitlines()
+    new = saved.decode("utf-8", "replace").splitlines()
+    out, taken, put = [], 0, 0
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new).get_opcodes():
+        if tag == "equal":
+            continue
+        taken += i2 - i1
+        put += j2 - j1
+        out += ["- " + _split_clip(x or "(blank line)") for x in old[i1:i2]]
+        out += ["+ " + _split_clip(x or "(blank line)") for x in new[j1:j2]]
+    if not out:
+        return "Only line endings or blank lines at the end change."
+    if _hidden_lists():
+        return (f"{taken} line(s) taken out and {put} put back (not shown because "
+                "your lists are hidden).")
+    more = len(out) - 8
+    if more > 0:
+        out = out[:8] + [f"(and {more} more changed lines)"]
+    return ("What will change (lines with - are taken out, lines with + come back):\n"
+            + "\n".join(out))
+
+
 def _undo_worker(job_id: str, point: dict, gate_check) -> None:
     """Ask the existing undo card, then (and only then) put the old note back."""
     rel = str(point.get("path") or "that note")
@@ -5062,7 +5089,7 @@ def _undo_worker(job_id: str, point: dict, gate_check) -> None:
             point["full"], point["before_sha256"],
             gate=lambda action, detail, prompt: (gate_check or _gate_check)(
                 action, detail, prompt),
-            reason="undo the last note change")
+            reason="undo the last note change", describe=_undo_change_words)
         if res.get("ok") and res.get("changed"):
             _drop_undo_point(point)
             _finish(job_id, state="saved", sha256=point.get("before_sha256"),
@@ -5242,8 +5269,6 @@ def handle_change_status(query: str = "") -> tuple:
 
 #: How much of one note the chat quotes before it says how much is left.
 CHAT_READ_CHARS = 4000
-#: How many notes one content search will open. Honest about the bound.
-CHAT_SEARCH_SCAN = 500
 #: How many matching titles one search prints.
 CHAT_SEARCH_SHOWN = 5
 #: How much of a note's first line "which one?" shows - enough to tell two
@@ -5255,9 +5280,9 @@ CHAT_ONE_AT_A_TIME = "I can read one note at a time; tell me which one."
 CHAT_SEARCH_DOOR = "You can search the whole vault in the notes editor on this PC."
 
 
-def _chat_notes_meta() -> tuple:
+def _chat_notes_meta(limit=None) -> tuple:
     """Every note's path/title from the ONE list reader; `(None, why)` on error."""
-    code, body = handle_list("")
+    code, body = handle_list("", limit=limit)
     if code != 200:
         return None, str(body.get("error") or "The vault could not be read.")
     return list(body.get("notes") or []), ""
@@ -5394,14 +5419,16 @@ def chat_search_notes(needle: str, *, every_word: bool = False) -> tuple:
     want = str(needle or "").strip()
     if not want:
         return 400, {"ok": True, "count": 0, "titles": [], "scanned": 0, "capped": False}
-    notes, why = _chat_notes_meta()
+    # EVERY note, not the newest few (field test, 2026-12-31: a vault of
+    # 1,013 notes was searched only as far as 500).
+    notes, why = _chat_notes_meta(limit=0)
     if notes is None:
         return 503, {"said": why}
     low = want.lower()
     words = [w for w in low.split() if len(w) >= 2] if every_word else []
     words = words or [low]
     titles, scanned = [], 0
-    for note in notes[:CHAT_SEARCH_SCAN]:
+    for note in notes:
         scanned += 1
         code, read = _chat_read(note.get("path", ""))
         if code != 200:
