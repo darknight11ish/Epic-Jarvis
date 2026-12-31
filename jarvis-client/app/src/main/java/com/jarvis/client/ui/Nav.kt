@@ -1,5 +1,6 @@
 package com.jarvis.client.ui
 
+import com.jarvis.client.ui.parts.traceTouches
 import com.jarvis.client.ui.theme.LocalAnimTint
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.PathMeasure
@@ -432,7 +433,7 @@ fun NavScreens(
         targetState = nav.current,
         // surface2 behind the screens, not the window's own colour: it is
         // what shows around a screen while a back swipe shrinks it.
-        modifier = modifier.fillMaxSize().background(chrome.surface2),
+        modifier = modifier.fillMaxSize().background(chrome.surface2).traceTouches(),
         transitionSpec = {
             when {
                 !animate -> EnterTransition.None togetherWith ExitTransition.None

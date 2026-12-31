@@ -291,6 +291,31 @@ export function pace60(due, now) {
   return { step: true, due: next > now ? next : now + 1000 / 60 };
 }
 
+/** The groups of boxes a page is made of. */
+export const GROUP_SELECTOR =
+  "#approvals, #rail-waiting, .rail-section, fieldset, details, section:not(.view):not(.tabpanel)";
+
+/**
+ * Which changed group gets the line: the one the owner acted on (the innermost
+ * if there are several). Otherwise only one that changes alone and may do so
+ * unasked. Several changing by themselves get nothing, to stay calm.
+ */
+export function pickGroup(changed, acted) {
+  const holds = (a, b) => a !== b && a.el.contains(b.el);
+  if (acted) {
+    const mine = changed.filter((c) => c.el.contains(acted));
+    if (mine.length) return mine.find((c) => !mine.some((o) => holds(c, o))) ?? mine[0];
+  }
+  const open = changed.filter((c) => acted || c.always);
+  return open.length === 1 ? open[0] : null;
+}
+
+/** What makes a group "changed": shown or not, open or not, how many boxes. */
+export function groupSignature(el) {
+  if (el.hidden || el.closest?.("[hidden]")) return "off";
+  return `${el.open === false ? "shut" : "on"} ${el.children?.length ?? 0}`;
+}
+
 /** Draws the line once round `box`, then fades it away. */
 function trace(doc, box, factor) {
   const NS = "http://www.w3.org/2000/svg";
@@ -395,12 +420,68 @@ export function startClock(win = globalThis.window, storage = globalThis.localSt
   };
   win.addEventListener?.("atlas-motion", retune);
 
+  // Groups that change without a page change: cards arriving, a panel opened.
+  const seenGroups = new WeakMap();
+  let acted = null;
+  let actedAt = 0;
+  let pageDrewAt = -Infinity;
+  let pending = new Set();
+  let watcher = null;
+  const clock = () => (win.performance?.now ? win.performance.now() : Date.now());
+  const onAct = (event) => { acted = event.target; actedAt = clock(); };
+  const sciFi = () => {
+    const motion = readMotion(storage);
+    return motion.style === "scifi" && !systemAsksStill(win) && !areaStill(motion, "pages");
+  };
+  const drawGroup = () => {
+    const groups = [...pending].filter((el) => el.isConnected);
+    pending = new Set();
+    const changed = [];
+    for (const el of groups) {
+      const now = groupSignature(el);
+      const before = seenGroups.get(el);
+      seenGroups.set(el, now);
+      if (now === "off" || before === now) continue;
+      changed.push({ el, always: el.matches("#approvals, #rail-waiting") });
+    }
+    // A page change draws its own line; it wins.
+    if (!changed.length || !sciFi() || clock() - pageDrewAt < 500) return;
+    const win1 = pickGroup(changed, clock() - actedAt < 1500 ? acted : null);
+    if (!win1 || win1.el.querySelector?.(FACE_SELECTOR)) return;
+    const box = groupBox([win1.el.getBoundingClientRect()], win.innerWidth, win.innerHeight);
+    if (box && !touchesFace(box, faceRects(doc))) trace(doc, box, speedNow(storage));
+  };
+  if (win.MutationObserver && doc.body) {
+    for (const el of doc.querySelectorAll(GROUP_SELECTOR)) seenGroups.set(el, groupSignature(el));
+    watcher = new win.MutationObserver((records) => {
+      const fresh = !pending.size;
+      for (const r of records) {
+        const nodes = [r.target, ...(r.addedNodes ?? [])];
+        for (const n of nodes) {
+          if (n.nodeType !== 1) continue;
+          const group = n.closest(GROUP_SELECTOR);
+          if (group) pending.add(group);
+          if (r.type === "attributes") for (const g of n.querySelectorAll(GROUP_SELECTOR)) pending.add(g);
+        }
+      }
+      if (fresh && pending.size) win.requestAnimationFrame(() => win.requestAnimationFrame(drawGroup));
+    });
+    watcher.observe(doc.body, {
+      subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "open"],
+    });
+    doc.addEventListener("pointerdown", onAct, true);
+    doc.addEventListener("keydown", onAct, true);
+  }
+
   const flush = () => {
     const rects = changed.filter((el) => el.isConnected).map((el) => el.getBoundingClientRect());
     changed = [];
     const box = groupBox(rects, win.innerWidth, win.innerHeight);
     // No line at all when the part that changed holds a face.
-    if (box && !touchesFace(box, faceRects(doc))) trace(doc, box, speedNow(storage));
+    if (box && !touchesFace(box, faceRects(doc))) {
+      pageDrewAt = clock();
+      trace(doc, box, speedNow(storage));
+    }
   };
 
   const onStart = (event) => {
@@ -425,6 +506,9 @@ export function startClock(win = globalThis.window, storage = globalThis.localSt
     doc.removeEventListener("animationstart", onStart, true);
     doc.removeEventListener("transitionrun", onStart, true);
     win.removeEventListener?.("atlas-motion", retune);
+    watcher?.disconnect();
+    doc.removeEventListener("pointerdown", onAct, true);
+    doc.removeEventListener("keydown", onAct, true);
     if (frame) win.cancelAnimationFrame(frame);
     held.clear();
     clocks.delete(doc);

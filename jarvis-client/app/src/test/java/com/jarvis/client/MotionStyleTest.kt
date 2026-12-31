@@ -18,6 +18,24 @@ import org.junit.Test
 
 class MotionStyleTest {
     @Test
+    fun oneLineForOneGroupNeverTheScreenOrTheFace() {
+        val gate = com.jarvis.client.ui.parts.TraceGate
+        val screen = androidx.compose.ui.geometry.Size(400f, 800f)
+        val top = androidx.compose.ui.geometry.Rect(0f, 100f, 400f, 300f)
+        val bottom = androidx.compose.ui.geometry.Rect(0f, 600f, 400f, 800f)
+        val face = androidx.compose.ui.geometry.Rect(50f, 120f, 350f, 280f)
+        assertTrue(gate.allowed(bottom, screen, listOf(face)))
+        assertFalse(gate.allowed(top, screen, listOf(face)))
+        assertFalse(gate.allowed(androidx.compose.ui.geometry.Rect(0f, 0f, 400f, 790f), screen, emptyList()))
+        // One group alone may draw by itself; several at once draw nothing
+        // unless the owner acted on one of them.
+        assertTrue(gate.pick(listOf(bottom to true), null) == 0)
+        assertTrue(gate.pick(listOf(top to true, bottom to true), null) == -1)
+        assertTrue(gate.pick(listOf(top to true, bottom to true), androidx.compose.ui.geometry.Offset(10f, 700f)) == 1)
+        assertTrue(gate.pick(listOf(top to false), null) == -1)
+    }
+
+    @Test
     fun theSaverNoteSurvivesTheReadbackAndSixtyIsNotCalledRefused() {
         val note = com.jarvis.client.data.ScreenRate.readNote(60f, 60f, saving = true)
         assertTrue(note.startsWith(com.jarvis.client.data.ScreenRate.saverNote(60f)))

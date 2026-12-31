@@ -265,4 +265,21 @@ await check("the cap leaves endless loops and sleeping pages alone, and changes 
   stop();
 });
 
+await check("one group gets the line: the one acted on, or one changing alone", () => {
+  const group = (kids = []) => {
+    const el = { contains: (x) => x === el || kids.some((k) => k.contains(x)) };
+    return el;
+  };
+  const inner = group();
+  const outer = group([inner]);
+  const other = group();
+  const c = (el, always = false) => ({ el, always });
+  assert.equal(M.pickGroup([c(outer), c(inner), c(other)], inner).el, inner);
+  assert.equal(M.pickGroup([c(other, true)], null).el, other);
+  assert.equal(M.pickGroup([c(other, true), c(inner, true)], null), null);
+  assert.equal(M.pickGroup([c(other)], null), null);
+  assert.equal(M.groupSignature({ hidden: true }), "off");
+  assert.notEqual(M.groupSignature({ children: [1] }), M.groupSignature({ children: [1, 2] }));
+});
+
 if (fails.length) process.exit(1);

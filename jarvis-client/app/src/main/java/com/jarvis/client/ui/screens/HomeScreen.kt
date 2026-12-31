@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.parts.scifiTrace
 import androidx.compose.foundation.clickable
 import com.jarvis.client.net.ReplyQuote
 import android.content.Intent
@@ -1898,7 +1899,8 @@ fun HomeScreen(
                         openAnswerMenuTick = answerMenuTick,
                         openAnswerMenuServed = answerMenuServed,
                         onAnswerMenuServed = { answerMenuServed = it },
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        modifier = Modifier.weight(1f).fillMaxWidth()
+                            .scifiTrace(state.pending.map { it.id }),
                     )
                 }
             } else {
@@ -1950,7 +1952,9 @@ fun HomeScreen(
                             openAnswerMenuTick = answerMenuTick,
                             openAnswerMenuServed = answerMenuServed,
                             onAnswerMenuServed = { answerMenuServed = it },
-                            modifier = Modifier.layoutId(PANE_LIST),
+                            // Sci-fi: one line when the waiting cards change.
+                            modifier = Modifier.layoutId(PANE_LIST)
+                                .scifiTrace(state.pending.map { it.id }),
                         )
                     },
                 ) { measurables, constraints ->
@@ -2023,43 +2027,46 @@ fun HomeScreen(
             // One box (the owner's choice 1A, 2026-11-30): the things that need
             // the owner in a hurry sit right above the chat box, where a thumb
             // is, and every other Home card is one tap behind "Cards".
-            if (!lean) {
-                PresetLoadingLine()
-                // The task the PC is working through, with its step and time
-                // left (TaskProgressPlate.kt; the same 4-second read as the
-                // preset line, so no new request). Drawn only while one runs.
-                TaskProgressHomeLine()
-            }
-            // Simple Home keeps the row's safety chips (Stop and Approvals: a
-            // safety control is never behind a menu) and moves only its Cards
-            // button into More (SimpleHome.kt).
-            if (!chatOnly) {
-                HomeBar(
-                    layout = hudLayout,
-                    menus = hudMenus,
-                    onOpen = actions.onOpenHudCard,
-                    onStop = { stopScope.launch { actions.onStopEverything() } },
-                    onOpenCards = { cardsOpen = true },
-                    waiting = state.pending.size,
-                    showCards = !state.simpleHome,
+            // Sci-fi: the message box and its buttons are one group, one line.
+            Column(Modifier.fillMaxWidth().scifiTrace(Unit, onArrival = true)) {
+                if (!lean) {
+                    PresetLoadingLine()
+                    // The task the PC is working through, with its step and time
+                    // left (TaskProgressPlate.kt; the same 4-second read as the
+                    // preset line, so no new request). Drawn only while one runs.
+                    TaskProgressHomeLine()
+                }
+                // Simple Home keeps the row's safety chips (Stop and Approvals: a
+                // safety control is never behind a menu) and moves only its Cards
+                // button into More (SimpleHome.kt).
+                if (!chatOnly) {
+                    HomeBar(
+                        layout = hudLayout,
+                        menus = hudMenus,
+                        onOpen = actions.onOpenHudCard,
+                        onStop = { stopScope.launch { actions.onStopEverything() } },
+                        onOpenCards = { cardsOpen = true },
+                        waiting = state.pending.size,
+                        showCards = !state.simpleHome,
+                    )
+                }
+                ReadingStopLine()
+                Composer(
+                    state,
+                    draft,
+                    actions,
+                    micLevel,
+                    onOpenMore = { moreOpen = true },
+                    coachTick = coachTick,
+                    // "Was this answer right?" (the owner's field test of
+                    // 2026-11-01): open the answer's own menu instead of sending
+                    // the words. Only a FINISHED answer has one - the same test
+                    // that draws the chevron - so the box can say why nothing
+                    // happened instead of opening a menu on half a reply.
+                    onOpenAnswerMenu = { answerMenuTick += 1 },
+                    hasFinishedAnswer = hasFinishedAnswer,
                 )
             }
-            ReadingStopLine()
-            Composer(
-                state,
-                draft,
-                actions,
-                micLevel,
-                onOpenMore = { moreOpen = true },
-                coachTick = coachTick,
-                // "Was this answer right?" (the owner's field test of
-                // 2026-11-01): open the answer's own menu instead of sending
-                // the words. Only a FINISHED answer has one - the same test
-                // that draws the chevron - so the box can say why nothing
-                // happened instead of opening a menu on half a reply.
-                onOpenAnswerMenu = { answerMenuTick += 1 },
-                hasFinishedAnswer = hasFinishedAnswer,
-            )
         }
     }
     // The shared More menu, drawn once for whichever surface opened it: the
