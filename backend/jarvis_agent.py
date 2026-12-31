@@ -16558,6 +16558,17 @@ class _TurnWatch:
                 pass
         self.tainted = (bool(tainted) if tainted is not None
                         else _conversation_tainted(req.get("conversation_id"), raw))
+        # ...or an earlier turn held words that were not the owner's own
+        # (pasted, shared, an app's note): still not to be acted on unasked.
+        if tainted is None and request is not None and req.get("conversation_id"):
+            try:
+                import jarvis_chat_log
+                context = isinstance(req.get("messages"), list) and any(
+                    m.get("role") == "system" for m in raw)
+                if jarvis_chat_log.other_words(req.get("conversation_id"), raw, context):
+                    self.tainted = True
+            except Exception:                                # noqa: BLE001
+                self.tainted = True
         # An earlier turn of this conversation looked at the owner's bank
         # spending: a web search then asks first, and a chatbot is not started
         # from it (money is never sent to either; docs/ARCHITECTURE.md
