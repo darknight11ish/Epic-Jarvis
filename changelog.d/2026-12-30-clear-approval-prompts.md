@@ -1,0 +1,1 @@
+- **Expired and withdrawn approval cards forget what they asked.** A card that timed out or whose request was cancelled used to keep its full prompt and details for ever. It now clears them when it ends, just as a yes or no already does.

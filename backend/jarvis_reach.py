@@ -1804,9 +1804,8 @@ OUTBOUND_NOTES = (
     "Every OpenRouter request (chat, Live, chatbot conversations, the phone's free cloud) asks "
     "it to use only companies that keep nothing. When it has none for a model it refuses, so "
     "some free models may not work. What the other companies keep is up to their own terms.",
-    "\"What left this PC\" shows the time, feature, website and size. It misses web searches "
-    "through SearXNG, chatbot website windows, Atlas's own browser, commands, plug-ins, code "
-    "pushes and model downloads. Switching the \"answer style\" plug-in off stops it recording.",
+    "\"What left this PC\" is off. Atlas no longer records outside connections there, and the "
+    "answer-style plug-in no longer starts the hook; any old rows stay on this PC until deleted.",
     "Every website also sees your internet address. What Windows, Android, Ollama, Docker, "
     "SearXNG and each company do by themselves is not covered here.",
 )

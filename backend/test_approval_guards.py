@@ -631,6 +631,11 @@ def t_the_digest_column_migrates_idempotently_and_keeps_old_rows():
         with closing(G._connect()) as c:
             c.execute("UPDATE approvals SET state='pending', decided=NULL"
                       " WHERE id='oldrow'")
+            # The 2026-12-30 privacy fix clears prompt/detail when the start-up
+            # sweep expires this migrated row. Put them back for the dedupe
+            # fallback this part tests: an old row whose request is alive.
+            c.execute("UPDATE approvals SET detail=?, prompt=? WHERE id='oldrow'",
+                      (json.dumps({"to": "x@example.com"}), "Send it?"))
         with closing(G._connect()) as c:
             c.execute("BEGIN IMMEDIATE")
             dead = G._pending_card_id(c, "send_email", {"to": "x@example.com"},
