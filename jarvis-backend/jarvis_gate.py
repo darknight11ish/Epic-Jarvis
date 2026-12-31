@@ -2759,7 +2759,8 @@ def check(action: str,
                 return Verdict(False, tier, action, "denied by a human", rid,
                                outcome="denied")
             if timeout is not None:
-                c.execute("UPDATE approvals SET state='expired', decided=?"
+                c.execute("UPDATE approvals SET state='expired', decided=?,"
+                          " prompt=NULL, detail=NULL"
                           " WHERE id=? AND state='pending'", (time.time(), rid))
     except Exception:
         pass
