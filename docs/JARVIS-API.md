@@ -572,8 +572,9 @@ the card, while every other request waits `approval_timeout_seconds`.
 than its action's timeout plus the same 60-second grace the start-up sweep
 always allowed is marked `expired` first. The four no-deadline cards above are
 never touched. **It is a lapse, never a decision** — nothing is approved or
-denied and nothing a person decided is hidden; the row still appears in
-`history` (and in the Activity list, §42) as `expired`. **And it cannot take a
+denied, and the row still appears in `history` (and in the Activity list, §42)
+as `expired` for the 24-hour retention described below; after that it is
+deleted, like every other resolved row. **And it cannot take a
 live card:** the deadline is recomputed on the PC at the moment of the read, no
 client sends an id, so a stale phone page has nothing to ask with. Why it
 exists: the start-up sweep ran once per PROCESS, so a card whose waiting thread
@@ -617,7 +618,8 @@ gate's own `_expire_overdue()` before it builds the list: a routine row past
 served**, so no screen is handed a card whose Approve is guaranteed to answer
 409. **It is a lapse, never a decision** — nothing is approved or denied, and
 the row still appears in `history` (and in the Activity list, §42) as
-`expired`. **It cannot take a live card:** the moment is recomputed on the PC at
+`expired` for the 24-hour retention described below. **It cannot take a live
+card:** the moment is recomputed on the PC at
 the read, from this machine's clock; a card whose request is still waiting has
 `waited_until` in the future and is left alone.
 
@@ -646,9 +648,60 @@ the first read after it), which is what the 2026-10-28 "cards that are expired"
 report needed: the helper `_expire_overdue()` settles only rows no living
 request can act on — a routine row past its `waited_until` plus the grace, or a
 row from before this patch with no `waited_until` (nothing can approve it). It
-is a lapse, never a decision; nothing a person decided is hidden. The phone's
-one added line in `MainActivity.onResume` (re-reading this route when the app
-comes to the front) stays as it was — a read, which decides nothing.
+is a lapse, never a decision; the row stays in `history` for the retention
+below and is then deleted. The phone's one added line in
+`MainActivity.onResume` (re-reading this route when the app comes to the front)
+stays as it was — a read, which decides nothing.
+
+### Resolved rows are kept for 24 hours, then deleted (2026-12-31)
+
+The audit of 2026-12-30 (`LOG-POLICY-2026-12-30.md`, step 2;
+`PLAN-2026-12-30-AFTER-AUDIT.md` P0-3) is the rule behind this: **keep pending
+approvals and the taint latch, and let resolved history go**. PR #2732 already
+cleared `prompt` and `detail` on every ending; this is the remaining half.
+
+- **What is kept.** `jarvis_gate.py` keeps every `pending` row — including the
+  four ceremonies that wait as long as the owner needs — and the separate
+  `taint` table. A resolved row (`approved`, `denied`, `expired`, or withdrawn
+  — which the gate stores as `expired`) is kept for **24 hours** after it was
+  settled (`decided`; `created` for a legacy resolved row with no `decided`).
+  The window is the named constant
+  `RESOLVED_HISTORY_GRACE_SECONDS = 24 * 60 * 60` in `jarvis_gate.py`.
+- **What is deleted.** `_prune_resolved()` deletes a row when
+  `state <> 'pending'` and its age is past that constant. A pending row is
+  never selected, however old it is — a ceremony card three days old stays; a
+  legacy row with a non-pending state (for example `withdrawn`) is treated as
+  resolved. Taint is not read or written by the prune.
+- **When it runs.** Three safe points, all best effort: start-up (`_init()`), a
+  queue read (`pending()`, after the expiry sweep) and a history read
+  (`history()`). Each catches and ignores a database error from the prune, so
+  a prune that cannot run never stops the gate, never stops the queue being
+  served, and never stops a card being approved. A prune with nothing to delete
+  runs one cheap SELECT and takes no write lock. It is idempotent: deleting a
+  second time finds nothing.
+- **What `history()` returns.** Only rows still kept: pending rows and resolved
+  rows inside the 24-hour window, newest first, the same seven columns as
+  before (`id, action, tier, state, created, decided, decided_by`). The SELECT
+  applies the same window itself, so even if the prune fails, an old row
+  cannot be handed to an app past retention. `history(limit)` still limits the
+  kept rows.
+- **What it means for the apps.** Activity on the PC and Past approvals on the
+  phone (§42) can no longer show a card settled more than 24 hours ago.
+  Nothing else changes on the wire; both already read whatever `history`
+  sends. "What did I miss?" already looks back no more than a day (§22.9), so
+  the timed-out-card section it reads from `history()` still covers its whole
+  window.
+- **Reaching older installs.** `tools/repair_live_backend_gaps.py` carries the
+  change as the `prune-resolved-approvals` repair (the constant,
+  `_prune_resolved()` and the three call sites in one write).
+  `backend/test_old_install_gets_todays_pieces.py` proves an older install
+  updated today has today's gate. `backend/test_approval_history_prune.py`
+  proves the deletion, the kept rows, `history()`, the taint latch and a real
+  waiting `check()` request that is approved after old rows are pruned.
+
+This is a plain trim, not an approval change: no card is raised, no decision is
+loosened, no pending card is removed, and the taint latch stays exactly as it
+was.
 
 ### The PC's own check before an approval - `backend/owner-check.patch` (2026-09-25)
 
@@ -9289,7 +9342,7 @@ What it lists, in this order, each a section in the briefing's own shape:
 |---|---|
 | Went off (`went_off`) | Every timer, alarm, reminder, briefing and to-do due that went off since then (a repeating one: its latest time), "10:00 call the bank", "(late - the PC was off or asleep)". Not a "tell me when" look (a `silent` kind: looking at the inbox is not news - fixed 2026-09-26), and not the standby schedule. |
 | "Tell me when" matches (`tellme`, added 2026-09-27) | A real match only - never an idle look, and never a watch that simply ran out with no match (both stay "not something I missed", by the same reasoning `went_off` already excludes them). The same sentence its notification says, "14:05 An email from Alex arrived.". `jarvis_tellme.matched_since()`, not `fired_since()` with the silent-kind filter lifted. |
-| Cards that timed out (`timed_out`, added 2026-09-27) | Approval cards nobody was there to answer, since then. Reads `jarvis_gate.history()` - the SAME array the "Activity" list reads (§42) - the same tolerant way: `state`/`outcome` `expired`/`timed_out`, `decided_at`/`created`, `notice.title`/the fallback title. **Corrects §22.9's earlier claim** that expired cards "are not listed" - the gate does have a `history()` (§42.1), this builder just never read it before. Left out of the answer entirely (not shown as "failed") when `jarvis_gate.history()` cannot be read at all - an older backend, or one this repository's evidence still cannot fully confirm the row shape of. |
+| Cards that timed out (`timed_out`, added 2026-09-27) | Approval cards nobody was there to answer, since then. Reads `jarvis_gate.history()` - the SAME array the "Activity" list reads (§42) - the same tolerant way: `state`/`outcome` `expired`/`timed_out`, `decided_at`/`created`, `notice.title`/the fallback title. **Corrects §22.9's earlier claim** that expired cards "are not listed" - the gate does have a `history()` (§42.1), this builder just never read it before. Left out of the answer entirely (not shown as "failed") when `jarvis_gate.history()` cannot be read at all - an older backend, or one this repository's evidence still cannot fully confirm the row shape of. Since 2026-12-31 the gate keeps resolved rows for 24 hours (§3); this section never looks back more than a day (§22.9), so the whole window it asks about is still there. |
 | Facts saved automatically (`auto_facts`, added 2026-09-27) | Facts background learning saved by itself since then, full text - the SAME list "Saved automatically" shows (`jarvis_auto_learn.list_auto`). Hidden with the rest under "Hide memory lists and chat history", like every other section's `items`. |
 | Approvals (`approvals`) | How many cards wait, and how many of them came up since then - "Open Atlas to answer." Never an Approve. |
 | Email (`email`) | Exactly as the briefing (22.1): unread count and the newest five senders, only when email is set up, through the same gate action and the same "Show who new emails are from" setting; `read` says email was read when senders are shown. |
@@ -12829,7 +12882,8 @@ table, row 11) asked to check `jarvis_gate.py` first for the shape of its
 `jarvis_gate.py` reaches this repository only as its published base
 (`jarvis-backend/jarvis_gate.py`, whose `history()` is there), and the copy
 running on the owner's PC is a different file - so no patch here touches that
-function - CLAUDE.md's own "do not claim
+function (the 2026-12-31 retention trim later reaches it as a base change plus
+a repair, §3) - CLAUDE.md's own "do not claim
 more than the evidence supports" rule applies directly, so this section says
 exactly what is confirmed against this repository's tests and what is
 assumed, rather than presenting a guessed schema as read.
@@ -12843,6 +12897,13 @@ their way to keep it OUT of the live queue (`JarvisApi.kt`'s
 showing it somewhere, was left undone. No new database, no new backend
 route: this reads the SAME `GET /api/pending` both apps already poll for
 approval cards, and shows the array it already had a `history` key for.
+
+**Only the last 24 hours are kept (2026-12-31).** `history()` now returns only
+rows still kept: pending cards and resolved cards settled within 24 hours
+(§3, "Resolved rows are kept for 24 hours, then deleted"). Older resolved rows
+are deleted from `approvals.db` and no app can show them, so "Past approvals"
+is a recent-answers list, not an unlimited archive. Both apps already read
+whatever `history` sends and need no change.
 
 ### 42.1 What is confirmed about `history` rows, and how
 
@@ -12995,7 +13056,9 @@ read `decodePendingRows` already uses for `pending`.
   silently dropped from the list rather than reported - unlike the live
   queue's own skipped-row count.
 - **No paging.** The list shows whatever `history` sends in one read; there
-  is no "load older" here, unlike Chat history's (§18) `before=`.
+  is no "load older" here, unlike Chat history's (§18) `before=`. Retention is
+  the hard bound: a resolved card older than 24 hours has been deleted from
+  `approvals.db` (§3) and cannot be loaded by any route.
 ## 43. In-app switches for tools the AI may use (unlocked, 2026-11-04)
 
 The owner asked for in-app switches instead of hand-editing `[tools].enabled`.
@@ -47864,7 +47927,7 @@ changes it, at once, with no card. It is one change per request.
 
 **List:** `{"ok", "on", "show": "sure"|"guesses", "fade_days", "delete_days", "count", "items", "hidden", "shown": 5, "guess_warning", "types": [{"id","label","guess","on"}], "show_choices", "fade_choices", "delete_choices", "why"}`. An item: `{"key", "type", "title", "why", "at", "guess", "older", "pinned", "say", "where", "remind_say"}`. `say` and `remind_say` are sentences the owner can copy and send; the apps never send them. `count` is the sure items not yet faded. Hidden private lists: `items` is empty, `hidden` true.
 
-**Types:** `cards` (timed-out approval cards: title and time only), `jobs` (failed jobs), `setups` (setup questions started, not finished), `goals` (no movement, the briefing's own rule), and the guess `asked` (a saved chat that stops on a question from Atlas; only with `show: "guesses"`; chats the sensitive-topic rules match are left out). Not yet: project steps, cut-off replies, promises, quiet email threads, offers, a briefing line.
+**Types:** `cards` (timed-out approval cards: title and time only; only those within the gate's 24-hour retention, §3), `jobs` (failed jobs), `setups` (setup questions started, not finished), `goals` (no movement, the briefing's own rule), and the guess `asked` (a saved chat that stops on a question from Atlas; only with `show: "guesses"`; chats the sensitive-topic rules match are left out). Not yet: project steps, cut-off replies, promises, quiet email threads, offers, a briefing line.
 
 **`set`:** `on`, `show` (`sure` default), `fade_days` (7, 14 default, 30, 0 = never), `delete_days` (30, 90 default, 365, 0 = keep until cleared), `types: {"<id>": bool}`. A shorter `delete_days` that would remove lines answers 409 until `confirm` is true. Deleting removes the list line only.
 

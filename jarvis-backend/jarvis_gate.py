@@ -59,6 +59,16 @@ The four cards of the owner's 2026-10-23 ruling (pairing a device, an approval
 key, a restore) carry no `waited_until` at all: their request waits until the
 flow withdraws the card, so they are answerable for as long as the owner
 needs and the sweep never touches them. See APPROVAL_NEVER_EXPIRES.
+
+RESOLVED CARDS ARE KEPT FOR ONE DAY, THEN DELETED (2026-12-31). The audit of
+2026-12-30 ("keep only pending approvals and the taint latch") is the other
+half of that trim: a card that was approved, denied, expired or withdrawn
+keeps its row for `RESOLVED_HISTORY_GRACE_SECONDS` (24 hours), so both apps'
+Activity list can still show a recent answer, and the row is deleted after
+that. `history()` returns only rows that are still kept; pending rows
+(including the four ceremonies that wait for as long as the owner needs) and
+the taint table are never touched. The prune is best effort: a database that
+refuses it must not stop the gate from answering.
 """
 
 from __future__ import annotations
@@ -99,6 +109,16 @@ APPROVAL_TIMEOUT = float(os.environ.get(
     "JARVIS_APPROVAL_TIMEOUT",
     _cfg("autonomy", "approval_timeout_seconds", 900)))
 POLL_SECONDS = 0.25
+
+#: How long a resolved approval row is kept after it is settled - approved,
+#: denied, expired or withdrawn - so both apps' "past approvals" list can show
+#: a recent answer. After this grace `_prune_resolved()` deletes the row and
+#: `history()` no longer returns it (2026-12-31, the audit's approval-history
+#: trim). Pending cards and the taint latch are never touched. 24 hours is the
+#: audit's "short grace" and matches the longest look-back the briefing uses
+#: ("never more than a day back"), so nothing that reads `history()` looks
+#: further back than this.
+RESOLVED_HISTORY_GRACE_SECONDS = 24 * 60 * 60
 
 # Cards that do NOT expire: the three flows the owner approved on 2026-10-23
 # (ruling Q1), and nothing else. Pairing a device (its QR/text code, and the
@@ -274,6 +294,44 @@ def _expire_overdue(c: sqlite3.Connection) -> int:
     return cur.rowcount
 
 
+def _prune_resolved(c: sqlite3.Connection, now: Optional[float] = None) -> int:
+    """Delete resolved approval rows older than the retention grace. Returns how many.
+
+    THE APPROVAL-HISTORY TRIM (2026-12-31, the audit's LOG-POLICY step 2). The
+    pending card and the taint latch are what the gate needs; a resolved row
+    (approved, denied, expired or withdrawn) is only the Activity list's memory
+    of an answer. It is kept for `RESOLVED_HISTORY_GRACE_SECONDS` - 24 hours -
+    so both apps can still show a recent answer, and then it is deleted.
+    `history()` returns only rows still inside that window.
+
+    IT CAN NEVER TAKE A PENDING ROW. The WHERE is `state <> 'pending'` and
+    nothing else: the four ceremonies have no `waited_until` and can sit
+    waiting for longer than the grace, so their age says nothing about whether
+    they are still live. Age is read from `decided` (when the row was settled),
+    falling back to `created` for a legacy resolved row whose `decided` is
+    NULL. `state <> 'pending'` also covers a row whose state is any other
+    historical spelling (for example a 'withdrawn' row written by an older
+    build); expired and withdrawn rows both mean "no longer waiting".
+
+    IT DOES NOT TOUCH TAINT. The latch lives in the `taint` table, which this
+    never reads or writes, so the conversation stays local exactly as before.
+
+    IDEMPOTENT AND CHEAP WHEN THERE IS NOTHING TO DO. It deletes only rows past
+    the cutoff; a second call finds nothing. The SELECT first is deliberate:
+    `pending()` is read often, and a read that has nothing to prune must not
+    take a write lock (the same shape as the expiry sweep above). An optional
+    `now` lets the caller use one clock reading for both the prune and the
+    history SELECT; callers catch any database error so a failed prune can
+    never break the gate.
+    """
+    cutoff = (time.time() if now is None else now) - RESOLVED_HISTORY_GRACE_SECONDS
+    gone = "state <> 'pending' AND COALESCE(decided, created) < ?"
+    if c.execute(f"SELECT 1 FROM approvals WHERE {gone} LIMIT 1",
+                 (cutoff,)).fetchone() is None:
+        return 0
+    return c.execute(f"DELETE FROM approvals WHERE {gone}", (cutoff,)).rowcount
+
+
 # An action nobody thought to classify is not thereby safe. Configurable, but
 # only downward-unsafe by explicit choice - the default stays "ask".
 UNKNOWN_TIER = str(_cfg("autonomy", "unknown_action_tier", "ask"))
@@ -355,6 +413,15 @@ def _init() -> None:
             # read, so a card this process cannot otherwise reach does not
             # outlive it.
             _expire_overdue(c)
+            # A resolved row is kept for one day, then deleted (2026-12-31).
+            # This runs once at start-up as well as on every queue and history
+            # read, so an old install drops rows from before the window without
+            # waiting for a read. Best effort: a prune that cannot run must
+            # never stop the gate from starting.
+            try:
+                _prune_resolved(c)
+            except Exception:
+                pass
             c.execute("""
                 CREATE TABLE IF NOT EXISTS taint (
                     key   TEXT PRIMARY KEY,
@@ -3039,6 +3106,13 @@ def pending() -> list[dict]:
         # kept: no card shows a countdown any more, and a request that has
         # finished still takes its card off the queue on the next read.
         _expire_overdue(c)
+        # Best effort, and never for a pending row: delete settled rows that
+        # are past the 24-hour retention (2026-12-31). A prune that fails is
+        # ignored - the queue must still be served.
+        try:
+            _prune_resolved(c)
+        except Exception:
+            pass
         rows = c.execute(
             "SELECT id,action,tier,detail,prompt,created,raised,waited_until"
             " FROM approvals"
@@ -3249,11 +3323,32 @@ def withdraw(request_id: str, why: str = "") -> bool:
 
 
 def history(limit: int = 50) -> list[dict]:
+    """The approval rows that are still kept, newest first.
+
+    SINCE 2026-12-31 THAT IS NOT "EVERY ROW". Pending cards and the taint latch
+    are what the gate needs; a settled row (approved, denied, expired or
+    withdrawn) is kept for `RESOLVED_HISTORY_GRACE_SECONDS` (24 hours) so both
+    apps' past-approvals list can show a recent answer, then deleted by
+    `_prune_resolved()`. This returns pending rows plus resolved rows still
+    inside that window, and never a row the retention has already dropped.
+
+    The prune is best effort: if it fails, the SELECT below still applies the
+    same window, so `history()` can never hand a client a row past retention.
+    The seven columns are unchanged - never the request's own words.
+    """
     _init()
+    now = time.time()
+    cutoff = now - RESOLVED_HISTORY_GRACE_SECONDS
+    kept = "(state='pending' OR COALESCE(decided, created) >= ?)"
     with closing(_connect()) as c:
+        try:
+            _prune_resolved(c, now=now)
+        except Exception:
+            pass
         rows = c.execute(
             "SELECT id,action,tier,state,created,decided,decided_by FROM approvals"
-            " ORDER BY created DESC LIMIT ?", (limit,)).fetchall()
+            f" WHERE {kept}"
+            " ORDER BY created DESC LIMIT ?", (cutoff, limit)).fetchall()
     return [dict(r) for r in rows]
 
 

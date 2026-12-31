@@ -3826,6 +3826,164 @@ CLEAR_APPROVAL_PROMPTS = Repair(
 )
 
 
+#: The approval-history trim (2026-12-31; the audit's LOG-POLICY step 2, the
+#: last piece of P0-3 after PR #2732 closed the prompt/detail half). Pending
+#: rows and the taint latch are what the gate needs; a resolved row (approved,
+#: denied, expired or withdrawn) is kept for 24 hours so both apps can still
+#: show a recent answer, then deleted. `history()` stops returning it at the
+#: same moment. A gate that already carries all five probes is "already"; an
+#: older gate gets the constant, the helper and the three call sites in one
+#: write. The constant and the helper text are copied from
+#: jarvis-backend/jarvis_gate.py byte for byte.
+_PRUNE_CONST_ANCHOR = r'''POLL_SECONDS = 0.25
+
+# Cards that do NOT expire: the three flows the owner approved on 2026-10-23
+'''
+_PRUNE_CONST_NEW = r'''POLL_SECONDS = 0.25
+
+#: How long a resolved approval row is kept after it is settled - approved,
+#: denied, expired or withdrawn - so both apps' "past approvals" list can show
+#: a recent answer. After this grace `_prune_resolved()` deletes the row and
+#: `history()` no longer returns it (2026-12-31, the audit's approval-history
+#: trim). Pending cards and the taint latch are never touched. 24 hours is the
+#: audit's "short grace" and matches the longest look-back the briefing uses
+#: ("never more than a day back"), so nothing that reads `history()` looks
+#: further back than this.
+RESOLVED_HISTORY_GRACE_SECONDS = 24 * 60 * 60
+
+# Cards that do NOT expire: the three flows the owner approved on 2026-10-23
+'''
+_PRUNE_HELPER_ANCHOR = r'''    return cur.rowcount
+
+
+# An action nobody thought to classify is not thereby safe. Configurable, but'''
+_PRUNE_HELPER_NEW = r'''    return cur.rowcount
+
+
+def _prune_resolved(c: sqlite3.Connection, now: Optional[float] = None) -> int:
+    """Delete resolved approval rows older than the retention grace. Returns how many.
+
+    THE APPROVAL-HISTORY TRIM (2026-12-31, the audit's LOG-POLICY step 2). The
+    pending card and the taint latch are what the gate needs; a resolved row
+    (approved, denied, expired or withdrawn) is only the Activity list's memory
+    of an answer. It is kept for `RESOLVED_HISTORY_GRACE_SECONDS` - 24 hours -
+    so both apps can still show a recent answer, and then it is deleted.
+    `history()` returns only rows still inside that window.
+
+    IT CAN NEVER TAKE A PENDING ROW. The WHERE is `state <> 'pending'` and
+    nothing else: the four ceremonies have no `waited_until` and can sit
+    waiting for longer than the grace, so their age says nothing about whether
+    they are still live. Age is read from `decided` (when the row was settled),
+    falling back to `created` for a legacy resolved row whose `decided` is
+    NULL. `state <> 'pending'` also covers a row whose state is any other
+    historical spelling (for example a 'withdrawn' row written by an older
+    build); expired and withdrawn rows both mean "no longer waiting".
+
+    IT DOES NOT TOUCH TAINT. The latch lives in the `taint` table, which this
+    never reads or writes, so the conversation stays local exactly as before.
+
+    IDEMPOTENT AND CHEAP WHEN THERE IS NOTHING TO DO. It deletes only rows past
+    the cutoff; a second call finds nothing. The SELECT first is deliberate:
+    `pending()` is read often, and a read that has nothing to prune must not
+    take a write lock (the same shape as the expiry sweep above). An optional
+    `now` lets the caller use one clock reading for both the prune and the
+    history SELECT; callers catch any database error so a failed prune can
+    never break the gate.
+    """
+    cutoff = (time.time() if now is None else now) - RESOLVED_HISTORY_GRACE_SECONDS
+    gone = "state <> 'pending' AND COALESCE(decided, created) < ?"
+    if c.execute(f"SELECT 1 FROM approvals WHERE {gone} LIMIT 1",
+                 (cutoff,)).fetchone() is None:
+        return 0
+    return c.execute(f"DELETE FROM approvals WHERE {gone}", (cutoff,)).rowcount
+
+
+# An action nobody thought to classify is not thereby safe. Configurable, but'''
+_PRUNE_INIT_ANCHOR = r'''            _expire_overdue(c)
+            c.execute("""
+'''
+_PRUNE_INIT_NEW = r'''            _expire_overdue(c)
+            # A resolved row is kept for one day, then deleted (2026-12-31).
+            # This runs once at start-up as well as on every queue and history
+            # read, so an old install drops rows from before the window without
+            # waiting for a read. Best effort: a prune that cannot run must
+            # never stop the gate from starting.
+            try:
+                _prune_resolved(c)
+            except Exception:
+                pass
+            c.execute("""
+'''
+_PRUNE_PENDING_ANCHOR = r'''        _expire_overdue(c)
+        rows = c.execute(
+'''
+_PRUNE_PENDING_NEW = r'''        _expire_overdue(c)
+        # Best effort, and never for a pending row: delete settled rows that
+        # are past the 24-hour retention (2026-12-31). A prune that fails is
+        # ignored - the queue must still be served.
+        try:
+            _prune_resolved(c)
+        except Exception:
+            pass
+        rows = c.execute(
+'''
+_PRUNE_HISTORY_ANCHOR = r'''def history(limit: int = 50) -> list[dict]:
+    _init()
+    with closing(_connect()) as c:
+        rows = c.execute(
+            "SELECT id,action,tier,state,created,decided,decided_by FROM approvals"
+            " ORDER BY created DESC LIMIT ?", (limit,)).fetchall()
+    return [dict(r) for r in rows]
+'''
+_PRUNE_HISTORY_NEW = r'''def history(limit: int = 50) -> list[dict]:
+    """The approval rows that are still kept, newest first.
+
+    SINCE 2026-12-31 THAT IS NOT "EVERY ROW". Pending cards and the taint latch
+    are what the gate needs; a settled row (approved, denied, expired or
+    withdrawn) is kept for `RESOLVED_HISTORY_GRACE_SECONDS` (24 hours) so both
+    apps' past-approvals list can show a recent answer, then deleted by
+    `_prune_resolved()`. This returns pending rows plus resolved rows still
+    inside that window, and never a row the retention has already dropped.
+
+    The prune is best effort: if it fails, the SELECT below still applies the
+    same window, so `history()` can never hand a client a row past retention.
+    The seven columns are unchanged - never the request's own words.
+    """
+    _init()
+    now = time.time()
+    cutoff = now - RESOLVED_HISTORY_GRACE_SECONDS
+    kept = "(state='pending' OR COALESCE(decided, created) >= ?)"
+    with closing(_connect()) as c:
+        try:
+            _prune_resolved(c, now=now)
+        except Exception:
+            pass
+        rows = c.execute(
+            "SELECT id,action,tier,state,created,decided,decided_by FROM approvals"
+            f" WHERE {kept}"
+            " ORDER BY created DESC LIMIT ?", (cutoff, limit)).fetchall()
+    return [dict(r) for r in rows]
+'''
+PRUNE_RESOLVED_APPROVALS = Repair(
+    name="prune-resolved-approvals",
+    filename="jarvis_gate.py",
+    probes=(
+        'RESOLVED_HISTORY_GRACE_SECONDS = 24 * 60 * 60',
+        'def _prune_resolved(c: sqlite3.Connection, now: Optional[float] = None) -> int:',
+        '            try:\n                _prune_resolved(c)\n            except Exception:\n                pass',
+        '        try:\n            _prune_resolved(c)\n        except Exception:\n            pass',
+        "kept = \"(state='pending' OR COALESCE(decided, created) >= ?)\"",
+    ),
+    pieces=(
+        Piece(_PRUNE_CONST_ANCHOR, _PRUNE_CONST_NEW),
+        Piece(_PRUNE_HELPER_ANCHOR, _PRUNE_HELPER_NEW),
+        Piece(_PRUNE_INIT_ANCHOR, _PRUNE_INIT_NEW),
+        Piece(_PRUNE_PENDING_ANCHOR, _PRUNE_PENDING_NEW),
+        Piece(_PRUNE_HISTORY_ANCHOR, _PRUNE_HISTORY_NEW),
+    ),
+    why="resolved approval rows were kept for ever, with no retention limit",
+)
+
 TODAYS_PIECES = (
     CLOUD_REQUEST_BODY, CLOUD_REFUSAL_WORDS,
     SKILL_FILE_KINDS, SKILL_INSTALL_GUARD,
@@ -3835,7 +3993,7 @@ TODAYS_PIECES = (
     ABOUT_YOU_CHAT, FACTS_NOT_PROOF, LOCKDOWN_PUSH, VOICE_CARD_TITLE,
     TOOL_CARD_NAME, FALLBACK_CARD_NAME, TOOL_UNDO_WARNING, LIVE_CLOUD_VOICE_RISK,
     LIVE_CLOUD_VOICE_NO_RULE, LIVE_CLOUD_TOOL_RESULT_RISK, LIVE_CLOUD_TOOL_RESULT_NO_RULE, CLOUD_REVIEW_RISK,
-    CLOUD_REVIEW_NO_RULE, CLEAR_APPROVAL_PROMPTS,
+    CLOUD_REVIEW_NO_RULE, CLEAR_APPROVAL_PROMPTS, PRUNE_RESOLVED_APPROVALS,
     *(_page_file(name) for name in PAGE_FILES),
 )
 

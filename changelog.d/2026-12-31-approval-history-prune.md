@@ -1,0 +1,1 @@
+- **Past approvals are kept for a day, then deleted (2026-12-31).** A card you approved, denied, or that timed out used to stay in the activity list for ever. Atlas now keeps a resolved approval row for 24 hours so recent answers still show, then deletes it. Pending cards, the taint latch and everything else are unchanged.

@@ -953,6 +953,41 @@ def t_a_gate_with_the_wrong_shape_refuses_the_note_edit_row():
           not any(live.glob("jarvis_gate.py.before-repair-*")))
 
 
+def t_the_prune_repair_puts_todays_base_back_exactly():
+    """The 24-hour retention repair is a byte-exact carrier, not just probes.
+
+    Reverse its five pieces out of today's published gate (the shape an install
+    that already got PR #2732 has, before this change), apply the repair once,
+    and the result must equal today's base byte for byte. The constant is
+    checked explicitly: functions alone would compare equal while a live gate
+    that never received the constant would fail at the first prune.
+    """
+    mod = load_tool()
+    base = (REPO / "jarvis-backend" / "jarvis_gate.py").read_text(encoding="utf-8")
+    repair = mod.REPAIRS["prune-resolved-approvals"]
+    check("the prune repair is one of today's pieces", repair in mod.TODAYS_PIECES)
+    check("...and carries five pieces", len(repair.parts()) == 5, len(repair.parts()))
+    pre = mod._published_base_preimage(repair)
+    check("the prune repair's pre-image comes out of today's base", pre is not None)
+    if pre is None:
+        return
+    check("...and is missing every probe", not any(p in pre for p in repair.probes))
+    live = a_live_folder(gate=pre)
+    check("the gate reports the prune repair missing",
+          mod.check_one(live, repair) == "missing")
+    check("...and one apply writes it",
+          mod.apply_one(live, repair, stamp="test") == "applied")
+    restored = (live / "jarvis_gate.py").read_text(encoding="utf-8")
+    check("the repaired gate equals today's base BYTE FOR BYTE", restored == base,
+          f"repaired {len(restored)} B vs base {len(base)} B")
+    check("...including the named 24-hour grace constant",
+          "RESOLVED_HISTORY_GRACE_SECONDS = 24 * 60 * 60" in restored)
+    check("...and a second apply is the idempotent no-op",
+          mod.apply_one(live, repair, stamp="test-2") == "already")
+    check("...with exactly one backup for the one write",
+          len(list(live.glob("jarvis_gate.py.before-repair-*"))) == 1)
+
+
 def main():
     try:
         for name, fn in list(globals().items()):
