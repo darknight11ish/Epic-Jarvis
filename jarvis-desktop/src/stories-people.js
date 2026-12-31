@@ -380,6 +380,16 @@ function editForm(p) {
   const photo = input("about-photo", pr.photo, {}, [{ id: "", name: "No photo" },
     ...p.files.filter((f) => f.picture).map((f) => ({ id: f.id, name: f.name }))]);
   const keys = ["called", "relation", "born", "place", "about", "photo"];
+  const newName = line("rename", p.name, 60);
+  const rename = btn("Change their name", async () => {
+    if (!(await S.settled())) return;                 // unsaved writing goes to the old folder first
+    const res = await S.do({ do: "person_rename", person: p.id, name: newName.value });
+    S.say(res);
+    if (!res.ok) return;
+    drafts.delete("rename");
+    await S.refresh();
+    if (res.person) await S.openPerson(res.person, "profile");
+  });
   return details("edit", "Change these details",
     el("div", { class: "st-form" }, field("called", "What you call them", 60),
       field("relation", "Who they are to you", 60),
@@ -390,7 +400,8 @@ function editForm(p) {
         const body = { do: "profile" };
         for (const k of keys) body[k] = $(`st-k-about-${k}`).value;
         save(body, keys.map((k) => `about-${k}`));
-      }, "st-btn st-primary")));
+      }, "st-btn st-primary"),
+      S.box("Their name (also the name of their folder)", newName), rename));
 }
 
 function goalCard(p) {
@@ -678,7 +689,7 @@ function boardCard(c, cards) {
     image,
     el("p", { class: "st-card-text" }, boardText(c)),
     el("p", { class: "st-card-meta" },
-      el("span", { class: `st-by ${c.by}` }, c.by === "them" ? "Their idea" : "My idea"),
+      el("span", { class: `st-by ${c.by}` }, c.by === "them" ? "Their idea" : c.by === "atlas" ? "Atlas's question" : "My idea"),
       el("span", { class: "st-tag" }, (named(d.tags, c.tag) || {}).name)),
     el("div", { class: "st-row st-card-tools" }, el("label", { class: "st-check" }, select, el("span", {}, "Choose")),
       spacer(),
@@ -702,7 +713,8 @@ function boardCard(c, cards) {
   return li;
 }
 
-const BY = [{ id: "them", name: "Their idea" }, { id: "me", name: "My idea" }];
+const BY = [{ id: "them", name: "Their idea" }, { id: "me", name: "My idea" },
+  { id: "atlas", name: "Atlas's question" }];
 
 function cardEditor(c) {
   const d = desk();
@@ -756,7 +768,7 @@ function thinkPanel(cards) {
     r.help ? el("p", { class: "st-help" }, r.help) : null,
     r.said ? quiet(r.said) : null,
     r.questions.length ? el("ul", { class: "st-qs" }, r.questions.map((q) => el("li", {},
-      btn(q, () => act({ do: "card", text: q, col: "ask", tag: "question", by: "me" }), "st-btn st-q",
+      btn(q, () => act({ do: "card", text: q, col: "ask", tag: "question", by: "atlas" }), "st-btn st-q",
         { "aria-label": `Add under To ask: ${q}` })))) : null,
     r.together.length ? el("div", {}, el("h4", {}, "May belong in one story"),
       el("ul", { class: "st-lines" }, r.together.map((t) => el("li", {},
@@ -795,7 +807,7 @@ function askAbout() {
   const out = el("div", { class: "st-answer", "aria-live": "polite" });
   const section = (title, lines) => (lines.length ? el("section", {}, el("h3", {}, title),
     el("ul", {}, lines.map((q) => el("li", {}, el("span", {}, q), " ",
-      btn("Add to To ask", () => act({ do: "card", text: q, col: "ask", tag: "question", by: "me" }),
+      btn("Add to To ask", () => act({ do: "card", text: q, col: "ask", tag: "question", by: "atlas" }),
         "st-btn st-quiet", { "aria-label": `Add to To ask: ${q}` }))))) : null);
   const go = btn("Help me ask", async () => {
     out.replaceChildren(quiet("Thinking of gentle ways in…"));

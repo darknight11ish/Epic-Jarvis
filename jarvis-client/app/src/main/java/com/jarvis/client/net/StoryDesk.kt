@@ -111,7 +111,12 @@ object StoryDesk {
         /** The story tree choices: the groups, then the trees in each. Empty from an older PC. */
         val treeKinds: List<Choice> = emptyList(), val fruitTrees: List<Choice> = emptyList(),
         val leafyTrees: List<Choice> = emptyList(),
+        /** The PC's one offer to switch preset for story work. Null when there is none. */
+        val presetOffer: PresetOffer? = null,
     )
+
+    /** "This is story work, switch to General?": [choices] ids are switch, not_now and never. */
+    data class PresetOffer(val line: String, val why: String, val choices: List<Choice>)
 
     /** "Through other eyes": what such a reader might wonder, and a question to ask. */
     data class EyeNote(val quote: String, val might: String, val ask: String)
@@ -173,7 +178,28 @@ object StoryDesk {
     data class CoverPrompt(
         val prompt: String, val plain: String, val look: List<String>, val sent: String,
         val missing: List<String>, val next: List<String>, val how: List<String>, val said: String,
+        /** Lines of [look] that quote the owner's private notes. */
+        val privateLook: List<String> = emptyList(),
     )
+
+    /** What may be read out on the cover screen: nothing private while family is here. */
+    fun looks(p: CoverPrompt, family: Boolean): List<String> =
+        if (family) p.look.filter { it !in p.privateLook } else p.look
+
+    /** Whose a board card is, in the board's words. */
+    fun whoseCard(by: String): String = when (by) {
+        "them" -> "their idea"
+        "atlas" -> "Atlas's question"
+        else -> "your idea"
+    }
+
+    /**
+     * The mark to show beside a transcript line running from [at] to [until]. A "Keep out" moment
+     * counts wherever it overlaps the line, the PC's own rule; an ordinary mark where it starts.
+     */
+    fun markFor(marks: List<Mark>, at: Double, until: Double): Mark? =
+        marks.firstOrNull { it.out && at <= it.until && until > it.at }
+            ?: marks.firstOrNull { !it.out && it.at >= at && it.at < until }
 
     data class RecordingRow(
         val id: String, val title: String, val about: String, val added: String, val seconds: Double,
@@ -252,6 +278,8 @@ object StoryDesk {
         val cover: Map<String, String>, val pictures: List<CoverPicture>,
         val tree: Tree, val checkin: CheckinRow,
         val unsure: List<Unsure> = emptyList(),
+        /** Mistaken pages moved out of the story. Nothing is deleted; each can be put back. */
+        val pagesAside: List<Aside> = emptyList(),
     )
 
     /** Every answer the cover verb takes. The first six are choice ids, the rest typed words. */
@@ -378,6 +406,12 @@ object StoryDesk {
             coverArtFrom = choices(o, "cover_art_from"), peopleAnswers = choices(o, "people_answers"),
             treeKinds = choices(o, "tree_kinds"), fruitTrees = choices(o, "fruit_trees"),
             leafyTrees = choices(o, "leafy_trees"),
+            presetOffer = o.obj("preset_offer")?.let { f ->
+                PresetOffer(
+                    f.str("line"), f.str("why"),
+                    f.rows("choices") { Choice(it.str("id"), it.str("label"), "") },
+                )
+            },
         )
     }
 
@@ -453,6 +487,7 @@ object StoryDesk {
             },
             marks = o.rows("marks", ::mark), asked = o.strings("asked"),
             aside = o.rows("aside") { Aside(it.str("id"), it.str("title")) },
+            pagesAside = o.rows("pages_aside") { Aside(it.str("id"), it.str("title")) },
             progress = Progress(
                 prog.int("recorded_minutes"), prog.int("recordings"), prog.int("transcripts"), prog.int("words"),
                 prog.int("pages"), prog.int("agreed"), prog.int("sittings"),
@@ -602,13 +637,18 @@ object StoryDesk {
         checkinRow(o.obj("checkin")),
     )
 
+    fun presetAnswerBody(act: String): String = buildJsonObject {
+        put("do", "preset_answer")
+        put("act", act)
+    }.toString()
+
     fun coverIdeas(o: JsonObject?) = CoverIdeas(
         o.rows("scenes") { Scene(it.str("name"), it.str("scene"), it.str("why")) }, o.str("said"),
     )
 
     fun coverPrompt(o: JsonObject?) = CoverPrompt(
         o.str("prompt"), o.str("plain"), o.strings("look"), o.str("sent"), o.strings("missing"),
-        o.strings("next"), o.strings("how"), o.str("said"),
+        o.strings("next"), o.strings("how"), o.str("said"), o.strings("private_look"),
     )
 
     fun dictated(o: JsonObject?): String = o.str("words")

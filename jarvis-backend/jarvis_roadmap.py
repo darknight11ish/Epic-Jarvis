@@ -348,6 +348,14 @@ _P_MARK = _rx(r"(?:mark|set)\s+(.{1,120}?)\s+(?:as\s+|to\s+)?" + _STATUS_RX + _O
 _P_MOVE = _rx(r"move\s+(.{1,120}?)\s+(?:to|into|back\s+to)\s+" + _STATUS_RX + _ON)
 
 
+def _family_story(text: str) -> bool:
+    try:
+        import jarvis_story_people
+        return jarvis_story_people.story_words(text)
+    except Exception:                                       # noqa: BLE001 - never publish on a doubt
+        return bool(re.search(r"\b(?:stor(?:y|ies)|memoirs?)\b|'s board\b", text, re.I))
+
+
 def parse(text: str, ideas: Callable[[], list] = load) -> Optional[tuple]:
     """(what, args) for a roadmap sentence, or None so the sentence stays ours
     to leave alone. `ideas` is only read for a sentence that needs a name."""
@@ -375,6 +383,10 @@ def parse(text: str, ideas: Callable[[], list] = load) -> Optional[tuple]:
     for rx in (_P_ADD2, _P_ADD):
         m = rx.match(head)
         if m:
+            # The roadmap is public. A family's story never goes there unless the
+            # sentence names the roadmap itself (2026-12-30).
+            if not re.search(r"\broad\s?map\b", head, re.I) and _family_story(head):
+                return None
             return "add", {"text": (m.group(1) or "").strip()}
     for rx in (_P_MARK, _P_MOVE):
         m = rx.match(head)

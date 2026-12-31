@@ -4884,6 +4884,11 @@ def match(text, now: Optional[float] = None,
             if at >= 0:
                 rule.f["title"] = str(text)[at:at + len(rule.f["title"])]
         return rule
+    # Someone's story (2026-12-30): before the roadmap, which is public, and before
+    # the notes and app grammar, which would take "add a note" and "open".
+    got = _story_change(text)
+    if got is not None:
+        return got
     # The roadmap (2026-12-16): strict phrases, before the grammar below.
     got = _roadmap_phrase(text)
     if got is not None:
@@ -28644,6 +28649,36 @@ def _story_checkin(text) -> Optional[Intent]:
     except Exception:
         return None
     return Intent("story_checkin", got) if got else None
+
+
+def _story_change(text) -> Optional[Intent]:
+    """Adding to, or opening, one person's story: jarvis_story_people.hear_change."""
+    try:
+        import jarvis_story_people as SP
+        got = SP.hear_change(text)
+    except Exception:
+        return None
+    if not got:
+        return None
+    return Intent("story_open" if "desk_open" in got else "story_add", got)
+
+
+def _run_story_change(f: dict) -> Result:
+    """One card for an addition; the desk itself for "open". Private either way."""
+    if "desk_open" in f:
+        name = f.get("desk_open")
+        return Result(f"Opening the Story desk{f' for {name}' if name else ''}. On the phone it is under Brain, "
+                      "Story desk.", "story_open", private=True, open_brain="stories")
+    if f.get("ask_where"):
+        return Result("That sounds like it is about someone's story, so I did not put it on the roadmap, which is "
+                      "public. For the Story desk, say \"add an idea to Nana's story: ...\". For Atlas's own list, "
+                      "say \"add an idea to the roadmap: ...\".", "story_add", private=True)
+    try:
+        import jarvis_story_people as SP
+        said = SP.chat_request(f)
+    except Exception as exc:
+        said = f"I could not add to that story ({type(exc).__name__}), so nothing was added."
+    return Result(said, "story_add", private=True)
 
 
 def _run_story_checkin(f: dict) -> Result:
@@ -55217,6 +55252,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return Result(INCOGNITO_ALREADY if temporary else INCOGNITO_HOW, n)
     if n == "story_checkin":
         return _run_story_checkin(intent.f or {})
+    if n in ("story_add", "story_open"):
+        return _run_story_change(intent.f or {})
     if n == "open_app":
         # "open Notion", "open settings", "open Atlas settings"
         # (jarvis_open.py, 2026-10-10). Nothing is opened from here: the app

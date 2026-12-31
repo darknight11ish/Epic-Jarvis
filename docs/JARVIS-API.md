@@ -47890,12 +47890,15 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 | `page_save` | `page`, `text`, `was` (the `sha` it started from) | 409 if changed elsewhere; the old version is saved first |
 | `page_state` | `page`, `state`: `rough`, `working`, `read`, `agreed` | |
 | `page_order` | `pages[]` | |
+| `page_aside` | `page`, `back` | moves a mistaken page into the person's "pages put aside" folder, or back. Nothing is deleted. `what=person` lists them in `pages_aside[]` `{id, title}` |
+| `person_rename` | `name` | renames the person's folder and answers their new `person` id. 409 onto another person, or while a recording is coming in or being typed |
+| `preset_answer` | `act`: `switch`, `not_now` or `never` | the one tap on `preset_offer` (below). `switch` is the ordinary preset change to General with its own approval card |
 | `feedback` (model) | `page`, `kind`: `check`, `sources`, `read`, `outline`, `questions`, `eyes` (with `who`: `grandchild`, `named`, `there`, `stranger`), `people`; `text`, `part` | notes on a page; never a rewrite. `eyes` answers what such a reader MIGHT wonder (`notes[]` `{quote, might, ask}`, `viewpoint`, `part`, `parts`), never what a real person felt. `people` (counted by code) answers `people[]` `{name, lines, times}` and the `differ` facts |
 | `checkin` | `every`: `off`, `week`, `two`, `month`; `done` | where one story is: `lines[]`, `question`, `step`, `tree` (`stage` 0 to 7, `name`, `say`, `next`, and counts to draw it from), `checkin` `{every, last, days, due}`. Built by code |
 | `final_check` | - | `rows[]`, `ready`, `goal`, `said` |
 | `finish` | `title` | one Word file in "finished", only when the check is ready |
 | `export` | `title` | one draft Word file beside the person's folders |
-| `card` | `id`, `text`, `col`, `tag`, `by` (`me`/`them`), `before`, `file`, `page`, `rec`, `at`, `remove` | one board card |
+| `card` | `id`, `text`, `col`, `tag`, `by` (`me`/`them`/`atlas`, `atlas` being a question Atlas suggested), `before`, `file`, `page`, `rec`, `at`, `remove` | one board card. It moves only when `col` changes or `before` is sent |
 | `care` | `kind`: `avoid`, `gently`, `unwritten`, `helps`; `words`; or `remove` | "go gently" notes |
 | `note` | `id`, `words`, `mine`, `remove` | `mine` is hidden while "Family is here" is on |
 | `sitting` | `went`, `words` | answers one kind next step |
@@ -47934,6 +47937,15 @@ print wrongly; `warnings` says when the font has no letter at all.
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
 
 ### Questions from recordings (added 2026-12-27)
+
+**The preset offer (2026-12-30).** `GET /api/stories` (the desk) may carry `preset_offer`
+`{line, why, choices[{id, label}]}` when the preset in use is Coding, Tasks & Documents, Pictures & Screens or
+Medical Expert. It is sent once in a while (ten minutes apart at most), follows "don't suggest this again" and
+"stop suggesting presets", and nothing switches without the tap and the card. Story words in a chat turn get the
+same offer through the ordinary preset suggestion. General and General Uncensored are never offered away from.
+
+`cover_prompt` also answers `private_look[]`: the lines of `look[]` that quote a "go gently" note. Both apps leave
+them out while "Family is here" is on.
 
 `GET /api/stories?what=person` also answers `unsure`: a list of at most 12 open questions,
 `{id, kind, question, choices}` with, for `kind: "speaker"`, `{rec, speaker, sample, at}`. `kind` is
@@ -48263,6 +48275,11 @@ newest texts were looked through. The skip list and code hiding apply as for rea
 On a yes: the words read from each still-unchanged picture are written to a **new** note, `Atlas kept details (<date>).md`, in that folder; only if that write worked does each picture go to the Windows Recycle Bin. It refuses a drive that is not one of the PC's own disks, a drive whose Recycle Bin is off or too small for the file, and a machine whose policy skips the Recycle Bin. A picture that cannot be read, cannot be checked for secrets, or has no words is never offered. Passwords, keys and card numbers are hidden (`jarvis_scrub` for keys and tokens, then `jarvis_secrets`) before anything is listed or saved. The chat reply carries file names and pattern-matched details only, never a sentence from a picture, and no address that can be pressed; the note is an ordinary file, so it is read as outside text.
 
 ## 281. The Story desk from chat (added 2026-12-26)
+
+**Plain words come first (2026-12-30).** "Add an idea (or note) to Nana's story/board: ...", "save an idea for Dad's
+story about the shed" and "open Nana's story" are read by plain code (`jarvis_quick`), before the roadmap: a
+sentence about a family's story never goes to the public roadmap card. An addition raises the same one `story_add`
+card. An "idea" about a story that names nobody is asked about, never published.
 
 Two tools in `jarvis_agent.py`; the work is `jarvis_story_people.chat_sheet` /
 `chat_plan` / `chat_run`. **No route and no app screen:** an addition raises an
