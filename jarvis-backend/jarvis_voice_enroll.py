@@ -612,40 +612,50 @@ def _wake_verifier(clips: list, mic: str = "", keep_old: bool = False) -> str:
     bytes) and saves it beside the voice print. Returns one line for the
     outcome. Never raises: this must never undo an approved enrolment.
 
-    `keep_old` ("train more", which ADDS to a print): an old verifier still
-    describes the same voice, so when these clips cannot build a new one,
-    the old one stays."""
+    A check that works is never deleted here (2026-12-30): when these clips
+    cannot build a new one - the phrase was heard in too few of them, or
+    building failed - an earlier check stays, and the line says so
+    ("kept the one you had: ..."). Before this, a training that recorded no
+    "Hey Atlas" sentence silently removed it. "Clear previous voice training"
+    is how the owner removes one on purpose. `keep_old` ("train more") is
+    accepted as before; both kinds now keep it."""
     try:
         import numpy as np
         import jarvis_wakeword as W
     except Exception:
         return "not built: the wake-word module is not installed"
-    p = None
     try:
         p = W.verifier_path(mic)
-        if mic == "phone" and not keep_old:
-            # The phone's new print replaces the old single one (jarvis_voice
-            # .enroll); the old verifier described that voice, so it goes too.
-            _drop(W.verifier_path(""))
         samples = [np.frombuffer(bytes(c[: len(c) // 2 * 2]), dtype="<i2")
                    .astype(np.float32) / 32768.0 for c in clips]
         out = W.build_verifier(samples, SAMPLE_RATE, mic=mic)
         if not out.get("built"):
-            if keep_old and p.is_file():
-                return ("kept the one you had: " + str(out.get("why", "no reason given"))[:140])
-            _drop(p)
-            return "not built: " + str(out.get("why", "no reason given"))[:160]
+            return _not_built(W, mic, str(out.get("why", "no reason given"))[:160])
         p.parent.mkdir(parents=True, exist_ok=True)
         # SEALED at rest (audit D2/M2): a wake-word verifier is biometric. The
         # helper fails CLOSED (writes nothing) when the key cannot be had, and
         # fixture mode keeps the plaintext fixtures the suites use.
         import jarvis_voice as _V
         _V.write_biometric_json(p, out["doc"])
+        if mic == "phone" and not keep_old:
+            # The phone's new print replaces the old single one (jarvis_voice
+            # .enroll); the old general check described that voice. Only now
+            # that a new one is saved.
+            _drop(W.verifier_path(""))
         return f"built from {out['clips']} \"{wake_phrase_words()}\" sentences"
     except Exception as exc:
-        if p is not None and not keep_old:
-            _drop(p)
-        return f"not built ({type(exc).__name__})"
+        return _not_built(W, mic, type(exc).__name__)
+
+
+def _not_built(W, mic: str, why: str) -> str:
+    """The outcome line when no new check was saved: says whether an earlier
+    one is still in use. Never raises."""
+    try:
+        if W.load_verifier(mic) is not None:
+            return "kept the one you had: " + why[:140]
+    except Exception:
+        pass
+    return "not built: " + why
 
 
 def _drop(p) -> None:
