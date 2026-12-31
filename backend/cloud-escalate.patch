@@ -27,7 +27,7 @@
 +                # anything a client sent.
 +                owner_said_yes=(bool(body.get("cloud_yes")) and (
 +                    str((getattr(self, "headers", None) or {}).get(
-+                        "X-Jarvis-Client") or "").strip().lower() != "hud"
++                        "X-Jarvis-Client") or "").strip().lower() != "hud" or body.get("cloud_tap") is True
 +                    or bool(__import__("jarvis_presets").escalate_on()))),
                  # screen.patch: a turn carrying the owner's screen never
                  # leaves this PC - not when it is long, not when a cloud lane

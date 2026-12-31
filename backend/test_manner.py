@@ -277,6 +277,17 @@ def t_humor_note_appended_only_when_on_never_weakening_a_rule():
           and "approval" in M.HUMOR_NOTE and "error" in M.HUMOR_NOTE)
 
 
+def t_tell_me_less_reaches_a_chosen_personality_too():
+    with Folder():
+        M.set_personality("skeptic")
+        check("off: the persona block alone", M.JUST_NOTE not in AG.manner_message("plain")["content"])
+        M.handle_set({"just_results": True})
+        check("on, with a preset chosen: the note is added",
+              M.JUST_NOTE in AG.manner_message("plain")["content"])
+        check("... but not on a crisis turn",
+              M.JUST_NOTE not in AG.manner_message("plain", crisis=True)["content"])
+
+
 def t_humor_defaults_to_the_setting_when_not_passed_explicitly():
     with Folder():
         M.handle_set({"humor": True})

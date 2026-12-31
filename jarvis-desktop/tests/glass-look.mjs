@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import * as G from "../src/glass-look.js";
 import * as A from "../src/app-settings-route.js";
+import * as C from "../src/glass-choice.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(join(HERE, "..", p), "utf8");
@@ -118,11 +119,11 @@ await check("asking by chat sets it through the same save", async () => {
     "the PC sends on or off");
   const saved = [];
   const deps = { invoke: async () => null, saveHeard: () => true, saveOpenBarShown: () => true,
-    saveGlass: (m) => { saved.push(m); return true; } };
+    applyGlass: (k, v) => { saved.push([k, v]); return true; } };
   assert.equal(await A.applyAppSetting({ key: "glass", value: "on" }, deps), "");
-  assert.deepEqual(saved, ["on"]);
+  assert.deepEqual(saved, [["glass", "on"]]);
   const refused = await A.applyAppSetting({ key: "glass", value: "off" },
-    { ...deps, saveGlass: () => false });
+    { ...deps, applyGlass: () => false });
   assert.match(refused, /could not be changed on this computer/);
 });
 
@@ -169,15 +170,14 @@ await check("a strength is kept, stepped and painted", () => {
   assert.equal(G.nextGlassLevel("low", "high"), "low");
 });
 
-await check("asking for a strength by chat turns the look on at that strength", async () => {
-  const got = [];
-  const deps = {
-    saveGlass: (m) => { got.push(m); return true; },
-    saveGlassLevel: (l) => { got.push(l); return true; },
-    readGlassLevel: () => "medium",
-  };
+await check("asking for a strength by chat turns the glass on at that strength", async () => {
+  const kept = new Map([[G.GLASS_KEY, "off"]]);
+  const storage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+  const deps = { applyGlass: (k, v) => C.applyGlassChange(k, v, storage, null) };
   assert.equal(await A.applyAppSetting({ key: "glass", value: "more" }, deps), "");
-  assert.deepEqual(got, ["high", "on"]);
+  assert.equal(C.readGlassChoice(storage), "frosted");
+  assert.equal(C.readSeeThrough(storage), 75);
+  assert.equal(G.readGlassLevel(storage), "high");
 });
 
 await check("High Contrast is left alone", () => {

@@ -75,7 +75,7 @@ class SettingsCatalogTest {
     }
 
     @Test
-    fun `there are 46 desktop toggles and 3 phone rows`() {
+    fun `there are 47 desktop toggles and 3 phone rows`() {
         // The number this work was briefed with was 19, which is the count of
         // rows spelled exactly `<label class="toggle">` - it misses the seven
         // that also carry a label id. Pinned here so it cannot quietly move.
@@ -99,18 +99,18 @@ class SettingsCatalogTest {
         // "Look up old pages in the web archive" (2026-12-21): 43 to 44.
         // "Start web search by itself" (Docker, 2026-12-23): 44 to 45.
         // "Block ads and trackers" (2026-12-27): 45 to 46.
-        assertEquals(46, rows.count { it.s("owner") == "desktop" })
+        assertEquals(47, rows.count { it.s("owner") == "desktop" })
         assertEquals(3, rows.count { it.s("owner") == "phone" })
-        assertEquals(49, rows.size)
-        assertEquals(49, doc["counts"]!!.jsonObject.i("all"))
-        assertEquals(46, doc["counts"]!!.jsonObject.i("desktop"))
+        assertEquals(50, rows.size)
+        assertEquals(50, doc["counts"]!!.jsonObject.i("all"))
+        assertEquals(47, doc["counts"]!!.jsonObject.i("desktop"))
         assertEquals(3, doc["counts"]!!.jsonObject.i("phone"))
     }
 
     @Test
-    fun `every order is unique and the desktop rows run 1 to 46`() {
+    fun `every order is unique and the desktop rows run 1 to 47`() {
         val desktop = rows.filter { it.s("owner") == "desktop" }.map { it.i("order") }
-        assertEquals((1..46).toList(), desktop)
+        assertEquals((1..47).toList(), desktop)
         assertEquals(rows.size, SettingsCatalog.ROWS.map { it.id }.toSet().size)
     }
 
@@ -192,7 +192,7 @@ class SettingsCatalogTest {
             listOf(
                 "voice-one-moment", "voice-heard-sound", "cv-face-switch", "hf-enabled",
                 "mn-humor", "mn-match-style", "mn-read-moment", "mn-pick-up",
-                "mn-learn-corrections", "mn-follow-through", "coach-enabled", "ws-enabled",
+                "mn-learn-corrections", "mn-follow-through", "mn-just-results", "coach-enabled", "ws-enabled",
                 "ws-archive", "ws-ask", "dk-auto-box", "sky-show", "sec-app-lock",
                 "sec-private",
             ),
@@ -216,7 +216,7 @@ class SettingsCatalogTest {
         // the two 2026-12-14 desktop rows.
         // 46 with the web archive switch (2026-12-21).
         // 48 with "Block ads and trackers" (2026-12-27).
-        assertEquals(48, SettingsCatalog.SETTING_ROWS.size)
+        assertEquals(49, SettingsCatalog.SETTING_ROWS.size)
         // ...and it is hidden, because it is the spending screen's accept-all
         // control rather than a preference.
         assertTrue(rows.first { it.s("id") == "spd-accept" }.b("hidden"))

@@ -93,7 +93,7 @@ for said, value in (("turn on the glass widgets", "on"),
 res = Q._run_app_setting(glass("medium")[1], None, None, "hud")
 check("the answer names the strength and the way back",
       res.app_setting == {"key": "glass", "value": "medium"}
-      and "medium transparency" in res.reply and "turn off the glass look" in res.reply)
+      and "medium see-through" in res.reply and "turn off the glass" in res.reply)
 
 # 4. Typos in face names.
 for said in ("switch to the dragin face", "use the dargon face", "change face to dragin",

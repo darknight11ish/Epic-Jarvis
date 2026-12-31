@@ -108,7 +108,9 @@ check("Save writes a PDF beside their pages", code == 200 and made.name == "Brea
 data = made.read_bytes()
 check("the PDF holds together", readable(data))
 check("one sheet for each page", f"/Count {big['inside'] + 1} ".encode() in data)
-check("the answer says where, and what is still waiting", "Rosa's folder" in out["said"] and "Tomas" in out["said"])
+check("the answer says where, and points at the warnings on screen", "Rosa's folder" in out["said"]
+      and "warnings on screen" in out["said"] and "Tomas" not in out["said"]
+      and "Tomas" in " ".join(D.view({"what": "book", "person": P})[1]["warnings"]), out["said"])
 second = do("book_pdf", person=P)[1]["file"]
 check("a second save never writes over the first", second == "Bread and River (2).pdf" and made.read_bytes() == data)
 

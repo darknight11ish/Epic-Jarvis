@@ -133,9 +133,9 @@ function talkButton(input) {
   const audio = window.StoriesAudio;
   if (!audio || !audio.dictateInto) return document.createTextNode("");
   const button = el("button", { type: "button", class: "st-btn st-talk",
-    "aria-label": "Say it instead of typing", title: "Say it instead of typing" }, "Say it");
+    "aria-label": "Say it instead of typing", title: "Say it instead of typing" }, "Speak instead");
   const show = (now) => {
-    button.textContent = now === "listening" ? "Stop" : now === "working" || now === "starting" ? "Wait" : "Say it";
+    button.textContent = now === "listening" ? "Stop" : now === "working" || now === "starting" ? "Wait" : "Speak instead";
     button.setAttribute("aria-pressed", String(now === "listening"));
   };
   button.addEventListener("click", () => {
