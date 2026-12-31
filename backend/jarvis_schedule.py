@@ -6391,6 +6391,11 @@ def start() -> Scheduler:
         sched.resume_cards()
     except Exception as exc:                                # noqa: BLE001
         _audit("schedule.resume_failed", {"error": type(exc).__name__})
+    try:
+        import jarvis_ability_check
+        jarvis_ability_check.start()    # once per version, in the background
+    except Exception:                                       # noqa: BLE001
+        pass
     return sched
 
 
