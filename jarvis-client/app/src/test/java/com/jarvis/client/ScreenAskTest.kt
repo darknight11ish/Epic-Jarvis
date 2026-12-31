@@ -51,6 +51,12 @@ class ScreenAskTest {
         assertEquals(down("chrome"), ScreenAsk.parse("In Chrome, scroll down"))
         assertEquals(down("chrome"), ScreenAsk.parse("open Chrome and scroll down"))
         assertEquals(down(thenRead = true), ScreenAsk.parse("scroll down and read it"))
+        // "Open ..., scroll and read" names the app, not "chrome and scroll down".
+        for (said in listOf(
+            "open Chrome and scroll down and read it",
+            "open Chrome, scroll down and then tell me what's there",
+            "open Chrome and scroll down a bit and read it",
+        )) assertEquals(said, down("chrome", thenRead = true), ScreenAsk.parse(said))
         assertEquals(down(thenRead = true), ScreenAsk.parse("scroll down and then tell me what's there"))
     }
 

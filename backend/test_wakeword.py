@@ -1097,14 +1097,28 @@ def t_enrolment_builds_and_replaces_the_verifier():
         check("an approved training saves the verifier beside the voice print",
               p.is_file() and json.loads(p.read_text())["positives"] == 6
               and p.parent == V.PROFILE_PATH.parent and "built from 3" in line, line)
-        with mock.patch.object(W, "build_verifier",
-                               return_value={"built": False, "why": "no hey Atlas heard"}):
-            line = E._wake_verifier([b"\x00\x01" * 1600] * 3)
-        check("a new voice print with no verifier deletes the OLD one (it was the old voice's)",
-              not p.exists() and "no hey Atlas heard" in line, line)
+        before = p.read_bytes()
+        too_few = {"built": False, "why": "no hey Atlas heard"}
+        for mic in ("", "phone", "desktop"):
+            with mock.patch.object(W, "build_verifier", return_value=too_few):
+                line = E._wake_verifier([b"\x00\x01" * 1600] * 3, mic)
+            check(f"a fresh training ({mic or 'general'}) that cannot build one keeps the "
+                  "working check, and says so",
+                  p.is_file() and p.read_bytes() == before
+                  and line.startswith("kept the one you had: ") and "no hey Atlas heard" in line,
+                  line)
         with mock.patch.object(W, "build_verifier", side_effect=RuntimeError("boom")):
-            line = E._wake_verifier([b"\x00\x01" * 1600] * 3)
-        check("a crash in building it is named, not raised", "RuntimeError" in line, line)
+            line = E._wake_verifier([b"\x00\x01" * 1600] * 3, "phone")
+        check("a crash in building it is named, not raised, and the old check stays",
+              p.is_file() and line.startswith("kept") and "RuntimeError" in line, line)
+        with mock.patch.object(W, "build_verifier", return_value=good):
+            E._wake_verifier([b"\x00\x01" * 1600] * 3, "phone")
+        check("a phone training that DOES build one replaces the old general check",
+              W.verifier_path("phone").is_file() and not p.exists())
+        W.verifier_path("phone").unlink()
+        with mock.patch.object(W, "build_verifier", return_value=too_few):
+            line = E._wake_verifier([b"\x00\x01" * 1600] * 3, "phone")
+        check("with no earlier check it says not built", line.startswith("not built: "), line)
 
 
 def t_real_models():

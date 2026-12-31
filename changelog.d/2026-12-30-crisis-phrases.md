@@ -1,0 +1,1 @@
+- **The crisis help line answers more plain ways of saying it.** "I don't want to live", "I've taken an overdose", "I'm not safe with myself" and about 25 others got no help line before; they do now, on the PC and on the phone. It is still a fixed list, mostly English, and can miss things.

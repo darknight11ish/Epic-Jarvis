@@ -337,6 +337,7 @@ def _id(kind: str, name: str) -> str:
 def _free_path(folder: Path, stem: str, ext: str, beside: Optional[Path] = None) -> Path:
     """A name nothing has yet, here or in `beside`: a mark belongs to a file's NAME, so a new
     recording must not take the name of one that was put aside."""
+    _may_write(folder)
     for n in range(1, 1000):
         path = folder / (f"{stem}{ext}" if n == 1 else f"{stem} ({n}){ext}")
         if not os.path.lexists(path) and not (beside and os.path.lexists(beside / path.name)):
@@ -367,6 +368,15 @@ def _inside(path: Path) -> Path:
     return Path(got[0])
 
 
+def _may_write(path: Path) -> None:
+    """`_allowed` asks only whether a path may be READ, so a folder the owner made
+    read-only ("Protected from Atlas") passes it. Every writer here asks this."""
+    import jarvis_documents
+    why = jarvis_documents.off_limits(str(path), write=True)
+    if why:
+        raise Refused(why, 403)
+
+
 def setup(folder=None) -> dict:
     """Make "Family stories" in ONE of the folders already on the owner's list."""
     listed = _folders()
@@ -385,6 +395,7 @@ def setup(folder=None) -> dict:
     desk = Path(base) / DESK_FOLDER
     if not _allowed(str(desk)):
         raise Refused("Atlas may not use that folder.", 403)
+    _may_write(desk)
     desk.mkdir(exist_ok=True)
     _write_json(_config_dir() / FILE_NAME, {"folder": str(desk)})
     return {"said": f"Made \"{DESK_FOLDER}\" in {os.path.basename(base) or base}. Now add the first person."}
@@ -422,6 +433,7 @@ def _notes(folder: Path) -> dict:
 
 
 def _save_notes(folder: Path, notes: dict) -> None:
+    _may_write(folder / NOTES_FILE)
     path = folder / NOTES_FILE
     if path.is_file():                                      # one step back, if a file is ever spoiled
         shutil.copy2(path, folder / ".story-notes-before.json")
@@ -437,6 +449,7 @@ def person_add(body: dict) -> dict:
     folder = root() / name
     if os.path.lexists(folder):
         raise Refused(f"There is already a folder called {name}.", 409)
+    _may_write(folder)
     (folder / RECORDINGS).mkdir(parents=True)
     (folder / WRITING).mkdir()
     notes = {"form": "other", "share": "us", "consent": "unasked"}
@@ -608,8 +621,8 @@ def recording_aside(body: dict) -> dict:
     path = _recording(folder, body.get("rec"), here)
     if not back and _job_of(path).get("state") in ("waiting", "working"):
         raise Refused("It is being turned into a transcript right now. Wait until that is done.", 409)
-    (folder / there).mkdir(exist_ok=True)
-    _inside(folder / there)
+    _may_write(folder / there)
+    _may_write(path)
     moving = [path]
     T = _tr()
     for text in sorted((folder / here).glob("*.md")):
@@ -621,6 +634,10 @@ def recording_aside(body: dict) -> dict:
             moving.append(text)
     if any(os.path.lexists(folder / there / p.name) for p in moving):
         raise Refused("A file with the same name is already there, so nothing was moved.", 409)
+    for p in moving[1:]:
+        _may_write(p)                                       # one read-only transcript keeps them all
+    (folder / there).mkdir(exist_ok=True)
+    _inside(folder / there)
     done = []
     try:
         for p in moving:
@@ -661,6 +678,7 @@ def upload_start(body: dict) -> dict:
         raise Refused("That recording is bigger than 1 GB. Copy it into the person's recordings folder "
                       "yourself, and it will show up here.", 413)
     base = folder / (_who().FILES if files else RECORDINGS)
+    _may_write(base)
     base.mkdir(exist_ok=True)
     _inside(base)
     if size and shutil.disk_usage(base).free < size + 200 * 1024 * 1024:
@@ -687,6 +705,10 @@ def upload_start(body: dict) -> dict:
 def _recover(base: Path) -> None:
     """A recording that was cut off (Atlas restarted, the app closed) is kept, not thrown
     away: what arrived gets a name you can see."""
+    try:
+        _may_write(base)
+    except Refused:
+        return                  # read-only: left as it is, and the person's page still opens
     busy = {up["part"].name for up in _UPLOADS.values()}
     for left in base.glob(".coming-*") if base.is_dir() else ():
         try:
@@ -718,6 +740,7 @@ def upload_chunk(body: dict) -> dict:
             raise Refused("A piece of the recording was the wrong size.", 413)
         if up["got"] + len(data) > UPLOAD_MAX:
             raise Refused("That recording is bigger than 1 GB.", 413)
+        _may_write(up["part"])                  # made read-only since the upload started
         with open(up["part"], "ab") as handle:
             handle.write(data)
         up.update(seq=up["seq"] + 1, got=up["got"] + len(data), at=time.time())
@@ -862,6 +885,7 @@ def fix_line(body: dict) -> dict:
     words = re.sub(r"\s+", " ", _words(body.get("words"), 2000))
     if not words:
         raise Refused("Type what was said.")
+    _may_write(path)
     saved = _snapshot(str(path), "fixed a line in a transcript")
     if not saved.get("ok"):
         raise Refused("A copy of the old version could not be saved first, so nothing was changed.", 409)
@@ -1049,6 +1073,7 @@ def page_new(body: dict) -> dict:
     if not title or title.startswith("."):
         raise Refused("Give the page a title.")
     base = folder / WRITING
+    _may_write(base)
     base.mkdir(exist_ok=True)
     path = _free_path(_inside(base), title, ".md")
     with open(path, "x", encoding="utf-8", newline="\n") as handle:
@@ -1073,6 +1098,7 @@ def page_save(body: dict) -> dict:
                           "still on the screen: copy them, then open the page again.", 409)
         if text == old:
             return {"said": "Saved.", "sha": sha}
+        _may_write(path)
         fresh = time.time() - _SNAPPED.get(str(path), 0) < SNAPSHOT_EVERY_S
         # A big cut is always worth its own copy, however recent the last one was.
         if old.strip() and (not fresh or len(text) < len(old) * 0.7):

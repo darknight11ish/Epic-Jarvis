@@ -115,6 +115,7 @@
             autocorrect="off"
             placeholder="Ask Atlas anything…"
           ></textarea>
+          <ul class="slash-menu" id="slash-menu" role="listbox" aria-label="Shortcuts" hidden></ul>
         </div>
 
         <!-- The primary action's keycap, on the input row where the action
@@ -887,7 +888,7 @@
              key for it), so it left the DOM with its door. The same words are
              still in Settings' Brain tab, "Tutorials and the FAQ"
              (desktop-help.js reuses sayable.js's HELP_TITLE/HELP_BODY), and
-             the palette is still opened by typing "/" in an empty box.
+             the palette is still opened by typing "/" in an empty box and pressing Enter.
              The note-app prefixes (#log, #joplin, #obs) and the quiet
              "where the chat went" line lived only in that panel; the line is
              still announced to a screen reader (main.js closeCard). -->

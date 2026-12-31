@@ -266,8 +266,8 @@ NOT_ON_PC_LIST = ("{app} ({app_name}) is not on the allowed_packages list in thi
 
 #: Refusal sentences. Fixed here so every refusal is one plain sentence and
 #: the tests can hold each one; never a traceback, never a JSON dump.
-OFF = ("App control is switched off on this PC. It is off by default, and this "
-       "build has no switch yet - nothing was changed.")
+OFF = ("App control is switched off on this PC. It is off by default - you can turn "
+       "it on in Settings, under Limits and frequency. Nothing was changed.")
 EMPTY = ("No apps are allowed yet. Add the apps Atlas may use in the Atlas "
          "app's Settings first; an empty list means nothing is allowed.")
 NOT_ALLOWED = ("{app} is not on the list of apps Atlas may use on this phone. "
@@ -425,8 +425,8 @@ def enabled(framework: Optional[dict] = None) -> bool:
 
     OFF unless the file says `enabled = true` under `[app_control]`. A missing
     section, an unreadable file or a broken value all read as OFF - this is the
-    one answer that can never do harm, and this slice adds no way to switch it
-    on (the owner's option is the NEXT slice; until then it is off, deliberately).
+    one answer that can never do harm. The owner's switch is the `app_control`
+    row in jarvis_limits.py: on asks one card, off is at once.
     """
     try:
         cfg = framework if isinstance(framework, dict) else _fw().load_framework()
@@ -548,6 +548,31 @@ def _scan_words(*texts):
         hit = _find_word(blob, words)
         if hit:
             return sentence, hit
+    return "", ""
+
+
+#: "PIN" as its own word, with the endings it is written with (pincode, PIN1,
+#: mPIN, pin_code).
+_PIN_WORD = re.compile(r"(?<![a-z])m?pin(?:s|code|codes|number|pad|entry)?(?![a-z])", re.I)
+#: The only words with "pin" inside them that are NOT a PIN screen. Anything
+#: else the old substring test refused ("PinLock", "ATMPIN") stays refused.
+_NOT_A_PIN = re.compile(r"(?<![a-z])(?:pinterest|spins?)(?![a-z])", re.I)
+
+
+def _scan_screen(*texts):
+    """The words that stop a READ or a SCROLL (2026-12-30): a money, two-step or
+    secret screen. Not send or delete words - neither step can do either, so a
+    page titled "How to post a letter" is fine - and "Pinterest" and "Spin" are
+    not PIN screens."""
+    blob = " ".join(str(t or "") for t in texts)
+    pinless = _NOT_A_PIN.sub("", blob)
+    for words, sentence in ((_MONEY, MONEY_APP), (_TWO_FACTOR, TWO_FACTOR),
+                            (_SECRET, PASSWORD_FIELD)):
+        hit = _find_word(pinless, words)
+        if hit:
+            return sentence, hit
+    if _PIN_WORD.search(blob):
+        return PASSWORD_FIELD, "pin"
     return "", ""
 
 
@@ -767,7 +792,8 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
     title = ""
     if action != SHORTCUT and isinstance(doc.get("snapshot"), dict):
         title = _clean(doc["snapshot"].get("title"), 80)
-    refusal, _hit = _scan_words(label, title, target.get("text", ""), target.get("id", ""))
+    scan = _scan_screen if action in SCREEN_VERBS else _scan_words
+    refusal, _hit = scan(label, title, target.get("text", ""), target.get("id", ""))
     refusal = (refusal
                or _control_refusal(target.get("text", ""), target.get("id", ""))
                or _goal_refusal(why))

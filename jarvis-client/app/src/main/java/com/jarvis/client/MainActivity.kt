@@ -937,9 +937,8 @@ class MainActivity : FragmentActivity() {
                     }
                 }
                 outcome.fold(
-                    onSuccess = { count ->
-                        phoneBackupLine.value = "Saved $count settings. Keep this file and its " +
-                            "password together - the password is the only thing that opens it."
+                    onSuccess = { line ->
+                        phoneBackupLine.value = line
                         phoneBackupLineIsWarning.value = false
                     },
                     onFailure = { failure ->
@@ -2204,15 +2203,10 @@ class MainActivity : FragmentActivity() {
         val lockdown by JarvisRuntime.lockdown.collectAsState()
         val modesView by JarvisRuntime.modes.collectAsState()
         // A mode with the Simple screen: Simple Home while it is on (net/Modes.kt).
-        LaunchedEffect(modesView?.active?.layout, modesView == null) {
+        val modeActivation = modesView?.active?.let { "${it.name}@${it.at}" }.orEmpty()
+        LaunchedEffect(modeActivation, modesView?.active?.layout, modesView == null) {
             val view = modesView ?: return@LaunchedEffect
-            val kept = getSharedPreferences("modes", android.content.Context.MODE_PRIVATE)
-            val now = appearance.look.value
-            val step = com.jarvis.client.net.Modes.homeStep(
-                view.active?.layout.orEmpty(), now.simpleHome, kept.getBoolean("set_simple_home", false),
-            ) ?: return@LaunchedEffect
-            appearance.setLook(now.copy(simpleHome = step.first))
-            kept.edit().putBoolean("set_simple_home", step.second).apply()
+            appearance.stepModeHome(modeActivation, view.active?.layout.orEmpty())
         }
         val trusted by JarvisRuntime.trusted.collectAsState()
 
@@ -2617,6 +2611,21 @@ class MainActivity : FragmentActivity() {
             } else {
                 changeSecurity(now.copy(allowCapture = allow))
             }
+        }
+        // "Scroll and read without asking" going ON, from its switch or the
+        // owner's words (FreeScrollGate): a loosening, so this phone's own
+        // fingerprint or PIN check comes first, as for Security above.
+        val freeScrollWish by JarvisRuntime.freeScrollAsked.collectAsState()
+        LaunchedEffect(freeScrollWish) {
+            val ask = freeScrollWish ?: return@LaunchedEffect
+            if (!JarvisRuntime.takeFreeScrollAsk(ask)) return@LaunchedEffect
+            ownerCheck(
+                title = com.jarvis.client.data.ScreenAsk.FREE_CHECK_TITLE,
+                subtitle = com.jarvis.client.data.ScreenAsk.FREE_CHECK_DETAIL,
+                method = currentSecurity().method,
+                whatStays = com.jarvis.client.data.ScreenAsk.FREE_CHECK_STAYS,
+                onStop = { say -> say?.let { JarvisRuntime.setNotice(it) } },
+            ) { JarvisRuntime.freeScrollConfirmed(this@MainActivity, ask) }
         }
         // "Turn off the app lock", "switch to the light theme", "turn on picture
         // in picture" by chat or Live (X-Jarvis-Route `app_setting`,
@@ -3826,6 +3835,7 @@ class MainActivity : FragmentActivity() {
                         // pair answered and is being kept.
                         var wrote = false
                         var connected = false
+                        JarvisRuntime.pairingNow = true
                         try {
                             // Off the main thread. `setToken` generates a
                             // hardware-backed AES key on first pair, which is
@@ -3846,6 +3856,9 @@ class MainActivity : FragmentActivity() {
                             val result = JarvisRuntime.handshake()
                             if (result is ApiResult.Ok) {
                                 connected = true
+                                // A different PC: what waited for the old one is dropped.
+                                JarvisRuntime.phoneSync.bind(JarvisRuntime.settings.host.value)
+                                JarvisRuntime.pairingNow = false
                                 busy = false
                                 paired = true
                                 // A PC was added: Atlas becomes the full one. The
@@ -3947,6 +3960,9 @@ class MainActivity : FragmentActivity() {
                                     if (oldToken.isNotEmpty()) JarvisRuntime.tokens.setToken(oldToken)
                                 }
                             }
+                            // After the put-back, so nothing is sent to an
+                            // address that did not answer.
+                            JarvisRuntime.pairingNow = false
                             // Only after the put-back: re-enabling Connect
                             // first would let a second tap read the failed
                             // address as the "old" one to restore.
@@ -6272,8 +6288,19 @@ class MainActivity : FragmentActivity() {
                                 // surface drawn as an action) opens nothing here
                                 // rather than guessing at a screen.
                                 onOpenHudCard = { cardId: String ->
+                                    // "Waiting for your yes" with a card waiting
+                                    // goes to that card, not to the read-only
+                                    // list of past ones (2026-12-30).
+                                    val waitingCard = com.jarvis.client.ui.screens.hudCardFocus(
+                                        cardId, JarvisRuntime.pending.value.map { it.id },
+                                    )
+                                    if (waitingCard != null) {
+                                        nav.resetTo(Screen.HOME)
+                                        focusApproval.value = waitingCard
+                                        scope.launch { JarvisRuntime.refreshPending() }
+                                    }
                                     val place = com.jarvis.client.ui.screens.hudCardPlace(cardId)
-                                    if (place != null) {
+                                    if (waitingCard == null && place != null) {
                                         val section = place.second
                                         if (section != null) {
                                             pendingSection = section
@@ -6967,6 +6994,7 @@ class MainActivity : FragmentActivity() {
         method: CheckMethod,
         whatStays: String,
         onStop: (String?) -> Unit,
+        subtitle: String = "Confirm it is you.",
         then: () -> Unit,
     ) {
         if (ownerCheckBusy.value) return
@@ -6974,7 +7002,7 @@ class MainActivity : FragmentActivity() {
         lifecycleScope.launch {
             try {
                 val outcome = withOwnerCheck {
-                    BiometricGate.check(this@MainActivity, title, "Confirm it is you.", method)
+                    BiometricGate.check(this@MainActivity, title, subtitle, method)
                 }
                 when (val verdict = SecurityRules.afterOwnerCheck(method, outcome, whatStays)) {
                     SecurityRules.Verdict.Go -> then()

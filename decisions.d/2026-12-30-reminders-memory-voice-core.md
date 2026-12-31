@@ -1,0 +1,1 @@
+- **2026-12-30 — Reminders, memory and voice are core:** Mark chose that reminders, memory and voice are part of core Atlas: always on, with no off switch. It decides what future add-on work may switch off; no behaviour changed. Rules: none.

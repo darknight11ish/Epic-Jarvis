@@ -77,6 +77,9 @@ HIDE = [
     ("Unsubscribe: https://news.example.com/unsubscribe?id=77", "", "unsubscribe"),
     ("Accept the invite https://team.example.com/invitation/abc", "", "invitation"),
     ("Continue at https://login.example.com/?next=home", "", "login.example.com"),
+    ("Your verification code: 4 8 2 9 1 3", "", "4 8 2"),
+    ("Sign in with\nX7K9P2\n", "Your verification code", "X7K9P2"),
+    ("Your verification code " + "Use it soon to finish. " * 4 + "482913", "Welcome", "482913"),
 ]
 
 KEEP = [
@@ -166,6 +169,21 @@ def t_never_raises_and_withholds_on_error():
     check("an internal error withholds the text", out == M.WITHHELD, out)
 
 
+def t_long_text_never_shows_half_a_secret():
+    link = "https://news.example.com/t/" + _RAND + " "
+    text = link * 200 + "code 482913"
+    out = M.hide(text)
+    check("a long text is cut on a word, with no link left showing",
+          "https://" not in out and "news.example" not in out, out[-80:])
+    for pad in range(M.MAX_CHARS - 16, M.MAX_CHARS + 2):
+        out = M.hide("x " * (pad // 2) + "x" * (pad % 2) + " code 482 913 end")
+        if "482" in out or "913" in out:
+            check("a code at the edge of what is looked at is never half shown", False,
+                  (pad, out[-40:]))
+            return
+    check("a code at the edge of what is looked at is never half shown", True)
+
+
 def t_cap_never_leaves_half_a_marker():
     text = "x" * 390 + " " + M.CODE_MARK + " more"
     out = M.cap(text, 400)
@@ -223,7 +241,8 @@ def t_every_email_path_uses_it():
 if __name__ == "__main__":
     for fn in (t_hides_codes_and_links, t_keeps_ordinary_text, t_the_words_are_plain,
                t_everyday_texts_from_the_injection_suite_are_unchanged,
-               t_never_raises_and_withholds_on_error, t_cap_never_leaves_half_a_marker,
+               t_never_raises_and_withholds_on_error, t_long_text_never_shows_half_a_secret,
+               t_cap_never_leaves_half_a_marker,
                t_every_email_path_uses_it):
         print(f"\n--- {fn.__name__} ---")
         try:

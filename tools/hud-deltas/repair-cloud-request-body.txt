@@ -1,0 +1,14 @@
+            # tools/repair_live_backend_gaps.py (2026-12-30): a cloud question is
+            # composed by jarvis_chatbot_api - keep nothing (OpenRouter's
+            # provider.zdr), the short-answer instruction and the answer ceiling.
+            # A local lane, or one with no address or key, comes back unchanged.
+            try:
+                body.update(_api.cloud_request_body(
+                    body, _state,
+                    complexity=float(getattr(decision, "complexity", 0.0) or 0.0)))
+            except Exception:
+                pass
+            # No key means no address: `_auth_headers` would otherwise send
+            # Atlas's own pairing token to the cloud service.
+            if not _state.get("key"):
+                _state = dict(_state, url="")

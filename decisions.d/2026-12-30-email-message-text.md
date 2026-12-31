@@ -1,0 +1,1 @@
+- **2026-12-30 — How much of an email Atlas may read:** asked how much of each email Atlas may read on the PC, the owner chose "The message text" (up to a size limit, never attachments). It replaces the earlier rule of a short 400-character preview of the raw first 2,048 bytes; the card for reading email now says so. Rules: none.

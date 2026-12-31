@@ -1,0 +1,8 @@
+                    try:
+                        # OpenRouter with nobody who keeps nothing says so in
+                        # plain words (2026-12-30); any other error is itself.
+                        import jarvis_chatbot_api as _api
+                        first_error = _api.refusal_in_words(exc)
+                    except Exception:
+                        first_error = exc
+                    break

@@ -1,0 +1,1 @@
+- **"Open Chrome and scroll down and read it" works on the phone (2026-12-30).** It was read as an app called "chrome and scroll down", so Atlas said that app was not on your list and did nothing. Not tried on a phone.

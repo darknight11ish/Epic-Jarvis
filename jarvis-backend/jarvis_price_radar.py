@@ -1620,6 +1620,24 @@ def _latch_gate() -> bool:
 #   The check: switch -> floor -> ONE GET -> parse -> store -> (diff, outside)
 # ==========================================================================
 
+#: Why a flight check does not look while Lockdown is on (it has no card).
+LOCKDOWN_WORDS = ("Lockdown is on, so Atlas does not look up flight prices until you turn "
+                  "Lockdown off (on the PC, Settings, What asks first).")
+
+
+def _lockdown_on() -> bool:
+    """Lockdown (jarvis_asks_first.py): False without that module; True if it
+    cannot be read."""
+    try:
+        import jarvis_asks_first
+    except ImportError:
+        return False
+    try:
+        return bool(jarvis_asks_first.lockdown_on())
+    except Exception:                                       # noqa: BLE001
+        return True
+
+
 def check_route(store: PriceStore, route: dict, *,
                 opener: Optional[Callable] = None,
                 enabled: Optional[bool] = None,
@@ -1627,7 +1645,8 @@ def check_route(store: PriceStore, route: dict, *,
                 language: str = "en", country: str = "US") -> dict:
     """Check ONE route, read-only, and return a plain result dict.
 
-    Order: the switch (off = ZERO network, no request built), the poll floor
+    Order: the switch (off = ZERO network, no request built), Lockdown (the
+    same), the poll floor
     (not due = no network), then ONE GET, then the tolerant parse, then the
     store. A challenge records ``blocked_by_site_challenge`` and stops - no
     retry; any failure records stale and keeps the last good price.
@@ -1636,6 +1655,9 @@ def check_route(store: PriceStore, route: dict, *,
     route_id = int((route or {}).get("id") or 0)
     if not on:
         return {"checked": False, "network": False, "reason": "switched_off"}
+    if _lockdown_on():
+        return {"checked": False, "network": False, "reason": "lockdown",
+                "why": LOCKDOWN_WORDS}
     if route_id <= 0 or not store.due(route_id, now=now):
         return {"checked": False, "network": False, "reason": "not_due"}
     try:

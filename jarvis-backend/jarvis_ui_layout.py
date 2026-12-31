@@ -543,6 +543,13 @@ def submit(cmd: dict, *, now: Optional[float] = None) -> dict:
     pregion = str(cmd.get("phone_region") or "")
     size = str(cmd.get("size") or "")
     layout = str(cmd.get("layout") or "")
+    targets = [str(t) for t in (cmd.get("targets") or [])
+               if re.fullmatch(r"uc-[0-9]{1,9}", str(t))]
+    # `targets` (2026-12-30): an undo that is a mode taking back ITS OWN change,
+    # named by the command ids it sent. The verb stays "undo", so a desktop app
+    # from before this still takes the mode's layout back.
+    if cmd.get("targets") is not None and (verb != "undo" or not targets or "phone" in devices):
+        raise ValueError("unknown layout command")
     if verb == "layout":
         if layout not in LAYOUTS:
             raise ValueError("unknown layout")
@@ -574,6 +581,8 @@ def submit(cmd: dict, *, now: Optional[float] = None) -> dict:
                "region": region, "phone_region": pregion,
                "size": size, "layout": layout, "devices": devices, "created": now, "expires": now + LIFETIME_S,
                "results": {}}
+        if targets:
+            row["targets"] = targets
         data["next"] += 1
         data["commands"] = (data["commands"] + [row])[-MAX_KEPT:]
         _save(data)
@@ -598,6 +607,8 @@ def pending_for(device: str, *, now: Optional[float] = None) -> list:
                     and float(c.get("expires") or 0) > now):
                 row = {k: c.get(k) for k in
                        ("id", "verb", "card", "region", "size", "layout", "created", "expires")}
+                if c.get("targets"):
+                    row["targets"] = c["targets"]
                 if device == "phone":
                     # The phone reads the same keys; they hold ITS words.
                     row["card"] = c.get("phone_card") or ""
@@ -660,6 +671,8 @@ def _what(cmd: dict, device: str = "desktop") -> str:
     if verb == "layout":
         return f"switched to the {LAYOUTS.get(cmd.get('layout'), ('that',))[0]} layout"
     if verb == "undo":
+        if cmd.get("targets"):
+            return "put the screen back as it was before the mode"
         return "put the last layout change back"
     return "redone the layout change"
 
@@ -696,7 +709,7 @@ def words_for(cmd: dict, *, waited: bool = True, hint: bool = True) -> str:
                 x in str(why) for x in ("no layout change", "nothing of mine to undo",
                                         "nothing to redo")):
             parts.append(f"Your {d} had no change of mine to "
-                         f"{'put back' if cmd.get('verb') == 'undo' else 'do again'}, so it stayed as it is.")
+                         f"{'do again' if cmd.get('verb') == 'redo' else 'put back'}, so it stayed as it is.")
             continue
         parts.append(f"Your {d} said no: {why}")
     if waiting:
@@ -720,14 +733,20 @@ def wait_for(command_id: str, *, timeout: float = WAIT_S, step: float = 0.25) ->
         _sleep(step)
 
 
-def handle(text: str, *, wait: float = WAIT_S) -> Optional[str]:
+def handle(text: str, *, wait: float = WAIT_S, made: Optional[list] = None,
+           targets: Optional[list] = None) -> Optional[str]:
     """The chat path: a layout sentence in, plain words out, None when the
-    sentence is not about the layout (so the rest of chat answers it)."""
+    sentence is not about the layout (so the rest of chat answers it).
+
+    A mode passes `made` to learn the id of the command sent, and `targets` with
+    an undo sentence to take back ONLY those commands."""
     cmd = parse(text)
     if cmd is None:
         return None
     if cmd["problem"]:
         return cmd["problem"]
+    if targets is not None and cmd["verb"] == "undo":
+        cmd = {**cmd, "targets": list(targets)}
     asked = list(cmd["devices"])
     live = _live_devices(asked)
     notes = []
@@ -741,6 +760,8 @@ def handle(text: str, *, wait: float = WAIT_S) -> Optional[str]:
         row = submit({**cmd, "devices": live})
     except ValueError as exc:
         return f"I can't do that: {exc}."
+    if made is not None:
+        made.append(row["id"])
     done = wait_for(row["id"], timeout=wait) if wait else row
     final = done or row
     said = words_for(final, hint=False)

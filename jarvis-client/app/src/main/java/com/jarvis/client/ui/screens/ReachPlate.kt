@@ -39,6 +39,7 @@ internal fun ReachSection() {
     var view by remember { mutableStateOf<Reach.View?>(null) }
     var missing by remember { mutableStateOf(false) }
     var readError by remember { mutableStateOf<String?>(null) }
+    var showOut by remember { mutableStateOf(false) }
 
     LaunchedEffect(reads) {
         when (val r = JarvisRuntime.reach()) {
@@ -110,8 +111,39 @@ internal fun ReachSection() {
                         style = MaterialTheme.typography.bodySmall,
                         color = chrome.textMid,
                     )
+                    v.outbound?.let { o ->
+                        Gap(14)
+                        Text(o.title, style = MaterialTheme.typography.titleSmall,
+                            color = chrome.textHi)
+                        Quiet(if (showOut) "Hide" else "Show", onClick = { showOut = !showOut })
+                        if (showOut) OutboundList(o)
+                    }
                 }
             }
         }
+    }
+}
+
+/** "What can go out" ([Reach.Outbound]): the PC's fixed lines, as they are. */
+@Composable
+private fun OutboundList(o: Reach.Outbound) {
+    val chrome = LocalChrome.current
+    Text(o.detail, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+    o.groups.forEach { g ->
+        Gap(14)
+        Text(g.title, style = MaterialTheme.typography.labelMedium, color = chrome.textMid)
+        g.rows.forEach { r ->
+            Gap(8)
+            Column {
+                Text(r.name, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+                r.lines.forEach {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                }
+            }
+        }
+    }
+    o.notes.forEach {
+        Gap(8)
+        Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
     }
 }

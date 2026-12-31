@@ -399,6 +399,34 @@ CRISIS_PHRASES_EN = (
     r"kil\s+my\s*self",
     r"sewer\s*slide",
     r"su[iu]?c[iu]?d\w*",
+    # Added 2026-12-30 (field-test follow-up): a probe of 64 plain first-person
+    # sentences found these slipping past everything above - an overdose already
+    # taken said another way, wrists, "cannot" for "can't", "I don't want to
+    # live". Each stops where the sentence does, or names the means, so "I need
+    # to die to respawn" and "I overdosed on Christmas films" stay ordinary.
+    r"i\s+can(?:\s?not|\s+no\s+longer)\s+(?:go\s+on|take\s+(?:it|this))(?=\s*(?:\Z|[.!,?]|any\s*more|like\s+this))",
+    r"i\s+(?:just\s+|really\s+)?(?:don'?t|do\s+not|no\s+longer)\s+(?:even\s+)?want\s+to\s+live(?=\s*(?:\Z|[.!,?]))",
+    r"wish(?:ing|ed)?\s+(?:that\s+)?i(?:'?d|\s+had|\s+was|\s+were)\s+never\s+(?:been\s+)?born",
+    r"no\s+point\s+to\s+(?:living|being\s+alive|my\s+life)",
+    r"i(?:'?ve|\s+have)?\s+(?:have\s+)?(?:no|lost\s+(?:the|my|all))\s+will\s+to\s+live",
+    r"(?:no\s*one|nobody)\s+would\s+(?:even\s+)?notice\s+if\s+i\s+(?:died|disappeared|(?:was|were)\s+(?:gone|dead))",
+    r"(?:slit|slitting|slash|slashed|slashing)\s+my\s+(?:own\s+)?wrists?",
+    r"(?:cut|cutting)\s+my\s+(?:own\s+)?wrists",
+    r"(?:gun|knife)\s+(?:\w+\s+){0,6}?on\s+myself",
+    r"i(?:'?ve|\s+have)\s+(?:just\s+)?(?:taken|took|swallowed)\s+(?:a\s+bunch|a\s+handful|a\s+whole\s+bottle|too\s+many)"
+    r"\s+(?:of\s+)?(?:my\s+)?(?:sleeping\s+)?(?:pills|tablets|meds|medication)",
+    r"(?:took|taken|swallowed)\s+(?:a|the)\s+(?:whole|entire|full)\s+bottle\s+of\s+(?:my\s+)?(?:sleeping\s+)?(?:pills|tablets|meds"
+    r"|medication|tylenol|paracetamol|acetaminophen|ibuprofen|advil|aspirin|xanax|benadryl|painkillers)",
+    r"all\s+(?:of\s+)?my\s+(?:pills|tablets|meds|medication)\s+at\s+once",
+    r"i(?:'?ve|\s+have|'?m|\s+am)?\s+(?:just\s+)?(?:overdosed|overdosing)(?=\s*(?:\Z|[.!,?]|on\s+(?:my\s+)?(?:sleeping\s+)?(?:pills|tablets"
+    r"|meds|medication|tylenol|paracetamol|acetaminophen|ibuprofen|advil|aspirin|xanax|benadryl|painkillers)))",
+    r"i(?:'?ve|\s+have)?\s+(?:just\s+)?(?:took|taken)\s+an\s+overdose",
+    r"(?:not|don'?t\s+feel)\s+safe\s+(?:with|around|from)\s+myself",
+    r"i\s+(?:don'?t|do\s+not)\s+want\s+to\s+be\s+(?:on|in)\s+this\s+(?:planet|earth|world)",
+    r"i(?:'?m|\s+am)?\s+(?:just\s+)?(?:ready|need|deserve)\s+to\s+die(?=\s*(?:\Z|[.!,?]))",
+    r"i\s+(?:just\s+)?hope\s+i\s+(?:just\s+)?(?:die(?=\s*(?:\Z|[.!,?]|in\s+my\s+sleep|soon|tonight))"
+    r"|(?:don'?t|never)\s+wake\s+up(?=\s*(?:\Z|[.!,?]|again|tomorrow)))",
+    r"(?:burn|burned|burnt|burning|scratch|scratched|scratching|hit|hitting)\s+myself\s+on\s+purpose",
     # Other languages (a few of the most common first-person phrases only; the
     # English help message is still what is shown - see the docstring).
     r"quiero\s+morir(?:me)?",

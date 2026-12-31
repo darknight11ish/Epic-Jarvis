@@ -29,6 +29,13 @@ fn script(asleep: bool) -> String {
     )
 }
 
+/// Tells one window it is back, at the moment it is shown, instead of up to
+/// [`EVERY`] later. The watch below says it again on its next look, which
+/// changes nothing.
+pub(crate) fn wake(window: &tauri::WebviewWindow) {
+    let _ = window.eval(script(false));
+}
+
 pub fn start(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let mut was: HashMap<String, bool> = HashMap::new();

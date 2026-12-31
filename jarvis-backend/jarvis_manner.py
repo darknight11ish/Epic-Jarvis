@@ -139,7 +139,8 @@ TOUCHES = {
         "default": True,
         "title": "Offer to pick up where we left off",
         "detail": ("When you start a new chat, one line offers to reopen your last "
-                   "chat. Nothing else changes. On by default."),
+                   "chat, if it was more than a quick question or you pinned or "
+                   "filed it. Nothing else changes. On by default."),
         "said": {True: "When you start a new chat, I'll offer to pick up your last one.",
                  False: "I won't offer to pick up your last chat any more."},
     },
@@ -2127,6 +2128,11 @@ def set_dial(name: str, value) -> tuple:
     ok, why = _merge_setting({"dials": merged})
     if not ok:
         return False, why
+    try:  # a mode rule must leave what the owner chose (jarvis_modes, 2026-12-30)
+        import jarvis_modes
+        jarvis_modes.note_hand(name)
+    except Exception:  # noqa: BLE001 - a backend without modes still works
+        pass
     word = _HUMOR_WORD[canonical] if name == "humor" else (
         _ADDRESS_WORD[canonical] if name == "address" else str(canonical))
     return True, f"Done - {name} is now {word}."

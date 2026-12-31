@@ -26,7 +26,7 @@ class MyDayBook(
 
     /** Carries out [command] and returns the words to show. */
     @Synchronized
-    fun run(command: MyDayWords.Command, now: LocalDateTime): String {
+    fun run(command: MyDayWords.Command, now: LocalDateTime, heardHere: Boolean = false): String {
         val d = data()
         val today = now.toLocalDate()
         return when (command) {
@@ -37,6 +37,7 @@ class MyDayBook(
                     MyDay.newId(), command.text.take(MAX_TEXT),
                     command.at.toLocalDate().toString(), command.at.toLocalTime().withSecond(0).withNano(0).toString(),
                     command.repeat,
+                    typed = !heardHere,
                 )
                 update { it.copy(reminders = it.reminders + r) }
                 val repeat = MyDay.repeatWords(r.repeat, command.at.toLocalDate())
@@ -62,7 +63,7 @@ class MyDayBook(
             }
             is MyDayWords.Command.AddItems -> {
                 if (d.items.size + command.items.size > MyDay.MAX_EACH) return FULL
-                val added = command.items.map { MyDay.Item(MyDay.newId(), command.list, it.take(MAX_TEXT)) }
+                val added = command.items.map { MyDay.Item(MyDay.newId(), command.list, it.take(MAX_TEXT), typed = !heardHere) }
                 update { it.copy(items = it.items + added) }
                 "Added to your ${command.list} list: ${added.joinToString(", ") { it.text }}."
             }

@@ -96,6 +96,18 @@ class ModelWordsTest {
         assertTrue("a non-boolean was accepted as a model state", threw)
     }
 
+    @Test
+    fun `a missing model is not called not running`() {
+        assertEquals(ModelWords.MISSING_SUFFIX, ModelWords.homeSuffix(false, "model_missing"))
+        assertEquals(ModelWords.HOME_SUFFIX, ModelWords.homeSuffix(false, "server_down"))
+        assertNull(ModelWords.homeSuffix(null, "unknown"))
+        val got = com.jarvis.client.net.JarvisJson.decodeFromString(
+            com.jarvis.client.net.StatusInfo.serializer(),
+            """{"ollama":false,"ollama_state":"model_missing"}""",
+        )
+        assertEquals("model_missing", got.ollamaState)
+    }
+
     // ------------------------------------------------------------ the words --
 
     /**
@@ -151,7 +163,7 @@ class ModelWordsTest {
         )
         assertTrue(
             "Home builds its status line without the model warning",
-            home.contains("ModelWords.homeSuffix(state.status?.ollama)"),
+            home.contains("ModelWords.homeSuffix(state.status?.ollama, state.status?.ollamaState)"),
         )
         // A live link with a dead model must not keep the all-is-well tone.
         assertTrue(

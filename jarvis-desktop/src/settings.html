@@ -2410,15 +2410,15 @@
       <section class="card" id="permissions">
         <h2>Atlas's access at a glance</h2>
         <div class="perm-row">
-          <button type="button" class="st-btn" id="perm-pause" disabled>Pause everything</button>
+          <button type="button" class="btn" id="perm-pause" disabled>Pause everything</button>
           <span class="help" id="perm-pause-said" role="status">Checking…</span>
         </div>
         <h3 class="subhead">This PC</h3>
         <p class="help">Windows decides whether any app may use these.</p>
         <div class="perm-row">
-          <button type="button" data-perm-windows="windows-microphone">Microphone</button>
-          <button type="button" data-perm-windows="windows-camera">Camera</button>
-          <button type="button" data-perm-windows="windows-notifications">Notifications</button>
+          <button type="button" class="btn" data-perm-windows="windows-microphone">Microphone</button>
+          <button type="button" class="btn" data-perm-windows="windows-camera">Camera</button>
+          <button type="button" class="btn" data-perm-windows="windows-notifications">Notifications</button>
         </div>
         <h3 class="subhead">Recent activity</h3>
         <ul class="perm-list" id="perm-recent"></ul>
@@ -2493,6 +2493,12 @@
           <ul class="caps" id="reach-tools" aria-labelledby="reach-tools-title"></ul>
           <p class="note" id="reach-tools-none" hidden></p>
           <p class="note" id="reach-rest"></p>
+          <details class="more" id="outbound" hidden>
+            <summary id="outbound-title">What can go out</summary>
+            <p class="note" id="outbound-detail"></p>
+            <div id="outbound-groups"></div>
+            <div id="outbound-notes"></div>
+          </details>
           <div class="row">
             <button class="btn small" id="reach-refresh" type="button">Refresh</button>
           </div>
@@ -4147,6 +4153,10 @@
         <p class="state" id="bk-state" role="status">Asking Atlas…</p>
         <div id="bk-body" hidden>
           <p class="sc-line" id="bk-warn" data-tone="warn" role="status" hidden></p>
+          <div class="row" id="bk-shrunk-row" hidden>
+            <span class="note">Only if you removed it on purpose:</span>
+            <button class="btn small" id="bk-shrunk" type="button">I meant to remove it</button>
+          </div>
           <p class="note" id="bk-last"></p>
           <div class="row">
             <button class="btn small" id="bk-now" type="button">Back up now</button>
@@ -4168,11 +4178,21 @@
             <span class="sc-line" id="bk-one-line"></span>
             <button class="btn small" id="bk-one" type="button">Set up a code</button>
           </div>
+          <!-- Every three months: type the code, to prove a backup opens. -->
+          <div class="row" id="bk-check-row" hidden>
+            <span class="label">Check my code</span>
+            <span class="sc-line" id="bk-check-line"></span>
+            <input id="bk-check-code" type="text" placeholder="Recovery code"
+                   autocomplete="off" spellcheck="false" aria-label="Recovery code to check">
+            <button class="btn small" id="bk-check" type="button">Check it opens</button>
+            <button class="btn small" id="bk-check-hide" type="button">Don't show me this</button>
+          </div>
           <!-- A plain div, not class="card", for the reason given at bk-phone. -->
           <div id="bk-setup" hidden>
             <h3 class="subhead">Your recovery code</h3>
             <p class="note" id="bk-setup-warn"></p>
             <p class="sc-line" id="bk-setup-code" style="font-family: monospace; font-size: 1.1em"></p>
+            <p class="note">Copying puts the code on the clipboard. Windows clipboard history or clipboard sync can keep it, or send it to your other devices. Writing it down is safer.</p>
             <div class="row">
               <button class="btn small" id="bk-setup-copy" type="button">Copy</button>
               <input id="bk-setup-typed" type="text" placeholder="Type the code back"
@@ -4244,6 +4264,7 @@
             <h3 class="subhead" id="bk-code-title">Write this down now</h3>
             <p class="note" id="bk-code-warn"></p>
             <p class="sc-line" id="bk-code" style="font-family: monospace; font-size: 1.1em"></p>
+            <p class="note">Copying puts the code on the clipboard. Windows clipboard history or clipboard sync can keep it, or send it to your other devices. Writing it down is safer.</p>
             <div class="row">
               <button class="btn small" id="bk-code-copy" type="button">Copy</button>
               <button class="btn small" id="bk-code-done" type="button">I've saved it</button>
@@ -4256,6 +4277,10 @@
           <label class="satellite-switch" id="bk-program-row" hidden>
             <input id="bk-program" class="tick" type="checkbox" />
             <span>When restoring, put back Atlas's program files too (only needed if Atlas itself is broken)</span>
+          </label>
+          <label class="satellite-switch" id="bk-permissions-row" hidden>
+            <input id="bk-permissions" class="tick" type="checkbox" />
+            <span>When restoring, also put back that day's permission settings, skills, plug-ins and saved yeses (what Atlas may do without asking)</span>
           </label>
           <ul class="sc-cards" id="bk-list"></ul>
           <p class="note" id="bk-erase-limit"></p>

@@ -116,6 +116,13 @@ every caller does, before it acts). Each point has its own test in
   11. ``jarvis_pictures.save_picture`` / ``picture_path`` (a generated picture
       written into, or read from, a protected folder).
 
+ALSO ASKED (2026-12-30, ``backend/test_protection_every_door.py``), through
+``jarvis_documents.off_limits`` - the doors that take a file or folder without
+going through ``allowed_path``, or that WRITE into a folder it lets them read:
+photo search and screenshot words (the walk, and what an old index would say),
+the bank-file picker, Office files, transcripts and their names, clean copies
+and books, the Story desk, and the Notion import and sync.
+
 NAMED GAPS, WRITTEN DOWN RATHER THAN LEFT SILENT (v1):
 
   * ``shell_exec``, ``run_data_script`` and ``rea_investigate`` run programs or
@@ -355,7 +362,7 @@ SELF_SENTENCE = ("The file that holds your Protected from Atlas list is Atlas's 
                  "own keep-out record, so Atlas will not read or change it.")
 
 
-def _is_self_path(path) -> bool:
+def _is_self_path(path, *, forms=None, store_forms=None) -> bool:
     """Is this path the store itself, or a .bak/.tmp/atomic sibling of it?
 
     Hard-coded rather than stored (Gemini Q2 #2): a list that could protect
@@ -364,15 +371,16 @@ def _is_self_path(path) -> bool:
     `jarvis_protection.save()` writes it; every model/agent/notes/document
     door that asks `path_refusal` is refused.
     """
-    candidates = _path_forms(path)
+    candidates = _path_forms(path) if forms is None else forms
     if not any(candidates):
         return False
-    store = store_path()
-    store_forms = _path_forms(str(store))
-    if _forms_same(candidates, store_forms):
+    if store_forms is None:
+        store = store_path()
+        store_forms = (_path_forms(str(store)), _path_forms(str(store.parent)),
+                       store.name.lower())
+    own_forms, parent_forms, base = store_forms
+    if _forms_same(candidates, own_forms):
         return True
-    parent_forms = _path_forms(str(store.parent))
-    base = store.name.lower()
     for c in candidates:
         if not c:
             continue
@@ -478,6 +486,44 @@ def public_item(item: dict) -> dict:
 # ---------------------------------------------------------------------------
 
 
+def path_checker(*, write: bool = False):
+    """``path_refusal`` for a walk over many files: the list is read, and its
+    entries resolved, ONCE. Reading it again for every file made a photo search
+    of 2,000 files take 40 seconds with 30 entries. Make a new one for every
+    operation, never keep one: an entry added later is not in it."""
+    table = [(item, _path_forms(item["target"])) for item in items()]
+    store = store_path()
+    store_forms = (_path_forms(str(store)), _path_forms(str(store.parent)),
+                   store.name.lower())
+
+    def refusal(path) -> str:
+        candidates = _path_forms(path)
+        if _is_self_path(path, forms=candidates, store_forms=store_forms):
+            return SELF_SENTENCE
+        item = _covering(candidates, table)
+        if not item:
+            return ""
+        if item.get("mode") == "blocked" or (write and item.get("mode") == "readonly"):
+            return _sentence(item, "change it" if write else "read it")
+        return ""
+
+    return refusal
+
+
+def _covering(candidates, table) -> dict:
+    """The first entry of `table` (entry, its forms) that covers `candidates`."""
+    if not any(candidates):
+        return {}
+    for item, targets in table:
+        if item.get("kind") == "folder":
+            if _forms_same_or_inside(candidates, targets):
+                return item
+        elif item.get("kind") == "file":
+            if _forms_same(candidates, targets):
+                return item
+    return {}
+
+
 def matching_path_item(path) -> dict:
     """The entry that covers this path, or {}.
 
@@ -487,15 +533,7 @@ def matching_path_item(path) -> dict:
     candidates = _path_forms(path)
     if not any(candidates):
         return {}
-    for item in items():
-        targets = _path_forms(item["target"])
-        if item.get("kind") == "folder":
-            if _forms_same_or_inside(candidates, targets):
-                return item
-        elif item.get("kind") == "file":
-            if _forms_same(candidates, targets):
-                return item
-    return {}
+    return _covering(candidates, ((item, _path_forms(item["target"])) for item in items()))
 
 
 def matching_program_item(name) -> dict:

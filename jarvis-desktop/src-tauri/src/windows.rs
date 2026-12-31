@@ -88,9 +88,9 @@ pub fn setup_windows(app: &AppHandle) -> Result<(), String> {
         // `reveal_quickbar`. A backdrop on a window that is not on screen is
         // the grey rectangle that function documents.
         attach_quickbar_listeners(app, &quickbar);
-        // The bar is created hidden; park it at the spotlight position now so
-        // the very first Alt+Space paints in the right place.
-        if let Err(err) = center_quickbar(&quickbar) {
+        // The bar is created hidden; park it off screen (see `park_quickbar`).
+        // Every way of showing it centres it first.
+        if let Err(err) = park_quickbar(&quickbar) {
             problems.push(err);
         }
     } else {
@@ -306,7 +306,9 @@ fn reveal_quickbar(window: &WebviewWindow) -> Result<(), String> {
     }
     window
         .show()
-        .map_err(|e| format!("unable to show the quickbar: {e}"))
+        .map_err(|e| format!("unable to show the quickbar: {e}"))?;
+    crate::draw_sleep::wake(window);
+    Ok(())
 }
 
 /// Hides the quickbar, taking its Acrylic off first.
@@ -319,7 +321,45 @@ fn conceal_quickbar(window: &WebviewWindow) -> Result<(), String> {
     QUICKBAR_ASKED.store(false, Ordering::Relaxed);
     window
         .hide()
-        .map_err(|e| format!("unable to hide the quickbar: {e}"))
+        .map_err(|e| format!("unable to hide the quickbar: {e}"))?;
+    // Not the hide's failure to report: the bar is hidden either way.
+    let _ = park_quickbar(window);
+    Ok(())
+}
+
+/// Where a hidden bar waits: far outside any screen.
+const PARKED_AT: i32 = -32000;
+
+/// The middle of the bar when it was last parked, so it comes back on the
+/// screen it left.
+static QUICKBAR_LEFT_FROM: Mutex<Option<(f64, f64)>> = Mutex::new(None);
+
+/// Whether a window at this left edge is parked. Pure.
+fn is_parked(x: i32) -> bool {
+    x <= PARKED_AT / 2
+}
+
+/// Moves a hidden bar off screen (2026-12-30).
+///
+/// HIDDEN IS NOT ENOUGH ON THE OWNER'S PC: a flat white 750px bar sat over
+/// every program while Windows reported the quickbar as not visible. On
+/// 0.2.1106 and 0.2.1113, both from a fresh start, the white was at the bar's
+/// place, went when that window was moved away and came back when it was
+/// moved back. So a hidden bar is also kept where no screen is.
+fn park_quickbar(window: &WebviewWindow) -> Result<(), String> {
+    if let (Ok(at), Ok(size)) = (window.outer_position(), window.outer_size()) {
+        if !is_parked(at.x) {
+            if let Ok(mut from) = QUICKBAR_LEFT_FROM.lock() {
+                *from = Some((
+                    f64::from(at.x) + f64::from(size.width) / 2.0,
+                    f64::from(at.y) + f64::from(size.height) / 2.0,
+                ));
+            }
+        }
+    }
+    window
+        .set_position(PhysicalPosition::new(PARKED_AT, PARKED_AT))
+        .map_err(|e| format!("unable to move the hidden quickbar away: {e}"))
 }
 
 /// Shows the desktop widget, putting its Acrylic on at that moment. The widget
@@ -328,7 +368,9 @@ fn reveal_widget(window: &WebviewWindow) -> Result<(), String> {
     let _ = apply_widget_effects(window);
     window
         .show()
-        .map_err(|e| format!("unable to show the widget: {e}"))
+        .map_err(|e| format!("unable to show the widget: {e}"))?;
+    crate::draw_sleep::wake(window);
+    Ok(())
 }
 
 /// Hides the desktop widget, taking its Acrylic off first. `pub(crate)` because
@@ -438,12 +480,20 @@ pub(crate) fn tidy_quickbar(app: &AppHandle) {
 /// Places the quickbar horizontally centred on the monitor that currently hosts
 /// it, at the spotlight anchor height.
 pub fn center_quickbar(window: &WebviewWindow) -> Result<(), String> {
-    let monitor = window
-        .current_monitor()
-        .map_err(|e| format!("unable to query the current monitor: {e}"))?
-        .or(window
-            .primary_monitor()
-            .map_err(|e| format!("unable to query the primary monitor: {e}"))?);
+    // A parked bar is on no screen: Windows would answer with whichever is
+    // nearest, so ask for the one it left instead.
+    let parked = window.outer_position().is_ok_and(|at| is_parked(at.x));
+    let current = if parked {
+        let from = QUICKBAR_LEFT_FROM.lock().ok().and_then(|from| *from);
+        from.and_then(|(x, y)| window.monitor_from_point(x, y).ok().flatten())
+    } else {
+        window
+            .current_monitor()
+            .map_err(|e| format!("unable to query the current monitor: {e}"))?
+    };
+    let monitor = current.or(window
+        .primary_monitor()
+        .map_err(|e| format!("unable to query the primary monitor: {e}"))?);
 
     let Some(monitor) = monitor else {
         // No monitor information (headless or a very unusual session): fall
@@ -2487,6 +2537,14 @@ mod stray_bar_tests {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_parked_bar_is_told_from_one_on_a_screen() {
+        assert!(super::is_parked(super::PARKED_AT));
+        // A screen to the left of or above the main one has negative numbers.
+        assert!(!super::is_parked(-7680));
+        assert!(!super::is_parked(0));
+    }
+
     #[test]
     fn the_quickbar_fits_a_small_zoomed_screen() {
         // 1366x768 at 200%: 683 wide and 364 tall in logical pixels.

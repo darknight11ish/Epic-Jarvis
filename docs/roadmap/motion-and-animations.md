@@ -14,8 +14,10 @@ Put real thought into the default animations on PC and Android, and each motion 
 
 ## Where it stands
 
-Research, a draft motion spec and preview videos exist. Not final and nothing built.
+Research and a draft motion spec exist. The first preview videos were not good enough to choose from (no real face), so new ones were made with the real face and screens and sent to Mark to look at. Their motion is drawn for the video. Nothing built.
 
 ## Open decisions
 
 - Which motion styles look right.
+
+Mark's answer to the example videos (30 December): the looks are good enough as they are, with two asks. Colour themes must be able to apply to every animation style, as a setting he can turn on (the examples use one fixed blue). Sci-fi's edge line must trace exactly the panel that changed, never the whole screen; the phone example was redrawn that way.

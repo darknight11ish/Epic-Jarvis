@@ -2102,6 +2102,15 @@ def _cw_calendar(args: dict) -> str:
     return "google" if said in ("google", "gmail") else "atlas"
 
 
+def _google_reads_locked() -> bool:
+    """Whether Lockdown is stopping Google Calendar reads right now."""
+    try:
+        import jarvis_google_calendar as G
+        return bool(G.lockdown_on())
+    except Exception:                                           # noqa: BLE001
+        return False
+
+
 def _cw_google_rows(now: float) -> tuple:
     """(events in the Atlas calendar's shape, None) or (None, why not)."""
     try:
@@ -2111,6 +2120,8 @@ def _cw_google_rows(now: float) -> tuple:
     except Exception:
         got = {}
     if not got.get("ok"):
+        if got.get("lockdown"):
+            return None, str(got.get("reason"))
         return None, "Google Calendar could not be read just now."
     out = []
     for row in got.get("events") or []:
@@ -2195,7 +2206,9 @@ def _cw_google_plan(LC, do: str, args: dict, now: float) -> tuple:
         return no("a repeat or a reminder cannot be set on a Google event from here. "
                   "Use the Atlas calendar for that, or set it in Google Calendar.")
     rows, why_not = _cw_google_rows(now)
-    if rows is None:
+    if rows is None and not (do == "add" and _google_reads_locked()):
+        # Adding needs nothing read first, so Lockdown (which stops the read)
+        # still lets it ask on its card. Changing or removing needs the event.
         return no(why_not)
     try:
         before = None
@@ -13816,7 +13829,12 @@ def _run_backup(intent: Intent, peer=None, local=None) -> Result:
         elif days >= 14 and n == "backup_when":
             last += " It is time for a new one: say \"back up now\"."
     if n == "backup_when":
-        return Result(last, n)
+        try:
+            import jarvis_backup_auto as A
+            warning = A.view()["warning"] if st["folder"] else ""
+        except Exception:
+            warning = ""
+        return Result(f"{last} {warning}".strip(), n)
     if not st["folder"]:
         return Result(last, n, open_settings="backup")
     if B.one_code_ready():
@@ -22199,6 +22217,8 @@ def _run_price_radar_flight(f: dict) -> "Result":
         answer = _price_radar_engine_lookup(origin, dest, depart, ret)
     except Exception:                       # noqa: BLE001 - network/page/parse
         return Result(PRICE_RADAR_NOTICE + " " + PRICE_RADAR_DISCLAIMER, "price_radar_flight")
+    if (answer or {}).get("reason") == "lockdown":
+        return Result(str(answer.get("why") or "Lockdown is on."), "price_radar_flight")
     body = _price_radar_fares(answer, origin, dest, depart, ret)
     return Result(body + " " + PRICE_RADAR_DISCLAIMER, "price_radar_flight")
 
@@ -23509,7 +23529,7 @@ def _free_google(days: list, now: float) -> tuple:
     except Exception:
         return None, {}, "failed"
     if not got.get("ok"):
-        return None, {}, "failed"
+        return None, {}, "lockdown" if got.get("lockdown") else "failed"
     spans, all_day, odd = [], {}, False
     for row in got.get("events") or []:
         start = _free_stamp(row.get("start"))
@@ -23570,6 +23590,9 @@ def _free_checked(settings: dict, google_state: str) -> str:
                 "Atlas calendar only.")
     if google_state == "failed":
         return "I could not check Google Calendar, so this is your Atlas calendar only."
+    if google_state == "lockdown":
+        return ("Lockdown is on, so I did not check Google Calendar. This is your Atlas "
+                "calendar only.")
     return "I checked your Atlas calendar only."
 
 
@@ -23618,6 +23641,10 @@ def _run_free_time(LC, f: dict, now: float) -> Result:
         start, end = f["from"], f["to"]
     google, google_days, google_state = _free_google(days, now)
     if not settings.get("on"):
+        if google_state == "lockdown":
+            return Result("Lockdown is on, so I did not check Google Calendar, and the Atlas "
+                          "calendar is off on this PC. I cannot tell when you are free.",
+                          "local_calendar_read")
         if google is None:
             return Result("The Atlas calendar is off on this PC, so I cannot tell when "
                           "you are free. Turning it back on is instant: Settings, "
@@ -27882,6 +27909,8 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-20: watching a website job (ON asks its card) and running it in
     # the background (at once both ways).
     "live_view", "background_web_jobs",
+    # 2026-12-30: the PC's App control switch. ON asks its one card, OFF is at once.
+    "app_control_pc",
     # 2026-12-20: paying with a card the website saved (ON asks its card).
     "pay_saved_card",
     # 2026-12-13: the checks between briefings. A Limits row through
@@ -46608,9 +46637,10 @@ def _run_connected(intent: Intent) -> Result:
         plugins_bit = f" Plug-ins installed on this PC: {plugins}."
     else:
         plugins_bit = " No plug-ins are installed on this PC."
-    return Result(head + plugins_bit + " Anything not on this list stays on this "
-                  "PC. This list is written by the PC from its settings, not by "
-                  "the AI model.", intent.name)
+    return Result(head + plugins_bit + " These are the ways out Atlas knows of. "
+                  "Programs it starts, and web pages you open, make their own "
+                  "connections. This list is written by the PC from its settings, "
+                  "not by the AI model.", intent.name)
 
 
 def _github_tools_words() -> str:

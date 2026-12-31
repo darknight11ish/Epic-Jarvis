@@ -14,7 +14,7 @@ Keep ideas and work in the repository, readable in chat and on a Roadmap screen 
 
 ## Where it stands
 
-Being added to current main, together with a status page for every tool and feature and what has been field tested.
+On the PC and phone, with a status page for tools and features. Mark asked for tabs for current, in-progress and future work; a picture comes before any change.
 
 ## Links
 

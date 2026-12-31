@@ -82,7 +82,7 @@ _OFF = frozenset({
     "learn_paraphrase", "phone_notifications", "smartwatch_notifications",
     "lights_without_card", "forms_after_search", "website_logins", "pay_saved_card",
     "background_web_jobs", "auto_tools", "live_view", "price_radar", "media_index",
-    "pictures",
+    "pictures", "app_control_pc",
 })
 #: ON raises that setting's OWN card, so the one card does not turn it on.
 _ON_OWN_CARD = frozenset({"web_search", "screen_picture", "headless_browser",

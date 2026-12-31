@@ -2053,6 +2053,8 @@ pub fn run() {
             backup::hide_backup_option,
             backup::set_backup_before_update,
             backup::keep_backup,
+            backup::check_backup_code,
+            backup::accept_backup_shrink,
             storage::get_storage_plan,
             storage::clear_storage,
             devices::pair_phone_address,

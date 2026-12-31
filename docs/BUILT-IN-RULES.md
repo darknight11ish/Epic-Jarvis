@@ -95,7 +95,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Memory improvements are tested first.** A change to how I find memories stays off until a test on your PC shows it helps.  
   *Who and when:* It was decided on 26 September 2026, after memory research.  
   *Change it:* "Quieter recall" is one of these. You can turn it on by asking.
-- **Modes never let me do more.** A mode can change how I talk and look, pick a face and a model, hold tools back and make security stricter. It can never make me ask less or do more.  
+- **Modes never let me do more.** A mode can change how I talk and look, pick a face and a model, hold tools back and make security stricter. It can never make me ask less or do more. A rule of yours leaves what you set by hand, and never raises security: only a mode you start does.  
   *Who and when:* Not your own request, as far as my record shows. You asked for modes on 8 December 2026, kept to wording and look. On 27 December 2026 you asked for modes to be a core part of Atlas, shared by both apps and easy to change. Letting a mode pick what memory focuses on is planned but not built yet.  
   *Change it:* There is no switch for it. Changing it means changing Atlas itself.
 
@@ -120,6 +120,8 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 ## What changed, newest first
 
 - 30 December 2026, Atlas never approves its own requests: You let the phone read and scroll your listed apps without a card when you ask. You can have it ask every time.
+- 30 December 2026, Atlas never approves its own requests: Turning that no-card reading and scrolling back on now asks for your fingerprint or PIN on the phone.
+- 30 December 2026, Modes never let me do more: A mode turned on by a rule now leaves what you set by hand, and never raises security.
 - 29 December 2026, A schedule asks when you set it up: You chose one approval for daily backups: they stay on until you turn them off.
 - 27 December 2026, Screenshots never go to a cloud model: You said screenshots are never to be scanned by a cloud model.
 - 27 December 2026, Chores off you, not your choices: You added it.

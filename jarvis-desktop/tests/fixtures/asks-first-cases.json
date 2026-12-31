@@ -2203,7 +2203,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -2221,7 +2221,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -7611,7 +7611,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -7629,7 +7629,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -13015,7 +13015,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -13033,7 +13033,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -18426,16 +18426,17 @@
        "confirmations": 1,
        "fixed": false,
        "id": "github_search_run",
-       "note": "It is card-free by default: the row says whether each use asks you first, and no card stands in front of it. Whether the AI model is offered the ability at all is a different switch, beside the GitHub master switch in Settings, What asks first; making this one ask again would be a hand edit of your PC's settings file (jarvis-framework.toml).",
+       "lockdown": true,
+       "note": "It is card-free by default: the row says whether each use asks you first, and no card stands in front of it. Whether the AI model is offered the ability at all is a different switch, beside the GitHub master switch in Settings, What asks first; making this one ask again would be a hand edit of your PC's settings file (jarvis-framework.toml). Lockdown is on, so this asks you first - or stops, if it runs by itself.",
        "rule": {
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
-       "says": "Does it without asking",
-       "tier": "auto",
+       "says": "Asks you first, every time",
+       "tier": "ask",
        "title": "Search GitHub",
        "windows_hello": false
       },
@@ -18444,16 +18445,17 @@
        "confirmations": 1,
        "fixed": false,
        "id": "github_search_run_authenticated",
-       "note": "It is card-free by default: the row says whether each use asks you first, and no card stands in front of it. Whether the AI model is offered the ability at all is a different switch, beside the GitHub master switch in Settings, What asks first; making this one ask again would be a hand edit of your PC's settings file (jarvis-framework.toml).",
+       "lockdown": true,
+       "note": "It is card-free by default: the row says whether each use asks you first, and no card stands in front of it. Whether the AI model is offered the ability at all is a different switch, beside the GitHub master switch in Settings, What asks first; making this one ask again would be a hand edit of your PC's settings file (jarvis-framework.toml). Lockdown is on, so this asks you first - or stops, if it runs by itself.",
        "rule": {
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
-       "says": "Does it without asking",
-       "tier": "auto",
+       "says": "Asks you first, every time",
+       "tier": "ask",
        "title": "Search GitHub signed in as you",
        "windows_hello": false
       },
@@ -23843,16 +23845,17 @@
        "confirmations": 1,
        "fixed": false,
        "id": "github_search_run",
-       "note": "It is card-free by default: the row says whether each use asks you first, and no card stands in front of it. Whether the AI model is offered the ability at all is a different switch, beside the GitHub master switch in Settings, What asks first; making this one ask again would be a hand edit of your PC's settings file (jarvis-framework.toml).",
+       "lockdown": true,
+       "note": "It is card-free by default: the row says whether each use asks you first, and no card stands in front of it. Whether the AI model is offered the ability at all is a different switch, beside the GitHub master switch in Settings, What asks first; making this one ask again would be a hand edit of your PC's settings file (jarvis-framework.toml). Lockdown is on, so this asks you first - or stops, if it runs by itself.",
        "rule": {
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
-       "says": "Does it without asking",
-       "tier": "auto",
+       "says": "Asks you first, every time",
+       "tier": "ask",
        "title": "Search GitHub",
        "windows_hello": false
       },
@@ -23861,16 +23864,17 @@
        "confirmations": 1,
        "fixed": false,
        "id": "github_search_run_authenticated",
-       "note": "It is card-free by default: the row says whether each use asks you first, and no card stands in front of it. Whether the AI model is offered the ability at all is a different switch, beside the GitHub master switch in Settings, What asks first; making this one ask again would be a hand edit of your PC's settings file (jarvis-framework.toml).",
+       "lockdown": true,
+       "note": "It is card-free by default: the row says whether each use asks you first, and no card stands in front of it. Whether the AI model is offered the ability at all is a different switch, beside the GitHub master switch in Settings, What asks first; making this one ask again would be a hand edit of your PC's settings file (jarvis-framework.toml). Lockdown is on, so this asks you first - or stops, if it runs by itself.",
        "rule": {
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
-       "says": "Does it without asking",
-       "tier": "auto",
+       "says": "Asks you first, every time",
+       "tier": "ask",
        "title": "Search GitHub signed in as you",
        "windows_hello": false
       },
@@ -29261,7 +29265,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -29279,7 +29283,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -34675,7 +34679,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -34693,7 +34697,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -40087,7 +40091,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -40105,7 +40109,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -45510,7 +45514,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -45528,7 +45532,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -50930,7 +50934,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -50948,7 +50952,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -56345,16 +56349,17 @@
        "confirmations": 1,
        "fixed": false,
        "id": "github_search_run",
-       "note": "It is card-free by default: the row says whether each use asks you first, and no card stands in front of it. Whether the AI model is offered the ability at all is a different switch, beside the GitHub master switch in Settings, What asks first; making this one ask again would be a hand edit of your PC's settings file (jarvis-framework.toml).",
+       "lockdown": true,
+       "note": "It is card-free by default: the row says whether each use asks you first, and no card stands in front of it. Whether the AI model is offered the ability at all is a different switch, beside the GitHub master switch in Settings, What asks first; making this one ask again would be a hand edit of your PC's settings file (jarvis-framework.toml). Lockdown is on, so this asks you first - or stops, if it runs by itself.",
        "rule": {
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
-       "says": "Does it without asking",
-       "tier": "auto",
+       "says": "Asks you first, every time",
+       "tier": "ask",
        "title": "Search GitHub",
        "windows_hello": false
       },
@@ -56363,16 +56368,17 @@
        "confirmations": 1,
        "fixed": false,
        "id": "github_search_run_authenticated",
-       "note": "It is card-free by default: the row says whether each use asks you first, and no card stands in front of it. Whether the AI model is offered the ability at all is a different switch, beside the GitHub master switch in Settings, What asks first; making this one ask again would be a hand edit of your PC's settings file (jarvis-framework.toml).",
+       "lockdown": true,
+       "note": "It is card-free by default: the row says whether each use asks you first, and no card stands in front of it. Whether the AI model is offered the ability at all is a different switch, beside the GitHub master switch in Settings, What asks first; making this one ask again would be a hand edit of your PC's settings file (jarvis-framework.toml). Lockdown is on, so this asks you first - or stops, if it runs by itself.",
        "rule": {
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
-       "says": "Does it without asking",
-       "tier": "auto",
+       "says": "Asks you first, every time",
+       "tier": "ask",
        "title": "Search GitHub signed in as you",
        "windows_hello": false
       },
@@ -61763,7 +61769,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",
@@ -61781,7 +61787,7 @@
         "card": [],
         "now": "allow",
         "off": {
-         "allow": "file"
+         "allow": "out"
         }
        },
        "says": "Does it without asking",

@@ -10,8 +10,445 @@
     "line": "Approval enforcement is AVAILABLE but NOT WIRED into the older approval path - this app's own chat is gated, and the other path still approves by itself until patch_openjarvis.py is run on this PC.",
     "wired": false
    },
-   "everything_else": "Anything not on this list stays on this PC.",
+   "everything_else": "These are the ways out Atlas knows of. Programs it starts, and web pages you open, make their own connections.",
    "on": 2,
+   "outbound": {
+    "detail": "Each way something can leave your PC or phone: what is sent, why, whether Atlas asks first, and what stops it. Checked against Atlas's code on 30 December 2026. It does not change with your settings.",
+    "groups": [
+     {
+      "rows": [
+       {
+        "asks": "No for an ordinary question. Yes if private things could slip in, or you chose to be asked every time",
+        "lockdown": "Asks",
+        "name": "Web search in chat",
+        "offline": "Stops it",
+        "sends": "Search words Atlas writes; your town for \"near me\"",
+        "to": "SearXNG on this PC, which passes the words to search engines, or the search service you chose",
+        "why": "To answer with current facts"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Opening the top 2 search results",
+        "offline": "Stops it",
+        "sends": "The page address",
+        "to": "Those websites",
+        "why": "Better answers"
+       },
+       {
+        "asks": "A card every time, showing the words",
+        "lockdown": "Asks",
+        "name": "\"Find me an app\"",
+        "offline": "Stops it",
+        "sends": "What you said the app should do (3 searches)",
+        "to": "Your search service",
+        "why": "To find apps"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Parking prices",
+        "offline": "Stops it",
+        "sends": "The place you typed",
+        "to": "OpenStreetMap and Seattle's map service",
+        "why": "To answer the question"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Wi-Fi test",
+        "offline": "Stops it",
+        "sends": "Nothing of yours",
+        "to": "Microsoft's connection-test page",
+        "why": "To notice broken Wi-Fi"
+       },
+       {
+        "asks": "No for app updates (there is a switch); the model check is your press",
+        "lockdown": "Does NOT stop them",
+        "name": "Update and new-model checks",
+        "offline": "Stops them",
+        "sends": "Nothing of yours",
+        "to": "GitHub, Hugging Face, Ollama",
+        "why": "To tell you about new versions"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "First download of a missing memory-search or voice-check model",
+        "offline": "Stops it",
+        "sends": "The model's name",
+        "to": "Hugging Face",
+        "why": "A one-time download"
+       },
+       {
+        "asks": "Your press",
+        "lockdown": "Does NOT stop it",
+        "name": "Installing an Atlas update",
+        "offline": "Does NOT stop it once an update was found",
+        "sends": "Nothing of yours",
+        "to": "GitHub, sometimes PyPI",
+        "why": "To update"
+       }
+      ],
+      "title": "Can happen as Atlas is shipped"
+     },
+     {
+      "rows": [
+       {
+        "asks": "Yes, showing the question (the card does not name the company). \"Yes for this session\" lasts 2 hours",
+        "lockdown": "Stops it",
+        "name": "One chat question to a cloud model",
+        "offline": "Stops it",
+        "sends": "Your newest question and a fixed instruction. No history, memory, files or pictures",
+        "to": "The company you chose",
+        "why": "For an answer the PC model cannot give"
+       },
+       {
+        "asks": "One card for the whole conversation",
+        "lockdown": "Stops it",
+        "name": "Chatbot conversation (by key, your ChatGPT plan, or its website)",
+        "offline": "Stops it",
+        "sends": "Your goal, Atlas's follow-ups and that conversation",
+        "to": "That company",
+        "why": "To talk to it for you"
+       },
+       {
+        "asks": "Each time, once per session, or never: your setting. Email or file results: a card every time",
+        "lockdown": "Stops it",
+        "name": "Atlas Live's cloud brain",
+        "offline": "Stops it",
+        "sends": "Your spoken question as text, and results of web, sums, timers and reminders. Email and file results only if you turn that on",
+        "to": "Groq or OpenRouter",
+        "why": "To answer in Live"
+       },
+       {
+        "asks": "A card every time, with the words",
+        "lockdown": "Stops it",
+        "name": "Grade this better, cloud code review, mini agents' cloud help",
+        "offline": "Stops it",
+        "sends": "The quiz answers, the code change or that piece of the job",
+        "to": "The named company",
+        "why": "A second opinion"
+       }
+      ],
+      "title": "Cloud AI (off until you set it up)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "No for reading; one card for each watch",
+        "lockdown": "Asks or stops",
+        "name": "Reading email",
+        "offline": "Stops it",
+        "sends": "Your sign-in and searches",
+        "to": "Your mail server",
+        "why": "To read and watch your mail"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks",
+        "name": "Sending or tidying email",
+        "offline": "Stops it",
+        "sends": "The message, or which mails move",
+        "to": "Your mail server",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "Calendar by private link or CalDAV",
+        "offline": "Stops it",
+        "sends": "Your sign-in or secret link, dates",
+        "to": "Your calendar server",
+        "why": "To read your calendar"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Google Calendar and Tasks, reading",
+        "offline": "Stops it",
+        "sends": "Your access key, dates",
+        "to": "Google",
+        "why": "To read your day"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks to add. Changing or ticking off needs a read, which it stops",
+        "name": "Google Calendar and Tasks, changing",
+        "offline": "Stops it",
+        "sends": "Title, time, place, notes",
+        "to": "Google",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Does NOT stop it",
+        "name": "Checking an account works",
+        "offline": "Stops it",
+        "sends": "That account's own key",
+        "to": "That service",
+        "why": "You asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "GitHub, reading (a plain question works even with GitHub tools off)",
+        "offline": "Stops it",
+        "sends": "Your GitHub key and project name",
+        "to": "GitHub",
+        "why": "To answer"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "GitHub library search",
+        "offline": "Stops it",
+        "sends": "A few words about the idea, and your key",
+        "to": "GitHub",
+        "why": "To find code"
+       },
+       {
+        "asks": "A card every time, except shortcuts you switch on",
+        "lockdown": "Asks; shortcuts stop",
+        "name": "GitHub, changing things",
+        "offline": "Stops it",
+        "sends": "The text or code, in your name",
+        "to": "GitHub",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "One card, then by themselves",
+        "lockdown": "Stops them",
+        "name": "GitHub watches and the pull request worker",
+        "offline": "Stops it",
+        "sends": "Your key, project and topic words",
+        "to": "GitHub",
+        "why": "To tell you what changed"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks",
+        "name": "Slack message",
+        "offline": "Stops it",
+        "sends": "The message",
+        "to": "Slack",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "One card for each batch",
+        "lockdown": "Asks or stops",
+        "name": "Privacy removal",
+        "offline": "Stops it",
+        "sends": "Your name, home address, phone and email",
+        "to": "Data brokers, through Gmail",
+        "why": "To ask for removal"
+       },
+       {
+        "asks": "Reading no; changing yes",
+        "lockdown": "Asks",
+        "name": "Smart home",
+        "offline": "Allowed (home network)",
+        "sends": "Device and command",
+        "to": "Your own Home Assistant (home network)",
+        "why": "To run your home"
+       },
+       {
+        "asks": "No, once set up",
+        "lockdown": "Stops it",
+        "name": "Phone \"doorbell\" for cards",
+        "offline": "Stops it unless the server is private",
+        "sends": "A fixed line, never the details",
+        "to": "A server you choose",
+        "why": "So your phone knows a card waits"
+       }
+      ],
+      "title": "Your accounts (off until you set them up)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "A card each",
+        "lockdown": "Asks",
+        "name": "Reading a web page, old page or YouTube captions",
+        "offline": "Stops it",
+        "sends": "The address",
+        "to": "That site, archive.org or YouTube",
+        "why": "To read it"
+       },
+       {
+        "asks": "One or two cards, then it runs by itself",
+        "lockdown": "Stops it",
+        "name": "Research: deep, overnight, mini agents",
+        "offline": "Stops it",
+        "sends": "Search words, then page addresses",
+        "to": "Your search service, then pages",
+        "why": "To research for you"
+       },
+       {
+        "asks": "One card for each, then none",
+        "lockdown": "Stops it",
+        "name": "News, \"tell me when\" and price watches",
+        "offline": "Stops it",
+        "sends": "The address or product words, again and again",
+        "to": "Sites you added, your search service",
+        "why": "To watch for you"
+       },
+       {
+        "asks": "One card to switch on",
+        "lockdown": "Stops it",
+        "name": "Flight prices",
+        "offline": "Stops it",
+        "sends": "Route, dates, cabin",
+        "to": "Google Flights (looks like an ordinary Chrome browser)",
+        "why": "To check fares"
+       },
+       {
+        "asks": "One card for Open-Meteo",
+        "lockdown": "Stops it",
+        "name": "Weather behind the face",
+        "offline": "Stops it",
+        "sends": "Location rounded to about 11 km",
+        "to": "Open-Meteo or your Home Assistant",
+        "why": "To draw the weather"
+       },
+       {
+        "asks": "A card (tool update checks only the first time)",
+        "lockdown": "Asks",
+        "name": "Downloading a model, skill or tool update",
+        "offline": "Stops or pauses it",
+        "sends": "The name",
+        "to": "Ollama, Hugging Face, ClawHub, GitHub, PyPI, crates.io",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card each",
+        "lockdown": "Asks",
+        "name": "Building an Android app",
+        "offline": "Does NOT stop it",
+        "sends": "Nothing of yours is meant to go, but it runs other people's build code",
+        "to": "Gradle, Google and Maven",
+        "why": "To build it"
+       }
+      ],
+      "title": "Web pages, watches and downloads (when you ask or switch on)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "A card with the steps; another before a form or offer",
+        "lockdown": "Asks",
+        "name": "Atlas's browser and support chats",
+        "offline": "Stops it",
+        "sends": "What is typed into them",
+        "to": "The websites on the card",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card every time, showing it",
+        "lockdown": "Asks",
+        "name": "A command on this PC",
+        "offline": "Stops only simple commands",
+        "sends": "Anything it does",
+        "to": "Wherever the command goes",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card to add one and for each use",
+        "lockdown": "Asks",
+        "name": "Plug-in programs",
+        "offline": "Refuses new uses",
+        "sends": "Whatever it decides",
+        "to": "Whatever the program decides",
+        "why": "What you added it for"
+       },
+       {
+        "asks": "One card for each place, then daily",
+        "lockdown": "Does NOT stop it",
+        "name": "Extra backup places",
+        "offline": "Does NOT stop it",
+        "sends": "One encrypted file",
+        "to": "A cloud folder, USB stick or second PC",
+        "why": "To keep a copy"
+       },
+       {
+        "asks": "Your tap or sentence; queued music opens by itself",
+        "lockdown": "Does NOT stop it",
+        "name": "Links and music in your own apps",
+        "offline": "Does NOT stop it",
+        "sends": "The address or search words",
+        "to": "Your browser or player",
+        "why": "Because you asked"
+       }
+      ],
+      "title": "Programs Atlas can drive (off as shipped; anything could leave)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "-",
+        "lockdown": "-",
+        "name": "Everyday use",
+        "offline": "-",
+        "sends": "Chat, voice clips, photos and files you send",
+        "to": "Your own PC, over Tailscale, Meshnet or your home network",
+        "why": "To work with your PC"
+       },
+       {
+        "asks": "A card for each question, or a 2-hour yes. On \"Just this phone\" with \"Cloud first\", no card",
+        "lockdown": "As last heard from the PC",
+        "name": "Free cloud when the PC is off (off as shipped)",
+        "offline": "Phone Offline stops it",
+        "sends": "Your question, up to 2,000 characters; the card shows every word sent and names every company that may get it. \"Cloud first\" also sends this chat's earlier cloud messages",
+        "to": "Groq, then Cerebras, then OpenRouter: up to three on one yes",
+        "why": "To answer without the PC"
+       },
+       {
+        "asks": "Your tap (the update check is automatic)",
+        "lockdown": "Does NOT stop it",
+        "name": "Model and app update downloads",
+        "offline": "Phone Offline stops it",
+        "sends": "The address",
+        "to": "Hugging Face, GitHub, or a link you paste",
+        "why": "To get them"
+       },
+       {
+        "asks": "A card on the PC",
+        "lockdown": "Asks",
+        "name": "Text messages",
+        "offline": "Does NOT stop it",
+        "sends": "The words and number",
+        "to": "Your mobile network",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "Your tap or sentence",
+        "lockdown": "Does NOT stop it",
+        "name": "Sharing and opening other apps",
+        "offline": "Does NOT stop it",
+        "sends": "What you share or search",
+        "to": "The app you pick",
+        "why": "Because you asked"
+       }
+      ],
+      "title": "Your phone"
+     }
+    ],
+    "labels": {
+     "asks": "Asks first",
+     "lockdown": "Lockdown",
+     "offline": "Offline mode",
+     "sends": "Sends",
+     "to": "Goes to",
+     "why": "Why"
+    },
+    "notes": [
+     "Atlas keeps no list of the exact words it sent, apart from chatbot conversations in History.",
+     "Every OpenRouter request (chat, Live, chatbot conversations, the phone's free cloud) asks it to use only companies that keep nothing. When it has none for a model it refuses, so some free models may not work. What the other companies keep is up to their own terms.",
+     "\"What left this PC\" shows the time, feature, website and size. It misses web searches through SearXNG, chatbot website windows, Atlas's own browser, commands, plug-ins, code pushes and model downloads. Switching the \"answer style\" plug-in off stops it recording.",
+     "Every website also sees your internet address. What Windows, Android, Ollama, Docker, SearXNG and each company do by themselves is not covered here."
+    ],
+    "title": "What can go out"
+   },
    "rows": [
     {
      "asks": "-",
@@ -357,8 +794,445 @@
     "line": "Approval enforcement is OFF on this PC: no tool call is being checked by the gate right now.",
     "wired": false
    },
-   "everything_else": "Anything not on this list stays on this PC.",
+   "everything_else": "These are the ways out Atlas knows of. Programs it starts, and web pages you open, make their own connections.",
    "on": 1,
+   "outbound": {
+    "detail": "Each way something can leave your PC or phone: what is sent, why, whether Atlas asks first, and what stops it. Checked against Atlas's code on 30 December 2026. It does not change with your settings.",
+    "groups": [
+     {
+      "rows": [
+       {
+        "asks": "No for an ordinary question. Yes if private things could slip in, or you chose to be asked every time",
+        "lockdown": "Asks",
+        "name": "Web search in chat",
+        "offline": "Stops it",
+        "sends": "Search words Atlas writes; your town for \"near me\"",
+        "to": "SearXNG on this PC, which passes the words to search engines, or the search service you chose",
+        "why": "To answer with current facts"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Opening the top 2 search results",
+        "offline": "Stops it",
+        "sends": "The page address",
+        "to": "Those websites",
+        "why": "Better answers"
+       },
+       {
+        "asks": "A card every time, showing the words",
+        "lockdown": "Asks",
+        "name": "\"Find me an app\"",
+        "offline": "Stops it",
+        "sends": "What you said the app should do (3 searches)",
+        "to": "Your search service",
+        "why": "To find apps"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Parking prices",
+        "offline": "Stops it",
+        "sends": "The place you typed",
+        "to": "OpenStreetMap and Seattle's map service",
+        "why": "To answer the question"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Wi-Fi test",
+        "offline": "Stops it",
+        "sends": "Nothing of yours",
+        "to": "Microsoft's connection-test page",
+        "why": "To notice broken Wi-Fi"
+       },
+       {
+        "asks": "No for app updates (there is a switch); the model check is your press",
+        "lockdown": "Does NOT stop them",
+        "name": "Update and new-model checks",
+        "offline": "Stops them",
+        "sends": "Nothing of yours",
+        "to": "GitHub, Hugging Face, Ollama",
+        "why": "To tell you about new versions"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "First download of a missing memory-search or voice-check model",
+        "offline": "Stops it",
+        "sends": "The model's name",
+        "to": "Hugging Face",
+        "why": "A one-time download"
+       },
+       {
+        "asks": "Your press",
+        "lockdown": "Does NOT stop it",
+        "name": "Installing an Atlas update",
+        "offline": "Does NOT stop it once an update was found",
+        "sends": "Nothing of yours",
+        "to": "GitHub, sometimes PyPI",
+        "why": "To update"
+       }
+      ],
+      "title": "Can happen as Atlas is shipped"
+     },
+     {
+      "rows": [
+       {
+        "asks": "Yes, showing the question (the card does not name the company). \"Yes for this session\" lasts 2 hours",
+        "lockdown": "Stops it",
+        "name": "One chat question to a cloud model",
+        "offline": "Stops it",
+        "sends": "Your newest question and a fixed instruction. No history, memory, files or pictures",
+        "to": "The company you chose",
+        "why": "For an answer the PC model cannot give"
+       },
+       {
+        "asks": "One card for the whole conversation",
+        "lockdown": "Stops it",
+        "name": "Chatbot conversation (by key, your ChatGPT plan, or its website)",
+        "offline": "Stops it",
+        "sends": "Your goal, Atlas's follow-ups and that conversation",
+        "to": "That company",
+        "why": "To talk to it for you"
+       },
+       {
+        "asks": "Each time, once per session, or never: your setting. Email or file results: a card every time",
+        "lockdown": "Stops it",
+        "name": "Atlas Live's cloud brain",
+        "offline": "Stops it",
+        "sends": "Your spoken question as text, and results of web, sums, timers and reminders. Email and file results only if you turn that on",
+        "to": "Groq or OpenRouter",
+        "why": "To answer in Live"
+       },
+       {
+        "asks": "A card every time, with the words",
+        "lockdown": "Stops it",
+        "name": "Grade this better, cloud code review, mini agents' cloud help",
+        "offline": "Stops it",
+        "sends": "The quiz answers, the code change or that piece of the job",
+        "to": "The named company",
+        "why": "A second opinion"
+       }
+      ],
+      "title": "Cloud AI (off until you set it up)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "No for reading; one card for each watch",
+        "lockdown": "Asks or stops",
+        "name": "Reading email",
+        "offline": "Stops it",
+        "sends": "Your sign-in and searches",
+        "to": "Your mail server",
+        "why": "To read and watch your mail"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks",
+        "name": "Sending or tidying email",
+        "offline": "Stops it",
+        "sends": "The message, or which mails move",
+        "to": "Your mail server",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "Calendar by private link or CalDAV",
+        "offline": "Stops it",
+        "sends": "Your sign-in or secret link, dates",
+        "to": "Your calendar server",
+        "why": "To read your calendar"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Google Calendar and Tasks, reading",
+        "offline": "Stops it",
+        "sends": "Your access key, dates",
+        "to": "Google",
+        "why": "To read your day"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks to add. Changing or ticking off needs a read, which it stops",
+        "name": "Google Calendar and Tasks, changing",
+        "offline": "Stops it",
+        "sends": "Title, time, place, notes",
+        "to": "Google",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Does NOT stop it",
+        "name": "Checking an account works",
+        "offline": "Stops it",
+        "sends": "That account's own key",
+        "to": "That service",
+        "why": "You asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "GitHub, reading (a plain question works even with GitHub tools off)",
+        "offline": "Stops it",
+        "sends": "Your GitHub key and project name",
+        "to": "GitHub",
+        "why": "To answer"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "GitHub library search",
+        "offline": "Stops it",
+        "sends": "A few words about the idea, and your key",
+        "to": "GitHub",
+        "why": "To find code"
+       },
+       {
+        "asks": "A card every time, except shortcuts you switch on",
+        "lockdown": "Asks; shortcuts stop",
+        "name": "GitHub, changing things",
+        "offline": "Stops it",
+        "sends": "The text or code, in your name",
+        "to": "GitHub",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "One card, then by themselves",
+        "lockdown": "Stops them",
+        "name": "GitHub watches and the pull request worker",
+        "offline": "Stops it",
+        "sends": "Your key, project and topic words",
+        "to": "GitHub",
+        "why": "To tell you what changed"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks",
+        "name": "Slack message",
+        "offline": "Stops it",
+        "sends": "The message",
+        "to": "Slack",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "One card for each batch",
+        "lockdown": "Asks or stops",
+        "name": "Privacy removal",
+        "offline": "Stops it",
+        "sends": "Your name, home address, phone and email",
+        "to": "Data brokers, through Gmail",
+        "why": "To ask for removal"
+       },
+       {
+        "asks": "Reading no; changing yes",
+        "lockdown": "Asks",
+        "name": "Smart home",
+        "offline": "Allowed (home network)",
+        "sends": "Device and command",
+        "to": "Your own Home Assistant (home network)",
+        "why": "To run your home"
+       },
+       {
+        "asks": "No, once set up",
+        "lockdown": "Stops it",
+        "name": "Phone \"doorbell\" for cards",
+        "offline": "Stops it unless the server is private",
+        "sends": "A fixed line, never the details",
+        "to": "A server you choose",
+        "why": "So your phone knows a card waits"
+       }
+      ],
+      "title": "Your accounts (off until you set them up)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "A card each",
+        "lockdown": "Asks",
+        "name": "Reading a web page, old page or YouTube captions",
+        "offline": "Stops it",
+        "sends": "The address",
+        "to": "That site, archive.org or YouTube",
+        "why": "To read it"
+       },
+       {
+        "asks": "One or two cards, then it runs by itself",
+        "lockdown": "Stops it",
+        "name": "Research: deep, overnight, mini agents",
+        "offline": "Stops it",
+        "sends": "Search words, then page addresses",
+        "to": "Your search service, then pages",
+        "why": "To research for you"
+       },
+       {
+        "asks": "One card for each, then none",
+        "lockdown": "Stops it",
+        "name": "News, \"tell me when\" and price watches",
+        "offline": "Stops it",
+        "sends": "The address or product words, again and again",
+        "to": "Sites you added, your search service",
+        "why": "To watch for you"
+       },
+       {
+        "asks": "One card to switch on",
+        "lockdown": "Stops it",
+        "name": "Flight prices",
+        "offline": "Stops it",
+        "sends": "Route, dates, cabin",
+        "to": "Google Flights (looks like an ordinary Chrome browser)",
+        "why": "To check fares"
+       },
+       {
+        "asks": "One card for Open-Meteo",
+        "lockdown": "Stops it",
+        "name": "Weather behind the face",
+        "offline": "Stops it",
+        "sends": "Location rounded to about 11 km",
+        "to": "Open-Meteo or your Home Assistant",
+        "why": "To draw the weather"
+       },
+       {
+        "asks": "A card (tool update checks only the first time)",
+        "lockdown": "Asks",
+        "name": "Downloading a model, skill or tool update",
+        "offline": "Stops or pauses it",
+        "sends": "The name",
+        "to": "Ollama, Hugging Face, ClawHub, GitHub, PyPI, crates.io",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card each",
+        "lockdown": "Asks",
+        "name": "Building an Android app",
+        "offline": "Does NOT stop it",
+        "sends": "Nothing of yours is meant to go, but it runs other people's build code",
+        "to": "Gradle, Google and Maven",
+        "why": "To build it"
+       }
+      ],
+      "title": "Web pages, watches and downloads (when you ask or switch on)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "A card with the steps; another before a form or offer",
+        "lockdown": "Asks",
+        "name": "Atlas's browser and support chats",
+        "offline": "Stops it",
+        "sends": "What is typed into them",
+        "to": "The websites on the card",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card every time, showing it",
+        "lockdown": "Asks",
+        "name": "A command on this PC",
+        "offline": "Stops only simple commands",
+        "sends": "Anything it does",
+        "to": "Wherever the command goes",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card to add one and for each use",
+        "lockdown": "Asks",
+        "name": "Plug-in programs",
+        "offline": "Refuses new uses",
+        "sends": "Whatever it decides",
+        "to": "Whatever the program decides",
+        "why": "What you added it for"
+       },
+       {
+        "asks": "One card for each place, then daily",
+        "lockdown": "Does NOT stop it",
+        "name": "Extra backup places",
+        "offline": "Does NOT stop it",
+        "sends": "One encrypted file",
+        "to": "A cloud folder, USB stick or second PC",
+        "why": "To keep a copy"
+       },
+       {
+        "asks": "Your tap or sentence; queued music opens by itself",
+        "lockdown": "Does NOT stop it",
+        "name": "Links and music in your own apps",
+        "offline": "Does NOT stop it",
+        "sends": "The address or search words",
+        "to": "Your browser or player",
+        "why": "Because you asked"
+       }
+      ],
+      "title": "Programs Atlas can drive (off as shipped; anything could leave)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "-",
+        "lockdown": "-",
+        "name": "Everyday use",
+        "offline": "-",
+        "sends": "Chat, voice clips, photos and files you send",
+        "to": "Your own PC, over Tailscale, Meshnet or your home network",
+        "why": "To work with your PC"
+       },
+       {
+        "asks": "A card for each question, or a 2-hour yes. On \"Just this phone\" with \"Cloud first\", no card",
+        "lockdown": "As last heard from the PC",
+        "name": "Free cloud when the PC is off (off as shipped)",
+        "offline": "Phone Offline stops it",
+        "sends": "Your question, up to 2,000 characters; the card shows every word sent and names every company that may get it. \"Cloud first\" also sends this chat's earlier cloud messages",
+        "to": "Groq, then Cerebras, then OpenRouter: up to three on one yes",
+        "why": "To answer without the PC"
+       },
+       {
+        "asks": "Your tap (the update check is automatic)",
+        "lockdown": "Does NOT stop it",
+        "name": "Model and app update downloads",
+        "offline": "Phone Offline stops it",
+        "sends": "The address",
+        "to": "Hugging Face, GitHub, or a link you paste",
+        "why": "To get them"
+       },
+       {
+        "asks": "A card on the PC",
+        "lockdown": "Asks",
+        "name": "Text messages",
+        "offline": "Does NOT stop it",
+        "sends": "The words and number",
+        "to": "Your mobile network",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "Your tap or sentence",
+        "lockdown": "Does NOT stop it",
+        "name": "Sharing and opening other apps",
+        "offline": "Does NOT stop it",
+        "sends": "What you share or search",
+        "to": "The app you pick",
+        "why": "Because you asked"
+       }
+      ],
+      "title": "Your phone"
+     }
+    ],
+    "labels": {
+     "asks": "Asks first",
+     "lockdown": "Lockdown",
+     "offline": "Offline mode",
+     "sends": "Sends",
+     "to": "Goes to",
+     "why": "Why"
+    },
+    "notes": [
+     "Atlas keeps no list of the exact words it sent, apart from chatbot conversations in History.",
+     "Every OpenRouter request (chat, Live, chatbot conversations, the phone's free cloud) asks it to use only companies that keep nothing. When it has none for a model it refuses, so some free models may not work. What the other companies keep is up to their own terms.",
+     "\"What left this PC\" shows the time, feature, website and size. It misses web searches through SearXNG, chatbot website windows, Atlas's own browser, commands, plug-ins, code pushes and model downloads. Switching the \"answer style\" plug-in off stops it recording.",
+     "Every website also sees your internet address. What Windows, Android, Ollama, Docker, SearXNG and each company do by themselves is not covered here."
+    ],
+    "title": "What can go out"
+   },
    "rows": [
     {
      "asks": "-",
@@ -700,8 +1574,445 @@
     "line": "Approval enforcement is OFF on this PC: no tool call is being checked by the gate right now.",
     "wired": false
    },
-   "everything_else": "Anything not on this list stays on this PC.",
+   "everything_else": "These are the ways out Atlas knows of. Programs it starts, and web pages you open, make their own connections.",
    "on": 6,
+   "outbound": {
+    "detail": "Each way something can leave your PC or phone: what is sent, why, whether Atlas asks first, and what stops it. Checked against Atlas's code on 30 December 2026. It does not change with your settings.",
+    "groups": [
+     {
+      "rows": [
+       {
+        "asks": "No for an ordinary question. Yes if private things could slip in, or you chose to be asked every time",
+        "lockdown": "Asks",
+        "name": "Web search in chat",
+        "offline": "Stops it",
+        "sends": "Search words Atlas writes; your town for \"near me\"",
+        "to": "SearXNG on this PC, which passes the words to search engines, or the search service you chose",
+        "why": "To answer with current facts"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Opening the top 2 search results",
+        "offline": "Stops it",
+        "sends": "The page address",
+        "to": "Those websites",
+        "why": "Better answers"
+       },
+       {
+        "asks": "A card every time, showing the words",
+        "lockdown": "Asks",
+        "name": "\"Find me an app\"",
+        "offline": "Stops it",
+        "sends": "What you said the app should do (3 searches)",
+        "to": "Your search service",
+        "why": "To find apps"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Parking prices",
+        "offline": "Stops it",
+        "sends": "The place you typed",
+        "to": "OpenStreetMap and Seattle's map service",
+        "why": "To answer the question"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Wi-Fi test",
+        "offline": "Stops it",
+        "sends": "Nothing of yours",
+        "to": "Microsoft's connection-test page",
+        "why": "To notice broken Wi-Fi"
+       },
+       {
+        "asks": "No for app updates (there is a switch); the model check is your press",
+        "lockdown": "Does NOT stop them",
+        "name": "Update and new-model checks",
+        "offline": "Stops them",
+        "sends": "Nothing of yours",
+        "to": "GitHub, Hugging Face, Ollama",
+        "why": "To tell you about new versions"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "First download of a missing memory-search or voice-check model",
+        "offline": "Stops it",
+        "sends": "The model's name",
+        "to": "Hugging Face",
+        "why": "A one-time download"
+       },
+       {
+        "asks": "Your press",
+        "lockdown": "Does NOT stop it",
+        "name": "Installing an Atlas update",
+        "offline": "Does NOT stop it once an update was found",
+        "sends": "Nothing of yours",
+        "to": "GitHub, sometimes PyPI",
+        "why": "To update"
+       }
+      ],
+      "title": "Can happen as Atlas is shipped"
+     },
+     {
+      "rows": [
+       {
+        "asks": "Yes, showing the question (the card does not name the company). \"Yes for this session\" lasts 2 hours",
+        "lockdown": "Stops it",
+        "name": "One chat question to a cloud model",
+        "offline": "Stops it",
+        "sends": "Your newest question and a fixed instruction. No history, memory, files or pictures",
+        "to": "The company you chose",
+        "why": "For an answer the PC model cannot give"
+       },
+       {
+        "asks": "One card for the whole conversation",
+        "lockdown": "Stops it",
+        "name": "Chatbot conversation (by key, your ChatGPT plan, or its website)",
+        "offline": "Stops it",
+        "sends": "Your goal, Atlas's follow-ups and that conversation",
+        "to": "That company",
+        "why": "To talk to it for you"
+       },
+       {
+        "asks": "Each time, once per session, or never: your setting. Email or file results: a card every time",
+        "lockdown": "Stops it",
+        "name": "Atlas Live's cloud brain",
+        "offline": "Stops it",
+        "sends": "Your spoken question as text, and results of web, sums, timers and reminders. Email and file results only if you turn that on",
+        "to": "Groq or OpenRouter",
+        "why": "To answer in Live"
+       },
+       {
+        "asks": "A card every time, with the words",
+        "lockdown": "Stops it",
+        "name": "Grade this better, cloud code review, mini agents' cloud help",
+        "offline": "Stops it",
+        "sends": "The quiz answers, the code change or that piece of the job",
+        "to": "The named company",
+        "why": "A second opinion"
+       }
+      ],
+      "title": "Cloud AI (off until you set it up)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "No for reading; one card for each watch",
+        "lockdown": "Asks or stops",
+        "name": "Reading email",
+        "offline": "Stops it",
+        "sends": "Your sign-in and searches",
+        "to": "Your mail server",
+        "why": "To read and watch your mail"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks",
+        "name": "Sending or tidying email",
+        "offline": "Stops it",
+        "sends": "The message, or which mails move",
+        "to": "Your mail server",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "Calendar by private link or CalDAV",
+        "offline": "Stops it",
+        "sends": "Your sign-in or secret link, dates",
+        "to": "Your calendar server",
+        "why": "To read your calendar"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Google Calendar and Tasks, reading",
+        "offline": "Stops it",
+        "sends": "Your access key, dates",
+        "to": "Google",
+        "why": "To read your day"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks to add. Changing or ticking off needs a read, which it stops",
+        "name": "Google Calendar and Tasks, changing",
+        "offline": "Stops it",
+        "sends": "Title, time, place, notes",
+        "to": "Google",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Does NOT stop it",
+        "name": "Checking an account works",
+        "offline": "Stops it",
+        "sends": "That account's own key",
+        "to": "That service",
+        "why": "You asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "GitHub, reading (a plain question works even with GitHub tools off)",
+        "offline": "Stops it",
+        "sends": "Your GitHub key and project name",
+        "to": "GitHub",
+        "why": "To answer"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "GitHub library search",
+        "offline": "Stops it",
+        "sends": "A few words about the idea, and your key",
+        "to": "GitHub",
+        "why": "To find code"
+       },
+       {
+        "asks": "A card every time, except shortcuts you switch on",
+        "lockdown": "Asks; shortcuts stop",
+        "name": "GitHub, changing things",
+        "offline": "Stops it",
+        "sends": "The text or code, in your name",
+        "to": "GitHub",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "One card, then by themselves",
+        "lockdown": "Stops them",
+        "name": "GitHub watches and the pull request worker",
+        "offline": "Stops it",
+        "sends": "Your key, project and topic words",
+        "to": "GitHub",
+        "why": "To tell you what changed"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks",
+        "name": "Slack message",
+        "offline": "Stops it",
+        "sends": "The message",
+        "to": "Slack",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "One card for each batch",
+        "lockdown": "Asks or stops",
+        "name": "Privacy removal",
+        "offline": "Stops it",
+        "sends": "Your name, home address, phone and email",
+        "to": "Data brokers, through Gmail",
+        "why": "To ask for removal"
+       },
+       {
+        "asks": "Reading no; changing yes",
+        "lockdown": "Asks",
+        "name": "Smart home",
+        "offline": "Allowed (home network)",
+        "sends": "Device and command",
+        "to": "Your own Home Assistant (home network)",
+        "why": "To run your home"
+       },
+       {
+        "asks": "No, once set up",
+        "lockdown": "Stops it",
+        "name": "Phone \"doorbell\" for cards",
+        "offline": "Stops it unless the server is private",
+        "sends": "A fixed line, never the details",
+        "to": "A server you choose",
+        "why": "So your phone knows a card waits"
+       }
+      ],
+      "title": "Your accounts (off until you set them up)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "A card each",
+        "lockdown": "Asks",
+        "name": "Reading a web page, old page or YouTube captions",
+        "offline": "Stops it",
+        "sends": "The address",
+        "to": "That site, archive.org or YouTube",
+        "why": "To read it"
+       },
+       {
+        "asks": "One or two cards, then it runs by itself",
+        "lockdown": "Stops it",
+        "name": "Research: deep, overnight, mini agents",
+        "offline": "Stops it",
+        "sends": "Search words, then page addresses",
+        "to": "Your search service, then pages",
+        "why": "To research for you"
+       },
+       {
+        "asks": "One card for each, then none",
+        "lockdown": "Stops it",
+        "name": "News, \"tell me when\" and price watches",
+        "offline": "Stops it",
+        "sends": "The address or product words, again and again",
+        "to": "Sites you added, your search service",
+        "why": "To watch for you"
+       },
+       {
+        "asks": "One card to switch on",
+        "lockdown": "Stops it",
+        "name": "Flight prices",
+        "offline": "Stops it",
+        "sends": "Route, dates, cabin",
+        "to": "Google Flights (looks like an ordinary Chrome browser)",
+        "why": "To check fares"
+       },
+       {
+        "asks": "One card for Open-Meteo",
+        "lockdown": "Stops it",
+        "name": "Weather behind the face",
+        "offline": "Stops it",
+        "sends": "Location rounded to about 11 km",
+        "to": "Open-Meteo or your Home Assistant",
+        "why": "To draw the weather"
+       },
+       {
+        "asks": "A card (tool update checks only the first time)",
+        "lockdown": "Asks",
+        "name": "Downloading a model, skill or tool update",
+        "offline": "Stops or pauses it",
+        "sends": "The name",
+        "to": "Ollama, Hugging Face, ClawHub, GitHub, PyPI, crates.io",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card each",
+        "lockdown": "Asks",
+        "name": "Building an Android app",
+        "offline": "Does NOT stop it",
+        "sends": "Nothing of yours is meant to go, but it runs other people's build code",
+        "to": "Gradle, Google and Maven",
+        "why": "To build it"
+       }
+      ],
+      "title": "Web pages, watches and downloads (when you ask or switch on)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "A card with the steps; another before a form or offer",
+        "lockdown": "Asks",
+        "name": "Atlas's browser and support chats",
+        "offline": "Stops it",
+        "sends": "What is typed into them",
+        "to": "The websites on the card",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card every time, showing it",
+        "lockdown": "Asks",
+        "name": "A command on this PC",
+        "offline": "Stops only simple commands",
+        "sends": "Anything it does",
+        "to": "Wherever the command goes",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card to add one and for each use",
+        "lockdown": "Asks",
+        "name": "Plug-in programs",
+        "offline": "Refuses new uses",
+        "sends": "Whatever it decides",
+        "to": "Whatever the program decides",
+        "why": "What you added it for"
+       },
+       {
+        "asks": "One card for each place, then daily",
+        "lockdown": "Does NOT stop it",
+        "name": "Extra backup places",
+        "offline": "Does NOT stop it",
+        "sends": "One encrypted file",
+        "to": "A cloud folder, USB stick or second PC",
+        "why": "To keep a copy"
+       },
+       {
+        "asks": "Your tap or sentence; queued music opens by itself",
+        "lockdown": "Does NOT stop it",
+        "name": "Links and music in your own apps",
+        "offline": "Does NOT stop it",
+        "sends": "The address or search words",
+        "to": "Your browser or player",
+        "why": "Because you asked"
+       }
+      ],
+      "title": "Programs Atlas can drive (off as shipped; anything could leave)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "-",
+        "lockdown": "-",
+        "name": "Everyday use",
+        "offline": "-",
+        "sends": "Chat, voice clips, photos and files you send",
+        "to": "Your own PC, over Tailscale, Meshnet or your home network",
+        "why": "To work with your PC"
+       },
+       {
+        "asks": "A card for each question, or a 2-hour yes. On \"Just this phone\" with \"Cloud first\", no card",
+        "lockdown": "As last heard from the PC",
+        "name": "Free cloud when the PC is off (off as shipped)",
+        "offline": "Phone Offline stops it",
+        "sends": "Your question, up to 2,000 characters; the card shows every word sent and names every company that may get it. \"Cloud first\" also sends this chat's earlier cloud messages",
+        "to": "Groq, then Cerebras, then OpenRouter: up to three on one yes",
+        "why": "To answer without the PC"
+       },
+       {
+        "asks": "Your tap (the update check is automatic)",
+        "lockdown": "Does NOT stop it",
+        "name": "Model and app update downloads",
+        "offline": "Phone Offline stops it",
+        "sends": "The address",
+        "to": "Hugging Face, GitHub, or a link you paste",
+        "why": "To get them"
+       },
+       {
+        "asks": "A card on the PC",
+        "lockdown": "Asks",
+        "name": "Text messages",
+        "offline": "Does NOT stop it",
+        "sends": "The words and number",
+        "to": "Your mobile network",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "Your tap or sentence",
+        "lockdown": "Does NOT stop it",
+        "name": "Sharing and opening other apps",
+        "offline": "Does NOT stop it",
+        "sends": "What you share or search",
+        "to": "The app you pick",
+        "why": "Because you asked"
+       }
+      ],
+      "title": "Your phone"
+     }
+    ],
+    "labels": {
+     "asks": "Asks first",
+     "lockdown": "Lockdown",
+     "offline": "Offline mode",
+     "sends": "Sends",
+     "to": "Goes to",
+     "why": "Why"
+    },
+    "notes": [
+     "Atlas keeps no list of the exact words it sent, apart from chatbot conversations in History.",
+     "Every OpenRouter request (chat, Live, chatbot conversations, the phone's free cloud) asks it to use only companies that keep nothing. When it has none for a model it refuses, so some free models may not work. What the other companies keep is up to their own terms.",
+     "\"What left this PC\" shows the time, feature, website and size. It misses web searches through SearXNG, chatbot website windows, Atlas's own browser, commands, plug-ins, code pushes and model downloads. Switching the \"answer style\" plug-in off stops it recording.",
+     "Every website also sees your internet address. What Windows, Android, Ollama, Docker, SearXNG and each company do by themselves is not covered here."
+    ],
+    "title": "What can go out"
+   },
    "rows": [
     {
      "asks": "-",
@@ -1071,8 +2382,445 @@
     "line": "Approval enforcement is ON: tool calls go through the gate, and the older approval path is wired to it.",
     "wired": true
    },
-   "everything_else": "Anything not on this list stays on this PC.",
+   "everything_else": "These are the ways out Atlas knows of. Programs it starts, and web pages you open, make their own connections.",
    "on": 28,
+   "outbound": {
+    "detail": "Each way something can leave your PC or phone: what is sent, why, whether Atlas asks first, and what stops it. Checked against Atlas's code on 30 December 2026. It does not change with your settings.",
+    "groups": [
+     {
+      "rows": [
+       {
+        "asks": "No for an ordinary question. Yes if private things could slip in, or you chose to be asked every time",
+        "lockdown": "Asks",
+        "name": "Web search in chat",
+        "offline": "Stops it",
+        "sends": "Search words Atlas writes; your town for \"near me\"",
+        "to": "SearXNG on this PC, which passes the words to search engines, or the search service you chose",
+        "why": "To answer with current facts"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Opening the top 2 search results",
+        "offline": "Stops it",
+        "sends": "The page address",
+        "to": "Those websites",
+        "why": "Better answers"
+       },
+       {
+        "asks": "A card every time, showing the words",
+        "lockdown": "Asks",
+        "name": "\"Find me an app\"",
+        "offline": "Stops it",
+        "sends": "What you said the app should do (3 searches)",
+        "to": "Your search service",
+        "why": "To find apps"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Parking prices",
+        "offline": "Stops it",
+        "sends": "The place you typed",
+        "to": "OpenStreetMap and Seattle's map service",
+        "why": "To answer the question"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Wi-Fi test",
+        "offline": "Stops it",
+        "sends": "Nothing of yours",
+        "to": "Microsoft's connection-test page",
+        "why": "To notice broken Wi-Fi"
+       },
+       {
+        "asks": "No for app updates (there is a switch); the model check is your press",
+        "lockdown": "Does NOT stop them",
+        "name": "Update and new-model checks",
+        "offline": "Stops them",
+        "sends": "Nothing of yours",
+        "to": "GitHub, Hugging Face, Ollama",
+        "why": "To tell you about new versions"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "First download of a missing memory-search or voice-check model",
+        "offline": "Stops it",
+        "sends": "The model's name",
+        "to": "Hugging Face",
+        "why": "A one-time download"
+       },
+       {
+        "asks": "Your press",
+        "lockdown": "Does NOT stop it",
+        "name": "Installing an Atlas update",
+        "offline": "Does NOT stop it once an update was found",
+        "sends": "Nothing of yours",
+        "to": "GitHub, sometimes PyPI",
+        "why": "To update"
+       }
+      ],
+      "title": "Can happen as Atlas is shipped"
+     },
+     {
+      "rows": [
+       {
+        "asks": "Yes, showing the question (the card does not name the company). \"Yes for this session\" lasts 2 hours",
+        "lockdown": "Stops it",
+        "name": "One chat question to a cloud model",
+        "offline": "Stops it",
+        "sends": "Your newest question and a fixed instruction. No history, memory, files or pictures",
+        "to": "The company you chose",
+        "why": "For an answer the PC model cannot give"
+       },
+       {
+        "asks": "One card for the whole conversation",
+        "lockdown": "Stops it",
+        "name": "Chatbot conversation (by key, your ChatGPT plan, or its website)",
+        "offline": "Stops it",
+        "sends": "Your goal, Atlas's follow-ups and that conversation",
+        "to": "That company",
+        "why": "To talk to it for you"
+       },
+       {
+        "asks": "Each time, once per session, or never: your setting. Email or file results: a card every time",
+        "lockdown": "Stops it",
+        "name": "Atlas Live's cloud brain",
+        "offline": "Stops it",
+        "sends": "Your spoken question as text, and results of web, sums, timers and reminders. Email and file results only if you turn that on",
+        "to": "Groq or OpenRouter",
+        "why": "To answer in Live"
+       },
+       {
+        "asks": "A card every time, with the words",
+        "lockdown": "Stops it",
+        "name": "Grade this better, cloud code review, mini agents' cloud help",
+        "offline": "Stops it",
+        "sends": "The quiz answers, the code change or that piece of the job",
+        "to": "The named company",
+        "why": "A second opinion"
+       }
+      ],
+      "title": "Cloud AI (off until you set it up)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "No for reading; one card for each watch",
+        "lockdown": "Asks or stops",
+        "name": "Reading email",
+        "offline": "Stops it",
+        "sends": "Your sign-in and searches",
+        "to": "Your mail server",
+        "why": "To read and watch your mail"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks",
+        "name": "Sending or tidying email",
+        "offline": "Stops it",
+        "sends": "The message, or which mails move",
+        "to": "Your mail server",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "Calendar by private link or CalDAV",
+        "offline": "Stops it",
+        "sends": "Your sign-in or secret link, dates",
+        "to": "Your calendar server",
+        "why": "To read your calendar"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Google Calendar and Tasks, reading",
+        "offline": "Stops it",
+        "sends": "Your access key, dates",
+        "to": "Google",
+        "why": "To read your day"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks to add. Changing or ticking off needs a read, which it stops",
+        "name": "Google Calendar and Tasks, changing",
+        "offline": "Stops it",
+        "sends": "Title, time, place, notes",
+        "to": "Google",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Does NOT stop it",
+        "name": "Checking an account works",
+        "offline": "Stops it",
+        "sends": "That account's own key",
+        "to": "That service",
+        "why": "You asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "GitHub, reading (a plain question works even with GitHub tools off)",
+        "offline": "Stops it",
+        "sends": "Your GitHub key and project name",
+        "to": "GitHub",
+        "why": "To answer"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "GitHub library search",
+        "offline": "Stops it",
+        "sends": "A few words about the idea, and your key",
+        "to": "GitHub",
+        "why": "To find code"
+       },
+       {
+        "asks": "A card every time, except shortcuts you switch on",
+        "lockdown": "Asks; shortcuts stop",
+        "name": "GitHub, changing things",
+        "offline": "Stops it",
+        "sends": "The text or code, in your name",
+        "to": "GitHub",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "One card, then by themselves",
+        "lockdown": "Stops them",
+        "name": "GitHub watches and the pull request worker",
+        "offline": "Stops it",
+        "sends": "Your key, project and topic words",
+        "to": "GitHub",
+        "why": "To tell you what changed"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks",
+        "name": "Slack message",
+        "offline": "Stops it",
+        "sends": "The message",
+        "to": "Slack",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "One card for each batch",
+        "lockdown": "Asks or stops",
+        "name": "Privacy removal",
+        "offline": "Stops it",
+        "sends": "Your name, home address, phone and email",
+        "to": "Data brokers, through Gmail",
+        "why": "To ask for removal"
+       },
+       {
+        "asks": "Reading no; changing yes",
+        "lockdown": "Asks",
+        "name": "Smart home",
+        "offline": "Allowed (home network)",
+        "sends": "Device and command",
+        "to": "Your own Home Assistant (home network)",
+        "why": "To run your home"
+       },
+       {
+        "asks": "No, once set up",
+        "lockdown": "Stops it",
+        "name": "Phone \"doorbell\" for cards",
+        "offline": "Stops it unless the server is private",
+        "sends": "A fixed line, never the details",
+        "to": "A server you choose",
+        "why": "So your phone knows a card waits"
+       }
+      ],
+      "title": "Your accounts (off until you set them up)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "A card each",
+        "lockdown": "Asks",
+        "name": "Reading a web page, old page or YouTube captions",
+        "offline": "Stops it",
+        "sends": "The address",
+        "to": "That site, archive.org or YouTube",
+        "why": "To read it"
+       },
+       {
+        "asks": "One or two cards, then it runs by itself",
+        "lockdown": "Stops it",
+        "name": "Research: deep, overnight, mini agents",
+        "offline": "Stops it",
+        "sends": "Search words, then page addresses",
+        "to": "Your search service, then pages",
+        "why": "To research for you"
+       },
+       {
+        "asks": "One card for each, then none",
+        "lockdown": "Stops it",
+        "name": "News, \"tell me when\" and price watches",
+        "offline": "Stops it",
+        "sends": "The address or product words, again and again",
+        "to": "Sites you added, your search service",
+        "why": "To watch for you"
+       },
+       {
+        "asks": "One card to switch on",
+        "lockdown": "Stops it",
+        "name": "Flight prices",
+        "offline": "Stops it",
+        "sends": "Route, dates, cabin",
+        "to": "Google Flights (looks like an ordinary Chrome browser)",
+        "why": "To check fares"
+       },
+       {
+        "asks": "One card for Open-Meteo",
+        "lockdown": "Stops it",
+        "name": "Weather behind the face",
+        "offline": "Stops it",
+        "sends": "Location rounded to about 11 km",
+        "to": "Open-Meteo or your Home Assistant",
+        "why": "To draw the weather"
+       },
+       {
+        "asks": "A card (tool update checks only the first time)",
+        "lockdown": "Asks",
+        "name": "Downloading a model, skill or tool update",
+        "offline": "Stops or pauses it",
+        "sends": "The name",
+        "to": "Ollama, Hugging Face, ClawHub, GitHub, PyPI, crates.io",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card each",
+        "lockdown": "Asks",
+        "name": "Building an Android app",
+        "offline": "Does NOT stop it",
+        "sends": "Nothing of yours is meant to go, but it runs other people's build code",
+        "to": "Gradle, Google and Maven",
+        "why": "To build it"
+       }
+      ],
+      "title": "Web pages, watches and downloads (when you ask or switch on)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "A card with the steps; another before a form or offer",
+        "lockdown": "Asks",
+        "name": "Atlas's browser and support chats",
+        "offline": "Stops it",
+        "sends": "What is typed into them",
+        "to": "The websites on the card",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card every time, showing it",
+        "lockdown": "Asks",
+        "name": "A command on this PC",
+        "offline": "Stops only simple commands",
+        "sends": "Anything it does",
+        "to": "Wherever the command goes",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card to add one and for each use",
+        "lockdown": "Asks",
+        "name": "Plug-in programs",
+        "offline": "Refuses new uses",
+        "sends": "Whatever it decides",
+        "to": "Whatever the program decides",
+        "why": "What you added it for"
+       },
+       {
+        "asks": "One card for each place, then daily",
+        "lockdown": "Does NOT stop it",
+        "name": "Extra backup places",
+        "offline": "Does NOT stop it",
+        "sends": "One encrypted file",
+        "to": "A cloud folder, USB stick or second PC",
+        "why": "To keep a copy"
+       },
+       {
+        "asks": "Your tap or sentence; queued music opens by itself",
+        "lockdown": "Does NOT stop it",
+        "name": "Links and music in your own apps",
+        "offline": "Does NOT stop it",
+        "sends": "The address or search words",
+        "to": "Your browser or player",
+        "why": "Because you asked"
+       }
+      ],
+      "title": "Programs Atlas can drive (off as shipped; anything could leave)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "-",
+        "lockdown": "-",
+        "name": "Everyday use",
+        "offline": "-",
+        "sends": "Chat, voice clips, photos and files you send",
+        "to": "Your own PC, over Tailscale, Meshnet or your home network",
+        "why": "To work with your PC"
+       },
+       {
+        "asks": "A card for each question, or a 2-hour yes. On \"Just this phone\" with \"Cloud first\", no card",
+        "lockdown": "As last heard from the PC",
+        "name": "Free cloud when the PC is off (off as shipped)",
+        "offline": "Phone Offline stops it",
+        "sends": "Your question, up to 2,000 characters; the card shows every word sent and names every company that may get it. \"Cloud first\" also sends this chat's earlier cloud messages",
+        "to": "Groq, then Cerebras, then OpenRouter: up to three on one yes",
+        "why": "To answer without the PC"
+       },
+       {
+        "asks": "Your tap (the update check is automatic)",
+        "lockdown": "Does NOT stop it",
+        "name": "Model and app update downloads",
+        "offline": "Phone Offline stops it",
+        "sends": "The address",
+        "to": "Hugging Face, GitHub, or a link you paste",
+        "why": "To get them"
+       },
+       {
+        "asks": "A card on the PC",
+        "lockdown": "Asks",
+        "name": "Text messages",
+        "offline": "Does NOT stop it",
+        "sends": "The words and number",
+        "to": "Your mobile network",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "Your tap or sentence",
+        "lockdown": "Does NOT stop it",
+        "name": "Sharing and opening other apps",
+        "offline": "Does NOT stop it",
+        "sends": "What you share or search",
+        "to": "The app you pick",
+        "why": "Because you asked"
+       }
+      ],
+      "title": "Your phone"
+     }
+    ],
+    "labels": {
+     "asks": "Asks first",
+     "lockdown": "Lockdown",
+     "offline": "Offline mode",
+     "sends": "Sends",
+     "to": "Goes to",
+     "why": "Why"
+    },
+    "notes": [
+     "Atlas keeps no list of the exact words it sent, apart from chatbot conversations in History.",
+     "Every OpenRouter request (chat, Live, chatbot conversations, the phone's free cloud) asks it to use only companies that keep nothing. When it has none for a model it refuses, so some free models may not work. What the other companies keep is up to their own terms.",
+     "\"What left this PC\" shows the time, feature, website and size. It misses web searches through SearXNG, chatbot website windows, Atlas's own browser, commands, plug-ins, code pushes and model downloads. Switching the \"answer style\" plug-in off stops it recording.",
+     "Every website also sees your internet address. What Windows, Android, Ollama, Docker, SearXNG and each company do by themselves is not covered here."
+    ],
+    "title": "What can go out"
+   },
    "rows": [
     {
      "asks": "Yes, every question",
@@ -1826,8 +3574,445 @@
     "line": "Approval enforcement is OFF on this PC: no tool call is being checked by the gate right now.",
     "wired": false
    },
-   "everything_else": "Anything not on this list stays on this PC.",
+   "everything_else": "These are the ways out Atlas knows of. Programs it starts, and web pages you open, make their own connections.",
    "on": 1,
+   "outbound": {
+    "detail": "Each way something can leave your PC or phone: what is sent, why, whether Atlas asks first, and what stops it. Checked against Atlas's code on 30 December 2026. It does not change with your settings.",
+    "groups": [
+     {
+      "rows": [
+       {
+        "asks": "No for an ordinary question. Yes if private things could slip in, or you chose to be asked every time",
+        "lockdown": "Asks",
+        "name": "Web search in chat",
+        "offline": "Stops it",
+        "sends": "Search words Atlas writes; your town for \"near me\"",
+        "to": "SearXNG on this PC, which passes the words to search engines, or the search service you chose",
+        "why": "To answer with current facts"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Opening the top 2 search results",
+        "offline": "Stops it",
+        "sends": "The page address",
+        "to": "Those websites",
+        "why": "Better answers"
+       },
+       {
+        "asks": "A card every time, showing the words",
+        "lockdown": "Asks",
+        "name": "\"Find me an app\"",
+        "offline": "Stops it",
+        "sends": "What you said the app should do (3 searches)",
+        "to": "Your search service",
+        "why": "To find apps"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Parking prices",
+        "offline": "Stops it",
+        "sends": "The place you typed",
+        "to": "OpenStreetMap and Seattle's map service",
+        "why": "To answer the question"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Wi-Fi test",
+        "offline": "Stops it",
+        "sends": "Nothing of yours",
+        "to": "Microsoft's connection-test page",
+        "why": "To notice broken Wi-Fi"
+       },
+       {
+        "asks": "No for app updates (there is a switch); the model check is your press",
+        "lockdown": "Does NOT stop them",
+        "name": "Update and new-model checks",
+        "offline": "Stops them",
+        "sends": "Nothing of yours",
+        "to": "GitHub, Hugging Face, Ollama",
+        "why": "To tell you about new versions"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "First download of a missing memory-search or voice-check model",
+        "offline": "Stops it",
+        "sends": "The model's name",
+        "to": "Hugging Face",
+        "why": "A one-time download"
+       },
+       {
+        "asks": "Your press",
+        "lockdown": "Does NOT stop it",
+        "name": "Installing an Atlas update",
+        "offline": "Does NOT stop it once an update was found",
+        "sends": "Nothing of yours",
+        "to": "GitHub, sometimes PyPI",
+        "why": "To update"
+       }
+      ],
+      "title": "Can happen as Atlas is shipped"
+     },
+     {
+      "rows": [
+       {
+        "asks": "Yes, showing the question (the card does not name the company). \"Yes for this session\" lasts 2 hours",
+        "lockdown": "Stops it",
+        "name": "One chat question to a cloud model",
+        "offline": "Stops it",
+        "sends": "Your newest question and a fixed instruction. No history, memory, files or pictures",
+        "to": "The company you chose",
+        "why": "For an answer the PC model cannot give"
+       },
+       {
+        "asks": "One card for the whole conversation",
+        "lockdown": "Stops it",
+        "name": "Chatbot conversation (by key, your ChatGPT plan, or its website)",
+        "offline": "Stops it",
+        "sends": "Your goal, Atlas's follow-ups and that conversation",
+        "to": "That company",
+        "why": "To talk to it for you"
+       },
+       {
+        "asks": "Each time, once per session, or never: your setting. Email or file results: a card every time",
+        "lockdown": "Stops it",
+        "name": "Atlas Live's cloud brain",
+        "offline": "Stops it",
+        "sends": "Your spoken question as text, and results of web, sums, timers and reminders. Email and file results only if you turn that on",
+        "to": "Groq or OpenRouter",
+        "why": "To answer in Live"
+       },
+       {
+        "asks": "A card every time, with the words",
+        "lockdown": "Stops it",
+        "name": "Grade this better, cloud code review, mini agents' cloud help",
+        "offline": "Stops it",
+        "sends": "The quiz answers, the code change or that piece of the job",
+        "to": "The named company",
+        "why": "A second opinion"
+       }
+      ],
+      "title": "Cloud AI (off until you set it up)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "No for reading; one card for each watch",
+        "lockdown": "Asks or stops",
+        "name": "Reading email",
+        "offline": "Stops it",
+        "sends": "Your sign-in and searches",
+        "to": "Your mail server",
+        "why": "To read and watch your mail"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks",
+        "name": "Sending or tidying email",
+        "offline": "Stops it",
+        "sends": "The message, or which mails move",
+        "to": "Your mail server",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "Calendar by private link or CalDAV",
+        "offline": "Stops it",
+        "sends": "Your sign-in or secret link, dates",
+        "to": "Your calendar server",
+        "why": "To read your calendar"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Stops it",
+        "name": "Google Calendar and Tasks, reading",
+        "offline": "Stops it",
+        "sends": "Your access key, dates",
+        "to": "Google",
+        "why": "To read your day"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks to add. Changing or ticking off needs a read, which it stops",
+        "name": "Google Calendar and Tasks, changing",
+        "offline": "Stops it",
+        "sends": "Title, time, place, notes",
+        "to": "Google",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Does NOT stop it",
+        "name": "Checking an account works",
+        "offline": "Stops it",
+        "sends": "That account's own key",
+        "to": "That service",
+        "why": "You asked"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "GitHub, reading (a plain question works even with GitHub tools off)",
+        "offline": "Stops it",
+        "sends": "Your GitHub key and project name",
+        "to": "GitHub",
+        "why": "To answer"
+       },
+       {
+        "asks": "No",
+        "lockdown": "Asks",
+        "name": "GitHub library search",
+        "offline": "Stops it",
+        "sends": "A few words about the idea, and your key",
+        "to": "GitHub",
+        "why": "To find code"
+       },
+       {
+        "asks": "A card every time, except shortcuts you switch on",
+        "lockdown": "Asks; shortcuts stop",
+        "name": "GitHub, changing things",
+        "offline": "Stops it",
+        "sends": "The text or code, in your name",
+        "to": "GitHub",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "One card, then by themselves",
+        "lockdown": "Stops them",
+        "name": "GitHub watches and the pull request worker",
+        "offline": "Stops it",
+        "sends": "Your key, project and topic words",
+        "to": "GitHub",
+        "why": "To tell you what changed"
+       },
+       {
+        "asks": "A card every time",
+        "lockdown": "Asks",
+        "name": "Slack message",
+        "offline": "Stops it",
+        "sends": "The message",
+        "to": "Slack",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "One card for each batch",
+        "lockdown": "Asks or stops",
+        "name": "Privacy removal",
+        "offline": "Stops it",
+        "sends": "Your name, home address, phone and email",
+        "to": "Data brokers, through Gmail",
+        "why": "To ask for removal"
+       },
+       {
+        "asks": "Reading no; changing yes",
+        "lockdown": "Asks",
+        "name": "Smart home",
+        "offline": "Allowed (home network)",
+        "sends": "Device and command",
+        "to": "Your own Home Assistant (home network)",
+        "why": "To run your home"
+       },
+       {
+        "asks": "No, once set up",
+        "lockdown": "Stops it",
+        "name": "Phone \"doorbell\" for cards",
+        "offline": "Stops it unless the server is private",
+        "sends": "A fixed line, never the details",
+        "to": "A server you choose",
+        "why": "So your phone knows a card waits"
+       }
+      ],
+      "title": "Your accounts (off until you set them up)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "A card each",
+        "lockdown": "Asks",
+        "name": "Reading a web page, old page or YouTube captions",
+        "offline": "Stops it",
+        "sends": "The address",
+        "to": "That site, archive.org or YouTube",
+        "why": "To read it"
+       },
+       {
+        "asks": "One or two cards, then it runs by itself",
+        "lockdown": "Stops it",
+        "name": "Research: deep, overnight, mini agents",
+        "offline": "Stops it",
+        "sends": "Search words, then page addresses",
+        "to": "Your search service, then pages",
+        "why": "To research for you"
+       },
+       {
+        "asks": "One card for each, then none",
+        "lockdown": "Stops it",
+        "name": "News, \"tell me when\" and price watches",
+        "offline": "Stops it",
+        "sends": "The address or product words, again and again",
+        "to": "Sites you added, your search service",
+        "why": "To watch for you"
+       },
+       {
+        "asks": "One card to switch on",
+        "lockdown": "Stops it",
+        "name": "Flight prices",
+        "offline": "Stops it",
+        "sends": "Route, dates, cabin",
+        "to": "Google Flights (looks like an ordinary Chrome browser)",
+        "why": "To check fares"
+       },
+       {
+        "asks": "One card for Open-Meteo",
+        "lockdown": "Stops it",
+        "name": "Weather behind the face",
+        "offline": "Stops it",
+        "sends": "Location rounded to about 11 km",
+        "to": "Open-Meteo or your Home Assistant",
+        "why": "To draw the weather"
+       },
+       {
+        "asks": "A card (tool update checks only the first time)",
+        "lockdown": "Asks",
+        "name": "Downloading a model, skill or tool update",
+        "offline": "Stops or pauses it",
+        "sends": "The name",
+        "to": "Ollama, Hugging Face, ClawHub, GitHub, PyPI, crates.io",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card each",
+        "lockdown": "Asks",
+        "name": "Building an Android app",
+        "offline": "Does NOT stop it",
+        "sends": "Nothing of yours is meant to go, but it runs other people's build code",
+        "to": "Gradle, Google and Maven",
+        "why": "To build it"
+       }
+      ],
+      "title": "Web pages, watches and downloads (when you ask or switch on)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "A card with the steps; another before a form or offer",
+        "lockdown": "Asks",
+        "name": "Atlas's browser and support chats",
+        "offline": "Stops it",
+        "sends": "What is typed into them",
+        "to": "The websites on the card",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card every time, showing it",
+        "lockdown": "Asks",
+        "name": "A command on this PC",
+        "offline": "Stops only simple commands",
+        "sends": "Anything it does",
+        "to": "Wherever the command goes",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "A card to add one and for each use",
+        "lockdown": "Asks",
+        "name": "Plug-in programs",
+        "offline": "Refuses new uses",
+        "sends": "Whatever it decides",
+        "to": "Whatever the program decides",
+        "why": "What you added it for"
+       },
+       {
+        "asks": "One card for each place, then daily",
+        "lockdown": "Does NOT stop it",
+        "name": "Extra backup places",
+        "offline": "Does NOT stop it",
+        "sends": "One encrypted file",
+        "to": "A cloud folder, USB stick or second PC",
+        "why": "To keep a copy"
+       },
+       {
+        "asks": "Your tap or sentence; queued music opens by itself",
+        "lockdown": "Does NOT stop it",
+        "name": "Links and music in your own apps",
+        "offline": "Does NOT stop it",
+        "sends": "The address or search words",
+        "to": "Your browser or player",
+        "why": "Because you asked"
+       }
+      ],
+      "title": "Programs Atlas can drive (off as shipped; anything could leave)"
+     },
+     {
+      "rows": [
+       {
+        "asks": "-",
+        "lockdown": "-",
+        "name": "Everyday use",
+        "offline": "-",
+        "sends": "Chat, voice clips, photos and files you send",
+        "to": "Your own PC, over Tailscale, Meshnet or your home network",
+        "why": "To work with your PC"
+       },
+       {
+        "asks": "A card for each question, or a 2-hour yes. On \"Just this phone\" with \"Cloud first\", no card",
+        "lockdown": "As last heard from the PC",
+        "name": "Free cloud when the PC is off (off as shipped)",
+        "offline": "Phone Offline stops it",
+        "sends": "Your question, up to 2,000 characters; the card shows every word sent and names every company that may get it. \"Cloud first\" also sends this chat's earlier cloud messages",
+        "to": "Groq, then Cerebras, then OpenRouter: up to three on one yes",
+        "why": "To answer without the PC"
+       },
+       {
+        "asks": "Your tap (the update check is automatic)",
+        "lockdown": "Does NOT stop it",
+        "name": "Model and app update downloads",
+        "offline": "Phone Offline stops it",
+        "sends": "The address",
+        "to": "Hugging Face, GitHub, or a link you paste",
+        "why": "To get them"
+       },
+       {
+        "asks": "A card on the PC",
+        "lockdown": "Asks",
+        "name": "Text messages",
+        "offline": "Does NOT stop it",
+        "sends": "The words and number",
+        "to": "Your mobile network",
+        "why": "Because you asked"
+       },
+       {
+        "asks": "Your tap or sentence",
+        "lockdown": "Does NOT stop it",
+        "name": "Sharing and opening other apps",
+        "offline": "Does NOT stop it",
+        "sends": "What you share or search",
+        "to": "The app you pick",
+        "why": "Because you asked"
+       }
+      ],
+      "title": "Your phone"
+     }
+    ],
+    "labels": {
+     "asks": "Asks first",
+     "lockdown": "Lockdown",
+     "offline": "Offline mode",
+     "sends": "Sends",
+     "to": "Goes to",
+     "why": "Why"
+    },
+    "notes": [
+     "Atlas keeps no list of the exact words it sent, apart from chatbot conversations in History.",
+     "Every OpenRouter request (chat, Live, chatbot conversations, the phone's free cloud) asks it to use only companies that keep nothing. When it has none for a model it refuses, so some free models may not work. What the other companies keep is up to their own terms.",
+     "\"What left this PC\" shows the time, feature, website and size. It misses web searches through SearXNG, chatbot website windows, Atlas's own browser, commands, plug-ins, code pushes and model downloads. Switching the \"answer style\" plug-in off stops it recording.",
+     "Every website also sees your internet address. What Windows, Android, Ollama, Docker, SearXNG and each company do by themselves is not covered here."
+    ],
+    "title": "What can go out"
+   },
    "rows": [
     {
      "asks": "-",
@@ -2149,7 +4334,7 @@
   }
  },
  "detail": "Every way Atlas can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.",
- "everything_else": "Anything not on this list stays on this PC.",
+ "everything_else": "These are the ways out Atlas knows of. Programs it starts, and web pages you open, make their own connections.",
  "ids": [
   "cloud_model",
   "web_search",
