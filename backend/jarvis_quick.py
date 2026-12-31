@@ -40125,7 +40125,7 @@ NOTE_CHANGE_REFUSAL = (
 OBSIDIAN_STYLE_REFUSAL = (
     'That is not one of my features on this PC. Atlas does not change your '
     'Obsidian theme, styles or templates - only Obsidian does that. Open '
-    '"Everything Atlas can do" - Brain, Tutorials and the FAQ - to read the '
+    '"Everything Atlas can do" - Brain, then Help - to read the '
     'whole list.')
 #: The organizer's own sentence when it cannot be planned at all (module absent).
 ORGANIZER_MISSING = (
@@ -40977,7 +40977,7 @@ def _run_note_open(title: str) -> Result:
         return Result(str(body.get("said") or NE.CHAT_NO_NOTE.format(title)), "note_open")
     said = ('Opening the Brain on this PC. Your notes are under Notes - look for '
             '"{0}" there.'.format(body["title"]))
-    return Result(said, "note_open", open_brain="brain")
+    return Result(said, "note_open", open_brain="brain", open_place="brain.memory.notes")
 
 
 # --------------------------------------------------------------------------
@@ -55303,6 +55303,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
                 here = bool(OC.from_this_pc(peer, local))
             except Exception:
                 here = True
+        if not here and opened.kind == "brain" and opened.target == "privacy":
+            # The phone has its own Privacy screen and opens it (open_brain).
+            return Result(OPEN.words(opened, this_pc=here), n, open_brain="privacy")
         if phone and opened.kind in ("brain", "jarvis"):
             # 2026-10-31, the owner's "Atlas knows which app I am talking
             # from" requirement: the phone cannot open a window on the PC, and
@@ -55340,8 +55343,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
             # already opens (main.js openBrainFromRoute, the HUD's injected
             # bootstrap, plain_errors.rs open_fix_place) - no new field, no
             # new command, and no route change.
+            # A place inside the Brain rides in `open_place`; `open_brain`
+            # stays "brain" for it, which every app already opens.
+            place = OPEN.brain_card(opened) if here else ""
             return Result(OPEN.words(opened, this_pc=here), n,
-                          open_brain=opened.target)
+                          open_brain="brain" if opened.target == "privacy" else opened.target,
+                          open_place=place or None)
         return Result(OPEN.words(opened, this_pc=here), n,
                       open_app=(None if opened.kind == "jarvis" else opened.target),
                       open_app_kind=opened.kind,
@@ -59481,6 +59488,8 @@ def route_fields(res: Result) -> dict:
         # per device, so the app that asked applies it to itself - the same
         # additive road as open_settings above.
         out["face_tuning"] = res.face_tuning
+    if res.open_brain == "brain" and res.open_place:
+        out["open_place"] = res.open_place
     if res.open_brain:
         # "Forget a time frame" (jarvis_forget_range.py, 2026-09-28): the
         # Brain place both apps open, with the list already filled in.
