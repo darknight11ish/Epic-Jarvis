@@ -6946,6 +6946,8 @@ UNCHECKED_LIGHTS_ONLY = (
 #: Home Assistant's domains for a light, a plug and a fan; on and off only.
 UNCHECKED_HOME = ("light", "switch", "fan")
 UNCHECKED_HOME_SERVICES = ("turn_on", "turn_off", "toggle")
+UNCHECKED_DATA_TARGETS = frozenset({"entity_id", "label_id", "floor_id", "area_id",
+                                    "device_id", "target"})
 
 
 def _unchecked_refusal(name, args) -> str:
@@ -6960,6 +6962,11 @@ def _unchecked_refusal(name, args) -> str:
         if domain not in UNCHECKED_HOME or not targets \
                 or str((args or {}).get("service") or "") not in UNCHECKED_HOME_SERVICES \
                 or any(not str(t).startswith(domain + ".") for t in targets):
+            return UNCHECKED_LIGHTS_ONLY
+        # Home Assistant also takes targets inside `data`, which would reach
+        # devices the check above never saw: whole rooms, floors or labels.
+        data = (args or {}).get("data")
+        if data and (not isinstance(data, dict) or UNCHECKED_DATA_TARGETS & set(data)):
             return UNCHECKED_LIGHTS_ONLY
     return ""
 

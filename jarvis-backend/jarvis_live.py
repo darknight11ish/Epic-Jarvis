@@ -1307,12 +1307,14 @@ def mark_unverified(body) -> bool:
             tag = m.get("provenance")
             if tag == "voice_unverified":
                 continue
-            # Spoken, or said in Live: a spoken question with a picture is
-            # tagged "picture_caption", so the tag alone is not asked.
-            spoken = tag in ("voice", "picture_caption") or m.get("live") is True
-            if spoken and _was_unverified(_message_words(m)):
+            # "picture_caption" is a picture with the owner's words, typed OR
+            # spoken: by itself it does not say "spoken". A spoken one is
+            # caught by its live mark or its words (the apps also send an
+            # unchecked one as "voice_unverified" themselves).
+            said = tag == "voice" or m.get("live") is True
+            if (said or tag == "picture_caption") and _was_unverified(_message_words(m)):
                 m["provenance"] = "voice_unverified"
-            elif m is newest and ((open_session and spoken)
+            elif m is newest and ((open_session and said)
                                   or (just_ended and m.get("live") is True)):
                 m["provenance"] = "voice_unverified"
         if newest.get("provenance") != "voice_unverified":
@@ -2521,6 +2523,10 @@ class Live:
             self._trust_start()
             self.phone_locked = locked_flag
             self.untrained, self.reminder = untrained, reminder
+            if not untrained:
+                # A checked session: an earlier untrained one's grace time
+                # must not restrict its questions.
+                self.untrained_ended_at = None
             self.unlocked_at = now
             self.unsure_since = None
             self.awake_seen = not standby

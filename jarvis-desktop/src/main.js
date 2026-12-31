@@ -8747,6 +8747,7 @@ function liveSlowCheck() {
     offered: live.slowOffered,
     cardShown,
     working,
+    unverified: Boolean(live.status?.untrained) || state.lastAsked === "voice_unverified",
   });
   if (step === "ask") {
     live.slowOffered = true;

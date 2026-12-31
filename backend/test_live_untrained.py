@@ -302,9 +302,15 @@ def t_a_picture_question():
               L.mark_unverified(b) is True
               and b["messages"][-1]["provenance"] == "voice_unverified"
               and b["temporary"] is True, b)
-        b = shot("words the hash has not seen")
-        check("...whatever its words, while the session is open",
+        b = shot("words the hash has not seen", live=True)
+        check("...whatever its words, when it says it was said in Live",
               L.mark_unverified(b) is True, b)
+        b = shot("a question I typed about this picture")
+        check("a TYPED picture question is not marked, and keeps its picture",
+              L.mark_unverified(b) is False
+              and b["messages"][-1]["provenance"] == "picture_caption"
+              and b["has_image"] is True and "temporary" not in b
+              and len(b["messages"][-1]["content"]) == 2, b)
         w.engine.stop()
         b = shot("what is in this picture")
         check("...and just after, by its words", L.mark_unverified(b) is True, b)
@@ -313,6 +319,25 @@ def t_a_picture_question():
         NOW[0] += L.UNTRAINED_LINGER_S + 1
         b = shot("a picture from later on")
         check("a later picture question is left alone", L.mark_unverified(b) is False, b)
+
+
+def t_a_checked_session_after():
+    with World() as w:
+        e = w.engine
+        e.start("phone", locked=False)
+        e.stop()
+        check("just after an untrained session, a Live question is still marked",
+              L.mark_unverified(body("never heard before")) is True)
+        e.voice_ready = lambda *a, **k: None
+        check("the voice is trained: an ordinary session starts",
+              e.start("phone", locked=False)["ok"] and e.status()["untrained"] is False,
+              e.status())
+        b = body("a checked question")
+        check("...and its questions are not restricted",
+              L.mark_unverified(b) is False and b["messages"][0]["provenance"] == "voice", b)
+        e.stop()
+        b = body("another checked question")
+        check("...nor just after it ends", L.mark_unverified(b) is False, b)
 
 
 def t_never_learned():
@@ -480,6 +505,17 @@ def t_the_models_tools():
                      {"domain": "cover", "service": "turn_on", "entity_id": "cover.garage"}):
             check(f"not asked for: {args['domain']}.{args['service']} {args['entity_id']}",
                   bool(A._unchecked_refusal("home_control", args)))
+        for key in ("entity_id", "label_id", "floor_id", "area_id", "device_id", "target"):
+            cards.clear()
+            res = call("home_control", {"domain": "light", "service": "turn_on",
+                                        "entity_id": "light.kitchen",
+                                        "data": {key: "everything"}})
+            check(f"a target inside data ({key}) is refused before any card",
+                  res.get("ok") is False and not cards, (res, cards))
+        check("ordinary data (brightness) is still allowed",
+              A._unchecked_refusal("home_control", {"domain": "light", "service": "turn_on",
+                                                    "entity_id": "light.kitchen",
+                                                    "data": {"brightness_pct": 40}}) == "")
         cards.clear()
         res = call("home_control", {"domain": "lock", "service": "unlock",
                                     "entity_id": "lock.front_door"})
@@ -598,7 +634,8 @@ def t_the_reminder():
 
 def main() -> int:
     tests = [t_starting, t_trained_is_unchanged, t_clips, t_the_switch, t_the_chat_turn,
-             t_a_picture_question, t_never_learned, t_a_voice_pause, t_cannot_tell,
+             t_a_picture_question, t_a_checked_session_after,
+             t_never_learned, t_a_voice_pause, t_cannot_tell,
              t_the_fast_path, t_the_models_tools, t_no_approval_by_voice, t_the_phone_lock,
              t_the_reminder]
     for t in tests:

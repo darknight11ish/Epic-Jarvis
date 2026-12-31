@@ -697,6 +697,9 @@ class VoiceSession(
         /** The reply has made a sound: a second thought no longer joins the question. */
         @Volatile var sounded = false
 
+        /** Nobody checked who spoke (Live with no trained voice). */
+        @Volatile var unverified = false
+
         /** Slow Live answers: "Should I keep working on it in the background?" was asked. */
         @Volatile var slowOffered = false
 
@@ -959,6 +962,7 @@ class VoiceSession(
                     offered = turn.slowOffered,
                     cardShown = card,
                     working = liveErrandsWorking(),
+                    unverified = turn.unverified,
                 )
                 when (step) {
                     "ask" -> {
@@ -1981,6 +1985,7 @@ class VoiceSession(
     /** The owner's words, checked and transcribed: to the model, and the answer spoken. */
     private suspend fun answer(turn: Turn, heard: Heard, text: String): Heard {
         turn.question = text
+        turn.unverified = heard.unverifiedVoice
         setTranscript(turn, text)
         // Live with no trained voice (2026-12-30): nobody checked who spoke, so
         // THIS PHONE acts on none of the words itself - no switch, update,
