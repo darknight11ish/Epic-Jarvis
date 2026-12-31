@@ -1125,6 +1125,9 @@ mod reg {
 /// anyone said - so it is not behind App lock, like the floating face: the
 /// owner must always be able to see that Live is on, and end it.
 pub fn show_badge(app: &AppHandle) -> Result<(), String> {
+    let Some(_opening) = crate::windows::claim_open(BADGE_LABEL) else {
+        return Ok(());
+    };
     if let Some(window) = app.get_webview_window(BADGE_LABEL) {
         return window
             .show()

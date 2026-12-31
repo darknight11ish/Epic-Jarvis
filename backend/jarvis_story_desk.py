@@ -1083,6 +1083,70 @@ def page_new(body: dict) -> dict:
 
 _SNAPPED: dict = {}
 
+PAGES_ASIDE = "pages put aside"
+
+
+def _aside_pages(folder: Path) -> list:
+    base = folder / PAGES_ASIDE
+    if not base.is_dir():
+        return []
+    return sorted((p for p in base.iterdir() if p.suffix.lower() in (".md", ".txt") and p.is_file()
+                   and not p.name.startswith(".")), key=lambda p: _natural(p.name))
+
+
+def page_aside(body: dict) -> dict:
+    """Move a mistaken page out of the story, or put it back. Nothing is erased."""
+    folder = _person(body.get("person"))
+    back = body.get("back") is True
+    rows = _aside_pages(folder) if back else _page_files(folder)
+    path = next((p for p in rows if _id("g", p.name) == body.get("page")), None)
+    if path is None:
+        raise Refused("That page is not there any more.", 404)
+    path = _inside(path)
+    there = folder / (WRITING if back else PAGES_ASIDE)
+    with _LOCK:
+        _may_write(there)
+        _may_write(path)
+        there.mkdir(exist_ok=True)
+        target = _inside(there) / path.name
+        if os.path.lexists(target):
+            raise Refused("A page with the same name is already there, so nothing was moved.", 409)
+        try:
+            os.rename(path, target)
+        except OSError as exc:
+            raise Refused(f"It could not be moved ({type(exc).__name__}). Close any program using it.", 409)
+    return {"said": "Put back." if back else "Set aside. Nothing was deleted, and you can put it back."}
+
+
+def person_rename(body: dict) -> dict:
+    """A new name for someone: their folder is renamed, with everything in it as it was."""
+    folder = _person(body.get("person"))
+    name = _clean_name(body.get("name"))
+    if not name or name.startswith("."):
+        raise Refused("Type the person's new name.")
+    if name == folder.name:
+        return {"said": "That is already their name.", "person": _id("p", name)}
+    target = folder.parent / name
+    with _LOCK:
+        if name.casefold() != folder.name.casefold() and os.path.lexists(target):
+            raise Refused(f"There is already a folder called {name}.", 409)
+        busy = _CARD["busy"] or any(v["folder"] == folder for v in _UPLOADS.values()) or any(
+            _job_of(p).get("state") in ("waiting", "working") for p in _recording_files(folder))
+        if busy:
+            raise Refused("A recording is coming in or being typed up. Rename them when that is done.", 409)
+        _may_write(folder)
+        _may_write(target)
+        old = folder.name
+        try:
+            os.rename(folder, target)
+        except OSError as exc:
+            raise Refused(f"Their folder could not be renamed ({type(exc).__name__}). Close any program using it.", 409)
+        notes = _notes(_inside(target))
+        if str(notes["profile"].get("called") or "").casefold() == old.casefold():
+            notes["profile"]["called"] = name
+            _save_notes(_inside(target), notes)
+    return {"said": f"Renamed to {name}. Nothing else changed.", "person": _id("p", name)}
+
 
 def page_save(body: dict) -> dict:
     """Save what the owner typed. `was` is the version they started from."""
@@ -1114,10 +1178,19 @@ def page_save(body: dict) -> dict:
 #   Counted checks: the same every time, no model
 # --------------------------------------------------------------------------
 
+_HEAD_LINE = re.compile(r"(?m)^([ \t]{0,3}#{1,6}[ \t]+.*)$")
+
+
+def apart(text: str) -> str:
+    """The page with a blank line each side of every heading line, so a heading typed with no
+    blank line under it does not turn the whole paragraph into a heading."""
+    return _HEAD_LINE.sub(r"\n\1\n", text.replace("\r", ""))
+
+
 def paragraphs(text: str) -> list:
     """[(number, words)] of the prose: headings and scene breaks are left out."""
     out = []
-    for block in re.split(r"\n\s*\n", text):
+    for block in re.split(r"\n\s*\n", apart(text)):
         block = re.sub(r"\s+", " ", block).strip()
         if block and not block.startswith("#") and re.search(r"\w", block):
             out.append(block)
@@ -1208,17 +1281,49 @@ mom mum dad mother father aunt uncle english""".split())
 _YEAR = re.compile(r"\b(1[6-9]\d\d|20\d\d)\b")
 
 
-def _names(text: str) -> dict:
-    """{name: how it is written} for capitalised words that do not only start a sentence."""
-    out = {}
+_WORD = re.compile(r"[A-Za-z\u00c0-\u024f][A-Za-z\u00c0-\u024f'\u2019-]*")
+#: Words that often open a sentence and are nobody's name.
+_OPENERS_NOT_NAMES = frozenset("""then when after before yesterday today tonight tomorrow sometimes once later first next
+finally soon still yet also because although though however meanwhile suddenly afterwards every each few none nothing
+everything everyone someone somebody nobody another those here where why how perhaps please well anyway instead again
+even back home maybe often usually always never during until since while both either neither most many several
+spring summer autumn winter last one two three years months days""".split())
+#: Real first names that are also everyday words, so the word list below does not drop them.
+_WORD_NAMES = frozenset("rose grace joy hope daisy olive faith dawn will april art bill lily ivy ruby pearl".split())
+
+
+def _everyday(low: str) -> bool:
+    """An ordinary dictionary word, going by the short list Atlas already carries."""
+    try:
+        import jarvis_view_copy
+        return low in jarvis_view_copy._WORDS and low not in _WORD_NAMES
+    except Exception:                                       # noqa: BLE001 - no list: judge by the other rules
+        return False
+
+
+def _names(text: str, starts: bool = False, known: str = "") -> dict:
+    """{name: how it is written} for capitalised words that look like a name. A word that only
+    opens sentences counts when `starts` is asked for and nothing suggests it is an ordinary
+    word: it is never written in small letters, in `text` or `known`."""
+    out, first = {}, {}
+    small = set(re.findall(r"(?<![\w'\u2019])[a-z\u00df-\u00ff][a-z\u00df-\u00ff'\u2019-]*", text + "\n" + known))
     for s in sentences(text):
-        for m in list(re.finditer(r"[A-Za-z][A-Za-z\u00c0-\u024f'\u2019-]*", s))[1:]:
+        for i, m in enumerate(_WORD.finditer(s)):
             word = re.sub(r"['\u2019]s$", "", m.group(0))
             before = s[:m.start()].rstrip()
-            if (len(word) > 2 and word[0].isupper() and not word.isupper()
-                    and word.lower() not in _CALENDAR and word.lower() not in _COMMON
-                    and not before.endswith(("\"", "\u201c", "'", "\u2018", ":"))):
-                out.setdefault(word.lower(), word)
+            low = word.lower()
+            if (len(word) <= 2 or not word[0].isupper() or word.isupper()
+                    or low in _CALENDAR or low in _COMMON):
+                continue
+            opening = i == 0 or not before.strip("\"\u201c\u201d'\u2018\u2019(*_#-> ")
+            if opening:
+                if starts and low not in _OPENERS_NOT_NAMES and low not in small and not _everyday(low) \
+                        and "'" not in word and "\u2019" not in word:
+                    first.setdefault(low, word)
+            elif not before.endswith(("\"", "\u201c", "'", "\u2018", ":")):
+                out.setdefault(low, word)
+    for low, word in first.items():
+        out.setdefault(low, word)
     return out
 
 
@@ -1405,6 +1510,10 @@ def read_page(text: str, part=0) -> dict:
     return {"good": good, "notes": notes, "part": which, "parts": of, "said": NEVER_CLEAN}
 
 
+_KIND_DOES = {"scene": "Puts the reader there, moment by moment.", "summary": "Tells a stretch of time quickly.",
+              "thinking": "Looks back on it.", "talk": "Mostly people talking."}
+
+
 def outline(text: str, part=0) -> dict:
     """What each paragraph does, so repeats, jumps and long stretches of summary show."""
     paras, which, of = _part(text, part)
@@ -1417,7 +1526,11 @@ def outline(text: str, part=0) -> dict:
     for row in out.get("paragraphs") or []:
         if isinstance(row, dict) and row.get("n") in have and row["n"] not in seen:
             seen.add(row["n"])
-            rows.append({"n": row["n"], "kind": str(row.get("kind") or ""), "does": _words(row.get("does"), 160)})
+            kind, does = str(row.get("kind") or ""), _words(row.get("does"), 160)
+            # The model sometimes only repeats the kind ("SCENE scene", field test 2026-12-30).
+            if does.strip(" .").lower() in ("", kind.lower()):
+                does = _KIND_DOES.get(kind, "")
+            rows.append({"n": row["n"], "kind": kind, "does": does})
     rows.sort(key=lambda r: r["n"])
     if not rows:
         raise Refused(MODEL_AWAY, 503)
@@ -1592,7 +1705,23 @@ _SURE = re.compile(r"\b(?:will|would certainly|must|definitely|surely|felt|feels
 def people_named(text: str, said: str) -> list:
     """[{name, lines}] for the people and places a page names, counted by code."""
     out = []
-    for name in sorted(set(_names(text).values()) | {v for k, v in _names(said).items() if k in _flat(text)}):
+    here = set(re.findall(r"[\w'\u2019-]+", _flat(text)))
+    found = set(_names(text, starts=True, known=said).values())
+    found |= {v for k, v in _names(said, starts=True, known=text).items() if k in here}
+    spoken = " ".join(p for _n, p in paragraphs(text))
+    # The one whose story this is is not someone to ask (their name opens `said`).
+    lead = re.match(r"[^(\n]+", said or "")
+    own = set((lead.group(0) if lead else "").split())
+    for a in sorted(found):
+        for b in sorted(found):
+            pair = f"{a} {b}"
+            if a != b and " " not in a + b and pair in spoken and a in found and b in found \
+                    and len(re.findall(rf"\b{re.escape(a)}\b", spoken)) == spoken.count(pair) \
+                    and len(re.findall(rf"\b{re.escape(b)}\b", spoken)) == spoken.count(pair):
+                found = (found - {a, b}) | {pair}
+    for name in sorted(found):
+        if set(name.split()) <= own:
+            continue
         lines = [s for _n, p in paragraphs(text) for s in sentences(p) if re.search(rf"\b{re.escape(name)}\b", s)]
         if lines:
             out.append({"name": name, "lines": [s[:240] for s in lines[:3]], "times": len(lines)})
@@ -1815,7 +1944,9 @@ def aloud(body: dict) -> dict:
     rest_s, rest_p, rest_b = MANNERS[manner][3]
     real = [(_bare(w), r, a, u) for w, r, a, u in _spoken_lines(folder)] if body.get("real") is not False else []
     pieces = []
-    for block in re.finditer(r"(?:(?!\n\s*\n)[\s\S])+", text):
+    # Blank lines part the blocks, and so does the line a heading is on.
+    for block in re.finditer(r"(?m)^[ \t]{0,3}#{1,6}[ \t]+[^\n]*|(?:(?!\n\s*\n|\n[ \t]{0,3}#{1,6}[ \t])[\s\S])+",
+                             text):
         raw, base = block.group(0), block.start()
         if not re.search(r"\w", raw):
             if pieces:
@@ -1897,7 +2028,7 @@ def manuscript(title: str, pages: list, *, points: int = 12, spacing: float = 2.
 
     out = [p(title, "Title")]
     for name, text in pages:
-        blocks = [b.strip() for b in re.split(r"\n\s*\n", text) if b.strip()]
+        blocks = [b.strip() for b in re.split(r"\n\s*\n", apart(text)) if b.strip()]
         head = name
         if blocks and re.match(r"#\s+", blocks[0]):
             first, _, rest = blocks[0].partition("\n")
@@ -1945,6 +2076,17 @@ def manuscript(title: str, pages: list, *, points: int = 12, spacing: float = 2.
         "word/document.xml": doc, "word/styles.xml": styles})
 
 
+def left_out_warning(folder: Path, notes: dict, files: list) -> list:
+    """A line to go with a copy of the pages that still hold something meant to stay out: a
+    "don't bring it up" subject, or words from a "Keep out" moment. It names neither."""
+    hit = [p.stem for p in files if _who().page_care(folder, notes, _page_text(_inside(p))[0])]
+    if not hit:
+        return []
+    pages = ", ".join(f'"{n}"' for n in hit[:4]) + (" and more" if len(hit) > 4 else "")
+    return [f"Check before you share it: {pages} may hold something you wanted left out, or words from a "
+            "\"Keep out\" moment. This copy still has them. The last check on Finish shows where."]
+
+
 def export(body: dict) -> dict:
     """The owner's press: ONE new Word file of their pages, beside them."""
     folder = _person(body.get("person"))
@@ -1954,14 +2096,16 @@ def export(body: dict) -> dict:
         raise Refused("There are no pages to put in a Word file yet.", 409)
     title = _clean_name(body.get("title"), 80) or f"{folder.name} - stories"
     data = manuscript(title, [(p.stem, _page_text(_inside(p))[0]) for p in files])
+    warn = left_out_warning(folder, notes, files)           # read first: a failure here makes no file
     target = _free_path(folder, title, ".docx")
     with open(target, "xb") as handle:
         handle.write(data)
     left = _who().not_agreed(notes, files) if notes["share"] != "us" else 0
     more = (f" {left} of them {'is' if left == 1 else 'are'} not marked as agreed yet. Read {'it' if left == 1 else 'them'}"
             f" to {folder.name} before you share this.") if left else ""
-    return {"said": f"Made {target.name} in {folder.name}'s folder, with {len(files)} "
-                    f"page{'' if len(files) == 1 else 's'}. Pages go in the order on the screen.{more}"}
+    return {"said": " ".join([f"Made {target.name} in {folder.name}'s folder, with {len(files)} "
+                              f"page{'' if len(files) == 1 else 's'}. Pages go in the order on the screen.{more}",
+                              *warn])}
 
 
 # --------------------------------------------------------------------------
@@ -2000,6 +2144,47 @@ def _next_step(name: str, notes: dict, recs: list, pages: list) -> str:
     return "Open a page, read it out loud, then ask Atlas what a reader might trip on."
 
 
+def _preset_offer() -> "dict | None":
+    """Opened on a preset that is not set up for writing: ask once, never switch."""
+    try:
+        import jarvis_preset_advisor as PA
+        return PA.story_opened()
+    except Exception:                                       # noqa: BLE001 - advice only
+        return None
+
+
+def preset_answer(body: dict) -> dict:
+    """The one tap on that offer. "Switch" is the ordinary preset change and its own card."""
+    import jarvis_preset_advisor as PA
+    act = body.get("act")
+    if act == "never":
+        if not PA.never_again("general", "story"):
+            raise Refused("I could not save that just now, so I may suggest it again.", 503)
+        return {"said": "Okay, I will not suggest that for story work again. Nothing was switched."}
+    if act == "not_now":
+        PA.not_now(PA.STORY_DESK, "general", "story")
+        return {"said": "Okay, staying on this preset. Nothing was switched."}
+    if act != "switch":
+        raise Refused("That is not one of the choices.")
+    done, result = threading.Event(), {}
+
+    def run():
+        try:
+            import jarvis_presets
+            code, out = jarvis_presets.apply_from_body({"preset": "general"})
+            result["say"] = ("Switched to General." if code == 200 and out.get("ok") is True
+                             else str(out.get("said") or out.get("error") or "Nothing was switched."))
+        except Exception as exc:                            # noqa: BLE001
+            result["say"] = f"That did not work ({type(exc).__name__}), so nothing was switched."
+        finally:
+            done.set()
+
+    threading.Thread(target=run, name="jarvis-story-preset", daemon=True).start()
+    if done.wait(1.5):
+        return {"said": result["say"]}
+    return {"said": "I've put up a card. Nothing is switched until you say yes."}
+
+
 def desk() -> dict:
     out = {"ok": True, "available": True, "title": TITLE, "intro": INTRO, "people": [], "folder": "",
            "forms": [{"id": k, "name": v[0], "tip": v[1]} for k, v in FORMS.items()],
@@ -2018,6 +2203,9 @@ def desk() -> dict:
                    "First add a folder in Settings, under \"Folders Atlas may look in\".")
         return out
     out.update(state="ready", folder=str(here), said="")
+    offer = _preset_offer()
+    if offer:
+        out["preset_offer"] = offer
     for folder in _person_dirs():
         try:
             notes = _notes(folder)
@@ -2053,7 +2241,8 @@ def person_view(pid) -> dict:
         pages.append({"id": _id("g", p.name), "title": p.stem, "words": words, **_who().state_of(notes, p),
                       "changed": _dt.datetime.fromtimestamp(p.stat().st_mtime).date().isoformat()})
     titles = {r["id"]: r["title"] for r in recs}
-    return {"ok": True, "id": pid, "name": folder.name, "form": notes["form"], "share": notes["share"],
+    return {"ok": True, "pages_aside": [{"id": _id("g", p.name), "title": p.stem} for p in _aside_pages(folder)],
+            "id": pid, "name": folder.name, "form": notes["form"], "share": notes["share"],
             "consent": notes["consent"], "consent_on": notes.get("consent_on") or "",
             "recordings": recs, "pages": pages, "facts": notes["facts"], "asked": notes["asked"],
             "marks": [{**m, "title": titles.get(m.get("rec"), "")} for m in notes["marks"]],
@@ -2124,6 +2313,7 @@ DOS = {"setup": lambda b: setup(b.get("folder")), "person_add": person_add, "per
        "recording_set": recording_set, "recording_aside": recording_aside, "upload_start": upload_start,
        "upload_chunk": upload_chunk, "upload_finish": upload_finish, "make": make, "fix_line": fix_line,
        "mark": mark, "fact": fact, "page_new": page_new, "page_save": page_save, "feedback": feedback,
+       "page_aside": page_aside, "preset_answer": preset_answer, "person_rename": person_rename,
        "listen": listen, "export": export, "dictate": dictate, "say": say, "aloud": aloud}
 #: These wait for the model, so they must not hold the desk's lock while they do.
 SLOW = ("feedback", "listen", "make", "dictate", "say", "aloud")

@@ -211,6 +211,9 @@ fn hide(app: &AppHandle) {
 
 /// Shows the box in the bottom right corner without taking the keyboard.
 fn show(app: &AppHandle) -> Result<(), String> {
+    let Some(_opening) = crate::windows::claim_open(BOX_LABEL) else {
+        return Ok(());
+    };
     if let Some(window) = app.get_webview_window(BOX_LABEL) {
         return window.show().map_err(|e| e.to_string());
     }

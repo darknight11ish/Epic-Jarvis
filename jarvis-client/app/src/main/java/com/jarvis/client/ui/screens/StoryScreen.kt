@@ -107,6 +107,7 @@ internal fun StoryScreen(
             onFamily = { family = it },
             onBack = { if (!family) personId = null },
             modifier = modifier,
+            onRenamed = { personId = it },
         )
         return
     }
@@ -119,8 +120,25 @@ internal fun StoryScreen(
         Text(StoryDesk.TITLE, style = MaterialTheme.typography.headlineSmall)
         StoryMessage(story)
         StoryStale(canAct)
+        PresetOfferPlate(story, canAct)
         DeskBody(story, desk, onOpen = { personId = it })
         Gap(24)
+    }
+}
+
+/** "This is story work": one tap, and it never switches by itself. */
+@Composable
+private fun PresetOfferPlate(story: StoryController, canAct: Boolean) {
+    val offer = story.presetOffer.collectAsState().value ?: return
+    val scope = rememberCoroutineScope()
+    Plate {
+        Text(offer.line, style = MaterialTheme.typography.bodyMedium)
+        Text(offer.why, style = MaterialTheme.typography.bodySmall, color = LocalChrome.current.textMid)
+        offer.choices.forEach { c ->
+            Secondary(c.name, enabled = canAct, modifier = Modifier.fillMaxWidth()) {
+                scope.launch { story.answerPresetOffer(c.id) }
+            }
+        }
     }
 }
 

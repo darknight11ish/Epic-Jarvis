@@ -13867,6 +13867,9 @@ class _Out:
         #: `card_answered` sets it and puts the one owner-readable sentence in
         #: the answer, so a turn with two lapsed cards still says it once.
         self.card_lapsed = False
+        #: An "I've done it" sentence was held back before a card that now waits:
+        #: the heartbeat says so once, in the answer itself.
+        self.claim_held = False
         #: How this turn tells the owner a plain line in the answer itself.
         #: run_local_turn sets it to its own `tell_owner`; an _Out built by a
         #: suite with no turn keeps None and then says nothing.
@@ -13933,6 +13936,9 @@ class _Out:
                 mark_expired_notices_told()
 
 
+CARD_WAITING_LINE = "It is not done yet: it is waiting for your yes on the card."
+
+
 def _heartbeat(out: _Out, stop: threading.Event, every: float, delay: float) -> None:
     """Keepalives and status lines, until `stop` is set. Runs beside the turn.
 
@@ -13947,6 +13953,12 @@ def _heartbeat(out: _Out, stop: threading.Event, every: float, delay: float) -> 
                 and now - out.status_since >= delay):
             out.status_said = True
             out.send(_status_line(word))
+            if word == "approval" and out.claim_held and out.owner_line is not None:
+                out.claim_held = False
+                try:
+                    out.owner_line(CARD_WAITING_LINE)
+                except Exception:                           # noqa: BLE001 - the status said it already
+                    pass
         elif now - out.last >= every:
             out.send(b": keepalive\n\n" if out.sse else b"\n")
 
@@ -14178,6 +14190,8 @@ _THOUGHT_LABEL = re.compile(r"\s*thought(?:[ \t]*\r?\n\s*|[ \t]+(?=[A-Z]))")
 #: ..." - so a sentence that merely begins with the word is left alone.
 _LATER_THOUGHT = re.compile(r"\n[ \t]*thought\s+(?=I\b|The user\b)")
 _LATER_THOUGHT_STARTS = ("thought I ", "thought The user ")
+_LONE_THOUGHT = re.compile(r"\n[ \t]*thought\s*\Z")
+_SENTENCE_END = ('.', '!', '?', '"', ')')
 
 
 class _ThinkStripper:
@@ -14202,12 +14216,15 @@ class _ThinkStripper:
         self._labelled = False       # it began with a bare "thought"
         self._held = ""              # a line that may yet prove to be one
         self._dropping = False       # one began: the rest is the thought
+        self._said = ""              # the last word character given out
 
     def _tags(self):
         return [t for pair in self.PAIRS for t in pair]
 
     def feed(self, text: str) -> str:
-        return self._without_later_thought(self._feed(text))
+        out = self._without_later_thought(self._feed(text))
+        self._said = out.rstrip()[-1:] or self._said
+        return out
 
     def _without_later_thought(self, text: str) -> str:
         if self._dropping:
@@ -14289,6 +14306,13 @@ class _ThinkStripper:
         """What is left at the end. An unfinished think block is dropped."""
         rest = self._without_later_thought(self._flush())
         rest, self._held = rest + self._held, ""
+        # The channel's label left alone at the very end (field test 2026-12-30).
+        # Only after a finished sentence: "One\nthought" is someone's words.
+        found = _LONE_THOUGHT.search(rest)
+        if found and (rest[:found.start()].rstrip()[-1:] or self._said) in _SENTENCE_END:
+            rest = rest[:found.start()]
+        if self._had_words and rest.strip() == "thought":
+            return ""
         return rest
 
     def _flush(self) -> str:
@@ -26139,6 +26163,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 emit(_safe)
             if claim_gate.dropped or claim_gate.narrated:
                 replaced_claims.append(claim_gate)
+            if claim_gate.dropped and rnd.tool_calls():
+                out.claim_held = True
         if holding and not rnd.tool_calls():
             # The round that answers: the table and its checked sentence go out.
             # (A round that asks for another tool sends nothing of its words.)

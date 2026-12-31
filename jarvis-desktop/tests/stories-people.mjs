@@ -242,6 +242,17 @@ await check("with no one open the desk is a garden, one plot per person", async 
   await done();
 });
 
+await check("coming back to the window lists a person added elsewhere", async () => {
+  const { page, done } = await opened();
+  await page.waitForSelector(".st-plot");
+  // Added "from chat": behind the page's back, then the window gets focus.
+  await page.evaluate(() => window.Stories.do({ do: "person_add", name: "Ana" }));
+  assert.equal(await page.locator(".st-plot").count(), 2);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.waitForSelector(".st-plot:has-text('Ana')");
+  await done();
+});
+
 await check("the profile shows who they are, their own words, and a jump to the recording", async () => {
   const { page, done } = await rosa();
   const all = await text(page, "#st-profile");
@@ -296,7 +307,7 @@ await check("the board moves cards by button, and a suggested question goes unde
   await page.click("text=Think with me");
   await page.click("button.st-q >> nth=0");
   await page.waitForSelector(`${col("To ask")} .st-board-card:has-text('bakery smell')`);
-  assert.ok(verbs(back).some((v) => v.do === "card" && v.col === "ask" && v.by === "me"));
+  assert.ok(verbs(back).some((v) => v.do === "card" && v.col === "ask" && v.by === "atlas"));
   await done();
 });
 
@@ -346,6 +357,44 @@ await check("the book cover: ideas asked straight after typing use what was just
   await page.fill("#st-cv-picture", "a blue bicycle by a bakery wall");
   await page.click("[data-k=cv-ideas]");     // no Tab first: the click is what saves it
   await page.waitForFunction(() => document.querySelector(".st-ideas").innerText.includes("Bicycle by the wall"));
+  await done();
+});
+
+await check("the book cover: one click works straight after typing an answer", async () => {
+  const { page, done } = await rosa();
+  await page.click("#st-tab-finish");
+  await page.click("[data-k=cv-step-1]");
+  await page.click("#st-cv-picture");
+  await page.keyboard.type("a red gate");      // no change yet: that comes with the next press
+  const next = await page.locator("[data-k=cv-next]").boundingBox();
+  await page.mouse.move(next.x + next.width / 2, next.y + next.height / 2);
+  await page.mouse.down();               // held, as a person's finger is, while the save lands
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await page.waitForFunction(() => document.querySelector(".st-cover-q").innerText.includes("Question 3 of"),
+    null, { timeout: 5000 });
+  await done();
+});
+
+await check("the book cover: the private gentle note is hidden while family is here", async () => {
+  const { page, done } = await rosa();
+  await page.click("#st-tab-finish");
+  await page.click("[data-k=cv-step-1]");
+  await page.fill("#st-cv-picture", "her brother Tomas at the gate");
+  await page.press("#st-cv-picture", "Tab");
+  await page.waitForFunction(() => document.querySelector(".st-cover-out").innerText.includes("gently"));
+  await page.click("#st-family");
+  await page.waitForTimeout(400);
+  assert.ok(!(await text(page, ".st-cover-out")).includes("go gently"));
+  await done();
+});
+
+await check("a person can be renamed, and keeps their things", async () => {
+  const { page, done } = await rosa();
+  await page.click("text=Change these details");
+  await page.fill("#st-k-rename", "Rosa Alvarez Diaz");
+  await page.click("text=Change their name");
+  await page.waitForSelector(".st-hero h2:has-text('Rosa Alvarez Diaz')");
   await done();
 });
 
