@@ -2035,6 +2035,9 @@ fn explain_model_row(row: &mut ServiceStatus, body: Option<&serde_json::Value>) 
         "unknown" => {
             row.detail = "could not check the local model just now".to_string();
         }
+        "loading" => {
+            row.detail = "loading the model - this can take a minute".to_string();
+        }
         _ => {}
     }
     row.payload = Some(serde_json::json!({ "state": state, "model": model }));

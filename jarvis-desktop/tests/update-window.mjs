@@ -95,11 +95,11 @@ check("before the first event the bar is empty and the words say nothing is meas
   const view = viewFor(state());
   assert.equal(view.bar, null, "a bar was drawn before anything was measured");
   assert.match(view.headline, /Starting the update/);
-  assert.match(view.detail, /Nothing has been measured yet/);
+  assert.match(view.detail, /Getting ready/);
   // ...and the same is true for a backend event that carries no numbers yet.
   const reading = viewFor(state({ source: "backend", backend: backend({ phase: "reading" }) }));
   assert.equal(reading.bar, null, "an empty reading event drew a bar");
-  assert.match(reading.detail, /Nothing has been measured yet/);
+  assert.match(reading.detail, /Getting ready/);
   // A malformed payload cannot throw or invent a bar either.
   const broken = viewFor(state({ source: "backend", backend: {} }));
   assert.equal(broken.bar, null);
@@ -116,7 +116,7 @@ check("the backend bar is the tool's fraction, and the counts are its counts", (
   assert.ok(Math.abs(view.bar - 43.21) < 0.01, `the bar was ${view.bar}, not the tool's fraction`);
   assert.equal(view.count, "12 of 356 checks");
   assert.equal(view.headline, "Checking the backend");
-  assert.match(view.detail, /never moves on a timer/, "the bar is not described as time-driven");
+  assert.match(view.detail, /Copying files/, "the window does not say what it is doing");
 });
 
 check("without a fraction the bar is done of total, and a count without a total draws no bar", () => {
@@ -255,7 +255,7 @@ check("a finished download words the installer, not success", () => {
   }));
   assert.ok(view.bar <= 99, "a finished download painted 100%");
   assert.match(view.headline, /installer is next/);
-  assert.match(view.detail, /cannot show the installer's own progress/);
+  assert.match(view.detail, /closes and starts again/);
   assert.doesNotMatch(view.headline, /updated/i, "a download was called an update");
 });
 
@@ -305,7 +305,7 @@ check("the verified note is drawn as its own line, before the installer and with
 check("the desktop half before its first byte says nothing is measured", () => {
   const view = viewFor(state({ source: "desktop", download: null }));
   assert.equal(view.bar, null);
-  assert.match(view.detail, /Nothing has been measured yet/);
+  assert.match(view.detail, /before anything is downloaded/);
 });
 
 /* ── The page only reports, and says what closing it does ───────────────── */
@@ -340,8 +340,8 @@ check("it never draws the log folder or the script's tail", () => {
 });
 
 check("closing the window is said, in words, not to stop the update", () => {
-  assert.match(page.replace(/\s+/g, " "), /Closing this window does not stop the update/);
-  assert.match(page.replace(/\s+/g, " "), /the run carries on/);
+  assert.match(page.replace(/\s+/g, " "), /You can close this window; the update carries on/);
+  assert.match(page.replace(/\s+/g, " "), /the update carries on/);
   assert.match(page.replace(/\s+/g, " "), /next start says how the update ended/);
 });
 

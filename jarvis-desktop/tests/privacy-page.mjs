@@ -50,14 +50,16 @@ await check("row ids are unique", () => {
 });
 
 await check("an unread state says Open, never On or Off", () => {
-  assert.deepEqual(learningWords(null), { learning: "Open", sensitive: "Open" });
+  assert.deepEqual(learningWords(null), { learning: "Open" });
   assert.equal(historyWord(null), "Open");
   assert.equal(historyWord({ available: false }), "Open");
 });
 
 await check("the states read what the PC says", () => {
   assert.deepEqual(learningWords({ enabled: true, auto: true, auto_sensitive: false }),
-    { learning: "On", sensitive: "Off" });
+    { learning: "On" });
+  assert.deepEqual(learningWords({ enabled: true, auto: true, auto_sensitive: true }),
+    { learning: "On, sensitive too" });
   assert.equal(historyWord({ enabled: true, encrypted: true }), "Kept, encrypted");
   assert.equal(historyWord({ enabled: false }), "Not kept");
 });

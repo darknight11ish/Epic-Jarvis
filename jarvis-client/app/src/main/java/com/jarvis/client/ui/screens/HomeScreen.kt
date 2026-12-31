@@ -93,6 +93,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -2701,7 +2702,7 @@ private fun StatusWordsRow(
                 // Two lines, not one: an offline reason from the runtime
                 // is a sentence, and it is the one thing on this line
                 // that says what to do.
-                maxLines = 2,
+                maxLines = 6,
                 overflow = TextOverflow.Ellipsis,
             )
             // Why the link is most likely down, when Android says no
@@ -2711,7 +2712,7 @@ private fun StatusWordsRow(
                     vpnLine,
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.warnInk,
-                    maxLines = 2,
+                    maxLines = 6,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -3422,7 +3423,30 @@ private fun HomeStatusBlock(
     var open by rememberSaveable { mutableStateOf(false) }
     if (kinds.isEmpty()) return
     val tallest = if (keyboardUp) 56.dp else 260.dp
-    Column(Modifier.fillMaxWidth().heightIn(max = tallest).verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    val under = LocalChrome.current.surface0
+    // A line cut in half at the bottom edge reads as hidden behind what is under
+    // it (field test, 2026-12-31). The fade says it scrolls.
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(max = tallest)
+            .drawWithContent {
+                drawContent()
+                if (scroll.canScrollForward) {
+                    val fade = 24.dp.toPx()
+                    drawRect(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, under),
+                            startY = size.height - fade,
+                            endY = size.height,
+                        ),
+                        topLeft = Offset(0f, size.height - fade),
+                    )
+                }
+            }
+            .verticalScroll(scroll),
+    ) {
         for (kind in if (open) kinds else kinds.take(1)) {
             val inset = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
             when (kind) {

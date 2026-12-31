@@ -335,6 +335,7 @@ await check("Finish stays shut until the last check is clear, and offers the pag
 await check("the book cover: answers become a request to copy, and nothing is sent elsewhere", async () => {
   const { page, back, done } = await rosa();
   await page.click("#st-tab-finish");
+  await page.click("[data-k=cover]");
   await page.click("[data-k=cv-step-1]");
   await page.fill("#st-cv-picture", "a blue bicycle by a bakery wall");
   await page.press("#st-cv-picture", "Tab");
@@ -363,6 +364,7 @@ await check("the book cover: ideas asked straight after typing use what was just
 await check("the book cover: one click works straight after typing an answer", async () => {
   const { page, done } = await rosa();
   await page.click("#st-tab-finish");
+  await page.click("[data-k=cover]");
   await page.click("[data-k=cv-step-1]");
   await page.click("#st-cv-picture");
   await page.keyboard.type("a red gate");      // no change yet: that comes with the next press
@@ -401,6 +403,7 @@ await check("a person can be renamed, and keeps their things", async () => {
 await check("family copies: what to sort out, a printer message to copy, and ticks that are saved", async () => {
   const { page, back, done } = await rosa();
   await page.click("#st-tab-finish");
+  await page.click("[data-k=print]");
   await page.waitForSelector("#st-pr-size");
   await page.selectOption("#st-pr-binding", "staple");
   await page.waitForFunction(() => document.querySelector(".st-print .st-tip").innerText.includes("stapled"));

@@ -8271,7 +8271,7 @@ that real programs, the refusals and "open my calendar" are unchanged.
 
 **A place inside the Brain (2026-12-30).** With `open_brain: "brain"` an answer
 may also carry `open_place`, naming where inside the Brain: `"privacy"` ("open
-the privacy page"; "open privacy settings" stays Windows' own page),
+the privacy page", "open privacy"; "open Windows privacy" opens Windows' own),
 `"brain.memory.notes"` ("open my notes", a note opened by name) or
 `"coming-up"` ("open reminders"). The desktop switches to that page and tab; an
 app that does not read it opens the Brain as before. The phone is sent
@@ -28708,7 +28708,9 @@ yes for that one question.
 just `OLLAMA_URL`) and on the model chat asks for. Two fields say why:
 `ollama_state` is `ok`, `server_down` (nothing answered), `model_missing` (it
 answered without that model) or `unknown` (it answered with nothing readable, or
-no model is named); `ollama_model` is the model checked. `ollama` is `true` for
+no model is named), or `loading` (a preset's model is being loaded right
+now; `ollama` is `null`, so neither app says the model isn't running);
+`ollama_model` is the model checked. `ollama` is `true` for
 `ok`, `false` for `server_down` and `model_missing`, and `null` for `unknown`.
 The read is one `/api/tags`; no model is loaded.
 
