@@ -894,6 +894,19 @@ def t_worker_gate_rejects_fields_the_stage_does_not_use():
         check(f"the {stage} stage refuses extra field(s): "
               + ", ".join(sorted(extra)),
               v.allowed is False, (v.allowed, getattr(v, "reason", "")))
+    # A local model can fill unused schema fields with null or an empty value.
+    # Those are not decoys and must not lose a legitimate turn; a populated
+    # unused field is still refused by the cases above.
+    v = gate(GH.ACTION_FIX_WRITE, {"text": "own write"},
+             _fix_call("write", path="backend/example.py", content="safe",
+                       message="one line", query=None, tests=[], reason="",
+                       note={}))
+    check("empty or null unused optional fields still allow an own-PR write",
+          v.allowed is True, (v.allowed, getattr(v, "reason", "")))
+    v = gate("github_fix_and_push", {"text": "own read"},
+             _fix_call("read", path="backend/example.py", query="needle"))
+    check("... while a populated unused field is still refused",
+          v.allowed is False, (v.allowed, getattr(v, "reason", "")))
     v = gate("github_fix_and_push", {"text": "own"}, _fix_call("not-a-stage"))
     check("an unknown stage is refused", v.allowed is False)
 

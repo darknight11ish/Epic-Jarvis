@@ -89,10 +89,12 @@ order: ...". "Put #2162 first" is `set_priority([2162])`; the order given is
 the order handled.
 
 WHAT IT NEVER DOES, WHATEVER THE SWITCH SAYS.
-  * It never changes a test that already exists. That needs the owner's yes
-    on its own card (his answer of 2026-12-15, "Only on a card"), and nobody
-    is there to answer a card during a sweep, so the worker's gate refuses it
-    and the row says which pull request is waiting for him.
+  * In Atlas's own repository it never changes a test that already exists.
+    That needs the owner's yes on its own card (his answer of 2026-12-15,
+    "Only on a card"), and nobody is there to answer a card during a sweep, so
+    the worker's gate refuses it and the row says which pull request is waiting
+    for him. For another repository the test/CI guard is not in place yet
+    (audit M-6); the owner's card and docs say so.
   * It never changes another pull request or repository. The gate reads the
     fix call's own parsed `repo` and `number` fields - never text found
     anywhere in the card or prompt - and allows only the worker's repository
@@ -249,7 +251,8 @@ exactly as shown. This worktree string is already JSON-safe:
    github_fix_and_push {{"stage": "push", "repo": "{repo}", "number": "{number}",
                           "worktree": "{worktree}"}}
 
-Rules: never change a test that already exists (a new test is fine). If the
+Rules: in Atlas's own repository, never change a test that already exists (a
+new test is fine). If the
 only fix is to change an existing test, stop and say which test and why. Never
 merge. If you cannot find the cause, stop and say what you found. Never say
 it is fixed unless the check table says the checks passed, and say what they
@@ -279,11 +282,12 @@ CARD_TEXT = "\n".join([
     "fix timed out; the fast watch keeps checking other pull requests while it "
     "waits, and the queue is never left stuck on one.",
     "",
-    "It never changes a test that already exists (that still asks you on a "
-    "card), never touches a draft, a held pull request or one with a conflict, "
-    "and never merges while a required check is failing or still running. A "
-    "pull request whose checks never started is called stalled and is not "
-    "merged or retried on its own.",
+    "In Atlas's own repository it never changes a test that already exists "
+    "(that still asks you on a card); for another repository that test-change "
+    "guard is not built yet. It never touches a draft, a held pull request or "
+    "one with a conflict, and never merges while a required check is failing or "
+    "still running. A pull request whose checks never started is called stalled "
+    "and is not merged or retried on its own.",
     "",
     "You can turn it off at any time, in chat or in Settings, and it stops at "
     "once.",
@@ -1272,8 +1276,9 @@ def worker_gate(repo: str, number, notes: list, *,
         only when the call's own parsed `repo` and `number` fields name this
         pull request (case and surrounding spaces ignored) and only the fields
         that stage's real schema uses are present;
-      * a change to a test that already exists is refused, and noted, because
-        it needs the owner's own card;
+      * a change to a test that already exists in Atlas's own repository is
+        refused, and noted, because it needs the owner's own card (another
+        repository's test/CI guard is audit M-6);
       * everything else - a merge, a comment, another pull request - is refused.
     """
     GH = _gh()
@@ -1315,7 +1320,15 @@ def worker_gate(repo: str, number, notes: list, *,
             if allowed is None:
                 return _No(action, "the pull request worker only runs the fix "
                                    "tool's real stages, so it did not run that stage")
-            extra = sorted(str(k) for k in args if k not in allowed)
+            # A local model can fill unused optional schema fields with null or
+            # an empty value. Those are not decoys, and refusing them lost a
+            # legitimate fix turn (independent review, 2026-12-31). Ignore only
+            # genuinely empty extras; any populated unused field still refuses.
+            def _empty_extra(value) -> bool:
+                return value is None or (
+                    isinstance(value, (str, list, dict)) and not value)
+            extra = sorted(str(k) for k, value in args.items()
+                           if k not in allowed and not _empty_extra(value))
             if extra:
                 return _No(action, "the fix call has fields the " + stage +
                                    " stage does not use (" + ", ".join(extra) +

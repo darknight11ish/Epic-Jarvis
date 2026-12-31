@@ -41016,7 +41016,11 @@ field is refused, so a decoy cannot ride along. A mapping of the arguments
 (tests and direct callers) goes through the same target and field checks. The
 existing guardrails are unchanged: Lockdown refuses everything, a check card
 that would run outside the locked box is refused, a change to an existing test
-is refused and noted, and a merge, comment or any non-fix action is refused.
+in Atlas's own repository is refused and noted (the test/CI guard does not yet
+cover another repository - audit M-6), and a merge, comment or any non-fix
+action is refused.
+Empty or null unused optional fields are ignored rather than refusing a valid
+fix; any populated unused field is still refused.
 `jarvis_agent.py` and `jarvis_github.py` are not changed. The fix tool's
 `read`/`search` stages remain card-free local reads answered before the gate,
 confined to the prepared copy whose own marker names its repository and pull
