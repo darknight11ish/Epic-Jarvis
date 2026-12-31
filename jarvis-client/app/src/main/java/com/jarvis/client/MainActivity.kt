@@ -147,6 +147,7 @@ import com.jarvis.client.ui.screens.WakeWordSwitchesCard
 import com.jarvis.client.ui.screens.VoiceCheckScreen
 import com.jarvis.client.ui.screens.VoiceTrainingScreen
 import com.jarvis.client.ui.screens.VoicesScreen
+import com.jarvis.client.ui.theme.LocalAccent
 import com.jarvis.client.ui.theme.JarvisTheme
 import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.ui.theme.LocalMotion
@@ -2753,6 +2754,20 @@ class MainActivity : FragmentActivity() {
                     if (settings.quickTiles.value.getOrNull(slot) == want) JarvisRuntime.setNotice(already)
                     else settings.setQuickTile(slot, want)
                 }
+                "aurora_glass" -> {
+                    val nowLook = appearance.look.value
+                    val wantLook = when (change.value) {
+                        "more", "less" -> nowLook.copy(
+                            liquid = true,
+                            liquidClear = com.jarvis.client.ui.theme.LiquidGlass.step(
+                                nowLook.liquidClear, change.value == "more",
+                            ),
+                        )
+                        else -> nowLook.copy(liquid = on)
+                    }
+                    if (nowLook == wantLook) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(wantLook)
+                }
                 // The glass look (2026-12-19): a paint choice in the Look
                 // record, the same save the Appearance buttons make.
                 "glass" -> {
@@ -3577,6 +3592,7 @@ class MainActivity : FragmentActivity() {
             transitions = look.transitions,
             switchStyle = com.jarvis.client.ui.theme.SwitchStyle.valueOf(look.toggleStyle.name),
             motionChoice = look.motionChoice,
+            liquid = com.jarvis.client.ui.theme.Liquid(look.liquid, look.liquidClear),
         ) {
             val root = Modifier
                 .fillMaxSize()

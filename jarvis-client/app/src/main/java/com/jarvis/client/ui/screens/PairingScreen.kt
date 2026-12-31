@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -223,7 +225,7 @@ fun PairingScreen(
     Column(
         modifier
             .fillMaxSize()
-            .background(chrome.surface0)
+            .background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp),
     ) {

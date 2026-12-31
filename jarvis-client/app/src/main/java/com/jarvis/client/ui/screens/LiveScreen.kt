@@ -1,5 +1,11 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
+import com.jarvis.client.ui.parts.rememberSwitchMove
+import com.jarvis.client.ui.parts.chargeSparks
+import com.jarvis.client.ui.parts.chargeSweep
+import androidx.compose.runtime.key
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -439,7 +445,7 @@ fun LiveScreen(
     // No switch effects on this screen: it holds the face, and nothing is
     // drawn on or over it (the owner, 2026-12-30).
     Column(
-        modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding().imePadding(),
+        modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk).navigationBarsPadding().imePadding(),
     ) {
         TopBar(
             LiveRules.TITLE,

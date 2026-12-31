@@ -5354,6 +5354,12 @@ PHONE_VOLUME_CHOICES = (
     ("mute", "mute"), ("unmute", "unmute"),
 ) + tuple((str(n), str(n)) for n in range(0, 101, 10))
 
+_GLASS_THEME_CHOICES = (
+    ("off", "off"), ("on", "on"),
+    ("more transparent", "more"), ("more see through", "more"), ("clearer", "more"),
+    ("less transparent", "less"), ("less see through", "less"), ("more solid", "less"),
+)
+
 APP_SETTINGS: tuple = (
     AppSetting("text_size", "Text size", (APP_PC, APP_PHONE),
                ("the text size", "text size", "the font size", "font size",
@@ -5536,7 +5542,7 @@ APP_SETTINGS: tuple = (
                ("the glass look", "glass look", "glass", "the glass style",
                 "glass style", "the glass effect", "glass effect", "glass mode",
                 "the frosted glass look", "frosted glass", "the frosted look",
-                "frosted look", "liquid glass", "the liquid glass look",
+                "frosted look",
                 "the glass widgets", "glass widgets", "the glass widget", "glass widget",
                 "the glass transparency", "glass transparency", "the glass strength",
                 "glass strength"),
@@ -5551,6 +5557,25 @@ APP_SETTINGS: tuple = (
                         ("less transparent", "less"), ("less see through", "less")),
                on_value="on", off_value="off",
                noun="the glass look"),
+    # The two glass themes (2026-12-30), each app's own setting, off to start.
+    # "More" or "less" moves their shared slider a step and turns that one on.
+    # Paint and movement only, like the glass look above. Liquid Glass (the
+    # one like iOS) is on the PC only until the phone can bend light; Aurora
+    # Glass is on both (desktop: liquid.js; phone: Look.liquid).
+    AppSetting("liquid_glass", "Liquid Glass theme", (APP_PC,),
+               ("liquid glass", "the liquid glass", "the liquid glass theme",
+                "liquid glass theme", "the liquid glass look", "liquid glass look",
+                "the liquid glass transparency", "liquid glass transparency"),
+               choices=_GLASS_THEME_CHOICES,
+               on_value="on", off_value="off",
+               noun="Liquid Glass"),
+    AppSetting("aurora_glass", "Aurora Glass theme", (APP_PC, APP_PHONE),
+               ("aurora glass", "the aurora glass", "the aurora glass theme",
+                "aurora glass theme", "the aurora glass look", "aurora glass look",
+                "the aurora glass transparency", "aurora glass transparency"),
+               choices=_GLASS_THEME_CHOICES,
+               on_value="on", off_value="off",
+               noun="Aurora Glass"),
     # The floating "Atlas needs you" card (2026-12-19, the owner, of Claude
     # Duet's floating "Claude needs you" card: "I like this mini screen
     # preview that's interactive ... Can you integrate it into atlas for
@@ -5719,6 +5744,8 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
     shown = setting.value_words(value)
     if setting.key == "glass":
         return _glass_words(value, place), {"key": setting.key, "value": value}
+    if setting.key in ("liquid_glass", "aurora_glass"):
+        return _liquid_words(setting.noun, value, place), {"key": setting.key, "value": value}
     if setting.key == "floating_size":
         return _floating_size_words(value, surface, place), {"key": setting.key, "value": value}
     if setting.key == "animation_speed":
@@ -5792,6 +5819,21 @@ def _speed_words(value: str, place: str) -> str:
              "full": "full speed"}[value]
     return (f"On {place}, playing animations at {named}. To change it, say \"set "
             "animation speed to half speed\" (or three quarters or full speed).")
+
+
+def _liquid_words(name: str, value: str, place: str) -> str:
+    """The answer for one of the two glass themes (2026-12-30)."""
+    said = name.lower()
+    if value == "off":
+        return f"On {place}, turning off {name}. To undo it, say \"turn on {said}\"."
+    if value in ("more", "less"):
+        back = "less" if value == "more" else "more"
+        return (f"On {place}, turning on {name} and making it one step {value} "
+                f"see-through, if there is a step left. To change it back, say "
+                f"\"make the {said} {back} transparent\".")
+    return (f"On {place}, turning on {name}. For how see-through it is, say "
+            f"\"make the {said} more transparent\" (or less). To undo it, say "
+            f"\"turn off {said}\".")
 
 
 def _text_size_words(value: str, place: str) -> str:

@@ -2,6 +2,9 @@ package com.jarvis.client.ui.parts
 
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.mutableIntStateOf
+import com.jarvis.client.ui.theme.LocalLiquid
+import com.jarvis.client.ui.theme.LiquidGlass
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -173,6 +176,12 @@ fun Plate(
     // included: with no tone difference, None would leave no boundary at all.
     // An explicit `outline` from the caller always wins.
     val flat = chrome.surface1 == chrome.surface0
+    // The Liquid Glass theme (Liquid.kt): a plate with no colour of its own
+    // lets the field behind the screen through, under a rim lit from above. A
+    // plate a caller coloured (a warning) keeps that colour. High Contrast
+    // never gets here: the theme is off there.
+    val liquid = LocalLiquid.current
+    val pane = liquid.on && tone == null && outline == null
     val effectiveOutline = outline ?: when {
         flat -> chrome.hairlineStrong
         edges == PlateEdges.NONE -> null
@@ -193,7 +202,13 @@ fun Plate(
         modifier
             .fillMaxWidth()
             .clip(s)
-            .background(tone ?: chrome.surface1)
+            .background(
+                tone ?: if (pane) {
+                    chrome.surface1.copy(alpha = LiquidGlass.cardKeep(liquid.clear))
+                } else {
+                    chrome.surface1
+                },
+            )
             .then(
                 if (edges == PlateEdges.BEVEL) {
                     Modifier.drawBehind {
@@ -216,7 +231,18 @@ fun Plate(
                 },
             )
             .then(
-                if (effectiveOutline != null) {
+                if (pane) {
+                    val lit = if (chrome.dark) chrome.textHi else chrome.surface1
+                    Modifier.border(
+                        1.dp,
+                        Brush.verticalGradient(
+                            0f to lit.copy(alpha = if (chrome.dark) 0.45f else 1f),
+                            0.35f to chrome.hairline,
+                            1f to chrome.hairlineStrong,
+                        ),
+                        s,
+                    )
+                } else if (effectiveOutline != null) {
                     Modifier.border(1.dp, effectiveOutline, s)
                 } else {
                     Modifier

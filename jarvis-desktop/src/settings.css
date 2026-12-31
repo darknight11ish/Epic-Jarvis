@@ -2148,3 +2148,6 @@ body:not(.settings-ready) main.page {
   font: inherit;
   font-size: var(--text-sm);
 }
+
+/* The Liquid Glass slider (settings.js). */
+#liquid-clear { width: min(360px, 100%); accent-color: var(--accent); }
