@@ -220,6 +220,8 @@ READS_691 = (
 
 #: What did NOT get a reflex (see docs/JARVIS-API.md section 154 for why).
 NOT_BUILT = (
+    # ("scroll down", "scroll up" and "go back" LEFT this list on 2026-12-31:
+    # they work Atlas's own screens now - jarvis_own_screen.py.)
     "switch to cockpit mode",
     # ("switch to studio layout" LEFT this list on 2026-12-08: chat switches whole
     # layouts now - jarvis_ui_layout.py, test_ui_layout.py - so it IS built.)
@@ -234,9 +236,6 @@ NOT_BUILT = (
     # backend/test_replay.py. match() alone, which this list checks, has no
     # messages, so it still returns None here and the row stays.)
     "repeat that",
-    "scroll down",
-    "scroll up",
-    "go back",
     "go home",
 )
 
