@@ -1866,6 +1866,17 @@ def set_follow_through(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out, on_ok=("Done." if on else "Done - I won't ask how things went."))
 
 
+def set_just_results(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Tell me less": the same `jarvis_manner.handle_set` the Settings switch
+    calls, at once either way - wording only, so no card."""
+    try:
+        import jarvis_manner as MN
+    except Exception:
+        return _missing("telling you less")
+    code, out = MN.handle_set({"just_results": bool(on)})
+    return _say(code, out, on_ok="Done.")
+
+
 def set_voice_follows_face(on: bool, *, peer=None, local=None) -> Outcome:
     """`jarvis_voices.set_face_voice({"enabled": ...})` - at once, no card
     either way (jarvis_voices.py:1340)."""
@@ -2912,6 +2923,21 @@ SETTINGS_ROWS: tuple = (
         fallback=True,
         data_live=True),
     SettingRow(
+        "mn-just-results",
+        "just_results",
+        "",
+        "",
+        "mn-just-results-detail",
+        'Tell me less',
+        '',
+        12,
+        "manner",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True,
+        data_live=True),
+    SettingRow(
         "coach-enabled",
         "prompt_coach",
         "",
@@ -2919,7 +2945,7 @@ SETTINGS_ROWS: tuple = (
         "coach-enabled-detail",
         'Prompt coach',
         '',
-        12,
+        13,
         "prompt-coach",
         "desktop",
         indent=10,
@@ -2933,7 +2959,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Background learning',
         "",
-        13,
+        14,
         "learning",
         "desktop",
         indent=10,
@@ -2946,7 +2972,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Also remember sensitive topics automatically',
         "",
-        14,
+        15,
         "learning",
         "desktop",
         indent=10,
@@ -2959,7 +2985,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Save facts even when Atlas had to reword them',
         "",
-        15,
+        16,
         "learning",
         "desktop",
         indent=10,
@@ -2972,7 +2998,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Show who new emails are from',
         'The briefing lists who your newest unread emails are from (up to 5), next to how many there are. Off: the number only. Turning it on shows you an approval card first; turning it off happens at once.',
-        16,
+        17,
         "briefing-settings",
         "desktop",
         indent=10,
@@ -2985,7 +3011,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Alarms and urgent alerts',
         'Alarms and urgent "tell me when" alerts ring until dismissed. They break through Windows Focus Assist so you do not miss them.',
-        17,
+        18,
         "notifications",
         "desktop",
         indent=8,
@@ -2999,7 +3025,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Reminders, timers and to-dos',
         'Timers, reminders and to-do items chime once when they are due and offer Snooze.',
-        18,
+        19,
         "notifications",
         "desktop",
         indent=8,
@@ -3013,7 +3039,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Morning briefing',
         'Tells you when your morning briefing is ready to read in the Brain.',
-        19,
+        20,
         "notifications",
         "desktop",
         indent=8,
@@ -3027,7 +3053,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Website needs you (Solve it here)',
         'Tells you when a website or support chat pauses at a captcha or sign-in page.',
-        20,
+        21,
         "notifications",
         "desktop",
         indent=8,
@@ -3041,7 +3067,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Personalize Atlas',
         'Reminds you, once at launch, that the Personalize Atlas quiz is still unfinished.',
-        21,
+        22,
         "notifications",
         "desktop",
         indent=8,
@@ -3055,7 +3081,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Turn on quiet hours',
         "",
-        22,
+        23,
         "notifications",
         "desktop",
         indent=8,
@@ -3068,7 +3094,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Making pictures',
         "",
-        23,
+        24,
         "pictures",
         "desktop",
         indent=10,
@@ -3081,7 +3107,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Turn on Picture mode (slow)',
         "",
-        24,
+        25,
         "screen-look",
         "desktop",
         indent=10,
@@ -3094,7 +3120,7 @@ SETTINGS_ROWS: tuple = (
         "ws-enabled-detail",
         'Web search',
         '',
-        25,
+        26,
         "web-search",
         "desktop",
         indent=10,
@@ -3108,7 +3134,7 @@ SETTINGS_ROWS: tuple = (
         "ws-archive-detail",
         'Look up old pages in the web archive',
         '',
-        26,
+        27,
         "web-search",
         "desktop",
         indent=10,
@@ -3122,7 +3148,7 @@ SETTINGS_ROWS: tuple = (
         "ws-ask-detail",
         'Ask before every web search',
         '',
-        27,
+        28,
         "web-search",
         "desktop",
         indent=10,
@@ -3136,7 +3162,7 @@ SETTINGS_ROWS: tuple = (
         "dk-auto-detail",
         'Start web search by itself',
         '',
-        28,
+        29,
         "docker",
         "desktop",
         indent=12,
@@ -3160,7 +3186,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas use the windowless browser (Obscura)',
         "",
-        29,
+        30,
         "browser-engine",
         "desktop",
         indent=10,
@@ -3173,7 +3199,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Block ads and trackers',
         "",
-        30,
+        31,
         "browser-engine",
         "desktop",
         indent=10,
@@ -3186,7 +3212,7 @@ SETTINGS_ROWS: tuple = (
         "",
         '',
         "",
-        31,
+        32,
         "spending",
         "desktop",
         indent=12,
@@ -3203,7 +3229,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas run small Python scripts for sums and averages',
         "",
-        32,
+        33,
         "sandbox",
         "desktop",
         indent=10,
@@ -3218,7 +3244,7 @@ SETTINGS_ROWS: tuple = (
         (
         'Daylight when Windows is light, your dark theme when it is dark.\n'
         'A switch waits until Atlas is idle, never mid-approval.\n'),
-        33,
+        34,
         "appearance-card",
         "desktop",
         indent=8,
@@ -3235,7 +3261,7 @@ SETTINGS_ROWS: tuple = (
         'no text box. Drag it anywhere. Say "open a chat", or press\n'
         'Alt+Space, to bring up the real Atlas bar. Alt+Shift+F shows\n'
         'or hides this face (see Shortcuts below to change either key).\n'),
-        34,
+        35,
         "appearance-card",
         "desktop",
         indent=8,
@@ -3251,7 +3277,7 @@ SETTINGS_ROWS: tuple = (
         "Clicks on the floating face go to whatever is behind it, except on\n"
         'the animal itself - so it can still be dragged, and the face stops\n'
         'getting in the way of whatever is underneath. Off to start.\n'),
-        35,
+        36,
         "appearance-card",
         "desktop",
         indent=8,
@@ -3266,7 +3292,7 @@ SETTINGS_ROWS: tuple = (
         (
         "A small box in the bottom right corner, shown only while Atlas is\n"
         'working on something. On to start.\n'),
-        36,
+        37,
         "appearance-card",
         "desktop",
         indent=8,
@@ -3281,7 +3307,7 @@ SETTINGS_ROWS: tuple = (
         (
         'Off to start: the box hides itself once nothing is running, and\n'
         'comes back when Atlas starts on something.\n'),
-        37,
+        38,
         "appearance-card",
         "desktop",
         indent=8,
@@ -3297,7 +3323,7 @@ SETTINGS_ROWS: tuple = (
         'The two black windows the model servers run in at start-up. Off\n'
         'to start, so they run out of sight; their logs are kept either\n'
         'way. On is only for fixing a problem.\n'),
-        38,
+        39,
         "appearance-card",
         "desktop",
         indent=8,
@@ -3310,7 +3336,7 @@ SETTINGS_ROWS: tuple = (
         "sky-show-detail",
         'Show the sun and moon behind the face',
         '',
-        39,
+        40,
         "animal-options",
         "desktop",
         indent=12,
@@ -3327,7 +3353,7 @@ SETTINGS_ROWS: tuple = (
         'Picks quality and frame rate for this computer, and steps down\n'
         'if the face runs slow. On a capable graphics chip an animal can\n'
         'go up to Maximum.\n'),
-        40,
+        41,
         "animal-options",
         "desktop",
         indent=10,
@@ -3344,7 +3370,7 @@ SETTINGS_ROWS: tuple = (
         'opens the Atlas bar ready to type. Off: the button is not drawn\n'
         'there. The chat box, its Send and the microphone button are\n'
         'unchanged, and Alt+Space still opens the Atlas bar.\n'),
-        41,
+        42,
         "hud-window",
         "desktop",
         indent=8,
@@ -3373,7 +3399,7 @@ SETTINGS_ROWS: tuple = (
         "sec-app-lock-detail",
         'App lock',
         '',
-        42,
+        43,
         "security",
         "desktop",
         indent=8,
@@ -3387,7 +3413,7 @@ SETTINGS_ROWS: tuple = (
         "sec-private-detail",
         'Windows Hello for memory lists and chat history',
         '',
-        43,
+        44,
         "security",
         "desktop",
         indent=8,
@@ -3406,7 +3432,7 @@ SETTINGS_ROWS: tuple = (
         'recovery code is showing, or while a lock has something hidden. On\n'
         'a remote screen it then looks black or missing. Off: anything that\n'
         'can see your screen can see those too.'),
-        44,
+        45,
         "security",
         "desktop",
         indent=8,
@@ -3423,7 +3449,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas Desktop start and stop Atlas',
         "",
-        45,
+        46,
         "start-jarvis",
         "desktop",
         indent=10),
@@ -3435,7 +3461,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Start Atlas Desktop when Windows starts',
         "",
-        46,
+        47,
         "more-options",
         "desktop",
         indent=10),
@@ -4502,6 +4528,11 @@ BOOL_SETTINGS: tuple = (
                 "follow-through", "follow through", "the follow-through switch",
                 "asking how it went", "ask how it went"),
                "manner", set_follow_through),
+    # "Tell me less" (settings.html id="mn-just-results", 2026-12-31).
+    BoolSetting("just_results",
+               ("tell me less", "the tell me less switch", "just the results",
+                "just results", "shorter updates"),
+               "manner", set_just_results),
     # "Voice follows the face" (settings.html id="cv-face-switch"): a face may
     # pick its own voice. Cosmetic, at once, no card.
     BoolSetting("voice_follows_face",

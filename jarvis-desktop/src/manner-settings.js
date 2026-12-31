@@ -68,6 +68,7 @@ const TOUCH_ROWS = [
   ["pick_up", $("mn-pick-up"), $("mn-pick-up-detail")],
   ["learn_corrections", $("mn-learn-corrections"), $("mn-learn-corrections-detail")],
   ["follow_through", $("mn-follow-through"), $("mn-follow-through-detail")],
+  ["just_results", $("mn-just-results"), $("mn-just-results-detail")],
 ];
 
 /** The personality half of the answer (personalities.js). */

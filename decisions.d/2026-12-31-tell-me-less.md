@@ -1,0 +1,1 @@
+- **2026-12-31 — How much Atlas tells you is yours to set:** the owner asked to be able to shape how Atlas communicates ("tone down the frequency and cut the nuanced details I didn't want to know"). One switch, "Tell me less", off by default, in both apps and by chat. It never cuts approval cards, failures or safety warnings. Rules: none.

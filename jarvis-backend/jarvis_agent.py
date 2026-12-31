@@ -21970,10 +21970,16 @@ def manner_message(manner: Optional[str], *, crisis: bool = False,
     try:
         import jarvis_manner
         if jarvis_manner.personality_chosen(conversation_id):
-            return {"role": "system",
-                    "content": jarvis_manner.prompt_block(
-                        crisis_active=crisis, conversation_id=conversation_id)}
-        return {"role": "system", "content": jarvis_manner.note(manner)}
+            text = jarvis_manner.prompt_block(
+                crisis_active=crisis, conversation_id=conversation_id)
+            # "Tell me less" goes with a chosen personality too.
+            if text and jarvis_manner.touch_enabled("just_results"):
+                text += jarvis_manner.JUST_NOTE
+        else:
+            text = jarvis_manner.note(manner)
+        if crisis:  # calm support is never cut short
+            text = text.replace(jarvis_manner.JUST_NOTE, "")
+        return {"role": "system", "content": text}
     except Exception:
         return None
 

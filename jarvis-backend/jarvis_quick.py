@@ -4777,7 +4777,16 @@ _FLEX_CONTRACTIONS = (
 #: phrase -> the canonical sentence it means. EVERY rule exists because the
 #: audit measured that exact phrase going to the model; none is speculative,
 #: and each one is named in the suite's "lifts" list.
+#: Read before the flex rewrites: their prefix list takes "tell me" off.
+_TELL_LESS = re.compile(
+    r"^\s*(?:please\s+)?(?:tell me less|(?:just|only)(?: give| tell)?(?: me)? the results?)"
+    r"(?: from now on| please)?[.!]*\s*$", re.IGNORECASE)
+
 _FLEX_REWRITES = (
+    # How much Atlas says (the owner, 2026-12-31). "tell me more" is left to
+    # the model on purpose: it is a follow-up question about the last answer.
+    (re.compile(r"^(?:(?:show|tell)(?: me)? )?(?:every|each) step(?: from now on| please)?$"),
+     "turn on steps under answers"),
     # "what tools are currently on" / "which tools are active"
     (re.compile(r"^(?:which|what)(?: of your)? (?:tools|functions|abilities|skills|plugins) "
                 r"(?:are|is)(?: currently)?"
@@ -4911,7 +4920,8 @@ def match(text, now: Optional[float] = None,
         # ONLY on a miss, the same shape as the meta-instruction above, so every
         # sentence that already matched keeps the answer it had - the audit's
         # no-regression list is pinned in backend/test_chat_flexibility.py.
-        flex = flex_normalise(text)
+        flex = ("turn on tell me less" if _TELL_LESS.match(text)
+                else flex_normalise(text))
         if flex and flex != text:
             got = _match(flex, now, conversation, said)
     # EVERYDAY WORDING FOR A SETTING (2026-12-20, the settings review). The
@@ -27808,6 +27818,9 @@ CHANGE_BY_ASKING = frozenset({
     # "Ask how things went" (2026-12-12): the same - one gentle line, at once,
     # no card (jarvis_settings_registry.set_follow_through).
     "follow_through",
+    # "Tell me less" (2026-12-31): the same - wording only, at once, no card
+    # (jarvis_settings_registry.set_just_results).
+    "just_results",
     # The Anti-Slop filter (2026-10-28): instant in both directions, no card
     # either way (jarvis_settings_registry.set_antislop). Its reader answers a
     # real True/False (`_read_antislop`), so the read-back below is a read and
