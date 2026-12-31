@@ -12450,6 +12450,23 @@
       "reason": "switch present on the desktop Settings page"
     },
     {
+      "key": "live_without_voice_training",
+      "names": [
+        "atlas live without voice training",
+        "live without voice training",
+        "using atlas live without training my voice",
+        "using atlas live without voice training"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on atlas live without voice training",
+      "turn_off": "turn off atlas live without voice training",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases and the Voice switch in both apps work; no SETTINGS_ROWS row names it (2026-12-30)"
+    },
+    {
       "key": "voice_check_locked",
       "names": [
         "only checking my voice on a locked phone",

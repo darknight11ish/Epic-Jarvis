@@ -59,6 +59,9 @@ fn linter() -> &'static Mutex<LintGroup> {
         // version of the checker, and a release build cannot recover from
         // that: the whole app would close. It stays off.
         group.config.set_rule_enabled("ModalOf", false);
+        // It offers "chi an" for a slip like "chian", and hides the spelling
+        // rule's real words. Without it the spelling rule answers.
+        group.config.set_rule_enabled("SplitWords", false);
         // A page heading is the writer's to capitalise.
         group.config.set_rule_enabled("UseTitleCase", false);
         Mutex::new(group)
@@ -211,6 +214,16 @@ mod tests {
         assert_eq!(found[0].kind, "spelling");
         assert!(found[0].words.iter().any(|w| w == "library"), "{found:?}");
         assert!(found[0].words.len() <= MAX_CHOICES);
+    }
+
+    #[test]
+    fn a_split_word_is_not_offered_when_a_real_single_word_is() {
+        for text in ["The chian was broken.", "We sat on the chian by the gate."] {
+            let found = check(text).unwrap();
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(!found[0].words.is_empty(), "{found:?}");
+            assert!(found[0].words.iter().all(|w| !w.contains(' ')), "{found:?}");
+        }
     }
 
     #[test]

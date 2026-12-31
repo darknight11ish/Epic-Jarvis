@@ -114,6 +114,9 @@ const DOS: &[(&str, &[&str])] = &[
     ("notice", &["person", "keep", "remove"]),
     ("skip_question", &["person", "id"]),
     ("page_new", &["person", "title"]),
+    ("page_aside", &["person", "page", "back"]),
+    ("person_rename", &["person", "name"]),
+    ("preset_answer", &["act"]),
     ("page_save", &["person", "page", "text", "was"]),
     ("page_state", &["person", "page", "state"]),
     ("page_order", &["person", "pages"]),
@@ -345,6 +348,18 @@ pub async fn stories_do(
     Ok(answer(status, &text))
 }
 
+/// Closes the Story desk once its page has saved (windows.rs asks it first).
+/// Its own window only: the page holds no permission to destroy any other.
+#[tauri::command]
+pub async fn stories_close(window: tauri::WebviewWindow) -> Result<(), String> {
+    if window.label() != crate::windows::STORIES_LABEL {
+        return Err("Only the Story desk can close itself this way.".to_string());
+    }
+    window
+        .destroy()
+        .map_err(|e| format!("unable to close the Story desk: {e}"))
+}
+
 /// Opens the Story desk. `async` for the reason `commands::open_faces` is:
 /// building a window inside a plain command deadlocks on Windows.
 #[tauri::command]
@@ -514,7 +529,7 @@ mod tests {
         ] {
             assert!(body_of(&json!({ "do": verb })).is_ok(), "{verb}");
         }
-        assert_eq!(DOS.len(), 44);
+        assert_eq!(DOS.len(), 47);
         for (verb, key) in [
             ("notice", "keep"),
             ("notice", "remove"),

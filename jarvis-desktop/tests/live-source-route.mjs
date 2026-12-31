@@ -97,12 +97,12 @@ check("src/main.js: send() takes the live option and calls liveBeforeSend", () =
   console.log(`      main.js:${sig}  send() signature; main.js:${call}  liveBeforeSend(isLive, provenance)`);
 });
 
-check("src/main.js: liveBeforeSend() needs BOTH live and provenance voice", () => {
+check("src/main.js: liveBeforeSend() needs BOTH live and spoken words", () => {
   const line = requireLine(main,
-    "state.liveTurn = Boolean(isLive) && provenance === \"voice\" && liveOnHere();",
+    "state.liveTurn = Boolean(isLive) && isSpoken(provenance) && liveOnHere();",
     "src/main.js");
   const fn = main.slice(main.lastIndexOf("function liveBeforeSend(", main.indexOf(
-    "state.liveTurn = Boolean(isLive) && provenance === \"voice\" && liveOnHere();")));
+    "state.liveTurn = Boolean(isLive) && isSpoken(provenance) && liveOnHere();")));
   assert.ok(fn.includes("function liveBeforeSend(isLive, provenance)"),
     "the assignment is not inside liveBeforeSend(isLive, provenance)");
   console.log(`      main.js:${line}  a typed mark can never become a Live turn`);

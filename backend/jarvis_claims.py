@@ -699,6 +699,18 @@ CLAIMS_RAN_COMMAND = re.compile(
     r"(?:commands?|scripts?|programs?)\b", re.I)
 
 
+#: "I've put that idea in for you." with the card still waiting (Story desk field test,
+#: 2026-12-30): "put" was in no verb list. It needs a thing AND a place or "for you", so
+#: "I've put it simply" and "I've put together a list" are not claims.
+CLAIMS_PUT = re.compile(
+    r"\bi(?:'ve|\u2019ve|\s+have)?\s+(?:(?:just|now|already|also|gone\s+ahead\s+and)\s+)?"
+    r"(?:put|popped|jotted|filed|entered|slipped|tucked)\s+"
+    r"(?:(?:that|this|the|your|a|an)\s+(?:new\s+)?(?:idea|note|card|story|entry|item|words?|one)|it|that|this|them)\s+"
+    r"(?:(?:in|down|on|up)(?:\s+there)?(?:\s+for\s+you\b|\s*[.!]*\s*$)"
+    r"|(?:(?:in|on|into|onto|to|under)\s+)(?:the|your|[\w']+'s)\s+[\w' ]{0,20}?"
+    r"(?:board|story|stories|desk|notes?|list|journal|calendar|file)\b)", re.I)
+
+
 def sentence_claims_action(sentence: str) -> bool:
     """True when ONE sentence says an action was taken.
 
@@ -717,6 +729,7 @@ def sentence_claims_action(sentence: str) -> bool:
         return False
     delegated = CLAIMS_DELEGATED.search(sentence)
     if not (CLAIMS_DONE.search(sentence)
+            or CLAIMS_PUT.search(sentence)
             or CLAIMS_SCHEDULE_DONE.search(sentence)
             or _PROPOSED_SCHEDULE.search(sentence)
             or CLAIMS_GITHUB_DONE.search(sentence)
@@ -1226,7 +1239,10 @@ _SHOWN_OPENED_CLAIM = re.compile(
     r"|\b(?:it|that|this)(?:'s|\s+is)\s+(?:now\s+)?open\s+"
     r"(?:on|in)\s+(?:your|the)\s+(?:screen|window)\b"
     r"|\bi(?:'ve|\s+have|\s+just|\s+now)\s+"
-    r"(?:opened|shown|displayed|put|brought)\s+(?:it|that|this|them)\b",
+    r"(?:opened|shown|displayed)\s+(?:it|that|this|them)\b"
+    # "put"/"brought" only counts with the screen: "I've put that idea in" shows nothing.
+    r"|\bi(?:'ve|\s+have|\s+just|\s+now)\s+(?:put|brought)\s+(?:it|that|this|them)\s+"
+    r"(?:up\b|on(?:to)?\s+(?:your|the)\s+screen\b)",
     re.I)
 
 #: "It's been sent." / "That has been sent." - the short pronoun confirmation.

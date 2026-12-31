@@ -1501,6 +1501,9 @@ class MainActivity : FragmentActivity() {
         // The one voice-check setting: read the PC's answer when the card is
         // shown. A read only - nothing is changed by opening Settings.
         LaunchedEffect(Unit) { JarvisRuntime.voiceCheckRead() }
+        val liveUntrainedOn by JarvisRuntime.liveUntrained.collectAsState()
+        val liveUntrainedNotice by JarvisRuntime.liveUntrainedNotice.collectAsState()
+        LaunchedEffect(Unit) { JarvisRuntime.liveUntrainedRead() }
 
         WakeWordSwitchesCard(
             state = wakeWord,
@@ -1591,6 +1594,9 @@ class MainActivity : FragmentActivity() {
             voiceCheck = voiceCheckOn,
             onVoiceCheck = { on -> lifecycleScope.launch { JarvisRuntime.setVoiceCheck(on) } },
             voiceCheckNotice = voiceCheckNotice,
+            untrained = liveUntrainedOn,
+            onUntrained = { on -> lifecycleScope.launch { JarvisRuntime.setLiveUntrained(on) } },
+            untrainedNotice = liveUntrainedNotice,
             // "Listen while my PC is off" (2026-12-13): this phone's own switch.
             wakeAway = wakeAwayOn,
             onWakeAway = { on -> JarvisRuntime.settings.setWakeAway(on) },

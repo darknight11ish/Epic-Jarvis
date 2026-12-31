@@ -551,7 +551,7 @@ def after_quick(body, own_words: str, intent: str = "", now: Optional[float] = N
         return after_answer(body.get("conversation_id"), own_words or "",
                             first_turn=len(users) == 1, off=off_record(body),
                             live=last.get("live") is True,
-                            spoken=spoken or last.get("provenance") == "voice", now=now, want=want)
+                            spoken=spoken or last.get("provenance") in ("voice", "voice_unverified"), now=now, want=want)
     except Exception:
         return ""
 

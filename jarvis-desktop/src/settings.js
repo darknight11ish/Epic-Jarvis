@@ -5563,6 +5563,8 @@ const vc = {
   check: $("voice-check"),
   last: $("voice-last"),
   talk: $("voice-talk"),
+  untrained: $("voice-untrained"),
+  untrainedNote: $("voice-untrained-note"),
   wake: $("voice-wake"),
   verifier: $("voice-verifier"),
   stopWord: $("voice-stop-word"),
@@ -5662,8 +5664,53 @@ function vcPaint(status) {
   paintOneMoment();
 }
 
+/* "Use Atlas Live without voice training" (2026-12-30; live.rs
+   `live_untrained`). The box shows only what the PC says: an ON still waiting
+   for its card is not ticked. */
+function paintUntrained(answer) {
+  if (!vc.untrained) return;
+  const known = Boolean(answer) && typeof answer.on === "boolean";
+  if (known) vc.untrained.checked = answer.on;
+  vc.untrained.disabled = !known;
+  vcLine(vc.untrainedNote, answer && answer.waiting
+    ? "Waiting for your approval on the card."
+    : "");
+}
+
+async function loadUntrained() {
+  if (!IS_TAURI || !vc.untrained) return;
+  try {
+    paintUntrained(await invoke("live_untrained", { enabled: null }));
+  } catch (error) {
+    vc.untrained.disabled = true;
+    vcLine(vc.untrainedNote, scProblemWords(error));
+  }
+}
+
+if (vc.untrained) {
+  vc.untrained.addEventListener("change", async () => {
+    const enabled = vc.untrained.checked;
+    vc.untrained.disabled = true;
+    try {
+      const answer = await invoke("live_untrained", { enabled });
+      if (answer && answer.waiting) {
+        vc.untrained.checked = false;
+        vc.untrained.disabled = false;
+        vcLine(vc.untrainedNote, answer.message || "Waiting for your approval on the card.");
+      } else {
+        paintUntrained(answer);
+        vcLine(vc.untrainedNote, (answer && answer.message) || "");
+      }
+    } catch (error) {
+      await loadUntrained();
+      vcLine(vc.untrainedNote, scProblemWords(error));
+    }
+  });
+}
+
 async function loadVoice() {
   if (!IS_TAURI || !vc.card) return;
+  loadUntrained();
   const seq = ++vcReadSeq;
   let answer;
   try {

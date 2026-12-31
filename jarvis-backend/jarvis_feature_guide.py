@@ -795,6 +795,12 @@ def _read_one_moment():
     return M.one_moment_enabled() is True
 
 
+def _read_live_without_voice_training():
+    """"Use Atlas Live without voice training": jarvis_live's own saved switch."""
+    import jarvis_live as M
+    return M.untrained_setting() is True
+
+
 def _read_voice_check_locked():
     """2026-11-03: "Only check my voice on a locked phone", read from the
     module that owns the rule - jarvis_live.voice_check_setting() is the same
@@ -1021,6 +1027,7 @@ STATE_READERS = {
     # 2026-11-03: "Check my voice when my phone is locked" (the owner's ask).
     # Its one rule lives in jarvis_live.voice_check_needed(); this reads the
     # same answer the PC acts on, never a second copy.
+    "live_without_voice_training": _read_live_without_voice_training,
     "voice_check_locked": _read_voice_check_locked,
     # 2026-11-08: the auto Wi-Fi reconnect (owner ruling Q4) is a registry
     # switch, so it gets its state reader here like every other one - "is

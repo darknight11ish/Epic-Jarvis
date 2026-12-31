@@ -577,6 +577,12 @@ data class Heard(
      */
     @SerialName("screen_aloud") val screenAloud: Boolean = false,
     /**
+     * Atlas Live with no trained voice (2026-12-30): no voice check ran on
+     * this clip, so the phone's own "read remembered answers aloud" setting
+     * does not apply to it. False from an older PC.
+     */
+    @SerialName("unverified_voice") val unverifiedVoice: Boolean = false,
+    /**
      * The clip had less speech than a command needs, so the PC would not
      * act on it (since 2026-09-24; false from an older PC). [reason] is the
      * PC's own "say a little more" sentence, and it is shown as it is.

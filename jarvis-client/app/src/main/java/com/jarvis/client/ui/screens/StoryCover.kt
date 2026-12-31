@@ -55,6 +55,7 @@ internal fun StoryCoverScreen(
     story: StoryController,
     desk: StoryDesk.Desk,
     p: StoryDesk.Person,
+    family: Boolean,
     onClose: () -> Unit,
 ) {
     val chrome = LocalChrome.current
@@ -83,7 +84,7 @@ internal fun StoryCoverScreen(
                 CoverText(story, p, "subtitle", "Subtitle")
                 CoverText(story, p, "author", "Name at the bottom")
             }
-            "prompt" -> CoverResult(story, p)
+            "prompt" -> CoverResult(story, p, family)
             "shape", "place" -> {
                 Text(
                     if (here == "shape") "What shape is it for?" else "Where should the picture sit?",
@@ -215,7 +216,7 @@ private fun CoverIdeasBlock(story: StoryController, p: StoryDesk.Person, typed: 
 }
 
 @Composable
-private fun CoverResult(story: StoryController, p: StoryDesk.Person) {
+private fun CoverResult(story: StoryController, p: StoryDesk.Person, family: Boolean) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val chrome = LocalChrome.current
@@ -251,7 +252,11 @@ private fun CoverResult(story: StoryController, p: StoryDesk.Person) {
         maxLines = 24,
     )
     // What to look at, and who will read it, both before the Copy button.
-    got?.look?.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = chrome.warnInk) }
+    got?.let { g ->
+        StoryDesk.looks(g, family).forEach {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = chrome.warnInk)
+        }
+    }
     Text(
         got?.sent ?: "Atlas does not send this anywhere. Whoever you paste it to can read it.",
         style = MaterialTheme.typography.bodyMedium,

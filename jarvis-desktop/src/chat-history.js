@@ -86,6 +86,8 @@ export const MAX_EXCHANGES = 60;
 export const PROVENANCE = Object.freeze([
   "typed",
   "voice",
+  // Said while Atlas Live runs with no trained voice: nobody checked who.
+  "voice_unverified",
   "shared",
   "clipboard",
   "pasted",

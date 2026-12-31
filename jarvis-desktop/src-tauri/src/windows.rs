@@ -958,8 +958,78 @@ pub fn show_settings_at(app: &AppHandle, place: &str) -> Result<(), String> {
     show_settings(app)
 }
 
+/// One open means one window (field test 2026-12-30: two Story desks). Two
+/// callers could both see "no window yet" while the first was still building.
+/// Not a held lock, so it cannot deadlock the main thread: the second caller is
+/// told to leave it to the first.
+pub(crate) struct Opening(&'static str);
+
+static OPENING: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+
+pub(crate) fn claim_open(label: &'static str) -> Option<Opening> {
+    let mut held = OPENING.lock().unwrap_or_else(|e| e.into_inner());
+    if held.contains(&label) {
+        return None;
+    }
+    held.push(label);
+    Some(Opening(label))
+}
+
+impl Drop for Opening {
+    fn drop(&mut self) {
+        let mut held = OPENING.lock().unwrap_or_else(|e| e.into_inner());
+        held.retain(|one| *one != self.0);
+    }
+}
+
+#[cfg(test)]
+mod opening_tests {
+    use super::*;
+
+    #[test]
+    fn a_second_open_waits_for_the_first() {
+        let first = claim_open("test-window");
+        assert!(first.is_some());
+        assert!(claim_open("test-window").is_none());
+        assert!(claim_open("test-other").is_some());
+        drop(first);
+        assert!(claim_open("test-window").is_some());
+    }
+
+    /// Every fixed-name window claims its name before it looks for itself.
+    #[test]
+    fn every_opener_claims_first() {
+        for (source, labels) in [
+            (
+                include_str!("windows.rs"),
+                &[
+                    "SETTINGS_LABEL",
+                    "BRAIN_LABEL",
+                    "FACES_LABEL",
+                    "STORIES_LABEL",
+                    "FEATURES_LABEL",
+                    "ONBOARDING_LABEL",
+                    "WHATS_NEW_LABEL",
+                    "FLOATING_LABEL",
+                ][..],
+            ),
+            (include_str!("live.rs"), &["BADGE_LABEL"][..]),
+            (include_str!("look.rs"), &["BADGE_LABEL"][..]),
+            (include_str!("progress_box.rs"), &["BOX_LABEL"][..]),
+            (include_str!("show_where.rs"), &["OUTLINE_LABEL"][..]),
+        ] {
+            for label in labels {
+                assert!(source.contains(&format!("claim_open({label})")), "{label}");
+            }
+        }
+    }
+}
+
 /// [`show_settings`] without the app lock. Only lock.rs calls this.
 pub(crate) fn show_settings_unlocked(app: &AppHandle) -> Result<(), String> {
+    let Some(_opening) = claim_open(SETTINGS_LABEL) else {
+        return Ok(());
+    };
     let place = take_pending_settings_place();
     if let Some(window) = app.get_webview_window(SETTINGS_LABEL) {
         window
@@ -1104,6 +1174,9 @@ fn take_pending_place() -> Option<&'static str> {
 
 /// [`show_brain`] without the app lock. Only lock.rs calls this.
 pub(crate) fn show_brain_unlocked(app: &AppHandle) -> Result<(), String> {
+    let Some(_opening) = claim_open(BRAIN_LABEL) else {
+        return Ok(());
+    };
     let place = take_pending_place();
     if let Some(window) = app.get_webview_window(BRAIN_LABEL) {
         window
@@ -1155,6 +1228,9 @@ pub const FACES_LABEL: &str = "faces";
 /// 900px the chips wrap to three lines and the controls stop reading as one
 /// bar.
 pub fn show_faces(app: &AppHandle) -> Result<(), String> {
+    let Some(_opening) = claim_open(FACES_LABEL) else {
+        return Ok(());
+    };
     if let Some(window) = app.get_webview_window(FACES_LABEL) {
         window
             .show()
@@ -1199,7 +1275,42 @@ pub fn show_stories(app: &AppHandle) -> Result<(), String> {
 }
 
 /// [`show_stories`] without the app lock. Only lock.rs and it call this.
+/// Asks the Story desk page to save before it goes; a page with no answer just closes.
+const BEFORE_CLOSE: &str = "window.Stories && window.Stories.beforeClose \
+    ? window.Stories.beforeClose() : window.__TAURI__.core.invoke('stories_close')";
+
+/// Ask on the first press; a second press within a minute closes.
+fn close_should_ask(asked: Option<std::time::Instant>, now: std::time::Instant) -> bool {
+    asked.is_none_or(|at| now.saturating_duration_since(at) > std::time::Duration::from_secs(60))
+}
+
+#[cfg(test)]
+mod story_close_tests {
+    use super::*;
+
+    #[test]
+    fn the_second_press_closes() {
+        let start = std::time::Instant::now();
+        assert!(close_should_ask(None, start));
+        let soon = start + std::time::Duration::from_secs(5);
+        assert!(!close_should_ask(Some(start), soon));
+        let later = start + std::time::Duration::from_secs(90);
+        assert!(close_should_ask(Some(start), later));
+    }
+
+    #[test]
+    fn the_page_may_close_its_own_window() {
+        let caps = include_str!("../capabilities/stories.json");
+        assert!(!caps.contains("core:window:allow-destroy"));
+        assert!(BEFORE_CLOSE.contains("stories_close"));
+        assert!(BEFORE_CLOSE.contains("beforeClose"));
+    }
+}
+
 pub(crate) fn show_stories_unlocked(app: &AppHandle) -> Result<(), String> {
+    let Some(_opening) = claim_open(STORIES_LABEL) else {
+        return Ok(());
+    };
     if let Some(window) = app.get_webview_window(STORIES_LABEL) {
         window
             .show()
@@ -1238,11 +1349,25 @@ pub(crate) fn show_stories_unlocked(app: &AppHandle) -> Result<(), String> {
 
     let handle = app.clone();
     let desk = window.clone();
+    let asked = std::sync::Mutex::new(None::<std::time::Instant>);
     window.on_window_event(move |event| match event {
         // So the next opening does not come back at the size of the screen.
-        tauri::WindowEvent::CloseRequested { .. } => {
+        tauri::WindowEvent::CloseRequested { api, .. } => {
             if desk.is_fullscreen().unwrap_or(false) {
                 let _ = desk.set_fullscreen(false);
+            }
+            // The page saves what was typed, then closes itself (stories-write.js).
+            // A second press closes anyway, so a stuck page can never trap the window.
+            let mut asked = asked
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if close_should_ask(*asked, std::time::Instant::now()) {
+                *asked = Some(std::time::Instant::now());
+                if desk.eval(BEFORE_CLOSE).is_ok() {
+                    api.prevent_close();
+                }
+            } else {
+                *asked = None;
             }
         }
         tauri::WindowEvent::Destroyed => crate::stories::end_family(&handle),
@@ -1270,6 +1395,9 @@ pub const FEATURES_LABEL: &str = "features";
 /// walkthrough, so a stray entry in that store cannot move a window that has no
 /// business being there.
 pub fn show_features(app: &AppHandle) -> Result<(), String> {
+    let Some(_opening) = claim_open(FEATURES_LABEL) else {
+        return Ok(());
+    };
     if let Some(window) = app.get_webview_window(FEATURES_LABEL) {
         window
             .show()
@@ -1314,6 +1442,9 @@ pub const ONBOARDING_LABEL: &str = "onboarding";
 /// resizable: five short screens of plain text do not need a resize handle,
 /// and giving it one invites a half-width window that wraps mid-sentence.
 pub fn show_onboarding(app: &AppHandle) -> Result<(), String> {
+    let Some(_opening) = claim_open(ONBOARDING_LABEL) else {
+        return Ok(());
+    };
     if app.get_webview_window(ONBOARDING_LABEL).is_some() {
         // Already open — a second setup pass, or a replay pressed while the
         // walkthrough is up, must not open two.
@@ -1345,6 +1476,9 @@ pub const WHATS_NEW_LABEL: &str = "whats-new";
 /// only when there is something it has not shown before, otherwise it closes
 /// it again. Nothing here reads or decides anything.
 pub fn show_whats_new(app: &AppHandle) -> Result<(), String> {
+    let Some(_opening) = claim_open(WHATS_NEW_LABEL) else {
+        return Ok(());
+    };
     if app.get_webview_window(WHATS_NEW_LABEL).is_some() {
         return Ok(());
     }
@@ -2183,6 +2317,9 @@ pub fn step_floating_size(app: &AppHandle, bigger: bool) -> Result<f64, String> 
 /// permission instead (`capabilities/floating.json`) and hands the frame
 /// only a state id and the appearance document, never the queue itself.
 pub fn show_floating(app: &AppHandle) -> Result<(), String> {
+    let Some(_opening) = claim_open(FLOATING_LABEL) else {
+        return Ok(());
+    };
     if let Some(window) = app.get_webview_window(FLOATING_LABEL) {
         return window
             .show()

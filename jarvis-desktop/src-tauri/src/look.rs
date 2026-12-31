@@ -783,6 +783,9 @@ pub fn toggle_from_tray(app: &AppHandle) {
 /// Atlas's own pictures of the screen - whether Windows honours that for
 /// every capture method is checked on the owner's PC, not here.
 pub fn show_badge(app: &AppHandle) -> Result<(), String> {
+    let Some(_opening) = crate::windows::claim_open(BADGE_LABEL) else {
+        return Ok(());
+    };
     if let Some(window) = app.get_webview_window(BADGE_LABEL) {
         return window
             .show()

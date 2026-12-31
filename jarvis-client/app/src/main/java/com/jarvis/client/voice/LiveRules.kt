@@ -247,6 +247,40 @@ object LiveRules {
     /** How the PC's "no voice trained yet" refusal starts (jarvis_live.NEEDS_VOICE). */
     const val NEEDS_VOICE = "Atlas Live didn't start: it needs your voice trained first"
 
+    /**
+     * The reminder to train your voice, during a Live session with none
+     * (backend/jarvis_live.py, the owner, 2026-12-30): "Not now" hides it,
+     * "Don't remind me" switches it off, "on" switches it back. The words
+     * shown are the PC's own (`untrained_words`, `reminder`).
+     */
+    const val TRAIN_VOICE = "Train my voice"
+    const val NOT_NOW = "Not now"
+    const val NO_REMINDERS = "Don't remind me"
+    const val REMIND_AGAIN = "Remind me again"
+
+    fun reminderBody(action: String): String = "{\"do\":\"voice_reminder\",\"action\":\"$action\"}"
+
+    /**
+     * The switch "Use Atlas Live without voice training" (the PC's, off by
+     * default). A null [enabled] reads it; true raises one card on the PC.
+     */
+    const val UNTRAINED_LABEL = "Use Atlas Live without voice training"
+    const val UNTRAINED_TURN_ON = "Turn it on"
+    const val UNTRAINED_TURN_OFF = "Turn it off"
+    const val UNTRAINED_WHAT = "Atlas Live can then start from a button before your voice is " +
+        "trained. Atlas cannot tell who is speaking, so by voice it only adds timers, " +
+        "reminders and to-dos or cancels a timer; web searches, lights, plugs and fans " +
+        "ask on a card; private answers are shown, not read aloud; and this phone has " +
+        "to be unlocked."
+    const val UNTRAINED_UNKNOWN = "Your PC has not answered yet."
+
+    fun untrainedBody(enabled: Boolean?): String =
+        if (enabled == null) "{\"do\":\"untrained\"}" else "{\"do\":\"untrained\",\"enabled\":$enabled}"
+
+    /** While a session without voice training runs, the phone says whether it is locked. */
+    fun unlockedBody(locked: Boolean): String =
+        "{\"do\":\"unlocked\",\"device\":\"phone\",\"locked\":$locked}"
+
     /** Fixed lines Atlas SAYS (jarvis_live.LINES). */
     val LINES: Map<String, String> = linkedMapOf(
         "started" to "I'm listening.",

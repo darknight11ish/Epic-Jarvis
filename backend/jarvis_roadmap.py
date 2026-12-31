@@ -344,6 +344,24 @@ _P_ADD = _rx(r"(?:add|save|put)\s+(?:this\s+(?:as\s+(?:a\s+|an\s+)?)?|a\s+new\s+
              r"(?:road\s?map\s+)?idea(?:\s+(?:to|on)\s+(?:the\s+|my\s+)?road\s?map)?"
              r"(?:\s*[:,-]\s*|\s+that\s+|\s+about\s+|\s+)?(.{0,4000}?)")
 _P_ADD2 = _rx(r"(?:add|put)\s+this\s+(?:to|on)\s+(?:the\s+|my\s+)?road\s?map(?:\s*[:,-]\s*(.{0,4000}?))?")
+#: The list is public, so an idea goes there only when the command itself says
+#: roadmap, right after the verb (the owner, 2026-12-30). The words being saved
+#: never count.
+_ADD_NAMED = re.compile(
+    _LEAD + r"(?:add|save|put)\s+(?:(?:this|that|it)\s+(?:as\s+)?)?(?:(?:a|an)\s+)?(?:(?:new|another)\s+)?"
+    r"(?:road\s?map\s+(?:idea|item|entry)\b|(?:idea\s+)?(?:to|on|onto)\s+(?:(?:the|my|our)\s+)?road\s?map\b)", re.I)
+
+
+def names_roadmap(text: str) -> bool:
+    return bool(_ADD_NAMED.match(str(text or "").strip()))
+
+
+def add_shaped(text: str) -> bool:
+    """An "add ... idea" sentence, whether or not it names the roadmap."""
+    said = str(text or "").strip()
+    return bool(_P_ADD.match(said) or _P_ADD2.match(said))
+
+
 _P_MARK = _rx(r"(?:mark|set)\s+(.{1,120}?)\s+(?:as\s+|to\s+)?" + _STATUS_RX + _ON)
 _P_MOVE = _rx(r"move\s+(.{1,120}?)\s+(?:to|into|back\s+to)\s+" + _STATUS_RX + _ON)
 
@@ -375,6 +393,8 @@ def parse(text: str, ideas: Callable[[], list] = load) -> Optional[tuple]:
     for rx in (_P_ADD2, _P_ADD):
         m = rx.match(head)
         if m:
+            if not names_roadmap(head):
+                return None            # asked about instead: jarvis_story_people.hear_change
             return "add", {"text": (m.group(1) or "").strip()}
     for rx in (_P_MARK, _P_MOVE):
         m = rx.match(head)
@@ -549,7 +569,7 @@ def plan_add(text: str, files: Optional[list] = None) -> dict:
             raise Refused("That link carries a sign-in in it, so I did not add it.")
     words = _one_line(_URL.sub("", text or ""))
     if not words:
-        raise Refused('What is the idea? Say "add this idea: ..." with a few words.')
+        raise Refused('What is the idea? Say "add an idea to the roadmap: ..." with a few words.')
     if _SECRET.search(text or ""):
         raise Refused("That holds something that looks like a password or key, and the "
                       "repository is public, so I did not add it.")
@@ -606,7 +626,7 @@ def index_markdown(ideas: list) -> str:
     """docs/roadmap/README.md: how it works, then every idea by status."""
     out = ["# Atlas roadmap", "",
            "Ideas and work in progress, one file each. In Atlas, ask \"what's in progress?\" "
-           "or open the Roadmap screen. To change it, say \"add this idea: ...\" or "
+           "or open the Roadmap screen. To change it, say \"add an idea to the roadmap: ...\" or "
            "\"mark ... done\": Atlas shows a card and, on your yes, pushes to the branch "
            "`%s` for you to merge. Pictures and documents go in `attachments/<idea>/`." % BRANCH, ""]
     for s in STATUSES:

@@ -1959,6 +1959,21 @@ def set_voice_check_locked(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+def set_live_untrained(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Use Atlas Live without voice training" (the owner, 2026-12-30), off by
+    default: `jarvis_live.request_untrained`, OFF at once, ON is ONE card."""
+    try:
+        import jarvis_live as LV
+    except Exception:
+        return _missing("Atlas Live without voice training")
+    try:
+        code, out = LV.request_untrained({"enabled": bool(on)})
+    except Exception as exc:
+        return Outcome(False, f"That could not be saved ({type(exc).__name__}), "
+                              f"so nothing was changed.")
+    return _say(code, out)
+
+
 # --- the voice-check group (jarvis_voice_enroll.stage, 2026-12-02) --------
 # The review of 2026-12-02 (docs: claude project "settings by chat and Live")
 # found nine voice settings the Settings -> Voice page changes through
@@ -4568,6 +4583,11 @@ BOOL_SETTINGS: tuple = (
                # flipped talk-to-type (measured 2026-12-02,
                # t_the_wake_words_own_title_points_at_the_working_phrase).
                None, set_talk_to_type),
+    BoolSetting("live_without_voice_training",
+               ("atlas live without voice training", "live without voice training",
+                "using atlas live without training my voice",
+                "using atlas live without voice training"),
+               None, set_live_untrained),
     BoolSetting("voice_check_locked",
                ("only checking my voice on a locked phone",
                 "checking my voice only on a locked phone",

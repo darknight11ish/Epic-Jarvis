@@ -6922,10 +6922,66 @@ def _run_github_plan(args: dict, state, **_unused) -> dict:
                     "after another. Anything not listed will ask on its own card."}
 
 
+#: THE ONLY TOOLS an unverified voice may use (Atlas Live without voice
+#: training; the owner's picks of 2026-12-30). Anyone near the microphone, a TV
+#: included, may be speaking, so this is a list of what IS allowed and every
+#: other tool - today's and any added later - is refused. Reads show on the
+#: screen (neither app reads a private tool's answer aloud). `web_search` and
+#: `home_control` (lights only) still ask on a card, every time.
+UNCHECKED_TOOLS = frozenset({
+    "set_timer", "set_reminder", "todo_add",
+    "cancel_scheduled",     # timers only (_cancel_scheduled)
+    "coming_up", "calendar_read", "email_check", "notes_search", "goals_list",
+    "home_read", "calculator", "feature_guide", "atlas_abilities",
+    "web_search", "home_control",
+})
+UNCHECKED_REFUSED = (
+    "refused: the owner's voice isn't trained, so Atlas can't tell who spoke, and this "
+    "is not something it does for an unchecked voice. Nothing was changed and nobody "
+    "was asked. Tell them plainly they can type it, or train their voice.")
+UNCHECKED_LIGHTS_ONLY = (
+    "refused: the owner's voice isn't trained, so by voice only lights, plugs and fans "
+    "can be asked for, on a card. Nothing was changed. Tell them plainly they can type "
+    "it, or train their voice.")
+#: Home Assistant's domains for a light, a plug and a fan; on and off only.
+UNCHECKED_HOME = ("light", "switch", "fan")
+UNCHECKED_HOME_SERVICES = ("turn_on", "turn_off", "toggle")
+UNCHECKED_DATA_TARGETS = frozenset({"entity_id", "label_id", "floor_id", "area_id",
+                                    "device_id", "target"})
+
+
+def _unchecked_refusal(name, args) -> str:
+    """"" when an unverified voice may use this call, else why not."""
+    if name not in UNCHECKED_TOOLS:
+        return UNCHECKED_REFUSED
+    if name == "set_reminder" and (args or {}).get("alarm") is True:
+        return UNCHECKED_REFUSED
+    if name == "home_control":
+        targets = home_targets(args or {})
+        domain = str((args or {}).get("domain") or "")
+        if domain not in UNCHECKED_HOME or not targets \
+                or str((args or {}).get("service") or "") not in UNCHECKED_HOME_SERVICES \
+                or any(not str(t).startswith(domain + ".") for t in targets):
+            return UNCHECKED_LIGHTS_ONLY
+        # Home Assistant also takes targets inside `data`, which would reach
+        # devices the check above never saw: whole rooms, floors or labels.
+        data = (args or {}).get("data")
+        if data and (not isinstance(data, dict) or UNCHECKED_DATA_TARGETS & set(data)):
+            return UNCHECKED_LIGHTS_ONLY
+    return ""
+
+
+def _voice_unchecked(watch) -> bool:
+    """Was this turn said by a voice nobody checked (an untrained Atlas Live
+    session, jarvis_live.mark_unverified)? Then no window or grant the owner
+    opened covers it: every such step asks on its own card."""
+    return getattr(watch, "provenance", None) == "voice_unverified"
+
+
 def _github_window(watch, name: str, args: dict, state, action_name: str) -> dict:
     """Whether an open plan or trusted window covers this prepared GitHub call."""
     none = {"run": False, "new": ""}
-    if not str(name).startswith("github_") or name == PLAN_TOOL:
+    if not str(name).startswith("github_") or name == PLAN_TOOL or _voice_unchecked(watch):
         return none
     try:
         import jarvis_trusted
@@ -10669,13 +10725,18 @@ def _cancel_scheduled(args: dict, sched) -> dict:
     args = args or {}
     jid = str(args.get("id") or "").strip()
     words = " ".join(str(args.get("text") or "").split())
+    # An unchecked voice (Atlas Live without voice training) cancels timers only.
+    timers = sched.timers() if args.get("timers_only") is True else None
+    if timers is not None and jid and jid not in [str(t.get("id")) for t in timers]:
+        return {"ok": False, "error": "Only a timer can be cancelled by voice before your "
+                                      "voice is trained. Nothing was changed."}
     if not jid:
         if not words:
             return {"ok": False,
                     "error": "Say which one to cancel: give me its id, or the words "
                              "it was set with."}
         needle = words.lower()
-        hits = [j for j in sched.listed()
+        hits = [j for j in (sched.listed() if timers is None else timers)
                 if needle in " ".join(str(j.get("text") or "").split()).lower()]
         if not hits:
             return {"ok": False,
@@ -11106,6 +11167,23 @@ REPEAT_NOT_ASKED = (
     "or how often?")
 
 
+SCHEDULE_VOICE_UNCHECKED = (
+    "refused: the owner's voice isn't trained, so Atlas can't tell who spoke, and it "
+    "does not change their reminders or lists from this. Nothing was changed. Tell them "
+    "plainly they can type it, or train their voice.")
+
+
+def _own_add_unchecked(name: str, watch) -> bool:
+    """A new timer, reminder or to-do (or a timer cancelled) said by an
+    unchecked voice, in a turn that read nothing but the schedule: done without
+    the not-your-words refusal (the owner's picks: these work without
+    training)."""
+    return (name in ("set_timer", "set_reminder", "todo_add", "cancel_scheduled")
+            and _voice_unchecked(watch)
+            and not (watch.tainted or watch.app_context
+                     or any(n != "coming_up" for n in watch.read)))
+
+
 def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, say_step,
                    watch) -> None:
     """A scheduler tool: straight to jarvis_schedule, no gate (SCHEDULE_TOOLS)."""
@@ -11115,13 +11193,14 @@ def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, 
         say_step("tool_refused", name)
         step["outcome"] = "refused"
         result = {"ok": False, "error": TODO_NOT_ADDED}
-    elif name != "coming_up" and watch is not None and (
+    elif name != "coming_up" and watch is not None and not _own_add_unchecked(name, watch) and (
             watch.quieting_needs_a_person(ignore_read=("coming_up",))
             if name in SCHEDULE_QUIETING
             else watch.note_needs_a_person(ignore_read=("coming_up",))):
         say_step("tool_refused", name)
         step["outcome"] = "refused"
-        result = {"ok": False, "error": SCHEDULE_AFTER_OUTSIDE}
+        result = {"ok": False, "error": (SCHEDULE_VOICE_UNCHECKED if _voice_unchecked(watch)
+                                         else SCHEDULE_AFTER_OUTSIDE)}
     elif (name == "set_reminder" and isinstance(args.get("repeat"), dict)
           and not any(_SAID_REPEAT.search(t) for t in _newest_user_texts(convo, 3))):
         say_step("tool_refused", name)
@@ -11133,6 +11212,9 @@ def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, 
         try:
             import jarvis_schedule
             sched = jarvis_schedule.get()
+            if name == "cancel_scheduled":
+                # Set here, whatever the model sent.
+                args = dict(args or {}, timers_only=_voice_unchecked(watch))
             result = _schedule_run(name, args, sched, time.time())
             if name != "coming_up" and result.get("ok"):
                 # The sentence that asked is a command, not a fact to learn
@@ -13785,6 +13867,9 @@ class _Out:
         #: `card_answered` sets it and puts the one owner-readable sentence in
         #: the answer, so a turn with two lapsed cards still says it once.
         self.card_lapsed = False
+        #: An "I've done it" sentence was held back before a card that now waits:
+        #: the heartbeat says so once, in the answer itself.
+        self.claim_held = False
         #: How this turn tells the owner a plain line in the answer itself.
         #: run_local_turn sets it to its own `tell_owner`; an _Out built by a
         #: suite with no turn keeps None and then says nothing.
@@ -13851,6 +13936,9 @@ class _Out:
                 mark_expired_notices_told()
 
 
+CARD_WAITING_LINE = "It is not done yet: it is waiting for your yes on the card."
+
+
 def _heartbeat(out: _Out, stop: threading.Event, every: float, delay: float) -> None:
     """Keepalives and status lines, until `stop` is set. Runs beside the turn.
 
@@ -13865,6 +13953,12 @@ def _heartbeat(out: _Out, stop: threading.Event, every: float, delay: float) -> 
                 and now - out.status_since >= delay):
             out.status_said = True
             out.send(_status_line(word))
+            if word == "approval" and out.claim_held and out.owner_line is not None:
+                out.claim_held = False
+                try:
+                    out.owner_line(CARD_WAITING_LINE)
+                except Exception:                           # noqa: BLE001 - the status said it already
+                    pass
         elif now - out.last >= every:
             out.send(b": keepalive\n\n" if out.sse else b"\n")
 
@@ -14096,6 +14190,8 @@ _THOUGHT_LABEL = re.compile(r"\s*thought(?:[ \t]*\r?\n\s*|[ \t]+(?=[A-Z]))")
 #: ..." - so a sentence that merely begins with the word is left alone.
 _LATER_THOUGHT = re.compile(r"\n[ \t]*thought\s+(?=I\b|The user\b)")
 _LATER_THOUGHT_STARTS = ("thought I ", "thought The user ")
+_LONE_THOUGHT = re.compile(r"\n[ \t]*thought\s*\Z")
+_SENTENCE_END = ('.', '!', '?', '"', ')')
 
 
 class _ThinkStripper:
@@ -14120,12 +14216,15 @@ class _ThinkStripper:
         self._labelled = False       # it began with a bare "thought"
         self._held = ""              # a line that may yet prove to be one
         self._dropping = False       # one began: the rest is the thought
+        self._said = ""              # the last word character given out
 
     def _tags(self):
         return [t for pair in self.PAIRS for t in pair]
 
     def feed(self, text: str) -> str:
-        return self._without_later_thought(self._feed(text))
+        out = self._without_later_thought(self._feed(text))
+        self._said = out.rstrip()[-1:] or self._said
+        return out
 
     def _without_later_thought(self, text: str) -> str:
         if self._dropping:
@@ -14207,6 +14306,13 @@ class _ThinkStripper:
         """What is left at the end. An unfinished think block is dropped."""
         rest = self._without_later_thought(self._flush())
         rest, self._held = rest + self._held, ""
+        # The channel's label left alone at the very end (field test 2026-12-30).
+        # Only after a finished sentence: "One\nthought" is someone's words.
+        found = _LONE_THOUGHT.search(rest)
+        if found and (rest[:found.start()].rstrip()[-1:] or self._said) in _SENTENCE_END:
+            rest = rest[:found.start()]
+        if self._had_words and rest.strip() == "thought":
+            return ""
         return rest
 
     def _flush(self) -> str:
@@ -15582,6 +15688,8 @@ _MAX_SCAN_CHARS = 250_000
 #: as not the owner's own words everywhere it matters". A value not listed
 #: here reads as "unknown".
 OWN_WORDS = frozenset({"typed", "voice"})
+#: Said out loud, checked or not (the spoken style only, never trust).
+SPOKEN_PROVENANCE = ("voice", "voice_unverified")
 _NOT_OWN_WORDS = {"pasted": "was pasted in, not typed",
                   # Never "own words" here, whatever the coach's learning
                   # setting says: that setting is about learning only.
@@ -16381,7 +16489,9 @@ class _TurnWatch:
         self.newest_raw = ""         # the newest question's words as sent (side talk)
         if users:
             i = max(j for j, m in enumerate(raw) if m.get("role") == "user")
-            self.spoken = raw[i].get("provenance") == "voice"   # with_spoken_note
+            # `voice_unverified` is spoken too (the spoken style applies); it
+            # is still not the owner's own words (_NOT_OWN_WORDS).
+            self.spoken = raw[i].get("provenance") in SPOKEN_PROVENANCE   # with_spoken_note
             self.live = self.spoken and raw[i].get("live") is True      # with_live_note
             self.screen = _screen_mark_of(raw[i])
             self.cut_off = cut_off_words(raw[i].get("interrupted"))
@@ -19061,7 +19171,8 @@ def _github_fix_write_grant(watch, name: str, action: str, args=None):
     A file or module that cannot be read answers None: a grant fails closed,
     exactly like every other standing permission in this project.
     """
-    if name != "github_fix_and_push" or action != GITHUB_MODE_GRANT_ACTION:
+    if name != "github_fix_and_push" or action != GITHUB_MODE_GRANT_ACTION \
+            or _voice_unchecked(watch):
         return None
     if _lockdown_on():
         return None
@@ -21193,7 +21304,8 @@ def _live_request(request: Optional[dict]) -> bool:
     _TurnWatch make. Anything unreadable is not Live."""
     msgs = (request or {}).get("messages") if isinstance(request, dict) else None
     users = [m for m in (msgs or []) if isinstance(m, dict) and m.get("role") == "user"]
-    return bool(users) and users[-1].get("provenance") == "voice" and users[-1].get("live") is True
+    return bool(users) and users[-1].get("provenance") in SPOKEN_PROVENANCE \
+        and users[-1].get("live") is True
 
 
 def _model_pick_switch(choice, cur: dict, *, announce=None, crisis: bool = False,
@@ -23802,6 +23914,7 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    capability_card: Optional[dict] = None,
                    conversation_id: Optional[str] = None,
                    learned: Optional[dict] = None,
+                   standing: bool = True,
                    web_note: bool = False, emoji_own: str = "",
                    reaction: str = "") -> list:
     """The notes a local turn adds to its (already trimmed) messages, in
@@ -23870,7 +23983,9 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
         # just after the manner note. No rules, or paused, is "" - nothing
         # added, the same bytes as before. Never on a crisis turn, which the
         # calm support block owns.
-        out = with_standing_rules_note(out)
+        # Not for a voice nobody checked: the rules are the owner's own words.
+        if standing:
+            out = with_standing_rules_note(out)
     if not spoken:
         # The typed answer's layout (jarvis_answer_style.py, 2026-11-25):
         # bullet points when an answer has several parts. Never on a spoken
@@ -24629,12 +24744,19 @@ WARM_LAST: dict = {}
 _WARM_LAST_LOCK = threading.Lock()
 
 
+def _looks_unverified(request) -> bool:
+    """The newest user message was said by a voice nobody checked."""
+    msgs = request.get("messages") if isinstance(request, dict) else None
+    users = [m for m in (msgs or []) if isinstance(m, dict) and m.get("role") == "user"]
+    return bool(users) and users[-1].get("provenance") == "voice_unverified"
+
+
 def _looks_temporary(request) -> bool:
     """jarvis_hud._temporary_chat's test: `temporary: true`, or a game or
     role-play (jarvis_intake.game_or_roleplay, on the owner's own words)."""
     if not isinstance(request, dict):
         return False
-    if request.get("temporary") is True:
+    if request.get("temporary") is True or _looks_unverified(request):
         return True
     try:
         import jarvis_intake
@@ -25449,7 +25571,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # the end of the turn (which already skips brought_up for private). The
     # empty answer keeps every downstream use (`next_time["note"]`,
     # `next_time["ids"]`) valid, so ordinary turns are unchanged.
-    if private:
+    if private or _voice_unchecked(watch):
         next_time = {"note": "", "ids": []}
     else:
         next_time = _next_time_due(watch, messages, req)
@@ -25668,7 +25790,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # A web-search approval that really is in force, read from the store on
         # every round (it can start or end inside one turn), and held out of the
         # room like every other note so it can never overflow the window.
-        grant_line = _grant_prompt_line(conv_id)
+        grant_line = "" if _voice_unchecked(watch) else _grant_prompt_line(conv_id)
         if grant_line:
             room -= estimate_tokens({"role": "system", "content": grant_line})
         # Its own tool dossier (2026-11-04), only when this turn is about one of
@@ -25752,6 +25874,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             capability_card=capability_card,
             conversation_id=conv_id if isinstance(conv_id, str) else None,
             learned=learned,
+            standing=not _voice_unchecked(watch),
             web_note=(offer_tools and "web_search" in offer["shown"]
                       and _wants_fresh(diet_question)),
             emoji_own=question_text, reaction=reaction_note)
@@ -26040,6 +26163,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 emit(_safe)
             if claim_gate.dropped or claim_gate.narrated:
                 replaced_claims.append(claim_gate)
+            if claim_gate.dropped and rnd.tool_calls():
+                out.claim_held = True
         if holding and not rnd.tool_calls():
             # The round that answers: the table and its checked sentence go out.
             # (A round that asks for another tool sends nothing of its words.)
@@ -26496,8 +26621,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # _allowed_tools), so the step stays owed - owed_take is not called -
         # for the next ordinary turn instead of being spent where it could
         # never have been used. OWED_TTL_SECONDS bounds that wait.
+        # Nor on a turn said by a voice nobody checked: the approved step is
+        # the owner's, and stays owed.
         if (not private and not watch.crisis and cur["feature"] != "vision"
-                and not model_said_no):
+                and not model_said_no and not _voice_unchecked(watch)):
             owed_run_turn(conv_id, convo, steps, say_step, announce, out, watch,
                           names, offer["extra"], checker, tell_owner)
         last: Optional[_Round] = None
@@ -28980,7 +29107,7 @@ def cloud_postscript(answer_text: str, messages=None) -> list:
         newest, messages = {}, ()
     content = newest.get("content")
     words = (content if isinstance(content, str) else _text_of(content)).lower()
-    spoken = newest.get("provenance") == "voice"
+    spoken = newest.get("provenance") in SPOKEN_PROVENANCE
     try:
         lines = postscript_lines(str(answer_text or ""), (),
                                  owner_words=words, spoken=spoken,
@@ -30066,6 +30193,15 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "content": _tool_content({"ok": False, "error": problem})})
         return
     tool = every[name]
+    if _voice_unchecked(watch):
+        # Before anything is planned or anyone asked (UNCHECKED_TOOLS).
+        why = _unchecked_refusal(name, args)
+        if why:
+            steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+            say_step("tool_refused", name)
+            convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                          "content": _tool_content({"ok": False, "error": why})})
+            return
     if _offline_refuses(name):
         # Offline mode (jarvis_offline.py): these reach the internet through a
         # helper the socket block cannot see (the search box on this PC, git,
@@ -30943,7 +31079,8 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # "Lights, plugs and fans without a card" (LIGHTS_WITHOUT_CARD): with the
     # owner's setting on, a light, plug or fan the owner named in their own
     # words, in a turn nothing from outside shaped, runs with no card.
-    lights_ok = name == "home_control" and _lights_without_card(state, watch)
+    lights_ok = (name == "home_control" and not _voice_unchecked(watch)
+                 and _lights_without_card(state, watch))
     # "Stop asking for harmless phone actions" (PHONE_WITHOUT_CARD): an app on
     # the owner's list that they named, or a media key, in a turn nothing from
     # outside shaped, runs with no card. Read like the lights setting, and
@@ -31246,6 +31383,11 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                   "error": "refused: " + NOBODY_ASKED_SANDBOX_WORDS.format(
                       name=name, action=vaction),
                   "gate": NOBODY_ASKED_WHY.format(tier=vtier, action=vaction)}
+    elif name == "home_control" and _voice_unchecked(watch) and not _a_person_said_yes(verdict):
+        # A light asked for by a voice nobody checked waits for a tap, even
+        # where this line was loosened (the owner's pick of 2026-12-30).
+        say_step("tool_refused", name)
+        result = {"ok": False, "error": UNCHECKED_LIGHTS_ONLY}
     elif out.gone:
         # Approved - but the app that asked has gone, so nobody would see
         # what it did or the answer that followed. Not run; the owner is told
@@ -31555,7 +31697,8 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     # this card is untouched: the refusals above (a secret in the words, no
     # key, ddgs missing, a card too long to show) still happen before anything
     # is sent, and every other tool still asks under its own action.
-    grant = None if _lockdown_on() else web_search_grant(watch.conversation_id)
+    grant = (None if _lockdown_on() or _voice_unchecked(watch)
+             else web_search_grant(watch.conversation_id))
     step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
     # Opening the top results too (jarvis_search.read_top). Not under
     # Lockdown, and not when the owner set page reading to "never".

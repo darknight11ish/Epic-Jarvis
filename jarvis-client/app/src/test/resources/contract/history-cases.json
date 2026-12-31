@@ -342,7 +342,7 @@
         {
           "question": "what does it say",
           "answer": "It says.",
-          "provenance": null
+          "provenance": "voice_unverified"
         }
       ],
       "trimmed": false,

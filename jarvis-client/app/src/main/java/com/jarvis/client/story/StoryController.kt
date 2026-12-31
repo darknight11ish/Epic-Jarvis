@@ -74,6 +74,10 @@ class StoryController(
 
     private val _desk = MutableStateFlow<StoryDesk.Desk?>(null)
     val desk: StateFlow<StoryDesk.Desk?> = _desk.asStateFlow()
+    private val _offer = MutableStateFlow<StoryDesk.PresetOffer?>(null)
+
+    /** The preset offer, kept until answered: the PC only sends it once in a while. */
+    val presetOffer: StateFlow<StoryDesk.PresetOffer?> = _offer.asStateFlow()
     private val _person = MutableStateFlow<StoryDesk.Person?>(null)
     val person: StateFlow<StoryDesk.Person?> = _person.asStateFlow()
     private val _detail = MutableStateFlow<StoryDesk.RecordingDetail?>(null)
@@ -210,7 +214,10 @@ class StoryController(
     suspend fun loadDesk(): StoryDesk.Answer = busily {
         val a = get(StoryDesk.deskPath())
         if (a.ok) {
-            StoryDesk.desk(a.body)?.let { _desk.value = it }
+            StoryDesk.desk(a.body)?.let { d ->
+                _desk.value = d
+                d.presetOffer?.let { _offer.value = it }
+            }
         } else if (a.code == 404 || a.code == 501) {
             _desk.value = StoryDesk.NO_DESK
         }
@@ -329,6 +336,38 @@ class StoryController(
         StoryDesk.profileBody(personId, called, relation, born, place, about, photo, goal, notice),
         alsoDesk = true,
     )
+
+    /** Moves a mistaken page out of the story, or puts it back. Nothing is erased. */
+    suspend fun setPageAside(personId: String, pageId: String, back: Boolean = false) = change(
+        personId,
+        StoryDesk.body("page_aside", personId) {
+            put("page", pageId)
+            if (back) put("back", true)
+        },
+        alsoDesk = true,
+    )
+
+    /** A new name (and folder) for someone. The answer's "person" is their new id. */
+    suspend fun renamePerson(personId: String, name: String): StoryDesk.Answer = busily {
+        refreshWaiting()
+        // A recording still on this phone is addressed to the old name.
+        if (_waiting.value.any { it.person == personId }) {
+            val said = "Send or delete their recordings on this phone first, then change the name."
+            _message.value = said
+            return@busily StoryDesk.Answer(false, said)
+        }
+        val a = post(StoryDesk.body("person_rename", personId) { put("name", name) })
+        if (a.ok) loadDesk()
+        a
+    }
+
+    /** The one tap on the preset offer: "switch" raises the usual approval card on the PC. */
+    suspend fun answerPresetOffer(act: String): StoryDesk.Answer = busily {
+        _offer.value = null
+        val a = post(StoryDesk.presetAnswerBody(act))
+        if (a.said.isNotEmpty()) _message.value = a.said
+        a
+    }
 
     // ---------------------------------------------------- board and notes ----
 

@@ -3,7 +3,7 @@
 The owner's feature list, as data: 214 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 959ced29b873f5c4e937bf820546d197b7a744a39143acd34089dc81665fa3db); the apps' Features pages read their own
+`features/features.json` (sha256 3e33d050e97c5a6039eb035badf5d1a2f9fdd4576416b9344bee3772403c1b51); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "959ced29b873f5c4e937bf820546d197b7a744a39143acd34089dc81665fa3db"
+SOURCE_SHA256 = "3e33d050e97c5a6039eb035badf5d1a2f9fdd4576416b9344bee3772403c1b51"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -205,7 +205,7 @@ FEATURES = (
         "what": "A back-and-forth voice conversation you start and stop, with no wake word between turns.",
         "where": "Press Start Live in the Atlas bar, or say \"Hey Atlas, let's talk\". On the phone, Live on Home or the Quick Settings tile. A PC hotkey can start and end it (asked for once, off until you pick one).",
         "asks": "Cards are still decided by tapping, never by voice. Ending Live never asks.",
-        "limit": "Not full-duplex, so a turn takes a couple of seconds. Your voice is checked once per Live session, not on every sentence, and side remarks meant for someone else are ignored and not kept.",
+        "limit": "Not full-duplex, so a turn takes a couple of seconds. Your voice is checked once per Live session, not on every sentence, and side remarks meant for someone else are ignored and not kept. It needs your voice trained, unless you turn on \"Use Atlas Live without voice training\" (off by default, one card): then it starts from a button, the phone must be unlocked, by voice it only adds timers, reminders and to-dos or cancels a timer, and web searches, lights, plugs and fans ask on a card.",
         "surface": "both",
         "covers": ["safety.live-stop", "talking", "phone-live"],
     },

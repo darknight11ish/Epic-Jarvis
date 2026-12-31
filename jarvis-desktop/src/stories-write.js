@@ -212,12 +212,13 @@ function transcriptView(compact) {
         : "There is no transcript yet. Make one to see the words here."));
       return;
     }
-    fill(list, ...data.lines.map((line) => {
+    fill(list, ...data.lines.map((line, n) => {
+      const until = data.lines[n + 1] ? data.lines[n + 1].at : 1e9;
       const row = make("li", { class: "sw-line", dataset: { i: String(line.i) } });
       const words = make("button", { type: "button", class: "sw-words", onclick: () => goTo(line) },
         make("span", { class: "sw-time" }, fmt(line.at)),
         make("span", { class: "sw-who" }, line.speaker), make("span", { class: "sw-text" }, line.words));
-      if (marksShown().some((m) => m.out && m.rec === L.rec && line.at >= m.at && line.at < m.until)) {
+      if (marksShown().some((m) => m.out && m.rec === L.rec && line.at <= m.until && until > m.at)) {
         row.classList.add("out");
         row.append(make("span", { class: "sw-kept" }, "Kept out"));
       }
@@ -643,7 +644,7 @@ function renderMarks() {
 }
 
 async function putOnBoard(text, extra = {}) {
-  const reply = await S.do({ do: "card", person: personId(), text, col: "ask", tag: "question", by: "me", ...extra });
+  const reply = await S.do({ do: "card", person: personId(), text, col: "ask", tag: "question", by: "atlas", ...extra });
   S.toast(reply.ok ? "On the board, under \"To ask\"." : reply.said, !reply.ok);
   if (reply.ok) S.reload();
 }
@@ -817,7 +818,31 @@ function renderPages() {
   fill(node, make("h3", {}, "Pages"),
     make("div", { class: "sw-row" }, title, S.talkButton(title)), button("New page", add, "st-btn st-primary"),
     items.length ? make("ul", { class: "sw-items" }, ...items)
-      : make("p", { class: "sw-hint" }, "No pages yet. Give one a title to begin."));
+      : make("p", { class: "sw-hint" }, "No pages yet. Give one a title to begin."),
+    W.page ? S.confirmButton("Set this page aside", "Set it aside? It is not deleted", setPageAside) : null,
+    (p.pages_aside || []).length ? make("details", {},
+      make("summary", {}, `Pages put aside (${p.pages_aside.length})`),
+      make("ul", { class: "sw-items" }, ...p.pages_aside.map((g) => make("li", { class: "sw-row" },
+        make("span", {}, g.title), button("Put back", async () => {
+          const reply = await S.do({ do: "page_aside", person: personId(), page: g.id, back: true });
+          S.toast(reply.said, !reply.ok);
+          if (reply.ok) await S.reload();
+        }))))) : null);
+}
+
+async function setPageAside() {
+  if (!W.page || !(await savePage())) return;
+  const page = W.page;
+  const reply = await S.do({ do: "page_aside", person: page.person, page: page.id });
+  S.toast(reply.said, !reply.ok);
+  if (!reply.ok || W.page !== page) return;
+  stopReading();
+  Object.assign(W, { page: null, text: null, dirty: false, conflict: "", editor: null });
+  clearTimeout(W.timer);
+  renderCenter();
+  renderEditor();
+  redrawLines();
+  await S.reload();
 }
 
 async function openPage(id, fresh) {
@@ -902,6 +927,21 @@ async function leavePage() {
   leaveWarned = false;
   return true;
 }
+
+S.guard(leavePage);
+
+/* The window's close button (windows.rs): the app cannot rely on "beforeunload", so the
+   PC side asks here first. Pressing close a second time closes anyway. */
+S.beforeClose = async () => {
+  if (!(await leavePage())) return false;           // the words are saved first, whatever else
+  if (S.recordingBusy && S.recordingBusy()) {
+    S.toast("A recording is still going. Stop it before you close, or press close again.", true);
+    return false;
+  }
+  const core = window.__TAURI__ && window.__TAURI__.core;
+  if (core) await core.invoke("stories_close");
+  return true;
+};
 
 window.addEventListener("beforeunload", (e) => {
   if (!W.dirty) return;

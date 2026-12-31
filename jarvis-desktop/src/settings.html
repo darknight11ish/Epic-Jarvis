@@ -942,6 +942,20 @@
           <p class="sc-line" id="voice-check"></p>
           <p class="sc-line" id="voice-last" hidden></p>
           <p class="sc-line" id="voice-talk"></p>
+
+          <h3 class="subhead">Use Atlas Live without voice training</h3>
+          <p class="note">
+            Atlas Live can then start from a button before your voice is trained.
+            Atlas cannot tell who is speaking, so by voice it only adds timers,
+            reminders and to-dos or cancels a timer; web searches, lights, plugs and
+            fans ask on a card; private answers are shown, not read aloud; and your
+            phone has to be unlocked.
+          </p>
+          <label class="satellite-switch">
+            <input id="voice-untrained" class="tick" type="checkbox" disabled />
+            <span>Use Atlas Live without voice training</span>
+          </label>
+          <p class="sc-line" id="voice-untrained-note" role="status" hidden></p>
           <p class="sc-line" id="vt-model" hidden>
             <span id="vt-model-text"></span>
             <a id="vt-model-link" href="#" data-external="true" hidden></a>
@@ -4796,7 +4810,7 @@
         <div id="as-rows"></div>
         <div class="block" id="roadmap">
           <h3 class="subhead" id="rm-title">Work in progress and ideas</h3>
-          <p class="note">From your copy of the repository. To change it, tell Atlas: "add this idea: ..." or "mark ... done". A card comes first.</p>
+          <p class="note">From your copy of the repository. To change it, tell Atlas: "add an idea to the roadmap: ..." or "mark ... done". A card comes first.</p>
           <div id="rm-rows"></div>
           <p class="status" id="rm-status" role="status"></p>
         </div>

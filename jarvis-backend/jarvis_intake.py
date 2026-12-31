@@ -230,6 +230,11 @@ def owner_turns(messages: Iterable, origin: str) -> list[dict]:
         # A marker on the message can only take it out.
         if m.get("origin") not in (None, ORIGIN_OWNER):
             continue
+        # Said by a voice nobody checked (Atlas Live without voice training,
+        # 2026-12-30): maybe a TV or a guest, so never learned from - on that
+        # turn or when it comes back as history on a later typed one.
+        if m.get("provenance") == "voice_unverified":
+            continue
         if is_jarvis_authored(text):
             continue
         # Already queued word for word by remember_from_turn(). Letting the

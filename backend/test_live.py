@@ -123,7 +123,7 @@ class Clock:
 
 
 class World:
-    def __init__(self, voice_ready=None, mode="active", ready=True):
+    def __init__(self, voice_ready=None, mode="active", ready=True, untrained_ok=None):
         self.clock = Clock()
         self.cards = []
         self.locked = None
@@ -143,6 +143,7 @@ class World:
                              cards_waiting=lambda: self.cards,
                              windows_locked=lambda: self.locked,
                              voice_ready=voice_ready or (lambda d: None),
+                             untrained_ok=untrained_ok or (lambda d: False),
                              power_mode=lambda: self.mode, warm=warm,
                              warm_ready=lambda: self.ready["ready"])
 
@@ -1119,7 +1120,10 @@ def t_status_and_events_carry_no_words():
                "starting", "starting_words",
                # Added 2026-12-19: Live errands' counts, ids and states
                # (jarvis_live_errands.summary) - never a question or answer.
-               "errands"}
+               "errands",
+               # Added 2026-12-30: an untrained session's sign and reminder -
+               # fixed words and booleans only (test_live_untrained.py).
+               "untrained", "untrained_words", "reminder", "voice_reminders"}
     check("every event is the status and nothing else", w.events and all(
         k == "live" and set(d) == allowed for k, d in w.events), w.events[:1])
     fixed = (set(L.PAUSE_WORDS.values()) | set(L.HINT_WORDS.values())
@@ -2284,6 +2288,12 @@ def t_the_module_keeps_to_itself():
     # Its writer is cut out the same way, and its file is read back below to
     # prove it holds the one choice word and nothing else.
     writes_nothing_else = re.sub(r"def set_open_apps_on[\s\S]*?\n\n\ndef ", "", writes_nothing_else)
+    # 2026-12-30: and the reminder to train the voice (when it was last shown,
+    # how many times, switched off) - no words, no audio. Cut out the same way
+    # and read back below.
+    writes_nothing_else = re.sub(r"def _write_reminder[\s\S]*?\n\n\ndef ", "", writes_nothing_else)
+    # And the switch "Use Atlas Live without voice training": one boolean.
+    writes_nothing_else = re.sub(r"def _save_untrained[\s\S]*?\n\n\ndef ", "", writes_nothing_else)
     check("it writes no file except its own settings (no audio, no words, no numbers)",
           not re.search(r"write_text|write_bytes|(?<!url)open\(", writes_nothing_else))
     setting_tmp = Path(tempfile.mkdtemp(prefix="jarvis-live-setting-"))
@@ -2300,6 +2310,14 @@ def t_the_module_keeps_to_itself():
         opened = json.loads(L._open_apps_path().read_text(encoding="utf-8"))
         check("...and the open-apps file holds nothing but the one choice word",
               moved.get("ok") is True and opened == {L.OPEN_APPS_SETTING: "pc"}, opened)
+        L._save_untrained(True)
+        switch = json.loads(L._untrained_path().read_text(encoding="utf-8"))
+        check("...and the untrained-Live file holds only the one boolean",
+              list(switch.values()) == [True], switch)
+        L._due_reminder(1800000000.0)
+        kept = json.loads(L._reminder_path().read_text(encoding="utf-8"))
+        check("...and the reminder file holds only when and how often it was shown",
+              set(kept) == {"last", "n"}, kept)
     finally:
         L._config_dir = real_config
         shutil.rmtree(setting_tmp, ignore_errors=True)
