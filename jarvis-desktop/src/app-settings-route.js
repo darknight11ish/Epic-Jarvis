@@ -14,8 +14,7 @@
  * PC never sends one to the PC app, and a route that did would change nothing.
  */
 
-import { nextGlassLevel, readGlassLevel, saveGlass, saveGlassLevel } from "./glass-look.js";
-import { readClear, readLiquid, saveClear, saveLiquid, stepClear } from "./liquid.js";
+import { applyGlassChange } from "./glass-choice.js";
 import {
   saveAnimationSpeed, saveFrameRate, saveMotionArea, saveMotionStyle, saveThemeColours,
 } from "./motion.js";
@@ -62,9 +61,9 @@ export const PC_KEYS = Object.freeze({
   motion_moon: ["on", "off"],
   // How switches move (2026-12-20): this computer's own, in switch-style.js.
   toggle_style: ["importance", "charge", "drop", "plain"],
-  // The glass look (2026-12-19): this computer's own, in glass-look.js.
+  // The one "Glass" setting (2026-12-19): this computer's own, glass-choice.js.
   // low/medium/high/more/less set how see-through it is, and turn it on.
-  glass: ["off", "on", "low", "medium", "high", "more", "less"],
+  glass: ["off", "on", "frosted", "aurora", "liquid", "low", "medium", "high", "more", "less"],
   // The Liquid Glass theme (2026-12-30): liquid.js. more/less move
   // its slider a step, and turn it on.
   liquid_glass: ["off", "on", "more", "less"],
@@ -220,8 +219,8 @@ export function failedLine(error) {
  *   invoke(command, args) - a Tauri call that REJECTS on failure;
  *   saveHeard(on), saveOpenBarShown(on) - return whether they saved.
  *   textSize(), setTextSize(factor) - this computer's Text size.
- *   saveGlass(mode), saveGlassLevel(level), readGlassLevel() - optional,
- *     glass-look.js's own by default; the saves return whether they saved.
+ *   applyGlass(key, value) - optional, glass-choice.js's applyGlassChange by
+ *     default; returns false when this computer would not save it.
  *   saveSwitchStyle(mode) - optional, switch-style.js's own by default.
  *   saveMotionStyle(style), saveMotionArea(area, on) - optional, motion.js.
  *   saveHeard(on), saveOpenBarShown(on) - return whether they saved;
@@ -387,9 +386,9 @@ export async function applyAppSetting(change, deps) {
         return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
       }
       case "visual_extras": {
-        const glass = typeof deps.saveGlass === "function" ? deps.saveGlass : saveGlass;
+        const apply = typeof deps.applyGlass === "function" ? deps.applyGlass : applyGlassChange;
         const job = typeof deps.saveJob === "function" ? deps.saveJob : saveJob;
-        const kept = [glass(change.value), job(change.value)];
+        const kept = [apply("glass", change.value), job(change.value)];
         return kept.every(Boolean) ? "" : failedLine(new Error("this computer would not save it"));
       }
       case "answer_steps": {
@@ -400,31 +399,12 @@ export async function applyAppSetting(change, deps) {
         const save = typeof deps.saveUsage === "function" ? deps.saveUsage : saveUsage;
         return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
       }
-      case "glass": {
-        const save = typeof deps.saveGlass === "function" ? deps.saveGlass : saveGlass;
-        if (change.value === "on" || change.value === "off") {
-          return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
-        }
-        const level = typeof deps.saveGlassLevel === "function" ? deps.saveGlassLevel : saveGlassLevel;
-        const readLevel = typeof deps.readGlassLevel === "function" ? deps.readGlassLevel : readGlassLevel;
-        const want = nextGlassLevel(change.value, readLevel());
-        return level(want) && save("on") ? "" : failedLine(new Error("this computer would not save it"));
-      }
+      case "glass":
       case "liquid_glass":
       case "aurora_glass": {
-        const look = change.key === "aurora_glass" ? "aurora" : "liquid";
-        const save = typeof deps.saveLiquid === "function" ? deps.saveLiquid : saveLiquid;
-        const refused = () => failedLine(new Error("this computer would not save it"));
-        if (change.value === "on") return save(look) ? "" : refused();
-        if (change.value === "off") {
-          // "Turn off" one glass leaves the other alone.
-          const now = typeof deps.readLiquid === "function" ? deps.readLiquid : readLiquid;
-          if (now() !== look) return "";
-          return save("off") ? "" : refused();
-        }
-        const clear = typeof deps.saveClear === "function" ? deps.saveClear : saveClear;
-        const read = typeof deps.readClear === "function" ? deps.readClear : readClear;
-        return clear(stepClear(read(), change.value)) && save(look) ? "" : refused();
+        const apply = typeof deps.applyGlass === "function" ? deps.applyGlass : applyGlassChange;
+        return apply(change.key, change.value)
+          ? "" : failedLine(new Error("this computer would not save it"));
       }
       case "idle_new":
         // saveIdleNewChoice answers with what was really saved.

@@ -518,6 +518,18 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(navAlwaysShown = it)) },
                                 )
                             }
+                            Setting(
+                                title = "Tabs position",
+                                caption = "Bottom puts the tabs at the foot of the chat, just above " +
+                                    "the message box. On the full-screen face they stay at the top.",
+                            ) {
+                                Choices(
+                                    options = listOf(false, true),
+                                    isSelected = { it == look.tabsAtBottom },
+                                    label = { if (it) "Bottom" else "Top" },
+                                    onPick = { onLookChange(look.copy(tabsAtBottom = it)) },
+                                )
+                            }
                             // Which tabs, and in what order (2026-12-14). Its own
                             // file and its own store: see NavTabsSetting.
                             NavTabsSetting()
@@ -1076,11 +1088,12 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(edges = it)) },
                                 )
                             }
-                            // The glass look (2026-12-19, Glass.kt and WidgetGlass.kt).
+                            // The one "Glass" setting (Glass.kt, Liquid.kt and
+                            // WidgetGlass.kt): one choice and one slider.
                             Setting(
                                 title = com.jarvis.client.ui.theme.GlassWords.TITLE,
                                 caption = if (
-                                    look.glass != com.jarvis.client.data.GlassPref.OFF &&
+                                    look.glassChoice != com.jarvis.client.ui.theme.GlassChoice.OFF &&
                                     LocalChrome.current.id == com.jarvis.client.ui.theme.Themes.CONTRAST.id
                                 ) {
                                     com.jarvis.client.ui.theme.GlassWords.CONTRAST_NOTE
@@ -1089,47 +1102,17 @@ fun AppearanceScreen(
                                 },
                             ) {
                                 Choices(
-                                    options = com.jarvis.client.data.GlassPref.entries,
-                                    isSelected = { it == look.glass },
+                                    options = com.jarvis.client.ui.theme.GlassChoice.entries,
+                                    isSelected = { it == look.glassChoice },
                                     label = { it.label },
-                                    onPick = { onLookChange(look.copy(glass = it)) },
+                                    onPick = { onLookChange(look.withGlass(it)) },
                                 )
                             }
-                            Setting(
-                                title = com.jarvis.client.ui.theme.GlassWords.LEVEL_TITLE,
-                                caption = com.jarvis.client.ui.theme.GlassWords.LEVEL_CAPTION,
-                            ) {
-                                Choices(
-                                    options = com.jarvis.client.data.GlassLevel.entries,
-                                    isSelected = { it == look.glassLevel },
-                                    label = { it.label },
-                                    onPick = { onLookChange(look.copy(glassLevel = it)) },
-                                )
-                            }
-                            // The Liquid Glass theme (2026-12-30, Liquid.kt).
-                            Setting(
-                                title = com.jarvis.client.ui.theme.LiquidWords.TITLE,
-                                caption = if (
-                                    look.liquid &&
-                                    LocalChrome.current.id == com.jarvis.client.ui.theme.Themes.CONTRAST.id
-                                ) {
-                                    com.jarvis.client.ui.theme.LiquidWords.CONTRAST_NOTE
-                                } else {
-                                    com.jarvis.client.ui.theme.LiquidWords.CAPTION
-                                },
-                            ) {
-                                Choices(
-                                    options = listOf(false, true),
-                                    isSelected = { it == look.liquid },
-                                    label = { if (it) "On" else "Off" },
-                                    onPick = { onLookChange(look.copy(liquid = it)) },
-                                )
-                            }
-                            if (look.liquid) {
+                            if (look.glassChoice != com.jarvis.client.ui.theme.GlassChoice.OFF) {
                                 Setting(
-                                    title = com.jarvis.client.ui.theme.LiquidWords.CLEAR_TITLE +
+                                    title = com.jarvis.client.ui.theme.GlassWords.LEVEL_TITLE +
                                         ": ${look.liquidClear}%",
-                                    caption = com.jarvis.client.ui.theme.LiquidWords.CLEAR_CAPTION,
+                                    caption = com.jarvis.client.ui.theme.GlassWords.LEVEL_CAPTION,
                                 ) {
                                     // Saved when the finger lifts, not on every
                                     // step of the drag.
@@ -1140,7 +1123,7 @@ fun AppearanceScreen(
                                         value = dragged,
                                         onValueChange = { dragged = it },
                                         onValueChangeFinished = {
-                                            onLookChange(look.copy(liquidClear = dragged.roundToInt()))
+                                            onLookChange(look.withSeeThrough(dragged.roundToInt()))
                                         },
                                         valueRange = 0f..100f,
                                     )
@@ -1372,16 +1355,18 @@ internal fun <T> Choices(
     onPick: (T) -> Unit,
     enabled: Boolean = true,
 ) {
+    val drop = rememberChoiceDrop(options.indexOfFirst(isSelected), enabled)
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().then(drop?.ground ?: Modifier),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        options.forEach { option ->
+        options.forEachIndexed { index, option ->
             OptionChip(
                 label = label(option),
                 isSelected = isSelected(option),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).then(drop?.place(index) ?: Modifier),
                 enabled = enabled,
+                onDrop = drop?.covers(index),
                 onClick = { onPick(option) },
             )
         }
@@ -1407,6 +1392,12 @@ internal fun OptionChip(
     modifier: Modifier = Modifier,
     /** False: shown, but greyed and not tappable (e.g. while Battery saver overrides it). */
     enabled: Boolean = true,
+    /**
+     * Null: the chip paints itself. Otherwise the row paints it, with a drop
+     * of accent colour moving between chips (ChoiceDrop.kt), and this says
+     * whether the drop is over this chip now.
+     */
+    onDrop: Boolean? = null,
     onClick: () -> Unit,
 ) {
     val chrome = LocalChrome.current
@@ -1417,8 +1408,14 @@ internal fun OptionChip(
             .minimumInteractiveComponentSize()
             .semantics { selected = isSelected }
             .clip(shape)
-            .background(if (isSelected && enabled) accent else chrome.surface2)
-            .pressable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .background(
+                when {
+                    onDrop != null -> Color.Transparent
+                    isSelected && enabled -> accent
+                    else -> chrome.surface2
+                },
+            )
+            .pressable(enabled = enabled, role = Role.RadioButton, lift = onDrop != null, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -1427,7 +1424,7 @@ internal fun OptionChip(
             style = MaterialTheme.typography.labelMedium,
             color = when {
                 !enabled -> chrome.textLo
-                isSelected -> chrome.surface0
+                onDrop ?: isSelected -> chrome.surface0
                 else -> chrome.textMid
             },
             textAlign = TextAlign.Center,

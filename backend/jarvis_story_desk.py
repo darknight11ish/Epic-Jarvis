@@ -381,8 +381,8 @@ def setup(folder=None) -> dict:
     """Make "Family stories" in ONE of the folders already on the owner's list."""
     listed = _folders()
     if not listed:
-        raise Refused("First add a folder in Settings, under \"Folders Atlas may look in\". It asks "
-                      "you with a card.", 409)
+        raise Refused("First open Atlas's Settings (the gear), then \"Folders Atlas may look in\", and "
+                      "add a folder. It asks you with a card.", 409)
     if root(must=False):
         raise Refused("The Story desk already has a folder.", 409)
     try:
@@ -2123,6 +2123,9 @@ def _next_step(name: str, notes: dict, recs: list, pages: list) -> str:
     """ONE small thing to do next. Counted, so it is never a guess."""
     if notes["sittings"] and notes["sittings"][0].get("went") == "hard" and _recent(notes["sittings"][0].get("on")):
         return f"The last sitting was hard. Check on {name} first. The story can wait."
+    if notes.get("grown") == len(_who().TREE) - 1:
+        # Finished: asking to be recorded would contradict the grown tree.
+        return f"The finished copy is made. Read it with {name}, or print it from Finish."
     if notes["consent"] == "unasked":
         return f"Ask {name} if they are happy to be recorded."
     if notes["consent"] == "no" and not recs:
@@ -2200,7 +2203,7 @@ def desk() -> dict:
         names = [os.path.basename(f.rstrip("\\/")) or f for f in _folders()]
         out.update(state="choose" if names else "no_folder", choices=names,
                    said="Pick where the stories should live." if names else
-                   "First add a folder in Settings, under \"Folders Atlas may look in\".")
+                   "First open Atlas's Settings (the gear), then \"Folders Atlas may look in\", and add one.")
         return out
     out.update(state="ready", folder=str(here), said="")
     offer = _preset_offer()

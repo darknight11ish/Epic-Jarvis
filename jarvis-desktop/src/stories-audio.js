@@ -750,7 +750,7 @@
     return {
       onState(state) {
         const on = state === "starting" || state === "listening";
-        button.textContent = on ? "Stop" : "Say it";
+        button.textContent = on ? "Stop" : "Speak instead";
         button.classList.toggle("on", on);
         button.setAttribute("aria-pressed", String(on));
       },

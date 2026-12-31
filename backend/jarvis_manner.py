@@ -173,7 +173,25 @@ TOUCHES = {
                  False: "I won't ask how things went, and I've forgotten what I was waiting to ask."},
     },
 }
+# "Tell me less" (the owner, 2026-12-31: "I want the user to be able to shape
+# how Atlas communicates"). One switch, off by default: JUST_NOTE below, and
+# jarvis_confidence shows its line only when asked.
+TOUCHES["just_results"] = {
+    "default": False,
+    "title": "Tell me less",
+    "detail": ("Just the result: no running commentary, no extra detail and no "
+               "\"Fairly sure\" line. Warnings and questions that need your yes are never cut. "
+               "Off by default."),
+    "said": {True: "I'll give you just the result. Warnings and anything that needs your yes stay.",
+             False: "I'll go back to my usual amount of detail."},
+}
 TOUCH_KEYS = tuple(TOUCHES)
+
+#: Wording only, like the manner note it follows.
+JUST_NOTE = (
+    " The owner asked to be told less: give the result only, with no account of what you "
+    "are doing or did, and no extra caveats. Still say anything that failed, was not done, "
+    "needs a yes, or affects safety.")
 
 
 def touch_enabled(name: str) -> bool:
@@ -1315,7 +1333,8 @@ def note(manner: str | None = None, humor: bool | None = None) -> str:
     setting) is on."""
     m = manner if manner in MANNERS else current()
     h = humor if isinstance(humor, bool) else humor_enabled()
-    return NOTE[m] + (HUMOR_NOTE if h else "")
+    return (NOTE[m] + (HUMOR_NOTE if h else "")
+            + (JUST_NOTE if touch_enabled("just_results") else ""))
 
 
 def view() -> dict:

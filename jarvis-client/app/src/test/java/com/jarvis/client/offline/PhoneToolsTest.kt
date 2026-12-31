@@ -143,7 +143,9 @@ class PhoneToolsTest {
     fun theRepliesSayTheClockAppWasAskedAndThePcDoesNotKnow() {
         val t = PhoneTools.timerSaid(600, "pasta")
         assertTrue(t.contains("Asked this phone's Clock app"))
-        assertTrue(t.contains("10 minutes"))
+        assertTrue(t.contains("for a 10-minute timer (\"pasta\")"))
+        assertEquals("an 8-minute timer", PhoneTools.timerWords(480))
+        assertEquals("a 1-hour 30-minute timer", PhoneTools.timerWords(5400))
         assertTrue(t.contains("your PC doesn't know"))
         assertEquals("7:05 AM", PhoneTools.clockWords(7, 5))
         assertEquals("12:00 PM", PhoneTools.clockWords(12, 0))

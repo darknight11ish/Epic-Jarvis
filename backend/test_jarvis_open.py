@@ -522,6 +522,10 @@ def t_a_place_inside_the_brain_and_the_privacy_page():
               r.get("open_brain") == "brain" and r.get("open_place") == place, r)
     for said in ("open privacy", "open privacy settings"):
         r = route(said)
+        check(f"{said!r} opens Atlas's Privacy page",
+              r.get("open_brain") == "brain" and r.get("open_place") == "privacy", r)
+    for said in ("open windows privacy", "open windows privacy settings"):
+        r = route(said)
         check(f"{said!r} is still Windows' own page",
               r.get("open_app") == "ms-settings:privacy" and "open_brain" not in r, r)
     phone = route("open the privacy page", peer="100.64.0.9", local="100.64.0.1")

@@ -72,7 +72,13 @@ for said, key, value in (
     ("set the glass effect to on", "glass", "on"),
     ("turn on frosted glass on this phone", "glass", "on"),
     ("turn the glass look off", "glass", "off"),
-    # The two glass themes (2026-12-30): Liquid on the PC, Aurora on both.
+    ("move the tabs to the bottom", "tabs_position", "bottom"),
+    ("put the tab bar at the top", "tabs_position", "top"),
+    ("set the tabs position to bottom", "tabs_position", "bottom"),
+    ("set the glass to liquid", "glass", "liquid"),
+    ("set glass to aurora on this phone", "glass", "aurora"),
+    ("set the glass to frosted", "glass", "frosted"),
+    # Aurora and Liquid by name, on both apps.
     ("turn on liquid glass", "liquid_glass", "on"),
     ("turn off the liquid glass theme", "liquid_glass", "off"),
     ("make the liquid glass more transparent", "liquid_glass", "more"),
