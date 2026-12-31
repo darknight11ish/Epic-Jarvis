@@ -3671,6 +3671,7 @@ html[data-hud-shell="split-stage"] .dock-label{
   .followups button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;padding:2px 8px;cursor:pointer}
   .followups button:disabled{opacity:.4;cursor:default}
   .followups .fq-note{opacity:.6}
+  .answer-steps-rows{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px;opacity:.75;font-size:.9em}
   .answer-choices{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px}
   .answer-followups{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .answer-followups button{font:inherit;font-size:12px;color:var(--text-dim,inherit);background:transparent;border:1px solid currentColor;border-radius:8px;padding:2px 8px;cursor:pointer;opacity:.75}
@@ -9314,6 +9315,27 @@ async function sendOrQueue(){
   fqPaint();
 }
 
+/* Steps under answers (answer-steps.js): the same checklist the Atlas bar
+ * shows, under a finished answer here, when the setting is on and a tool was
+ * used. */
+function paintAnswerSteps(node, data){
+  if(!node || !data || !data.length) return;
+  import("./answer-steps.js").then((a) => {
+    if(!a.stepsOn()) return;
+    const lines = a.stepLines(a.finishSteps(data.reduce((rows, d) => a.addStep(rows, d), [])));
+    if(!lines.length) return;
+    const ul = document.createElement("ul");
+    ul.className = "answer-steps-rows";
+    ul.setAttribute("aria-label", a.STEPS_WORDS.title);
+    for(const line of lines){
+      const li = document.createElement("li");
+      li.textContent = line;
+      ul.appendChild(li);
+    }
+    node.parentElement.appendChild(ul);
+  }).catch(() => {});
+}
+
 async function send(){
   const text = $("input").value.trim();
   if(!text) return;
@@ -9461,6 +9483,8 @@ async function send(){
   // as an automatic yes. The PC now answers such a turn locally and holds the
   // send as an offer (`show_words` on the route); the card under the answer
   // (offerCloud) shows the words, and only its "Send it" sets this one-shot.
+  // Steps under answers: this answer's `step` events start from nothing.
+  S.stepData = [];
   if(S.cloudYesOnce){ body.cloud_yes = true; body.cloud_tap = true; S.cloudYesOnce = false; }
   // A file the owner attached rides on the NEWEST user message of this same
   // request (JARVIS-API.md section 163) - no new route, no upload. The message
@@ -9697,6 +9721,7 @@ async function send(){
       offerChoices(shownNode, turnRoute);
       offerAnswerButtons(shownNode, turnButtons);
       offerCloud(shownNode, turnRoute, text);
+      paintAnswerSteps(shownNode, S.stepData);
       // Read the switches again first: the message just answered may have
       // been "turn off the follow up buttons".
       const answeredNode = shownNode;
@@ -13412,6 +13437,10 @@ function subscribe(){
     noteFrame(m);
     const d = dataOf(m);
     if (typeof onActivity === "function") onActivity(d);
+  });
+  es.addEventListener("step", (m) => {
+    noteFrame(m);
+    if(S.stepData) S.stepData.push(dataOf(m));
   });
   es.addEventListener("wellbeing", (m) => {
     const d = dataOf(m);
