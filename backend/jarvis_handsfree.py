@@ -508,6 +508,21 @@ def who_and_what(item: dict, gate) -> str:
     return line + "." if line else ""
 
 
+SAID_LIVE_UNTRAINED = ("Atlas Live is running without voice training, so a spoken answer "
+                       "decides nothing. Tap the card.")
+
+
+def _live_unchecked() -> bool:
+    """Is an untrained Atlas Live session on? Then no approval by voice."""
+    try:
+        import jarvis_live
+        return jarvis_live.ENGINE.untrained_on()
+    except ImportError:
+        return False
+    except Exception:
+        return True
+
+
 def read_out(item: dict, *, now: Optional[float] = None,
              gate: Optional[Callable] = None) -> dict:
     """The `handsfree_card` payload for one waiting row, and the record that
@@ -579,6 +594,11 @@ def tick(*, publish: Optional[Callable] = None, pending: Optional[Callable] = No
     The card is never touched, approved or denied here.
     """
     if not enabled():
+        return []
+    if _live_unchecked():
+        # Atlas Live without voice training: no card is read out into a room
+        # whose voices nobody checked. It waits for a tap; it is read out
+        # once that session is over.
         return []
     publish = publish or _publish_default
     try:
@@ -791,6 +811,10 @@ def answer(card_id, data_b64, sample_rate=SAMPLE_RATE, *, gate=None,
     if not enabled():
         return 403, {"ok": False, "heard": "", "decision": "refused",
                      "card_state": "unchanged", "say": SAID_OFF}
+    if _live_unchecked():
+        return 403, {"ok": False, "heard": "", "decision": "refused",
+                     "card_state": "unchanged", "say": SAID_LIVE_UNTRAINED,
+                     "error": SAID_LIVE_UNTRAINED}
     if not isinstance(card_id, str) or not card_id.strip():
         return 400, {"ok": False, "heard": "", "decision": "refused",
                      "card_state": "unchanged",

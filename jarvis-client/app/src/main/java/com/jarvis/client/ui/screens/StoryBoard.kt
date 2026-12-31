@@ -88,7 +88,7 @@ internal fun StoryBoardTab(story: StoryController, desk: StoryDesk.Desk, p: Stor
                     Text(card.text, style = MaterialTheme.typography.bodyLarge)
                     val kind = desk.tags.firstOrNull { it.id == card.tag }?.name.orEmpty()
                     Text(
-                        "$kind - " + if (card.by == "them") "their idea" else "your idea",
+                        "$kind - " + StoryDesk.whoseCard(card.by),
                         style = MaterialTheme.typography.labelSmall,
                         color = chrome.textLo,
                     )

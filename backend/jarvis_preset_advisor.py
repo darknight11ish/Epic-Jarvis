@@ -27,6 +27,7 @@ WHAT IT NEVER DOES
 
 WHAT IT LOOKS AT (all plain words, no model, no network, deterministic):
 
+    story         a life story, memoir, the Story desk       -> General
     coding        code words, a code fence, a file name       -> Coding
     long          the task will not fit the active window     -> Tasks & Documents
     pictures      a screenshot / photo / picture to read      -> Pictures & Screens
@@ -92,6 +93,18 @@ _MAKE_PICTURE = re.compile(
     r"\b(?:create|make|draw|generate|paint|design|render)\b(?:\s+(?:me|us))?\s+"
     r"(?:(?:a|an|some|another)\s+)?(?:\w+\s+){0,2}?(?:photo|picture|image)s?\b", re.I)
 
+#: Work on a family story or memoir (the owner, 2026-12-30). A programmer's "user
+#: story" is not one.
+_STORY = re.compile(
+    r"\b(?:story ?desk|life ?story|memoirs?|family (?:stor(?:y|ies)|history)|"
+    r"(?:my|her|his|their|our) (?:life )?stor(?:y|ies)|"
+    r"(?:nana|grandma|grandpa|granny|gran|grandad|granddad|mum|mom|dad|auntie|aunt|uncle)(?:'|\u2019)?s "
+    r"(?:life )?(?:story|board)|"
+    r"(?:write|writing|finish|finishing|edit|editing|work on|working on) (?:a|the|this) (?:short )?story|"
+    r"chapter (?:of|in) (?:the|my|her|his|their|our) (?:book|story))\b", re.I)
+#: The presets that are not set up for writing.
+_NOT_FOR_WRITING = frozenset({"coding", "tasks_documents", "medical", "pictures"})
+
 _MEDICAL = re.compile(
     r"\b(?:symptom|symptoms|diagnosis|prescription|lab result|lab results|blood test|"
     r"medication|dosage|clinical|patient|my doctor|medical)\b", re.I)
@@ -102,6 +115,7 @@ _ACCURACY = re.compile(
 
 #: signal -> (preset id, one-line reason)
 _TARGETS = {
+    "story": ("general", "this is story work"),
     "coding": ("coding", "this looks like coding work"),
     "long": ("tasks_documents", "this is too long for the active preset's window"),
     "pictures": ("pictures", "there is a picture or screenshot to read"),
@@ -109,7 +123,7 @@ _TARGETS = {
     "accuracy": ("general", "this needs careful, accurate work and the active preset is small"),
 }
 #: The order a task's signals are weighed in: the most specific first.
-_ORDER = ("medical", "pictures", "coding", "long", "accuracy")
+_ORDER = ("story", "medical", "pictures", "coding", "long", "accuracy")
 
 #: Presets small enough that "careful work" would be better on General.
 _SMALL = frozenset({"tasks_documents"})
@@ -198,6 +212,8 @@ def signals(text, context_tokens: int = 0, active: Optional[dict] = None) -> lis
     """The reason ids this task raises, most specific first. Never raises."""
     t = str(text or "")
     out = set()
+    if _STORY.search(t):
+        out.add("story")
     if _MEDICAL.search(t):
         out.add("medical")
     if _PICTURE.search(t) and not _MAKE_PICTURE.search(t):
@@ -275,6 +291,38 @@ def _best_unpreset_note(reason: str) -> str:
             "but no preset runs it yet, so there is nothing to switch to.")
 
 
+def _story_note(active: dict, target: dict) -> str:
+    """Said plainly: what a switch for story work does and does not change."""
+    same = (" Both run the same model, so what changes is how Atlas is set up, not the model."
+            if active.get("model") == target.get("model") else "")
+    return same + " No writing test is recorded for either on this PC."
+
+
+#: Where "once when the Story desk is opened" is remembered (with _SHOWN's spacing).
+STORY_DESK = "story-desk"
+
+
+def story_opened(*, rows: Optional[list] = None, active_id: Optional[str] = None,
+                 installed=None, now: Optional[float] = None) -> Optional[dict]:
+    """The one offer for opening the Story desk on a preset not set up for writing,
+    or None. Same rules as every other offer: off, "not now", "don't suggest"."""
+    try:
+        if active_id is None:
+            import jarvis_model_knowledge as K
+            active_id = K.chosen_preset_id()
+        if active_id not in _NOT_FOR_WRITING:
+            return None
+        got = advise("story desk", conversation=STORY_DESK, rows=rows, active_id=active_id,
+                     installed=installed, now=now)
+        if not got.get("offered"):
+            return None
+        return {"line": got["line"], "why": got["why"],
+                "choices": [{"id": act, "label": c["label"]} for act, c in
+                            zip(("switch", "not_now", "never"), got["choices"])]}
+    except Exception:           # noqa: BLE001 - advice must never break the desk
+        return None
+
+
 # --------------------------------------------------------------------------
 #   The suggestion
 # --------------------------------------------------------------------------
@@ -314,6 +362,8 @@ def _is_installed(model, names: Optional[set]) -> bool:
 
 def _worth_it(reason: str, active: Optional[dict], target: dict) -> bool:
     aid = (active or {}).get("id")
+    if reason == "story":
+        return aid in _NOT_FOR_WRITING
     if reason == "accuracy":
         return aid in _SMALL
     if reason == "long":
@@ -376,6 +426,7 @@ def _advise(text, context_tokens, conversation, now, rows, active_id, installed,
                 f"than {atitle}. Switch?")
         why = (f"{title}: {_preset_numbers(target)}. {atitle}: {_preset_numbers(active)}."
                + _best_unpreset_note(reason)
+               + (_story_note(active, target) if reason == "story" else "")
                + " Nothing changes unless you say yes, and a switch asks for its approval card.")
         return {
             "offered": True, "target": target_id, "title": title, "reason": reason,

@@ -377,4 +377,16 @@ class ChatHistoryTest {
         assertEquals(JsonPrimitive("It is sunny"), cut["interrupted"])
         assertEquals(JsonPrimitive(true), cut["live"])
     }
+
+    @Test
+    fun `words nobody checked stay marked, newest and again in history`() {
+        val said = ChatHistory.asking("set a timer", Provenance.VOICE_UNVERIFIED, picture = true)
+        assertEquals(Provenance.VOICE_UNVERIFIED, said.single().provenance)
+        val newest = ChatHistory.messages(emptyList(), said, live = true).last().jsonObject
+        assertEquals(JsonPrimitive(true), newest["live"])
+        assertEquals(JsonPrimitive(Provenance.VOICE_UNVERIFIED), newest["provenance"])
+        val window = ChatHistory.commit(emptyList(), said, "Done.")
+        val later = ChatHistory.messages(window, ChatHistory.asking("thanks"))
+        assertEquals(JsonPrimitive(Provenance.VOICE_UNVERIFIED), later.first().jsonObject["provenance"])
+    }
 }

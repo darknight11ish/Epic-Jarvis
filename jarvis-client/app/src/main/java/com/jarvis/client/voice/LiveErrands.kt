@@ -191,9 +191,12 @@ object LiveErrands {
         offered: Boolean = false,
         cardShown: Boolean = false,
         working: Int = 0,
+        /** A voice nobody checked has no background errands (the PC refuses
+         *  them), so moving would only cancel the answer. */
+        unverified: Boolean = false,
     ): String {
         val c = if (choice != null && choice in SLOW_CHOICES) choice else SLOW_DEFAULT
-        if (waitedS.isNaN()) return "none"
+        if (waitedS.isNaN() || unverified) return "none"
         if (c == "said" || wordsCame || offered || cardShown || waitedS < SLOW_SECONDS ||
             working >= MAX_WORKING
         ) {

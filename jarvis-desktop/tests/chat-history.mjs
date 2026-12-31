@@ -86,7 +86,7 @@ check("a tag the PC does not know is sent as none - unknown, never guessed", () 
   assert.deepEqual(userMessage("q", undefined), { role: "user", content: "q" });
   assert.deepEqual(userMessage("q", "shared"), { role: "user", content: "q", provenance: "shared" });
   assert.deepEqual(PROVENANCE,
-    ["typed", "voice", "shared", "clipboard", "pasted", "picture_caption", "suggestion"]);
+    ["typed", "voice", "voice_unverified", "shared", "clipboard", "pasted", "picture_caption", "suggestion"]);
 });
 
 check("the clipboard prefill is tagged clipboard until the box is empty again, like pasted text", () => {
@@ -114,6 +114,7 @@ check("a paste or a drop tags the box pasted until it is empty again", () => {
 check("words sent with a picture are its caption, unless pasted or from the clipboard", () => {
   assert.equal(sentProvenance("typed", true), "picture_caption");
   assert.equal(sentProvenance("voice", true), "picture_caption");
+  assert.equal(sentProvenance("voice_unverified", true), "voice_unverified");
   assert.equal(sentProvenance("pasted", true), "pasted");
   assert.equal(sentProvenance("clipboard", true), "clipboard");
   assert.equal(sentProvenance("typed", false), "typed");

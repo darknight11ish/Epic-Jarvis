@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 215 rows from features/features.json.
+The owner's feature list, as data: 214 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 11c89806c517a3b1964311f9eb626fd7b6253b42fe9f8315a629e75387e5c08e); the apps' Features pages read their own
+`features/features.json` (sha256 3e33d050e97c5a6039eb035badf5d1a2f9fdd4576416b9344bee3772403c1b51); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "11c89806c517a3b1964311f9eb626fd7b6253b42fe9f8315a629e75387e5c08e"
+SOURCE_SHA256 = "3e33d050e97c5a6039eb035badf5d1a2f9fdd4576416b9344bee3772403c1b51"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -205,7 +205,7 @@ FEATURES = (
         "what": "A back-and-forth voice conversation you start and stop, with no wake word between turns.",
         "where": "Press Start Live in the Atlas bar, or say \"Hey Atlas, let's talk\". On the phone, Live on Home or the Quick Settings tile. A PC hotkey can start and end it (asked for once, off until you pick one).",
         "asks": "Cards are still decided by tapping, never by voice. Ending Live never asks.",
-        "limit": "Not full-duplex, so a turn takes a couple of seconds. Your voice is checked once per Live session, not on every sentence, and side remarks meant for someone else are ignored and not kept.",
+        "limit": "Not full-duplex, so a turn takes a couple of seconds. Your voice is checked once per Live session, not on every sentence, and side remarks meant for someone else are ignored and not kept. It needs your voice trained, unless you turn on \"Use Atlas Live without voice training\" (off by default, one card): then it starts from a button, the phone must be unlocked, by voice it only adds timers, reminders and to-dos or cancels a timer, and web searches, lights, plugs and fans ask on a card.",
         "surface": "both",
         "covers": ["safety.live-stop", "talking", "phone-live"],
     },
@@ -940,7 +940,7 @@ FEATURES = (
         "group": "Notes and files",
         "title": "Tutorials and the FAQ",
         "what": "Step-by-step tutorials with your place kept, and the usual questions answered.",
-        "where": "PC: Brain, Help, then Tutorials and the FAQ. Phone: More, then Help. On both, Help also holds \"Everything Atlas can do\".",
+        "where": "PC: Brain, Tutorials and the FAQ. Phone: Brain, Tutorials and the FAQ. On the PC that one place also holds the \"Everything Atlas can do\" button.",
         "asks": "No card - reading works even while the connection is catching up.",
         "limit": "The two apps answer different questions, because they run into different problems. On the PC the two halves are drawn on one page: the questions both apps answer, then the ones only this computer's program has.",
         "surface": "both",
@@ -2544,16 +2544,5 @@ FEATURES = (
         "surface": "both",
         "aliases": ["plugins", "drop-in plugins", "plugin list", "turns one of your drop-in plugins on or off when i ask in chat"],
         "covers": [],
-    },
-    {
-        "id": "privacy-page",
-        "group": "Safety",
-        "title": "The Privacy page",
-        "what": "One page that gathers the main privacy controls and links: what may leave your PC, what Atlas remembers, what it may do, and where your locks and backups are. It is not every record Atlas keeps on this PC. It only shows and opens: every switch stays where it was.",
-        "where": "PC: Brain, then Privacy. Phone: More, then Privacy.",
-        "asks": "No. It changes nothing.",
-        "limit": "Some lines say Open instead of On or Off; the place it opens shows the state.",
-        "surface": "both",
-        "covers": ["brain.tab.privacy"],
     },
 )

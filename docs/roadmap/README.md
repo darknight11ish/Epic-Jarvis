@@ -1,6 +1,6 @@
 # Atlas roadmap
 
-Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" or open the Roadmap screen. To change it, say "add this idea: ..." or "mark ... done": Atlas shows a card and, on your yes, pushes to the branch `roadmap/from-atlas` for you to merge. Pictures and documents go in `attachments/<idea>/`.
+Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" or open the Roadmap screen. To change it, say "add an idea to the roadmap: ..." or "mark ... done": Atlas shows a card and, on your yes, pushes to the branch `roadmap/from-atlas` for you to merge. Pictures and documents go in `attachments/<idea>/`.
 
 ## In progress
 

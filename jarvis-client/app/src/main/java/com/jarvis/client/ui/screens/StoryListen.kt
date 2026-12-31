@@ -147,7 +147,7 @@ private fun OneRecording(
             items(lines, key = { it.i }) { l ->
                 val index = lines.indexOf(l)
                 val until = lines.getOrNull(index + 1)?.at ?: (l.at + 15)
-                val mark = open?.marks?.firstOrNull { it.at >= l.at && it.at < until }
+                val mark = StoryDesk.markFor(open?.marks.orEmpty(), l.at, until)
                 Column(
                     Modifier
                         .fillMaxWidth()
