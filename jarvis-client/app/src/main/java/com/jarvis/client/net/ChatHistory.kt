@@ -731,7 +731,7 @@ object ChatHistory {
     }
 
     private val KNOWN =
-        setOf("typed", "voice", "shared", "clipboard", "pasted", "picture_caption", "suggestion")
+        setOf("typed", "voice", "voice_unverified", "shared", "clipboard", "pasted", "picture_caption", "suggestion")
 
     /**
      * "Continue this chat": the kept messages of a History conversation
