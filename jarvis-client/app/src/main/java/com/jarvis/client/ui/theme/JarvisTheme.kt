@@ -524,11 +524,21 @@ fun JarvisTheme(
     }
 
     // High Contrast keeps solid cards, whatever the Liquid Glass switch says.
-    val glass = if (chrome.id == Themes.CONTRAST.id) Liquid() else liquid
+    val glass = if (chrome.id == Themes.CONTRAST.id) {
+        Liquid()
+    } else {
+        liquid.copy(
+            still = reduced || motionChoice.style == MotionStyle.STILL,
+            // AnimationClock already stretches every animation by the owner's
+            // speed, and the glass's own lengths are already the calm, half
+            // speed ones. This undoes the doubling at the default speed.
+            slow = AnimationSpeed.HALF.factor,
+        )
+    }
 
     CompositionLocalProvider(
         LocalLiquid provides glass,
-        LocalChrome provides if (glass.on) LiquidGlass.readable(shown, glass.clear) else shown,
+        LocalChrome provides if (glass.on || glass.bend) LiquidGlass.readable(shown, glass.clear) else shown,
         LocalAccent provides accent,
         LocalRadii provides radii,
         LocalMotion provides motion,

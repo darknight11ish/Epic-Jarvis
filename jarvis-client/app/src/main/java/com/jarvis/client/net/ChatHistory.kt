@@ -412,7 +412,12 @@ object ChatHistory {
             put("device", DEVICE)
             if (private) put(TemporaryChat.PRIVATE_FIELD, true)
             else if (temporary) put(TemporaryChat.FIELD, true)
-            if (cloudYes) put("cloud_yes", true)
+            if (cloudYes) {
+                put("cloud_yes", true)
+                // Only the "Send it" press sets cloudYes, so say it was a press:
+                // the PC then counts it with the standing cloud switch off.
+                put("cloud_tap", true)
+            }
             if (cloudYes && localAnswer != null) put("local_answer", localAnswer.take(LOCAL_ANSWER_MAX_CHARS))
             if (think) put(Thinking.ONE_SHOT, true)
             if (!project.isNullOrBlank()) put(ChatProject.FIELD, project)

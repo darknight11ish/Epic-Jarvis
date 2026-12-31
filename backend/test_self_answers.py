@@ -233,7 +233,10 @@ def tools_answer_is_the_registry_and_the_live_file():
     # fell past the cap when the four pack tools joined the shipped list
     # (2026-11-05), which is the cap working, not the answer losing it.
     check("it names a REAL tool in plain words",
-          "Calculator" in reply and "drop-in plugins" in reply, reply[:200])
+          "Calculator" in reply, reply[:200])
+    check("it stays short: no file names, and it offers the full list",
+          ".toml" not in reply and len(reply) < 700
+          and "list all of your tools" in reply, str(len(reply)))
     check("it never repeats the old 136 as a tool count", "136 tools" not in reply)
     # ONE TRUTH: the chat answer, /api/self and the refresh sentence agree.
     c = SP.counts(SP.build(refresh=True))

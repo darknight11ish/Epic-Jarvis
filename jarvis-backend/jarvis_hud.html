@@ -3673,6 +3673,7 @@ html[data-hud-shell="split-stage"] .dock-label{
   .followups button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;padding:2px 8px;cursor:pointer}
   .followups button:disabled{opacity:.4;cursor:default}
   .followups .fq-note{opacity:.6}
+  .answer-steps-rows{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px;opacity:.75;font-size:.9em}
   .answer-choices{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px}
   .answer-followups{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .answer-followups button{font:inherit;font-size:12px;color:var(--text-dim,inherit);background:transparent;border:1px solid currentColor;border-radius:8px;padding:2px 8px;cursor:pointer;opacity:.75}
@@ -9343,7 +9344,46 @@ async function sendOrQueue(){
   fqPaint();
 }
 
+/* Steps under answers: the Atlas bar's checklist (answer-steps.js, same
+ * setting and the same words) under a finished answer here. Written out in
+ * this page, not imported: the browser HUD serves only the files on its list. */
+function paintAnswerSteps(node, data){
+  let on = false;
+  try{ on = localStorage.getItem("jarvis.answerSteps") === "on"; }catch(e){}
+  if(!on || !node || !data) return;
+  const rows = [];
+  for(const d of data){
+    const tool = d && typeof d.tool === "string" && d.tool
+      ? (d.tool === "unknown" ? "a tool Atlas does not have" : d.tool) : "a tool";
+    if(d.phase === "tool_started") rows.push({tool, state:"now"});
+    else if(d.phase === "tool_refused") rows.push({tool, state:"refused"});
+    else if(d.phase === "tool_finished"){
+      const open = rows.filter(r => r.tool === tool && r.state === "now").pop();
+      const state = d.ok === false ? "failed" : "done";
+      if(open) open.state = state; else rows.push({tool, state});
+    }
+  }
+  if(!rows.length) return;
+  const words = rows.map(r => r.state === "failed" ? `\u2717 ${r.tool} failed`
+    : r.state === "refused" ? `\u2717 ${r.tool} not allowed` : `\u2713 Used ${r.tool}`);
+  const shown = words.length <= 8 ? words
+    : words.slice(0, 7).concat(`and ${words.length - 7} more`);
+  const ul = document.createElement("ul");
+  ul.className = "answer-steps-rows";
+  ul.setAttribute("aria-label", "What Atlas did");
+  for(const line of shown){
+    const li = document.createElement("li");
+    li.textContent = line;
+    ul.appendChild(li);
+  }
+  node.parentElement.appendChild(ul);
+}
+
 async function send(){
+  // "Send it" arms one yes for THIS call only. Taken here, before anything
+  // can return early, so it can never ride on a later message.
+  const cloudYes = S.cloudYesOnce;
+  S.cloudYesOnce = false;
   const text = $("input").value.trim();
   if(!text) return;
   // The owner's field test, 2026-11-01: "was this answer right?" typed here
@@ -9490,7 +9530,9 @@ async function send(){
   // as an automatic yes. The PC now answers such a turn locally and holds the
   // send as an offer (`show_words` on the route); the card under the answer
   // (offerCloud) shows the words, and only its "Send it" sets this one-shot.
-  if(S.cloudYesOnce){ body.cloud_yes = true; S.cloudYesOnce = false; }
+  // Steps under answers: this answer's `step` events start from nothing.
+  S.stepData = [];
+  if(cloudYes){ body.cloud_yes = true; body.cloud_tap = true; }
   // A file the owner attached rides on the NEWEST user message of this same
   // request (JARVIS-API.md section 163) - no new route, no upload. The message
   // is replaced by a COPY on purpose: `S.messages` is the page's own history
@@ -9726,6 +9768,7 @@ async function send(){
       offerChoices(shownNode, turnRoute);
       offerAnswerButtons(shownNode, turnButtons);
       offerCloud(shownNode, turnRoute, text);
+      paintAnswerSteps(shownNode, S.stepData);
       // Read the switches again first: the message just answered may have
       // been "turn off the follow up buttons".
       const answeredNode = shownNode;
@@ -10701,7 +10744,9 @@ async function boot(){
     S.ollama = status.ollama;
     S.ollamaState = status.ollama_state;
     // "Could not check" is not "down": the chat is still tried.
-    S.online = !!status.ollama || status.ollama_state === "unknown";
+    // "Loading" (a preset's model is on its way in) is not "down" either.
+    S.online = !!status.ollama || status.ollama_state === "unknown"
+      || status.ollama_state === "loading";
     // A string or {mode}, as stream.rs's power_mode reads it.
     const pm = status.power && (typeof status.power === "string" ? status.power : status.power.mode);
     if (typeof pm === "string" && pm) S.power = pm;
@@ -10774,7 +10819,7 @@ async function boot(){
         : '<b>Not connected.</b> Atlas on your PC is not answering yet. '
           + 'The map and replies shown are samples until it does.';
     }
-    addMessage("system", status
+    sampleNote = addMessage("system", status
       ? "The PC is up, but its local model is not running yet. Everything below is sample data until it is."
       : "Not connected to Atlas on your PC yet. Check that Atlas is running there. Everything below is sample data until it is.");
   } else {
@@ -10959,6 +11004,16 @@ loadChatTools();
  *  then moved here on every landed read, so the two can no longer drift apart
  *  the way they did until 2026-11-13.
  * ---------------------------------------------------------------------- */
+let sampleNote = null;
+/** Takes down what boot said while the model was down (the banner and the
+ *  conversation note), once the PC says it answers again. */
+function clearSampleNotes(){
+  if(!sampleNote) return;
+  sampleNote.parentElement.remove();
+  sampleNote = null;
+  $("banner").classList.remove("on");
+}
+
 async function paintHost(){
   try{
     const r = await jfetch("/api/status", {cache:"no-store", headers:{"X-Jarvis-Client":"hud"}});
@@ -10975,10 +11030,13 @@ async function paintHost(){
       // Only a real boolean is taken (a landed read that does not mention the
       // model is not a verdict), and only when it CHANGED, so boot's own read
       // and this beat's read cannot paint the chip twice for one truth.
-      if(st && typeof st.ollama === "boolean" && st.ollama !== S.online){
-        S.online = st.ollama;
+      const up = st && st.ollama_state === "loading" ? true : st && st.ollama;
+      if(typeof up === "boolean" && up !== S.online){
+        S.online = up;
         paintOnline();
       }
+      // The "sample data" banner and note must not outlive the trouble.
+      if(up === true) clearSampleNotes();
       // A4: the same read carries the two persistent latches; a restart while
       // this window is open is noticed on this beat (the latch can expire).
       if(st) publishSafetyFacts(st);
@@ -13426,6 +13484,10 @@ function subscribe(){
     noteFrame(m);
     const d = dataOf(m);
     if (typeof onActivity === "function") onActivity(d);
+  });
+  es.addEventListener("step", (m) => {
+    noteFrame(m);
+    if(S.stepData) S.stepData.push(dataOf(m));
   });
   es.addEventListener("wellbeing", (m) => {
     const d = dataOf(m);

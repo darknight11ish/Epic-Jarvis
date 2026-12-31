@@ -54,8 +54,7 @@ fun PrivacyScreen(
         val history = (JarvisRuntime.history() as? ApiResult.Ok)?.value
         val web = (JarvisRuntime.webSearch() as? ApiResult.Ok)?.let { WebSearch.parse(it.value) }
         words = mapOf(
-            "learning" to PrivacyPage.switchWord(learning),
-            "sensitive" to PrivacyPage.switchWord(sensitive),
+            "learning" to PrivacyPage.learningWord(learning, sensitive),
             "history" to PrivacyPage.historyWord(history?.flag("enabled"), history?.flag("encrypted")),
             "web-search" to PrivacyPage.switchWord(web?.enabled),
             "app-control" to PrivacyPage.switchWord(AppControlStore(context).optionOn()),
