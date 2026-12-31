@@ -1157,15 +1157,16 @@ def _gpu() -> tuple:
 
 
 def _tokens() -> str:
-    """Tokens a second from the local model, or "" when nothing is measured.
+    """Tokens a second for the CURRENT answer, from process memory, or "" when
+    there is no current answer (yet, or since Atlas started).
 
-    `jarvis_speed` already writes one row per answer carrying `tokens_per_s`
-    ("How fast each answer was - numbers only, in a file on this PC"), and the
-    speed screen reads it through `jarvis_speed.view()`. This is the same read:
-    the MIDDLE of the last 20 answers' tokens a second, which is what the module
-    itself calls the middle value, rather than one jumpy last answer. The log
-    holds numbers only - no words of any conversation - so this is not a private
-    source.
+    LOG-02 (2026-12-30): automatic per-answer history is gone. `jarvis_speed`
+    keeps only the current answer's row in memory (`current_answer()`), so
+    this is that answer's `tokens_per_s`, not a median over a saved history.
+    Nothing on disk is read: old `speed.jsonl` answer rows are ignored, and a
+    restart starts with no measurement until Atlas answers again. The row
+    holds numbers only - no words of any conversation - so this is not a
+    private source.
 
     "" is the honest answer when nothing has been measured yet: the caller turns
     that into a note, never into a 0. This used to return the words "not
@@ -1173,18 +1174,11 @@ def _tokens() -> str:
     """
     try:
         import jarvis_speed
-        seen = jarvis_speed.view(limit=20)
-        if not isinstance(seen, dict) or seen.get("available") is not True:
+        cur = jarvis_speed.current_answer()
+        tps = cur.get("tokens_per_s") if isinstance(cur, dict) else None
+        if isinstance(tps, bool) or not isinstance(tps, (int, float)) or tps <= 0:
             return ""
-        values = [r.get("tokens_per_s") for r in (seen.get("recent") or [])
-                  if isinstance(r, dict)
-                  and isinstance(r.get("tokens_per_s"), (int, float))
-                  and not isinstance(r.get("tokens_per_s"), bool)
-                  and r.get("tokens_per_s") > 0]
-        if not values:
-            return ""
-        values.sort()
-        return f"{values[len(values) // 2]:.1f}"
+        return f"{float(tps):.1f}"
     except Exception:
         return ""
 

@@ -47,7 +47,9 @@ Two more files were missing for a plainer reason still. The feature carried
 every `*.json` file in the settings folder - and **`config.toml` is not a
 `.json`**, so the HUD's own settings file, the one holding every choice you
 made in Atlas's window, was in **no backup of any kind**. `speed.jsonl` (the
-speed samples the desktop graph is drawn from) was missed by the same rule.
+explicit benchmark and model-switch measurements; since LOG-02, 30 December
+2026, answer speed is kept in memory only and is not written there) was missed
+by the same rule.
 
 ## What was added
 
@@ -59,7 +61,8 @@ speed samples the desktop graph is drawn from) was missed by the same rule.
 | `traces.db` | 7 tables, 9 rows - the words you typed and the answer you were given | the same class of thing as chat history, which is already carried |
 
 **Two settings files**, under the same `settings/` prefix the JSON files use,
-so a restore puts them back with no new rule: `config.toml` and `speed.jsonl`.
+so a restore puts them back with no new rule: `config.toml` and `speed.jsonl`
+(the latter now holds only explicit benchmark/switch rows).
 
 ## What was deliberately left out, and why
 
@@ -824,4 +827,3 @@ nothing you put in it.
 **Not done on your PC or phone yet.** Everything above is tested by
 `backend/test_private_addons.py` on a scratch folder; it has not been tried on
 your own PC.
-

@@ -281,8 +281,9 @@ cards.jsonl
 Append only, one JSON line per run, numbers and names only - no words of any
 conversation, ever. Rows are never deleted or rewritten, so the file becomes the
 history of what the cards were doing on the days you looked. It is a different
-file from `speed.jsonl` on purpose: `speed.jsonl` is about one answer's speed,
-this is about the cards.
+file from `speed.jsonl` on purpose: since LOG-02 (2026-12-30) `speed.jsonl`
+holds only explicit benchmark and model-switch measurements (answer speed is
+memory-only), while this is about the cards.
 
 To read the last row later:
 

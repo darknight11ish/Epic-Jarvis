@@ -537,7 +537,9 @@ thing could shrink it, not checked: Ollama gathers every system message
 into one block (`template/template.go`, `collate()`), so if the model's
 template prints that block before the tools, a spoken question or one with
 recalled facts differs before the tool list and reuses only the rules. The
-speed record's `cached_tokens` shows which.
+answer's `cached_tokens` count (from Ollama's usage chunk, numbers only) shows
+which; since LOG-02 (2026-12-30) Atlas no longer keeps per-answer rows on
+disk, so a lasting before/after needs an explicit benchmark.
 
 **Keep the embedder on the CPU.** bge-small is ~130 MB on ONNX Runtime.
 On the GPU it would cost ~0.2 GiB *and* contend for the same SMs mid-utterance.
@@ -577,7 +579,7 @@ from the environment: Ollama starts it with its own environment, so any
 llama.cpp's source; it has not been tried on the PC). Atlas already sets
 one this way, `LLAMA_ARG_FIT_TARGET`, in the Hardware presets.
 
-Measure before and after with the speed record's quick mode - it times
+Measure before and after with the model tryout's quick mode - it times
 `jarvis-primary` alone (1st, 2nd and 3rd request after loading, words per
 second, a note-tidying job, and how much is on the card) and adds one line
 to `C:\Users\alex\jarvis-model-tryout\speed-only.jsonl`, so before and
@@ -619,8 +621,8 @@ While writing, the engine guesses the next few words from words already in
 the conversation and checks them in one go - cheap (about 16 MB) and it
 needs no draft model. It helps most when an answer repeats text it was given
 (tidying a note, a summary); for a fresh answer it may do nothing or cost a
-little. **Keep it only if words per second go up** in the speed record
-(look at "words/s" and "tidying a note ... tokens/s"), and the answers still
+little. **Keep it only if words per second go up** in the tryout's speed-only
+run (look at "words/s" and "tidying a note ... tokens/s"), and the answers still
 read right. Like the first setting, it reaches the main Ollama only.
 
 ```powershell
@@ -631,9 +633,9 @@ Undo: `[Environment]::SetEnvironmentVariable('LLAMA_ARG_SPEC_TYPE', $null, 'User
 
 Change one setting at a time, and measure after each, or you cannot tell
 which one did what. Neither shows up in Ollama's log line of settings (they
-are not passed as flags), so the speed record is the only proof either one
-took effect - an unchanged record after a restart can also mean it was not
-picked up. Send the `speed-only.jsonl` lines back.
+are not passed as flags), so the tryout's speed-only run is the only proof
+either one took effect - an unchanged run after a restart can also mean it was
+not picked up. Send the `speed-only.jsonl` lines back.
 
 **A hidden place settings can come from.** The same engine also reads
 `%PROGRAMDATA%\llama.cpp\config.ini` and `%APPDATA%\llama.cpp\config.ini`

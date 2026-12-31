@@ -142,10 +142,25 @@ def t_timing_an_answer():
     check("and a rate is worked out", isinstance(row.get("tokens_per_s"), float))
     check("the graphics-card share is recorded", row.get("on_gpu_percent") == 100)
     check("it says streaming was on", row["streamed"] is True)
-    rows = log.tail()
-    check("exactly one row is on file", len(rows) == 1, f"{rows}")
-    check("finishing twice does not write twice",
-          m.finish(log=log, background=False) is None and len(log.tail()) == 1)
+    cur = S.current_answer()
+    check("the current answer's speed is held in memory",
+          cur is not None and cur.get("tokens_per_s") == row.get("tokens_per_s")
+          and cur.get("total_ms") == row.get("total_ms"), f"{cur}")
+    check("finishing an answer writes NOTHING to speed.jsonl",
+          not log.path.exists() and log.tail() == [], f"{log.tail()}")
+    check("finishing twice does not replace the answer or write twice",
+          m.finish(log=log, background=False) is None
+          and S.current_answer() == cur and not log.path.exists())
+    with NoNetwork():
+        for _ in range(3):
+            mm = S.Meter("jarvis-primary", clock=clk)
+            mm.feed(sse(["a b c"]))
+            mm.finish(log=log, gpu=lambda name: None, background=False)
+    check("three normal answers leave speed.jsonl with no row",
+          not log.path.exists() and log.tail() == [], f"{log.tail()}")
+    check("... and memory holds only the latest answer, not a list",
+          len(S.recent_answers()) == 1
+          and S.current_answer() == S.recent_answers()[0], S.recent_answers())
 
 
 def t_no_words_ever_reach_the_file():
@@ -154,19 +169,31 @@ def t_no_words_ever_reach_the_file():
         m = S.Meter("m", clock=Clock())
         for c in chop(sse([SECRET[i:i + 5] for i in range(0, len(SECRET), 5)]), 11):
             m.feed(c)
-        m.finish(log=log, background=False)
-        # And if a caller hands text in by mistake, it is dropped, not written.
-        log.append({"kind": "answer", "model": "m", "text": SECRET,
-                    "question": SECRET, "answer": SECRET, "note": SECRET,
-                    "words": 3, "first_word_ms": SECRET})
-        log.append({"kind": SECRET, "model": "m"})
+        row = m.finish(log=log, background=False)
+        cur = S.current_answer()
+        # A text field handed in by mistake is dropped from a memory row too.
+        cleaned = S._clean({"kind": "answer", "model": "m", "text": SECRET,
+                            "question": SECRET, "answer": SECRET, "note": SECRET,
+                            "words": 3, "first_word_ms": SECRET})
+        # And an automatic answer row cannot be put on disk at all.
+        refused = log.append({"kind": "answer", "model": "m", "text": SECRET,
+                              "question": SECRET, "answer": SECRET, "note": SECRET,
+                              "words": 3, "first_word_ms": SECRET})
+        unknown = log.append({"kind": SECRET, "model": "m"})
+        bench = log.append({"kind": "bench", "model": "m", "tokens_per_s": 30.0,
+                            "text": SECRET, "question": SECRET})
     raw = log.path.read_text(encoding="utf-8")
     leaked = _leaks(raw)
-    check("NOT ONE WORD of the answer is in the file", not leaked, f"found {leaked}")
-    check("a text field handed in by mistake is dropped", "text" not in raw
-          and "question" not in raw)
-    check("a row with an unknown kind is not written at all",
-          all(r.get("kind") in ("answer", "bench", "switch") for r in log.tail()))
+    check("NOT ONE WORD of the answer is in the file, the memory row or the cleaned row",
+          not leaked and not _leaks(json.dumps(cur)) and not _leaks(json.dumps(row))
+          and not _leaks(json.dumps(cleaned)), f"found {leaked}")
+    check("a text field handed in by mistake is dropped",
+          "text" not in cleaned and "question" not in cleaned
+          and "text" not in raw and "question" not in raw)
+    check("an automatic answer row is refused; an unknown kind is refused",
+          refused is False and unknown is False, (refused, unknown))
+    check("only the explicit bench row is written",
+          [r.get("kind") for r in log.tail()] == ["bench"], log.tail())
     check("the model name is the only string that is not a fixed word",
           all(set(r) <= S._NUMBER_FIELDS | S._BOOL_FIELDS | S._NAME_FIELDS
               | set(S._ENUM_FIELDS) for r in log.tail()))
@@ -178,6 +205,7 @@ def t_was_the_model_loaded():
     ps = lambda url: {"models": [{"name": "qwen3:8b"}]}
     S._current.meter = None
     asked = []
+    rows = []
     check("no answer being timed: nothing is asked",
           S.note_loaded("qwen3:8b", base, get=lambda u: asked.append(u)) is None
           and not asked)
@@ -185,17 +213,17 @@ def t_was_the_model_loaded():
         m = S.start("qwen3:8b")
         check(f"{model}: loaded is {want}", S.note_loaded(model, base, get=ps) is want)
         m.feed(b'data: {"choices":[{"delta":{"content":"hi there"}}]}\n')
-        m.finish(log=log, gpu=lambda _: None, background=False)
+        rows.append(m.finish(log=log, gpu=lambda _: None, background=False))
     def broken(url):
         raise OSError("down")
     m = S.start("qwen3:8b")
     S.note_loaded("qwen3:8b", base, get=broken)
     m.feed(b'data: {"choices":[{"delta":{"content":"hi there"}}]}\n')
-    m.finish(log=log, gpu=lambda _: None, background=False)
-    rows = log.tail()
+    rows.append(m.finish(log=log, gpu=lambda _: None, background=False))
     check("the rows keep it, and unknown is left out",
           [r.get("model_was_loaded") for r in rows] == [True, False, None]
           and "model_was_loaded" not in rows[2], rows)
+    check("... and speed.jsonl keeps none of them", log.tail() == [], log.tail())
     s = S.summary(rows)["qwen3:8b"]
     check("the summary splits first-word time by it",
           s["median_first_word_ms_loaded"] is not None
@@ -232,6 +260,9 @@ def t_prompt_reuse_is_recorded():
     check("... and the model's own completion count, under its own name (R7)",
           row and row.get("completion_tokens") == 310
           and row.get("tokens") == 310 and row.get("token_source") == "usage", row)
+    check("... and the current answer in memory has the same fields",
+          S.current_answer() and S.current_answer().get("prompt_tokens") == 4200
+          and S.current_answer().get("completion_tokens") == 310, S.current_answer())
     check("after finish, nothing is being timed here: note_prompt() keeps nothing",
           S.note_prompt(prompt_tokens=1, cached_tokens=1, completion_tokens=1,
                         rounds=1) is False)
@@ -243,8 +274,9 @@ def t_prompt_reuse_is_recorded():
     check("anything but a whole number is dropped, never written",
           bad and "prompt_tokens" not in bad and "cached_tokens" not in bad
           and "completion_tokens" not in bad and "prompt_rounds" not in bad, bad)
-    raw = log.path.read_text(encoding="utf-8")
-    check("no words in the file", "secret" not in raw and "there" not in raw)
+    raw = json.dumps(S.current_answer())
+    check("no words in the current answer", "secret" not in raw and "there" not in raw)
+    check("and speed.jsonl got no answer row", not log.path.exists() and log.tail() == [])
 
 
 def t_the_tool_loop_asks_for_and_hands_over_prompt_reuse():
@@ -327,14 +359,14 @@ def t_the_tool_loop_asks_for_and_hands_over_prompt_reuse():
             open_stream=opener, context_length=4096, lane_choice=None,
             model_waking=lambda u, m: False, manner=None)
         row = meter.finish(log=log, gpu=lambda n: None, background=False)
-        return sent, turn, row, log
+        return sent, turn, row, log, S.current_answer()
 
     real_rec, real_pub = AG._record_chain, AG._publish_step
     AG._record_chain = lambda steps: None
     AG._publish_step = lambda step: None
     try:
-        sent, turn, row, log = one_turn(rounds)
-        quiet_sent, quiet_turn, quiet_row, quiet_log = one_turn([quiet])
+        sent, turn, row, log, cur = one_turn(rounds)
+        quiet_sent, quiet_turn, quiet_row, quiet_log, quiet_cur = one_turn([quiet])
     finally:
         AG._record_chain, AG._publish_step = real_rec, real_pub
     check("every streamed round asks Ollama for the usage chunk",
@@ -350,8 +382,10 @@ def t_the_tool_loop_asks_for_and_hands_over_prompt_reuse():
     check("the speed row carries that one completion number, not a count of pieces",
           row and row.get("completion_tokens") == 7 and row.get("tokens") == 7
           and row.get("token_source") == "usage", row)
-    check("... and speed.jsonl itself keeps it, under its own name",
-          bool(log.tail()) and log.tail()[0].get("completion_tokens") == 7, log.tail())
+    check("... and the current answer in memory keeps it, under its own name",
+          bool(cur) and cur.get("completion_tokens") == 7, cur)
+    check("... and speed.jsonl keeps no answer row for it",
+          log.tail() == [], log.tail())
     check("the answer itself is unchanged", turn.get("answer") == "It is 4.", turn)
 
     # THE CLOUD COST PATH READS THE SAME ROW. Meter.finish() hands it to
@@ -389,8 +423,9 @@ def t_the_tool_loop_asks_for_and_hands_over_prompt_reuse():
           quiet_turn.get("completion_tokens") is None, quiet_turn.get("completion_tokens"))
     check("... the speed row leaves the field out rather than writing 0",
           quiet_row and "completion_tokens" not in quiet_row, quiet_row)
-    check("... and speed.jsonl has no 0 standing in for the unknown",
-          bool(quiet_log.tail()) and "completion_tokens" not in quiet_log.tail()[0],
+    check("... and the memory row has no 0 standing in for the unknown",
+          bool(quiet_cur) and "completion_tokens" not in quiet_cur, quiet_cur)
+    check("... and speed.jsonl has no answer row at all", quiet_log.tail() == [],
           quiet_log.tail())
     check("... while its speed figure says plainly that this PC counted pieces",
           quiet_row and quiet_row.get("token_source") == "deltas"
@@ -431,6 +466,9 @@ def t_the_tool_loop_asks_for_and_hands_over_prompt_reuse():
     check("... and the speed row carries them, with no invented cached count",
           nrow and nrow.get("prompt_eval_ms") == 84 and nrow.get("load_ms") == 13
           and "cached_tokens" not in nrow, nrow)
+    check("... in memory, with no answer row written to speed.jsonl",
+          S.current_answer() == S._clean(nrow) and log.tail() == [],
+          (S.current_answer(), log.tail()))
 
     # The "Tokens and speed under answers" line (2026-12-22).
     rnd3 = AG._Round()
@@ -450,28 +488,25 @@ def t_the_tool_loop_asks_for_and_hands_over_prompt_reuse():
 
 
 def t_reuse_share_on_the_screens():
-    """Milestone 7 (2026-09-28): the share of the prompt Ollama reused, from a
-    fake Ollama usage chunk through speed.jsonl to the `by_model` line both
-    apps show - and older rows, written before the counts existed, still
-    load and simply have no share."""
-    log = tmplog()
-    # A row from before I03: no prompt_tokens, no cached_tokens. Written as
-    # raw bytes, exactly as an older jarvis_speed.py wrote it.
-    log.path.parent.mkdir(parents=True, exist_ok=True)
-    log.path.write_text(json.dumps({"at": 1790000000, "first_word_ms": 700, "kind": "answer",
-                                    "model": "qwen3:8b", "streamed": True, "tokens": 40,
-                                    "tokens_per_s": 30.0, "v": 1, "words": 30,
-                                    "words_per_s": 20.0}) + "\n", encoding="utf-8")
+    """Milestone 7 (2026-09-28) arithmetic still works over a list of rows;
+    LOG-02 (2026-12-30) removes the retained answer history the screens used
+    to build `by_model` from. Old answer rows already on disk are ignored."""
+    # A row from before I03: no prompt_tokens, no cached_tokens.
+    old = {"at": 1790000000, "first_word_ms": 700, "kind": "answer",
+           "model": "qwen3:8b", "streamed": True, "tokens": 40,
+           "tokens_per_s": 30.0, "v": 1, "words": 30, "words_per_s": 20.0}
+    rows = [old]
     with NoNetwork():
         for prompt, cached in ((4000, 3600), (5000, 4750), (2000, 0)):
-            m = S.Meter("qwen3:8b", clock=Clock())
+            clk = Clock()
+            m = S.Meter("qwen3:8b", clock=clk)
             for c in chop(sse([SECRET[:20], SECRET[20:]], usage={
                     "prompt_tokens": prompt, "completion_tokens": 9,
                     "prompt_tokens_details": {"cached_tokens": cached}}), 11):
                 m.feed(c)
-            m.finish(log=log, gpu=lambda n: None, background=False)
-    rows = log.tail()
-    check("an older row with no prompt counts still loads next to new ones",
+            clk.t += 1.0
+            rows.append(m.finish(gpu=lambda n: None, background=False))
+    check("an older row with no prompt counts still sits next to new ones",
           len(rows) == 4 and "cached_tokens" not in rows[0]
           and rows[1].get("cached_tokens") == 3600, rows)
     check("each new row has the reused count from Ollama's usage chunk",
@@ -495,12 +530,30 @@ def t_reuse_share_on_the_screens():
     check("CONTROL: only older rows - the share is None, not 0",
           only_old["median_reused_percent"] is None and only_old["reused_answers"] == 0,
           only_old)
-    v = S.view(log=log, current="qwen3:8b")
-    check("the screen view carries it", v["by_model"]["qwen3:8b"]["median_reused_percent"]
-          == 90.0, v)
-    raw = log.path.read_text(encoding="utf-8")
-    check("no word of the conversation is in the file, or in the view",
-          not _leaks(raw) and not _leaks(json.dumps(v)), raw)
+    # The screen view now reads the current answer from memory, never a
+    # retained answer history: no by_model, no slowdown, no old rows.
+    v = S.view(limit=5, current="qwen3:8b")
+    check("the view builds no by_model line from answer history",
+          v["by_model"] == {} and v["slowdown"] is None, v)
+    check("the view shows the current answer from memory only",
+          len(v["recent"]) == 1 and v["recent"][0].get("cached_tokens") == 0
+          and v["last_answer_note"] is not None, v)
+    check("... and the note says it is memory-only, not a kept history",
+          "memory" in v["note"] and "history" in v["note"], v["note"])
+    # Old answer rows already on disk are not a history the screen shows.
+    log = tmplog()
+    log.path.parent.mkdir(parents=True, exist_ok=True)
+    log.path.write_text(json.dumps(old) + "\n" + json.dumps(
+        {"kind": "answer", "model": "qwen3:8b", "prompt_tokens": 4000,
+         "cached_tokens": 3600, "tokens_per_s": 19.0, "at": 1790000001}) + "\n",
+        encoding="utf-8")
+    S.clear_memory()
+    v2 = S.view(log=log, current="qwen3:8b")
+    check("old answer rows on disk are ignored after a restart-like clear",
+          v2["recent"] == [] and v2["by_model"] == {} and v2["last_answer_note"] is None
+          and v2["slowdown"] is None, v2)
+    check("no word of the conversation is in the view",
+          not _leaks(json.dumps(v2)), v2)
 
 
 def t_the_other_stream_shapes():
@@ -574,17 +627,38 @@ def t_tools_and_summaries():
     same = S.slowdown(before + before[:10], "a")
     check("CONTROL: no change is not flagged", same and not same["slower"], f"{same}")
 
+    # LOG-02: the view never builds a history from answer rows. Legacy rows
+    # already on disk are ignored; only the current answer (memory) and the
+    # last explicit switch measurement (file) are shown.
     log = tmplog()
-    for r in before + after:
-        log.append(r)
+    log.path.parent.mkdir(parents=True, exist_ok=True)
+    log.path.write_text("\n".join(json.dumps(r) for r in before + after) + "\n",
+                        encoding="utf-8")
+    S.clear_memory()
     v = S.view(limit=5, log=log, current={"ref": "a"})
     check("the screen view is available", v["available"] is True, f"{v}")
-    check("recent is capped at the limit asked", len(v["recent"]) == 5)
-    check("the slowdown is in the words on the screen",
-          "slower" in v["note"] and v["slowdown"]["slower"], v.get("note"))
-    v2 = S.view(log=S.SpeedLog(Path(tempfile.mkdtemp()) / "nothing-here.jsonl"))
-    check("an empty history is not an error", v2["available"] is True
-          and v2["recent"] == [] and v2["last_switch"] is None, f"{v2}")
+    check("legacy answer rows on disk are not shown as recent or as a slowdown",
+          v["recent"] == [] and v["by_model"] == {} and v["slowdown"] is None
+          and v["last_answer_note"] is None, v)
+    with NoNetwork():
+        clk = Clock()
+        m = S.Meter("a", clock=clk)
+        m.feed(sse(["one two three"]))
+        clk.t += 1.0
+        m.finish(gpu=lambda _: 100, background=False)
+    v2 = S.view(limit=5, log=log, current="a")
+    check("the current answer from memory is the only recent row",
+          len(v2["recent"]) == 1 and v2["recent"][0].get("on_gpu_percent") == 100
+          and v2["last_answer_note"] and v2["slowdown"] is None, v2)
+    check("... and the note says memory-only, no answer history",
+          "memory" in v2["note"] and "history" in v2["note"], v2["note"])
+    S.clear_memory()
+    v3 = S.view(log=S.SpeedLog(Path(tempfile.mkdtemp()) / "nothing-here.jsonl"))
+    check("an empty history is not an error", v3["available"] is True
+          and v3["recent"] == [] and v3["last_switch"] is None
+          and v3["by_model"] == {}, f"{v3}")
+    check("after a restart-like clear there is no current answer",
+          S.current_answer() is None and S.recent_answers() == [])
 
 
 def t_latency_statistics():
@@ -697,12 +771,13 @@ def t_the_file_never_breaks_an_answer():
     (d / "afile").write_text("x")
     bad = S.SpeedLog(d / "afile" / "speed.jsonl")         # parent is a file
     check("an unwritable place returns False instead of raising",
-          bad.append({"kind": "answer", "model": "m", "words": 1}) is False)
+          bad.append({"kind": "bench", "model": "m", "tokens_per_s": 30.0}) is False)
     check("and reading it returns nothing instead of raising", bad.tail() == [])
     m = S.Meter("m", clock=Clock())
     m.feed(sse(["a b c"]))
-    check("finish on an unwritable log still returns",
-          m.finish(log=bad, background=False) is not None)
+    check("finish passes an unwritable log entirely (it writes no answer row)",
+          m.finish(log=bad, background=False) is not None
+          and not bad.path.exists() and S.current_answer() is not None)
 
     def gpu_breaks(_):
         raise RuntimeError("ollama gone")
@@ -710,9 +785,10 @@ def t_the_file_never_breaks_an_answer():
     m = S.Meter("m", clock=Clock())
     m.feed(sse(["a b c"]))
     m.finish(log=log, gpu=gpu_breaks, background=False)
-    got = log.tail()
-    check("a failed graphics-card lookup still records the answer",
-          len(got) == 1 and "on_gpu_percent" not in got[0], f"{got}")
+    got = S.current_answer()
+    check("a failed graphics-card lookup still keeps the answer in memory, without a share",
+          got is not None and "on_gpu_percent" not in got, f"{got}")
+    check("... and no answer row is written to speed.jsonl", log.tail() == [], log.tail())
 
     # A big file: only the end is read, and a half line at the cut is skipped.
     log = tmplog()
@@ -732,7 +808,7 @@ def t_the_file_has_a_size_limit():
     try:
         log = tmplog()
         for i in range(400):
-            log.append({"kind": "answer", "model": "m", "words": i})
+            log.append({"kind": "bench", "model": "m", "words": i})
         raw = log.path.read_bytes()
         words = [json.loads(x)["words"] for x in raw.splitlines()]
         check("the file stays under its limit", len(raw) <= 4000, len(raw))
@@ -744,16 +820,18 @@ def t_the_file_has_a_size_limit():
         S.os.replace = lambda *a: (_ for _ in ()).throw(PermissionError("in use"))
         try:
             while log.path.stat().st_size <= 4000:
-                log.append({"kind": "answer", "model": "m", "words": 1})
+                log.append({"kind": "bench", "model": "m", "words": 1})
             before = log.path.read_bytes()
-            ok = log.append({"kind": "answer", "model": "m", "words": 777})
+            ok = log.append({"kind": "bench", "model": "m", "words": 777})
         finally:
             S.os.replace = real
-        check("a trim that fails still records the answer and drops nothing",
+        check("a trim that fails still records the measurement and drops nothing",
               ok is True and log.path.read_bytes().startswith(before)
               and log.tail(1)[0]["words"] == 777)
     finally:
         S.MAX_BYTES, S.KEEP_BYTES = old
+    check("an answer row is refused by the same writer",
+          tmplog().append({"kind": "answer", "model": "m", "words": 1}) is False)
     check("the real limit keeps what the token report reads",
           S.KEEP_BYTES >= 8 * 1024 * 1024 and S.MAX_BYTES > S.KEEP_BYTES)
 
@@ -801,12 +879,26 @@ def t_the_switch_speed_check():
           v["last_switch"]["new_model"] == "third:8b"
           and "50% faster" in v["last_switch_note"]
           and "speed only" in v["last_switch_note"], f"{v.get('last_switch_note')}")
+    check("... and the view has no by_model or slowdown from answer history",
+          v["by_model"] == {} and v["slowdown"] is None, v)
 
     sp3 = S.SwitchSpeed("never-seen", "x")
     sp3.add("new", {"eval_count": 30, "eval_duration": 1_000_000_000})
     res3 = sp3.finish(log=tmplog())
     check("with nothing on file, it says there is nothing to compare with",
           res3["old"] is None and "no earlier measurement" in res3["note"], f"{res3}")
+    # Legacy answer rows are not a stored measurement, and after LOG-02 no new
+    # ones are written; the honest answer is "nothing to compare with".
+    legacy = tmplog()
+    legacy.path.parent.mkdir(parents=True, exist_ok=True)
+    legacy.path.write_text(json.dumps({"kind": "answer", "model": "never-seen",
+                                       "tokens_per_s": 99.0, "first_word_ms": 1,
+                                       "at": 1790000000}) + "\n", encoding="utf-8")
+    sp3b = S.SwitchSpeed("never-seen", "x")
+    sp3b.add("new", {"eval_count": 30, "eval_duration": 1_000_000_000})
+    res3b = sp3b.finish(log=legacy)
+    check("old answer rows on disk are not used as a stored speed measurement",
+          res3b["old"] is None and "no earlier measurement" in res3b["note"], f"{res3b}")
 
     clk = Clock()
     sp4 = S.SwitchSpeed("a", "b", clock=clk)
@@ -868,6 +960,58 @@ def t_measure_stays_on_this_pc():
           S.is_loaded("m", base="http://10.1.1.1:11434", get=get) is None and len(seen) == 1)
 
 
+def t_private_and_temporary_keep_no_speed_row():
+    """LOG-02: a private or temporary (Incognito) chat leaves no speed row at
+    all - not on disk and not as the current answer in memory. The flags are
+    set the way the HUD sets them (`jarvis_private_chat.is_private(body)`)."""
+    import jarvis_private_chat as P
+    with NoNetwork():
+        normal = S.Meter("m", clock=Clock())
+        normal.feed(sse(["one", " two"]))
+        normal.finish(gpu=lambda _: None, background=False)
+    before = S.current_answer()
+    check("a normal answer is remembered first", before is not None, before)
+    log = tmplog()
+    try:
+        P.is_private({"private": True,
+                      "messages": [{"role": "user", "content": "secret"}]})
+        with NoNetwork():
+            m = S.Meter("m", clock=Clock())
+            m.feed(sse(["secret", " words here"]))
+            row = m.finish(log=log, gpu=lambda _: None, background=False)
+        check("a private answer is timed but not remembered",
+              row is not None and S.current_answer() == before,
+              (row, S.current_answer()))
+        check("... and leaves no speed row on disk",
+              not log.path.exists() and log.tail() == [], log.tail())
+
+        # A temporary chat is body `temporary: true` (Incognito). The HUD's
+        # is_private() call marks the turn; it is not private, only incognito.
+        P.is_private({"messages": [{"role": "user", "content": "hi"}]})
+        P.is_private({"temporary": True,
+                      "messages": [{"role": "user", "content": "secret"}]})
+        with NoNetwork():
+            m2 = S.Meter("m", clock=Clock())
+            m2.feed(sse(["temporary", " words here"]))
+            row2 = m2.finish(log=log, gpu=lambda _: None, background=False)
+        check("a temporary (Incognito) answer is timed but not remembered",
+              row2 is not None and S.current_answer() == before,
+              (row2, S.current_answer()))
+        check("... and leaves no speed row on disk",
+              not log.path.exists() and log.tail() == [], log.tail())
+    finally:
+        P.is_private({"messages": []})          # reset both flags
+
+    # The explicit benchmark is still a real measurement the owner started.
+    with NoNetwork():
+        out = S.measure("m", base="http://127.0.0.1:11434", post=FakePost(), log=log)
+    check("an explicit benchmark still writes its bench row",
+          out.get("ok") is True and [r["kind"] for r in log.tail()] == ["bench"],
+          (out, log.tail()))
+    check("... and does not become the current answer",
+          S.current_answer() == before, S.current_answer())
+
+
 def t_the_patch_context():
     ok, out = _skeleton.rehearse("speed-record.patch",
                                  "gpu-offload.patch", "tool-calling-wiring.patch")
@@ -924,8 +1068,10 @@ if __name__ == "__main__":
                t_the_other_stream_shapes, t_tools_and_summaries,
                t_latency_statistics, t_the_speed_meter_sentence,
                t_the_file_never_breaks_an_answer, t_the_file_has_a_size_limit, t_the_switch_speed_check,
-               t_measure_stays_on_this_pc, t_the_patch_context, t_the_real_file):
+               t_measure_stays_on_this_pc, t_private_and_temporary_keep_no_speed_row,
+               t_the_patch_context, t_the_real_file):
         print(f"\n--- {fn.__name__} ---")
+        S.clear_memory()
         try:
             fn()
         except Exception:

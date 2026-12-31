@@ -7,6 +7,9 @@ id, so there was no per-chat total, and nothing to ask. Now a row also carries
 the conversation id and the NAMES of the tools it ran (a random handle and code
 words, never conversation text), `jarvis_speed.usage_report` adds them up, and
 the quick path answers the question with numbers from that code, not the model.
+
+Since LOG-02 (2026-12-30) answer rows are no longer written: `token_report`
+can only add up legacy rows already on file, and its answer says so.
 """
 import sys
 import time
@@ -78,6 +81,8 @@ check("an unrelated sentence is untouched", Q._self_answers("how many tokens doe
 say = Q._token_report_words("how many tokens did this chat use", "chat-a", NOW, rows=ROWS, cloud={})
 check("the chat answer names its total and the split",
       "This chat: 2,570 tokens over 4 answers (2,200 read, 370 written)." in say)
+check("... and says per-answer token history is no longer kept",
+      "no longer keeps per-answer token history" in say)
 check("it names the tool that took the tokens and the missing count",
       "github_list (1,200)" in say and "at least this much" in say)
 say = Q._token_report_words("how many tokens today", None, NOW, rows=ROWS,
@@ -89,6 +94,9 @@ say = Q._token_report_words("how many tokens did this chat use", None, NOW, rows
 check("a chat question with no chat id says so, no guess", "inside that chat" in say)
 say = Q._token_report_words("how many tokens did this chat use", "chat-zzz", NOW, rows=ROWS, cloud={})
 check("a chat with no counted answers says so plainly", "no counted answers yet" in say)
+say = Q._token_report_words("how many tokens today", None, NOW, rows=[], cloud={})
+check("an empty history says why, not just 'yet'",
+      "no counted answers yet" in say and "no longer keeps per-answer token history" in say)
 check("token_report is read-only (cancel-that keeps its record)", "token_report" in Q.READ_ONLY_INTENTS)
 
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")

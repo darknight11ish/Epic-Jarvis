@@ -2378,42 +2378,33 @@ path ever appears in it (`routes.rs:67-101`).
 | `/api/memory/entities` | GET | `routes.rs` (`memory_entities`; hidden with the other memory lists under Windows Hello, `lock/rules.rs` PRIVATE_LISTS) | **yes, as a list and, since 2026-10-26, a read-only picture** (owner, 2026-09-30: Brain -> "People and things", `net/Entities.kt`; the picture is `net/GalaxyPicture.kt`, at most 48 names, no edit; the Galaxy's interactive map and every write stay the desktop's; ARCHITECTURE.md section 8) | **"Who is my sister?"** (memory wave 3, 2026-09-25; `memory-entities.patch`, `rebuilt/jarvis_memory.py` `entities_view()`). Token + origin. The people, pets, places and things saved facts are linked to: `{"entities": [{"id", "name", "kind", "also": [other names joined to it], "aliases": ["sister"], "fact_ids": [newest first], "facts": n}], "count", "limit"}` - one entry per group (a merge is followed), only entries with at least one current, unerased fact, most facts first, at most 500. Names and aliases exactly as the facts wrote them (aliases lower-cased); no fact's words and no summary. `kind` is `person`, `pet`, `place`, `organisation`, `project`, `thing` or null. An app reads the facts' words by id with `/api/memory/used`. The desktop draws the names under each fact in "Saved automatically" and "What Atlas knows about you", each opening "About <name>" - that entry's facts, word for word (`brain.js` `paintAbout`, `memory-entities.js`). Since 2026-12-27 the phone draws the same names under each fact in "Saved automatically", with "About <name>" opening over the list (`AutoLearnPlate.kt`). `501` on a PC whose `jarvis_memory.py` predates it. |
 | `/api/history/conversation?id=` | GET | `brain_history_open` | `JarvisApi.historyConversation` | `chat-history.patch` - **§18**. One kept conversation, read-only: `{id, title, tainted, turns: [{role, text, at, provenance, read_outside, answer_kept} or {role: "assistant", text, at, used_saved?}]}` (`used_saved`: the answer ran a tool or was written with something saved about the owner; absent when there is no note). `404` if there is no such conversation, `400` for a malformed id, `503` if it cannot be opened (the reason in words). |
 
-**`/api/models` gains `speed`** (`speed-record.patch`), next to `offload`:
-`{"available": true, "recent": [up to 20 answer rows, oldest first; since
-2026-09-26 a row may also carry "cached_tokens" (how much of the prompt
-Ollama reused) and "prompt_rounds" (requests to the model in that answer,
-whose "prompt_tokens" and "cached_tokens" are summed); since 2026-11-16 a
-row also carries "completion_tokens" - the model's own count of what it read
-back, which is the same figure "tokens" holds when the model reported one and
-is absent, never 0, when it reported none (R7) - numbers only; the
-apps read the share below, not these],
-"by_model": {"<model>": {"answers", "median_first_word_ms",
-"median_tokens_per_s", "median_words_per_s", "median_on_gpu_percent",
-"median_reused_percent", "reused_answers", "last_at"}}, "last_switch": null | {...}, "last_switch_note": null | "<sentence>",
-"slowdown": null | {"slower", "change_percent", "recent_tokens_per_s",
-"earlier_tokens_per_s"}, "note"}`, or `{"available": false, "note"}`. `median_reused_percent` (milestone 7,
-2026-09-28) is the middle, over the answers that have both counts, of
-`cached_tokens` out of `prompt_tokens` as a percentage - how much of the
-conversation Ollama had already read from the last question and did not
-read again (its prompt cache); `reused_answers` is how many answers had the
-counts. It is `null` when none did: rows from before 2026-09-26, an older
-Ollama, or answers with no tools switched on (those are relayed as the app
-asked, and neither app asks for the counts). Show one
-line for `by_model[current]`, ending with "N% of the conversation reused,
-not read again" when `median_reused_percent` is a number; show `note` as a warning line only when
-`slowdown.slower` is true; show `last_switch_note` word for word beside the
-rollback button when `last_switch` is set. Since 2026-12-08 the block also carries
-`last_answer_note` (null or one sentence about the newest answer, the "speed meter";
-both apps show it word for word under the speed line) and answer rows may carry
-`cost_cents` (estimated cloud cost). Numbers only - nothing in it is
-conversation text. **Android** does exactly those three things in the Brain's Model
-section (`ModelSpeed.from` in `ApiModels.kt`, drawn by `BrainScreen.kt`'s
-`ModelsPlate`); `by_model` is matched to the running model by name, treating
-`name` and `name:latest` as the same. **The desktop** does the same three
-since 2026-09-23 (Brain → Model → Models, `brain.js` `modelSpeed`, a
-line-for-line port); before that it ignored the block. Both apps can also
-**install** a model there now - a typed name, one approval card, no
-catalogue.
+**`/api/models` gains `speed`** (`speed-record.patch`), next to `offload`.
+**Since LOG-02 (30 December 2026) it is the current answer's speed, kept in
+process memory only; there is no retained answer history.** Shape:
+`{"available": true, "recent": [at most the current answer row, from memory;
+empty after a restart until the next answer], "by_model": {}, "last_switch":
+null | {...}, "last_switch_note": null | "<sentence>", "last_answer_note":
+null | "<sentence>", "slowdown": null, "note"}`, or `{"available": false,
+"note"}`. `recent` is NOT a history: it holds only the answer that just
+finished (and only if it was not a private or temporary/Incognito chat), and
+`finish()` writes no `answer` row to `speed.jsonl` for any chat. `by_model` is
+always `{}` now and `slowdown` is always `null`, because both were summaries
+over retained answers. Old answer rows already in `speed.jsonl` are ignored by
+`view()`: after a restart the speed lines show no old history. `note` says
+this in words. `last_answer_note` is the "speed meter" sentence for the
+current answer ("Last answer: 2.4 s, 31 tokens a second, no cloud cost
+recorded."), from the same in-memory row; paid cloud answers carry
+`cost_cents` (an estimate). `last_switch` and `last_switch_note` still come
+from the last explicit model-switch measurement (`kind == "switch"`), and
+`bench` rows from `measure()` or a switch are also kept: those are
+user-started measurements, not automatic answer history. Numbers only -
+nothing in the block is conversation text. **Android** shows `last_answer_note`
+word for word and `last_switch_note` beside the rollback control
+(`ModelSpeed.from` in `ApiModels.kt`, drawn by `BrainScreen.kt`'s
+`ModelsPlate`); its `by_model` `currentLine` support remains for an older PC
+that still sends one. **The desktop** does the same in Brain → Model → Models
+(`brain.js` `modelSpeed`). Both apps can also **install** a model there now - a
+typed name, one approval card, no catalogue.
 
 **The desktop's Brain → Model, when `/api/models` cannot be read at all**
 (`docs/OFFLINE-MODELS-DESIGN-2026-09-27.md`; `models-cache.js`, `brain.js`
@@ -32384,7 +32375,9 @@ history, and additionally:
 - **writes nothing to disk.** Every writer a chat turn can reach is refused:
   `chat-history.db` (the row AND `jarvis_chat_log`'s own housekeeping - the
   module is not called at all), `memory.db` and the background learner,
-  `feedback.db`'s turn row, `speed.jsonl`, the route-audit line
+  `feedback.db`'s turn row, `speed.jsonl` (since LOG-02 answer speed is
+  memory-only for every turn, and a private or temporary turn keeps no row
+  even in memory), the route-audit line
   (`~/.openjarvis/logs/jarvis-<date>.jsonl`), `hud-budget.json`,
   `approvals.db`, `receipts.db`, the answer-sources row and the device's
   `last_seen`. The gate is **fail-closed**: if the shipped
@@ -33159,7 +33152,8 @@ memory from `/api/ps` while the model is loaded for the benchmark - that is the
 window the benchmark ran at, NOT every preset's window, so a 196k conversation
 can need more than the figure and every recommendation's evidence says so;
 context from the model's own metadata via `/api/show`. The raw row lands in
-`speed.jsonl` (the speed record's store, unchanged) and the four-field index
+`speed.jsonl` (since LOG-02 that file holds only explicit benchmark and
+model-switch rows, never automatic answer history) and the four-field index
 above is written to `model-recommendations.json`. No card: a measurement
 changes no setting and downloads nothing.
 
@@ -45788,13 +45782,17 @@ the PC, because it has no key to sign with yet.
 
 "How many tokens did this chat use?", "how many tokens have I used today / yesterday /
 this week / this month" and "show my token usage" are answered on the quick path
-(`token_report`, read-only, no card, no model) from `speed.jsonl`. Each answer row now
-also carries `conversation` (the chat id) and `tools_used` (tool names only; a handle and
-code words, never conversation text), which is what makes a per-chat total possible. A
-chat's count starts with answers made after this change. Cloud tokens are only known per
-month and per service (`jarvis_chatbot_api` months), and the answer says so. An answer that
-gave no count is counted as `uncounted`, so a total is never quietly low. Both apps reach it
-through `/api/chat`; there is no new route.
+(`token_report`, read-only, no card, no model) from `speed.jsonl`. Each answer row it can
+read carries `conversation` (the chat id) and `tools_used` (tool names only; a handle and
+code words, never conversation text), which is what makes a per-chat total possible.
+**Since LOG-02 (30 December 2026) new answers are not written there:** automatic
+per-answer history is gone, so the report can only add up legacy answer rows recorded
+before the update (and says so). On a fresh install or after old rows are removed it has
+nothing to count; the current answer's own counts stay in memory and the answer mentions
+them when it has none. Cloud tokens are only known per month and per service
+(`jarvis_chatbot_api` months), and the answer says so. An answer that gave no count is
+counted as `uncounted`, so a total is never quietly low. Both apps reach it through
+`/api/chat`; there is no new route.
 
 ### Sync a later Notion export (2026-12-06)
 

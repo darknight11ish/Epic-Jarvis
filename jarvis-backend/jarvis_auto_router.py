@@ -38,11 +38,13 @@ WHY IT EXISTS AT ALL. `choose()` decides from the SHAPE of the question (its
 own 0-1 `complexity()` at `jarvis_router.py:504`, threshold `[routing]
 complexity_threshold = 0.40`). It cannot tell the owner "this will take about
 forty seconds here", because it holds no measurement. `jarvis_speed.py` holds
-the measurement: the median tokens per second of the answers this PC really
-gave, per model. This module turns that number, the size of the conversation
-and the kind of work into seconds, so an app could offer the cloud before the
-owner sits through the wait - and so the answer is still "no" unless four
-separate things permit it.
+the measurement: the current answer's rate kept in process memory, or the
+newest explicit benchmark the owner started (`speed.jsonl`, `kind == "bench"`).
+Automatic per-answer history is gone (LOG-02), so after a restart there is no
+answer rate to read until the next answer or the next benchmark. This module
+turns that number, the size of the conversation and the kind of work into
+seconds, so an app could offer the cloud before the owner sits through the
+wait - and so the answer is still "no" unless four separate things permit it.
 
 WHAT IT DELIBERATELY IS NOT. It is not wired into any turn. It serves no route
 of its own: `plugins/ready/auto-router/plugin.json` sets `install: "none"`, so
@@ -210,7 +212,8 @@ def _work_module():
 
 
 def _speed_module():
-    """`jarvis_speed` - the measured speed of the answers this PC gave."""
+    """`jarvis_speed` - the current answer's measured speed (process memory)
+    or an explicit benchmark measurement on this PC."""
     try:
         import jarvis_speed
         return jarvis_speed
@@ -546,10 +549,14 @@ def _best_from_summary(module, rows: list) -> Optional[float]:
 def measured_rate(speed_stats=None) -> tuple:
     """(tokens per second, where that number came from).
 
-    In order: the caller's own `speed_stats`; then the measured speed log this
-    PC keeps (`jarvis_speed.py`); then `DEFAULT_TOKENS_PER_S`. The third is a
-    number and not a measurement, and the second element says which of the
-    three was used, so a caller can tell the owner.
+    In order: the caller's own `speed_stats`; then the current answer's speed
+    in process memory (`jarvis_speed.current_answer()`); then the newest
+    explicit benchmark row on this PC (`speed.jsonl`, `kind == "bench"`, from
+    `measure()` or a model switch - measurements the owner started); then
+    `DEFAULT_TOKENS_PER_S`. Automatic per-answer history is gone (LOG-02), so
+    after a restart there is no answer rate until the next answer or benchmark.
+    The last is a number and not a measurement, and the second element says
+    which source was used, so a caller can tell the owner.
     """
     from_caller = _from_stats(speed_stats)
     if from_caller is not None:
@@ -558,14 +565,43 @@ def measured_rate(speed_stats=None) -> tuple:
     module = _speed_module()
     if module is not None:
         try:
-            rows = module.SpeedLog().tail(500)
+            rows = module.recent_answers()
             measured = _best_from_summary(module, rows if isinstance(rows, list) else [])
         except Exception:
             measured = None
         if measured is not None:
-            return measured, "measured on this PC (jarvis_speed.py)"
+            return measured, "the current answer on this PC (jarvis_speed.py memory)"
+        try:
+            bench = module.SpeedLog().tail(500, kind="bench")
+            measured = _latest_bench_rate(module, bench if isinstance(bench, list) else [])
+        except Exception:
+            measured = None
+        if measured is not None:
+            return measured, "an explicit benchmark on this PC (jarvis_speed.py)"
 
     return DEFAULT_TOKENS_PER_S, "no measurement on this PC - a cautious default"
+
+
+def _latest_bench_rate(module, rows: list) -> Optional[float]:
+    """The newest explicit benchmark row's tokens per second, or None.
+
+    `measure()` and an earlier model switch write `kind == "bench"` rows
+    (LOG-02 keeps those user-started measurements). Only rows with a model and
+    a positive rate count; an unreadable or old row is skipped, and the
+    caller's next fallback is the cautious default."""
+    best = None
+    for row in rows:
+        if not isinstance(row, dict) or row.get("kind") != "bench":
+            continue
+        if not row.get("model"):
+            continue
+        rate = _positive(row.get("tokens_per_s"))
+        if rate is None:
+            continue
+        at = _number(row.get("at")) or 0.0
+        if best is None or at >= best[0]:
+            best = (at, rate)
+    return best[1] if best else None
 
 
 def category_of(prompt) -> str:

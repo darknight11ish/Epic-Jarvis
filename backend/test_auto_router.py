@@ -71,6 +71,7 @@ if _GONE:
     raise SystemExit(1)
 sys.path.insert(0, str(BACKEND))
 import jarvis_auto_router as AR  # noqa: E402
+import jarvis_speed as SPEED  # noqa: E402
 
 #: A scratch folder beside the system temp. os.makedirs on a plain base, never
 #: tempfile.mkdtemp() on its own: its 0o700 mode raises PermissionError here.
@@ -796,6 +797,75 @@ def t_measured_rate_says_which_number_it_used():
     rate, why = AR.measured_rate({"tokens_per_s": 0})
     check("rate: a zero in the caller's numbers is not used as a rate",
           rate == AR.DEFAULT_TOKENS_PER_S or "caller" not in why, f"{rate} {why}")
+
+
+def t_measured_rate_uses_memory_then_benchmark_never_answer_history():
+    """LOG-02: no automatic per-answer history. The rate comes from the current
+    answer in process memory, else the newest explicit benchmark row on file,
+    else the cautious default. Legacy answer rows on disk are ignored."""
+    import tempfile
+    tmp = Path(tempfile.mkdtemp(prefix="jarvis-auto-router-speed-"))
+    # `jarvis_framework` caches CONFIG_DIR at first import, so an earlier test
+    # in this process can have frozen it to the default folder. Pin the speed
+    # store itself to this scratch folder so no owner file is touched.
+    old_dir = SPEED._config_dir
+    SPEED._config_dir = lambda: tmp
+
+    def feed_current(tps=33.0):
+        """One normal answer through the real Meter, kept in memory only."""
+        clock = [0.0]
+        m = SPEED.Meter("m", clock=lambda: clock[0])
+        m.feed(('data: ' + json.dumps({"choices": [{"delta": {"content": "one"}}]})
+                + "\n\n").encode())
+        m.feed(('data: ' + json.dumps({"choices": [{"delta": {"content": " two"}}]})
+                + "\n\n").encode())
+        m.feed(('data: ' + json.dumps({"choices": [], "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": int(round(tps))}}) + "\n\n").encode())
+        clock[0] += 1.0
+        return m.finish(gpu=lambda _: None, background=False)
+
+    try:
+        SPEED.clear_memory()
+        rate, why = AR.measured_rate()
+        check("rate: no current answer and no benchmark uses the cautious default",
+              rate == AR.DEFAULT_TOKENS_PER_S and "default" in why, (rate, why))
+
+        log = SPEED.SpeedLog()
+        log.path.parent.mkdir(parents=True, exist_ok=True)
+        log.path.write_text(json.dumps({"kind": "answer", "model": "m",
+                                        "tokens_per_s": 99.0, "first_word_ms": 1,
+                                        "at": 1}) + "\n", encoding="utf-8")
+        rate, why = AR.measured_rate()
+        check("rate: legacy answer rows on disk are NOT read as a rate",
+              rate == AR.DEFAULT_TOKENS_PER_S and "default" in why, (rate, why))
+
+        row = feed_current(33.0)
+        check("CONTROL: the real Meter produced a rate in memory",
+              row and row.get("tokens_per_s") == 33.0, row)
+        rate, why = AR.measured_rate()
+        check("rate: the current answer in memory is used",
+              rate == 33.0 and "current answer" in why, (rate, why))
+
+        SPEED.clear_memory()               # a restart: memory gone
+        rate, why = AR.measured_rate()
+        check("rate: after a restart-like clear, only the old answer row is left on disk",
+              rate == AR.DEFAULT_TOKENS_PER_S and "default" in why, (rate, why))
+        with log.path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"kind": "bench", "model": "m",
+                                "tokens_per_s": 44.0, "at": 30}) + "\n")
+        rate, why = AR.measured_rate()
+        check("rate: an explicit benchmark row is used after a restart",
+              rate == 44.0 and "benchmark" in why, (rate, why))
+        with log.path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"kind": "bench", "model": "m",
+                                "tokens_per_s": 55.0, "at": 40}) + "\n")
+        rate, why = AR.measured_rate()
+        check("rate: the newest explicit benchmark wins", rate == 55.0, (rate, why))
+    finally:
+        SPEED.clear_memory()
+        SPEED._config_dir = old_dir
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 # ==========================================================================

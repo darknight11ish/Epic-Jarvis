@@ -14031,9 +14031,10 @@ def think_asked_for(request) -> bool:
 # sent in a stream only when the request asks for it with
 # `stream_options: {"include_usage": true}` - as a last chunk whose
 # `choices` is empty. Every streamed round asks. The per-turn totals go to
-# the speed record (jarvis_speed.note_prompt: numbers only, a file on this
-# PC, never words), so a later change - a shorter tool list, a moved system
-# line - can be measured by what it costs each turn, not guessed. An Ollama
+# the current answer's speed row in memory (jarvis_speed.note_prompt: numbers
+# only, never written to a file, never words), so the speed line and the
+# cloud-cost calculation use the model's own count. Automatic per-answer
+# history is gone (LOG-02); after a restart there is no row to read. An Ollama
 # that does not know the field ignores it (unknown JSON fields are skipped)
 # and nothing is recorded.
 #
@@ -14120,8 +14121,9 @@ def _note_prompt_use(prompt_tokens: Optional[int], cached_tokens: Optional[int],
                      conversation=None, tools_used=None,
                      prompt_eval_ms: Optional[int] = None,
                      load_ms: Optional[int] = None) -> None:
-    """Hand one turn's prompt and answer totals to the speed record. Never
-    raises: it is bookkeeping and must never cost an answer.
+    """Hand one turn's prompt and answer totals to the current answer's speed
+    row in memory. Never raises: it is bookkeeping and must never cost an
+    answer, and nothing is written to disk (LOG-02).
 
     `completion_tokens` is the model's own count of what it read back for this
     turn, summed over the rounds - None when no round carried one, which is
@@ -23072,8 +23074,8 @@ def with_rules_first(msgs: list) -> list:
 #
 # WHAT IT NEVER DOES. It carries no words from any conversation: the only
 # user text in it is WARM_WORD. It is not a chat turn: nothing is written to
-# the chat history, no speed row (jarvis_speed only records a request thread
-# that jarvis_hud.py started timing, and this runs on its own thread), no
+# the chat history, no speed row (jarvis_speed only remembers an answer on the
+# request thread jarvis_hud.py started timing, and this runs on its own thread), no
 # step events, nothing offered to the learner. It never loads a model: it
 # runs only when Ollama says the model is ALREADY loaded (_model_waking), so
 # it cannot take the graphics card on standby, or make Ollama load another
@@ -27223,8 +27225,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 recorder(steps)
             except Exception:
                 pass
-        # Numbers only, to the speed record (PROMPT_USAGE). Before
-        # jarvis_hud's own speed.finish(), which writes the row.
+        # Numbers only, for the current answer's speed row in memory
+        # (PROMPT_USAGE). Before jarvis_hud's own speed.finish(), which keeps
+        # that row in memory (never on disk; LOG-02).
         if not private:
             _note_prompt_use(prompt_use["prompt"], prompt_use["cached"],
                              prompt_use["completion"], rounds,

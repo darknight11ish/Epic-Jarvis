@@ -5121,8 +5121,10 @@ about the permission model rather than a screen somebody forgot**
 (2026-10-14): **the complexity/latency auto-router**
 (`backend/jarvis_auto_router.py`, `plugins/ready/auto-router/`).
 `evaluate_route()` estimates what a turn will cost on this PC - the measured
-token rate `jarvis_speed.py` keeps, the size of the conversation, and the kind
-of work `jarvis_work.match()` reads - and advises when a cloud lane would be
+token rate `jarvis_speed.py` keeps for the current answer in process memory (or
+the newest explicit benchmark the owner started; automatic per-answer history
+is gone per LOG-02, 2026-12-30), the size of the conversation, and the kind of
+work `jarvis_work.match()` reads - and advises when a cloud lane would be
 quicker. **It decides nothing.** `jarvis_router.choose()`
 (`backend/rebuilt/jarvis_router.py:590`) stays the one authority on which lane
 answers a turn; this module asks it directly and can only ever advise a lane

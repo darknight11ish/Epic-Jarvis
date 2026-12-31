@@ -48468,8 +48468,14 @@ def _midnight(now: float, days_back: int = 0) -> float:
 
 def _token_report_words(words: str, conversation, now: float, rows=None,
                         cloud=None) -> str:
-    """How many tokens, counted by this code from the speed record (numbers
-    only). `rows` and `cloud` are the tests' seams."""
+    """How many tokens, counted by this code from answer rows already on file
+    (numbers only). `rows` and `cloud` are the tests' seams.
+
+    LOG-02 (2026-12-30): automatic per-answer speed/token history is gone, so
+    new answers are never written. This can only add up the legacy answer rows
+    that were recorded before the update; the words say so, and on a fresh
+    install there are none. The current answer's own counts are in memory, not
+    a history, and are mentioned only as that one answer."""
     import jarvis_speed as SPD
     scope = _token_scope(words, conversation)
     if rows is None:
@@ -48497,10 +48503,25 @@ def _token_report_words(words: str, conversation, now: float, rows=None,
         if scope == "chat":
             said += (" - the count starts with answers made after this update, so an "
                      "older chat shows nothing")
+        said += (" Atlas no longer keeps per-answer token history, so only answers "
+                 "recorded before 30 December 2026 can be counted.")
+        try:
+            cur = SPD.current_answer()
+        except Exception:                   # noqa: BLE001 - an older module
+            cur = None
+        if isinstance(cur, dict):
+            p, c = cur.get("prompt_tokens"), cur.get("completion_tokens")
+            if c is None and cur.get("token_source") in ("ollama", "usage"):
+                c = cur.get("tokens")
+            total = int(p or 0) + int(c or 0)
+            if total:
+                said += f" The current answer used {total:,} tokens."
         return said + "."
     said = (f"{label}: {r['total_tokens']:,} tokens over {r['answers']} answer"
             f"{'s' if r['answers'] != 1 else ''} ({r['prompt_tokens']:,} read, "
             f"{r['completion_tokens']:,} written).")
+    said += (" Atlas no longer keeps per-answer token history, so this counts only "
+             "answers recorded before 30 December 2026.")
     models = sorted(r["by_model"].items(), key=lambda kv: -kv[1]["tokens"])[:3]
     if models:
         said += " By model: " + ", ".join(f"{m} {v['tokens']:,}" for m, v in models) + "."

@@ -1,4 +1,4 @@
-"""How fast each answer was - numbers only, in a file on this PC.
+"""How fast the current answer was - numbers only, in memory on this PC.
 
 WHAT IT IS FOR
 
@@ -8,15 +8,33 @@ card can each make every answer take three times as long, and nothing
 records it. The only timings anywhere were one-off measurements written into
 docs/MODEL-TOPOLOGY.md by hand.
 
-This module keeps one small row per answer:
+This module times one answer and keeps its row in PROCESS MEMORY ONLY:
 
     which model   how long until the first word   how long in total
     words per second   tokens per second   how much of the model was on the
     graphics card   whether tools were used   how big the prompt was and
     how much of it Ollama reused from its prompt cache (counts only)
 
-and, when the model is switched, one row comparing the old model's speed with
-the new one's (item 12 - the Tripwire speed check, `SwitchSpeed` below).
+so the Brain/Models speed line can show the answer that just finished.
+
+LOG-02 (30 December 2026, the owner's no-log rule): automatic per-answer
+history is gone. The speed of the current answer is not written to a file and
+is gone when Atlas restarts. A private or temporary (Incognito) chat keeps no
+speed row at all, not even in memory.
+
+WHAT IS STILL WRITTEN TO speed.jsonl
+
+Only measurements the owner explicitly starts:
+
+  * one "bench" row from `measure()` - the Benchmark button or Tripwire's
+    speed check; and
+  * one "bench" row plus one "switch" row from `SwitchSpeed.finish()` - the
+    speed check run when the model is switched.
+
+`SpeedLog.append()` refuses a row of kind "answer", so automatic answer
+history cannot quietly come back. Old answer rows already in a speed.jsonl
+are ignored by the screens (`view()`): after a restart there is no answer
+history to show.
 
 THE LATENCY STATISTICS (the last section before "What the screens read")
 
@@ -29,31 +47,31 @@ functions, each taking and returning numbers and nothing else:
     compare_latency(before, after)   one plain sentence for the Tripwire
 
 Down here rather than in a screen, so both screens and the Tripwire work the
-same numbers out the same way. Nothing about what is recorded changes.
+same numbers out the same way. They take their own lists; the server no longer
+keeps a list of answers.
 
 WHAT IT NEVER KEEPS
 
 No words of the conversation. Not the question, not the answer, not a
 summary, not a hash of either. That is enforced in code, not by convention:
-every row passes through `_clean()`, which keeps only a fixed list of field
-names and only numbers, booleans and a model name. A text field added by
-mistake anywhere upstream is dropped on the floor rather than written. The
-stream is read while it passes through to count words and time them; the
-text itself is never held beyond the one line being parsed.
+every row, in memory or on disk, passes through `_clean()`, which keeps only a
+fixed list of field names and only numbers, booleans and a model name. A text
+field added by mistake anywhere upstream is dropped on the floor rather than
+written. The stream is read while it passes through to count words and time
+them; the text itself is never held beyond the one line being parsed.
 
 WHERE IT GOES
 
-`speed.jsonl`, in the same settings folder everything else in Atlas uses
-(`~/.openjarvis` unless OPENJARVIS_CONFIG_DIR says otherwise). Local file,
-append only. Nothing here opens a network connection except `measure()`,
-which talks to Ollama and refuses outright unless Ollama's address is this
-machine. There is no upload, no leaderboard and no analytics, and there will
-not be - OpenJarvis has all three and they are exactly the part not taken.
-
-The file has a size limit (2026-12-22, the owner's yes): past `MAX_BYTES` the
-OLDEST rows are dropped until `KEEP_BYTES` are left. At roughly 250 bytes a row
-that keeps well over 30,000 answers, about a year at a hundred a day, and it is
-as far back as the longest report here ever reads. A row is never changed.
+The current answer's row lives in this process's memory only
+(`current_answer()`). Only the explicit benchmark and model-switch rows above
+go to `speed.jsonl`, in the same settings folder everything else in Atlas
+uses (`~/.openjarvis` unless OPENJARVIS_CONFIG_DIR says otherwise). That file
+is local, append only, and has a size limit (2026-12-22, the owner's yes):
+past `MAX_BYTES` the OLDEST rows are dropped until `KEEP_BYTES` are left.
+Nothing here opens a network connection except `measure()`, which talks to
+Ollama and refuses outright unless Ollama's address is this machine. There is
+no upload, no leaderboard and no analytics, and there will not be - OpenJarvis
+has all three and they are exactly the part not taken.
 
 Written fresh for Epic-Jarvis. The idea came from OpenJarvis's telemetry store
 and latency bench (Apache-2.0); no code was copied from either.
@@ -75,6 +93,9 @@ from typing import Callable, Iterable, Optional
 
 SCHEMA = 1
 FILE_NAME = "speed.jsonl"
+#: The only row kinds `SpeedLog.append()` accepts now. "answer" is absent on
+#: purpose: automatic per-answer history is removed (LOG-02, 2026-12-30).
+_WRITE_KINDS = frozenset({"bench", "switch"})
 #: The size limit, and what is kept when it is reached. The gap between them
 #: means a trim happens once in thousands of answers, not on every one.
 #: KEEP_BYTES is what the token report reads (jarvis_quick, 8 MB).
@@ -198,8 +219,10 @@ def _median(xs: Iterable) -> Optional[float]:
 # ==========================================================================
 
 class SpeedLog:
-    """JSON lines, added at the end, oldest dropped past `MAX_BYTES`. Never raises: a speed log that can break an
-    answer is worse than no speed log."""
+    """The explicit-measurement store: JSON lines for "bench" and "switch"
+    rows, added at the end, oldest dropped past `MAX_BYTES`. Never raises: a
+    speed log that can break an answer is worse than no speed log. Rows of
+    kind "answer" are refused (LOG-02)."""
 
     _lock = threading.Lock()
 
@@ -208,7 +231,7 @@ class SpeedLog:
 
     def append(self, row: dict) -> bool:
         clean = _clean(row)
-        if "kind" not in clean:
+        if clean.get("kind") not in _WRITE_KINDS:
             return False
         clean["v"] = SCHEMA
         clean.setdefault("at", int(time.time()))
@@ -246,7 +269,9 @@ class SpeedLog:
     def tail(self, n: int = 200, kind: Optional[str] = None,
              max_bytes: int = 512 * 1024) -> list:
         """The last `n` rows (of one kind, if given), oldest first. Reads at
-        most `max_bytes` from the end of the file, whatever its size."""
+        most `max_bytes` from the end of the file, whatever its size. Reading
+        old "answer" rows still works; the screens simply no longer read them
+        (`view()` asks for "switch" rows only)."""
         try:
             with open(self.path, "rb") as f:
                 f.seek(0, os.SEEK_END)
@@ -293,7 +318,8 @@ def _count_words(text: str, in_word: bool) -> tuple:
 
 
 class Meter:
-    """Watches one answer's bytes go past and times them.
+    """Watches one answer's bytes go past, times them, and keeps the current
+    answer's row in process memory (not on disk).
 
     Usage, in the chat route:
 
@@ -301,7 +327,8 @@ class Meter:
         ...
         meter.feed(chunk)               # for every chunk relayed to the client
         ...
-        meter.finish(lane)              # once, after the stream ends normally
+        meter.finish(lane)              # once, after the stream ends normally;
+                                        # keeps the row in memory only
 
     Understands the three shapes that reach /api/chat: OpenAI-style server
     sent events (`data: {...}` lines, what Ollama's /v1/chat/completions
@@ -310,8 +337,11 @@ class Meter:
     single JSON body when streaming was off.
 
     `feed` and `finish` never raise. A stream that is cut off (the phone
-    dropped out) is simply never finished, so it is never recorded - a
-    half-answer's speed is not a speed.
+    dropped out) is simply never finished, so its speed is never remembered -
+    a half-answer's speed is not a speed. `finish` writes NOTHING to
+    `speed.jsonl`; only `measure()` and `SwitchSpeed.finish()` write the
+    explicit benchmark/switch rows. A private or temporary (Incognito) chat
+    is not remembered either.
     """
 
     _MAX_BUFFER = 1024 * 1024
@@ -517,11 +547,16 @@ class Meter:
                log: Optional[SpeedLog] = None,
                gpu: Optional[Callable[[str], Optional[int]]] = None,
                background: bool = True) -> Optional[dict]:
-        """Record this answer. Once only; never raises.
+        """Time this answer and keep its row in MEMORY for the current answer.
+        Once only; never raises. Nothing is written to `speed.jsonl`.
+
+        `log` is accepted only so an older caller passing one does not break;
+        it is never written to for an answer row (LOG-02, 2026-12-30).
 
         The graphics-card share is looked up afterwards - it is a loopback
         call with its own timeout - and, by default, on a background thread,
-        so the answer that has just finished is not held open for it.
+        so the answer that has just finished is not held open for it. A
+        private or temporary (Incognito) chat is not remembered at all.
         """
         if self._done:
             return None
@@ -549,23 +584,94 @@ class Meter:
             pass
         if not row.get("words") and not row.get("tokens"):
             return None               # nothing was said; nothing to time
-        target = log or SpeedLog()
+        if _no_speed_row():
+            return row                 # private/temporary: no row, even in memory
+        seq = _remember_answer(row)
         lookup = gpu or on_gpu_percent
 
-        def _write():
+        def _apply_gpu():
             try:
                 pct = lookup(row.get("model", ""))
                 if isinstance(pct, int) and not isinstance(pct, bool):
                     row["on_gpu_percent"] = max(0, min(100, pct))
+                    _update_answer(row, seq)
             except Exception:
                 pass
-            target.append(row)
 
         if background:
-            threading.Thread(target=_write, name="jarvis-speed", daemon=True).start()
+            threading.Thread(target=_apply_gpu, name="jarvis-speed", daemon=True).start()
         else:
-            _write()
+            _apply_gpu()
         return row
+
+
+#: The current answer's row, in PROCESS MEMORY ONLY - no file, no history.
+#: The speed of the answer that just finished, for the Brain/Models speed
+#: line. `finish()` replaces it; a private or temporary (Incognito) chat never
+#: calls `_remember_answer()`. Gone when Atlas restarts.
+_memory_lock = threading.Lock()
+_latest_answer: Optional[dict] = None
+_latest_seq = 0
+
+
+def _no_speed_row() -> bool:
+    """True for a private or temporary (Incognito) chat, which keeps no speed
+    row at all - not on disk and not in memory. The flags come from
+    `jarvis_private_chat`; when that module cannot answer, doubt reads as
+    private (fail closed), exactly as its own gate does."""
+    try:
+        import jarvis_private_chat
+        return bool(jarvis_private_chat.in_private_turn()
+                    or jarvis_private_chat.in_incognito_turn())
+    except ImportError:
+        return False               # an older install without the gate module
+    except Exception:
+        return True
+
+
+def _remember_answer(row: dict) -> int:
+    """Replace the current answer, in memory only. Returns its sequence id so
+    a late graphics-card lookup cannot overwrite a newer answer."""
+    global _latest_answer, _latest_seq
+    clean = _clean(row)
+    with _memory_lock:
+        _latest_seq += 1
+        _latest_answer = clean
+        return _latest_seq
+
+
+def _update_answer(row: dict, seq: int) -> None:
+    """Add the late graphics-card share to the current answer if it is still
+    the same answer (same sequence id)."""
+    global _latest_answer
+    clean = _clean(row)
+    with _memory_lock:
+        if seq == _latest_seq:
+            _latest_answer = clean
+
+
+def current_answer() -> Optional[dict]:
+    """The current answer's speed row, from process memory, or None. Numbers
+    only; a copy, so a caller cannot change what the screens read. There is
+    no answer history: after a restart this is None until the next answer."""
+    with _memory_lock:
+        return dict(_latest_answer) if _latest_answer is not None else None
+
+
+def recent_answers() -> list:
+    """This process's answers, which is at most the current one. Kept for
+    callers that want the same shape as the old row list."""
+    cur = current_answer()
+    return [cur] if cur is not None else []
+
+
+def clear_memory() -> None:
+    """Forget the current answer held in memory. For tests and a fresh start;
+    nothing on disk is touched."""
+    global _latest_answer, _latest_seq
+    with _memory_lock:
+        _latest_answer = None
+        _latest_seq = 0
 
 
 #: The Meter start() made on this thread, until it finishes: where
@@ -577,7 +683,8 @@ _current = threading.local()
 
 def start(model: str = "", *, tools: bool = False) -> Optional[Meter]:
     """For the hook in jarvis_hud.py: a Meter, or None if anything at all
-    goes wrong. Timing is bookkeeping and must never cost an answer."""
+    goes wrong. Timing is bookkeeping and must never cost an answer. Its
+    answer row stays in memory and is never written to a file."""
     try:
         m = Meter(model, tools=tools)
         _current.meter = m
@@ -961,7 +1068,9 @@ def slowdown(rows: list, model: str, *, recent: int = 10, before: int = 20,
 
 
 def last_answer_note(rows: list) -> Optional[str]:
-    """One plain sentence about the newest answer, for the "speed meter".
+    """One plain sentence about the newest answer row given, for the "speed
+    meter". `view()` passes the current answer from memory, so this is the
+    answer that just finished and is not a history.
 
     Said here so both apps draw the same words. Numbers only; None when no
     answer has been timed yet. A local answer says "no cloud cost recorded"; a
@@ -989,24 +1098,40 @@ def last_answer_note(rows: list) -> Optional[str]:
 
 def view(limit: int = 20, log: Optional[SpeedLog] = None,
          current: Optional[str] = None) -> dict:
-    """The `speed` block of GET /api/models. Numbers only, never raises."""
+    """The `speed` block of GET /api/models. Numbers only, never raises.
+
+    The current answer's speed comes from process memory (`current_answer()`),
+    never from answer rows on disk; there is no answer history (LOG-02). The
+    only thing read from `speed.jsonl` here is the last explicit model-switch
+    measurement (`kind == "switch"`), which the owner started by switching
+    model. `by_model` is therefore always empty and `slowdown` always None:
+    both needed a retained history. `last_answer_note` is the current answer.
+    """
     try:
         lg = log or SpeedLog()
-        rows = lg.tail(500)
-        answers = [r for r in rows if r.get("kind") == "answer"]
-        switches = [r for r in rows if r.get("kind") == "switch"]
+        switches = lg.tail(500, kind="switch")
+        cur = current_answer()
+        answers = [cur] if cur is not None else []
+        taken = answers[-max(0, min(limit, 100)):] if limit and limit > 0 else []
         out = {
             "available": True,
-            "recent": answers[-max(0, min(limit, 100)):],
-            "by_model": summary(answers),
+            # At most the current answer, from memory; never old file rows.
+            "recent": taken,
+            # Empty on purpose: no per-answer history is kept, so there is no
+            # median over recent answers to show. Kept for older clients.
+            "by_model": {},
             "last_switch": switches[-1] if switches else None,
             # Said here, so no screen has to build its own sentence from the
             # numbers and get it subtly different from the other screen.
             "last_switch_note": None,
             "last_answer_note": last_answer_note(answers),
             "slowdown": None,
-            "note": ("How fast recent answers were. Numbers only - no words "
-                     "of any conversation are kept - in a file on this PC."),
+            "note": ("How fast the current answer was. Kept in memory only "
+                     "while Atlas is running - answer speed is not written to "
+                     "a file, so after a restart there is no answer history. "
+                     "Benchmark and model-switch measurements you started are "
+                     "kept in speed.jsonl. Numbers only - no words of any "
+                     "conversation."),
         }
         if switches:
             s = switches[-1]
@@ -1017,23 +1142,6 @@ def view(limit: int = 20, log: Optional[SpeedLog] = None,
                    if s.get("new_tokens_per_s") else None)
             c = compare(old, new, s.get("old_model", ""), s.get("new_model", ""))
             out["last_switch_note"] = c["note"] + " " + c["quality_note"]
-        # jarvis_models.current_model() is passed straight in by the hook;
-        # its exact return shape is not visible from this repository, so a
-        # name is dug out of a dict too, and anything else is ignored.
-        if isinstance(current, dict):
-            current = current.get("ref") or current.get("name") or current.get("model")
-        if isinstance(current, str) and current.strip():
-            sd = slowdown(answers, current.strip())
-            if sd:
-                out["slowdown"] = sd
-                if sd["slower"]:
-                    out["note"] = (
-                        f"The last 10 answers were about {abs(sd['change_percent']):.0f}% "
-                        f"slower than the 20 before them, on the same model. "
-                        "Something changed: an Ollama update, another program "
-                        "using the graphics card, or the model no longer fitting "
-                        "on it. The graphics-card line above says which, if it "
-                        "is the last one.")
         return out
     except Exception as exc:
         return {"available": False, "note": f"could not be read: {type(exc).__name__}"}
@@ -1188,25 +1296,23 @@ class SwitchSpeed:
 
     def use_stored_old(self, log: Optional[SpeedLog] = None) -> bool:
         """When the old model was not measured before the swap, fall back to
-        what is on file: its last measurement, else its recent answers."""
+        the last explicit measurement of it on file (`kind == "bench"`).
+
+        Answer rows are NOT read: automatic answer history is gone (LOG-02),
+        and after a restart there is none to fall back to. A "bench" row is an
+        explicit measurement (`measure()` or an earlier switch's new-model
+        row), so it is the one stored number that is still a measurement."""
         if self._samples["old"]:
             return True
         lg = log or SpeedLog()
-        rows = lg.tail(500)
-        bench = [r for r in rows if r.get("kind") == "bench"
-                 and _same_model(r.get("model", ""), self.old_model)]
+        bench = [r for r in lg.tail(500, kind="bench")
+                 if _same_model(r.get("model", ""), self.old_model)]
         if bench:
             b = bench[-1]
             self._samples["old"].append({"tokens_per_s": b.get("tokens_per_s"),
                                          "first_word_ms": b.get("first_word_ms"),
                                          "load_ms": b.get("load_ms")})
             self.old_source = "stored"
-            return True
-        s = summary(rows).get(self.old_model)
-        if s and s.get("median_tokens_per_s"):
-            self._samples["old"].append({"tokens_per_s": s["median_tokens_per_s"],
-                                         "first_word_ms": s.get("median_first_word_ms")})
-            self.old_source = "answers"
             return True
         self.old_source = None
         return False

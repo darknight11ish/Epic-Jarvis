@@ -192,7 +192,7 @@ on a throwaway copy instead.
 | `memory-intake.patch` | `jarvis_extract.py`, `jarvis_hud.py` | Seven memory items from the 2026-09-23 learning research: "Remember:", near-duplicate proposals, corrections by number, a "both are true" answer, real dates, a warning on planted instructions, and never learning from turns the backend started. Needs `backend/jarvis_intake.py` copied in. After `feedback.patch` (its hunk rewrites a line feedback's context ends on) - see its own section. |
 | `skill-suggest.patch` | `jarvis_hud.py` | `GET /api/skills/suggestions`: a read-only view of the routines Atlas has noticed and the skill offers it made. Needs `appearance.patch` (textual) and `jarvis_skill_discovery.py` copied beside `jarvis_hud.py` — see its own section at the end. |
 | `documents-owned.patch` | `jarvis_hud.py` | **If you ever ran the OpenJarvis copy you downloaded, what it indexed would reach Atlas's prompts.** Its indexer makes a `documents` table in the same `memory.db`. Now only a table Epic-Jarvis recorded creating is read. Needs `documents-honesty.patch` and `jarvis_owned_tables.py` — see its own section. |
-| `speed-record.patch` | `jarvis_hud.py` | Records how fast each answer was — numbers only, to a file on this PC — and shows it on the Models screen. Needs `gpu-offload.patch`, `tool-calling-wiring.patch` and `jarvis_speed.py` — see its own section. |
+| `speed-record.patch` | `jarvis_hud.py` | Times the current answer — numbers only, kept in memory; no answer history on disk — and shows it on the Models screen. Explicit benchmark and model-switch measurements stay in `speed.jsonl`. Needs `gpu-offload.patch`, `tool-calling-wiring.patch` and `jarvis_speed.py` — see its own section. |
 | `voice-enroll.patch` | `jarvis_hud.py` | **"Train my voice" from the phone.** `POST /api/voice/enroll` takes the owner's recorded sentences, holds them in memory and raises ONE approval card. Only approving it replaces the voice print; the recordings are deleted either way. Needs `voice-503.patch` and `appearance.patch` (textual), and `jarvis_voice_enroll.py` — see its own section at the end. |
 | `cloud-one-turn.patch` | `jarvis_hud.py` | The phone and quickbar now send the conversation so far with each question. This makes sure a **cloud** lane still gets only the newest question, never an earlier one. Needs `ollama-direct.patch` (textual) — see its own section at the end. |
 | `task-control.patch` | `jarvis_hud.py` | **The Pause, Resume, Stop and note buttons on both apps went nowhere.** Adds the routes they call. Resume raises an approval card; nothing else here approves anything. Needs `jarvis_task_control.py` and the updated `jarvis_agent.py` — see its own section, at the end. |
@@ -5162,7 +5162,7 @@ Against an unpatched `jarvis_hud.py` that part fails, which is correct.
 
 ---
 
-# `speed-record.patch` and `jarvis_speed.py` — how fast was each answer?
+# `speed-record.patch` and `jarvis_speed.py` — how fast was the current answer?
 
 Apply after `gpu-offload.patch` and `tool-calling-wiring.patch`. It must come
 after both, because its context lines are their output. `apply-patches.ps1`
@@ -5174,95 +5174,76 @@ graphics card can each make every answer take three times as long. Nothing
 recorded it. The only timings anywhere were one-off measurements typed into
 `docs/MODEL-TOPOLOGY.md`.
 
-**What it records.** One row per answer, in `speed.jsonl` in the Atlas
-settings folder (`%USERPROFILE%\.openjarvis\` unless you moved it):
+**What it keeps now (LOG-02, 30 December 2026).** The owner's no-log rule
+removed automatic per-answer history. `jarvis_speed.py` still times each
+answer, but the row lives in **process memory only**, for the current answer:
 
-- which model answered
-- how long until the first word
-- how long the whole answer took
+- which model answered, and whether tools were used
+- how long until the first word and how long the whole answer took
 - words per second and tokens per second
 - how much of the model was on the graphics card
-- whether tools were used
-- how big the prompt was, and how much of it Ollama **reused** from the
-  last question instead of reading it again (added 2026-09-26, feasibility
-  audit I03: `prompt_tokens`, `cached_tokens`, and `prompt_rounds` - how
-  many requests the answer made to the model, since a tool turn makes
-  several and the counts are their sum). This is the ruler for later speed
-  work: a shorter tool list or a moved line either keeps the reuse high or
-  it does not. It needs an Ollama new enough to report the reused count;
-  an older one leaves `cached_tokens` out.
+- how big the prompt was, how much of it Ollama **reused** from the last
+  question (`prompt_tokens`, `cached_tokens`), how many requests the answer
+  made (`prompt_rounds`), and the model's own `completion_tokens`
 
-**How much of the conversation was reused, on screen** (milestone 7,
-2026-09-28). Ollama keeps the start of the last prompt it read (the "prompt
-cache"). When the next question starts the same way, it skips reading that
-part again, and the answer starts sooner. Both apps' speed line (Brain →
-Model) now ends with it, for example: "Recent answers: about 14 words a
-second, first word after 0.8 s, 90% of the conversation reused, not read
-again (middle of the last 30 answers)."
+The row is not written to a file and is gone when Atlas restarts. A private or
+temporary (Incognito) chat keeps no speed row at all, not even in memory.
+After a restart the speed lines show no answer history; old answer rows that
+are still in `speed.jsonl` are ignored.
 
-- **What the number is, exactly.** For each answer, `cached_tokens` out of
-  `prompt_tokens`, as a percentage (`jarvis_speed.reused_percent`). Atlas
-  talks to Ollama's OpenAI-style endpoint, `/v1/chat/completions`. There,
-  `prompt_tokens` is Ollama's `prompt_eval_count` and `cached_tokens` is its
-  `prompt_eval_cached_count` (Ollama's `openai/openai.go`). The first counts
-  the **whole** prompt, cached part included: Ollama's own `--verbose`
-  printout works out the part it really read as the difference (Ollama's
-  `api/types.go`). Read in Ollama's source on 2026-09-28, not run against a
-  real Ollama. For a tool answer, both counts are added up over all its
-  requests to the model. The screen shows the middle value over recent
-  answers (`by_model[model].median_reused_percent`, and `reused_answers` -
-  how many answers had the numbers).
-- **When there is no number.** Rows written before 2026-09-26 have no
-  counts; they still load and are skipped, never counted as 0%. So is an
-  answer from an Ollama too old to report the reused count. **And so is an
-  answer with no tools switched on** (`[tools].enabled` empty): that answer
-  is passed straight through from Ollama in the form the app asked for, and
-  neither app asks for the counts. Adding the request there would change the
-  stream the apps receive (an extra last piece), and an app that hangs up
-  after the answer's final piece could then cut off the relay before it
-  records the answer at all (not checked whether either app does) - so it
-  was left alone. Answers with tools on
-  (the tool loop, `jarvis_agent.run_local_turn`) always ask.
-- **Numbers only.** The same `_clean()` filter keeps every row free of
-  words; the share is worked out from two counts when the screen asks.
+**What is still written to `speed.jsonl`.** Only measurements the owner
+explicitly starts:
 
-**What it never records: any words of the conversation.** Not the question,
-not the answer, not a summary. That is enforced in code: every row goes
-through a filter (`_clean()`). It keeps only a fixed list of field names, and
-only numbers, true/false values and a model name. A text field passed in by
-mistake is dropped, not written. The stream is read as it passes through, to
-count words and time them. The text is never kept.
+- one `bench` row from `measure()` - the Benchmark button, Tripwire's speed
+  check, or the model-switch speed check; and
+- one `bench` row plus one `switch` row from `SwitchSpeed.finish()` - the
+  speed check run when the model is switched.
 
-**It stays on this PC.** There is no upload, no leaderboard and no
-analytics. OpenJarvis has all three, and they are exactly the part not
-copied. The file is only ever added to. At about 250 bytes a row, a hundred
-answers a day comes to about 9 MB a year. Reading only looks at the end of
-the file, so its size never slows anything down.
+`SpeedLog.append()` refuses a row of kind `answer`, so automatic answer
+history cannot quietly come back. The file stays in the Atlas settings folder
+(`%USERPROFILE%\.openjarvis\` unless you moved it) and keeps its size limit
+(2026-12-22): past `MAX_BYTES` the oldest rows are dropped until `KEEP_BYTES`
+are left.
+
+**What it never keeps: any words of the conversation.** Not the question, not
+the answer, not a summary. That is enforced in code: every row, in memory or
+on disk, passes through `_clean()`. It keeps only a fixed list of field names,
+and only numbers, true/false values and a model name. A text field passed in
+by mistake is dropped. The stream is read as it passes through, to count words
+and time them; the text is never kept.
+
+**It stays on this PC.** There is no upload, no leaderboard and no analytics.
+OpenJarvis has all three, and they are exactly the part not copied.
 
 **Where it hooks in.** A few small hooks in `jarvis_hud.py`, each wrapped so
 that timing can never be the reason an answer fails:
 
-- A stopwatch starts before the request goes to Ollama.
+- A stopwatch starts before the request goes to Ollama (not in a private chat).
 - Both answer paths (plain, and with tools) show each chunk to the meter
   *after* it has been sent to you.
-- A finished answer is recorded. An answer cut off because the phone dropped
-  out is never recorded, since half an answer's speed is not a speed.
+- A finished answer's row is kept in memory. An answer cut off because the
+  phone dropped out is never remembered, since half an answer's speed is not a
+  speed. Nothing is written to `speed.jsonl` for it.
 - `GET /api/models` gains a `speed` block, next to the `offload` block from
-  `gpu-offload.patch`.
+  `gpu-offload.patch`. `recent` holds at most the current answer from memory;
+  `by_model` is `{}` and `slowdown` is `null` (both needed a retained
+  history); `last_answer_note` is the current answer's sentence, and
+  `last_switch_note` is the last explicit switch measurement.
 
 The graphics-card share comes from `jarvis_models.offload_status()`. It is
 looked up after the answer, on a background thread, so it never holds an
 answer open.
 
 **Tool answers are marked.** When tools are on, the time to the first word
-includes the tool calls, and any wait for you to approve one. So those
-answers are left out of the "first word" figure on the screen, and counted
-everywhere else.
+includes the tool calls, and any wait for you to approve one. The row carries
+`tools`, so a caller with its own list can still leave those out of a
+first-word figure.
 
-**The slowdown warning.** When the last 10 answers on a model are 30% or
-more slower than the 20 before them, the `speed.note` says so in words. It
-stays silent until there are 30 answers, because a verdict from three answers
-would be noise.
+**The slowdown warning and the "Recent answers" line are gone.** Both were
+medians over retained answers; there is no history to compute them from, and
+`speed.note` says so. The pure arithmetic (`percentiles`, `steady_state`,
+`compare_latency`, `reused_percent`, `summary`, `slowdown`) stays for callers
+that hold their own list, such as the explicit switch check and tests.
 
 **Not verified:**
 
@@ -5278,18 +5259,19 @@ would be noise.
 $env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_speed_record.py
 ```
 
-Eighty-seven checks with no network (opening a socket fails the test) and a
-fake clock. The main one: an answer full of a distinctive secret sentence is
-timed, then every word of it is searched for in the file, and none is found.
-Also checked:
+Checks with no network (opening a socket fails the test) and a fake clock. The
+main ones: an answer full of a distinctive secret sentence is timed, then
+every word of it is searched for in the memory row, the cleaned row and the
+file, and none is found; several normal answers write no `speed.jsonl` row;
+a private or temporary (Incognito) answer leaves no row at all; the current
+answer's speed is in memory; an explicit benchmark still writes its `bench`
+row; and old answer rows on disk are not shown or used. Also checked:
 
 - a word split across two stream pieces counts once;
 - all three stream shapes are handled;
 - a broken or unwritable file never raises;
-- the slowdown warning, with a control where nothing changed;
-- the reused share: worked out from a fake Ollama usage piece, older rows
-  without the counts still load and have no share (not 0%), and no word of
-  the conversation reaches the file or the screen's block;
+- an automatic `answer` row is refused by the writer;
+- the reused share arithmetic and the switch check;
 - the patch rehearsed against what `gpu-offload.patch` and
   `tool-calling-wiring.patch` wrote.
 
@@ -5339,9 +5321,10 @@ Two things to know:
   So `measure(model)` (three fixed prompts of its own, for when Tripwire's
   probes cannot be timed) is for the new model, or for the old one *before*
   the swap and only when `is_loaded(old)` says it is already in memory. If
-  the old model was not measured, `finish()` falls back to the last stored
-  measurement of it, then to its recent real answers. The sentence says which
-  one it used.
+  the old model was not measured, `finish()` falls back to the last explicit
+  measurement (`bench` row) of it on file. Answer history is gone (LOG-02),
+  so there is no "recent real answers" fallback any more. The sentence says
+  when the number is from the last measurement.
 
 `measure()` talks only to Ollama on this PC and refuses any other address
 before sending anything. It sends only the three fixed prompts in
@@ -17442,23 +17425,15 @@ warm_prefix = false
 
 ## Check it worked (on the PC)
 
-This PowerShell line prints your last 40 answers and changes nothing. It
-reads `speed.jsonl` in the `.openjarvis` folder in your user folder (if you
-set `OPENJARVIS_CONFIG_DIR`, the file is in that folder instead, and the line
-needs that path):
-
-`$f = Join-Path $env:USERPROFILE ".openjarvis\speed.jsonl"; Get-Content $f -Tail 40 | ForEach-Object { $r = $_ | ConvertFrom-Json; if ($r.prompt_tokens) { "{0}  prompt {1}  reused {2}  first word {3} ms" -f ([DateTimeOffset]::FromUnixTimeSeconds([int64]$r.at).LocalDateTime), $r.prompt_tokens, $r.cached_tokens, $r.first_word_ms } }`
-
-What to look at: the first answer after waking Atlas from standby, and the
-first answer after a pause of a minute or more.
-
-- **It worked** if "reused" on those answers is no longer near 0: roughly
-  500 or more with only web search on, roughly 2,500 or more with every tool
-  on - and "first word" is shorter than it was on such answers before.
-- **It did not help** if "reused" stays near 0 on them. Then tell me: the
-  most likely reason is the one under "Not checked" below.
-- A spoken question, or one where Atlas recalled a saved fact, may reuse
-  less - see below.
+**The old check no longer works, and that is on purpose.** It read the last 40
+answer rows from `speed.jsonl` (`prompt_tokens`, `cached_tokens` and
+`first_word_ms`). Since LOG-02 (30 December 2026) automatic answer history is
+gone: those rows are no longer written, and after a restart there is nothing
+to read. The warm-up still runs, but a lasting before/after now needs an
+explicit measurement - the model tryout's speed-only run, or
+`jarvis_speed.measure()` - which records a `bench` row (rate and first-word
+time for fixed prompts) and not the per-answer prompt-reuse counts. Do not
+read an old `speed.jsonl` as if it were current.
 
 ## What changed
 
@@ -20592,8 +20567,9 @@ held device `last_seen` released immediately after the body is parsed (so no
 early return or error can leave it for the wrapper), the fast-path block
 empties the tool list and switches the budget write off, the header says
 `"private": true`, the tool-loop gate denies everything without a card, and
-the speed record, route audit, feedback turn, answer-sources row and the
-finally's chat-log and learner calls are gated.
+the speed meter is not started for it (LOG-02 also means no answer speed is
+written to disk for any turn), the route audit, feedback turn, answer-sources
+row and the finally's chat-log and learner calls are gated.
 `jarvis_quick.py` refuses every mutating intent of its own, `jarvis_devices.py`
 gained the sighting hold, `jarvis_agent.py` gained the `private` flag (the
 agent itself empties the tool list, so the owner's framework file cannot

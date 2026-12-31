@@ -18,8 +18,9 @@ Measured 2026-10-16, the truth was three different things:
     already knows it. Only the desktop's own list was missing it, so the desktop
     drew the block as if it held the owner's own words.
   * A13 - the source was offered and its reader was a PLACEHOLDER: `_tokens()`
-    returned the literal string "not measured" while `jarvis_speed` has been
-    writing one `tokens_per_s` row per answer all along.
+    returned the literal string "not measured". It now reads the current
+    answer's `tokens_per_s` from process memory (`jarvis_speed`), and since
+    LOG-02 (2026-12-30) there is no per-answer history on disk.
   * A12 - the data did NOT exist: `_gpu()` calls
     `jarvis_hardware.gpu_memory_used()`, and that function was defined in no
     file of this repository (nor in any patch, nor on the owner's PC) until
@@ -67,65 +68,83 @@ def skip(why: str) -> None:
     print(f"skip  {why}")
 
 
-def _with_config_dir(where: Path):
-    """Point every module that asks at a scratch config folder, and hand back
-    the old value. `jarvis_speed._config_dir()` reads this variable, so the
-    speed log the suite writes is the one `_tokens()` reads - the REAL read
-    path, not a stubbed one - and the owner's own ~/.openjarvis is untouched."""
-    had = os.environ.get("OPENJARVIS_CONFIG_DIR")
-    os.environ["OPENJARVIS_CONFIG_DIR"] = str(where)
-    return had
+def _pin_config(where: Path):
+    """Point `jarvis_speed` at a scratch folder for one check, even when
+    `jarvis_framework` has already cached CONFIG_DIR at first import. The
+    owner's own ~/.openjarvis is never touched."""
+    old = jarvis_speed._config_dir
+    jarvis_speed._config_dir = lambda: where
+    return old
 
 
-def _restore_config_dir(had):
-    if had is None:
-        os.environ.pop("OPENJARVIS_CONFIG_DIR", None)
-    else:
-        os.environ["OPENJARVIS_CONFIG_DIR"] = had
+def _restore_config(old):
+    jarvis_speed._config_dir = old
 
 
-def _speed_log(rows) -> Path:
-    """A speed log in a scratch folder, written by jarvis_speed's own writer."""
-    d = Path(tempfile.mkdtemp(prefix="jarvis-widget-speed-"))
-    log = jarvis_speed.SpeedLog(path=d / jarvis_speed.FILE_NAME)
-    for row in rows:
-        log.append(row)
-    return d
+def _finish_current(tps: float, model: str = "a-test-model"):
+    """One real answer through the Meter, kept in memory only. `tps` is the
+    model's own completion count over one second of generation."""
+    clock = [0.0]
+    m = jarvis_speed.Meter(model, clock=lambda: clock[0])
+    for text in ("one", " two"):
+        m.feed(('data: ' + json.dumps({"choices": [{"delta": {"content": text}}]})
+                + "\n\n").encode())
+    m.feed(('data: ' + json.dumps({"choices": [], "usage": {
+        "prompt_tokens": 10, "completion_tokens": int(round(tps))}}) + "\n\n").encode())
+    clock[0] += 1.0
+    return m.finish(gpu=lambda _: None, background=False)
 
 
-def _row(tokens, model="a-test-model"):
-    return {"kind": "answer", "model": model, "tokens_per_s": tokens,
-            "words_per_s": 20.0, "first_word_ms": 100, "total_ms": 900,
-            "at": 1790589600}
+def _legacy_answer_file(rows, where: Path) -> Path:
+    """A `speed.jsonl` with old answer rows, written raw like an older
+    version did; the current code never writes answer rows itself."""
+    p = where / jarvis_speed.FILE_NAME
+    p.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    return p
 
 
 # --------------------------------------------------------------------------
 #   A13 - tokens per second is a real measurement, or it says so
 # --------------------------------------------------------------------------
 
-def t_tokens_reads_the_real_speed_log():
-    """The widget's number is the middle of the last 20 answers' tokens a
-    second, read through `jarvis_speed.view()` - the same read the speed screen
-    does. Written by jarvis_speed's own writer into a scratch folder, so this is
-    the real path and not a stub."""
-    d = _speed_log([_row(11.1), _row(22.2), _row(33.3)])
-    had = _with_config_dir(d)
+def t_tokens_reads_the_current_answer_in_memory():
+    """LOG-02: the widget's number is the current answer's tokens a second,
+    from process memory. There is no saved answer history; old answer rows on
+    disk are ignored, and after a restart there is no number until the next
+    answer. A bench row is an explicit measurement, not the current answer."""
+    d = Path(tempfile.mkdtemp(prefix="jarvis-widget-speed-"))
+    old = _pin_config(d)
+    jarvis_speed.clear_memory()
     try:
-        got = W._tokens()
-    finally:
-        _restore_config_dir(had)
-        shutil.rmtree(d, ignore_errors=True)
-    check("the middle of three answers is the middle value", got == "22.2", got)
+        row = _finish_current(22.0)
+        check("CONTROL: the real Meter made a current answer",
+              row and row.get("tokens_per_s") == 22.0, row)
+        check("the current answer's rate is shown", W._tokens() == "22.0", W._tokens())
+        _finish_current(33.0)
+        check("a newer answer replaces it - there is no history list",
+              W._tokens() == "33.0", W._tokens())
+        check("... and no speed.jsonl is written for an answer",
+              not (d / jarvis_speed.FILE_NAME).exists(), list(d.iterdir()))
 
-    d = _speed_log([_row(10.0), _row(20.0), _row(30.0), _row(44.4)])
-    had = _with_config_dir(d)
-    try:
-        got = W._tokens()
+        # A restart-like clear, then legacy answer rows already on disk: they
+        # are old history and must not become the widget's current number.
+        jarvis_speed.clear_memory()
+        _legacy_answer_file([
+            {"kind": "answer", "model": "a-test-model", "tokens_per_s": 99.0,
+             "at": 1790589600},
+            {"kind": "answer", "model": "a-test-model", "tokens_per_s": 88.0,
+             "at": 1790589601},
+        ], d)
+        check("old answer rows on disk are ignored after a restart-like clear",
+              W._tokens() == "", W._tokens())
+        jarvis_speed.SpeedLog(d / jarvis_speed.FILE_NAME).append(
+            {"kind": "bench", "model": "a-test-model", "tokens_per_s": 55.0})
+        check("an explicit benchmark row is not the current answer",
+              W._tokens() == "", W._tokens())
     finally:
-        _restore_config_dir(had)
+        jarvis_speed.clear_memory()
+        _restore_config(old)
         shutil.rmtree(d, ignore_errors=True)
-    check("... and of four it is the upper middle, not an average",
-          got == "30.0", got)
 
 
 def t_tokens_says_nothing_rather_than_zero():
@@ -134,23 +153,23 @@ def t_tokens_says_nothing_rather_than_zero():
     The wording rule: a number that was never measured is not a number, and the
     block says so in words instead."""
     d = Path(tempfile.mkdtemp(prefix="jarvis-widget-speed-empty-"))
-    had = _with_config_dir(d)
+    old = _pin_config(d)
+    jarvis_speed.clear_memory()
     try:
         empty = W._tokens()
-    finally:
-        _restore_config_dir(had)
-        shutil.rmtree(d, ignore_errors=True)
-    check("an empty log answers ''", empty == "", empty)
-    check("... not the placeholder it used to answer", empty != "not measured", empty)
-
-    d = _speed_log([{"kind": "answer", "model": "m", "words_per_s": 20.0}])
-    had = _with_config_dir(d)
-    try:
+        check("no current answer answers ''", empty == "", empty)
+        check("... not the placeholder it used to answer", empty != "not measured", empty)
+        clock = [0.0]
+        m = jarvis_speed.Meter("m", clock=lambda: clock[0])
+        m.feed(('data: ' + json.dumps({"choices": [{"delta": {"content": "one"}}]})
+                + "\n\n").encode())
+        m.finish(gpu=lambda _: None, background=False)
         no_tokens = W._tokens()
+        check("a current answer with no tokens_per_s answers ''", no_tokens == "", no_tokens)
     finally:
-        _restore_config_dir(had)
+        jarvis_speed.clear_memory()
+        _restore_config(old)
         shutil.rmtree(d, ignore_errors=True)
-    check("a row with no tokens_per_s answers ''", no_tokens == "", no_tokens)
 
     block = W.fill({"type": "number", "source": "tokens_per_second"},
                    W.Readers(tokens=lambda: ""))
@@ -565,7 +584,7 @@ def t_every_test_here_is_registered():
 
 if __name__ == "__main__":
     RUN = (
-        t_tokens_reads_the_real_speed_log,
+        t_tokens_reads_the_current_answer_in_memory,
         t_tokens_says_nothing_rather_than_zero,
         t_tokens_never_raises_and_never_reaches_the_owner_itself,
         t_an_unreadable_card_is_not_an_empty_card,
@@ -592,4 +611,3 @@ if __name__ == "__main__":
     if FAILED:
         print("failed: " + ", ".join(FAILED))
     sys.exit(1 if FAILED else 0)
-
