@@ -3166,13 +3166,17 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+**Animation speed, frame rate and colours (2026-12-30), on both sides**, with these differences: the phone's frame rate is its Screen refresh rate pick (it asks the panel, which may refuse, and can also "Follow the phone"), while the desktop can only step its own animations at 60, because a page cannot change a monitor; the Sci-fi line goes round one changed group on each (never each box, the whole screen or a face): on the phone the Home message box and buttons, the waiting cards, a tab's panel and a section the owner just opened or added to; on the PC the changed page or panel, waiting cards, or a section the owner just acted on; several groups changing on their own get no line; Windows' battery saver holds only the PC's page animations to 60 (the PC's faces keep their own frame rate setting), while the phone's Battery Saver already lowers its face too.
+
 **Privacy, Help and the tabs (2026-12-30, the owner's screen rework).** Privacy and Help are on both apps; no route and no setting is new, and every switch stays where it was. Differences: (a) **the tabs on Memory and Work are the PC's only** - the phone has no separate Memory or Work screen, its Brain page already groups the same cards under headings that fold, so tabs would be a second way to do one thing; (b) Privacy shows "Hands off, you take over" on the PC and "App control" on the phone, because each app has only its own of the two, and each shows a state (On, Off) only where that app can read it without a new permission, otherwise "Open"; (c) on Help, the PC's "Something is wrong" opens the hang and crash notes and the startup logs, which only the PC has, and the phone's opens its own setup checks; the phone's "Tutorials and the FAQ" tab is two doors (the FAQ screen and the tutorials) where the PC draws them in place. The PC's "Show or hide menus" and Find still call Help's menu "Tutorials and the FAQ". The Privacy page's own note says it gathers the main privacy controls and links, not every record Atlas keeps on the PC; the Rules tab shows the corrected promises about temporary chats and keys (`backend/jarvis_rules.py`).
 
 **Liquid Glass is on both apps** (2026-12-31), under the one "Glass" choice. The differences come
 from the two apps' shapes: (a) on the PC it bends only what is inside Atlas's own windows (Windows
 does not let a page read the desktop behind the Atlas bar); (b) on the phone only Home has a tabs
-row, so in this theme it floats over the foot of the conversation (never over the face, and never
-over a waiting approval card), bends what scrolls under it and takes a dragged drop; the phone's
+row, at the top unless "Tabs position" says Bottom; at the bottom it floats over the foot of the
+conversation (never over the face, and never over a waiting approval card) and bends what scrolls
+under it, at the top there is nothing under it so it only bends the colour ground; either way it
+takes a dragged drop. "Tabs position" is the phone's only, as the PC has no Home screen; the phone's
 other screens have no bar to float, so they get the colour ground and see-through cards' readable
 text only; (c) the PC marks the chosen tab with a resting drop, while on the phone Home is not one
 of its own tabs, so the drop shows while a finger drags.

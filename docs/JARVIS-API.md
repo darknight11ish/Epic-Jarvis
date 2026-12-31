@@ -1008,6 +1008,20 @@ padlock, which are only movement, are not shown. Desktop: `status-art.js`; phone
 It can only reduce what Windows or Android already allow. The desktop keeps it in
 localStorage `jarvis.motion` (`motion.js`), the phone in `Look.motionChoice`. Movement
 only: no card, nothing leaves the device.
+**`animation_speed`** (2026-12-30), on both apps: `"half"` (the default), `"three_quarters"`,
+`"full"`, or `"faster"` / `"slower"` for one step ("slow down the animations"). It stretches
+page, card, switch and status-picture animation; faces keep their own pace. Windows' and
+Android's "less motion" still win. Desktop: `motion.js` sets each CSS animation's
+`playbackRate`; phone: Compose's `MotionDurationScale` (`platform/AnimationClock.kt`).
+**`animation_rate`** (2026-12-30), on both apps: `"screen"` (the default: the screen's own
+rate) or `"60"`. Battery saver holds it to 60. On the phone this is the Screen refresh rate
+pick (which also keeps "Follow the phone" and each rate the screen offers); the desktop
+steps CSS animations at 60. Endless loops (spinners, the waiting hourglass) are not held
+to 60 on the PC.
+**`animation_theme_colours`** (2026-12-30), on/off on both apps, on by default: sparks,
+status pictures and the Sci-fi line use the colour theme, or stay Atlas blue.
+With `motion` `"scifi"`, a change of panel or tab draws ONE line round the part that changed (never the whole screen),
+never one round each box, and none where a face is shown (nothing is drawn on or over the face). No card, nothing leaves the device.
 **`toggle_style`** (2026-12-20), on both apps: `"importance"` (the default), `"charge"`,
 `"drop"` or `"plain"` - how switches move ("make my switches plain", "use the sparks
 everywhere", "turn off switch animations" means `"plain"`). Each app keeps its own: the
@@ -1027,6 +1041,12 @@ move the slider and pick it. Each app keeps its own: the desktop in localStorage
 `jarvis.glassLevel`, `jarvis.liquid` and `jarvis.liquidClear` (`glass-choice.js`), the phone in
 its Look record (`Look.glassChoice`). Choices saved before the merge carry over. Approval cards
 and High Contrast stay solid. Paint and movement only: no card, nothing leaves the device.
+
+**`tabs_position`** (2026-12-31), the phone only: `"top"` (the default) or `"bottom"` - where
+Home's row of tabs sits ("move the tabs to the bottom", "set the tabs position to top").
+Bottom is the foot of the chat, above the message box; on the full-screen face the tabs stay at
+the top. The phone keeps it in its Look record (`Look.tabsAtBottom`). No card, nothing leaves
+the device.
 
 **Faces and the glass look in everyday words** (2026-12-23). "load the dragon model",
 "switch to the dragon", "load the dragon atlas face model" pick the face, for every face in

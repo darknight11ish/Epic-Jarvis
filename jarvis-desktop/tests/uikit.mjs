@@ -4418,6 +4418,15 @@ export async function open(browser, base, file, data, viewport) {
       localStorage.setItem("jarvis.settings.group", own || "all");
     }
   }, data && data.settingsGroup);
+  // Animations default to half speed; the screen tests run at full speed so
+  // their waits still match. motion.mjs covers the slower speeds.
+  await page.addInitScript(() => {
+    try {
+      if (!localStorage.getItem("jarvis.motion")) {
+        localStorage.setItem("jarvis.motion", JSON.stringify({ speed: "full" }));
+      }
+    } catch { /* a page with no storage */ }
+  });
   // And every card of a Brain view, whichever tab it is on (view-tabs.js);
   // tests/help-page.mjs passes `viewTabs` and covers the tabs themselves.
   if (!(data && data.viewTabs)) {

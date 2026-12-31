@@ -13228,6 +13228,16 @@ _APP_OFF = r"(?:turn off|switch off|disable)"
 _APP_TAIL = r"(?: (?:on|for) (?:this|my|the) (?:phone|computer|pc|app))?(?: please)?"
 _APP_SET = re.compile(r"(?:please )?(?:set|change|switch|make) (?P<name>.+?) (?:to|into) "
                       r"(?P<value>.+?)" + _APP_TAIL)
+#: "Slow down the animations", "make the animations faster" (2026-12-30).
+_APP_PACE = re.compile(
+    r"(?:please )?(?:(?P<down>slow (?:down )?)|(?P<up>speed up ))(?:the |my )?animations"
+    + _APP_TAIL
+    + r"|(?:please )?make (?:the |my )?animations (?P<way>slower|faster)" + _APP_TAIL)
+#: "Move the tabs to the bottom", "put the tab bar at the top" (2026-12-31):
+#: the phone's `tabs_position`, the only setting that is moved somewhere.
+_APP_MOVE = re.compile(
+    r"(?:please )?(?:move|put) (?P<name>.+?) (?:back )?(?:to|at|on) (?:the )?"
+    r"(?P<value>top|bottom)" + _APP_TAIL)
 _APP_TOGGLE = re.compile(r"(?:please )?(?:(?P<on>" + _APP_ON + r")|(?P<off>" + _APP_OFF
                          + r")) (?P<name>.+?)" + _APP_TAIL)
 _APP_TOGGLE_AFTER = re.compile(r"(?:please )?(?:turn|switch) (?P<name>.+?) (?P<dir>on|off)"
@@ -13337,6 +13347,10 @@ def _app_setting(s: str) -> Optional[Intent]:
         value = R.app_setting("text_font").options().get(_squash(word))
         if value is not None:
             return Intent("app_setting", {"key": "text_font", "value": value})
+    m = _APP_PACE.fullmatch(s)
+    if m:
+        way = m.group("way") or ("slower" if m.group("down") else "faster")
+        return Intent("app_setting", {"key": "animation_speed", "value": way})
     value = _text_size_value(s)
     if value is not None:
         return Intent("app_setting", {"key": "text_size", "value": value})
@@ -13352,6 +13366,11 @@ def _app_setting(s: str) -> Optional[Intent]:
         setting = R.find_app_setting(m.group("name"))
         if setting is not None and setting.key == "glass":
             return Intent("app_setting", {"key": "glass", "value": m.group("way")})
+    m = _APP_MOVE.fullmatch(s)
+    if m:
+        setting = R.find_app_setting(m.group("name"))
+        if setting is not None and setting.key == "tabs_position":
+            return Intent("app_setting", {"key": setting.key, "value": m.group("value")})
     m = _APP_SET.fullmatch(s)
     if m:
         setting = R.find_app_setting(m.group("name"))

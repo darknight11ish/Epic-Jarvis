@@ -71,6 +71,9 @@ object DisplayRate {
      * states would quietly drop the rate the owner picked and the plate would
      * then report a rate that was never asked for.
      */
+    /** True while Battery Saver or heat asks for less than the pick. */
+    private var heldBack = false
+
     private val _chosenHz = MutableStateFlow<Float?>(null)
     val chosenHz: StateFlow<Float?> = _chosenHz.asStateFlow()
 
@@ -88,6 +91,7 @@ object DisplayRate {
 
     /** What was last asked for, in Hz; 0 while following the phone. */
     private val _askedHz = MutableStateFlow(0f)
+    val askedHz: StateFlow<Float> = _askedHz.asStateFlow()
 
     /** The fastest same-resolution mode, found by [request]. 0 until then. */
     @Volatile private var bestHz = 0f
@@ -115,7 +119,8 @@ object DisplayRate {
      * from a settings row that has no Activity to hand.
      */
     fun setChosenHz(hz: Float?) {
-        _chosenHz.value = if (hz != null && hz.isFinite() && hz > 0f) hz else null
+        _chosenHz.value =
+            if (hz != null && hz.isFinite() && (hz > 0f || hz == ScreenRate.FULL)) hz else null
     }
 
     /** [setChosenHz]'s current value. */
@@ -173,13 +178,20 @@ object DisplayRate {
         val rates = modesOf(display)
         if (rates.isNotEmpty()) _modes.value = rates
 
-        val ask = ScreenRate.choose(_chosenHz.value, rates)
+        val saving = constrained(activity)
+        val picked = ScreenRate.effective(_chosenHz.value, saving)
+        val ask = ScreenRate.choose(picked, rates)
         val want = ask.hz ?: 0f
         _askedHz.value = want
         _pickChecked.value = false
+        heldBack = picked != _chosenHz.value
         // Following the phone, or a panel that reported no rates at all: both
         // hand the choice back rather than guessing at a number.
-        _pickNote.value = if (ask.hz == null) ScreenRate.choose(null, rates).note else ask.note
+        _pickNote.value = when {
+            ask.hz == null -> ScreenRate.choose(null, rates).note
+            picked != _chosenHz.value -> ScreenRate.saverNote(want)
+            else -> ask.note
+        }
 
         runCatching {
             val attrs = activity.window.attributes
@@ -212,7 +224,7 @@ object DisplayRate {
         _pickNote.value = if (want <= 0f) {
             ScreenRate.choose(null, _modes.value).note
         } else {
-            ScreenRate.tookNote(want, actual)
+            ScreenRate.readNote(want, actual, heldBack)
         }
         _pickChecked.value = true
     }

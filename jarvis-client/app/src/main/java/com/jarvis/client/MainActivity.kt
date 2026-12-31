@@ -1962,6 +1962,11 @@ class MainActivity : FragmentActivity() {
         // than a frame or two after it - and it is a cheap comparison when
         // nothing changed.
         SideEffect { FaceQuality.configure(faceTuning, phoneSaver, phoneHeat) }
+        // Ask again when Battery Saver or heat changes: 60 while saving, and
+        // back to the pick afterwards.
+        LaunchedEffect(phoneSaver, phoneHeat) {
+            DisplayRate.applyChosen(this@MainActivity, window.peekDecorView())
+        }
 
         // The lock and fingerprint settings, and the lock clock. `lockTick`
         // is read here so that every change to the clock recomposes.
@@ -1992,7 +1997,9 @@ class MainActivity : FragmentActivity() {
         // this long after `nav.current` has already changed (ui/Nav.kt), so the
         // capture flag must outlast it - see below (the 2026-10-24 round-2
         // audit, L2).
-        val exitFadeMs = LocalMotion.current.enterMs
+        val exitFadeMs = com.jarvis.client.platform.AnimationClock.stretched(
+            LocalMotion.current.enterMs.toLong(),
+        )
         // And while an approval card shows the picture of a web form Atlas
         // filled in (FormReview; the card raises this before it asks for it).
         val formPictureShown = com.jarvis.client.net.FormReview.shown.collectAsState().value > 0
@@ -2688,6 +2695,12 @@ class MainActivity : FragmentActivity() {
                 // The floating "Atlas needs you" card (2026-12-19): a choice
                 // in the Look record, the same save the Appearance switch makes.
                 // Dots on the tabs row and thumbs under answers (2026-12-19).
+                "tabs_position" -> {
+                    val nowLook = appearance.look.value
+                    val bottom = change.value == "bottom"
+                    if (nowLook.tabsAtBottom == bottom) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(tabsAtBottom = bottom))
+                }
                 "tab_dots" -> {
                     val nowLook = appearance.look.value
                     if (nowLook.tabDots == on) JarvisRuntime.setNotice(already)
@@ -2817,6 +2830,37 @@ class MainActivity : FragmentActivity() {
                     )
                     if (nowLook.motionChoice == want) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(motionChoice = want))
+                }
+                "animation_speed" -> {
+                    val nowLook = appearance.look.value
+                    val now = nowLook.motionChoice.speed
+                    val speed = when (change.value) {
+                        "faster" -> now.step(1)
+                        "slower" -> now.step(-1)
+                        else -> com.jarvis.client.ui.theme.AnimationSpeed.byId(change.value)
+                    }
+                    if (speed == now) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(motionChoice = nowLook.motionChoice.copy(speed = speed)))
+                }
+                "animation_theme_colours" -> {
+                    val nowLook = appearance.look.value
+                    val want = nowLook.motionChoice.copy(themeColours = change.value == "on")
+                    if (want == nowLook.motionChoice) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(motionChoice = want))
+                }
+                "animation_rate" -> {
+                    val want = if (change.value == "60") {
+                        com.jarvis.client.data.ScreenRate.SAVER_HZ
+                    } else {
+                        com.jarvis.client.data.ScreenRate.FULL
+                    }
+                    if (appearance.screenRate.value == want) {
+                        JarvisRuntime.setNotice(already)
+                    } else {
+                        appearance.setScreenRate(want)
+                        DisplayRate.setChosenHz(want)
+                        DisplayRate.applyChosen(this@MainActivity, window.peekDecorView())
+                    }
                 }
                 "motion_faces", "motion_switches", "motion_pages", "motion_cards",
                 "motion_hourglass", "motion_checkmark", "motion_plane",
@@ -5649,6 +5693,7 @@ class MainActivity : FragmentActivity() {
                             faceSize = faceSize,
                             faceFraction = look.faceFraction,
                             navAlwaysShown = look.navAlwaysShown,
+                            tabsAtBottom = look.tabsAtBottom,
                             simpleHome = look.simpleHome,
                             // Dots on the tabs row and thumbs under answers (2026-12-19).
                             tabDots = com.jarvis.client.ui.TabDots.dotted(
@@ -6635,7 +6680,8 @@ class MainActivity : FragmentActivity() {
             )
             // The paper plane and the opening padlock, over whatever is shown;
             // it takes no touches (ui/parts/StatusArt.kt).
-            if (!pipNow.value) com.jarvis.client.ui.parts.StatusMomentHost()
+            // Not on Atlas Live, where the face fills the screen.
+            if (!pipNow.value && nav.current != Screen.LIVE) com.jarvis.client.ui.parts.StatusMomentHost()
             // What changed in the last update, once (2026-12-27). Never over a
             // waiting approval card. Not reached while the app is locked.
             com.jarvis.client.ui.screens.WhatsNewPopupHost(wait = pending.isNotEmpty())

@@ -217,7 +217,15 @@ class AppearanceStore(context: Context) {
         tellFace()
     }
 
-    private val _screenRate = MutableStateFlow(ScreenRate.decode(prefs.getString(ScreenRate.PREFS_KEY, null)))
+    // Never picked: the screen's full rate (2026-12-30, the owner). A saved
+    // "follow" or a number is left exactly as it was.
+    private val _screenRate = MutableStateFlow(
+        if (!prefs.contains(ScreenRate.PREFS_KEY)) {
+            ScreenRate.FULL
+        } else {
+            ScreenRate.decode(prefs.getString(ScreenRate.PREFS_KEY, null))
+        },
+    )
 
     /**
      * The **screen's** refresh rate the owner picked, or null to follow the
@@ -237,7 +245,7 @@ class AppearanceStore(context: Context) {
      * whatever the phone was using.
      */
     fun setScreenRate(hz: Float?) {
-        val clean = if (hz != null && hz.isFinite() && hz > 0f) hz else null
+        val clean = if (hz != null && hz.isFinite() && (hz > 0f || hz == ScreenRate.FULL)) hz else null
         prefs.edit { putString(ScreenRate.PREFS_KEY, ScreenRate.encode(clean)) }
         _screenRate.value = clean
     }
@@ -697,6 +705,8 @@ class AppearanceStore(context: Context) {
         put("motion", l.motion.id)
         put("motion_style", l.motionChoice.style.id)
         put("motion_off", l.motionChoice.off.joinToString(",") { it.id })
+        put("motion_speed", l.motionChoice.speed.id)
+        put("anim_theme_colours", l.motionChoice.themeColours)
         put("still_animal", l.stillAnimal)
         put("compact", l.compact)
         put("sharp", l.sharp)
@@ -708,6 +718,7 @@ class AppearanceStore(context: Context) {
         put("glass_level", l.glassLevel.id)
         put("liquid", l.liquid)
         put("clear_glass", l.clearGlass)
+        put("tabs_at_bottom", l.tabsAtBottom)
         put("liquid_clear", l.liquidClear)
         put("toggle_style", l.toggleStyle.id)
         put("needs_you_card", l.needsYouCard)
@@ -768,6 +779,9 @@ class AppearanceStore(context: Context) {
                 if (o.has("motion_style")) o.optString("motion_style") else null,
                 o.optString("motion_off"),
                 o.optString("motion"),
+            ).copy(
+                speed = com.jarvis.client.ui.theme.AnimationSpeed.byId(o.optString("motion_speed")),
+                themeColours = b("anim_theme_colours", true),
             ),
             stillAnimal = b("still_animal", d.stillAnimal),
             compact = b("compact", d.compact),
@@ -780,6 +794,7 @@ class AppearanceStore(context: Context) {
             glassLevel = GlassLevel.byId(o.optString("glass_level")),
             liquid = b("liquid", d.liquid),
             clearGlass = b("clear_glass", d.clearGlass),
+            tabsAtBottom = b("tabs_at_bottom", d.tabsAtBottom),
             liquidClear = seeThrough(o, d),
             toggleStyle = SwitchStylePref.byId(o.optString("toggle_style")),
             needsYouCard = b("needs_you_card", d.needsYouCard),
@@ -1131,6 +1146,8 @@ data class Look(
     val liquidClear: Int = com.jarvis.client.ui.theme.LiquidGlass.CLEAR_DEFAULT,
     /** The Liquid Glass theme. Never on together with [liquid]. */
     val clearGlass: Boolean = false,
+    /** Home's tabs at the foot of the chat rather than at the top (the default). */
+    val tabsAtBottom: Boolean = false,
     /** How switches move. See [SwitchStylePref]. */
     val toggleStyle: SwitchStylePref = SwitchStylePref.PLAIN,
     /**

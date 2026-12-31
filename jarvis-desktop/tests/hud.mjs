@@ -141,6 +141,13 @@ async function openHud(browser, status, pageOptions = {}) {
   page.on("console", (m) => {
     if (m.type() === "error" && /Content Security Policy|Refused to/.test(m.text())) problems.push(m.text());
   });
+  // These checks wait fixed times for movement to finish, so they run at full
+  // speed; the half speed default is checked in tests/motion.mjs.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("jarvis.motion")) {
+      localStorage.setItem("jarvis.motion", JSON.stringify({ speed: "full" }));
+    }
+  });
   // The theme a scenario wants in this page's localStorage BEFORE its own head
   // script reads it (the pre-paint path), and two probes that prove the page -
   // not this harness - painted it: `__themeAtInit` is read here, before any

@@ -15,7 +15,9 @@
  */
 
 import { applyGlassChange } from "./glass-choice.js";
-import { saveMotionArea, saveMotionStyle } from "./motion.js";
+import {
+  saveAnimationSpeed, saveFrameRate, saveMotionArea, saveMotionStyle, saveThemeColours,
+} from "./motion.js";
 import { setFont } from "./font-choice.js";
 import { saveSwitchStyle } from "./switch-style.js";
 import { CARD_KEY, saveCardSetting } from "./needs-you-card.js";
@@ -38,6 +40,9 @@ export const PC_KEYS = Object.freeze({
   theme: ["reactor", "daylight", "contrast"],
   // The one Motion setting (2026-12-21) and its Custom areas: motion.js.
   motion: ["still", "calm", "standard", "lively", "liquid", "scifi", "custom"],
+  animation_speed: ["half", "three_quarters", "full", "faster", "slower"],
+  animation_rate: ["screen", "60"],
+  animation_theme_colours: ["on", "off"],
   motion_faces: ["on", "off"],
   motion_switches: ["on", "off"],
   motion_pages: ["on", "off"],
@@ -305,6 +310,18 @@ export async function applyAppSetting(change, deps) {
       case "motion": {
         const save = typeof deps.saveMotionStyle === "function" ? deps.saveMotionStyle : saveMotionStyle;
         return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "animation_speed": {
+        const save = typeof deps.saveAnimationSpeed === "function" ? deps.saveAnimationSpeed : saveAnimationSpeed;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "animation_rate": {
+        const save = typeof deps.saveFrameRate === "function" ? deps.saveFrameRate : saveFrameRate;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "animation_theme_colours": {
+        const save = typeof deps.saveThemeColours === "function" ? deps.saveThemeColours : saveThemeColours;
+        return save(on) ? "" : failedLine(new Error("this computer would not save it"));
       }
       case "motion_faces":
       case "motion_switches":
