@@ -385,6 +385,7 @@ fun JarvisTheme(
     transitions: Boolean = true,
     switchStyle: SwitchStyle = SwitchStyle.PLAIN,
     motionChoice: MotionChoice = MotionChoice(),
+    liquid: Liquid = Liquid(),
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -507,8 +508,12 @@ fun JarvisTheme(
         if (easyFont) JarvisType.typographyFor(JarvisType.easy) else JarvisType.typography
     }
 
+    // High Contrast keeps solid cards, whatever the Liquid Glass switch says.
+    val glass = if (chrome.id == Themes.CONTRAST.id) Liquid() else liquid
+
     CompositionLocalProvider(
-        LocalChrome provides shown,
+        LocalLiquid provides glass,
+        LocalChrome provides if (glass.on) LiquidGlass.readable(shown, glass.clear) else shown,
         LocalAccent provides accent,
         LocalRadii provides radii,
         LocalMotion provides motion,

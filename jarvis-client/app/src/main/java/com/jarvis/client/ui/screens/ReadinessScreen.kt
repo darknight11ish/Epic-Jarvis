@@ -1,5 +1,8 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
+import com.jarvis.client.ui.theme.LocalAccent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -251,7 +254,7 @@ fun ReadinessScreen(
         null -> null
     }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk).navigationBarsPadding()) {
         TopBar("Platform checks", onBack, subtitle = "What this phone will and will not allow")
 
         LazyColumn(

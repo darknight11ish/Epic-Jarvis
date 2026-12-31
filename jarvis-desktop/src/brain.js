@@ -19027,7 +19027,7 @@ mountViewCopy(document.getElementById("view-copy"), {
 // "Subscriptions and posts" (my-lists.js), on Work.
 mountMyLists(document.getElementById("my-lists"), { invoke, toast });
 // "What left this PC" (outside-log.js): the list of outside connections, on Trust.
-{ const n = document.getElementById("outside-log-note"); if (n) n.textContent = "This list is off. Atlas is not recording outside connections. Old rows stay on this PC until you delete them."; }
+{ const n = document.getElementById("outside-log-note"); if (n) n.textContent = "Every time Atlas reached outside this PC: when, which feature, which service and how much. Never what was said, and never a password or key. This list stays on this PC."; }
 mountOutsideLog(document.getElementById("outside-log"), {
   invoke,
   showing: () => state.view === "trust" && !document.hidden,

@@ -3801,3 +3801,18 @@
     /* An older shell without event.listen: the header button still edits. */
   }
 })();
+/* The Liquid Glass theme (liquid.js). Added here, not in the page: the page is
+   also served to a browser, and the PC's server does not hand out these two
+   files. The top frame only - the face's own frame stays as it is. */
+if (window.top === window) {
+  document.addEventListener("DOMContentLoaded", function () {
+    var sheet = document.createElement("link");
+    sheet.rel = "stylesheet";
+    sheet.href = "liquid.css";
+    document.head.appendChild(sheet);
+    var follow = document.createElement("script");
+    follow.type = "module";
+    follow.src = "liquid-follow.js";
+    document.head.appendChild(follow);
+  });
+}
