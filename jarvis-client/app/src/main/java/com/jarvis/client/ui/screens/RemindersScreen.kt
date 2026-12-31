@@ -52,6 +52,7 @@ import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.parts.TextInput
 import com.jarvis.client.ui.parts.liveStatus
 import com.jarvis.client.ui.theme.LocalChrome
+import com.jarvis.client.ui.voiceTypable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -446,6 +447,7 @@ internal fun RemindersScreen(
                         value = todoText,
                         onValueChange = { todoText = it.take(Schedule.MAX_TEXT) },
                         placeholder = Schedule.ADD_HINT,
+                        modifier = Modifier.voiceTypable(),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { add() }),
                     )

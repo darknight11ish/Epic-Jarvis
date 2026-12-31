@@ -35,6 +35,7 @@ import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.parts.TextInput
 import com.jarvis.client.ui.parts.liveStatus
 import com.jarvis.client.ui.theme.LocalChrome
+import com.jarvis.client.ui.voiceTypable
 import kotlinx.coroutines.launch
 
 /**
@@ -366,6 +367,7 @@ internal fun TodaySection(
                     value = text,
                     onValueChange = { text = it.take(Today.MAX_TEXT) },
                     placeholder = Today.TEXT_PLACEHOLDER,
+                    modifier = Modifier.voiceTypable(),
                 )
                 TextInput(
                     value = at,

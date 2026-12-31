@@ -48,6 +48,7 @@ import com.jarvis.client.ui.parts.pressable
 import com.jarvis.client.ui.theme.LocalAccent
 import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.ui.theme.LocalRadii
+import com.jarvis.client.ui.voiceTypable
 import kotlinx.coroutines.launch
 
 /**
@@ -323,6 +324,7 @@ private fun FindField(
                         .fillMaxWidth()
                         .focusRequester(focus)
                         .onFocusChanged { focused = it.isFocused }
+                        .voiceTypable()
                         .semantics { contentDescription = FindWords.LABEL },
                 )
             }

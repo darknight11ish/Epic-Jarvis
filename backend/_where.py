@@ -1143,6 +1143,9 @@ SHIPPED = (
     # "Show or hide menus" (2026-09-30): the list of menus, the groups, the
     # never-hideable list and the words; jarvis_quick.py calls it (no patch, no route).
     "jarvis_menus.py",
+    # "close that", "go back", "scroll down", "type ...", "press ..." on Atlas's
+    # own screens (2026-12-30). jarvis_quick.py calls it; no route, no model tool.
+    "jarvis_own_screen.py",
     # "open Notion", "open settings", "open Atlas settings" (2026-10-10, the
     # owner's request): which app, Windows panel or Atlas Settings section the
     # owner's own words name. jarvis_quick.py calls it. No patch, no route, NO

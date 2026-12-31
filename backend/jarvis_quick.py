@@ -4867,6 +4867,11 @@ def match(text, now: Optional[float] = None,
     history keeps the old refusal.
     """
     now = time.time() if now is None else now
+    # "Type ..." first: the words to be typed are never read as a command
+    # ("type remind me to call Mum" types them). jarvis_own_screen.py.
+    typed = _screen_intent(text, "type")
+    if typed is not None:
+        return typed
     # "How do I end Atlas Live?" and the other whole-sentence questions about
     # newer features, and a typed goodbye while Live is on (2026-12-24). Exact
     # sentences only, so no other reader loses one. See `_howto_intent`.
@@ -4992,6 +4997,11 @@ def match(text, now: Optional[float] = None,
             got.f["items"] = many
     if got is not None and got.f.get("items"):
         got.f["items"] = [_restore(text, i) for i in got.f["items"]]
+    # "Close that", "go back", "scroll down", "press History"
+    # (jarvis_own_screen.py, 2026-12-30). Only over a miss, so "press play"
+    # and every other sentence an older reader owns stays its own.
+    if got is None:
+        got = _screen_intent(text)
     # A list item's note (2026-12-13) is the owner's own words, shown back as
     # typed ("because his reviews are honest", "MKBHD"), and the item a note is
     # read for is restored the same way.
@@ -14239,6 +14249,26 @@ def _run_screenshot_set(f: dict) -> Result:
 
 def _run_screenshot_block(f: dict) -> Result:
     return Result(SCREENSHOT_BLOCK_WORDS, "screenshot_block", open_settings="security")
+
+
+def _screen_intent(text, only: Optional[str] = None) -> Optional[Intent]:
+    try:
+        import jarvis_own_screen as OS
+        found = OS.parse(text)
+    except Exception:                       # noqa: BLE001 - an older PC
+        return None
+    if not found or (only and found["action"] != only):
+        return None
+    return Intent("screen_control", found)
+
+
+def _run_screen_control(f: dict, private: bool = False) -> "Result":
+    """No state here, no gate, no model: the route field asks the app that
+    heard the words to do it on its own screens. The words to be typed are
+    never put in the reply."""
+    import jarvis_own_screen as OS
+    said, actions = OS.answer(f, private=private)
+    return Result(said, "screen_control", screen_control=actions)
 
 
 def _menu_visibility(s: str) -> Optional[Intent]:
@@ -50875,6 +50905,10 @@ class Result:
     # "hide the finance menu" (jarvis_menus.py, 2026-09-30): {"action", "target"}
     # each app applies to its OWN menu list. None for every other answer.
     menu_visibility: Optional[dict] = None
+    # "close that", "scroll down", "type ..." (jarvis_own_screen.py): the
+    # actions the app that heard them performs on its own screens. A list, so
+    # two requests in one message are both done. Empty for every other answer.
+    screen_control: list = field(default_factory=list)
     # "hide atlas from screen capture" (2026-12-03): True/False for the PC app
     # that heard it to apply. None for every other answer.
     screen_hiding: Optional[bool] = None
@@ -54508,6 +54542,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_screenshot_block(f)
     if n == "screenshot_set":
         return _run_screenshot_set(f)
+    if n == "screen_control":
+        return _run_screen_control(f)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
     if n == "study_cards_ask":
@@ -57576,8 +57612,10 @@ def answer(text, *, sched=None, now: Optional[float] = None,
     # goes to the model, which can redraw it (2026-12-26).
     if not private and not temporary and _changes_a_card(text, conversation):
         return None
-    # "I'm new, where do I start" is one question, not two jobs.
-    if (not private and _about_word_question(text) is None
+    # "I'm new, where do I start" is one question, not two jobs. "Type hello
+    # and goodbye" is one order: its words are never split into requests.
+    if (not private and _screen_intent(text, "type") is None
+            and _about_word_question(text) is None
             and _multi_clauses(text) and not _one_subscription(text)):
         try:
             multi = _answer_multi(text, now=t, conversation=conversation, private=private,
@@ -58214,6 +58252,11 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
     _off = _switched_off_addon(intent.name)
     if _off:
         return Result(ADDON_OFF_SAID.format(name=_off), "addon_off")
+    if private and intent.name == "screen_control":
+        # A private chat may close, go back and scroll; never type or press.
+        res = _run_screen_control(intent.f, private=True)
+        res.private = True
+        return res
     if private and intent.name not in _PRIVATE_DETERMINISTIC_READS:
         # private-chat.patch: the whole fast path is OFF in a private chat,
         # except the deterministic reads the local code can answer itself
@@ -59375,6 +59418,8 @@ def route_fields(res: Result) -> dict:
         # app that hears this applies it to its own menu list. Additive, like
         # open_settings; only present when there is something to apply.
         out["menu_visibility"] = dict(res.menu_visibility)
+    if res.screen_control:
+        out["screen_control"] = [dict(a) for a in res.screen_control]
     if res.face_tuning:
         # Sharpness or frame rate (jarvis_animal.DEVICE_CHANGES, 2026-09-28):
         # per device, so the app that asked applies it to itself - the same

@@ -987,7 +987,7 @@ function renderCenter(text) {
         + "points at things and asks.")));
     return;
   }
-  W.text = make("textarea", { class: "sw-page", spellcheck: "true", "aria-label": `Page: ${W.page.title}` });
+  W.text = make("textarea", { class: "sw-page", "data-voice-type": "", spellcheck: "true", "aria-label": `Page: ${W.page.title}` });
   W.text.value = text !== undefined ? text : W.page.saved;
   W.text.addEventListener("input", typed);
   const reading = make("div", { class: "sw-reading", hidden: true, tabindex: "0", "aria-label": "Reading view" });

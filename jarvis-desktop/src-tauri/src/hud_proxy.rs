@@ -378,6 +378,7 @@ fn wants_the_bar(raw: &str) -> bool {
             "menu_visibility",
             "open_settings",
             "open_brain",
+            "screen_control",
         ]
         .iter()
         .any(|key| route.get(key).is_some_and(|v| !v.is_null()))

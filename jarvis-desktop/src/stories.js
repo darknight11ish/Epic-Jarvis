@@ -111,7 +111,7 @@ let drawerBack = null;
 function drawer(title, ...nodes) {
   const box = $("st-drawer");
   if (box.hidden) drawerBack = document.activeElement;
-  const close = el("button", { type: "button", class: "st-btn", onclick: closeDrawer }, "Close");
+  const close = el("button", { type: "button", class: "st-btn", "data-voice-close": "", onclick: closeDrawer }, "Close");
   box.replaceChildren(el("header", { class: "st-drawer-head" }, el("h2", { id: "st-drawer-title" }, title), close),
     el("div", { class: "st-drawer-body" }, ...nodes));
   box.hidden = false;

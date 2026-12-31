@@ -2831,6 +2831,14 @@ pub fn route_line_from_header(header: &str) -> Option<String> {
             out.insert(field.to_string(), object);
         }
     }
+    // "Close that", "scroll down", "type ..." (screen-control.js).
+    let screen = screen_actions(&route);
+    if !screen.is_empty() {
+        out.insert(
+            "screen_control".to_string(),
+            serde_json::Value::Array(screen),
+        );
+    }
     // Whether the cloud card must show the exact words before anything is sent.
     if let Some(b) = route.get("show_words").and_then(|v| v.as_bool()) {
         out.insert("show_words".to_string(), serde_json::json!(b));
@@ -2970,6 +2978,30 @@ fn plain_words(value: &serde_json::Value, keys: &[&str]) -> Option<serde_json::V
         out.insert((*key).to_string(), serde_json::json!(word));
     }
     Some(serde_json::Value::Object(out))
+}
+
+/// `X-Jarvis-Route`'s `screen_control` (jarvis_own_screen.py): at most three
+/// actions for Atlas's own windows. Only the known fields pass, each a short
+/// string; screen-control.js checks them again and holds the allow-list.
+fn screen_actions(route: &serde_json::Value) -> Vec<serde_json::Value> {
+    let Some(list) = route.get("screen_control").and_then(|v| v.as_array()) else {
+        return Vec::new();
+    };
+    list.iter()
+        .take(3)
+        .filter_map(|item| {
+            let mut out = serde_json::Map::new();
+            for (key, max) in [("action", 10), ("name", 40), ("dir", 10), ("text", 300)] {
+                if let Some(word) = item.get(key).and_then(|v| v.as_str()) {
+                    if word.chars().count() <= max && !word.chars().any(char::is_control) {
+                        out.insert(key.to_string(), serde_json::json!(word));
+                    }
+                }
+            }
+            out.contains_key("action")
+                .then_some(serde_json::Value::Object(out))
+        })
+        .collect()
 }
 
 /// `X-Jarvis-Route`'s `note_job` in the PC's own shape: `note_` and 8 to 64
@@ -7479,6 +7511,14 @@ pub fn hide_quickbar(app: AppHandle) -> Result<(), String> {
     windows::hide_quickbar(&app).map_err(|e| e.to_string())
 }
 
+/// "Close that" said about Settings, the Brain or the Story desk
+/// (screen-control.js): closes the window that asked, never another one. It
+/// goes through each window's own close handling, like its X button.
+#[tauri::command]
+pub fn screen_close_window(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.close().map_err(|e| e.to_string())
+}
+
 /// Shows, centres and focuses the spotlight window.
 #[tauri::command]
 pub fn show_quickbar(app: AppHandle) -> Result<(), String> {
@@ -8645,6 +8685,27 @@ mod turn_tests {
             let line = super::route_line_from_header(&header).unwrap();
             assert!(!line.contains("injected_sensitive"), "{odd}: {line}");
         }
+    }
+
+    /// "Close that", "scroll down", "type ..." reach the page: known fields
+    /// only, three at most, nothing over length.
+    #[test]
+    fn the_route_line_carries_screen_actions() {
+        let header = r#"{"lane":"x","screen_control":[{"action":"type","text":"Hello there","extra":"no"},
+                {"action":"scroll","dir":"down"},{"text":"no action"},{"action":"back"}]}"#;
+        let line = super::route_line_from_header(header).unwrap();
+        let got: serde_json::Value =
+            serde_json::from_str(line.trim_start_matches(super::ROUTE_LINE_PREFIX)).unwrap();
+        let actions = got["screen_control"].as_array().unwrap();
+        assert_eq!(actions.len(), 2, "{line}");
+        assert_eq!(actions[0]["text"], "Hello there");
+        assert!(actions[0].get("extra").is_none(), "{line}");
+        let long = format!(
+            r#"{{"screen_control":[{{"action":"type","text":"{}"}}]}}"#,
+            "a".repeat(301)
+        );
+        let line = super::route_line_from_header(&long).unwrap();
+        assert!(!line.contains("aaaa"), "{line}");
     }
 
     /// The settings this computer keeps reach the page (2026-12-24): they were

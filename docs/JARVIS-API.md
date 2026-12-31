@@ -48751,3 +48751,26 @@ main, never forced, and the owner's working files are not touched.
 - **The phone's free cloud card** shows every word that will be sent and names
   every service that may get it; a yes covers only those. Words read from the
   phone's screenshots are refused on every cloud path.
+
+## 294. Atlas's own screens by voice and chat (added 2026-12-30)
+
+No new route. A chat answer's `X-Jarvis-Route` may carry:
+
+```
+"screen_control": [{"action": "scroll", "dir": "down"}]
+```
+
+`action` is `close`, `back`, `scroll` (`dir`: `up`, `down`, `top`, `bottom`),
+`type` (`text`, 300 characters at most) or `press` (`name`, 40 at most).
+`close` and `back` may carry `name` ("settings", "brain", "story desk"). Three
+at most; anything else is dropped by each client.
+
+- Only `backend/jarvis_own_screen.py`'s fixed sentences produce it, only from
+  the owner's own typed or spoken words (fast path). There is no model tool,
+  and no web page, email, note, file or model answer can ask for it.
+- A Private chat gets `close`, `back` and `scroll` only.
+- Clients do it only on their own windows, never while the event stream is
+  stale, and press or type only what is on an allow-list: tabs, fold-outs and
+  controls and text boxes marked for it. Approval cards, password, key and
+  token boxes are never on it. Typed words are put in the box, never sent.
+- The client says what it did or why not.

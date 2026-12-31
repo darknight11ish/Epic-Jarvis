@@ -3166,6 +3166,8 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+**Atlas's own screens by voice and chat (2026-12-30, JARVIS-API §294), on both sides**, with these differences: on the PC the Atlas bar, Settings, Brain and Story desk windows are covered; the HUD page (its typed commands are handed to the bar), the widget, floating face, faces, features and lab windows are not. On the phone "close that" and "go back" both do what the back button does, and a dialog or fingerprint prompt on top stops everything.
+
 **The notice for a late update check (2026-12-27, JARVIS-API §158.6) is the PC's only.** It is about the PC's own update; the phone hears of it through the progress updates, when those are on.
 
 **Play queue (2026-12-27, JARVIS-API §291), on both sides**, with one difference: the phone lists a running queue on Home with Up, Remove, Skip and Stop, while the desktop lists and edits its queue by chat only ("what's in the queue", "remove number 2 from the queue"). Each device plays its own queue; a phone's sentence ending "on my PC" goes to the PC.

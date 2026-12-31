@@ -305,6 +305,7 @@ import { DEVICE_CHANGES, LOOK_CHANGES, stepLook, stepTuning } from "./animal-sha
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { faceFacts, loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
+import { CHANNEL as SCREEN_CHANNEL, createScreen, createScreenRunner } from "./screen-control.js";
 import { markLabels, thumbsOn } from "./answer-thumbs.js";
 import { addStep, finishSteps, paintSteps, stepsOn } from "./answer-steps.js";
 import { paintUsage, usageFromLine, usageOn } from "./answer-usage.js";
@@ -2145,6 +2146,32 @@ function cloudAnswerNote(route) {
   return cloud ? "Answered by a cloud model, not on your PC." : "";
 }
 
+/**
+ * "Close that", "scroll down", "type ...", "press ..." (screen-control.js):
+ * this window hears the words, and picks which of Atlas's windows does it.
+ * Started on first use; nothing runs while the link to the PC is stale.
+ */
+let screenRunner = null;
+function screenFromRoute(route) {
+  if (!route || !route.screen_control || typeof BroadcastChannel !== "function") return;
+  if (!screenRunner) {
+    screenRunner = createScreenRunner({
+      local: ownScreen,
+      channel: new BroadcastChannel(SCREEN_CHANNEL),
+      stale: () => Boolean(currentLink().stale),
+      say: showChatNote,
+    });
+  }
+  screenRunner(route);
+}
+
+/** This window's own part: it remembers the box in use from the start. */
+const ownScreen = createScreen({
+  doc: document,
+  label: "quickbar",
+  closeWindow: () => { invoke("hide_quickbar"); },
+});
+
 function applyHeaderRoute(route) {
   // Kept whole for the private-answer rule (gate, injected_facts) - the
   // route line carries nothing else (commands.rs route_line_from_header).
@@ -2164,6 +2191,7 @@ function applyHeaderRoute(route) {
   state.choices = Array.isArray(state.turnRoute?.choices) ? state.turnRoute.choices : [];
   openBrainFromRoute(state.turnRoute);
   menuVisibilityFromRoute(state.turnRoute);
+  screenFromRoute(state.turnRoute);
   // A quick answer that changed something names its receipts here.
   const undoIds = idsFromRoute(state.turnRoute);
   if (undoIds.length && undoChangeView) undoChangeView.offer(undoIds);
@@ -5874,6 +5902,7 @@ listen("hud-route", (event) => {
   applyAppSettingFromRoute(route);
   openBrainFromRoute(route);
   menuVisibilityFromRoute(route);
+  screenFromRoute(route);
 });
 
 listen("branch-chat", (event) => {

@@ -389,6 +389,7 @@ INTERNAL = {
 #: renamed there cannot be left behind in a `covers` list, and a feature cannot
 #: claim a lesson that does not exist.
 LESSON_EXEMPT = {
+    "screen-control": "you just say the words; the features list gives the examples",
     "allowed-to-do": "the page says what each permission is and what pausing does, beside each button",
     "make-your-own": "the page is its own walkthrough: it shows how to build each idea, with three tappable examples",
     # Modes (2026-12-27): the Modes screen shows each mode's own lines and the editor.

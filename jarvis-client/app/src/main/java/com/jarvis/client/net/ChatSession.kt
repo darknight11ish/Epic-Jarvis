@@ -663,6 +663,19 @@ class ChatSession(
         _screenshotChange.value = null
     }
 
+    private val _screenActions = MutableStateFlow<List<ScreenAction>>(emptyList())
+
+    /**
+     * "Close that", "scroll down", "type ..." ([ScreenAction]): what the answer
+     * asked this phone to do on its own screens, or nothing. `MainActivity`
+     * does it once, then calls [consumeScreenActions].
+     */
+    val screenActions: StateFlow<List<ScreenAction>> = _screenActions.asStateFlow()
+
+    fun consumeScreenActions() {
+        _screenActions.value = emptyList()
+    }
+
     private val _appSettingChange = MutableStateFlow<AppSettingRoute.Change?>(null)
 
     /**
@@ -960,6 +973,7 @@ class ChatSession(
         _menuChange.value = null
         _screenshotChange.value = null
         _appSettingChange.value = null
+        _screenActions.value = emptyList()
         _callRecordDirective.value = null
         _fileUnder.value = null
         _topicPick.value = null
@@ -1212,6 +1226,8 @@ class ChatSession(
                         _faceTuningChange.value = AnimalOptions.fromRoute(routeHeader)
                         // "Hide the finance menu": this phone's own list (MenuRoute).
                         _menuChange.value = MenuRoute.fromRoute(routeHeader)
+                        // "Scroll down", "type ...": this phone's own screens.
+                        _screenActions.value = ScreenAction.fromRoute(routeHeader)
                         // "Allow screenshots": this phone's own Security switch.
                         _screenshotChange.value = ScreenshotRoute.fromRoute(routeHeader)
                         // "Turn off the app lock", "switch to the light theme":
@@ -1689,6 +1705,7 @@ class ChatSession(
         _menuChange.value = null
         _screenshotChange.value = null
         _appSettingChange.value = null
+        _screenActions.value = emptyList()
         _callRecordDirective.value = null
         _fileUnder.value = null
         _topicPick.value = null

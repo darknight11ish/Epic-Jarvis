@@ -105,7 +105,7 @@
         <div class="field" id="prompt-field">
           <label class="sr-only" for="prompt">Ask Atlas</label>
           <textarea
-            id="prompt"
+            id="prompt" data-voice-type
             class="prompt"
             rows="1"
             spellcheck="false"
@@ -430,7 +430,7 @@
                rather than in the palette: the palette is a finder for things
                you name, and the owner asked for a symbol he can SEE. -->
           <button
-            id="open-settings"
+            id="open-settings" data-voice-press="settings"
             class="icon-button"
             type="button"
             aria-label="Atlas settings"
@@ -482,7 +482,7 @@
                aria-labelledby="palette-title" hidden>
         <div class="palette-head">
           <h2 class="palette-title" id="palette-title">Find anything</h2>
-          <button class="palette-close" id="palette-close" type="button"
+          <button class="palette-close" id="palette-close" data-voice-close type="button"
                   aria-label="Close the finder">Close</button>
         </div>
         <label class="sr-only" for="palette-search">Search what Atlas can do</label>
@@ -549,7 +549,7 @@
         <div class="clipboard-head">
           <h2 class="clipboard-title" id="clipboard-title">Clipboard history</h2>
           <span class="clipboard-state" id="clipboard-status">Off</span>
-          <button class="clipboard-close" id="clipboard-close" type="button"
+          <button class="clipboard-close" id="clipboard-close" data-voice-close type="button"
                   aria-label="Close clipboard history">Close</button>
         </div>
         <p class="clipboard-line" id="clipboard-line"></p>
@@ -613,7 +613,7 @@
               <p class="preset-picker-kicker" id="preset-picker-kicker"></p>
               <h2 class="preset-picker-title" id="preset-picker-title">Focus presets</h2>
             </div>
-            <button class="preset-picker-close" id="preset-picker-close" type="button">
+            <button class="preset-picker-close" id="preset-picker-close" data-voice-close type="button">
               Close
             </button>
           </header>
@@ -1180,14 +1180,14 @@
             </span>
             <div class="card-actions">
               <span class="card-stat" id="card-stat"></span>
-              <button class="text-button" type="button" id="copy" title="Copy the answer">Copy</button>
+              <button class="text-button" type="button" id="copy" data-voice-press title="Copy the answer">Copy</button>
               <!-- Follow-ups carry the conversation so far (chat-history.js),
                    so there is a plain way to start again without it. Shown
                    only once there is one, and not while an answer is
                    arriving. Esc clears it too, with the card. -->
-              <button class="text-button" type="button" id="new-conversation" hidden>New conversation</button>
-              <button class="text-button" type="button" id="earlier-chats">Earlier chats</button>
-              <button class="text-button" type="button" id="stop" title="Stop generating" hidden>Stop</button>
+              <button class="text-button" type="button" id="new-conversation" data-voice-press hidden>New conversation</button>
+              <button class="text-button" type="button" id="earlier-chats" data-voice-press>Earlier chats</button>
+              <button class="text-button" type="button" id="stop" data-voice-press title="Stop generating" hidden>Stop</button>
             </div>
           </header>
 

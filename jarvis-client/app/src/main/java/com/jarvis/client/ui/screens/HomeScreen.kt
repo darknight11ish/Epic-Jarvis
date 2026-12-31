@@ -178,6 +178,8 @@ import com.jarvis.client.ui.parts.SettingsIcon
 import com.jarvis.client.ui.parts.TextInput
 import com.jarvis.client.ui.parts.VoiceButton
 import com.jarvis.client.ui.parts.VoiceStrip
+import com.jarvis.client.ui.voicePressable
+import com.jarvis.client.ui.voiceTypable
 import com.jarvis.client.voice.VoiceSession
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -4609,6 +4611,7 @@ private fun NavItem(
         modifier
             .clip(LocalRadii.current.insetShape)
             .pressable(onClick = onClick)
+            .voicePressable()
             .padding(vertical = 4.dp)
             .heightIn(min = 48.dp)
             .minimumInteractiveComponentSize()
@@ -6831,7 +6834,7 @@ private fun Composer(
                 // out from the keyboard either.
                 keyboardActions = KeyboardActions(onSend = { sendNow() }),
                 maxLines = 5,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().voiceTypable(),
             )
         }
         Spacer(Modifier.width(10.dp))
@@ -7356,6 +7359,7 @@ private fun FaceTypeBox(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
+                .voiceTypable()
                 .semantics { contentDescription = FACE_TYPE_HINT },
             decorationBox = { inner ->
                 // fillMaxWidth, NOT fillMaxSize - see this function's doc
