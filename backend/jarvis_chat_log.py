@@ -5222,6 +5222,33 @@ def live_turn_any(text, skip_hushed: bool = False) -> Optional[dict]:
     return _log().live_turn_any(text, skip_hushed)
 
 
+_NOTED = threading.local()
+
+
+def _newest_words(messages) -> str:
+    for m in reversed(messages if isinstance(messages, list) else []):
+        if isinstance(m, dict) and m.get("role") == "user":
+            return json.dumps(m.get("content"), sort_keys=True, default=str)
+    return ""
+
+
+def note_request(body) -> None:
+    """Remember, for this request's thread only, which conversation the newest
+    question belongs to. The PC's chat route hands the agent a copy of the
+    request without `conversation_id`, so every follow-up question looked like
+    one from a chat this PC had never met, and was treated as if it had read
+    outside text (field test, 2026-12-31: a timer was refused)."""
+    cid = body.get("conversation_id") if isinstance(body, dict) else None
+    words = _newest_words(body.get("messages")) if isinstance(cid, str) else ""
+    _NOTED.seen = (cid, words) if words else None
+
+
+def noted_conversation(messages) -> str:
+    """The id note_request() saw on this thread for this same question, or ""."""
+    seen = getattr(_NOTED, "seen", None)
+    return seen[0] if seen and seen[1] == _newest_words(messages) else ""
+
+
 def conversation_tainted(conversation_id, messages=None) -> bool:
     """For jarvis_agent: has an earlier turn of this conversation read
     outside text? `messages`: the request's, as they arrived. Fails closed

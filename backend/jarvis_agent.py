@@ -16445,6 +16445,14 @@ class _TurnWatch:
         # it arrived still has it.
         raw = req.get("messages") if isinstance(req.get("messages"), list) else messages
         raw = [m for m in (raw or []) if isinstance(m, dict)]
+        if req and not req.get("conversation_id"):
+            try:
+                import jarvis_chat_log
+                cid = jarvis_chat_log.noted_conversation(raw)
+                if cid:
+                    req = dict(req, conversation_id=cid)
+            except Exception:
+                pass
         users = [m for m in raw if m.get("role") == "user"]
         if messages is not None:
             def _said(m) -> str:

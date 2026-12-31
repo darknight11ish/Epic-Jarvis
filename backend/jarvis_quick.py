@@ -58640,6 +58640,11 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     # them (jarvis_private_chat does too; either may run first), and answer
     # only the few things an unchecked voice may do.
     try:
+        import jarvis_chat_log
+        jarvis_chat_log.note_request(body)
+    except Exception:                                   # noqa: BLE001
+        pass
+    try:
         import jarvis_live
         jarvis_live.mark_unverified(body)
         unchecked = jarvis_live.is_unverified_turn(body)
