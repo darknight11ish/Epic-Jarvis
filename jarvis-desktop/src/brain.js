@@ -58,6 +58,7 @@ import { mountOutsideLog } from "./outside-log.js";
 import { boardOn, inLane, laneCounts, renderBoard } from "./task-board.js";
 import { renderHistory as renderTaskHistory, renderRunning } from "./task-page.js";
 import { createMenuManager, WORDS } from "./menu-visibility.js";
+import { installEditMode } from "./menu-edit.js";
 import {
   buildConstellation,
   buttonLabel,
@@ -18801,6 +18802,31 @@ function visibleTabOrder() {
   });
 }
 
+/** The Edit button (menu-edit.js). Built on the first repaint, if the page has room. */
+let editMode = null;
+function startEditMode() {
+  const settings = $("open-settings");
+  const view = $("view-galaxy");
+  if (!settings || !view?.parentNode || typeof document.createComment !== "function") return null;
+  const host = settings.parentNode;
+  const panel = document.createElement("div");
+  panel.id = "menu-edit-panel";
+  panel.className = "menu-edit-panel";
+  panel.hidden = true;
+  view.parentNode.insertBefore(panel, view.parentNode.firstChild);
+  return installEditMode({
+    doc: document,
+    manager: menuManager,
+    toggleHost: host,
+    panel,
+    cards: () => document.querySelectorAll(".card[data-menu-id]"),
+    idOf: (card) => card.dataset.menuId,
+    cardFor: (id) => document.querySelector(`.card[data-menu-id="${id}"]`),
+    topOf: (card) => ({ parent: card.parentNode, before: card.parentNode.firstChild }),
+    refresh: updateMenuVisibility,
+  });
+}
+
 function updateMenuVisibility() {
   const visible = visibleTabOrder();
   for (const key of TAB_ORDER) {
@@ -18829,6 +18855,9 @@ function updateMenuVisibility() {
       card.classList.remove("card-collapsed");
     }
   }
+
+  if (editMode) editMode.paint();
+  else editMode = startEditMode();
 
   const count = menuManager.hiddenCount("desktop");
   const railHidden = $("rail-hidden-menus");

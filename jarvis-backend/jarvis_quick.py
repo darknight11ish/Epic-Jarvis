@@ -13214,9 +13214,10 @@ def _clean_tail(words: str) -> str:
 # --------------------------------------------------------------------------
 
 _MENU_ONE = re.compile(
-    r"(hide|unhide|show|collapse|expand)\s+(?:me\s+)?(?:the\s+|my\s+)?(.+?)\s+(menu|menus|section)")
+    r"(hide|unhide|show|collapse|expand|pin|unpin)\s+(?:me\s+)?(?:the\s+|my\s+)?(.+?)\s+(menu|menus|section|card)"
+    r"(?:\s+to\s+the\s+top)?")
 _MENU_VERB = {"hide": "hide", "unhide": "show", "show": "show", "collapse": "collapse",
-              "expand": "expand"}
+              "expand": "expand", "pin": "pin", "unpin": "unpin"}
 
 
 _CAPTURE = r"(?:screen ?capture|screen ?shots|screen sharing|remote screens)"
@@ -14283,6 +14284,8 @@ def _menu_visibility(s: str) -> Optional[Intent]:
         return None
     if MV.ALL_MENUS_PHRASES.fullmatch(s):
         return Intent("menu_visibility", {"action": "reset", "name": ""})
+    if MV.EDIT_PHRASES.fullmatch(s):
+        return Intent("menu_visibility", {"action": "edit", "name": ""})
     m = _MENU_ONE.fullmatch(s)
     if not m:
         return None

@@ -77,8 +77,11 @@ export function typableBox(el) {
   return allowedHere(el) && !el.readOnly && onScreen(el);
 }
 
+/** While a pop-up is open, nothing behind it is pressed or typed into. */
+const front = (doc) => [...doc.querySelectorAll("dialog[open]")].pop() || doc;
+
 function pressables(doc) {
-  return [...doc.querySelectorAll(PRESSABLE)].filter((el) => allowedHere(el) && onScreen(el));
+  return [...front(doc).querySelectorAll(PRESSABLE)].filter((el) => allowedHere(el) && onScreen(el));
 }
 
 const labelOf = (el) => plainLabel(el.getAttribute("data-voice-press")
@@ -144,9 +147,11 @@ export function createScreen({ doc, label, closeWindow, panels = [], now = () =>
   }, true);
 
   function theBox() {
-    if (typableBox(doc.activeElement)) return doc.activeElement;
-    if (typableBox(state.box)) return state.box;
-    const all = [...doc.querySelectorAll(TYPABLE)].filter(typableBox);
+    const root = front(doc);
+    const here = (el) => typableBox(el) && (root === doc || root.contains(el));
+    if (here(doc.activeElement)) return doc.activeElement;
+    if (here(state.box)) return state.box;
+    const all = [...root.querySelectorAll(TYPABLE)].filter(typableBox);
     return all.length === 1 ? all[0] : null;
   }
 

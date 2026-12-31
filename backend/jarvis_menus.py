@@ -1126,6 +1126,16 @@ WORDS: dict = {
     "collapse": "Fold",
     "expand": "Open",
     "folded_line": "Folded. Tap Open to see it.",
+    "edit": "Edit",
+    "done_editing": "Done",
+    "edit_help": ("Pin what you use most, or hide what you don't. Stop, approvals, privacy and "
+                  "safety controls stay where they are."),
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "hide": "Hide",
+    "show": "Show",
+    "pinned_title": "Pinned",
+    "hidden_title": "Hidden ({n})",
 }
 
 #: What Atlas says (jarvis_quick.py). The same for every device: the backend
@@ -1142,9 +1152,20 @@ REPLIES: dict = {
     "empty": "There is no {title} menu yet.",
     "cannot_collapse": "That menu cannot be folded.",
     "always": "That one is always visible.",
+    "pin": "Done. On the devices that are open, the {title} menu is pinned to the top.",
+    "unpin": "Done. On the devices that are open, the {title} menu is unpinned.",
+    "edit": ("Opening edit mode on the devices that are open. Pin or hide anything that is not "
+             "essential; Hidden lists what you hid."),
+    "cannot_pin": "Only things you can hide can be pinned. That one stays where it is.",
 }
 
-ACTIONS = ("hide", "show", "collapse", "expand", "reset")
+ACTIONS = ("hide", "show", "collapse", "expand", "reset", "pin", "unpin", "edit")
+
+#: What has a place on a page it can be moved to the top of.
+PINNABLE_KINDS = ("card", "plate", "row")
+
+#: The actions that name no menu: their route's target is "all".
+NO_TARGET = ("reset", "edit")
 
 #: Ids that are never hideable have a refusal name too, so "hide the security menu"
 #: is answered plainly instead of falling through to the model.
@@ -1186,6 +1207,14 @@ ALL_MENUS_PHRASES = re.compile(
     r"|(?:unhide|reset)\s+(?:my\s+)?menus")
 
 
+#: "edit mode", "edit the menus", "what's hidden": opens edit mode and the Hidden list.
+EDIT_PHRASES = re.compile(
+    r"(?:(?:open|start|turn on|go into|enter)\s+)?edit\s+mode"
+    r"|edit\s+(?:my\s+|the\s+)?menus"
+    r"|(?:what(?:'s| is| have i)|show(?:\s+me)?\s+(?:what(?:'s| is)))\s+hidden"
+    r"|show\s+(?:me\s+)?(?:the\s+)?hidden\s+(?:list|items)")
+
+
 def aliases() -> dict:
     """name -> menu id or group id, every name Atlas understands."""
     return dict(_ALIASES)
@@ -1207,20 +1236,26 @@ def title_of(id_: str) -> str:
 # --------------------------------------------------------------------------
 #   The reference state machine. The desktop's menu-visibility.js and the
 #   phone's MenuState.kt do exactly this; the fixture carries worked cases so
-#   neither can drift. `state` = {"hidden": [...], "collapsed": [...]}.
+#   neither can drift. `state` = {"hidden": [...], "collapsed": [...]}, plus
+#   "pinned": [...] (newest first) only when something is pinned.
 # --------------------------------------------------------------------------
 @dataclass
 class State:
     hidden: set = field(default_factory=set)
     collapsed: set = field(default_factory=set)
+    pinned: list = field(default_factory=list)
 
     def as_dict(self) -> dict:
-        return {"hidden": sorted(self.hidden), "collapsed": sorted(self.collapsed)}
+        out = {"hidden": sorted(self.hidden), "collapsed": sorted(self.collapsed)}
+        if self.pinned:
+            out["pinned"] = list(self.pinned)
+        return out
 
     @staticmethod
     def of(d: Optional[dict]) -> "State":
         d = d or {}
-        return State(set(d.get("hidden") or ()), set(d.get("collapsed") or ()))
+        return State(set(d.get("hidden") or ()), set(d.get("collapsed") or ()),
+                     list(d.get("pinned") or ()))
 
 
 def sanitize(state: State, app: Optional[str] = None) -> State:
@@ -1240,7 +1275,13 @@ def sanitize(state: State, app: Optional[str] = None) -> State:
         m = _BY_ID.get(i)
         if m is not None and m.collapse and (app is None or app in m.apps):
             collapsed.add(i)
-    return State(hidden, collapsed)
+    out = State(hidden, collapsed)
+    for i in state.pinned:
+        m = _BY_ID.get(i)
+        if (m is not None and _pinnable(m) and (app is None or app in m.apps)
+                and i not in out.pinned and not is_hidden(out, i)):
+            out.pinned.append(i)
+    return out
 
 
 def is_hidden(state: State, id_: str, visit: frozenset = frozenset()) -> bool:
@@ -1295,6 +1336,7 @@ def hide(state: State, id_: str, app: Optional[str] = None) -> str:
             return "unknown"
         state.hidden.add(id_)
         state.hidden.difference_update(members(id_))
+        _drop_hidden_pins(state)
         return "ok"
     m = _BY_ID.get(id_)
     if m is None or (app is not None and app not in m.apps):
@@ -1302,6 +1344,43 @@ def hide(state: State, id_: str, app: Optional[str] = None) -> str:
     if not m.hide:
         return "never"
     state.hidden.add(id_)
+    _drop_hidden_pins(state)
+    return "ok"
+
+
+def _drop_hidden_pins(state: State) -> None:
+    """Hiding something unpins it (and whatever is hidden with it)."""
+    state.pinned[:] = [i for i in state.pinned if not is_hidden(state, i)]
+
+
+def _pinnable(m) -> bool:
+    """Only something that can be hidden AND has a place on a page: not a tab or a button."""
+    return m.hide and m.kind in PINNABLE_KINDS
+
+
+def pin(state: State, id_: str, app: Optional[str] = None) -> str:
+    """"ok" | "cannot" | "unknown". Newest pin first; a hidden menu is shown again."""
+    if is_group_id(id_):
+        return "cannot" if members(id_, app) else "unknown"
+    m = _BY_ID.get(id_)
+    if m is None or (app is not None and app not in m.apps):
+        return "unknown"
+    if not _pinnable(m):
+        return "cannot"
+    if is_hidden(state, id_):
+        show(state, id_, app)
+    if id_ in state.pinned:
+        state.pinned.remove(id_)
+    state.pinned.insert(0, id_)
+    return "ok"
+
+
+def unpin(state: State, id_: str, app: Optional[str] = None) -> str:
+    m = _BY_ID.get(id_)
+    if m is None or (app is not None and app not in m.apps):
+        return "unknown"
+    if id_ in state.pinned:
+        state.pinned.remove(id_)
     return "ok"
 
 
@@ -1379,6 +1458,12 @@ def apply(state: State, action: str, id_: str = "", app: Optional[str] = None) -
         return expand(state, id_, app)
     if action == "reset":
         return reset(state)
+    if action == "pin":
+        return pin(state, id_, app)
+    if action == "unpin":
+        return unpin(state, id_, app)
+    if action == "edit":
+        return "ok"
     return "unknown"
 
 
@@ -1396,15 +1481,19 @@ def visit_set(id_: str) -> frozenset:
 def voice_change(action: str, name: str) -> tuple:
     """(reply, route) for "hide the finance menu". `route` is None when nothing is to
     be applied (unknown, refused, empty): `{"action", "target"}` otherwise."""
-    if action == "reset":
-        return REPLIES["reset"], {"action": "reset", "target": "all"}
+    if action in NO_TARGET:
+        return REPLIES[action], {"action": action, "target": "all"}
     target = resolve(name)
     if target is None:
         return REPLIES["unknown"], None
     # The owner's own word for it ("quiz"), not the long card title.
     spoken = normalise_name(name)
     spoken = spoken[:1].upper() + spoken[1:] if spoken else title_of(target)
+    if action == "pin" and (is_group_id(target) or not _pinnable(_BY_ID[target])):
+        return REPLIES["cannot_pin"], None
     if is_group_id(target):
+        if action == "unpin":
+            return REPLIES["cannot_pin"], None
         if not members(target):
             return REPLIES["empty"].format(title=spoken), None
         if action == "hide" and not all(_BY_ID[i].hide for i in members(target)):
@@ -1430,6 +1519,6 @@ def route_ok(route) -> bool:
     if not isinstance(route, dict) or route.get("action") not in ACTIONS:
         return False
     t = route.get("target")
-    if route["action"] == "reset":
+    if route["action"] in NO_TARGET:
         return t == "all"
     return isinstance(t, str) and (t in _BY_ID or is_group_id(t))

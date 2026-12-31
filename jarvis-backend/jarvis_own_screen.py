@@ -100,7 +100,7 @@ def parse_type(text) -> Optional[str]:
     words = _INTO.sub("", words).strip()
     if len(words) > 1 and words[0] == words[-1] and words[0] in "\"'":
         words = words[1:-1].strip()
-    words = "".join(c for c in words if c.isprintable())
+    words = "".join(c for c in " ".join(words.split()) if c.isprintable())
     return words or None
 
 

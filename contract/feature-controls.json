@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 215,
+  "feature_count": 216,
   "features": [
     {
       "id": "typing",
@@ -19262,7 +19262,7 @@
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 120,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 121,
     "Switchable / Adjustable (Typed & Settings)": 66,
     "PC-Only Setting (Honest Refusal on Phone)": 15,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,

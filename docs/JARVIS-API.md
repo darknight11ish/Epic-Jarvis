@@ -24792,6 +24792,18 @@ The "Things you can say" list is **not** changed (the owner's Q3 answer: no; `ja
 
 `tools/gen_menu_cases.py` writes `jarvis-desktop/tests/fixtures/menu-cases.json` and `jarvis-client/app/src/test/resources/contract/menu-cases.json` (byte-identical; `python3 tools/gen_menu_cases.py --check`): `words`, `replies`, `actions`, `menus`, `groups` (members per app, and whether each app lists them), `never_hide`, `aliases`, `defaults` (with each app's storage keys), `migration` rules, `state_cases` (worked cases of hide/show/fold/groups/parents/visits/counts, outputs made by the real reference code), `sanitize_cases`, `route_cases` (header strings and what an app must read from them) and `voice_cases`. The phone's `MenuVisibilityTest.kt` and the backend's `test_menu_visibility.py` read it; the desktop's `tests/menu-visibility.mjs` must.
 
+### 109.6 Edit mode: pin and hide (2026-12-31)
+
+`menu_visibility.action` may also be `pin`, `unpin` or `edit` (`edit` has
+target `all`). Said or typed: "pin the goals card", "unpin the quiz menu",
+"edit mode", "what's hidden". Only hideable cards, plates and rows can be
+pinned, so nothing essential gets a Pin or Hide button. Pins are kept per
+device like the hidden list (PC: `localStorage` `jarvis.menus.pinned`; phone:
+`jarvis_menus` key `pinned`), newest first; hiding unpins; "show everything"
+keeps pins. No route, no card, nothing sent. The PC moves a pinned card to the
+top of its page; the phone lists pinned ones at the top of Settings and the
+Brain, where a tap goes to it.
+
 ### 109.5 Not built, or not measured
 
 * The desktop half (the list card, `menu-visibility.js`, the rail's roving tabindex over visible tabs, badge folding for hidden tabs, Work-card hiding, jump-link filtering, `goToPlace`).

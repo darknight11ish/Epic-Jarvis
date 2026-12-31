@@ -305,6 +305,7 @@ import { DEVICE_CHANGES, LOOK_CHANGES, stepLook, stepTuning } from "./animal-sha
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { faceFacts, loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
+import { EDIT_KEY } from "./menu-edit.js";
 import { CHANNEL as SCREEN_CHANNEL, createScreen, createScreenRunner } from "./screen-control.js";
 import { markLabels, thumbsOn } from "./answer-thumbs.js";
 import { addStep, finishSteps, paintSteps, stepsOn } from "./answer-steps.js";
@@ -2215,6 +2216,12 @@ function applyHeaderRoute(route) {
 function menuVisibilityFromRoute(route) {
   const parsed = parseMenuRoute(route);
   if (!parsed) return;
+  if (parsed.action === "edit") {
+    // Edit mode is Settings' own: leave the request, then open it there.
+    try { localStorage.setItem(EDIT_KEY, String(Date.now())); } catch { /* it still opens */ }
+    goToSettingsPlace("menu-visibility");
+    return;
+  }
   const st = loadMenuState();
   applyMenuVisibility(st, parsed.action, parsed.target, "desktop");
   saveMenuState(st);
@@ -5977,27 +5984,6 @@ window.addEventListener("focus", chatsGoneElsewhere);
  *  recording that never started. */
 let micRecording = false;
 
-/**
- * "Caught it" (item 7, UI-AUDIT-2026-09-26.md): the reactor contracts toward
- * its core and springs back, once, the moment the talk button is let go -
- * the desktop's answer to the phone's haptic tick, since a PC cannot buzz.
- * A plain CSS class plus a `@keyframes` in style.css; reduced motion already
- * collapses any one-shot animation to nothing, the same as `.fresh`/`card-in`
- * elsewhere in this file, so this needs no motion check of its own.
- */
-function inhaleReactor() {
-  const el = dom.reactor;
-  if (!el) return;
-  el.classList.remove("inhale");
-  // Force a reflow so letting go again before the last inhale finished
-  // restarts the animation instead of the class-add being a no-op.
-  void el.offsetWidth;
-  el.classList.add("inhale");
-}
-dom.reactor?.addEventListener("animationend", (event) => {
-  if (event.animationName === "reactor-inhale") dom.reactor.classList.remove("inhale");
-});
-
 /* ==========================================================================
    The miniature in the bar (the owner's request, 2026-10-10)
    --------------------------------------------------------------------------
@@ -6197,12 +6183,10 @@ async function stopPushToTalk() {
   micSide = "";
   micRecording = false;
   dom.mic.setAttribute("aria-pressed", "false");
-  // The owner's turn is over: a small "I heard you" (voice-flow.js) and the
-  // reactor's own "Caught it" (item 7, UI-AUDIT-2026-09-26.md) - on the same
-  // beat, same as the phone's tick-plus-inhale. Only on a real release: a
-  // pointer cancel (abandonPushToTalk, below) never played this either.
+  // The owner's turn is over: a small "I heard you" (voice-flow.js).
+  // Only on a real release: a pointer cancel (abandonPushToTalk, below) never
+  // played it either.
   playHeardSound();
-  inhaleReactor();
   const stopsBefore = micStops;
   try {
     const heard = await invokeStrict("stop_voice_capture");

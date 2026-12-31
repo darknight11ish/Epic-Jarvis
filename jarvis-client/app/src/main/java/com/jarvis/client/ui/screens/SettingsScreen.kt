@@ -593,6 +593,19 @@ fun SettingsScreen(
             // The line under the box belongs to the browsing view, not to a search.
             if (!searching) item(key = SettingsJump.LIST_KEY) {
                 Column {
+                    EditBlock(
+                        menus,
+                        onThisScreen = { id -> MenuPlaces.SETTINGS.containsValue(id) },
+                        onJump = { id ->
+                            val key = MenuPlaces.SETTINGS.entries.firstOrNull { it.value == id }?.key
+                            if (key != null) {
+                                openFor(key)
+                                jumpTo = key
+                                jumpTick += 1
+                            }
+                        },
+                    )
+                    Gap(8)
                     if (menus.hiddenCount > 0) {
                         HiddenMenusLine(menus.hiddenCount) {
                             openFor("menu-visibility")

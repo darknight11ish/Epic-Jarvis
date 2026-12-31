@@ -436,7 +436,7 @@ internal object BrainSections {
      * nothing and left the owner at the top of the screen.
      */
     val ALWAYS_DRAWN: List<String> =
-        listOf("rush", "freshness", "notice", "attention", "menus-hidden", "tail")
+        listOf("rush", "freshness", "notice", "attention", "menus-hidden", "tail", "edit-menus")
             .map { PlateList.PLATE_PREFIX + it }
 
     /**

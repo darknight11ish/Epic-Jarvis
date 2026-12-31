@@ -108,6 +108,7 @@ import com.jarvis.client.service.AvatarOverlayService
 import com.jarvis.client.service.EventService
 import com.jarvis.client.service.WakeWordService
 import com.jarvis.client.net.WakeWord
+import com.jarvis.client.net.MenuLogic
 import com.jarvis.client.ui.ScreenControl
 import com.jarvis.client.voice.BargeIn
 import com.jarvis.client.voice.WakeRules
@@ -2598,7 +2599,12 @@ class MainActivity : FragmentActivity() {
         val menuChangeTarget by chat.menuChange.collectAsState()
         LaunchedEffect(menuChangeTarget) {
             val change = menuChangeTarget ?: return@LaunchedEffect
-            JarvisRuntime.menus.apply(change.action, change.target)
+            if (change.action == MenuLogic.ACTION_EDIT) {
+                JarvisRuntime.menus.setEditing(true)
+                nav.go(Screen.SETTINGS)
+            } else {
+                JarvisRuntime.menus.apply(change.action, change.target)
+            }
             chat.consumeMenuChange()
         }
         // "Close that", "go back", "scroll down", "type ...", "press ..."

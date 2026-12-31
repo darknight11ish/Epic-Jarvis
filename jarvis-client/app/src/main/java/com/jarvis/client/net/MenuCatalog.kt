@@ -270,4 +270,13 @@ object MenuWords {
     const val COLLAPSE = "Fold"
     const val EXPAND = "Open"
     const val FOLDED_LINE = "Folded. Tap Open to see it."
+    const val EDIT = "Edit"
+    const val DONE_EDITING = "Done"
+    const val EDIT_HELP = "Pin what you use most, or hide what you don't. Stop, approvals, privacy and safety controls stay where they are."
+    const val PIN = "Pin"
+    const val UNPIN = "Unpin"
+    const val HIDE = "Hide"
+    const val SHOW = "Show"
+    const val PINNED_TITLE = "Pinned"
+    const val HIDDEN_TITLE = "Hidden ({n})"
 }
