@@ -982,9 +982,16 @@ VOICE_REMINDERS = (
     "With your voice trained, Atlas can tell it is you, so it can read private answers "
     "aloud when you have allowed that.",
 )
-#: A reminder is shown at most this often (seconds): once a week.
+#: A reminder is shown at most this often (seconds): once a week, while this
+#: process keeps running. Only the owner's own "Don't remind me" choice is
+#: saved; when a reminder was last shown and how many times is never written.
 VOICE_REMINDER_EVERY_S = 7 * 86400
 VOICE_REMINDER_FILE = "voice-reminder.json"
+#: When the reminder was last shown and how many times, in memory only: a
+#: restart forgets them, so the first reminder may show again. The file holds
+#: only {"off": bool}.
+_REMINDER_SHOWN = {"last": 0.0, "n": 0}
+_REMINDER_LOCK = threading.Lock()
 #: How long the words of an unverified clip are remembered (as a one-way hash,
 #: never the words), so the chat turn that carries them is marked unverified
 #: even after the session ends, and when the app sends the chat again.
@@ -1071,7 +1078,6 @@ def _save_untrained(on: bool) -> dict:
         tmp.replace(path)
     except Exception as exc:
         return {"ok": False, "error": f"could not save that setting ({type(exc).__name__})"}
-    _audit("voice.live", {"did": "untrained_switch", "on": bool(on)})
     return {"ok": True}
 
 
@@ -1090,7 +1096,6 @@ def _untrained_card_ask(pid: str, gate: Callable, tier_of: Callable) -> None:
             if _UNTRAINED_PENDING.get("id") == pid:
                 _UNTRAINED_PENDING.clear()
             _UNTRAINED_WITHDRAWN.discard(pid)
-        _audit("voice.live", {"did": "untrained_card", "outcome": outcome})
 
     detail = {"text": UNTRAINED_CARD, "what": UNTRAINED_CARD_WHY, "leaves_this_pc": False}
     try:
@@ -1177,19 +1182,29 @@ def _reminder_path() -> Path:
 
 
 def _read_reminder() -> dict:
+    """Only the owner's choice {"off": bool} - never a history of reminders.
+
+    An older build of this PR also stored "last" and "n" here; those keys are
+    ignored now, and _write_reminder drops them the next time the choice is
+    changed."""
     try:
         doc = json.loads(_reminder_path().read_text(encoding="utf-8"))
     except Exception:
         return {}
-    return doc if isinstance(doc, dict) else {}
+    if not isinstance(doc, dict):
+        return {}
+    off = doc.get("off")
+    return {"off": off} if isinstance(off, bool) else {}
 
 
 def _write_reminder(doc: dict) -> bool:
+    """Save only the owner's own choice. No last-shown time, no count."""
     path = _reminder_path()
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(json.dumps(doc, sort_keys=True) + "\n", encoding="utf-8")
+        tmp.write_text(json.dumps({"off": bool(doc.get("off"))}, sort_keys=True) + "\n",
+                       encoding="utf-8")
         tmp.replace(path)
         return True
     except Exception:
@@ -1197,31 +1212,31 @@ def _write_reminder(doc: dict) -> bool:
 
 
 def voice_reminders_on() -> bool:
+    """On unless the owner said "Don't remind me"."""
     return _read_reminder().get("off") is not True
 
 
 def set_voice_reminders(on: bool) -> bool:
-    """A reminder is only a reminder, so switching it either way needs no card."""
-    doc = _read_reminder()
-    doc["off"] = not on
-    return _write_reminder(doc)
+    """A reminder is only a reminder, so switching it either way needs no card.
+
+    Only this choice is saved, never when a reminder was last shown."""
+    return _write_reminder({"off": not on})
 
 
 def _due_reminder(now: float) -> Optional[str]:
-    """The reason to show now, or None. Counts it as shown. Wall clock."""
-    doc = _read_reminder()
-    if doc.get("off") is True:
+    """The reason to show now, or None. Counts it as shown, in memory only.
+
+    Wall clock. Nothing about showing it is written to disk, so a restart
+    forgets when it was last shown and how many times (and may show the first
+    reason again); only the owner's "Don't remind me" choice persists."""
+    if not voice_reminders_on():
         return None
-    try:
-        last = float(doc.get("last") or 0.0)
-        n = int(doc.get("n") or 0)
-    except (TypeError, ValueError):
-        last, n = 0.0, 0
-    if last and 0 <= now - last < VOICE_REMINDER_EVERY_S:
-        return None
-    doc["last"], doc["n"] = now, n + 1
-    if not _write_reminder(doc):
-        return None             # cannot remember it was shown: stay quiet
+    with _REMINDER_LOCK:
+        last = float(_REMINDER_SHOWN.get("last") or 0.0)
+        n = int(_REMINDER_SHOWN.get("n") or 0)
+        if last and 0 <= now - last < VOICE_REMINDER_EVERY_S:
+            return None
+        _REMINDER_SHOWN["last"], _REMINDER_SHOWN["n"] = now, n + 1
     return VOICE_REMINDERS[n % len(VOICE_REMINDERS)]
 
 
@@ -2529,7 +2544,7 @@ class Live:
             gen = self._gen
         _audit("voice.live", {"did": "start", "device": dev, "minutes": m, "by": by,
                               "ended_other": moved, "standby": standby,
-                              "locked": locked_flag, "untrained": untrained})
+                              "locked": locked_flag})
         if not untrained and not voice_check_needed(TRIGGER_LIVE_START, device=dev, locked=locked_flag):
             # THIS session will run no voice-print check at all, because the
             # phone said it was unlocked and the setting is ON (case (c)).
