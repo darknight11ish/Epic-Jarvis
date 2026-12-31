@@ -37,7 +37,7 @@
  * node runs it (tests/switch-style.mjs).
  */
 
-import { areaStill, readMotion, switchModeFor, systemAsksStill } from "./motion.js";
+import { areaStill, readMotion, switchModeFor, systemAsksStill, scaledMs, faceRects, touchesFace } from "./motion.js";
 
 export const SWITCH_KEY = "jarvis.switches";
 
@@ -145,13 +145,18 @@ function restart(el, cls, ms, win) {
   // Reading the box restarts a CSS animation that was already running.
   void el.offsetWidth;
   el.classList.add(cls);
-  win.setTimeout(() => el.classList.remove(cls), ms);
+  win.setTimeout(() => el.classList.remove(cls), scaledMs(ms));
 }
 
 /** The ring, the sparks and the sweep, drawn over the page and then removed. */
 export function burst(control, row, doc = globalThis.document, win = globalThis.window) {
   const at = control.getBoundingClientRect();
   if (!at.width || !doc.body) return false;
+  // Never on or over a face, or a box that holds one (the owner, 2026-12-30).
+  const area = row && row !== control ? row.getBoundingClientRect() : null;
+  const near = { left: at.left - 40, top: at.top - 40, width: at.width + 80, height: at.height + 80 };
+  const faces = faceRects(doc);
+  if (touchesFace(near, faces) || (area && touchesFace(area, faces))) return false;
   const layer = doc.createElement("div");
   layer.className = "sw-burst";
   layer.setAttribute("aria-hidden", "true");
@@ -180,7 +185,7 @@ export function burst(control, row, doc = globalThis.document, win = globalThis.
   }
   layer.append(centre);
   doc.body.append(layer);
-  win.setTimeout(() => layer.remove(), 900);
+  win.setTimeout(() => layer.remove(), scaledMs(900));
   return true;
 }
 
@@ -207,17 +212,21 @@ export function wireSwitches(doc = globalThis.document, win = globalThis.window,
     }
   };
   const look = () => {
+    const ready = [];
     for (const [key, w] of waiting) {
       const box = find(w);
       if (!box || box.isConnected === false || Date.now() > w.until) {
         waiting.delete(key);
       } else if (Date.now() >= w.from && reallyOn(box)) {
         waiting.delete(key);
-        if (!stillNow()) {
-          restart(box, "sw-charge", 700, win);
-          burst(box, rowOf(box), doc, win);
-        }
+        ready.push(box);
       }
+    }
+    // Several switches confirmed at once are one change: they just slide, so
+    // sparks never go off on every box together (the owner, 2026-12-30).
+    if (ready.length === 1 && !stillNow()) {
+      restart(ready[0], "sw-charge", 700, win);
+      burst(ready[0], rowOf(ready[0]), doc, win);
     }
     stopWaiting();
   };
