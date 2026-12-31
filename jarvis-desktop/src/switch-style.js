@@ -37,7 +37,7 @@
  * node runs it (tests/switch-style.mjs).
  */
 
-import { areaStill, readMotion, switchModeFor, systemAsksStill, scaledMs } from "./motion.js";
+import { areaStill, readMotion, switchModeFor, systemAsksStill, scaledMs, faceRects, touchesFace } from "./motion.js";
 
 export const SWITCH_KEY = "jarvis.switches";
 
@@ -152,6 +152,11 @@ function restart(el, cls, ms, win) {
 export function burst(control, row, doc = globalThis.document, win = globalThis.window) {
   const at = control.getBoundingClientRect();
   if (!at.width || !doc.body) return false;
+  // Never on or over a face, or a box that holds one (the owner, 2026-12-30).
+  const area = row && row !== control ? row.getBoundingClientRect() : null;
+  const near = { left: at.left - 40, top: at.top - 40, width: at.width + 80, height: at.height + 80 };
+  const faces = faceRects(doc);
+  if (touchesFace(near, faces) || (area && touchesFace(area, faces))) return false;
   const layer = doc.createElement("div");
   layer.className = "sw-burst";
   layer.setAttribute("aria-hidden", "true");

@@ -1,9 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.parts.rememberSwitchMove
-import com.jarvis.client.ui.parts.chargeSparks
-import com.jarvis.client.ui.parts.chargeSweep
-import androidx.compose.runtime.key
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -438,16 +434,12 @@ fun LiveScreen(
         }
     }
 
-    // Live starting is a big switch turning on (SwitchStyle.kt): the ring,
-    // sparks and sweep, once it is really on. Keyed on the first read, so a
-    // session that was already running plays nothing.
-    val liveMove = key(status != null) { rememberSwitchMove(on, big = true) }
     val liveAccent = LocalAccent.current
-    val liveSparks = com.jarvis.client.ui.theme.LocalAnimTint.current
 
+    // No switch effects on this screen: it holds the face, and nothing is
+    // drawn on or over it (the owner, 2026-12-30).
     Column(
-        modifier.fillMaxSize().background(chrome.surface0).chargeSweep(liveMove)
-            .chargeSparks(liveMove, liveSparks).navigationBarsPadding().imePadding(),
+        modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding().imePadding(),
     ) {
         TopBar(
             LiveRules.TITLE,

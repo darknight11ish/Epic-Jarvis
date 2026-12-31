@@ -1,5 +1,8 @@
 package com.jarvis.client.ui.parts
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -128,11 +131,14 @@ internal fun Modifier.scifiTrace(
     val edge = remember { Animatable(2f) }
     var shown by remember { mutableStateOf<Any?>(if (onArrival) null else key) }
     val bounds = remember { arrayOf(Rect.Zero) }
+    // Typing is not acting on a group: with the keyboard up, a section that
+    // grows as words go in gets no line.
+    val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     LaunchedEffect(key, motion.edgeLine) {
         val changed = shown != key
         shown = key
         edge.snapTo(2f)
-        if (!changed || !motion.edgeLine) return@LaunchedEffect
+        if (!changed || !motion.edgeLine || (onlyActed && typing)) return@LaunchedEffect
         // Wait until it has settled and every group that changed has asked.
         delay(SETTLE_MS)
         val acted = TraceGate.acted()

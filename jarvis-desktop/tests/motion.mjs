@@ -282,4 +282,14 @@ await check("one group gets the line: the one acted on, or one changing alone", 
   assert.notEqual(M.groupSignature({ children: [1] }), M.groupSignature({ children: [1, 2] }));
 });
 
+await check("typing is not acting; a click or Enter on a button is", () => {
+  const field = { closest: (s) => (s.startsWith("textarea") ? {} : null) };
+  const button = { closest: () => null };
+  assert.equal(M.isAction({ type: "pointerdown", target: field }), true);
+  assert.equal(M.isAction({ type: "keydown", key: "a", target: button }), false);
+  assert.equal(M.isAction({ type: "keydown", key: "Enter", target: field }), false);
+  assert.equal(M.isAction({ type: "keydown", key: " ", target: field }), false);
+  assert.equal(M.isAction({ type: "keydown", key: "Enter", target: button }), true);
+});
+
 if (fails.length) process.exit(1);

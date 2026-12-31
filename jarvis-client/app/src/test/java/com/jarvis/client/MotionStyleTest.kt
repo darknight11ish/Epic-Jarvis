@@ -18,6 +18,13 @@ import org.junit.Test
 
 class MotionStyleTest {
     @Test
+    fun theLiveScreenDrawsNoSwitchEffectsOverItsFace() {
+        val source = java.io.File("src/main/java/com/jarvis/client/ui/screens/LiveScreen.kt").readText()
+        assertFalse(source.contains(".chargeSweep("))
+        assertFalse(source.contains(".chargeSparks("))
+    }
+
+    @Test
     fun oneLineForOneGroupNeverTheScreenOrTheFace() {
         val gate = com.jarvis.client.ui.parts.TraceGate
         val screen = androidx.compose.ui.geometry.Size(400f, 800f)

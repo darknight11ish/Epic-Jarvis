@@ -316,6 +316,16 @@ export function groupSignature(el) {
   return `${el.open === false ? "shut" : "on"} ${el.children?.length ?? 0}`;
 }
 
+/**
+ * Is this event the owner acting on something? A click, or Enter or Space on a
+ * control. Typing is not.
+ */
+export function isAction(event) {
+  if (event.type !== "keydown") return true;
+  if (event.key !== "Enter" && event.key !== " ") return false;
+  return !event.target?.closest?.("textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=button])");
+}
+
 /** Draws the line once round `box`, then fades it away. */
 function trace(doc, box, factor) {
   const NS = "http://www.w3.org/2000/svg";
@@ -428,7 +438,10 @@ export function startClock(win = globalThis.window, storage = globalThis.localSt
   let pending = new Set();
   let watcher = null;
   const clock = () => (win.performance?.now ? win.performance.now() : Date.now());
-  const onAct = (event) => { acted = event.target; actedAt = clock(); };
+  const onAct = (event) => {
+    if (isAction(event)) { acted = event.target; actedAt = clock(); }
+    else actedAt = 0; // typing ends it
+  };
   const sciFi = () => {
     const motion = readMotion(storage);
     return motion.style === "scifi" && !systemAsksStill(win) && !areaStill(motion, "pages");
