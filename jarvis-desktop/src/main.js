@@ -532,6 +532,11 @@ const dom = {
   liveMore: $("jarvis-live-more"),
   liveShowCard: $("jarvis-live-show-card"),
   liveFix: $("jarvis-live-fix"),
+  liveUntrained: $("jarvis-live-untrained"),
+  liveReminder: $("jarvis-live-reminder"),
+  liveNotNow: $("jarvis-live-not-now"),
+  liveNoReminders: $("jarvis-live-no-reminders"),
+  liveRemindAgain: $("jarvis-live-remind-again"),
   liveCarryOn: $("jarvis-live-carry-on"),
   liveResume: $("jarvis-live-resume"),
   liveStartNew: $("jarvis-live-start-new"),
@@ -4964,6 +4969,11 @@ dom.shell.addEventListener("drop", (e) => {
   attachDrop(files);
 });
 
+/** Words that were said aloud, whether or not anyone checked who said them. */
+function isSpoken(provenance) {
+  return provenance === "voice" || provenance === "voice_unverified";
+}
+
 /**
  * Sends the prompt and streams the answer into the card.
  *
@@ -4976,7 +4986,16 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   const message = promptText.trim();
   if (!message) return;
   // A note prefix files the rest instead of asking anything - see fileFromBar.
-  const prefixed = parseNotePrefix(message);
+  // Said in Atlas Live with no trained voice (2026-12-30): nobody checked who
+  // spoke. The message is tagged so for good (history sends it again), and
+  // nothing is filed by this app itself.
+  if (provenance === "voice"
+      && (state.voicePrivacy?.unverified || (isLive && live.status?.untrained))) {
+    provenance = "voice_unverified";
+  }
+  const prefixed = provenance === "voice_unverified"
+    ? { target: null }
+    : parseNotePrefix(message);
   if (prefixed.target) {
     if (state.abort || state.inFlight) return;
     await fileFromBar(prefixed.target, prefixed.body.trim());
@@ -4994,7 +5013,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   if (state.abort || state.inFlight) return;
   state.inFlight = message;
   // The dictated words were sent with the box: their strip goes too.
-  if (provenance !== "voice") tapWords?.clear();
+  if (!isSpoken(provenance)) tapWords?.clear();
   hideChatNote();
   // A new conversation after the owner's own wait (Settings -> "A new
   // conversation starts after"; 30 quiet minutes by DEFAULT - the owner's
@@ -5045,7 +5064,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // How it was asked, as given - so "Try again" under a failed answer sends
   // the same words with the same tag (a pasted question stays pasted).
   state.lastAsked = provenance;
-  state.lastLive = Boolean(isLive) && provenance === "voice";
+  state.lastLive = Boolean(isLive) && isSpoken(provenance);
   // The tap on a Live question's cloud offer is still that Live question, even
   // if Live has ended since: without the mark the PC would not use Live's brain.
   if (cloudYes && state.lastLive) state.liveTurn = true;
@@ -6182,7 +6201,7 @@ function abandonPushToTalk() {
 
 /** A heard message joins the list; "stop and listen" sends it at once. */
 function queueSpoken(text, privacy, side, stopsBefore) {
-  const res = MQ.add(text, "voice");
+  const res = MQ.add(text, privacy?.unverified ? "voice_unverified" : "voice");
   if (res === "full") return announce(FQ_WORDS.full, "assertive");
   if (res === "too-long") return announce(FQ_WORDS.tooLong, "assertive");
   if (res !== "added") return;
@@ -8454,7 +8473,19 @@ function paintLive() {
     dom.liveResume.hidden = !sign.resume;
     dom.liveMore.hidden = !sign.moreTime;
     dom.liveShowCard.hidden = !sign.showCard;
-    dom.liveFix.hidden = !(notice && live.noticeNeedsVoice);
+    // No trained voice (2026-12-30): said for the whole session; the reason
+    // to train it shows when the PC says a reminder is due.
+    const open = on && Boolean(s.untrained);
+    const why = open ? String(s.reminder || "") : "";
+    if (why && why !== dom.liveReminder.textContent) announce(why);
+    dom.liveUntrained.hidden = !open;
+    dom.liveUntrained.textContent = open ? String(s.untrained_words || "") : "";
+    dom.liveReminder.hidden = !why;
+    dom.liveReminder.textContent = why;
+    dom.liveNotNow.hidden = !why;
+    dom.liveNoReminders.hidden = !why;
+    dom.liveRemindAgain.hidden = !(open && s.voice_reminders === false);
+    dom.liveFix.hidden = !(open || (notice && live.noticeNeedsVoice));
     dom.liveStopTalking.hidden = !(on && jarvisTalking() && loadInterrupt() !== "off");
     dom.liveMove.hidden = !(sign.move || offer);
     if (dom.liveStopErrand) dom.liveStopErrand.hidden = !work.stop;
@@ -8562,7 +8593,7 @@ function liveTapChip(chip) {
 
 /** Called by `send`: is this a Live voice turn? Typing in Live keeps it open. */
 function liveBeforeSend(isLive, provenance) {
-  state.liveTurn = Boolean(isLive) && provenance === "voice" && liveOnHere();
+  state.liveTurn = Boolean(isLive) && isSpoken(provenance) && liveOnHere();
   live.sounded = false;
   live.chips = [];
   clearTimeout(live.slowTimer);
@@ -8717,6 +8748,7 @@ function liveSlowCheck() {
     offered: live.slowOffered,
     cardShown,
     working,
+    unverified: Boolean(live.status?.untrained) || state.lastAsked === "voice_unverified",
   });
   if (step === "ask") {
     live.slowOffered = true;
@@ -9375,6 +9407,9 @@ if (dom.liveToggle) {
     liveDo("live_mute", { muted: !(live.status && live.status.muted) })
   );
   dom.liveCarryOn.addEventListener("click", () => liveDo("live_act", { action: "resume" }));
+  dom.liveNotNow.addEventListener("click", () => liveDo("live_act", { action: "reminder_dismiss" }));
+  dom.liveNoReminders.addEventListener("click", () => liveDo("live_act", { action: "reminder_off" }));
+  dom.liveRemindAgain.addEventListener("click", () => liveDo("live_act", { action: "reminder_on" }));
   // Stop every errand that is working (the strip names how many). Stopping
   // is the safe direction: never held, never a card.
   if (dom.liveStopErrand) {

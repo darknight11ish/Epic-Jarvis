@@ -105,6 +105,10 @@ internal fun WakeWordSwitchesCard(
     voiceCheck: Boolean? = null,
     onVoiceCheck: ((Boolean) -> Unit)? = null,
     voiceCheckNotice: String? = null,
+    // Atlas Live without voice training: the PC's switch; null = no answer.
+    untrained: Boolean? = null,
+    onUntrained: ((Boolean) -> Unit)? = null,
+    untrainedNotice: String? = null,
     /**
      * "Listen while my PC is off" (the owner's answer of 2026-12-13): THIS
      * phone's own switch, ON by default. Null only in a preview/test.
@@ -448,6 +452,42 @@ internal fun WakeWordSwitchesCard(
         // this switch says so in its own words rather than claiming it.
         // `null` is "the PC has not answered", never "off" - it says so and
         // offers nothing to press.
+        if (onUntrained != null) {
+            Gap(12)
+            Text(
+                com.jarvis.client.voice.LiveRules.UNTRAINED_LABEL,
+                style = MaterialTheme.typography.labelLarge,
+                color = chrome.textHi,
+            )
+            Gap(4)
+            Text(
+                when (untrained) {
+                    true -> "On. " + com.jarvis.client.voice.LiveRules.UNTRAINED_WHAT
+                    false -> "Off. Atlas Live needs your voice trained first."
+                    null -> com.jarvis.client.voice.LiveRules.UNTRAINED_UNKNOWN
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = chrome.textMid,
+            )
+            if (untrained != null) {
+                Gap(6)
+                Secondary(
+                    text = if (untrained) com.jarvis.client.voice.LiveRules.UNTRAINED_TURN_OFF
+                    else com.jarvis.client.voice.LiveRules.UNTRAINED_TURN_ON,
+                    enabled = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onUntrained(!untrained) },
+                )
+            }
+            if (untrainedNotice != null) {
+                Gap(4)
+                Text(
+                    untrainedNotice,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = chrome.textMid,
+                )
+            }
+        }
         if (onVoiceCheck != null) {
             Gap(12)
             // THE HEADING NAMES THE GROUP; IT MUST NOT RESTATE THE SETTING.
