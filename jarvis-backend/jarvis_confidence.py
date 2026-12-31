@@ -26,11 +26,21 @@ that kind of answer; "You did not need to say that" lowers it. Every such
 lesson is listed, can be undone one by one, and lives only in
 `confidence.json` on this PC (rule 1: nothing leaves it).
 
+THE PER-ANSWER RECORDS ARE MEMORY ONLY (the owner's log trim, 2026-12-31):
+`confidence.json` keeps the owner-chosen settings, "matters", wording, second
+opinion and lessons - and `next_id` - and never the automatic list of
+per-answer records (time, kind, score, band, reason, "matters", "unsure",
+cloud-check cost). The running process keeps them in memory, enough for "how
+sure are you?", the last answer's lesson and calibration while Atlas runs. A
+restart starts with none, and an old file's `records` list is ignored and
+dropped on the next save.
+
 CALIBRATION IS REPORTED HONESTLY: "high-confidence answers were marked right N
 of M times", and "too little data" when there are fewer than MIN_MARKED marks.
 The link from an answer to the owner's mark is by time (the answer's own
 feedback turn is created a moment before it starts), which is approximate; the
-report says so.
+report says so. It pairs the answers of THIS process only; after a restart it
+honestly starts again at "too little data".
 
 Standard library only. It never approves, runs or changes anything (rule 4); it
 only adds words after an answer.
@@ -54,12 +64,18 @@ BASE_UNSURE_BELOW = 50          # score under this is "unsure"
 STEP = 5                        # one lesson moves the line this far
 LINE_MIN, LINE_MAX = 20, 80
 MAX_LESSONS = 60
-MAX_RECORDS = 300
+MAX_RECORDS = 300                # answers kept in process memory, never on disk
 MIN_MARKED = 10                 # fewer marked answers than this: "too little data"
 MIN_BAND = 4
 LINK_WINDOW = 90.0              # seconds: how close a feedback turn must be
 
 _LOCK = threading.RLock()
+
+#: Automatic per-answer records, in THIS process only (2026-12-31). Never
+#: written to confidence.json and never read back from it; a restart begins
+#: with none. Kept for "how sure are you?", the last answer's lesson and
+#: calibration while Atlas runs. `_LOCK` guards every access.
+_RECORDS: list[dict] = []
 
 _TOPIC_WORDS = {
     "health": r"\b(?:health|doctor|medic\w*|pill|dose|dosage|symptom\w*|pain|"
@@ -165,44 +181,60 @@ def path() -> Path:
 
 def _fresh() -> dict:
     return {"show": "auto", "matters": list(DEFAULT_MATTERS), "words": [],
-            "wording": "short", "second_opinion": "off", "lessons": [], "records": [], "next_id": 1}
+            "wording": "short", "second_opinion": "off", "lessons": [], "next_id": 1}
 
 
 def _load() -> dict:
-    try:
-        doc = json.loads(path().read_text(encoding="utf-8"))
-        if not isinstance(doc, dict):
+    with _LOCK:
+        try:
+            doc = json.loads(path().read_text(encoding="utf-8"))
+            if not isinstance(doc, dict):
+                return _fresh()
+        except Exception:                           # noqa: BLE001 - missing/odd
             return _fresh()
-    except Exception:                               # noqa: BLE001 - missing/odd
-        return _fresh()
-    out = _fresh()
-    if doc.get("show") in SHOW_MODES:
-        out["show"] = doc["show"]
-    if isinstance(doc.get("matters"), list):
-        out["matters"] = [t for t in doc["matters"] if t in TOPICS]
-    if isinstance(doc.get("words"), list):
-        out["words"] = [str(w)[:40] for w in doc["words"] if str(w).strip()][:20]
-    if doc.get("wording") in WORDINGS:
-        out["wording"] = doc["wording"]
-    if doc.get("second_opinion") in SECOND_OPINION_MODES:
-        out["second_opinion"] = doc["second_opinion"]
-    for key in ("lessons", "records"):
-        if isinstance(doc.get(key), list):
-            out[key] = [r for r in doc[key] if isinstance(r, dict)]
-    try:
-        out["next_id"] = max(1, int(doc.get("next_id") or 1))
-    except (TypeError, ValueError):
-        pass
-    return out
+        out = _fresh()
+        if doc.get("show") in SHOW_MODES:
+            out["show"] = doc["show"]
+        if isinstance(doc.get("matters"), list):
+            out["matters"] = [t for t in doc["matters"] if t in TOPICS]
+        if isinstance(doc.get("words"), list):
+            out["words"] = [str(w)[:40] for w in doc["words"] if str(w).strip()][:20]
+        if doc.get("wording") in WORDINGS:
+            out["wording"] = doc["wording"]
+        if doc.get("second_opinion") in SECOND_OPINION_MODES:
+            out["second_opinion"] = doc["second_opinion"]
+        # Automatic per-answer records are never state: an old file's `records`
+        # list is ignored here, and cleaned away now (best effort) so old
+        # automatic history does not linger. `_save` only writes the
+        # owner-chosen keys, so nothing the owner chose is lost.
+        if isinstance(doc.get("lessons"), list):
+            out["lessons"] = [r for r in doc["lessons"] if isinstance(r, dict)]
+        try:
+            out["next_id"] = max(1, int(doc.get("next_id") or 1))
+        except (TypeError, ValueError):
+            pass
+        if "records" in doc:
+            try:
+                _save(out)
+            except Exception:                       # noqa: BLE001 - read-only/odd file
+                pass
+        return out
+
+
+#: The only keys that go to disk: the owner's settings, "matters", wording,
+#: second opinion, lessons and next id. The automatic per-answer records live
+#: in `_RECORDS` (process memory) and are deliberately not in this list.
+_SAVED_KEYS = ("show", "matters", "words", "wording", "second_opinion",
+               "lessons", "next_id")
 
 
 def _save(doc: dict) -> None:
-    doc["lessons"] = doc["lessons"][-MAX_LESSONS:]
-    doc["records"] = doc["records"][-MAX_RECORDS:]
+    out = {k: doc[k] for k in _SAVED_KEYS if k in doc}
+    out["lessons"] = list(out.get("lessons", []))[-MAX_LESSONS:]
     p = path()
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(doc), encoding="utf-8")
+    tmp.write_text(json.dumps(out), encoding="utf-8")
     os.replace(tmp, p)
 
 
@@ -349,7 +381,7 @@ def learn(direction: str) -> dict:
     about the LAST answer's kind. Listed, undoable, local only."""
     with _LOCK:
         d = _load()
-        rec = d["records"][-1] if d["records"] else None
+        rec = _RECORDS[-1] if _RECORDS else None
         if not rec:
             return {"ok": False, "say": "I have not given an answer yet that I could "
                                          "learn from."}
@@ -447,8 +479,9 @@ def assess(question: str, answer: str, steps=(), facts=(), verdict=None) -> dict
         rec = {"at": time.time(), "kind": kind, "score": val, "band": lab,
                "reason": reason_of(sig), "matters": matters(kind, question, d),
                "unsure": val < line}
-        d["records"].append(rec)
-        _save(d)
+        _RECORDS.append(rec)
+        if len(_RECORDS) > MAX_RECORDS:
+            del _RECORDS[:-MAX_RECORDS]
     return dict(rec, wording=d["wording"], show=d["show"])
 
 
@@ -498,12 +531,13 @@ def how_sure() -> str:
     """"How sure are you?" - always answers, from the last answer's evidence."""
     with _LOCK:
         d = _load()
+        records = list(_RECORDS)
     if d["show"] == "never":
         return ("Showing how sure I am is switched off. Say \"set confidence to "
                 "auto\" to turn it back on.")
-    if not d["records"]:
+    if not records:
         return "I have not answered anything yet, so there is nothing to rate."
-    r = d["records"][-1]
+    r = records[-1]
     return sentence(r["band"], r["reason"], d["wording"])
 
 
@@ -541,15 +575,15 @@ def _marks_for(records) -> list:
 
 
 def _history(d: dict, kind: str) -> dict:
-    pairs = [(r, m) for r, m in _marks_for([x for x in d["records"]
+    pairs = [(r, m) for r, m in _marks_for([x for x in _RECORDS
                                              if x.get("kind") == kind]) if m]
     return {"marked": len(pairs), "wrong": sum(1 for _r, m in pairs if m == "wrong")}
 
 
 def calibration() -> dict:
     with _LOCK:
-        d = _load()
-    pairs = [(r, m) for r, m in _marks_for(d["records"]) if m]
+        records = list(_RECORDS)
+    pairs = [(r, m) for r, m in _marks_for(records) if m]
     groups = {"high": [], "low": []}
     for r, m in pairs:
         groups["high" if r["band"] in ("sure", "fairly sure") else "low"].append(m)
@@ -594,7 +628,8 @@ def calibration_words() -> str:
 #
 # Two models agreeing is not proof (they share mistakes), so agreement raises
 # the answer ONE step and never above "fairly sure". Disagreement lowers it one
-# step and both answers are shown. The cost is recorded.
+# step and both answers are shown. The cost is kept with the current answer in
+# memory only; it is not written to confidence.json.
 
 SECOND_OPINION_MODES = ("off", "ask", "auto")
 CLOUD_LABEL = "checked with a cloud model"
@@ -654,11 +689,9 @@ def compare(a: dict, local: str, cloud: str, cost=None, judge=None) -> dict:
     out = dict(a, band=new, reason=reason, agree=agree, checked=True,
                cloud_cost=cost, cloud_answer=None if agree else str(cloud or "")[:2000])
     with _LOCK:
-        d = _load()
-        if d["records"]:
-            d["records"][-1].update({"band": new, "cloud_checked": True,
-                                     "cloud_agree": agree, "cloud_cost": cost})
-            _save(d)
+        if _RECORDS:
+            _RECORDS[-1].update({"band": new, "cloud_checked": True,
+                                 "cloud_agree": agree, "cloud_cost": cost})
     return out
 
 
