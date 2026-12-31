@@ -609,12 +609,28 @@ pub fn redact_graph(body: serde_json::Value) -> serde_json::Value {
 ///   owner's words, so they become `""` while the date, time, all-day flag,
 ///   reminder minutes, recurrence and counts stay - the calendar can still be
 ///   drawn and say "3 events - hidden".
+/// * `/api/history`, `/api/conversations` and `/api/conversations/deleted`
+///   (the HUD's History sidebar and the chat inventories it may read; audit
+///   finding H-3, 2026-12-31) through the SAME `brain::history::redact_list`:
+///   every conversation row and every field but the safe counts and status
+///   (`enabled`, `recording`, `waiting`, `encrypted`, `ok`, `keep_days`,
+///   `undo_minutes`, `hidden`, `hidden_count`) go, so no title can ride along
+///   in a field the redactor has not heard of. A body that is not JSON or not
+///   that shape becomes `{"available": false, "hidden": true}`, never the
+///   original.
+/// * `/api/pending` (the HUD's approval queue): a pending `chat_tag_suggest`
+///   card carries the chat's title in its `detail`/`prompt`/`summary`. The
+///   stream and notification surfaces already pass this queue through
+///   `stream::hide_private_cards`; the HUD's own read now does too, keeping
+///   every other card and failing closed on an unreadable queue (audit H-3
+///   follow-up, 2026-12-31).
 ///
 /// `/api/memory/pending` is NOT changed: the HUD shows only how many cards
 /// wait, never their words (jarvis_hud.html), and the Brain's own hidden
-/// list keeps that count too. Anything else, or a body that is not JSON, is
-/// passed on unchanged (the schedule body becomes the honest hidden reply,
-/// never the unreadable original).
+/// list keeps that count too. Anything else is passed on unchanged. A body
+/// that is not JSON becomes the honest hidden reply for schedule, calendar,
+/// the History reads and the two conversation lists; `/api/graph` is passed
+/// on unchanged.
 pub fn redact_hud_read(path: &str, body: &str) -> String {
     let route = path.split('?').next().unwrap_or(path);
     match route {
@@ -637,17 +653,23 @@ pub fn redact_hud_read(path: &str, body: &str) -> String {
             Ok(v) => crate::brain::calendar::redact_read(v).to_string(),
             Err(_) => serde_json::json!({ "available": false, "hidden": true }).to_string(),
         },
-        // The HUD's History sidebar (2026-10-27). A chat's title is the
-        // owner's own words and a tag NAME is too, so the SAME redaction the
-        // Brain's History tab uses applies here: the list keeps its counts
-        // and its status (`hidden`, `hidden_count`) with no conversation in
-        // it, a tag keeps its id, order and count with no name, and an
-        // opened conversation is refused whole - the page shows its "hidden"
-        // line instead of a chat.
-        "/api/history" => match serde_json::from_str::<serde_json::Value>(body) {
-            Ok(v) => crate::brain::history::redact_list(v).to_string(),
-            Err(_) => serde_json::json!({ "available": false, "hidden": true }).to_string(),
-        },
+        // The HUD's History sidebar (2026-10-27): a chat's title is the
+        // owner's own words. `/api/conversations` answers the SAME list, and
+        // `/api/conversations/deleted` is the Recently deleted view's rows
+        // (id, title, deleted, seconds_left) - both were returned unchanged
+        // before audit finding H-3 (2026-12-31). All three take the SAME
+        // closed `brain::history::redact_list`: counts and safe status stay,
+        // every row and every unknown field goes, and an unreadable body
+        // becomes the honest hidden reply.
+        "/api/history" | "/api/conversations" | "/api/conversations/deleted" => {
+            match serde_json::from_str::<serde_json::Value>(body) {
+                Ok(v) => crate::brain::history::redact_list(v).to_string(),
+                Err(_) => serde_json::json!({ "available": false, "hidden": true }).to_string(),
+            }
+        }
+        // A tag NAME is the owner's words too: a tag keeps its id, order and
+        // count with no name. An opened conversation is refused whole - the
+        // page shows its "hidden" line instead of a chat.
         "/api/history/conversation" => {
             serde_json::json!({ "available": false, "hidden": true }).to_string()
         }
@@ -655,6 +677,41 @@ pub fn redact_hud_read(path: &str, body: &str) -> String {
             Ok(v) => crate::brain::history::redact_tags(v).to_string(),
             Err(_) => serde_json::json!({ "available": false, "hidden": true }).to_string(),
         },
+        // The HUD's approval queue (audit H-3 follow-up, 2026-12-31). A
+        // pending `chat_tag_suggest` card carries its chat's title in
+        // `detail`; the stream and notification surfaces already run
+        // `hide_private_cards`, but the HUD's own read did not. Apply the same
+        // safe sentence, keep every other card, and fail closed if the queue
+        // cannot be read so the page cannot show a title left in a bad body.
+        "/api/pending" => {
+            let hidden_pending = || {
+                serde_json::json!({
+                    "available": false, "pending": [], "items": [], "hidden": true
+                })
+                .to_string()
+            };
+            let mut v: serde_json::Value = match serde_json::from_str(body) {
+                Ok(v) => v,
+                Err(_) => return hidden_pending(),
+            };
+            let mut seen = false;
+            if let Some(list) = v.get_mut("pending").and_then(|p| p.as_array_mut()) {
+                crate::stream::hide_private_cards(list, true);
+                seen = true;
+            }
+            if let Some(list) = v.get_mut("items").and_then(|p| p.as_array_mut()) {
+                crate::stream::hide_private_cards(list, true);
+                seen = true;
+            }
+            if let Some(list) = v.as_array_mut() {
+                crate::stream::hide_private_cards(list, true);
+                seen = true;
+            }
+            if !seen {
+                return hidden_pending();
+            }
+            v.to_string()
+        }
         _ => body.to_string(),
     }
 }
@@ -823,6 +880,124 @@ mod tests {
             redact_hud_read("/api/calendar", "not json"),
             r#"{"available":false,"hidden":true}"#
         );
+    }
+
+    /// Audit finding H-3 (2026-12-31): with the hidden lists on, a HUD read
+    /// of the chat inventory (`/api/conversations` answers `/api/history`'s
+    /// own list) or of Recently deleted (`/api/conversations/deleted`, which
+    /// History -> Recently deleted draws) must carry no title. Every row,
+    /// every owner word and every field the redactor does not know go; the
+    /// safe counts and status stay.
+    #[test]
+    fn the_hud_conversation_reads_lose_every_title_under_the_lock() {
+        let title = "Zebra-Quartz-7731 secret chat title";
+        let list = serde_json::json!({
+            "enabled": true, "recording": true, "waiting": false, "encrypted": true,
+            "keep_days": 30, "undo_minutes": 10,
+            "why_not": "Zebra-Quartz-7731 why", "kind": "Zebra-Quartz-7731 kind",
+            "conversations": [
+                {"id": "c0123456789", "title": title, "turns": 4},
+                {"id": "c012345678a", "title": "Second Zebra-Quartz-7731", "turns": 1}
+            ],
+            "titles": [title], "note": title
+        })
+        .to_string();
+        let out = redact_hud_read("/api/conversations?limit=5", &list);
+        for word in [
+            "Zebra",
+            "Quartz",
+            "7731",
+            "secret chat",
+            "titles",
+            "note",
+            "why_not",
+            "kind",
+        ] {
+            assert!(!out.contains(word), "{word} survived the lock: {out}");
+        }
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["conversations"], serde_json::json!([]));
+        assert_eq!(v["hidden"], true);
+        assert_eq!(v["hidden_count"], 2, "the count is a number, kept: {out}");
+        assert_eq!(v["enabled"], true);
+        assert_eq!(v["recording"], true);
+        assert_eq!(v["encrypted"], true);
+        assert_eq!(v["keep_days"], 30);
+        assert_eq!(v["undo_minutes"], 10);
+
+        let deleted = serde_json::json!({
+            "ok": true, "undo_minutes": 60,
+            "conversations": [
+                {"id": "c0123456789", "title": title, "deleted": 1790000000,
+                 "seconds_left": 42}
+            ],
+            "deleted_titles": [title]
+        })
+        .to_string();
+        for path in [
+            "/api/conversations/deleted",
+            "/api/conversations/deleted?x=1",
+        ] {
+            let out = redact_hud_read(path, &deleted);
+            for word in ["Zebra", "Quartz", "7731", "secret chat", "deleted_titles"] {
+                assert!(!out.contains(word), "{word} survived {path}: {out}");
+            }
+            let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+            assert_eq!(v["conversations"], serde_json::json!([]));
+            assert_eq!(v["hidden"], true);
+            assert_eq!(v["hidden_count"], 1);
+            assert_eq!(v["ok"], true);
+            assert_eq!(v["undo_minutes"], 60);
+        }
+    }
+
+    /// A body on either conversation route that the lock cannot read fails
+    /// closed - hidden, no words - and never passes the original through.
+    /// The decoy shapes include a valid list with the title only in an
+    /// unknown field, a conversations value that is not an array, and a
+    /// plain string. The PC's own already-hidden reply keeps its real count.
+    #[test]
+    fn the_hud_conversation_reads_fail_closed_on_a_body_they_cannot_read() {
+        let title = "Zebra-Quartz-7731";
+        let hidden_reply = r#"{"available":false,"hidden":true}"#;
+        let odd = [
+            format!("not json {title}"),
+            format!(r#"["{title}"]"#),
+            format!(r#"{{"ok": true, "title": "{title}"}}"#),
+            format!(r#"{{"conversations": {{"title": "{title}"}}}}"#),
+            format!(r#"{{"ok": true, "conversations": "{title}"}}"#),
+        ];
+        for route in ["/api/conversations", "/api/conversations/deleted"] {
+            for body in &odd {
+                let out = redact_hud_read(route, body);
+                assert_eq!(out, hidden_reply, "{route} passed {body} through: {out}");
+                assert!(!out.contains("Zebra"), "{route} leaked: {out}");
+            }
+        }
+        // A readable list shape with the title in an unknown field: the row
+        // count stays, the title does not, and the answer still says hidden.
+        let decoy = serde_json::json!({
+            "ok": true, "undo_minutes": 10, "conversations": [],
+            "title": title, "titles": [title], "why_not": title
+        })
+        .to_string();
+        let out = redact_hud_read("/api/conversations/deleted", &decoy);
+        assert!(!out.contains("Zebra"), "{out}");
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["hidden"], true);
+        assert_eq!(v["hidden_count"], 0);
+        assert_eq!(v["ok"], true);
+        assert_eq!(v["undo_minutes"], 10);
+        // The PC itself already withheld the list: keep the count it gave.
+        let already = serde_json::json!({
+            "enabled": true, "hidden": true, "hidden_count": 7, "conversations": []
+        })
+        .to_string();
+        let out = redact_hud_read("/api/conversations", &already);
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["hidden"], true);
+        assert_eq!(v["hidden_count"], 7);
+        assert_eq!(v["enabled"], true);
     }
 
     #[test]
@@ -1312,5 +1487,61 @@ mod tests {
             approval_message(None),
             "Approve an Atlas action\nCheck the card before you confirm."
         );
+    }
+
+    /// Audit H-3 follow-up (2026-12-31): the HUD's own `/api/pending` read
+    /// carried the pending queue, and a pending `chat_tag_suggest` card has
+    /// the chat's title in its detail. The stream and notification surfaces
+    /// already hide it; the HUD read now does the same, leaves other cards
+    /// alone, and fails closed on an unreadable queue.
+    #[test]
+    fn the_hud_pending_read_hides_a_pending_chat_title_under_the_lock() {
+        let title = "Zebra-Quartz-7731 pending chat title";
+        let safe = "Chat: A chat from 28 Sep, 14:05";
+        let body = serde_json::json!({
+            "available": true,
+            "pending": [
+                {"id": "p1", "action": "chat_tag_suggest",
+                 "detail": {"text": format!("Chat: \"{title}\""),
+                            "text_hidden": safe},
+                 "prompt": title, "summary": title, "risk": {"why": "x"}},
+                {"id": "p2", "action": "send_email",
+                 "detail": {"text": "Send the note?"},
+                 "prompt": "Send the note?"}
+            ],
+            "history": []
+        });
+        let out = redact_hud_read("/api/pending", &body.to_string());
+        assert!(!out.contains("Zebra"), "a chat title survived: {out}");
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["pending"][0]["detail"], serde_json::json!({"text": safe}));
+        assert_eq!(v["pending"][0]["prompt"], safe);
+        assert_eq!(v["pending"][0]["summary"], safe);
+        assert_eq!(
+            v["pending"][1]["detail"],
+            serde_json::json!({"text": "Send the note?"})
+        );
+        assert_eq!(v["pending"][1]["prompt"], "Send the note?");
+
+        let bare = serde_json::json!([
+            {"id": "p3", "action": "chat_tag_suggest",
+             "detail": {"text": title, "text_hidden": safe}}
+        ]);
+        let out = redact_hud_read("/api/pending", &bare.to_string());
+        assert!(!out.contains("Zebra"), "a bare queue leaked a title: {out}");
+        assert!(out.contains(safe));
+
+        for bad in [
+            format!("not json {title}"),
+            serde_json::json!({"available": false, "error": title}).to_string(),
+        ] {
+            let out = redact_hud_read("/api/pending", &bad);
+            assert!(!out.contains("Zebra"), "an unreadable queue leaked: {out}");
+            let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+            assert_eq!(v["available"], false);
+            assert_eq!(v["pending"], serde_json::json!([]));
+            assert_eq!(v["items"], serde_json::json!([]));
+            assert_eq!(v["hidden"], true);
+        }
     }
 }
