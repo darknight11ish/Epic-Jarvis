@@ -58633,7 +58633,9 @@ def _answer_unchecked(body, *, sched=None, now: Optional[float] = None,
                 or jarvis_wellbeing.checkin_note_in_turn(body.get("messages"))):
             return None
         last, text = _newest_plain_message(body)
-        if last is None or not str(text or "").strip():
+        # Only a question said in Atlas Live: any other unverified one goes to
+        # the model, as before.
+        if last is None or body.get("said_in_live") is not True or not str(text or "").strip():
             return None
         now = time.time() if now is None else now
         intent = match(text, now, conversation_of(body))

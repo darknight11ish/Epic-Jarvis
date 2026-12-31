@@ -1318,6 +1318,10 @@ def mark_unverified(body) -> bool:
             if k in newest:
                 last[k] = newest[k]
         msgs[:] = keep + [last]
+        # Whether the app itself said this was Atlas Live (the line above says
+        # "live" whatever it was, to keep the stricter Live rules). setdefault:
+        # a second marking of the same request must not change the answer.
+        body.setdefault("said_in_live", newest.get("live") is True)
         body["temporary"] = True
         body["auto"] = True
         for k in ("lane", "cloud_yes", "project", "has_image"):
