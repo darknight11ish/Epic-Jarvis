@@ -8,6 +8,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -36,7 +38,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jarvis.client.ui.theme.LocalAccent
+import com.jarvis.client.platform.AnimationClock
+import com.jarvis.client.ui.theme.LocalAnimTint
 import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.ui.theme.LocalMotion
 import com.jarvis.client.ui.theme.MotionArea
@@ -144,7 +147,7 @@ fun StatusArt(
     val pace = motion.loopPace
     val tone = colour ?: when (kind) {
         MotionArea.CHECKMARK, MotionArea.PADLOCK -> LocalChrome.current.okMark
-        else -> LocalAccent.current
+        else -> LocalAnimTint.current
     }
     val canvas = modifier.size(size)
     when (kind) {
@@ -269,12 +272,16 @@ fun StatusMomentHost() {
             showing = null
             delay(16)
             showing = kind
-            delay(MOMENT_MS)
+            delay(AnimationClock.stretched(MOMENT_MS))
             showing = null
         }
     }
     val kind = showing ?: return
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    // Low on the screen, clear of the face (the owner, 2026-12-30).
+    Box(
+        Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 24.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
         if (kind == MotionArea.PLANE) {
             val t = once(true, 1300)
             // In from below left, a short pause, then away up to the right.
