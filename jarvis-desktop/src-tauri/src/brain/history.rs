@@ -841,19 +841,53 @@ pub(crate) fn settings_answer(status: u16, body: &str) -> Result<serde_json::Val
     Err(commands::backend_refusal(status, body))
 }
 
-/// The list with its conversations taken out, for while the private lists
-/// are hidden (lock.rs). The switch, the keep setting and `why_not` stay:
-/// they say nothing about what was said.
-pub(crate) fn redact_list(mut list: serde_json::Value) -> serde_json::Value {
-    if let Some(obj) = list.as_object_mut() {
-        if let Some(serde_json::Value::Array(items)) = obj.get_mut("conversations") {
-            let count = items.len();
-            items.clear();
-            obj.insert("hidden".into(), serde_json::json!(true));
-            obj.insert("hidden_count".into(), serde_json::json!(count));
+/// One conversation list read (`/api/history`, `/api/conversations` and
+/// `/api/conversations/deleted` share it) with its conversations taken out,
+/// for while the private lists are hidden (lock.rs, and the Brain's own
+/// History tab).
+///
+/// Only the PC's safe status - booleans and whole numbers (`enabled`,
+/// `recording`, `waiting`, `encrypted`, `ok`, `keep_days`, `undo_minutes`) -
+/// and the count stay. Every conversation row goes, and every other field
+/// with it, so a title cannot ride along in a field this code has not heard
+/// of. A value that is not an object with a `conversations` array is an
+/// unreadable answer and fails closed to `{"available": false, "hidden":
+/// true}`, never the original body (audit finding H-3, 2026-12-31).
+pub(crate) fn redact_list(list: serde_json::Value) -> serde_json::Value {
+    let unreadable = || serde_json::json!({ "available": false, "hidden": true });
+    let Some(obj) = list.as_object() else {
+        return unreadable();
+    };
+    let Some(serde_json::Value::Array(items)) = obj.get("conversations") else {
+        return unreadable();
+    };
+    // If the PC itself has already withheld the rows, it kept the real count
+    // in `hidden_count`; do not overwrite that with zero.
+    let count = if items.is_empty() && obj.get("hidden").and_then(|v| v.as_bool()) == Some(true) {
+        obj.get("hidden_count")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0) as usize
+    } else {
+        items.len()
+    };
+    let mut kept = serde_json::Map::new();
+    for key in ["enabled", "recording", "waiting", "encrypted", "ok"] {
+        if let Some(v) = obj.get(key).and_then(|v| v.as_bool()) {
+            kept.insert(key.to_string(), serde_json::Value::Bool(v));
         }
     }
-    list
+    for key in ["keep_days", "undo_minutes"] {
+        if let Some(v) = obj.get(key).and_then(|v| v.as_i64()) {
+            kept.insert(key.to_string(), serde_json::Value::Number(v.into()));
+        }
+    }
+    kept.insert(
+        "conversations".to_string(),
+        serde_json::Value::Array(Vec::new()),
+    );
+    kept.insert("hidden".to_string(), serde_json::Value::Bool(true));
+    kept.insert("hidden_count".to_string(), serde_json::Value::from(count));
+    serde_json::Value::Object(kept)
 }
 
 // ---------------------------------------------------------------------------
@@ -3543,14 +3577,85 @@ mod tests {
     #[test]
     fn hidden_lists_keep_the_count_and_the_settings_but_no_conversation() {
         let list = serde_json::json!({
-            "enabled": true, "recording": true, "keep_days": 30,
-            "conversations": [{"id": "abcdefgh", "title": "Dentist"}, {"id": "ijklmnop"}]
+            "enabled": true, "recording": true, "waiting": false, "encrypted": true,
+            "keep_days": 30, "undo_minutes": 10,
+            "why_not": "Zebra-Quartz-7731 reason",
+            "kind": "Zebra-Quartz-7731 kind",
+            "conversations": [
+                {"id": "abcdefgh", "title": "Dentist Zebra-Quartz-7731"},
+                {"id": "ijklmnop", "title": "Second Zebra-Quartz-7731"}
+            ]
         });
         let hidden = redact_list(list);
         assert_eq!(hidden["conversations"], serde_json::json!([]));
         assert_eq!(hidden["hidden"], true);
         assert_eq!(hidden["hidden_count"], 2);
         assert_eq!(hidden["keep_days"], 30);
-        assert!(!hidden.to_string().contains("Dentist"));
+        assert_eq!(hidden["undo_minutes"], 10);
+        assert_eq!(hidden["enabled"], true);
+        assert_eq!(hidden["recording"], true);
+        assert_eq!(hidden["encrypted"], true);
+        for word in ["Dentist", "Zebra", "Quartz", "7731", "why_not", "kind"] {
+            assert!(
+                !hidden.to_string().contains(word),
+                "{word} survived the hidden list: {hidden}"
+            );
+        }
+    }
+
+    /// The redaction is closed on both sides (audit finding H-3, 2026-12-31):
+    /// no owner word survives in a field the redactor knows, in one it does
+    /// not know, or in an unexpected shape, and a PC that already withheld
+    /// its rows keeps the real count.
+    #[test]
+    fn hidden_lists_drop_decoy_fields_and_fail_closed_on_an_unexpected_shape() {
+        let title = "Zebra-Quartz-7731 decoy title";
+        let decoy = serde_json::json!({
+            "ok": true, "undo_minutes": 60, "conversations": [],
+            "title": title, "titles": [title], "why_not": title
+        });
+        let hidden = redact_list(decoy);
+        assert_eq!(hidden["hidden"], true);
+        assert_eq!(hidden["hidden_count"], 0);
+        assert_eq!(hidden["ok"], true);
+        assert_eq!(hidden["undo_minutes"], 60);
+        for word in ["Zebra", "Quartz", "7731", "titles", "title", "why_not"] {
+            assert!(
+                !hidden.to_string().contains(word),
+                "{word} survived a decoy field: {hidden}"
+            );
+        }
+        // The PC already withheld its rows and kept the count: keep that count.
+        let already = serde_json::json!({
+            "enabled": true, "hidden": true, "hidden_count": 7, "conversations": []
+        });
+        let hidden = redact_list(already);
+        assert_eq!(hidden["hidden"], true);
+        assert_eq!(hidden["hidden_count"], 7);
+        assert_eq!(hidden["enabled"], true);
+        // Rows that are not objects are still counted and still removed.
+        let odd_rows = serde_json::json!({
+            "ok": true, "undo_minutes": 10, "conversations": [title, title, title]
+        });
+        let hidden = redact_list(odd_rows);
+        assert_eq!(hidden["hidden"], true);
+        assert_eq!(hidden["hidden_count"], 3);
+        assert!(!hidden.to_string().contains("Zebra"));
+        // A value that is not an object with a conversations array cannot be
+        // read as a list: the honest hidden reply, never the original.
+        let closed = serde_json::json!({ "available": false, "hidden": true });
+        for bad in [
+            serde_json::json!(title),
+            serde_json::json!([title]),
+            serde_json::json!({ "ok": true, "title": title }),
+            serde_json::json!({ "conversations": { "title": title } }),
+            serde_json::json!({ "conversations": title }),
+        ] {
+            assert_eq!(
+                redact_list(bad.clone()),
+                closed,
+                "an unexpected shape passed through: {bad}"
+            );
+        }
     }
 }

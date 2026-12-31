@@ -45,7 +45,9 @@
  *   - the Rust side really is the only door for the writes: the command is
  *     in lib.rs's handler, build.rs's manifest and the HUD's own capability
  *     set; the reads go through hud_proxy's allow-list; and the lock
- *     redacts the three History reads while the private lists are hidden;
+ *     redacts the History reads AND both chat-inventory routes
+ *     (`/api/conversations`, `/api/conversations/deleted`) while the private
+ *     lists are hidden;
  *   - the module contains no HTML sink - every title it shows is put in with
  *     textContent, so a chat named "<b>x</b>" is text, not markup.
  *
@@ -491,6 +493,91 @@ check("Recently deleted: the undo window's words, a restore sends one id", () =>
   assert.match(MODULE, /readJson\("\/api\/conversations\/deleted"\)/);
   assert.match(MODULE, /restore: "\/api\/conversations\/restore"/);
   assert.match(MODULE, /act\("restore", r\.id, null\)/);
+});
+
+check("Recently deleted honours the hidden state and keeps no earlier title", () => {
+  const title = "Zebra-Quartz-7731 deleted memo";
+  // A visible read still lists the row (the test is not vacuous).
+  const shown = H.deletedView({
+    ok: true, undo_minutes: 10,
+    conversations: [{ id: "conv-aaaa", title, deleted: 1, seconds_left: 60 }],
+  });
+  assert.equal(shown.hidden, false);
+  assert.deepEqual(shown.rows.map((r) => r.title), [title]);
+  assert.equal(shown.undoMinutes, 10);
+  // The PC's hidden marker - and the desktop's own redaction, which adds
+  // hidden:true and hidden_count and no rows - leaves no title, even if rows
+  // somehow ride along.
+  const hidden = H.deletedView({
+    ok: true, undo_minutes: 10, hidden: true, hidden_count: 1,
+    conversations: [{ id: "conv-aaaa", title, deleted: 1, seconds_left: 60 }],
+  });
+  assert.equal(hidden.hidden, true);
+  assert.deepEqual(hidden.rows, []);
+  assert.ok(!JSON.stringify(hidden).includes("Zebra"), "a title survived in the hidden view");
+  // A refusal or an unreadable answer with a title in an unexpected field
+  // keeps nothing: empty rows, never a cached row and never a leak.
+  for (const odd of [
+    null, "Zebra-Quartz-7731", [], { ok: true, title },
+    { conversations: { title } },
+    { available: false, conversations: [{ id: "conv-aaaa", title }] },
+  ]) {
+    const v = H.deletedView(odd);
+    assert.deepEqual(v.rows, [], JSON.stringify(odd) + " kept a row");
+    assert.ok(!JSON.stringify(v).includes("Zebra"), JSON.stringify(odd) + " leaked");
+  }
+  assert.equal(H.deletedView({ available: false }).hidden, true);
+  // The words both views draw are one shared sentence.
+  assert.equal(H.HISTORY_HIDDEN,
+    "Your chat history is hidden. Press Show on the Brain's History tab and confirm it is you with Windows Hello first.");
+  // loadDeleted REPLACES the rows with the read's own (no fallback to a
+  // previous read's titles), and its 423 branch takes the same hidden state.
+  const loadAt = MODULE.indexOf("function loadDeleted(seq)");
+  assert.notEqual(loadAt, -1);
+  const loadBody = MODULE.slice(loadAt, MODULE.indexOf("\n    }\n", loadAt));
+  assert.match(loadBody, /var view = deletedView\(out\)/);
+  assert.match(loadBody, /state\.binned = view\.rows/);
+  assert.match(loadBody, /error\.status === 423/);
+  assert.match(loadBody, /hidden: true/);
+  // The real paint checks the hidden state BEFORE it draws or filters a row,
+  // says the shared hidden sentence, and drops rows still in memory.
+  const paintAt = MODULE.indexOf("function paintDeleted()");
+  assert.notEqual(paintAt, -1);
+  const paintBody = MODULE.slice(paintAt, MODULE.indexOf("\n    }\n", paintAt));
+  const guardAt = paintBody.indexOf("state.meta.hidden === true");
+  assert.notEqual(guardAt, -1, "Recently deleted no longer checks the hidden state");
+  const sayAt = paintBody.indexOf("announce(HISTORY_HIDDEN)");
+  assert.ok(sayAt > guardAt, "the hidden line is not said after the hidden check");
+  assert.match(paintBody, /state\.binned = \[\]/);
+  const rowsAt = paintBody.indexOf("state.binned.filter");
+  assert.ok(rowsAt === -1 || guardAt < rowsAt, "rows are drawn before the hidden check");
+});
+
+check("the regular list still says it is hidden and keeps no rows", () => {
+  const loadAt = MODULE.indexOf("function load()");
+  assert.notEqual(loadAt, -1);
+  const loadBody = MODULE.slice(loadAt, MODULE.indexOf("\n    }\n", loadAt));
+  assert.match(loadBody, /var hidden = list\.hidden === true/);
+  assert.match(loadBody, /state\.list = hidden \? \[\]/);
+  assert.match(loadBody, /state\.tags = hidden \? \[\]/);
+  const paintAt = MODULE.indexOf("function paint()");
+  assert.notEqual(paintAt, -1);
+  const paintBody = MODULE.slice(paintAt, MODULE.indexOf("\n    }\n", paintAt));
+  assert.match(paintBody, /state\.meta && state\.meta\.hidden === true/);
+  assert.match(paintBody, /announce\(HISTORY_HIDDEN\)/);
+  // The panel forgets every title it holds and re-reads when the lock's own
+  // events fire; it does not keep a locally cached title.
+  const forgetAt = MODULE.indexOf("function forgetTitles()");
+  assert.notEqual(forgetAt, -1, "the History panel never forgets titles on a lock event");
+  const forgetBody = MODULE.slice(forgetAt, MODULE.indexOf("\n    }\n", forgetAt));
+  for (const line of ["state.loadSeq += 1", "state.list = []",
+    "state.binned = []", "state.tags = []", "state.meta = { hidden: true }",
+    "body.textContent = \"\"", "pickUpSeq++", "clearPickUp()",
+    "closeMenu(false)"]) {
+    assert.ok(forgetBody.includes(line), "forgetTitles is missing " + line);
+  }
+  assert.match(MODULE, /privacy\.listen\("private-hidden", forgetTitles\)/);
+  assert.match(MODULE, /privacy\.listen\("security-changed", forgetTitles\)/);
 });
 
 check("the delete words are ONE copy, the one both windows read", () => {
@@ -1041,12 +1128,26 @@ check("the write asks the hidden lists and the live link, in that order", () => 
   assert.ok(hidden < live && live < post, "the guards do not come before the write");
 });
 
-check("the lock takes the words out of the three History reads", () => {
-  for (const route of ["/api/history", "/api/history/conversation", "/api/history/tags"]) {
+check("the lock takes the words out of every History and conversation read", () => {
+  for (const route of [
+    "/api/history",
+    "/api/history/conversation",
+    "/api/history/tags",
+    "/api/conversations",
+    "/api/conversations/deleted",
+  ]) {
     assert.ok(rustLock.includes('"' + route + '"'), route + " is not redacted");
   }
   assert.match(rustLock, /crate::brain::history::redact_list/);
   assert.match(rustLock, /crate::brain::history::redact_tags/);
+  // The HUD proxy runs the redactor on every allowed read while the private
+  // lists are hidden - the one place the page's reads pass through.
+  const hudGetAt = rustProxy.indexOf("pub async fn hud_get");
+  assert.notEqual(hudGetAt, -1, "there is no hud_get command");
+  const hudGetBody = rustProxy.slice(hudGetAt, rustProxy.indexOf("\n}", hudGetAt));
+  assert.match(hudGetBody,
+    /hud_read_body\(&path, body, crate::lock::private_hidden\(&app\)\)/,
+    "hud_get no longer runs every allowed read through the lock's redaction");
 });
 
 check("archiving is ONE action on the same command, one body builder for both windows", () => {
