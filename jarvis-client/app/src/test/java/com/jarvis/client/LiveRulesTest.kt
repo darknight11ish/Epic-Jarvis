@@ -365,4 +365,17 @@ class LiveRulesTest {
         org.junit.Assert.assertFalse(LiveRules.sayNotSent(9_000L, 5_000L))
         org.junit.Assert.assertTrue(LiveRules.sayNotSent(15_000L, 5_000L))
     }
+
+    /** Atlas Live without voice training (2026-12-30): the bodies the PC reads. */
+    @Test
+    fun untrainedLiveBodies() {
+        assertEquals("{\"do\":\"untrained\"}", LiveRules.untrainedBody(null))
+        assertEquals("{\"do\":\"untrained\",\"enabled\":true}", LiveRules.untrainedBody(true))
+        assertEquals("{\"do\":\"untrained\",\"enabled\":false}", LiveRules.untrainedBody(false))
+        assertEquals(
+            "{\"do\":\"unlocked\",\"device\":\"phone\",\"locked\":true}",
+            LiveRules.unlockedBody(true),
+        )
+        assertEquals("{\"do\":\"voice_reminder\",\"action\":\"off\"}", LiveRules.reminderBody("off"))
+    }
 }

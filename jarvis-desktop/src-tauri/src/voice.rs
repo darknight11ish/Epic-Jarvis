@@ -651,6 +651,11 @@ struct HeardRaw {
     /// is read as `false`.
     #[serde(default)]
     screen_aloud: bool,
+    /// Nobody checked who spoke (Atlas Live with no trained voice): the
+    /// words are sent as "voice_unverified". Missing (an older PC) is `false`;
+    /// the PC marks such words itself as well.
+    #[serde(default)]
+    unverified_voice: bool,
     /// Atlas Live (since 2026-09-28, backend/jarvis_live.py): "" for a clip
     /// that has nothing to do with Live; for a `source=live` clip the
     /// session after it ("on", "paused", "off", "ended"); "started" when the
@@ -746,6 +751,8 @@ pub struct HeardReply {
     /// Answers about the screen may be read aloud (private-speech.js).
     /// `false` when the PC did not say.
     pub screen_aloud: bool,
+    /// See `HeardRaw::unverified_voice`.
+    pub unverified_voice: bool,
     /// Atlas Live: the session after this clip (see `HeardRaw::live`), and
     /// what live-rules.js reads to decide what the bar does next.
     pub live: String,
@@ -788,6 +795,7 @@ impl HeardReply {
             memory_aloud: false,
             sensitive_aloud: false,
             screen_aloud: false,
+            unverified_voice: false,
             live: String::new(),
             live_pause: String::new(),
             live_hint: String::new(),
@@ -827,6 +835,7 @@ impl From<HeardRaw> for HeardReply {
             memory_aloud: raw.memory_aloud,
             sensitive_aloud: raw.sensitive_aloud,
             screen_aloud: raw.screen_aloud,
+            unverified_voice: raw.unverified_voice,
             live: raw.live,
             live_pause: raw.live_pause,
             live_hint: raw.live_hint,
@@ -3171,6 +3180,14 @@ mod heard_tests {
         assert_eq!(older["sensitiveAloud"], false);
         let off = serde_json::to_value(HeardReply::unavailable("no".into())).unwrap();
         assert_eq!(off["sensitiveAloud"], false);
+    }
+
+    #[test]
+    fn unverified_voice_is_passed_on_and_missing_is_false() {
+        let said = reply(r#"{"is_owner": false, "text": "hi", "unverified_voice": true}"#);
+        assert_eq!(said["unverifiedVoice"], true);
+        let checked = reply(r#"{"is_owner": true, "text": "hi"}"#);
+        assert_eq!(checked["unverifiedVoice"], false);
     }
 
     /// The owner's decision of 2026-09-28: `screen_aloud` reaches the page

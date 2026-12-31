@@ -60,12 +60,21 @@ def is_private(body) -> bool:
     # stray call with some other dict cannot clear it mid-turn. A turn read as
     # private by this function is therefore private for everything after it.
     if isinstance(body, dict) and "messages" in body:
+        # Atlas Live with no trained voice (2026-12-30): the words are marked
+        # `voice_unverified` in this same request, before anything reads them.
+        unverified = False
+        try:
+            import jarvis_live as _live
+            unverified = _live.mark_unverified(body)
+        except Exception:  # pragma: no cover - never a failed turn
+            pass
         try:
             _IN_PRIVATE_TURN.set(private)
             # Incognito (2026-12-22, the owner's "Upgrade Incognito"): a
             # temporary chat never uses the cloud either. Only the app's own
             # flag counts - a game the PC made temporary is not Incognito.
-            _IN_INCOGNITO_TURN.set(body.get("temporary") is True)
+            # An unverified voice stays off the cloud too.
+            _IN_INCOGNITO_TURN.set(body.get("temporary") is True or unverified)
         except Exception:  # pragma: no cover - never a failed turn
             pass
         # The same moment tells Atlas Live's cloud settings whether this turn

@@ -104,10 +104,25 @@ IN PLAIN WORDS, WHAT HAPPENS
     reader (2026-11-01, the owner's ask).
 
 THE RULES ADDED BY THE RULES REVIEW (2026-09-28, before anything shipped):
-  * NO LIVE WITHOUT A REAL VOICE CHECK: owner mode, a trained voice print for
-    that microphone and the voice-ID model installed (voice_ready) - else
-    "Atlas Live didn't start: it needs your voice trained first - " and
-    where that app trains it (needs_voice_words).
+  * NO LIVE WITHOUT A REAL VOICE CHECK - except with NO voice trained at all
+    AND the owner's switch "Use Atlas Live without voice training" on (off by
+    default; ON is one approval card, OFF is at once; the owner's picks of
+    2026-12-30). Then an UNTRAINED session may start from a button (never
+    "Hey Atlas"; the phone only while unlocked, and it keeps saying it is
+    unlocked; the PC only while Windows is unlocked). Anyone near the
+    microphone, a TV included, may be speaking, so every clip of it is
+    UNVERIFIED (`mark_unverified`):
+      - the turn is temporary (no saved memories, nothing learned or kept,
+        no cloud) and carries no history but the other unverified questions;
+      - nothing may act but timers, reminders and to-dos (added; only a
+        TIMER may be cancelled), a web search on its card and lights, plugs
+        and fans on their card (jarvis_agent.UNCHECKED_TOOLS,
+        jarvis_quick.UNCHECKED_INTENTS);
+      - no spoken answer to an approval card, no errand, no "more time" or
+        "hold on" by voice, no audio stream to another service.
+    Every other case - voice check off, "anyone" mode, a print whose voice-ID
+    model is missing, the switch off - still refuses, in NEEDS_VOICE's words.
+    A trained device's sessions are exactly as before.
   * A CRISIS TURN (note_crisis, from jarvis_agent.note_crisis_turn) turns the
     quiet timeout and the "minutes left" warning off for the rest of the
     session, and Live does not end at its time limit until at least
@@ -818,6 +833,7 @@ END_WORDS = {
     "time": "The time was up.",
     "stop_all": "Stop everything ended it.",
     "other_device": "It moved to your other device.",
+    "untrained_off": "Live without voice training is over. Start Live again.",
     "locked": "Windows locked.",
     "slept": "The PC went to sleep.",
     "app_lock": "App lock came on.",
@@ -935,6 +951,44 @@ def device_words(device) -> str:
 #: it is added (needs_voice_words); both apps also offer a button there.
 NEEDS_VOICE = "Atlas Live didn't start: it needs your voice trained first."
 NEEDS_VOICE_WHERE = {"desktop": "Settings, then Voice", "phone": "Settings, then Train my voice"}
+#: An untrained session on the phone needs the lock screen out of the way: with
+#: no voice to check, the phone's own lock is the only thing left that says who
+#: is holding it. A phone that did not say (an older app) is read as locked.
+UNTRAINED_NEEDS_UNLOCK = ("Unlock your phone first. Without a trained voice, Atlas Live "
+                          "only starts on an unlocked phone.")
+UNTRAINED_NEEDS_WINDOWS = ("Unlock Windows first. Without a trained voice, Atlas Live only "
+                           "starts on an unlocked PC.")
+SAY_UNTRAINED_OVER = "Atlas Live without voice training has ended. Start Live again."
+#: An untrained phone session hears nothing unless the phone said it was
+#: unlocked this recently, and ends when it has been silent this long.
+UNLOCK_STALE_S = 20.0
+UNLOCK_END_S = 60.0
+#: How long after an untrained session ends a Live question is still marked.
+UNTRAINED_LINGER_S = 120.0
+#: How long Windows may give no answer about its lock screen (a window
+#: changing does, for a moment) before an untrained session on the PC ends.
+#: Nothing is heard meanwhile.
+LOCK_UNSURE_S = 5.0
+#: What both apps show for the whole of an untrained session.
+UNTRAINED_WORDS = ("Your voice isn't trained, so anyone near the microphone can talk to "
+                   "Atlas. It can set timers, reminders and to-dos and cancel a timer; "
+                   "web searches, lights, plugs and fans ask on a card; approvals need "
+                   "your tap.")
+#: The reminder's reasons, one sentence each, shown in turn.
+VOICE_REMINDERS = (
+    "Train your voice so Atlas answers you and not a TV or someone else in the room.",
+    "With your voice trained, Atlas can change and cancel things by voice and use what it "
+    "remembers.",
+    "With your voice trained, Atlas can tell it is you, so it can read private answers "
+    "aloud when you have allowed that.",
+)
+#: A reminder is shown at most this often (seconds): once a week.
+VOICE_REMINDER_EVERY_S = 7 * 86400
+VOICE_REMINDER_FILE = "voice-reminder.json"
+#: How long the words of an unverified clip are remembered (as a one-way hash,
+#: never the words), so the chat turn that carries them is marked unverified
+#: even after the session ends, and when the app sends the chat again.
+UNVERIFIED_KEEP_S = MAX_MINUTES * 60.0
 #: Why a `live` clip was refused before anything looked at it.
 NOT_ON = "Atlas Live is not on for this device"
 NOT_ON_OTHER = "Atlas Live is on your {device}"
@@ -953,6 +1007,352 @@ END_ON_APP_LOCK = "app_lock"
 END_ON_WINDOWS_LOCK = "windows_lock"
 #: jarvis_voice's `live_end` values, and what each means here.
 _END_ON = {"live_end_app_lock": END_ON_APP_LOCK, "live_end_windows_lock": END_ON_WINDOWS_LOCK}
+
+
+def _default_untrained(device: str) -> bool:
+    """True only when the owner's switch is on AND there is NO voice print at
+    all for this microphone (or the general one it falls back to) while the
+    voice check is on and in owner mode. Anything unreadable is False: Live
+    then refuses, as before."""
+    try:
+        if not untrained_setting():
+            return False
+        import jarvis_voice as V
+        cfg = getattr(V, "_cfg")
+        if not bool(cfg("enabled", True)):
+            return False
+        if str(cfg("mode", "owner") or "owner").strip().lower() != "owner":
+            return False
+        return V.find_profile(device)[0] is None
+    except Exception:
+        return False
+
+
+# --------------------------------------------------------------------------
+#   The switch: "Use Atlas Live without voice training" (off by default)
+# --------------------------------------------------------------------------
+
+UNTRAINED_FILE = "untrained.json"
+UNTRAINED_SETTING = "live_without_voice_training"
+UNTRAINED_ACTION = "change_own_config"
+UNTRAINED_CARD = ("Let Atlas Live start without voice training? Anyone near the microphone, "
+                  "a TV too, could talk to it. It could add timers, reminders and to-dos, "
+                  "cancel a timer, and show your email or calendar on the screen. It would "
+                  "not read those aloud or use saved memories. Web searches, lights, plugs "
+                  "and fans would ask you on a card each time.")
+UNTRAINED_CARD_WHY = "let Atlas Live start before your voice is trained"
+UNTRAINED_ON_WORDS = ("On: Atlas Live can start from a button before your voice is trained. "
+                      "Train your voice so Atlas knows it is you.")
+UNTRAINED_OFF_WORDS = "Off: Atlas Live needs your voice trained first."
+_UNTRAINED_LOCK = threading.Lock()
+_UNTRAINED_SWITCH = threading.Lock()
+_UNTRAINED_PENDING: dict = {}
+_UNTRAINED_WITHDRAWN: set = set()
+
+
+def _untrained_path() -> Path:
+    return _config_dir() / "live" / UNTRAINED_FILE
+
+
+def untrained_setting() -> bool:
+    """Off unless the file says exactly {"on": true}."""
+    try:
+        return json.loads(_untrained_path().read_text(encoding="utf-8")).get("on") is True
+    except Exception:
+        return False
+
+
+def _save_untrained(on: bool) -> dict:
+    path = _untrained_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps({"on": bool(on)}) + "\n", encoding="utf-8")
+        tmp.replace(path)
+    except Exception as exc:
+        return {"ok": False, "error": f"could not save that setting ({type(exc).__name__})"}
+    _audit("voice.live", {"did": "untrained_switch", "on": bool(on)})
+    return {"ok": True}
+
+
+def untrained_status() -> dict:
+    on = untrained_setting()
+    with _UNTRAINED_LOCK:
+        waiting = bool(_UNTRAINED_PENDING)
+    return {"on": on, "waiting": waiting, "default": False,
+            "words": UNTRAINED_ON_WORDS if on else UNTRAINED_OFF_WORDS}
+
+
+def _untrained_card_ask(pid: str, gate: Callable, tier_of: Callable) -> None:
+    """The ON card's own thread: raise it, wait for the owner, save if yes."""
+    def finish(outcome: str) -> None:
+        with _UNTRAINED_LOCK:
+            if _UNTRAINED_PENDING.get("id") == pid:
+                _UNTRAINED_PENDING.clear()
+            _UNTRAINED_WITHDRAWN.discard(pid)
+        _audit("voice.live", {"did": "untrained_card", "outcome": outcome})
+
+    detail = {"text": UNTRAINED_CARD, "what": UNTRAINED_CARD_WHY, "leaves_this_pc": False}
+    try:
+        verdict = gate(UNTRAINED_ACTION, detail, UNTRAINED_CARD)
+    except Exception as exc:
+        return finish(f"refused:{type(exc).__name__}")
+    tier = getattr(verdict, "tier", "unknown")
+    allowed = getattr(verdict, "allowed", False) is True
+    outcome = getattr(verdict, "outcome", None) or (
+        "approved" if (allowed and tier == "ask") else "refused")
+    if tier != "ask" or tier_of(UNTRAINED_ACTION) != "ask":
+        return finish("refused:tier")
+    if not (allowed and outcome == "approved"):
+        return finish(str(outcome))
+    with _UNTRAINED_SWITCH:
+        with _UNTRAINED_LOCK:
+            withdrawn = pid in _UNTRAINED_WITHDRAWN
+        if withdrawn:
+            return finish("withdrawn")
+        saved = _save_untrained(True)
+        return finish("enabled" if saved.get("ok") else "failed")
+
+
+def request_untrained(body=None, *, gate: Optional[Callable] = None,
+                      tier_of: Optional[Callable[[str], str]] = None,
+                      spawn: Optional[Callable] = None) -> tuple:
+    """POST /api/voice/live {"do": "untrained", "enabled": bool|absent}.
+
+    No `enabled` reads it. OFF is at once: it withdraws a waiting card and ends
+    an untrained session. ON is 202 while ONE card waits."""
+    body = body if body is not None else {}
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "error": "send a JSON object"}
+    gate = gate or _voice_check_gate
+    tier_of = tier_of or _voice_check_tier
+    spawn = spawn or _voice_check_spawn
+    enabled = body.get("enabled", None)
+    if enabled is None:
+        out = untrained_status()
+        out.update(ok=True, message=out["words"])
+        return 200, out
+    if not isinstance(enabled, bool):
+        return 400, {"ok": False,
+                     "error": 'need {"enabled": true|false}, or no "enabled" to read it'}
+    if not enabled:
+        with _UNTRAINED_SWITCH:
+            with _UNTRAINED_LOCK:
+                if _UNTRAINED_PENDING:
+                    _UNTRAINED_WITHDRAWN.add(_UNTRAINED_PENDING["id"])
+                    _UNTRAINED_PENDING.clear()
+            saved = _save_untrained(False)
+        if saved.get("ok") is False:
+            return 500, saved
+        engine = globals().get("ENGINE")
+        if engine is not None:
+            engine.end_untrained("untrained_off")
+        return 200, {"ok": True, "on": False, "waiting": False,
+                     "message": UNTRAINED_OFF_WORDS}
+    if untrained_setting():
+        return 200, {"ok": True, "on": True, "waiting": False, "message": UNTRAINED_ON_WORDS}
+    if tier_of(UNTRAINED_ACTION) != "ask":
+        return 503, {"ok": False, "error": (
+            "Turning this on needs a person to say yes, so "
+            f"{UNTRAINED_ACTION} must be 'ask' in your settings file")}
+    with _UNTRAINED_LOCK:
+        if _UNTRAINED_PENDING:
+            return 202, {"ok": True, "on": False, "waiting": True,
+                         "message": "A card for this is already waiting for your approval."}
+        pid = hashlib.sha1(f"{time.time()}-{id(body)}".encode()).hexdigest()[:16]
+        _UNTRAINED_PENDING.update(id=pid, since=time.time())
+    try:
+        spawn(lambda: _untrained_card_ask(pid, gate, tier_of))
+    except Exception:
+        with _UNTRAINED_LOCK:
+            _UNTRAINED_PENDING.clear()
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return 202, {"ok": True, "on": False, "waiting": True,
+                 "message": "Waiting for your approval. It turns on only if you approve "
+                            "the card, on your PC or phone."}
+
+
+def _reminder_path() -> Path:
+    return _config_dir() / "live" / VOICE_REMINDER_FILE
+
+
+def _read_reminder() -> dict:
+    try:
+        doc = json.loads(_reminder_path().read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def _write_reminder(doc: dict) -> bool:
+    path = _reminder_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(doc, sort_keys=True) + "\n", encoding="utf-8")
+        tmp.replace(path)
+        return True
+    except Exception:
+        return False
+
+
+def voice_reminders_on() -> bool:
+    return _read_reminder().get("off") is not True
+
+
+def set_voice_reminders(on: bool) -> bool:
+    """A reminder is only a reminder, so switching it either way needs no card."""
+    doc = _read_reminder()
+    doc["off"] = not on
+    return _write_reminder(doc)
+
+
+def _due_reminder(now: float) -> Optional[str]:
+    """The reason to show now, or None. Counts it as shown. Wall clock."""
+    doc = _read_reminder()
+    if doc.get("off") is True:
+        return None
+    try:
+        last = float(doc.get("last") or 0.0)
+        n = int(doc.get("n") or 0)
+    except (TypeError, ValueError):
+        last, n = 0.0, 0
+    if last and 0 <= now - last < VOICE_REMINDER_EVERY_S:
+        return None
+    doc["last"], doc["n"] = now, n + 1
+    if not _write_reminder(doc):
+        return None             # cannot remember it was shown: stay quiet
+    return VOICE_REMINDERS[n % len(VOICE_REMINDERS)]
+
+
+# --------------------------------------------------------------------------
+#   Unverified words: an untrained session's clips, and the chat turn
+# --------------------------------------------------------------------------
+
+_UNVERIFIED_LOCK = threading.Lock()
+_UNVERIFIED: dict = {}          # sha256 of the words -> monotonic time heard
+
+
+def _words_key(text) -> str:
+    return hashlib.sha256(" ".join(str(text or "").lower().split()).encode("utf-8")).hexdigest()
+
+
+def note_unverified(text) -> None:
+    """jarvis_speech: these words came from a clip no voice check ran on."""
+    if not str(text or "").strip():
+        return
+    now = time.monotonic()
+    with _UNVERIFIED_LOCK:
+        for k in [k for k, at in _UNVERIFIED.items() if now - at > UNVERIFIED_KEEP_S]:
+            _UNVERIFIED.pop(k, None)
+        _UNVERIFIED[_words_key(text)] = now
+
+
+def forget_unverified() -> None:
+    """A checked session began: the same words said now are the owner's."""
+    with _UNVERIFIED_LOCK:
+        _UNVERIFIED.clear()
+
+
+def _was_unverified(text) -> bool:
+    with _UNVERIFIED_LOCK:
+        at = _UNVERIFIED.get(_words_key(text))
+    return at is not None and time.monotonic() - at <= UNVERIFIED_KEEP_S
+
+
+#: What stands where Atlas's earlier answers were, in an unverified turn: an
+#: answer can quote the owner's mail or calendar, and "say that again" from
+#: anyone in the room must not read it out.
+EARLIER_ANSWER = "(answered on the screen)"
+#: How many earlier unverified questions an unverified turn keeps.
+EARLIER_KEPT = 6
+
+
+def _message_words(m: dict) -> str:
+    content = m.get("content")
+    if isinstance(content, list):
+        content = " ".join(str(p.get("text") or "") for p in content
+                           if isinstance(p, dict))
+    return str(content or "")
+
+
+def mark_unverified(body) -> bool:
+    """A /api/chat request, changed IN PLACE when its newest question came from
+    an unverified clip. True when it did. Never raises.
+
+    Which words count: any spoken message whose words match a clip no voice
+    check ran on (by their hash, whatever the session is doing by now), and,
+    while an untrained session is on, the newest spoken message whatever it
+    says. Each is marked `voice_unverified` (not the owner's own words).
+
+    When the NEWEST is one of them, the whole request is made strict:
+    temporary (no saved memories, nothing learned or kept, no cloud), no cloud
+    lane or yes, no project, no picture, file, screen or shared text, and no
+    history but the earlier unverified questions."""
+    try:
+        msgs = body.get("messages") if isinstance(body, dict) else None
+        if not isinstance(msgs, list):
+            return False
+        users = [m for m in msgs if isinstance(m, dict) and m.get("role") == "user"]
+        if not users:
+            return False
+        newest = users[-1]
+        engine = globals().get("ENGINE")
+        open_session = engine is not None and engine.untrained_on()
+        # A Live question can arrive after its untrained session ended (the
+        # phone locked), with words the app joined together, so no hash
+        # matches: for a little while such a question is still marked.
+        just_ended = engine is not None and engine.untrained_just_ended()
+        for m in users:
+            tag = m.get("provenance")
+            if tag == "voice_unverified":
+                continue
+            # "picture_caption" is a picture with the owner's words, typed OR
+            # spoken: by itself it does not say "spoken". A spoken one is
+            # caught by its live mark or its words (the apps also send an
+            # unchecked one as "voice_unverified" themselves).
+            said = tag == "voice" or m.get("live") is True
+            if (said or tag == "picture_caption") and _was_unverified(_message_words(m)):
+                m["provenance"] = "voice_unverified"
+            elif m is newest and ((open_session and said)
+                                  or (just_ended and m.get("live") is True)):
+                m["provenance"] = "voice_unverified"
+        if newest.get("provenance") != "voice_unverified":
+            return False
+        earlier = [m for m in users[:-1]
+                   if m.get("provenance") == "voice_unverified"][-EARLIER_KEPT:]
+        keep = []
+        for m in earlier:
+            keep.append({"role": "user", "content": _message_words(m),
+                         "provenance": "voice_unverified", "live": True})
+            keep.append({"role": "assistant", "content": EARLIER_ANSWER})
+        last = {"role": "user", "content": _message_words(newest),
+                "provenance": "voice_unverified", "live": True}
+        for k in ("conversation_id", "device"):
+            if k in newest:
+                last[k] = newest[k]
+        msgs[:] = keep + [last]
+        # Whether the app itself said this was Atlas Live (the line above says
+        # "live" whatever it was, to keep the stricter Live rules). setdefault:
+        # a second marking of the same request must not change the answer.
+        body.setdefault("said_in_live", newest.get("live") is True)
+        body["temporary"] = True
+        body["auto"] = True
+        for k in ("lane", "cloud_yes", "project", "has_image"):
+            body.pop(k, None)
+        return True
+    except Exception:           # a turn that cannot be read is not broken by this
+        return False
+
+
+def is_unverified_turn(body) -> bool:
+    """Is the newest question of this request marked as unverified?"""
+    try:
+        users = [m for m in body.get("messages") or []
+                 if isinstance(m, dict) and m.get("role") == "user"]
+        return bool(users) and users[-1].get("provenance") == "voice_unverified"
+    except Exception:
+        return False
 
 
 def needs_voice_words(device) -> str:
@@ -1836,6 +2236,8 @@ class Live:
                  cards_waiting: Optional[Callable[[], object]] = None,
                  windows_locked: Optional[Callable[[], Optional[bool]]] = None,
                  voice_ready: Optional[Callable[[str], Optional[str]]] = None,
+                 untrained_ok: Optional[Callable[[str], bool]] = None,
+                 wall: Optional[Callable[[], float]] = None,
                  power_mode: Optional[Callable[[], str]] = None,
                  warm: Optional[Callable[[], None]] = None,
                  warm_ready: Optional[Callable[[], bool]] = None,
@@ -1846,6 +2248,15 @@ class Live:
         self.cards_waiting = cards_waiting or _default_cards_waiting
         self.windows_locked = windows_locked or _default_windows_locked
         self.voice_ready = voice_ready or _default_voice_ready
+        self.untrained_ok = untrained_ok or _default_untrained
+        self.wall = wall or time.time
+        #: This session runs with no voice print (see the header), and the
+        #: reminder it is showing, if one is due.
+        self.untrained = False
+        self.unlocked_at = 0.0
+        self.unsure_since: Optional[float] = None
+        self.untrained_ended_at: Optional[float] = None
+        self.reminder: Optional[str] = None
         self.power_mode = power_mode or _default_power_mode
         self.warm = warm or _default_warm
         self.warm_ready = warm_ready or _default_warm_ready
@@ -1940,15 +2351,91 @@ class Live:
         # Called with the lock held.
         self.ended_device = self.device
         self.ended_at = self.clock()
+        if self.untrained:
+            self.untrained_ended_at = self.ended_at
         self.state, self.pause, self.hint, self.ended_why = ENDED, None, None, why
         self.starting = False
         self.starting_since = 0.0
         self.ends_at, self.warned, self.crisis = 0.0, False, False
         self.muted, self.muted_why = False, ""
         self.refused_row, self.near_row, self.refused_since = 0, 0, 0.0
+        self.untrained, self.reminder = False, None
         self._trust_end()
         self._gen += 1
         _forget_cloud_yes()
+
+    def untrained_on(self, device=None) -> bool:
+        """Is an untrained session on (on `device`, when one is named)?"""
+        dev = _norm_device(device)
+        with self._lock:
+            return bool(self.untrained and self._on() and (not dev or dev == self.device))
+
+    def untrained_just_ended(self) -> bool:
+        """Did an untrained session end in the last UNTRAINED_LINGER_S?"""
+        with self._lock:
+            at = self.untrained_ended_at
+            return at is not None and self.clock() - at < UNTRAINED_LINGER_S
+
+    def _windows_not_clear(self) -> bool:
+        """For an untrained session: True unless Windows says plainly that it
+        is not locked. "Cannot tell" (the lock screen often gives no window at
+        all) counts as locked."""
+        try:
+            return self.windows_locked() is not False
+        except Exception:
+            return True
+
+    def note_unlocked(self, device, locked) -> None:
+        """The phone saying, every few seconds of an untrained session, that it
+        is still unlocked. Anything but a plain "not locked" ends the session."""
+        with self._lock:
+            if not (self.untrained and self._on() and _norm_device(device) == "phone"
+                    and self.device == "phone"):
+                return
+            if _locked_flag(locked) is False:
+                self.unlocked_at = self.clock()
+                return
+            self._end("screen_lock")
+        self._emit()
+
+    def end_untrained(self, why: str) -> None:
+        with self._lock:
+            if not (self.untrained and self._on()):
+                return
+            self._end(why)
+        self._emit()
+
+    def _untrained_over(self) -> str:
+        """Why an untrained session must end now, or "". Call with the lock."""
+        if not (self.untrained and self._on()):
+            return ""
+        try:
+            still = self.untrained_ok(self.device)
+        except Exception:
+            still = False
+        if not still:
+            return "untrained_off"
+        if self.device == "desktop":
+            try:
+                reading = self.windows_locked()
+            except Exception:
+                reading = None
+            if reading is True:
+                return "locked"
+            if reading is False:
+                self.unsure_since = None
+            elif self.unsure_since is None:
+                self.unsure_since = self.clock()
+            elif self.clock() - self.unsure_since >= LOCK_UNSURE_S:
+                return "locked"
+        if self.device == "phone" and self.clock() - self.unlocked_at > UNLOCK_END_S:
+            return "screen_lock"
+        return ""
+
+    def dismiss_reminder(self) -> None:
+        with self._lock:
+            self.reminder = None
+        self._emit()
 
     def _mode(self) -> str:
         try:
@@ -1983,16 +2470,28 @@ class Live:
             why = self.voice_ready(dev)
         except Exception:
             why = NEEDS_VOICE
+        untrained = False
         if why:
-            if why == NEEDS_VOICE:
-                why = needs_voice_words(dev)
-            return {"ok": False, "error": why, "needs": "voice"}
+            if why == NEEDS_VOICE and by in APP_STARTS and self.untrained_ok(dev):
+                # A button, the tray or a hotkey - never "Hey Atlas".
+                if dev == "phone" and locked_flag is not False:
+                    return {"ok": False, "error": UNTRAINED_NEEDS_UNLOCK, "needs": "unlock"}
+                if dev == "desktop" and self._windows_not_clear():
+                    return {"ok": False, "error": UNTRAINED_NEEDS_WINDOWS, "needs": "unlock"}
+                untrained = True
+            else:
+                if why == NEEDS_VOICE:
+                    why = needs_voice_words(dev)
+                return {"ok": False, "error": why, "needs": "voice"}
         try:
             m = int(minutes) if minutes is not None else DEFAULT_MINUTES
         except (TypeError, ValueError):
             return {"ok": False, "error": "say how many minutes, like 30"}
         m = max(MIN_MINUTES, min(MAX_MINUTES, m))
         standby = self._mode() == "standby"
+        reminder = _due_reminder(self.wall()) if untrained else None
+        if not untrained:
+            forget_unverified()
         moved = False
         with self._lock:
             if self._on() and self.device != dev:
@@ -2023,14 +2522,21 @@ class Live:
             self.starting_since = now
             self._trust_start()
             self.phone_locked = locked_flag
+            self.untrained, self.reminder = untrained, reminder
+            if not untrained:
+                # A checked session: an earlier untrained one's grace time
+                # must not restrict its questions.
+                self.untrained_ended_at = None
+            self.unlocked_at = now
+            self.unsure_since = None
             self.awake_seen = not standby
             self.session += 1
             self._gen += 1
             gen = self._gen
         _audit("voice.live", {"did": "start", "device": dev, "minutes": m, "by": by,
                               "ended_other": moved, "standby": standby,
-                              "locked": locked_flag})
-        if not voice_check_needed(TRIGGER_LIVE_START, device=dev, locked=locked_flag):
+                              "locked": locked_flag, "untrained": untrained})
+        if not untrained and not voice_check_needed(TRIGGER_LIVE_START, device=dev, locked=locked_flag):
             # THIS session will run no voice-print check at all, because the
             # phone said it was unlocked and the setting is ON (case (c)).
             # Said ONCE, here, in plain words: a check that was skipped belongs
@@ -2239,6 +2745,9 @@ class Live:
                 # Standby began DURING Live (by hand or by the schedule).
                 self._end("standby")
                 changed = True
+            elif self._untrained_over():
+                self._end(self._untrained_over())
+                changed = True
             else:
                 self.last_tick = now
                 if loop:
@@ -2432,6 +2941,14 @@ class Live:
         with self._lock:
             if not self._on() or _norm_device(device) != self.device:
                 return {"action": "refuse_stale", "words": SAY_RECHECK}
+            if self.untrained:
+                if self._untrained_over():
+                    # The switch went off, a voice was trained, the PC locked:
+                    # never carry an unchecked session on as a checked one.
+                    return {"action": "refuse_stale", "words": SAY_UNTRAINED_OVER}
+                # No print to check against: heard, but never as the owner's
+                # own words (jarvis_speech).
+                return {"action": "unverified", "strictness": "", "checked": False}
             if not self.session_voice_check(device):
                 # The trigger needed no check: case (c), a phone session
                 # started from an unlocked phone with the setting ON. Nothing
@@ -2611,6 +3128,13 @@ class Live:
                             "words": NOT_ON_OTHER.format(device=device_words(self.device)),
                             "check": False}
                 return {"ok": False, "state": OFF, "code": "", "words": NOT_ON, "check": False}
+            if self.untrained and self.device == "desktop" and self._windows_not_clear():
+                return {"ok": False, "state": PAUSED, "code": "muted",
+                        "words": UNTRAINED_NEEDS_WINDOWS, "check": False}
+            if (self.untrained and self.device == "phone"
+                    and self.clock() - self.unlocked_at > UNLOCK_STALE_S):
+                return {"ok": False, "state": PAUSED, "code": "muted",
+                        "words": UNTRAINED_NEEDS_UNLOCK, "check": False}
             if self.muted:
                 return {"ok": False, "state": PAUSED, "code": "muted",
                         "words": MUTE_WORDS.get(self.muted_why, MUTE_WORDS["owner"]),
@@ -2790,6 +3314,9 @@ class Live:
                 # (the design's C8; the review's B8: an old card must not
                 # hold Live, nor hide the tap buttons).
                 "started_at": self.started_at if on else None,
+                "untrained": bool(on and self.untrained),
+                "untrained_words": UNTRAINED_WORDS if on and self.untrained else None,
+                "reminder": self.reminder if on and self.untrained else None,
                 "hint": self.hint if on else None,
                 "hint_words": HINT_WORDS.get(self.hint) if on and self.hint else None,
                 "ending_soon": bool(on and self.warned),
@@ -2833,6 +3360,7 @@ class Live:
         out["end_on"] = end_on if end_on in (END_ON_APP_LOCK, END_ON_WINDOWS_LOCK) \
             else END_ON_APP_LOCK
         out["camera"] = camera_status()
+        out["voice_reminders"] = voice_reminders_on()
         # Live errands (2026-12-19, jarvis_live_errands.py): counts, ids and
         # states only - never a question or an answer. Read outside the lock,
         # and never raising, so Live's own status cannot fail on it.
@@ -3026,6 +3554,7 @@ def _same_model(a: str, b: str) -> bool:
 
 
 def readiness(device="desktop", *, voice_ready: Optional[Callable] = None,
+              untrained_ok: Optional[Callable] = None,
               speech: Optional[Callable] = None, model_choice: Optional[Callable] = None,
               loaded: Optional[Callable] = None, power: Optional[Callable] = None,
               cards: Optional[Callable] = None) -> dict:
@@ -3044,7 +3573,16 @@ def readiness(device="desktop", *, voice_ready: Optional[Callable] = None,
         except Exception:
             got[key] = None
 
-    run("voice", lambda: (voice_ready or _default_voice_ready)(dev) is None)
+    open_voice = False
+
+    def voice_check():
+        nonlocal open_voice
+        if (voice_ready or _default_voice_ready)(dev) is None:
+            return True
+        open_voice = (untrained_ok or _default_untrained)(dev)
+        return open_voice
+
+    run("voice", voice_check)
     sp: dict = {}
     try:
         sp = (speech or _ready_speech)() or {}
@@ -3076,6 +3614,8 @@ def readiness(device="desktop", *, voice_ready: Optional[Callable] = None,
         ok = got.get(key)
         ok = None if ok is None else bool(ok)
         good, bad = READY_WORDS[key]
+        if key == "voice" and open_voice:
+            good = UNTRAINED_WORDS
         rows.append({"check": key, "ok": ok, "blocks": key in READY_BLOCKS,
                      "words": good if ok else bad if ok is False else READY_UNKNOWN})
     ready = all(r["ok"] is True for r in rows if r["blocks"])
@@ -3148,6 +3688,8 @@ def handle_post(body) -> tuple:
     """{"do": "start", "device", "minutes"?, "locked"?} | {"do": "stop",
     "why"?, "device"?} | {"do": "extend", "minutes"?} | {"do": "resume"} |
     {"do": "mute"|"unmute", "device"?, "why"?: "owner"|"call"|"mic_in_use"} |
+    {"do": "voice_reminder", "action": "dismiss"|"off"|"on"} (the reminder to
+    train your voice: "Not now", "Don't remind me", and back on; no card) |
     {"do": "active", "device"?} (the owner typed or tapped in Live: the quiet
     clock starts again) | {"do": "voice_check", "enabled": bool} (the ONE
     voice-check setting, 2026-11-03: ON is ONE card, OFF is at once). Start,
@@ -3172,6 +3714,20 @@ def handle_post(body) -> tuple:
         return (200 if out.get("ok") else 409 if out.get("needs") else 400), out
     if do == "voice_check":
         return request_voice_check(body)
+    if do == "untrained":
+        return request_untrained(body)
+    if do == "unlocked":
+        ENGINE.note_unlocked(body.get("device"), body.get("locked"))
+        return 200, {"ok": True, "status": ENGINE.status()}
+    if do == "voice_reminder":
+        action = str(body.get("action") or "").strip().lower()
+        if action not in ("dismiss", "off", "on"):
+            return 400, {"ok": False, "error": "action must be dismiss, off or on"}
+        if action != "dismiss" and not set_voice_reminders(action == "on"):
+            return 500, {"ok": False, "error": "could not save that setting"}
+        if action != "on":
+            ENGINE.dismiss_reminder()
+        return 200, {"ok": True, "status": ENGINE.status()}
     if do == "stop":
         # An unknown or missing reason is "unknown", never "owner": an end
         # nobody supplied must not reach both apps as "You ended it."
@@ -3242,6 +3798,10 @@ def _errand_post(handler, body: dict) -> tuple:
         port = int(handler.server.server_address[1])
     except Exception:
         port = 0
+    if str(body.get("do") or "").strip().lower() == "errand" and ENGINE.untrained_on():
+        # A background job runs on its own: not for a voice nobody checked.
+        return 403, {"ok": False, "error": "Background jobs from Atlas Live need your voice "
+                                           "trained first."}
     return jarvis_live_errands.handle(body, token=token, port=port, live_on=_live_on)
 
 
