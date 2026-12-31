@@ -97,7 +97,7 @@ class VoiceRoundsTest {
         assertEquals(12, got.size)
         assertEquals(4, wakeLines(got).size)
         assertEquals("Hey Atlas, please speak clearly.", got[1])
-        assertEquals("Hey Atlas, light the lamp.", got[6])
+        assertEquals("Hey Atlas, six thick sticks.", got[4])
         assertEquals("the other eight are word for word", 8, got.count { it in plain })
         // Every kind of training reads the same list, so clip numbers agree.
         assertEquals(got, VoiceRounds.plan(v).phrases)

@@ -147,7 +147,7 @@ def clean_condition(value) -> str:
 #: where its spotter hears the phrase) have to be in that list. They take the
 #: place of four plain sentences, so there are still twelve. The phone app uses
 #: the same four for a PC that sends none (`VoiceRounds.kt`).
-WAKE_LINE_IDS = ("vowel-2", "short-1", "medium-2", "long-2")
+WAKE_LINE_IDS = ("vowel-2", "consonant-2", "medium-2", "long-2")
 
 
 def _wake_title() -> str:

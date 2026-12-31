@@ -101,8 +101,8 @@ object VoiceRounds {
 
     private const val MIN_WAKE_LINES = 2
 
-    /** Where `vowel-2`, `short-1`, `medium-2` and `long-2` sit in the PC's twelve. */
-    private val WAKE_LINE_AT = listOf(1, 6, 8, 10)
+    /** Where `vowel-2`, `consonant-2`, `medium-2` and `long-2` sit in the PC's twelve. */
+    private val WAKE_LINE_AT = listOf(1, 4, 8, 10)
 
     private fun withWakeLines(list: List<String>): List<String> {
         val wake = OrtWakeModels.WAKE_PHRASE
