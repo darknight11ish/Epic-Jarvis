@@ -5291,6 +5291,14 @@ title (or learn that a chat exists) from a locked PC. `POST
 below), for every id - a locked PC must not answer "found" versus "not
 found".
 
+The desktop HUD's own copy takes the same withholding: `hud_proxy.rs` runs
+`lock/rules.rs` `redact_hud_read` on every allowed read while the lists are
+hidden, and `/api/history`, `/api/conversations` and
+`/api/conversations/deleted` all share the closed list redaction (§18.11).
+It keeps only safe counts and status (booleans and whole numbers), drops
+every row and every field it does not know, and answers a body it cannot
+read with `{"available": false, "hidden": true}` rather than the original.
+
 `GET /api/history/conversation?id=<id>`
 
 ```json
@@ -6041,7 +6049,7 @@ can be brought back. When the window is up it is deleted for good.
 | Route | Method | Body | Answer |
 | --- | --- | --- | --- |
 | `/api/history/settings` | POST | exactly `{"undo_minutes": 0\|10\|60}` | 200, the history status with `undo_minutes` and a plain `message` |
-| `/api/conversations/deleted` | GET | | 200 `{"ok": true, "undo_minutes", "conversations": [{"id", "title", "deleted", "seconds_left"}]}`, newest first |
+| `/api/conversations/deleted` | GET | | 200 `{"ok": true, "undo_minutes", "conversations": [{"id", "title", "deleted", "seconds_left"}]}`, newest first. The desktop HUD's hidden copy adds `hidden: true`, `hidden_count` and `conversations: []` (last bullet below) |
 | `/api/conversations/restore` | POST | exactly `{"id": "<conversation id>"}` | 200 `{"ok": true, "id", "title"}` |
 
 - **Where it lives.** `jarvis_chat_log` (the bin, `hold_delete`, `restore`,
@@ -6064,6 +6072,17 @@ can be brought back. When the window is up it is deleted for good.
   by deleting it, so restoring changes nothing in memory.
 - **Desktop:** Settings -> "Undo window for deleting a chat" (a choice list);
   the HUD History sidebar's **Recently deleted** with **Restore**.
+- **While the private lists are hidden, the desktop HUD's Recently deleted
+  loses every row.** The HUD's one read path runs `redact_hud_read`; like
+  `/api/history` and `/api/conversations`, the answer keeps `ok` and
+  `undo_minutes`, adds `hidden: true` and `hidden_count`, empties
+  `conversations`, and drops every other field (audit finding H-3,
+  2026-12-31). A body that is not JSON or has no `conversations` array answers
+  `{"available": false, "hidden": true}` rather than the original. The HUD's
+  History sidebar draws the same hidden sentence as its regular list, drops
+  any rows it already held and re-reads when `private-hidden` or
+  `security-changed` fires. The backend's own `423` for a hidden list still
+  covers a direct (browser) read.
 - **Phone:** History settings -> "Undo window for deleting a chat" (three
   choices); History -> **Recently deleted** (Show), each chat with the time
   it has left and **Restore**. Both are hidden while the private lists are
@@ -38649,7 +38668,7 @@ and a caller that fails one gets the ordinary 403/401.
 |---|---|---|---|
 | `/api/self` | GET | the portrait (184.2). Optional `?app_locked=1` / `?hide_memory_lists=1` can only WITHHOLD the private counts (184.4). `X-Jarvis-Client` is echoed back in `client`; it decides nothing, the same rule `/api/version` states | none - read only |
 | `/api/self/version` | GET | the `version` block alone (184.7): `app_version`, `app_version_source`, `api_version`, `server`, **`pid`**, `started_at`, `deploy` and the `_jarvis-state.json` **`manifest`** summary (`recorded`, `written`, `files_recorded`, `files_verified`, `resealed`). Cheap on purpose - it reads no big module and is cached for 60 s | none - read only |
-| `/api/conversations` | GET | the SAME body `GET /api/history` answers, including `limit`/`before`/`kind`/`tag`/`archived`, and the same App-lock withholding. It is an adapter onto `jarvis_chat_log`'s own handler, not a second list | none - read only |
+| `/api/conversations` | GET | the SAME body `GET /api/history` answers, including `limit`/`before`/`kind`/`tag`/`archived`, and the same App-lock withholding. It is an adapter onto `jarvis_chat_log`'s own handler, not a second list. The desktop HUD's copy is redacted like `/api/history` while the private lists are hidden: every row and unknown field goes, `hidden: true`, `hidden_count` and only the safe counts/status stay, and a body that is not JSON or has no `conversations` array becomes `{"available": false, "hidden": true}` (audit finding H-3, 2026-12-31; §18.11) | none - read only |
 | `/api/conversations/<id>` | GET | the SAME body `GET /api/history/conversation?id=` answers, with the same `400`/`404`/`423`/`503` | none - read only |
 | `/api/conversations/clear` | POST | **202** `{"ok", "waiting": true, "id", "title", "messages", "action": "conversation_clear", "message"}` and ONE approval card; phase two deletes that one id only after a person approves (184.6) | **ONE** `conversation_clear` card (tier `ask`) |
 | `/api/self/refresh` | POST | re-reads the inventory NOW and answers `{ok, schema, client, counts, changed, said}` (184.9); a GET is `405 {"error": "use POST to refresh the self portrait"}` | none - it re-reads, it changes nothing |

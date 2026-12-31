@@ -71,6 +71,14 @@
  * filters the list this window already loaded, and its text is never sent
  * to the PC.
  *
+ * HIDDEN LISTS (audit finding H-3, 2026-12-31): while "Windows Hello for
+ * memory lists and chat history" is on, the desktop's own redaction answers
+ * `/api/history`, `/api/conversations` and `/api/conversations/deleted` with
+ * `hidden: true`, a count and no rows. Both the regular list and Recently
+ * deleted draw the same hidden sentence and keep no title in memory; the
+ * panel also forgets its rows and re-reads when `private-hidden` or
+ * `security-changed` fires.
+ *
  * PINNING is the PC's own record: a `pinned` column in the same encrypted
  * history file, set by `POST /api/history/pin` (JARVIS-API section 18.3), so
  * a pin made here survives a restart and the phone reads the same flag. This
@@ -145,6 +153,9 @@ import {
    *  both apps already use (docs/CHAT-TAGS-DESIGN.md: "Untagged"). */
   var UNTAGGED = "Untagged";
   var PINNED = "Pinned";
+  /** The sentence both History views say while the private lists are hidden
+   *  (the Brain's History tab's own words). */
+  var HISTORY_HIDDEN = "Your chat history is hidden. Press Show on the Brain's History tab and confirm it is you with Windows Hello first.";
 
   /* ------------------------------------------------------------------ *
    * Small helpers
@@ -664,6 +675,32 @@ import {
   }
 
   /* ------------------------------------------------------------------ *
+   * Recently deleted, read (audit finding H-3, 2026-12-31)
+   * ------------------------------------------------------------------ *
+   * The HUD's History -> Recently deleted view reads
+   * `/api/conversations/deleted`, whose rows carry a chat's title. While
+   * the private lists are hidden the desktop's own redaction
+   * (`lock/rules.rs` `redact_hud_read`) answers with `hidden: true`,
+   * `hidden_count` and no rows. This pure reader keeps that contract in
+   * one place: a hidden marker (or a refusal like `available: false`) yields
+   * no rows at all, and a body with no readable rows yields none either, so
+   * no title is drawn or kept. */
+
+  /** One Recently deleted answer, read: {hidden, rows, undoMinutes}. */
+  function deletedView(out) {
+    out = out && typeof out === "object" ? out : {};
+    var hidden = out.hidden === true || out.available === false;
+    return {
+      hidden: hidden,
+      rows: hidden || !Array.isArray(out.conversations) ? []
+        : out.conversations.filter(function (r) {
+            return r && typeof r.id === "string" && r.id;
+          }),
+      undoMinutes: undoMinutes(out.undo_minutes),
+    };
+  }
+
+  /* ------------------------------------------------------------------ *
    * "Offer to pick up where we left off" (2026-12-12)
    * ------------------------------------------------------------------ *
    * When a new chat starts, ONE line offers the LAST chat - only that one,
@@ -966,7 +1003,11 @@ import {
         headers: { "X-Jarvis-Client": "hud" },
       }).then(function (res) {
         if (!res || !res.ok) {
-          throw new Error("the PC answered " + ((res && res.status) || "nothing"));
+          var error = new Error("the PC answered " + ((res && res.status) || "nothing"));
+          // Attached so a 423 (the PC's own "hidden" refusal) can be told
+          // apart from a real error without parsing the sentence.
+          error.status = (res && res.status) || 0;
+          throw error;
         }
         return res.json();
       });
@@ -978,15 +1019,22 @@ import {
       announce("Reading Recently deleted…");
       return readJson("/api/conversations/deleted").then(function (out) {
         if (seq !== state.loadSeq) return;
-        out = out && typeof out === "object" ? out : {};
-        state.binned = Array.isArray(out.conversations) ? out.conversations.filter(function (r) {
-          return r && typeof r.id === "string" && r.id;
-        }) : [];
-        state.meta = { undo_minutes: undoMinutes(out.undo_minutes) };
+        var view = deletedView(out);
+        // Replace, never merge: a hidden answer leaves no earlier read's title.
+        state.binned = view.rows;
+        state.meta = { undo_minutes: view.undoMinutes, hidden: view.hidden };
         paint();
       }, function (error) {
         if (seq !== state.loadSeq) return;
         state.binned = [];
+        if (error && error.status === 423) {
+          // The PC's own refusal while the lists are hidden (a browser's
+          // direct read, or a backend that already knows): the same hidden
+          // state as a hidden marker, never an error that keeps old rows.
+          state.meta = { undo_minutes: undoMinutes(undefined), hidden: true };
+          paint();
+          return;
+        }
         var why = String((error && error.message) || error);
         state.error = /404|405/.test(why)
           ? "this PC's Atlas is older and deletes a chat at once, so there is nothing to bring back"
@@ -1016,9 +1064,12 @@ import {
         if (seq !== state.loadSeq) return;
         var list = answers[0] && typeof answers[0] === "object" ? answers[0] : {};
         var tags = answers[1] && typeof answers[1] === "object" ? answers[1] : {};
-        state.list = Array.isArray(list.conversations) ? list.conversations : [];
+        // A hidden marker keeps no rows and no tag names in memory, even if
+        // a body somehow carried them along. The paint below says hidden.
+        var hidden = list.hidden === true;
+        state.list = hidden ? [] : (Array.isArray(list.conversations) ? list.conversations : []);
         state.meta = list;
-        state.tags = Array.isArray(tags.tags) ? tags.tags : [];
+        state.tags = hidden ? [] : (Array.isArray(tags.tags) ? tags.tags : []);
         paint();
       }, function (error) {
         if (seq !== state.loadSeq) return;
@@ -1139,6 +1190,15 @@ import {
         announce("Recently deleted could not be read: " + state.error);
         return;
       }
+      // The PC's own redaction (or its 423) held the list back: draw the
+      // same "hidden" line as the regular list and NOTHING else. The rows
+      // are dropped here too, so a repaint can never put back a title an
+      // earlier read left in memory (audit finding H-3, 2026-12-31).
+      if (state.meta && state.meta.hidden === true) {
+        state.binned = [];
+        announce(HISTORY_HIDDEN);
+        return;
+      }
       var minutes = state.meta ? state.meta.undo_minutes : 10;
       var rowsShown = state.binned.filter(function (r) {
         return !state.query || String(r.title || "").toLowerCase().indexOf(state.query.toLowerCase()) >= 0;
@@ -1205,10 +1265,7 @@ import {
       } else if (state.meta && state.meta.hidden === true) {
         // The PC's own redaction: Windows Hello has not been given, so there
         // is nothing here to show and the panel says so rather than a blank.
-        announce(
-          "Your chat history is hidden. Press Show on the Brain's History tab and confirm it is " +
-            "you with Windows Hello first."
-        );
+        announce(HISTORY_HIDDEN);
       } else if (state.meta && (state.meta.enabled === false || state.meta.recording === false)) {
         announce(
           text(state.meta.why_not) ||
@@ -1310,6 +1367,22 @@ import {
         }
         body.appendChild(wrap);
       });
+    }
+
+    /** Forget every title this panel holds and re-read when it is open.
+     *  The lock's own events (`private-hidden` when a Show ends,
+     *  `security-changed` when the setting changes) mean the next read is
+     *  hidden; clearing first is the rule the Galaxy, Reminders and Calendar
+     *  panels keep, so a title already drawn never outlives the lock. */
+    function forgetTitles() {
+      state.list = [];
+      state.binned = [];
+      state.tags = [];
+      state.meta = { hidden: true };
+      state.error = "";
+      body.textContent = "";
+      announce(HISTORY_HIDDEN);
+      if (state.open) refresh();
     }
 
     /** Only the COLLAPSED flags are remembered across restarts; a one-off
@@ -2018,6 +2091,14 @@ import {
         refresh();
       });
     }
+    // The lock's own events (the Brain, Reminders, Calendar and Galaxy panels
+    // listen for the same two): a title on screen or in this panel's memory
+    // goes the moment the private lists are hidden, before the re-read.
+    var privacy = root.__TAURI__ && root.__TAURI__.event;
+    if (privacy && typeof privacy.listen === "function") {
+      privacy.listen("private-hidden", forgetTitles).catch(function () {});
+      privacy.listen("security-changed", forgetTitles).catch(function () {});
+    }
     newBtn.addEventListener("click", newChat);
     newRow.addEventListener("click", newChat);
     sortBtn.addEventListener("click", function () {
@@ -2198,6 +2279,11 @@ import {
     MERGE_NONE: MERGE_NONE,
     UNMERGE_DONE: UNMERGE_DONE,
     RECENTLY_DELETED: RECENTLY_DELETED,
+    HISTORY_HIDDEN: HISTORY_HIDDEN,
+    // Recently deleted's answer, read (audit finding H-3, 2026-12-31): pure,
+    // so the Node suite holds the hidden-state check loadDeleted and
+    // paintDeleted run.
+    deletedView: deletedView,
     deleteRemoves: deleteRemoves,
     deletedEmpty: deletedEmpty,
     restoreDone: restoreDone,
