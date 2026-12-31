@@ -18,6 +18,12 @@ data class ScreenAction(
 ) {
     companion object {
         const val MAX_ACTIONS = 3
+
+        /** An action not done this soon after it arrived is dropped, not done later. */
+        const val MAX_AGE_MS = 10_000L
+
+        fun stillWanted(arrivedAtMs: Long, nowMs: Long): Boolean =
+            nowMs - arrivedAtMs in 0..MAX_AGE_MS
         private const val MAX_TEXT = 300
         private const val MAX_NAME = 40
         private val DIRS = setOf("up", "down", "top", "bottom")

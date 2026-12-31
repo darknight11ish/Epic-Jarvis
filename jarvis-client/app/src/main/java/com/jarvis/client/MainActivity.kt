@@ -109,6 +109,7 @@ import com.jarvis.client.service.EventService
 import com.jarvis.client.service.WakeWordService
 import com.jarvis.client.net.WakeWord
 import com.jarvis.client.net.MenuLogic
+import com.jarvis.client.net.ScreenAction
 import com.jarvis.client.ui.ScreenControl
 import com.jarvis.client.voice.BargeIn
 import com.jarvis.client.voice.WakeRules
@@ -2615,6 +2616,10 @@ class MainActivity : FragmentActivity() {
             val actions = screenWish
             if (actions.isEmpty()) return@LaunchedEffect
             chat.consumeScreenActions()
+            // Atlas was away when they came: too late to move the screen now.
+            if (!ScreenAction.stillWanted(chat.screenActionsAtMs, System.nanoTime() / 1_000_000)) {
+                return@LaunchedEffect
+            }
             val said = actions.map { what ->
                 when {
                     JarvisRuntime.stale.value || JarvisRuntime.link.value != LinkState.CONNECTED ->

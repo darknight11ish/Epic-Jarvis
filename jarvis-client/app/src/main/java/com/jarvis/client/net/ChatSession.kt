@@ -672,6 +672,11 @@ class ChatSession(
      */
     val screenActions: StateFlow<List<ScreenAction>> = _screenActions.asStateFlow()
 
+    /** When [screenActions] arrived (`System.nanoTime` in ms): they expire. */
+    @Volatile
+    var screenActionsAtMs: Long = 0L
+        private set
+
     fun consumeScreenActions() {
         _screenActions.value = emptyList()
     }
@@ -1228,6 +1233,7 @@ class ChatSession(
                         // "Hide the finance menu": this phone's own list (MenuRoute).
                         _menuChange.value = MenuRoute.fromRoute(routeHeader)
                         // "Scroll down", "type ...": this phone's own screens.
+                        screenActionsAtMs = System.nanoTime() / 1_000_000
                         _screenActions.value = ScreenAction.fromRoute(routeHeader)
                         // "Allow screenshots": this phone's own Security switch.
                         _screenshotChange.value = ScreenshotRoute.fromRoute(routeHeader)

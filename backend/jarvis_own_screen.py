@@ -76,6 +76,19 @@ _TYPE = re.compile(
 #: "type of dog is that?", "type up my notes" are not orders to type.
 _NOT_TEXT = re.compile(
     r"(?:of|a|an|me|up|something|some|it|that|this|for|in the)\b|(?:1|2|one|two)\s+diabetes\b", re.I)
+#: A bare "type X" that reads as a question or a programming term is a
+#: question for the model, not words to type. "type this: ..." always types.
+_ASKS = re.compile(
+    r"\?\s*$|,\s*(?:how|what|why|can|could|does|is)\b"
+    r"|^(?:error|errors|casting|cast|hints?|checking|checker|safety|system|annotations?|"
+    r"inference|conversion|coercion|mismatch|definitions?|guards?|parameters?|aliases|"
+    r"script|[abo]|ab|[12])\b", re.I)
+#: A bare "press X" (no "the", "button" or "tab") is at most three plain words,
+#: so "press release about our project" is not an order.
+_PHRASE = re.compile(
+    r"\b(?:about|on|for|of|in|to|from|with|and|or|is|are|was)\b"
+    r"|^(?:release|releases|conference|coverage|kit|office|secretary|freedom|through|"
+    r"bait|rate|farm)\b")
 _INTO = re.compile(
     r"\s+(?:in|into)\s+(?:the|this|that)\s+(?:box|field|search box|chat box|text box|message box)$",
     re.I)
@@ -93,7 +106,8 @@ def parse_type(text) -> Optional[str]:
     if not m:
         return None
     words = m.group("text").strip()
-    if not (m.group("mode") or m.group("colon")) and _NOT_TEXT.match(words):
+    if not (m.group("mode") or m.group("colon")) and (
+            _NOT_TEXT.match(words) or _ASKS.search(words)):
         return None
     if words.endswith(".") and not words.endswith(".."):
         words = words[:-1].rstrip()          # speech-to-text adds the full stop
@@ -130,6 +144,9 @@ def parse(text) -> Optional[dict]:
         if m.group("tab") is None:
             # "tap water" is not an order: "tap" needs "the" or a noun.
             if m.group("verb") == "tap" and not (m.group("the") or m.group("noun")):
+                return None
+            if not (m.group("the") or m.group("noun")) and (
+                    len(name.split()) > 3 or _PHRASE.search(name)):
                 return None
         if (not name or len(name) > MAX_NAME or len(name.split()) > 5
                 or name in ("play", "pause", "skip")     # music words, not buttons

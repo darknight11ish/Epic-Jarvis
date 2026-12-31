@@ -48,6 +48,8 @@ for said, want in [
     ("Type Hello There.", {"action": "type", "text": "Hello There"}),
     ("type in buy oat milk into the box", {"action": "type", "text": "buy oat milk"}),
     ("type remind me to call Mum at 6", {"action": "type", "text": "remind me to call Mum at 6"}),
+    ("type this: casting in python?", {"action": "type", "text": "casting in python?"}),
+    ("press the release notes button", {"action": "press", "name": "release notes"}),
     ("type this: of mice and men", {"action": "type", "text": "of mice and men"}),
     ("type hello and then goodbye", {"action": "type", "text": "hello and then goodbye"}),
 ]:
@@ -65,7 +67,11 @@ check("never untagged", not acts(Q.answer_turn(
 
 # Not screen commands.
 for said in ("type of dog is a corgi?", "type up my notes", "tap water is bad",
-             "what does scroll mean", "how do I go back to school"):
+             "what does scroll mean", "how do I go back to school",
+             "Type error on line 3, how do I fix it?", "type casting in python",
+             "type hints in python", "type safety", "type 2 diabetes diet",
+             "type are you free tonight?", "press release about our project",
+             "press release", "press conference today", "click and collect near me"):
     check(f"not ours: {said!r}", OS.parse(said) is None, OS.parse(said))
 check("'press play' is not a button", OS.parse("press play") is None)
 
