@@ -41,7 +41,7 @@ export const HELP_CARDS = [
     rows: [
       { id: "connected", label: "Is the PC connected?", word: "Check", to: { window: "check" } },
       { id: "crashes", label: "Hang and crash notes", word: "Open", to: settings("crash-notes") },
-      { id: "logs", label: "Startup and logs", word: "Open", to: settings("startup-logs") },
+      { id: "logs", label: "Startup and logs", word: "Open", to: settings("autostart") },
     ],
   },
   {
