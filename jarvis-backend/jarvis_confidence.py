@@ -452,11 +452,20 @@ def assess(question: str, answer: str, steps=(), facts=(), verdict=None) -> dict
     return dict(rec, wording=d["wording"], show=d["show"])
 
 
+def _told_less() -> bool:
+    """The owner's "Tell me less" switch: the line then comes only when asked."""
+    try:
+        import jarvis_manner
+        return jarvis_manner.touch_enabled("just_results") is True
+    except Exception:                               # noqa: BLE001
+        return False
+
+
 def should_show(a: dict) -> bool:
     """Unprompted: only when unsure or when it matters. Never for a plain
     confident answer."""
     mode = a.get("show")
-    if mode in ("never", "asked"):
+    if mode in ("never", "asked") or _told_less():
         return False
     if mode == "unsure":
         return bool(a["unsure"])

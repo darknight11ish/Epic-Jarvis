@@ -35,6 +35,7 @@ bool helpers_cloud_help
 bool humor
 bool jarvis_calendar
 bool job_helper
+bool just_results
 bool keep_next_model_ready
 bool learn_corrections
 bool learn_paraphrase

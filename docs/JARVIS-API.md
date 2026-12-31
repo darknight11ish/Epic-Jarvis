@@ -10670,6 +10670,16 @@ never a sensitive topic raised unprompted. One boolean in `manner.json`
   feels. `backend/test_follow_through.py` proves what is noted and what is
   not, the asking once, the switch, the turn rules and both doors.
 
+**"Tell me less"** (`just_results`, the owner, 2026-12-31; OFF by default), in
+the same `jarvis_manner.TOUCHES` table. `POST /api/manner`
+`{"just_results": true|false}`, at once, no card either way; `GET /api/manner`
+lists it in `touches`, so both apps draw the switch. While on, the local model
+is told to give the result only (`jarvis_manner.JUST_NOTE`: failures, things
+needing a yes and safety matters are still said) and the "how sure" line comes
+only when asked. By chat or Atlas Live: "tell me less", "just the result",
+"turn off tell me less". "Show me every step" turns on "Steps under answers".
+It changes wording only: never a card, a warning or what Atlas does.
+
 ## 28. Stop everything (added 2026-09-25)
 
 The owner's decision of 2026-09-25 (CLAUDE.md, after the "Build Your Own

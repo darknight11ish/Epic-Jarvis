@@ -1,0 +1,1 @@
+- **"Tell me less"** - a new switch under How Atlas talks, on PC and phone, off to start. You get just the result: no running commentary, extra detail or "Fairly sure" line. Warnings and anything needing your yes are never cut. Say "tell me less" or "just the result"; "show me every step" turns on the step list under answers.
