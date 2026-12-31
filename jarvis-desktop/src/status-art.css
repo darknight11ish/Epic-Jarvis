@@ -27,7 +27,7 @@
 /* ── Done: the ring, then the tick, draw themselves once ────────────────── */
 .sa-done { color: var(--ok); }
 .sa-done .sa-ring { opacity: 0.35; stroke-dasharray: 100; animation: sa-draw calc(0.45s * var(--pace, 1)) ease-out both; }
-.sa-done .sa-tick { stroke-width: 2.2; stroke-dasharray: 100; animation: sa-draw calc(0.4s * var(--pace, 1)) ease-out calc(0.25s * var(--pace, 1)) both; }
+.sa-done .sa-tick { stroke-width: 2.2; stroke-dasharray: 100; animation: sa-draw calc(0.4s * var(--pace, 1)) ease-out calc(0.25s * var(--pace, 1) * var(--anim-stretch, 1)) both; }
 @keyframes sa-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 
 /* ── Sending: a paper plane takes off ───────────────────────────────────── */
@@ -53,7 +53,7 @@
 /* The shackle's left leg is 2.5 longer than it looks: that end (11% of the path)
    stays hidden while shut, and shows as the shackle lifts and the right leg
    comes free. */
-.sa-approve .sa-shackle { stroke-dasharray: 100 100; animation: sa-unlock 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.35s both; }
+.sa-approve .sa-shackle { stroke-dasharray: 100 100; animation: sa-unlock 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) calc(0.35s * var(--anim-stretch, 1)) both; }
 @keyframes sa-unlock {
   from { transform: translateY(0); stroke-dashoffset: -11.3; }
   to { transform: translateY(-2.5px); stroke-dashoffset: 0; }
@@ -82,9 +82,10 @@ html[data-state] .pulse[data-sa] {
 
 .sa-moment {
   position: fixed;
+  /* Low in the window, clear of the face. */
   left: 50%;
-  top: 50%;
-  margin: -28px 0 0 -28px;
+  bottom: 12px;
+  margin: 0 0 0 -28px;
   z-index: 2147483000;
   pointer-events: none;
 }

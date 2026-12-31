@@ -153,7 +153,7 @@ input[type="checkbox"].sw-charge:checked::after {
   background: linear-gradient(105deg, transparent 35%, rgb(var(--anim-rgb, var(--accent-rgb)) / 0.28) 50%,
     transparent 65%);
   background-size: 300% 100%;
-  animation: sw-sweep 620ms var(--ease) 240ms both;
+  animation: sw-sweep 620ms var(--ease) calc(240ms * var(--anim-stretch, 1)) both;
 }
 
 @keyframes sw-sweep {
@@ -171,7 +171,7 @@ input[type="checkbox"].sw-charge:checked::after {
   height: 28px;
   border: 2px solid rgb(var(--anim-rgb, var(--accent-rgb)));
   border-radius: 50%;
-  animation: sw-ring 520ms var(--ease-out) 260ms both;
+  animation: sw-ring 520ms var(--ease-out) calc(260ms * var(--anim-stretch, 1)) both;
 }
 
 @keyframes sw-ring {
@@ -188,7 +188,7 @@ input[type="checkbox"].sw-charge:checked::after {
   height: 2px;
   border-radius: 1px;
   background: rgb(var(--anim-rgb, var(--accent-rgb)));
-  animation: sw-spark 540ms var(--ease-out) 270ms both;
+  animation: sw-spark 540ms var(--ease-out) calc(270ms * var(--anim-stretch, 1)) both;
 }
 
 @keyframes sw-spark {

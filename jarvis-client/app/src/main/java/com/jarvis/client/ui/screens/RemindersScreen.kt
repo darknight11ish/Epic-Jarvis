@@ -37,6 +37,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.AlsoOnPhone
 import com.jarvis.client.net.PhoneRing
 import com.jarvis.client.service.PhoneAlarms
+import com.jarvis.client.ui.parts.scifiTrace
 import com.jarvis.client.ui.parts.Toggle
 import com.jarvis.client.ui.parts.chargeSweep
 import com.jarvis.client.ui.parts.rememberSwitchMove
@@ -312,253 +313,256 @@ internal fun RemindersScreen(
             }
             Gap(12)
 
-            if (tab == Reminders.TAB_TODAY) {
-                // ------------------------------------------------------ today ---
-                // The same three blocks the Brain draws, on one page: the
-                // briefing, the owner's own Today cards, and the calendar. Each
-                // reads and writes through its own existing code.
-                if (menus.shows("brain.work.briefing")) {
-                    BriefingSection(
-                        canAct = canAct,
-                        privateHidden = privateHidden,
-                        showPrivateBusy = showPrivateBusy,
-                        onShowPrivate = onShowPrivate,
-                        menus = menus,
-                    )
-                }
-                if (menus.shows("brain.work.today")) {
-                    TodaySection(
-                        canAct = canAct,
-                        privateHidden = privateHidden,
-                        showPrivateBusy = showPrivateBusy,
-                        onShowPrivate = onShowPrivate,
-                    )
-                }
-                if (onOpenCalendar != null) {
-                    CalendarSection(
-                        canAct = canAct,
-                        privateHidden = privateHidden,
-                        onOpen = onOpenCalendar,
-                    )
-                }
-            } else if (tab == Reminders.TAB_TODO) {
-                // -------------------------------------------- the to-do list ---
-                Section(Reminders.TAB_TODO) {
-                    Plate {
-                        Text(
-                            Reminders.TODO_UNDER,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = chrome.textMid,
+            // The panel a tab change swaps: Sci-fi traces exactly this.
+            Column(Modifier.fillMaxWidth().scifiTrace(tab)) {
+                if (tab == Reminders.TAB_TODAY) {
+                    // ------------------------------------------------------ today ---
+                    // The same three blocks the Brain draws, on one page: the
+                    // briefing, the owner's own Today cards, and the calendar. Each
+                    // reads and writes through its own existing code.
+                    if (menus.shows("brain.work.briefing")) {
+                        BriefingSection(
+                            canAct = canAct,
+                            privateHidden = privateHidden,
+                            showPrivateBusy = showPrivateBusy,
+                            onShowPrivate = onShowPrivate,
+                            menus = menus,
                         )
-                        // Only once there is a list to talk about: a PC with no
-                        // scheduler at all gets the honest "run apply-patches"
-                        // line below instead of a sentence about how a list that
-                        // does not exist is drawn.
-                        if (!missing && shown != null) {
-                            Gap(8)
-                            ToDoModeChoices(
-                                view = shown,
-                                canAct = canAct,
-                                busy = modeBusy,
-                                onChoose = { chooseMode(it) },
+                    }
+                    if (menus.shows("brain.work.today")) {
+                        TodaySection(
+                            canAct = canAct,
+                            privateHidden = privateHidden,
+                            showPrivateBusy = showPrivateBusy,
+                            onShowPrivate = onShowPrivate,
+                        )
+                    }
+                    if (onOpenCalendar != null) {
+                        CalendarSection(
+                            canAct = canAct,
+                            privateHidden = privateHidden,
+                            onOpen = onOpenCalendar,
+                        )
+                    }
+                } else if (tab == Reminders.TAB_TODO) {
+                    // -------------------------------------------- the to-do list ---
+                    Section(Reminders.TAB_TODO) {
+                        Plate {
+                            Text(
+                                Reminders.TODO_UNDER,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid,
                             )
-                        }
-                        // The same one Show as the reminders tab: the to-do items
-                        // are the owner's own words, so while the private lists
-                        // are hidden this tab must offer the way back too rather
-                        // than leaving him to find the other choice first.
-                        if (privateHidden) HiddenWordsRow(showPrivateBusy, onShowPrivate)
-                    }
-                }
-                Gap(10)
-                if (missing) {
-                    Text(
-                        Schedule.MISSING,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = chrome.textMid,
-                    )
-                } else if (shown == null) {
-                    Text(
-                        if (readError != null) "Couldn't read your to-do list: $readError" else "Reading…",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (readError != null) chrome.warnInk else chrome.textLo,
-                    )
-                } else {
-                    val list = shown
-                    // A refresh that failed keeps the list the owner last saw -
-                    // but says so, so a stale row is never mistaken for a live
-                    // one (the same line the reminders tab shows).
-                    readError?.let {
-                        Text(
-                            "Couldn't read it again: $it",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = chrome.warnInk,
-                        )
-                    }
-                    val items = Reminders.todoItems(list)
-                    if (items.isEmpty()) {
-                        Text(
-                            Schedule.EMPTY_TODO,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = chrome.textMid,
-                        )
-                    } else if (Reminders.isDayMode(list)) {
-                        // Day by day: the PC's own headings ("Today",
-                        // "Yesterday", "Friday (3d ago)"), each over the items
-                        // written that day. The heading already names the day, so
-                        // the rows carry no tag.
-                        Reminders.dayGroups(list).forEach { day ->
-                            if (day.label.isNotEmpty()) {
-                                Gap(4)
-                                Text(
-                                    day.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = chrome.textLo,
+                            // Only once there is a list to talk about: a PC with no
+                            // scheduler at all gets the honest "run apply-patches"
+                            // line below instead of a sentence about how a list that
+                            // does not exist is drawn.
+                            if (!missing && shown != null) {
+                                Gap(8)
+                                ToDoModeChoices(
+                                    view = shown,
+                                    canAct = canAct,
+                                    busy = modeBusy,
+                                    onChoose = { chooseMode(it) },
                                 )
                             }
-                            day.items.forEach { job ->
+                            // The same one Show as the reminders tab: the to-do items
+                            // are the owner's own words, so while the private lists
+                            // are hidden this tab must offer the way back too rather
+                            // than leaving him to find the other choice first.
+                            if (privateHidden) HiddenWordsRow(showPrivateBusy, onShowPrivate)
+                        }
+                    }
+                    Gap(10)
+                    if (missing) {
+                        Text(
+                            Schedule.MISSING,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textMid,
+                        )
+                    } else if (shown == null) {
+                        Text(
+                            if (readError != null) "Couldn't read your to-do list: $readError" else "Reading…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (readError != null) chrome.warnInk else chrome.textLo,
+                        )
+                    } else {
+                        val list = shown
+                        // A refresh that failed keeps the list the owner last saw -
+                        // but says so, so a stale row is never mistaken for a live
+                        // one (the same line the reminders tab shows).
+                        readError?.let {
+                            Text(
+                                "Couldn't read it again: $it",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = chrome.warnInk,
+                            )
+                        }
+                        val items = Reminders.todoItems(list)
+                        if (items.isEmpty()) {
+                            Text(
+                                Schedule.EMPTY_TODO,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid,
+                            )
+                        } else if (Reminders.isDayMode(list)) {
+                            // Day by day: the PC's own headings ("Today",
+                            // "Yesterday", "Friday (3d ago)"), each over the items
+                            // written that day. The heading already names the day, so
+                            // the rows carry no tag.
+                            Reminders.dayGroups(list).forEach { day ->
+                                if (day.label.isNotEmpty()) {
+                                    Gap(4)
+                                    Text(
+                                        day.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = chrome.textLo,
+                                    )
+                                }
+                                day.items.forEach { job ->
+                                    ScheduleRow(
+                                        job,
+                                        now - readAt,
+                                        canAct && busyId == null,
+                                        onSaid = { s -> said = s },
+                                        onHelp = onHelp,
+                                        onEdit = { editing = it },
+                                    ) { a -> act(job, a) }
+                                }
+                            }
+                        } else {
+                            // Daily rollover: one list, each older item carrying the
+                            // PC's own tag ("from yesterday", "from Friday (3d ago)").
+                            items.forEach { job ->
                                 ScheduleRow(
                                     job,
                                     now - readAt,
                                     canAct && busyId == null,
-                                    onSaid = { s -> said = s },
+                                    carry = Reminders.itemTag(job, list.todoMode),
                                     onHelp = onHelp,
                                     onEdit = { editing = it },
                                 ) { a -> act(job, a) }
                             }
                         }
-                    } else {
-                        // Daily rollover: one list, each older item carrying the
-                        // PC's own tag ("from yesterday", "from Friday (3d ago)").
-                        items.forEach { job ->
-                            ScheduleRow(
-                                job,
-                                now - readAt,
-                                canAct && busyId == null,
-                                carry = Reminders.itemTag(job, list.todoMode),
-                                onHelp = onHelp,
-                                onEdit = { editing = it },
-                            ) { a -> act(job, a) }
-                        }
-                    }
-                    Gap(8)
-                    TextInput(
-                        value = todoText,
-                        onValueChange = { todoText = it.take(Schedule.MAX_TEXT) },
-                        placeholder = Schedule.ADD_HINT,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { add() }),
-                    )
-                    Quiet(
-                        if (adding) "Adding…" else Schedule.ADD,
-                        enabled = canAct && !adding && todoText.isNotBlank(),
-                        onClick = { add() },
-                    )
-                    Gap(6)
-                    Text(
-                        Reminders.NAMED_LISTS_WHERE,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = chrome.textLo,
-                    )
-                }
-            } else {
-                // ---------------------------------------------- the reminders ---
-                Section(Schedule.TITLE) {
-                    Plate {
+                        Gap(8)
+                        TextInput(
+                            value = todoText,
+                            onValueChange = { todoText = it.take(Schedule.MAX_TEXT) },
+                            placeholder = Schedule.ADD_HINT,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { add() }),
+                        )
+                        Quiet(
+                            if (adding) "Adding…" else Schedule.ADD,
+                            enabled = canAct && !adding && todoText.isNotBlank(),
+                            onClick = { add() },
+                        )
+                        Gap(6)
                         Text(
-                            Reminders.JOBS_UNDER,
+                            Reminders.NAMED_LISTS_WHERE,
                             style = MaterialTheme.typography.labelSmall,
                             color = chrome.textLo,
                         )
-                        Gap(6)
-                        PhoneRingsRow()
-                        Gap(6)
-                        if (privateHidden) HiddenWordsRow(showPrivateBusy, onShowPrivate)
-                        if (missing) {
+                    }
+                } else {
+                    // ---------------------------------------------- the reminders ---
+                    Section(Schedule.TITLE) {
+                        Plate {
                             Text(
-                                Schedule.MISSING,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = chrome.textMid,
+                                Reminders.JOBS_UNDER,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = chrome.textLo,
                             )
-                        } else if (shown == null) {
-                            Text(
-                                if (readError != null) {
-                                    "Couldn't read Coming up: $readError"
-                                } else {
-                                    "Reading…"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (readError != null) chrome.warnInk else chrome.textLo,
-                            )
-                        } else {
-                            val list = shown
-                            readError?.let {
+                            Gap(6)
+                            PhoneRingsRow()
+                            Gap(6)
+                            if (privateHidden) HiddenWordsRow(showPrivateBusy, onShowPrivate)
+                            if (missing) {
                                 Text(
-                                    "Couldn't read it again: $it",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = chrome.warnInk,
-                                )
-                            }
-                            // Just went off (the last 24 hours): Snooze and Delete,
-                            // one job per tap - the same rows and words the Brain
-                            // plate draws.
-                            if (list.wentOff.isNotEmpty()) {
-                                Text(
-                                    Schedule.WENT_OFF_TITLE,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = chrome.textMid,
-                                )
-                                Text(
-                                    Schedule.WENT_OFF_DETAIL,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = chrome.textLo,
-                                )
-                                list.wentOff.forEach { job ->
-                                    WentOffRow(
-                                        job,
-                                        canAct && busyId == null,
-                                        onAnswer = { p, b -> answer(job, p, b) },
-                                    ) { a -> act(job, a) }
-                                }
-                                Gap(14)
-                            }
-                            val jobs = Reminders.jobs(list)
-                            if (jobs.isEmpty()) {
-                                Gap(4)
-                                Text(
-                                    Schedule.EMPTY_JOBS,
+                                    Schedule.MISSING,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = chrome.textMid,
                                 )
-                            }
-                            jobs.forEach { job ->
-                                ScheduleRow(
-                                    job,
-                                    now - readAt,
-                                    canAct && busyId == null,
-                                    onSaid = { s -> said = s },
-                                    onAnswer = { p, b -> answer(job, p, b) },
-                                    onEdit = { editing = it },
-                                    onAllow = { k, on, m -> allow(job, k, on, m) },
-                                ) { a -> act(job, a) }
-                            }
-                            // "Also on my phone": the one line saying what it
-                            // does and warning about two alarms and Google, once,
-                            // while a row offers it.
-                            if (AlsoOnPhone.anyOffered(jobs, System.currentTimeMillis())) {
-                                Gap(6)
+                            } else if (shown == null) {
                                 Text(
-                                    AlsoOnPhone.NOTE,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = chrome.textLo,
+                                    if (readError != null) {
+                                        "Couldn't read Coming up: $readError"
+                                    } else {
+                                        "Reading…"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (readError != null) chrome.warnInk else chrome.textLo,
                                 )
+                            } else {
+                                val list = shown
+                                readError?.let {
+                                    Text(
+                                        "Couldn't read it again: $it",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = chrome.warnInk,
+                                    )
+                                }
+                                // Just went off (the last 24 hours): Snooze and Delete,
+                                // one job per tap - the same rows and words the Brain
+                                // plate draws.
+                                if (list.wentOff.isNotEmpty()) {
+                                    Text(
+                                        Schedule.WENT_OFF_TITLE,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = chrome.textMid,
+                                    )
+                                    Text(
+                                        Schedule.WENT_OFF_DETAIL,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = chrome.textLo,
+                                    )
+                                    list.wentOff.forEach { job ->
+                                        WentOffRow(
+                                            job,
+                                            canAct && busyId == null,
+                                            onAnswer = { p, b -> answer(job, p, b) },
+                                        ) { a -> act(job, a) }
+                                    }
+                                    Gap(14)
+                                }
+                                val jobs = Reminders.jobs(list)
+                                if (jobs.isEmpty()) {
+                                    Gap(4)
+                                    Text(
+                                        Schedule.EMPTY_JOBS,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = chrome.textMid,
+                                    )
+                                }
+                                jobs.forEach { job ->
+                                    ScheduleRow(
+                                        job,
+                                        now - readAt,
+                                        canAct && busyId == null,
+                                        onSaid = { s -> said = s },
+                                        onAnswer = { p, b -> answer(job, p, b) },
+                                        onEdit = { editing = it },
+                                        onAllow = { k, on, m -> allow(job, k, on, m) },
+                                    ) { a -> act(job, a) }
+                                }
+                                // "Also on my phone": the one line saying what it
+                                // does and warning about two alarms and Google, once,
+                                // while a row offers it.
+                                if (AlsoOnPhone.anyOffered(jobs, System.currentTimeMillis())) {
+                                    Gap(6)
+                                    Text(
+                                        AlsoOnPhone.NOTE,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = chrome.textLo,
+                                    )
+                                }
                             }
                         }
                     }
+                    // Place reminders (2026-12-12): kept and watched on this phone only.
+                    Gap(14)
+                    PlaceRemindersSection()
                 }
-                // Place reminders (2026-12-12): kept and watched on this phone only.
-                Gap(14)
-                PlaceRemindersSection()
             }
 
             Gap(8)

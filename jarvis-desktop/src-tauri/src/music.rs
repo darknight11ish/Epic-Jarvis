@@ -227,7 +227,9 @@ const ENERGY_EVERY: Duration = Duration::from_secs(20);
 
 /// What a page is told: motion.js reads this to hold animations to 60 a second.
 fn energy_script(saver: bool) -> String {
-    format!("window.__atlasEnergySaver = {saver};")
+    format!(
+        "window.__atlasEnergySaver = {saver}; window.dispatchEvent(new Event(\"atlas-motion\"));"
+    )
 }
 
 /// Tells every window about Windows' battery (energy) saver. A small script
@@ -268,14 +270,9 @@ fn battery_saver() -> bool {
 mod tests {
     #[test]
     fn the_pages_are_told_about_energy_saver_in_plain_script() {
-        assert_eq!(
-            super::energy_script(true),
-            "window.__atlasEnergySaver = true;"
-        );
-        assert_eq!(
-            super::energy_script(false),
-            "window.__atlasEnergySaver = false;"
-        );
+        assert!(super::energy_script(true).starts_with("window.__atlasEnergySaver = true;"));
+        assert!(super::energy_script(false).starts_with("window.__atlasEnergySaver = false;"));
+        assert!(super::energy_script(true).contains("atlas-motion"));
     }
 
     use super::*;

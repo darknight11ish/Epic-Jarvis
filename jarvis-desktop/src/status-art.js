@@ -15,7 +15,7 @@
  * same thing. Nothing here sends, approves or changes anything.
  */
 
-import { areaStill, readMotion, scaledMs, systemAsksStill } from "./motion.js";
+import { areaStill, readMotion, scaledMs, systemAsksStill, faceRects, touchesFace } from "./motion.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -169,6 +169,11 @@ export function playMoment(kind, {
   box.setAttribute("aria-hidden", "true");
   box.append(statusArt(kind, { size: 56, doc }));
   doc.body.append(box);
+  // Never on or over a face (the owner, 2026-12-30).
+  if (box.getBoundingClientRect && touchesFace(box.getBoundingClientRect(), faceRects(doc))) {
+    box.remove();
+    return false;
+  }
   wait(() => box.remove(), scaledMs(MOMENT_MS));
   return true;
 }

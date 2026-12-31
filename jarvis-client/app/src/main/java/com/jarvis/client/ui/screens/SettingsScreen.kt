@@ -1216,6 +1216,8 @@ fun SettingsScreen(
                         panelHz = screenPanelHz,
                         note = screenRateNote,
                         checked = screenRateChecked,
+                        askedHz = com.jarvis.client.platform.DisplayRate.askedHz
+                            .collectAsState().value,
                         onPick = onScreenRateChange,
                         onRecheck = onScreenRateRecheck,
                     )

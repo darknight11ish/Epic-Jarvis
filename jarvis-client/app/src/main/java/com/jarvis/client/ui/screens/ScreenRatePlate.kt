@@ -61,6 +61,7 @@ internal fun ScreenRateSection(
     panelHz: Float,
     note: String,
     checked: Boolean,
+    askedHz: Float,
     onPick: (Float?) -> Unit,
     onRecheck: () -> Unit,
 ) {
@@ -154,9 +155,7 @@ internal fun ScreenRateSection(
                     note
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = if (checked && chosen != null &&
-                    !ScreenRate.took(if (chosen == ScreenRate.FULL) rates.lastOrNull() ?: panelHz else chosen, panelHz)
-                ) {
+                color = if (checked && chosen != null && ScreenRate.refused(askedHz, panelHz)) {
                     chrome.textHi
                 } else {
                     chrome.textMid

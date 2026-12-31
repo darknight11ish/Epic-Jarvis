@@ -1019,8 +1019,8 @@ pick (which also keeps "Follow the phone" and each rate the screen offers); the 
 steps CSS animations at 60.
 **`animation_theme_colours`** (2026-12-30), on/off on both apps, on by default: sparks,
 status pictures and the Sci-fi line use the colour theme, or stay Atlas blue.
-With `motion` `"scifi"`, a page or tab change draws ONE line round everything that changed,
-never one round each box. No card, nothing leaves the device.
+With `motion` `"scifi"`, a change of panel or tab draws ONE line round the part that changed (never the whole screen),
+never one round each box, and none where a face is shown (nothing is drawn on or over the face). No card, nothing leaves the device.
 **`toggle_style`** (2026-12-20), on both apps: `"importance"` (the default), `"charge"`,
 `"drop"` or `"plain"` - how switches move ("make my switches plain", "use the sparks
 everywhere", "turn off switch animations" means `"plain"`). Each app keeps its own: the

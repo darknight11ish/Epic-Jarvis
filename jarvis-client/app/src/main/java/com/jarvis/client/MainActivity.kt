@@ -6580,7 +6580,8 @@ class MainActivity : FragmentActivity() {
             )
             // The paper plane and the opening padlock, over whatever is shown;
             // it takes no touches (ui/parts/StatusArt.kt).
-            if (!pipNow.value) com.jarvis.client.ui.parts.StatusMomentHost()
+            // Not on Atlas Live, where the face fills the screen.
+            if (!pipNow.value && nav.current != Screen.LIVE) com.jarvis.client.ui.parts.StatusMomentHost()
             // What changed in the last update, once (2026-12-27). Never over a
             // waiting approval card. Not reached while the app is locked.
             com.jarvis.client.ui.screens.WhatsNewPopupHost(wait = pending.isNotEmpty())

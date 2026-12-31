@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.StoryDesk
 import com.jarvis.client.story.StoryController
+import com.jarvis.client.ui.parts.scifiTrace
 import com.jarvis.client.ui.BackButton
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Meter
@@ -138,7 +139,7 @@ internal fun StoryPersonScreen(
             StoryMessage(story)
             StoryStale(canAct)
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().scifiTrace(tab)) {
             if (p == null || d == null) {
                 val scope = rememberCoroutineScope()
                 Quiet("Try again", Modifier.padding(16.dp)) { scope.launch { story.openPerson(personId) } }

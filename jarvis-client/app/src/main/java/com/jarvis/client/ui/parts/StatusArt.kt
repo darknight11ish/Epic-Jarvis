@@ -8,6 +8,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -275,7 +277,11 @@ fun StatusMomentHost() {
         }
     }
     val kind = showing ?: return
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    // Low on the screen, clear of the face (the owner, 2026-12-30).
+    Box(
+        Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 24.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
         if (kind == MotionArea.PLANE) {
             val t = once(true, 1300)
             // In from below left, a short pause, then away up to the right.

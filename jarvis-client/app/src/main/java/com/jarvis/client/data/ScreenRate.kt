@@ -104,6 +104,20 @@ object ScreenRate {
         else -> pick
     }
 
+    /** Said while Battery Saver or heat holds the pick back. */
+    fun saverNote(asked: Float): String =
+        "Battery Saver is on or the phone is hot, so Atlas asks for ${label(asked)} Hz."
+
+    /** The readback sentence; the saver's reason stays in front of it. */
+    fun readNote(asked: Float, actual: Float, saving: Boolean): String =
+        if (saving) "${saverNote(asked)} ${tookNote(asked, actual)}" else tookNote(asked, actual)
+
+    /**
+     * True when the panel did not take what was asked. Judged against the ask,
+     * not the pick: under Battery Saver a full pick asks for 60.
+     */
+    fun refused(asked: Float, panelHz: Float): Boolean = asked > 0f && !took(asked, panelHz)
+
     /**
      * The distinct rates [modes] offers, in Hz, ascending.
      *

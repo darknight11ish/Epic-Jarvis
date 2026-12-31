@@ -18,6 +18,14 @@ import org.junit.Test
 
 class MotionStyleTest {
     @Test
+    fun theSaverNoteSurvivesTheReadbackAndSixtyIsNotCalledRefused() {
+        val note = com.jarvis.client.data.ScreenRate.readNote(60f, 60f, saving = true)
+        assertTrue(note.startsWith(com.jarvis.client.data.ScreenRate.saverNote(60f)))
+        assertFalse(com.jarvis.client.data.ScreenRate.refused(60f, 60f))
+        assertTrue(com.jarvis.client.data.ScreenRate.refused(120f, 60f))
+    }
+
+    @Test
     fun `the phone's own request for less motion always wins`() {
         for (style in MotionStyle.entries) {
             val m = MotionChoice(style).motion(systemStill = true)

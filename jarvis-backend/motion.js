@@ -200,6 +200,11 @@ export function paintMotion(motion, root = globalThis.document?.documentElement)
   else root.removeAttribute("data-motion-off");
   if (m.themeColours) root.removeAttribute("data-anim-colours");
   else root.setAttribute("data-anim-colours", "atlas");
+  if (m.speed === SPEED_DEFAULT) root.removeAttribute("data-anim-speed");
+  else root.setAttribute("data-anim-speed", m.speed);
+  // The clock applies it to animations already running.
+  const view = root.ownerDocument?.defaultView;
+  view?.dispatchEvent?.(new view.Event("atlas-motion"));
 }
 
 /** Keeps an open window in step with the others. Returns a stop function. */
@@ -225,8 +230,25 @@ export function followMotion(win = globalThis.window, storage = globalThis.local
    The clock: speed, the 60 a second cap, and Sci-fi's one edge line
    ========================================================================== */
 
-/** Faces keep their own pace (their own settings), so speed leaves them be. */
-const NOT_SCALED = ".reactor-orb, [class*='face']";
+/**
+ * Where an Atlas face is drawn. The face is already animation, so nothing of
+ * ours is drawn on or over it (the owner, 2026-12-30), and speed leaves its own
+ * movement alone.
+ */
+export const FACE_SELECTOR =
+  "#reactor, .reactor-orb, #reactor-face, .face-wrap, #face-frame, .now-face, #studio-face";
+
+/** True when `box` would put anything on or over a face that is on show. */
+export function touchesFace(box, faces) {
+  return faces.some((f) => f.width > 0 && f.height > 0
+    && box.left < f.left + f.width && f.left < box.left + box.width
+    && box.top < f.top + f.height && f.top < box.top + box.height);
+}
+
+/** The boxes of the faces in this page. */
+export function faceRects(doc) {
+  return [...(doc.querySelectorAll?.(FACE_SELECTOR) ?? [])].map((el) => el.getBoundingClientRect());
+}
 
 const clocks = new WeakMap();
 
@@ -253,7 +275,20 @@ export function groupBox(rects, width, height) {
   const right = Math.min(width, Math.max(...seen.map((r) => r.left + r.width)));
   const bottom = Math.min(height, Math.max(...seen.map((r) => r.top + r.height)));
   if (right - left < 8 || bottom - top < 8) return null;
+  // Never a line round the whole screen: that is not a group (the owner).
+  if (right - left >= width * 0.95 && bottom - top >= height * 0.95) return null;
   return { left, top, width: right - left, height: bottom - top };
+}
+
+/**
+ * Should this screen refresh step a capped animation? `due` is when the next
+ * of the 60 is owed; it moves by exactly 1/60 s, so 75, 90 or 144 Hz screens
+ * average 60 rather than rounding down to every second or third refresh.
+ */
+export function pace60(due, now) {
+  if (now < due - 1) return { step: false, due };
+  const next = due + 1000 / 60;
+  return { step: true, due: next > now ? next : now + 1000 / 60 };
 }
 
 /** Draws the line once round `box`, then fades it away. */
@@ -293,46 +328,84 @@ export function startClock(win = globalThis.window, storage = globalThis.localSt
   const doc = win?.document;
   if (!doc?.addEventListener) return () => {};
   if (clocks.has(doc)) return clocks.get(doc);
-  const held = new Map(); // animation -> speed factor
+  const held = new Map(); // animation -> speed factor (only while capped)
   let frame = 0;
   let last = 0;
+  let due = 0;
   let changed = [];
+
+  // Hidden, or the page has put itself to sleep: nothing is stepped by hand.
+  const resting = () => doc.hidden === true
+    || Boolean(doc.documentElement?.classList?.contains("jarvis-asleep"));
+  // Loops that never end are left to CSS, so its own pauses keep working.
+  const ends = (a) => Number.isFinite(a.effect?.getComputedTiming?.().endTime);
+  const rate = (a, factor) => {
+    if (a.updatePlaybackRate) a.updatePlaybackRate(factor);
+    else a.playbackRate = factor;
+  };
 
   const step = (now) => {
     frame = 0;
-    if (now - last >= 1000 / 60 - 1) {
-      const gone = last ? now - last : 0;
-      last = now;
-      for (const [a, factor] of held) {
-        if (a.playState === "idle" || a.playState === "finished") { held.delete(a); continue; }
-        const end = a.effect?.getComputedTiming?.().endTime;
-        const next = (a.currentTime ?? 0) + gone * factor;
-        if (Number.isFinite(end) && next >= end) { held.delete(a); a.finish(); } else a.currentTime = next;
+    if (resting()) {
+      // They are short and unseen: end them, and stop asking for frames.
+      for (const a of held.keys()) if (a.playState !== "idle") a.finish();
+      held.clear();
+    } else {
+      const pace = pace60(due, now);
+      if (pace.step) {
+        const gone = last ? now - last : 0;
+        last = now;
+        due = pace.due;
+        for (const [a, factor] of held) {
+          if (a.playState === "idle" || a.playState === "finished") { held.delete(a); continue; }
+          const end = a.effect.getComputedTiming().endTime;
+          const next = (a.currentTime ?? 0) + gone * factor;
+          if (next >= end) { held.delete(a); a.finish(); } else a.currentTime = next;
+        }
       }
     }
     if (held.size) frame = win.requestAnimationFrame(step);
-    else last = 0;
+    else { last = 0; due = 0; }
   };
 
-  const tune = (animation, factor, cap) => {
-    if (cap) {
-      animation.pause();
-      held.set(animation, factor);
+  const tune = (a, factor, cap) => {
+    if (cap && ends(a) && a.playState === "running" && !resting()) {
+      a.pause();
+      held.set(a, factor);
       if (!frame) frame = win.requestAnimationFrame(step);
-    } else if (animation.updatePlaybackRate) animation.updatePlaybackRate(factor);
-    else animation.playbackRate = factor;
+    } else rate(a, factor);
   };
+
+  // A change of speed, rate or battery saver reaches what is already running.
+  let seen = "";
+  const retune = () => {
+    const motion = readMotion(storage);
+    const factor = SPEED_FACTOR[motion.speed];
+    const cap = capsAt60(motion, Boolean(win.__atlasEnergySaver));
+    const now = `${factor} ${cap}`;
+    if (now === seen) return;
+    seen = now;
+    for (const a of doc.getAnimations?.() ?? []) {
+      const el = a.effect?.target;
+      if (!el || el.closest?.(FACE_SELECTOR)) continue;
+      if (!held.has(a)) tune(a, factor, cap);
+      else if (cap) held.set(a, factor);
+      else { held.delete(a); rate(a, factor); a.play(); }
+    }
+  };
+  win.addEventListener?.("atlas-motion", retune);
 
   const flush = () => {
     const rects = changed.filter((el) => el.isConnected).map((el) => el.getBoundingClientRect());
     changed = [];
     const box = groupBox(rects, win.innerWidth, win.innerHeight);
-    if (box) trace(doc, box, speedNow(storage));
+    // No line at all when the part that changed holds a face.
+    if (box && !touchesFace(box, faceRects(doc))) trace(doc, box, speedNow(storage));
   };
 
   const onStart = (event) => {
     const el = event.target;
-    if (!el?.getAnimations || el.matches?.(NOT_SCALED)) return;
+    if (!el?.getAnimations || el.closest?.(FACE_SELECTOR)) return;
     const motion = readMotion(storage);
     const factor = SPEED_FACTOR[motion.speed];
     const cap = capsAt60(motion, Boolean(win.__atlasEnergySaver));
@@ -351,6 +424,7 @@ export function startClock(win = globalThis.window, storage = globalThis.localSt
   const stop = () => {
     doc.removeEventListener("animationstart", onStart, true);
     doc.removeEventListener("transitionrun", onStart, true);
+    win.removeEventListener?.("atlas-motion", retune);
     if (frame) win.cancelAnimationFrame(frame);
     held.clear();
     clocks.delete(doc);
