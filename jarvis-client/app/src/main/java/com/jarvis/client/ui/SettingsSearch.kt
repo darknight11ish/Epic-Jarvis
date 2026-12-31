@@ -577,7 +577,7 @@ object SettingsSearch {
         ),
         Row(
             key = "appearance", title = "Appearance",
-            label = "dark mode; light mode; font; text size; colors; background; glow; corners; spacing; thumbs under answers; tabs row; face colours; face editor; animations; frame rate; battery; sharpness; pet; screen transitions; needs you card; " +
+            label = "dark mode; light mode; font; text size; colors; background; glow; corners; spacing; thumbs under answers; tabs row; face colours; face editor; animations; start-up animation; frame rate; battery; sharpness; pet; screen transitions; needs you card; " +
                 "Theme; colours; face; face studio; animal options; sharpness; frame rate; " +
                 "simple home; a simpler home screen",
             // The screen's own "More options" fold (AppearanceScreen.kt) plus

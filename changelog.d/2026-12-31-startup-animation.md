@@ -1,0 +1,1 @@
+- **A start-up animation, your pick of three.** Atlas now opens with a picture that plays for under a second on PC and phone: Holding the sky (the usual one), The map book, or His daughters. Click or tap to skip it. Switch or turn it off in Settings, or say "turn off the startup animation". It stays off when your device asks for less motion.

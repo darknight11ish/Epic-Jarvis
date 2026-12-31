@@ -44,6 +44,7 @@ object AppSettingRoute {
         "animation_speed" to listOf("half", "three_quarters", "full", "faster", "slower"),
         "animation_rate" to listOf("screen", "60"),
         "animation_theme_colours" to ON_OFF,
+        "startup_animation" to listOf("sky", "map", "pleiades", "off"),
         "motion_faces" to ON_OFF,
         "motion_switches" to ON_OFF,
         "motion_pages" to ON_OFF,

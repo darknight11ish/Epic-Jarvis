@@ -5486,6 +5486,19 @@ APP_SETTINGS: tuple = (
                 "theme colours for animations", "theme colors for animations",
                 "animation theme colours", "animation theme colors"),
                noun="theme colours in animations"),
+    # The start-up animation (the owner, 2026-12-31: "Let me switch between
+    # them"): three pictures, or Off. Each app keeps its own (desktop:
+    # startup-anim.js; phone: Look.startupAnimation). Picture only, so no card.
+    AppSetting("startup_animation", "Start-up animation", (APP_PC, APP_PHONE),
+               ("startup animation", "the startup animation", "start-up animation",
+                "the start-up animation", "start up animation", "the start up animation"),
+               choices=(("holding the sky", "sky"), ("sky", "sky"),
+                        ("the map book", "map"), ("map book", "map"), ("map", "map"),
+                        ("his daughters", "pleiades"), ("daughters", "pleiades"),
+                        ("the pleiades", "pleiades"), ("pleiades", "pleiades"),
+                        ("off", "off"), ("none", "off")),
+               on_value="sky", off_value="off",
+               noun="the start-up animation"),
     # Custom's areas: turning one off (or on) picks Custom.
     AppSetting("motion_faces", "Face animation", (APP_PC, APP_PHONE),
                ("face animations", "the face animations", "face motion", "face movement",

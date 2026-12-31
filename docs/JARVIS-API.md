@@ -1022,6 +1022,9 @@ to 60 on the PC.
 status pictures and the Sci-fi line use the colour theme, or stay Atlas blue.
 With `motion` `"scifi"`, a change of panel or tab draws ONE line round the part that changed (never the whole screen),
 never one round each box, and none where a face is shown (nothing is drawn on or over the face). No card, nothing leaves the device.
+**`startup_animation`** (2026-12-31), `"sky"` (the default), `"map"`, `"pleiades"` or
+`"off"`, on both apps: the picture that plays for under a second when the app opens. Each app
+keeps its own; it stays off under reduced motion.
 **`toggle_style`** (2026-12-20), on both apps: `"importance"` (the default), `"charge"`,
 `"drop"` or `"plain"` - how switches move ("make my switches plain", "use the sparks
 everywhere", "turn off switch animations" means `"plain"`). Each app keeps its own: the

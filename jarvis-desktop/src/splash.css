@@ -1,0 +1,37 @@
+/* The start-up animation: the approved sketch's shapes and timing. --t is the
+   whole length (startup-anim.js STARTUP_MS). Theme colours only. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+body { cursor: pointer; }
+#splash {
+  --c: var(--accent);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  border-radius: 24px;
+  background: var(--surface-sunken);
+  opacity: 0;
+}
+#splash svg { width: 84%; height: 84%; }
+.ring { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.tilt { fill: none; stroke: var(--c); }
+.ln { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 100; }
+.route { stroke: var(--text); }
+.st { fill: var(--text); transform-box: fill-box; transform-origin: center; }
+.atlas { fill: var(--c); }
+.wm { fill: var(--text); letter-spacing: 5px; font: 17px system-ui, sans-serif; }
+
+#splash.go { opacity: 1; animation: out var(--t) ease-in forwards; }
+.go .ln { animation: draw calc(var(--t) * 0.55) ease-out both; }
+.go .st { animation: pop calc(var(--t) * 0.3) cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--t) * 0.3) both; }
+.go .st:nth-of-type(2) { animation-delay: calc(var(--t) * 0.4); }
+.go .st:nth-of-type(3) { animation-delay: calc(var(--t) * 0.5); }
+.go .up { animation: up calc(var(--t) * 0.55) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.go .wm { animation: fade calc(var(--t) * 0.3) ease-out calc(var(--t) * 0.45) both; }
+
+@keyframes draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+@keyframes up { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes out { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }

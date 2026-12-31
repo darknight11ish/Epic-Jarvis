@@ -124,6 +124,9 @@ import {
   placeFromStored,
   SETTINGS_PLACE_EVENT,
 } from "./settings-place.js";
+import {
+  readStartup, saveStartup, STARTUP_KEY, STARTUP_LABELS, STARTUP_STYLES,
+} from "./startup-anim.js";
 import { withBudget } from "./invoke-budget.js";
 import { readSwitchStyle, saveSwitchStyle, isStill, STILL_NOTE, SWITCH_INFO, SWITCH_MODES } from "./switch-style.js";
 import {
@@ -1443,6 +1446,36 @@ for (const [id, kind, values, label, save] of [
   }
 }
 paintMotionRows();
+
+/* The start-up animation (startup-anim.js): read when Atlas next opens. */
+const startupBox = $("startup-anim");
+function paintStartupRow() {
+  if (!startupBox) return;
+  const now = readStartup();
+  for (const b of startupBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.startup === now));
+  }
+}
+if (startupBox) {
+  for (const style of STARTUP_STYLES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.startup = style;
+    b.textContent = STARTUP_LABELS[style];
+    b.addEventListener("click", () => {
+      if (!saveStartup(style)) return;
+      paintStartupRow();
+      announce(`Start-up animation ${STARTUP_LABELS[style]}.`);
+    });
+    startupBox.append(b);
+  }
+  paintStartupRow();
+  // Changed by asking in another window.
+  window.addEventListener("storage", (e) => {
+    if (!e || e.key === null || e.key === STARTUP_KEY) paintStartupRow();
+  });
+}
 
 /* How switches move (switch-style.js, 2026-12-20), this computer's own. */
 const switchBox = $("switch-style");

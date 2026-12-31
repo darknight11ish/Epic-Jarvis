@@ -27,6 +27,7 @@ import { saveSteps } from "./answer-steps.js";
 import { saveUsage } from "./answer-usage.js";
 import { BOARD_KEY, saveBoard } from "./task-board.js";
 import { saveJob } from "./job-card.js";
+import { saveStartup } from "./startup-anim.js";
 
 /** The PC app's own keys, and what each may be set to. */
 export const PC_KEYS = Object.freeze({
@@ -44,6 +45,8 @@ export const PC_KEYS = Object.freeze({
   animation_speed: ["half", "three_quarters", "full", "faster", "slower"],
   animation_rate: ["screen", "60"],
   animation_theme_colours: ["on", "off"],
+  // The start-up animation (2026-12-31): startup-anim.js.
+  startup_animation: ["sky", "map", "pleiades", "off"],
   motion_faces: ["on", "off"],
   motion_switches: ["on", "off"],
   motion_pages: ["on", "off"],
@@ -323,6 +326,10 @@ export async function applyAppSetting(change, deps) {
       case "animation_theme_colours": {
         const save = typeof deps.saveThemeColours === "function" ? deps.saveThemeColours : saveThemeColours;
         return save(on) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "startup_animation": {
+        const save = typeof deps.saveStartup === "function" ? deps.saveStartup : saveStartup;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
       }
       case "motion_faces":
       case "motion_switches":

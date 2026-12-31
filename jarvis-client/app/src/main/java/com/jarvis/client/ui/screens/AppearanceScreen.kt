@@ -969,6 +969,17 @@ fun AppearanceScreen(
                                     },
                                 )
                             }
+                            Setting(
+                                title = com.jarvis.client.ui.theme.StartupStyle.TITLE,
+                                caption = com.jarvis.client.ui.theme.StartupStyle.CAPTION,
+                            ) {
+                                Choices(
+                                    options = com.jarvis.client.ui.theme.StartupStyle.entries,
+                                    isSelected = { it == look.startupAnimation },
+                                    label = { it.label },
+                                    onPick = { onLookChange(look.copy(startupAnimation = it)) },
+                                )
+                            }
                             if (look.motionChoice.style == com.jarvis.client.ui.theme.MotionStyle.CUSTOM) {
                                 for (area in com.jarvis.client.ui.theme.MotionArea.entries) {
                                     Setting(title = area.label) {

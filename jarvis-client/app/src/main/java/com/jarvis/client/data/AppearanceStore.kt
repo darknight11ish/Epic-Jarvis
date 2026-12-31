@@ -707,6 +707,7 @@ class AppearanceStore(context: Context) {
         put("motion_off", l.motionChoice.off.joinToString(",") { it.id })
         put("motion_speed", l.motionChoice.speed.id)
         put("anim_theme_colours", l.motionChoice.themeColours)
+        put("startup_animation", l.startupAnimation.id)
         put("still_animal", l.stillAnimal)
         put("compact", l.compact)
         put("sharp", l.sharp)
@@ -768,6 +769,7 @@ class AppearanceStore(context: Context) {
                 speed = com.jarvis.client.ui.theme.AnimationSpeed.byId(o.optString("motion_speed")),
                 themeColours = b("anim_theme_colours", true),
             ),
+            startupAnimation = com.jarvis.client.ui.theme.StartupStyle.byId(o.optString("startup_animation")),
             stillAnimal = b("still_animal", d.stillAnimal),
             compact = b("compact", d.compact),
             sharp = b("sharp", d.sharp),
@@ -1076,6 +1078,8 @@ data class Look(
     val motion: MotionPref = MotionPref.FOLLOW,
     /** The one Motion setting, 2026-12-21. See [MotionChoice]. */
     val motionChoice: MotionChoice = MotionChoice(),
+    /** The start-up animation (ui/StartupAnimation.kt). This phone only. */
+    val startupAnimation: com.jarvis.client.ui.theme.StartupStyle = com.jarvis.client.ui.theme.StartupStyle.SKY,
     /**
      * "Keep the animal still" as this phone kept it before 2026-09-28's
      * "Animal options" made it shared with the desktop (kept on the PC now,
