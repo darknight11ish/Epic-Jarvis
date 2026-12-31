@@ -61,11 +61,13 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Price finder](price-finder.md)
 - [Raise the limit on tools carried between messages](tool-picker-cap.md)
 - [Redundancy check before building a feature](redundancy-check.md)
+- [Reflection page](reflection-page.md)
 - [Review pending memory cards in chat](review-memory-cards-in-chat.md)
 - [Signed typed jobs from the phone](signed-phone-jobs.md)
 - [Stop the two apps' tests reading each other](shared-test-files.md)
 - [Tap around on the phone from one plan card](phone-tap-plan.md)
 - [The Android app as a full replacement](android-full-replacement.md)
+- [Workout coach upgrades](workout-coach-upgrades.md)
 
 ## Done
 
