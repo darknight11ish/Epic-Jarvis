@@ -773,7 +773,8 @@ def note_turn(body) -> None:
     if isinstance(msgs, list):
         for m in reversed(msgs):
             if isinstance(m, dict) and m.get("role") == "user":
-                live = m.get("live") is True
+                live = (m.get("live") is True
+                        and m.get("provenance") != "voice_unverified")
                 break
     session = str(body.get("conversation_id") or "")[:200] if live else ""
     try:

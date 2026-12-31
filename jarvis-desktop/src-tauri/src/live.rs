@@ -73,8 +73,20 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 /// "active": the owner typed or tapped in Live (the PC's quiet clock starts
 /// again); "open" / "show_card": the badge opens the Atlas bar (at the
 /// card); "show": the bar comes on screen without the keyboard for a Live
-/// answer. None of them approves, starts or widens anything.
-pub(crate) const ACTIONS: &[&str] = &["extend", "resume", "active", "open", "show_card", "show"];
+/// answer; "reminder_*": "Not now", "Don't remind me" and back on for the
+/// reminder to train your voice. None of them approves, starts or widens
+/// anything.
+pub(crate) const ACTIONS: &[&str] = &[
+    "extend",
+    "resume",
+    "active",
+    "open",
+    "show_card",
+    "show",
+    "reminder_dismiss",
+    "reminder_off",
+    "reminder_on",
+];
 /// The actions that only put a window on screen here - nothing is sent.
 const WINDOW_ACTIONS: &[&str] = &["open", "show_card", "show"];
 /// Live errands (2026-12-19, backend jarvis_live_errands.py), through the
@@ -296,6 +308,9 @@ pub(crate) fn act_body(
 ) -> Result<serde_json::Value, String> {
     if !ACTIONS.contains(&action) {
         return Err(format!("Atlas Live cannot {action:?}"));
+    }
+    if let Some(which) = action.strip_prefix("reminder_") {
+        return Ok(serde_json::json!({ "do": "voice_reminder", "action": which }));
     }
     let mut body = serde_json::json!({ "do": action });
     if action == "active" {
@@ -618,13 +633,36 @@ pub async fn live_act(
     let body = act_body(&action, minutes, conversation_id.as_deref())?;
     // "More time" and "Carry on" are held on a stale link; "active" only
     // keeps open a session the owner started, and goes.
-    if action != "active" && stale(&app) {
+    // (The reminder's buttons go too: they only make Atlas quieter or remind.)
+    if action != "active" && !action.starts_with("reminder_") && stale(&app) {
         return Err(STALE_HELD.to_string());
     }
     let out = post(&app, body).await?;
     let status = status_of(&out);
     tell(&app, &status, "");
     Ok(status)
+}
+
+/// "Use Atlas Live without voice training" (2026-12-30): no `enabled` reads
+/// the PC's switch. ON raises one approval card on the PC and is held on a
+/// stale link; OFF is never held.
+#[tauri::command]
+pub async fn live_untrained(
+    app: AppHandle,
+    enabled: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    if enabled == Some(true) && stale(&app) {
+        return Err(STALE_HELD.to_string());
+    }
+    post(&app, untrained_body(enabled)).await
+}
+
+fn untrained_body(enabled: Option<bool>) -> serde_json::Value {
+    let mut body = serde_json::json!({ "do": "untrained" });
+    if let Some(on) = enabled {
+        body["enabled"] = serde_json::json!(on);
+    }
+    body
 }
 
 /// Mute / Unmute. The microphone closes HERE first; the session and its
@@ -1087,6 +1125,9 @@ mod reg {
 /// anyone said - so it is not behind App lock, like the floating face: the
 /// owner must always be able to see that Live is on, and end it.
 pub fn show_badge(app: &AppHandle) -> Result<(), String> {
+    let Some(_opening) = crate::windows::claim_open(BADGE_LABEL) else {
+        return Ok(());
+    };
     if let Some(window) = app.get_webview_window(BADGE_LABEL) {
         return window
             .show()
@@ -1385,6 +1426,15 @@ mod tests {
             "start is live_start's"
         );
         assert!(act_body("approve", None, None).is_err());
+        assert_eq!(
+            act_body("reminder_off", None, None).unwrap(),
+            json!({"do": "voice_reminder", "action": "off"})
+        );
+        assert_eq!(untrained_body(None), json!({"do": "untrained"}));
+        assert_eq!(
+            untrained_body(Some(false)),
+            json!({"do": "untrained", "enabled": false})
+        );
         assert!(act_body("extend", Some(0), None).is_err());
         assert!(act_body("extend", Some(500), None).is_err());
         assert_eq!(start_body(Some("tray"), None)["by"], "tray");

@@ -39,6 +39,7 @@ internal fun StoryPagesTab(story: StoryController, desk: StoryDesk.Desk, p: Stor
     val scope = rememberCoroutineScope()
     val chrome = LocalChrome.current
     var title by rememberSaveable(p.id) { mutableStateOf("") }
+    var setting by remember(p.id) { mutableStateOf("") }
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -54,6 +55,14 @@ internal fun StoryPagesTab(story: StoryController, desk: StoryDesk.Desk, p: Stor
                 )
                 Row {
                     Quiet("Write") { scope.launch { story.openPage(p.id, page.id) } }
+                    if (setting == page.id) {
+                        Quiet("Yes, set it aside (not deleted)") {
+                            setting = ""
+                            scope.launch { story.setPageAside(p.id, page.id) }
+                        }
+                    } else {
+                        Quiet("Set aside") { setting = page.id }
+                    }
                     if (i > 0) {
                         Quiet("Move up") {
                             val ids = p.pages.map { it.id }.toMutableList()
@@ -63,6 +72,9 @@ internal fun StoryPagesTab(story: StoryController, desk: StoryDesk.Desk, p: Stor
                     }
                 }
             }
+        }
+        p.pagesAside.forEach { g ->
+            Quiet("Put back: ${g.title}") { scope.launch { story.setPageAside(p.id, g.id, back = true) } }
         }
         StoryBox(story, "page-title", title, { title = it }, label = "A new page: its title")
         Primary("Start the page", Modifier.fillMaxWidth(), enabled = title.isNotBlank()) {

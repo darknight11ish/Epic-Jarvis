@@ -450,6 +450,7 @@ fn main() {
             "stories_get",
             "stories_do",
             "stories_family",
+            "stories_close",
             "open_stories",
             // View copy (view_copy.rs): a read, and preview or make, for the Brain only.
             "view_copy_get",
@@ -1505,6 +1506,7 @@ fn main() {
             "live_act",
             "live_mute",
             "live_hold",
+            "live_untrained",
             // "Look at this" and "Watch with me" (look.rs): read the session
             // (fixed words and minutes, never a word from the screen), one
             // verb on it (start - no card, held on a stale link and under App

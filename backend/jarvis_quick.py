@@ -4889,6 +4889,11 @@ def match(text, now: Optional[float] = None,
             if at >= 0:
                 rule.f["title"] = str(text)[at:at + len(rule.f["title"])]
         return rule
+    # Someone's story (2026-12-30): before the roadmap, which is public, and before
+    # the notes and app grammar, which would take "add a note" and "open".
+    got = _story_change(text)
+    if got is not None:
+        return got
     # The roadmap (2026-12-16): strict phrases, before the grammar below.
     got = _roadmap_phrase(text)
     if got is not None:
@@ -27784,6 +27789,9 @@ def _feature_switch_intent(raw, target: str, on: bool, explicit: bool = False):
 #: direction must ask, that card is the module's - `_run_feature_change_apply`
 #: never reports "waiting" as done.
 CHANGE_BY_ASKING = frozenset({
+    # "Use Atlas Live without voice training" (2026-12-30): the setter owns the
+    # card (ON) and is at once OFF; an unchecked voice never reaches this.
+    "live_without_voice_training",
     # How full is this chat (2026-12-13, jarvis_chat_fullness.py).
     "chat_fullness_line",
     # Chat topic notes (2026-12-26, jarvis_chat_notes.py): ON is the module's
@@ -28674,6 +28682,37 @@ def _story_checkin(text) -> Optional[Intent]:
     except Exception:
         return None
     return Intent("story_checkin", got) if got else None
+
+
+def _story_change(text) -> Optional[Intent]:
+    """Adding to, or opening, one person's story: jarvis_story_people.hear_change."""
+    try:
+        import jarvis_story_people as SP
+        got = SP.hear_change(text)
+    except Exception:
+        return None
+    if not got:
+        return None
+    return Intent("story_open" if "desk_open" in got else "story_add", got)
+
+
+def _run_story_change(f: dict) -> Result:
+    """One card for an addition; the desk itself for "open". Private either way."""
+    if "desk_open" in f:
+        name = f.get("desk_open")
+        return Result(f"Opening the Story desk{f' for {name}' if name else ''}. On the phone it is under Brain, "
+                      "Story desk.", "story_open", private=True, open_brain="stories")
+    if f.get("ask_where"):
+        return Result("I did not put that on the roadmap, which is public: I only do that when you say roadmap. "
+                      "Where should it go? For Atlas's public list, say \"add an idea to the roadmap: ...\". For "
+                      "someone's story, say \"add an idea to Nana's story: ...\". For your own notes, say \"add "
+                      "a note: ...\".", "story_add", private=True)
+    try:
+        import jarvis_story_people as SP
+        said = SP.chat_request(f)
+    except Exception as exc:
+        said = f"I could not add to that story ({type(exc).__name__}), so nothing was added."
+    return Result(said, "story_add", private=True)
 
 
 def _run_story_checkin(f: dict) -> Result:
@@ -55253,6 +55292,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return Result(INCOGNITO_ALREADY if temporary else INCOGNITO_HOW, n)
     if n == "story_checkin":
         return _run_story_checkin(intent.f or {})
+    if n in ("story_add", "story_open"):
+        return _run_story_change(intent.f or {})
     if n == "open_app":
         # "open Notion", "open settings", "open Atlas settings"
         # (jarvis_open.py, 2026-10-10). Nothing is opened from here: the app
@@ -57301,6 +57342,9 @@ _MULTI_WHOLE_OWNERS = frozenset({"note_create", "chat_tag",
                                  # "when I say X, A, then B" saves ONE routine
                                  # (2026-12-13); its steps must not run now.
                                  "routine_save", "calendar_add",
+                                 # Everything after a story's colon is the story's
+                                 # words, and must never be split off (2026-12-30).
+                                 "story_add",
                                  # One question with commas or two halves (2026-12-24).
                                  "wake_ask", "wake_ask_on",
                                  "wake_background"})
@@ -58628,6 +58672,17 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     because this module is copied to the owner's PC whole. The route is told
     apart from a direct caller by what only it passes: no scheduler of its
     own, the request's address, and the app's conversation id."""
+    # Atlas Live with no trained voice: mark the words before anything reads
+    # them (jarvis_private_chat does too; either may run first), and answer
+    # only the few things an unchecked voice may do.
+    try:
+        import jarvis_live
+        jarvis_live.mark_unverified(body)
+        unchecked = jarvis_live.is_unverified_turn(body)
+    except Exception:                                   # noqa: BLE001
+        unchecked = False
+    if unchecked:
+        return _answer_unchecked(body, sched=sched, now=now, private=private)
     peer = _asking_peer(peer, local, client_surface)
     res = _answer_turn_shown(body, sched=sched, now=now, peer=peer, local=local,
                              private=private, client_surface=client_surface,
@@ -58643,6 +58698,52 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
         except Exception:                   # noqa: BLE001 - never a failed turn
             pass
     return res
+
+
+#: THE ONLY fast-path answers an unverified voice gets (the owner's picks of
+#: 2026-12-30: timers, reminders and to-dos by voice work without training).
+#: A new one is added, how long is left is said, or a TIMER is cancelled.
+#: Nothing else is changed or removed, and nothing saved is read back. Everything else goes to the model,
+#: which has its own short list (jarvis_agent.UNCHECKED_TOOLS).
+UNCHECKED_INTENTS = frozenset({"timer_set", "timer_status", "timer_cancel",
+                               "reminder_set", "todo_add"})
+
+
+def _answer_unchecked(body, *, sched=None, now: Optional[float] = None,
+                      private: Optional[bool] = None) -> Optional[Result]:
+    """The fast path for a question said by a voice nobody checked. None: ask
+    the model. No offers, choices, routines, history or learning."""
+    try:
+        if private or _private_body(body):
+            return None
+        import jarvis_wellbeing
+        if (jarvis_wellbeing.crisis_in_turn(body.get("messages"))
+                or jarvis_wellbeing.checkin_note_in_turn(body.get("messages"))):
+            return None
+        last, text = _newest_plain_message(body)
+        # Only a question said in Atlas Live: any other unverified one goes to
+        # the model, as before.
+        if last is None or body.get("said_in_live") is not True or not str(text or "").strip():
+            return None
+        now = time.time() if now is None else now
+        intent = match(text, now, conversation_of(body))
+        if intent is None or intent.name not in UNCHECKED_INTENTS:
+            return None
+        # A "reminder" that opens an app or starts an update is not a reminder.
+        if any(intent.f.get(k) for k in ("open_app", "update", "allow")):
+            return None
+        if _switched_off_addon(intent.name):
+            return None
+        if sched is None:
+            import jarvis_schedule
+            sched = jarvis_schedule.get()
+        res = run(intent, sched, now, conversation=conversation_of(body), temporary=True,
+                  live=True)
+        if res is not None:
+            res.undo = []
+        return res
+    except Exception:                                   # noqa: BLE001 - the model answers
+        return None
 
 
 def _asking_peer(peer, local, client_surface: Optional[str] = None):

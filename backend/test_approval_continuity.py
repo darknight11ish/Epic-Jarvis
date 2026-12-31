@@ -258,7 +258,7 @@ def audit_lines():
 CONV = "conv-approval-0001"      # what the phone sends; _CID_OK allows it
 
 
-def _turn(events, *, answer=None, conversation_id=CONV, gate=None, stream_out=None,
+def _turn(events, *, messages=None, answer=None, conversation_id=CONV, gate=None, stream_out=None,
           status_delay=0.02, enabled_tools=("calculator",), request=None,
           private=False, announce=None, lane=None):
     """One local turn. Its model answers with `events`; `answer` is a second
@@ -269,7 +269,7 @@ def _turn(events, *, answer=None, conversation_id=CONV, gate=None, stream_out=No
     body = {"conversation_id": conversation_id} if conversation_id else {}
     body.update(request or {})
     summary = AG.run_local_turn(
-        [{"role": "user", "content": "how many is 2+2?"}], "jarvis-primary",
+        messages or [{"role": "user", "content": "how many is 2+2?"}], "jarvis-primary",
         ollama_url="http://127.0.0.1:11434",
         stream_out=stream_out if stream_out is not None else (lambda b: None),
         open_stream=opener,
@@ -744,6 +744,37 @@ def t_a_private_turn_leaves_it_owed_for_an_ordinary_one():
               repr(ran))
     finally:
         AG.TOOLS["calculator"].execute = real
+
+
+def t_an_unchecked_voice_leaves_it_owed():
+    """Atlas Live without voice training (2026-12-30): a TV could be speaking.
+    The owner's approved step is not run on such a turn, and the owner's
+    standing rules are not put in its prompt."""
+    AG.forget_owed()
+    ran = []
+    real = _count_runs(ran)
+    real_rules = AG.standing_rules_note
+    AG.standing_rules_note = lambda: "STANDING-RULE-MARK"
+    gate = Gate(wait=0.12)
+    said = [{"role": "user", "content": "how many is 2+2?",
+             "provenance": "voice_unverified", "live": True}]
+    try:
+        _turn([calc_call(), ("done", "stop")], gate=gate,
+              stream_out=_dead_stream_after_the_card())
+        _, calls = _turn([("content", "hello"), ("done", "stop")], gate=gate,
+                         messages=said, request={"temporary": True})
+        check("an unchecked voice does not run the owed step",
+              ran == [] and AG.owed_pending(CONV) is True, repr((ran, AG.owed_pending(CONV))))
+        check("...and its prompt has no standing rules",
+              "STANDING-RULE-MARK" not in json.dumps(messages_of(calls)))
+        _, calls = _turn([("content", "4."), ("done", "stop")], gate=gate)
+        check("the owner's next turn still gets the step", ran == [{"expression": "2+2"}],
+              repr(ran))
+        check("...with the standing rules",
+              "STANDING-RULE-MARK" in json.dumps(messages_of(calls)))
+    finally:
+        AG.TOOLS["calculator"].execute = real
+        AG.standing_rules_note = real_rules
 
 
 # --------------------------------------------------------------------------
@@ -1355,6 +1386,7 @@ if __name__ == "__main__":
                t_a_different_conversation_never_inherits_it,
                t_an_owed_step_ages_out_after_ten_minutes,
                t_a_private_turn_leaves_it_owed_for_an_ordinary_one,
+               t_an_unchecked_voice_leaves_it_owed,
                t_a_stop_all_after_the_approval_drops_the_step,
                t_a_stop_all_pressed_while_the_card_waited_drops_the_step,
                t_a_crisis_after_the_approval_drops_the_step,

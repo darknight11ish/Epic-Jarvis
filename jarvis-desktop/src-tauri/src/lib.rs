@@ -1760,6 +1760,7 @@ pub fn run() {
             stories::stories_get,
             stories::stories_do,
             stories::stories_family,
+            stories::stories_close,
             stories::open_stories,
             // View copy (view_copy.rs): the Brain's own card.
             view_copy::view_copy_get,
@@ -2212,6 +2213,7 @@ pub fn run() {
             live::live_act,
             live::live_mute,
             live::live_hold,
+            live::live_untrained,
             // "Look at this" and "Watch with me" (look.rs): read the session,
             // one verb on it, and the Never look at list.
             progress_box::get_progress_box,

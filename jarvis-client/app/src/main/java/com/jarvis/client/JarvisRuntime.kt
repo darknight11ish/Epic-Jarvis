@@ -3360,7 +3360,7 @@ object JarvisRuntime {
             onLive = { heard -> onLiveReply(heard) },
             onLiveSound = { liveAnswerSounded() },
             onLiveSideTalk = { liveSideTalk() },
-        ) { text, live, onRoute, onStatus, onDelta ->
+        ) { text, live, unverified, onRoute, onStatus, onDelta ->
             // The value `send` returns, not the shared flow read afterwards.
             // There is one `_reply`, so a typed message sent mid-answer would
             // cancel the spoken one and leave its own partial reply in there —
@@ -3374,7 +3374,12 @@ object JarvisRuntime {
             // `onStatus`: a card this spoken question waits on is said aloud,
             // and then how it ended (voice/CardVoice.kt).
             chatSession.send(
-                text, onDelta, onRoute = onRoute, provenance = com.jarvis.client.net.Provenance.VOICE,
+                text, onDelta, onRoute = onRoute,
+                provenance = if (unverified) {
+                    com.jarvis.client.net.Provenance.VOICE_UNVERIFIED
+                } else {
+                    com.jarvis.client.net.Provenance.VOICE
+                },
                 onStatus = onStatus,
                 // Said in Atlas Live: `live: true` on the message.
                 live = live,
@@ -14405,6 +14410,10 @@ object JarvisRuntime {
         return livePost(body)
     }
 
+    /** "Not now", "Don't remind me" or back on: only quieter or a reminder, so never held. */
+    suspend fun liveVoiceReminder(action: String): String? =
+        livePost(com.jarvis.client.voice.LiveRules.reminderBody(action))
+
     /** "Carry on" after a voice pause. Held on a stale link. */
     suspend fun liveCarryOn(): String? {
         actionBlocker()?.let { return it }
@@ -14430,6 +14439,47 @@ object JarvisRuntime {
         ApiError.NotFound -> LIVE_MISSING
         ApiError.BadToken -> "Your PC did not accept this phone's key. Pair it again."
         else -> "Could not reach your PC. Check the link, then try again."
+    }
+
+    // ------------- Atlas Live without voice training (the owner, 2026-12-30) ----
+
+    private val _liveUntrained = MutableStateFlow<Boolean?>(null)
+
+    /** The PC's switch: on, off, or null when it has not answered (or cannot). */
+    val liveUntrained: StateFlow<Boolean?> = _liveUntrained.asStateFlow()
+
+    private val _liveUntrainedNotice = MutableStateFlow<String?>(null)
+    val liveUntrainedNotice: StateFlow<String?> = _liveUntrainedNotice.asStateFlow()
+
+    /** A read: never held. */
+    suspend fun liveUntrainedRead() {
+        val r = api.liveWrite(com.jarvis.client.voice.LiveRules.untrainedBody(null))
+        if (r is ApiResult.Ok && r.value.first in 200..299) {
+            com.jarvis.client.voice.VoiceCheckRule.on(r.value.second)?.let { _liveUntrained.value = it }
+        }
+    }
+
+    /** ON is held on a stale link and raises ONE card on the PC. OFF is never held. */
+    suspend fun setLiveUntrained(on: Boolean) {
+        if (on) actionBlocker()?.let { _liveUntrainedNotice.value = it; return }
+        when (val r = api.liveWrite(com.jarvis.client.voice.LiveRules.untrainedBody(on))) {
+            is ApiResult.Ok -> {
+                val (code, body) = r.value
+                val said = com.jarvis.client.voice.VoiceCheckRule.words(body)
+                if (code !in 200..299) {
+                    _liveUntrainedNotice.value = said.ifBlank { liveError(body, code) }
+                    return
+                }
+                // An ON still waiting for its card must never show as on.
+                if (com.jarvis.client.voice.VoiceCheckRule.waiting(body)) {
+                    refreshPending()
+                } else {
+                    com.jarvis.client.voice.VoiceCheckRule.on(body)?.let { _liveUntrained.value = it }
+                }
+                _liveUntrainedNotice.value = said.takeIf { it.isNotBlank() }
+            }
+            is ApiResult.Failed -> _liveUntrainedNotice.value = liveFailed(r.error)
+        }
     }
 
     // --------------------- the ONE voice-check setting (the owner, 2026-11-03) ----
@@ -15355,7 +15405,12 @@ object JarvisRuntime {
         spoken: com.jarvis.client.net.FollowUpQueue.Spoken,
         stopsBefore: Int,
     ) {
-        when (followUps.add(words, com.jarvis.client.net.Provenance.VOICE, spoken)) {
+        val from = if (spoken.heard.unverifiedVoice) {
+            com.jarvis.client.net.Provenance.VOICE_UNVERIFIED
+        } else {
+            com.jarvis.client.net.Provenance.VOICE
+        }
+        when (followUps.add(words, from, spoken)) {
             com.jarvis.client.net.FollowUpQueue.Add.ADDED -> {
                 // Stop pressed while it was being heard: it waits, as the others do.
                 if (followUps.stops != stopsBefore) {
@@ -16103,6 +16158,13 @@ object JarvisRuntime {
                     break
                 }
                 if (here) {
+                    // Without voice training the PC hears this phone only while
+                    // it keeps saying it is unlocked.
+                    if ((now?.get("untrained") as? JsonPrimitive)?.content == "true") {
+                        runCatching {
+                            api.liveWrite(com.jarvis.client.voice.LiveRules.unlockedBody(screenLocked()))
+                        }
+                    }
                     val line = com.jarvis.client.voice.LiveRules.transition(before, now)
                     if (line.isNotEmpty()) sayLiveLine(line)
                     val lockEnd = liveLockEnd(SystemClock.elapsedRealtime())
@@ -16122,6 +16184,10 @@ object JarvisRuntime {
      * screen's "End Live when"; the owner's decision of 2026-09-28).
      */
     private fun liveLockEnd(nowMs: Long): String? {
+        // With no trained voice, the phone's lock is the only thing that says
+        // who is holding it, so a lock ends Live whatever "End Live when" says.
+        val open = (_liveStatus.value?.get("untrained") as? JsonPrimitive)?.content == "true"
+        if (open && screenLocked()) return "screen_lock"
         val security = settings.security.value
         return com.jarvis.client.data.SecurityRules.liveEndsNow(
             security,

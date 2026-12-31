@@ -16652,7 +16652,10 @@ One action per request; only these fixed words are read.
 
 | Body | What it does | Held on a stale link? |
 |---|---|---|
-| `{"do": "start", "device", "by"?: "button"\|"tray"\|"hotkey", "minutes"?, "conversation_id"?}` | Starts Live on that device (ends one on the other). **No card** ("What asks first" lists it as a fixed row, "Start Atlas Live - does it without asking"). 409 with `"needs": "voice"` and, in `error`, "Atlas Live didn't start: it needs your voice trained first - Settings, then Voice." (the phone's: "- Settings, then Train my voice.") until the owner's voice print and the better voice model are there; both apps add a button that goes there. On Standby it starts and says "Waking up, a few seconds"; otherwise it loads the everyday model. Returns `status` and the `say` line | Yes |
+| `{"do": "start", "device", "by"?: "button"\|"tray"\|"hotkey", "minutes"?, "conversation_id"?}` | Starts Live on that device (ends one on the other). **No card** ("What asks first" lists it as a fixed row, "Start Atlas Live - does it without asking"). 409 with `"needs": "voice"` and, in `error`, "Atlas Live didn't start: it needs your voice trained first - Settings, then Voice." (the phone's: "- Settings, then Train my voice.") until the owner's voice print and the better voice model are there; both apps add a button that goes there. **Unless** the switch below is on and there is no print at all (2026-12-30): then a `button`, `tray` or `hotkey` start gives an untrained session (never a voice start; the phone only with `"locked": false`, the PC only while Windows is unlocked, else 409 `"needs": "unlock"`). Its status has `untrained: true`, `untrained_words` and `reminder` (a sentence, or null) plus `voice_reminders`; its utterance replies carry `unverified_voice: true`; its chat turns are judged as `voice_unverified` (temporary: no memories, no history, no learning, no online AI). **Both apps send the message itself with `provenance: "voice_unverified"` (and `live: true`), and send it that way again in later history;** the PC still marks by its own record as a backstop, including a spoken question sent with a picture, and its learner skips such messages on every later turn. By voice: timers, reminders and to-dos are added and only a timer cancelled; web searches, lights, plugs and fans ask on a card; an approved step still owed waits for the owner's own turn. On Standby it starts and says "Waking up, a few seconds"; otherwise it loads the everyday model. Returns `status` and the `say` line | Yes |
+| `{"do": "untrained", "enabled"?: bool}` | "Use Atlas Live without voice training", **off by default**. No `enabled` reads it: `{on, waiting, default: false, words, message}`. `true` answers 202 while **one card** (`change_own_config`, tier `ask`) waits; `false` is immediate, withdraws a waiting card and ends an untrained session | Turning it on only |
+| `{"do": "unlocked", "device": "phone", "locked": bool}` | The phone's word, about once a second during an untrained session, that it is unlocked. `locked: true` (or anything unreadable) ends it; no word for 20 s stops the PC hearing it, 60 s ends it | **Never** |
+| `{"do": "voice_reminder", "action": "dismiss"\|"off"\|"on"}` | "Not now", "Don't remind me" and back on. No card | **Never** |
 | `{"do": "stop", "why"?: "owner"\|"app_lock"\|"locked"\|"screen_lock"\|"fgs_refused"\|"mic_permission"\|"mic_stopped", "device"?}` | Ends it. `screen_lock` ("The phone's screen locked.") is the phone's, under its "End Live when: Only when the phone's screen locks" (63.4). The last three are the PHONE's own microphone-service reasons (2026-10-17), each with its own sentence: `fgs_refused` ("Android ended it: it would not let Atlas Live use the microphone in the background."), `mic_permission` ("Atlas needs the microphone for Atlas Live. Allow it, then start Live again."), `mic_stopped` ("The microphone stopped. Start Atlas Live again from the Live screen."). **Any other `why`, or none, ends as `unknown`** ("Live ended.") - never `owner`, which both apps word "You ended it." | **Never** |
 | `{"do": "active", "device"?, "conversation_id"?}` | The owner typed, or tapped a quick answer, in Live: the quiet clock starts again, as a spoken sentence does. `conversation_id` names the session's chat when it has none yet (a voice or tray start; the first one wins). Nothing typed comes here (the words go to the chat route as usual); it can only keep open a session that is already on | **Never** |
 | `{"do": "extend", "minutes"?}` | More time (20 by default), never more than 2 hours ahead | Yes |
@@ -47914,12 +47917,15 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 | `page_save` | `page`, `text`, `was` (the `sha` it started from) | 409 if changed elsewhere; the old version is saved first |
 | `page_state` | `page`, `state`: `rough`, `working`, `read`, `agreed` | |
 | `page_order` | `pages[]` | |
+| `page_aside` | `page`, `back` | moves a mistaken page into the person's "pages put aside" folder, or back. Nothing is deleted. `what=person` lists them in `pages_aside[]` `{id, title}` |
+| `person_rename` | `name` | renames the person's folder and answers their new `person` id. 409 onto another person, or while a recording is coming in or being typed |
+| `preset_answer` | `act`: `switch`, `not_now` or `never` | the one tap on `preset_offer` (below). `switch` is the ordinary preset change to General with its own approval card |
 | `feedback` (model) | `page`, `kind`: `check`, `sources`, `read`, `outline`, `questions`, `eyes` (with `who`: `grandchild`, `named`, `there`, `stranger`), `people`; `text`, `part` | notes on a page; never a rewrite. `eyes` answers what such a reader MIGHT wonder (`notes[]` `{quote, might, ask}`, `viewpoint`, `part`, `parts`), never what a real person felt. `people` (counted by code) answers `people[]` `{name, lines, times}` and the `differ` facts |
 | `checkin` | `every`: `off`, `week`, `two`, `month`; `done` | where one story is: `lines[]`, `question`, `step`, `tree` (`stage` 0 to 7, `name`, `say`, `next`, and counts to draw it from), `checkin` `{every, last, days, due}`. Built by code |
 | `final_check` | - | `rows[]`, `ready`, `goal`, `said` |
 | `finish` | `title` | one Word file in "finished", only when the check is ready |
 | `export` | `title` | one draft Word file beside the person's folders |
-| `card` | `id`, `text`, `col`, `tag`, `by` (`me`/`them`), `before`, `file`, `page`, `rec`, `at`, `remove` | one board card |
+| `card` | `id`, `text`, `col`, `tag`, `by` (`me`/`them`/`atlas`, `atlas` being a question Atlas suggested), `before`, `file`, `page`, `rec`, `at`, `remove` | one board card. It moves only when `col` changes or `before` is sent |
 | `care` | `kind`: `avoid`, `gently`, `unwritten`, `helps`; `words`; or `remove` | "go gently" notes |
 | `note` | `id`, `words`, `mine`, `remove` | `mine` is hidden while "Family is here" is on |
 | `sitting` | `went`, `words` | answers one kind next step |
@@ -47958,6 +47964,15 @@ print wrongly; `warnings` says when the font has no letter at all.
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
 
 ### Questions from recordings (added 2026-12-27)
+
+**The preset offer (2026-12-30).** `GET /api/stories` (the desk) may carry `preset_offer`
+`{line, why, choices[{id, label}]}` when the preset in use is Coding, Tasks & Documents, Pictures & Screens or
+Medical Expert. It is sent once in a while (ten minutes apart at most), follows "don't suggest this again" and
+"stop suggesting presets", and nothing switches without the tap and the card. Story words in a chat turn get the
+same offer through the ordinary preset suggestion. General and General Uncensored are never offered away from.
+
+`cover_prompt` also answers `private_look[]`: the lines of `look[]` that quote a "go gently" note. Both apps leave
+them out while "Family is here" is on.
 
 `GET /api/stories?what=person` also answers `unsure`: a list of at most 12 open questions,
 `{id, kind, question, choices}` with, for `kind: "speaker"`, `{rec, speaker, sample, at}`. `kind` is
@@ -48287,6 +48302,11 @@ newest texts were looked through. The skip list and code hiding apply as for rea
 On a yes: the words read from each still-unchanged picture are written to a **new** note, `Atlas kept details (<date>).md`, in that folder; only if that write worked does each picture go to the Windows Recycle Bin. It refuses a drive that is not one of the PC's own disks, a drive whose Recycle Bin is off or too small for the file, and a machine whose policy skips the Recycle Bin. A picture that cannot be read, cannot be checked for secrets, or has no words is never offered. Passwords, keys and card numbers are hidden (`jarvis_scrub` for keys and tokens, then `jarvis_secrets`) before anything is listed or saved. The chat reply carries file names and pattern-matched details only, never a sentence from a picture, and no address that can be pressed; the note is an ordinary file, so it is read as outside text.
 
 ## 281. The Story desk from chat (added 2026-12-26)
+
+**Plain words come first (2026-12-30).** "Add an idea (or note) to Nana's story/board: ...", "save an idea for Dad's
+story about the shed" and "open Nana's story" are read by plain code (`jarvis_quick`), before the roadmap, which takes an idea only when the command says roadmap right after the verb; any other "add an idea" asks where it goes. A
+sentence about a family's story never goes to the public roadmap card. An addition raises the same one `story_add`
+card. An "idea" about a story that names nobody is asked about, never published.
 
 Two tools in `jarvis_agent.py`; the work is `jarvis_story_people.chat_sheet` /
 `chat_plan` / `chat_run`. **No route and no app screen:** an addition raises an
@@ -48727,7 +48747,7 @@ In chat or Atlas Live, "what has been tested?" gives the counts.
 `data` (base64, everything else). Anything else is `404`.
 
 **Changes have no route.** They come only from the owner's own words in chat
-("add this idea: ...", with or without a photo, link or document; "mark X done";
+("add an idea to the roadmap: ...", with or without a photo, link or document; "mark X done";
 "move X to in progress"), and each waits on one `roadmap_push` card (tier `ask`).
 On a yes Atlas commits to the branch `roadmap/from-atlas` and pushes it: never to
 main, never forced, and the owner's working files are not touched.

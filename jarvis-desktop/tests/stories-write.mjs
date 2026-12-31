@@ -72,8 +72,12 @@ function fakePc() {
     marks: [], board: [], care: [], notes: [], sittings: [], noticed: [], files: [], asked: [],
     profile: {}, progress: { board: {} }, years: { years: [], gaps: [] }, card: { waiting: false, said: "" },
     notice: false, goal: "unsure", next: "" });
-  const desk = { ok: true, state: "ready", folder: "C:/Stories", choices: [], said: "",
-    people: [{ id: "p_1", name: "Rose", recordings: 1, pages: 1, next: "" }], forms: [], shares: [], consents: [],
+  const offer = { line: "This is story work: the General preset would suit it better than Coding. Switch?",
+    why: "Both run the same model.", choices: [{ id: "switch", label: "Switch to General" },
+      { id: "not_now", label: "Not now" }, { id: "never", label: "Don't suggest this again" }] };
+  const desk = { ok: true, preset_offer: offer, state: "ready", folder: "C:/Stories", choices: [], said: "",
+    people: [{ id: "p_1", name: "Rose", recordings: 1, pages: 1, next: "" },
+      { id: "p_2", name: "Bo", recordings: 0, pages: 0, next: "" }], forms: [], shares: [], consents: [],
     fact_kinds: [{ id: "memory", name: "Memory" }], prompts: [], guide: [],
     manners: [{ id: "story", name: "Like a story" }], voices: [{ id: "same", name: "Same as Atlas" }],
     columns: [{ id: "ask", name: "To ask" }], tags: [], care_kinds: [], goals: [], noticed_kinds: [], went: [],
@@ -91,7 +95,8 @@ function fakePc() {
     if (q.what === "recording") {
       return { ok: true, ...recording(), lines, speakers: ["Speaker 1", "Speaker 2"], piece: 15, marks: [
         { id: "m_1", rec: "r_1", at: 5, words: "coffee" },
-        { id: "m_2", rec: "r_1", at: 16, until: 20, out: true, words: "PRIVATE BIT" }] };
+        { id: "m_2", rec: "r_1", at: 16, until: 20, out: true, words: "PRIVATE BIT" },
+        { id: "m_3", rec: "r_1", at: 8, until: 9, out: true, words: "MID LINE" }] };
     }
     if (q.what === "audio") {
       const from = Number(q.from);
@@ -150,12 +155,22 @@ function fakePc() {
   }
 
   window.__pc = pc;
+  window.__destroyed = 0;
+  window.__streams = [];
+  const media = navigator.mediaDevices;
+  const real = media.getUserMedia.bind(media);
+  media.getUserMedia = async (want) => {
+    const stream = await real(want);
+    window.__streams.push(stream);
+    return stream;
+  };
   window.__TAURI__ = { event: { listen: async () => () => {} }, core: { invoke: async (command, args) => {
     if (command === "story_grammar") {
       const at = args.text.indexOf("the the");
       return at < 0 ? [] : [{ from: at, to: at + 7, kind: "repeat", say: "Twice?", words: ["the"] }];
     }
     if (command === "stories_family") return null;
+    if (command === "stories_close") { window.__destroyed += 1; return null; }
     const body = command === "stories_get" ? args.query : args.body;
     calls.push({ command, body: { ...body, data: body.data && body.data.length, wav: body.wav && body.wav.length } });
     const answer = command === "stories_get" ? get(body) : post(body);
@@ -181,6 +196,15 @@ const until = async (fn, what, ms = 8000) => {
     await page.waitForTimeout(100);
   }
 };
+
+await check("opening the desk on a preset not set up for writing offers General, and never switches itself", async () => {
+  await until(async () => page.locator("#st-preset-offer").isVisible(), "the offer");
+  assert.equal((await sent("preset_answer")).length, 0);
+  await page.getByRole("button", { name: "Not now" }).click();
+  await until(async () => (await sent("preset_answer")).length === 1, "the answer");
+  assert.equal((await sent("preset_answer"))[0].act, "not_now");
+  assert.equal(await page.locator("#st-preset-offer").count(), 0);
+});
 
 await page.getByText("Rose").first().click();
 await page.click("#st-tab-listen");
@@ -215,6 +239,30 @@ await check("a recording plays in pieces and the line being said lights up", asy
   assert.equal(await page.locator("#st-listen .sw-play").textContent(), "Play");
 });
 
+await check("a kept-out moment that starts in the middle of a line is crossed through", async () => {
+  const out = await page.locator(".sw-line.out").allInnerTexts();
+  assert.ok(out.some((t) => t.includes("coffee") && t.includes("Kept out")), JSON.stringify(out));
+});
+
+await check("a microphone that drops mid-recording still ends and keeps what it heard", async () => {
+  const finishes = async () => (await sent("upload_finish")).filter((b) => !b.cancel).length;
+  const before = await finishes();
+  await page.getByRole("button", { name: "Start recording" }).click();
+  await until(async () => page.locator(".sw-recbar").isVisible(), "the recording to start");
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    for (const track of window.__streams.at(-1).getTracks()) {
+      track.stop();
+      track.dispatchEvent(new Event("ended"));
+    }
+  });
+  await page.waitForTimeout(1000);
+  const stop = page.locator(".sw-recbar").getByRole("button", { name: "Stop and keep" });
+  if (await stop.isVisible()) await stop.click();
+  await until(async () => (await finishes()) === before + 1, "the recording to be finished");
+  await until(async () => !(await page.locator(".sw-recbar").isVisible()), "the recording bar to go");
+});
+
 await check("Listen with me is off until pressed, and its question can go on the board", async () => {
   assert.equal((await sent("listen")).length, 0);
   await page.getByRole("button", { name: "Listen with me: off" }).click();
@@ -222,6 +270,7 @@ await check("Listen with me is off until pressed, and its question can go on the
   await page.getByRole("button", { name: "Put this question on the board" }).click();
   await until(async () => (await sent("card")).length === 1, "the card");
   assert.equal((await sent("card"))[0].col, "ask");
+  assert.equal((await sent("card"))[0].by, "atlas");
 });
 
 await page.click("#st-tab-write");
@@ -265,6 +314,31 @@ await check("a page changed somewhere else keeps the words and offers a copy", a
   await until(async () => page.getByRole("button", { name: "Copy my words" }).isVisible(), "the warning", 6000);
   assert.ok((await box.inputValue()).includes("MY NEW WORDS"));
   assert.match(await page.locator(".sw-conflict").innerText(), /changed somewhere else/);
+});
+
+await check("the close button waits while words are unsaved, then closes on a second go", async () => {
+  assert.equal(await page.evaluate(async () => window.Stories.beforeClose()), false);
+  assert.equal(await page.evaluate(() => window.__destroyed), 0);
+  assert.equal(await page.evaluate(async () => window.Stories.beforeClose()), true);
+  assert.equal(await page.evaluate(() => window.__destroyed), 1);
+});
+
+await check("picking another person does not throw away unsaved writing", async () => {
+  await page.evaluate(() => window.Stories.openPerson("p_2"));
+  assert.equal(await page.evaluate(() => window.Stories.state.personId), "p_1");
+  assert.ok((await box.inputValue()).includes("MY NEW WORDS"));
+});
+
+await check("a mistaken page can be set aside, after a second press", async () => {
+  await page.evaluate(() => { window.__pc.changedElsewhere = false; });
+  await page.locator("#st-write").getByRole("button", { name: "Open the other version" }).click();
+  await page.locator("#st-write").getByRole("button", { name: "My words here will go. Open it?" }).click();
+  await until(async () => !(await box.inputValue()).includes("MY NEW WORDS"), "the other version");
+  await page.getByRole("button", { name: "Set this page aside" }).click();
+  assert.equal((await sent("page_aside")).length, 0);
+  await page.getByRole("button", { name: "Set it aside? It is not deleted" }).click();
+  await until(async () => (await sent("page_aside")).length === 1, "the move");
+  await page.locator("#st-write .sw-item", { hasText: "The green stove" }).click();
 });
 
 await check("Through other eyes and Who is in this show what the PC said", async () => {

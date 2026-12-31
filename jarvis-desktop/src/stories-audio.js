@@ -98,6 +98,8 @@
 
   const busyRecorders = new Set();
 
+  window.Stories.recordingBusy = () => busyRecorders.size > 0;
+
   window.addEventListener("beforeunload", (event) => {
     if (!busyRecorders.size) return;
     event.preventDefault();
@@ -115,6 +117,8 @@
     let seq = 0;
     let restarted = false;
     let media = null;
+    let stopped = null;
+    let dropped = false;
     let stream = null;
     let audio = null;
     let analyser = null;
@@ -170,7 +174,14 @@
           if (waitingBytes >= SEND_BYTES) pump(false);
         });
       };
+      // Kept from the start: a recorder the microphone dropped out of has already stopped.
+      stopped = new Promise((done) => media.addEventListener("stop", done));
       media.start(1000);
+      stream.getTracks().forEach((track) => track.addEventListener("ended", () => {
+        if (state.status !== "recording" && state.status !== "paused") return;
+        dropped = true;
+        stop();
+      }));
       audio = new AudioContext();
       analyser = audio.createAnalyser();
       analyser.fftSize = 512;
@@ -261,10 +272,8 @@
       before = elapsed();
       clearInterval(ticker);
       set({ status: "finishing", level: 0, seconds: before });
-      await new Promise((done) => {
-        media.onstop = done;
-        media.stop();
-      });
+      if (media.state !== "inactive") media.stop();
+      await Promise.race([stopped, sleep(3000)]);
       stopTracks(stream);
       if (audio) audio.close();
       await chain;
@@ -289,7 +298,9 @@
       upload = "";
       busyRecorders.delete(api);
       everything.length = 0;
-      set({ status: "done", said: reply.said || "", rec: reply.rec || "" });
+      const said = dropped ? "The microphone stopped, so the recording ended there. What it heard is saved."
+        : reply.said || "";
+      set({ status: "done", said, rec: reply.rec || "" });
       return true;
     }
 

@@ -57,6 +57,7 @@ def check(name, cond, detail=""):
 def good(**over):
     """Stand-ins for a PC where everything is there and loaded."""
     kw = dict(voice_ready=lambda d: None,
+              untrained_ok=lambda d: False,
               speech=lambda: {"stt_available": True, "tts_available": True},
               model_choice=lambda: {"model": "gemma4:26b", "available": True},
               loaded=lambda url: {"gemma4:26b:latest"},

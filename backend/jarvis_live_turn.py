@@ -445,6 +445,12 @@ def turn(wav: bytes, ctx: dict | None = None) -> dict:
     # made of it and the PC says so in fixed words (never anything heard).
     if facts.get("is_owner") is False or facts.get("owner") is False:
         return {"ok": True, "not_owner": True, "speech": []}
+    if facts.get("unverified_voice") is True:
+        # This stream speaks every sentence, private ones included, and keeps
+        # its own short history: not for a voice nobody checked.
+        forget(str(ctx.get("device") or "phone"))
+        return {"ok": False, "why": "This Live connection needs your voice trained first.",
+                "speech": []}
     text = str(facts.get("text") or "").strip()
     if not text:
         return {"ok": True, "text": "", "speech": []}

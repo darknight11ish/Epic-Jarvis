@@ -244,6 +244,7 @@ async function readDesk() {
     return null;
   }
   state.desk = desk;
+  presetOffer(desk.preset_offer);
   emit("desk", desk);
   return desk;
 }
@@ -263,6 +264,19 @@ async function reload() {
   return person;
 }
 
+/* The PC offers, once, a preset set up for writing. It stays until one of its buttons is pressed. */
+function presetOffer(offer) {
+  if (!offer || $("st-preset-offer")) return;
+  const bar = el("div", { id: "st-preset-offer", class: "st-card", role: "status" },
+    el("p", { title: offer.why }, offer.line), el("p", { class: "st-quiet-text" }, offer.why),
+    el("div", { class: "st-row" }, offer.choices.map((c) => el("button", { type: "button", class: "st-btn",
+      "data-k": `preset-${c.id}`, onclick: async () => {
+        bar.remove();
+        say(await send({ do: "preset_answer", act: c.id }));
+      } }, c.label))));
+  document.body.append(bar);
+}
+
 async function refresh() {
   if (!(await readDesk())) return;
   const people = state.desk.people || [];
@@ -271,8 +285,32 @@ async function refresh() {
   draw();
 }
 
+/* Coming back to the window re-reads who is listed (someone may have been added
+   from chat or the phone). Nothing is redrawn unless the list changed, so a
+   half-typed box is left alone. */
+const listed = (desk) => JSON.stringify((desk.people || []).map((p) => [p.id, p.name]));
+async function refreshPeople() {
+  if (!state.desk || state.desk.state !== "ready") return;
+  const desk = await get({ what: "desk" });
+  if (!desk.ok) return;
+  presetOffer(desk.preset_offer);              // the PC sends it once, so it is shown, never dropped
+  if (listed(desk) === listed(state.desk)) return;
+  await refresh();
+}
+
+/* Asked before another person is opened; false means "stay, something is not saved". */
+const guards = [];
+const guard = (fn) => guards.push(fn);
+const settled = async () => {
+  for (const ok of guards) if (!(await ok())) return false;
+  return true;
+};
+
 async function openPerson(id, tab) {
   if (state.family && state.personId && id !== state.personId) return;
+  if (state.personId && id !== state.personId) {
+    if (!(await settled())) return;
+  }
   const changed = id !== state.personId;
   if (changed) {
     closeDrawer();
@@ -335,10 +373,11 @@ async function setFamily(on_) {
 }
 
 const Stories = { get, do: send, say, state, on, emit, el, toast, drawer, closeDrawer, talkButton, box,
-  confirmButton, upload, picture, openPerson, showTab, refresh, reload, setFamily, base64 };
+  confirmButton, upload, picture, guard, settled, openPerson, showTab, refresh, reload, setFamily, base64 };
 window.Stories = Stories;
 
 function boot() {
+  window.addEventListener("focus", refreshPeople);
   for (const [n, name] of TABS.entries()) {
     const button = $(`st-tab-${name}`);
     button.addEventListener("click", () => showTab(name));

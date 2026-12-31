@@ -299,7 +299,7 @@ def _chapters(pages: list) -> list:
     """(heading, [blocks]) for each page file, read the way the Word copy reads it."""
     out = []
     for name, text in pages:
-        blocks = [b.strip() for b in re.split(r"\n\s*\n", text.replace("\r", "")) if b.strip()]
+        blocks = [b.strip() for b in re.split(r"\n\s*\n", D.apart(text)) if b.strip()]
         head = name
         if blocks and re.match(r"#\s+", blocks[0]):
             first, _, rest = blocks[0].partition("\n")
@@ -518,7 +518,9 @@ def of(folder: Path, notes: dict) -> tuple:
     text = "\n\n".join(t for _n, t in pages)
     waiting = [r["name"] for r in D.people_named(text, D._all_said(folder)) if answers.get(r["name"], "") in ("", "change")]
     if waiting:
-        warn.append("Still to sort out before you share it: " + ", ".join(waiting[:8]) + ". The list may include places.")
+        warn.append("Atlas noticed these names, and they are not sorted out yet: " + ", ".join(waiting[:8])
+                    + ". Answer for each under \"Print family copies\". The list may include places, and can miss a name.")
+    warn.extend(D.left_out_warning(folder, notes, files))
     if book["missing"]:
         warn.append(f"{book['missing']} letter{'s' if book['missing'] != 1 else ''} in these pages can't be drawn "
                     f"in the {book['font']} font, so check those words.")

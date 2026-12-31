@@ -136,6 +136,9 @@ fn hide(app: &AppHandle) {
 /// Opens (once) and places the frame. Clicks go through it to the program
 /// underneath, it never takes the keyboard, and captures do not see it.
 fn show(app: &AppHandle, at: Outline) -> Result<(), String> {
+    let Some(_opening) = crate::windows::claim_open(OUTLINE_LABEL) else {
+        return Ok(());
+    };
     let window = match app.get_webview_window(OUTLINE_LABEL) {
         Some(window) => window,
         None => tauri::WebviewWindowBuilder::new(

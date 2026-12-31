@@ -150,10 +150,13 @@ export function liveSlow(status) {
 }
 
 /** "none", "ask" or "hand_off" for an answer still not started. */
-export function liveSlowStep(choice, waitedS, { wordsCame = false, offered = false, cardShown = false, working = 0 } = {}) {
+export function liveSlowStep(choice, waitedS, { wordsCame = false, offered = false, cardShown = false, working = 0, unverified = false } = {}) {
   const c = SLOW_CHOICES.includes(choice) ? choice : SLOW_DEFAULT;
   const waited = Number(waitedS);
   if (!Number.isFinite(waited)) return "none";
+  // A voice nobody checked has no background errands (the PC refuses them), so
+  // moving would only cancel the answer: nothing is offered or done.
+  if (unverified) return "none";
   if (c === "said" || wordsCame || offered || cardShown || waited < SLOW_SECONDS ||
       (Number(working) || 0) >= MAX_WORKING) return "none";
   return c === "ask" ? "ask" : "hand_off";
