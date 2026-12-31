@@ -42,6 +42,7 @@
     <link rel="stylesheet" href="motion.css" />
     <script type="module" src="motion-on.js"></script>
     <link rel="stylesheet" href="font-choice.css" />
+    <link rel="stylesheet" href="liquid.css" />
     <script type="module" src="font-choice.js"></script>
   </head>
   <body>
@@ -123,6 +124,15 @@
               <span class="rail-label">Projects</span>
             </button>
           </li>
+          <!-- Privacy (the owner's screen rework of 2026-12-30): one page to see
+               the main privacy controls and what may leave the PC (privacy-page.js). -->
+          <li>
+            <button class="rail-item" role="tab" id="tab-privacy" data-goto="privacy"
+                    aria-selected="false" aria-controls="view-privacy" tabindex="-1">
+              <span class="rail-glyph" aria-hidden="true">◎</span>
+              <span class="rail-label">Privacy</span>
+            </button>
+          </li>
           <!-- Tutorials is an everyday tab, not one of the four behind
                "Advanced", so it sits above that group — and in the same
                order as `VIEWS` in brain.js, which is the order the arrows,
@@ -133,7 +143,7 @@
             <button class="rail-item" role="tab" id="tab-tutorials" data-goto="tutorials"
                     aria-selected="false" aria-controls="view-tutorials" tabindex="-1">
               <span class="rail-glyph" aria-hidden="true">❐</span>
-              <span class="rail-label">Tutorials and the FAQ</span>
+              <span class="rail-label">Help</span>
             </button>
           </li>
           <!-- The other four views are unchanged and still fully wired — see
@@ -491,17 +501,25 @@
         <!-- ── Memory ─────────────────────────────────────────────────── -->
         <section class="view view-panes" id="view-memory" role="tabpanel"
                  aria-labelledby="tab-memory" hidden>
+          <!-- Tabs (the owner's screen rework of 2026-12-30; view-tabs.js): the
+               same cards, one group at a time. -->
+          <div class="view-tabs" role="group" aria-label="Show">
+            <button type="button" data-tab-pick="waiting" aria-pressed="true">Waiting and learning</button>
+            <button type="button" data-tab-pick="about" aria-pressed="false">About you</button>
+            <button type="button" data-tab-pick="people" aria-pressed="false">People and topics</button>
+            <button type="button" data-tab-pick="notes" aria-pressed="false">Notes and wiki</button>
+          </div>
           <div class="panes">
             <!-- "Waiting for you" comes FIRST (the owner, 2026-11-03). The HUD's
                  "N memory cards waiting for you" notice is the way into this
                  tab, and the cards he came to decide were below nine other
                  cards. One card, one decision, unchanged - only its place in
                  the page moved. -->
-            <div class="card card-wide" id="memory-waiting-card" data-menu-id="brain.memory.waiting">
+            <div class="card card-wide" id="memory-waiting-card" data-tab="waiting" data-menu-id="brain.memory.waiting">
               <h2>Waiting for you</h2>
               <div id="memory-proposals"></div>
             </div>
-            <div class="card card-wide" id="learning-card" data-menu-id="brain.memory.learning">
+            <div class="card card-wide" id="learning-card" data-tab="waiting" data-menu-id="brain.memory.learning">
               <h2>Learning</h2>
               <p class="note">
                 After a conversation goes quiet, Atlas reads back what
@@ -537,7 +555,7 @@
                  85): an export from ChatGPT, Claude, Gemini or DeepSeek, picked on this
                  PC. Every fact it finds waits under "Waiting for you". The
                  note is HISTORY_IMPORT.about, word for word. -->
-            <div class="card card-wide" id="history-import-card" data-menu-id="brain.memory.history-import">
+            <div class="card card-wide" id="history-import-card" data-tab="waiting" data-menu-id="brain.memory.history-import">
               <h2>Bring in old chats</h2>
               <p class="note" id="history-import-note">Atlas reads only what you wrote in those chats - never the other assistant's replies - on this PC, with the AI model on this PC. Every possible fact waits under “Waiting for you” for your yes, one at a time; nothing is saved by itself. The chats are not added to your History. It can take hours for a big export, and Atlas may answer more slowly while it runs.</p>
               <p class="history-import-words" id="history-import-words" role="status" aria-live="polite"></p>
@@ -551,12 +569,12 @@
                  has one of four modes. The words are topics.js's WORDS, word for
                  word; brain.js paints the body. Topic names are the owner's words,
                  so they are drawn as text only and hidden with the private lists. -->
-            <div class="card card-wide" id="topics-card" data-menu-id="brain.memory.topics">
+            <div class="card card-wide" id="topics-card" data-menu-id="brain.memory.topics" data-tab="people">
               <h2 id="topics-title" tabindex="-1">Topics</h2>
               <p class="note" id="topics-intro"></p>
               <div id="topics-body"></div>
             </div>
-            <div class="card card-wide" id="memory-auto-card" data-menu-id="brain.memory.auto">
+            <div class="card card-wide" id="memory-auto-card" data-tab="waiting" data-menu-id="brain.memory.auto">
               <h2>Saved automatically</h2>
               <!-- auto-learn.js HISTORY_NOTE, word for word. -->
               <p class="note" id="memory-auto-note">Deleting a conversation from History does not forget facts learned from it - use Forget here.</p>
@@ -567,7 +585,7 @@
               <div id="memory-saved-line" role="status"></div>
               <div id="memory-auto-list"></div>
             </div>
-            <div class="card card-wide" id="memory-profile-card" data-menu-id="brain.memory.profile">
+            <div class="card card-wide" id="memory-profile-card" data-tab="about" data-menu-id="brain.memory.profile">
               <!-- "Always keep in mind" (memory-profile.js): PROFILE_TITLE and
                    PROFILE_DETAIL, word for word. Right under "Saved automatically",
                    where the phone puts it too. -->
@@ -575,7 +593,7 @@
               <p class="note" id="memory-profile-note">Atlas reads these with every question, word for word. Keep it short.</p>
               <div id="memory-profile"></div>
             </div>
-            <div class="card card-wide" id="memory-shared-card" data-menu-id="brain.memory.between-us">
+            <div class="card card-wide" id="memory-shared-card" data-tab="about" data-menu-id="brain.memory.between-us">
               <!-- "Between us" (memory-shared.js): SHARED_TITLE and
                    SHARED_DETAIL, word for word. Right under "Always keep in
                    mind". -->
@@ -583,7 +601,7 @@
               <p class="note" id="memory-shared-note">Shared jokes and nicknames. Atlas may bring one up when it fits - never in Plain manner.</p>
               <div id="memory-shared"></div>
             </div>
-            <div class="card card-wide" id="memory-aboutyou-card">
+            <div class="card card-wide" id="memory-aboutyou-card" data-tab="about">
               <!-- "About you" (about-card.js): ABOUT_TITLE and ABOUT_DETAIL,
                    word for word. Right under "Between us". -->
               <h2>About you</h2>
@@ -612,7 +630,7 @@
               <p class="note" id="person-dossier-note">What Atlas already keeps about one person, from this PC's own records. Nothing here is written by the model, and nothing is changed by reading it.</p>
               <div id="person-dossier"></div>
             </div>
-            <div class="card card-wide" id="memory-known-card" data-menu-id="brain.memory.known">
+            <div class="card card-wide" id="memory-known-card" data-tab="about" data-menu-id="brain.memory.known">
               <h2>What Atlas knows about you</h2>
               <p class="note">
                 Retired facts are shown, greyed. Forgetting stops a fact being
@@ -637,7 +655,7 @@
               <div id="memory-facts"></div>
             </div>
             <!-- The wiki builder (backend/wiki.patch; wiki.js). -->
-            <div class="card card-wide" id="wiki-card" data-menu-id="brain.memory.wiki">
+            <div class="card card-wide" id="wiki-card" data-tab="notes" data-menu-id="brain.memory.wiki">
               <h2>Wiki</h2>
               <p class="note">
                 Put .md or .txt files in your vault's <code>Jarvis Wiki/Sources</code>
@@ -651,7 +669,7 @@
             <!-- Deep questions (backend/big-model.patch; deep.js). The box
                  stays put across repaints so typing is never lost; only the
                  line above it and the list below are redrawn. -->
-            <div class="card card-wide" id="deep-card" data-menu-id="brain.memory.deep">
+            <div class="card card-wide" id="deep-card" data-tab="notes" data-menu-id="brain.memory.deep">
               <h2>Deep questions</h2>
               <p class="note">
                 Ask one question you want a careful answer to. The big model
@@ -682,7 +700,7 @@
                  Deliberately no data-menu-id yet: the menu catalogue is
                  generated from backend/jarvis_menus.py, and the Notes row is
                  owed with that generator's own lane, not hand-added here. -->
-            <div class="card card-wide" id="notes-card">
+            <div class="card card-wide" id="notes-card" data-tab="notes">
               <h2>Notes</h2>
               <p class="note">
                 Your whole Obsidian vault: search every note, open one and edit
@@ -946,8 +964,17 @@
 
         <section class="view view-panes" id="view-work" role="tabpanel"
                  aria-labelledby="tab-work" hidden>
+          <!-- Tabs (the owner's screen rework of 2026-12-30; view-tabs.js): the
+               same cards, one group at a time. -->
+          <div class="view-tabs" role="group" aria-label="Show">
+            <button type="button" data-tab-pick="focus" aria-pressed="true">Focus and widgets</button>
+            <button type="button" data-tab-pick="chats" aria-pressed="false">Chats for me</button>
+            <button type="button" data-tab-pick="habits" aria-pressed="false">Habits and health</button>
+            <button type="button" data-tab-pick="money" aria-pressed="false">Money</button>
+            <button type="button" data-tab-pick="study" aria-pressed="false">Study and stories</button>
+          </div>
           <div class="panes">
-            <div class="card card-wide" id="focus-card" data-menu-id="brain.work.focus">
+            <div class="card card-wide" id="focus-card" data-tab="focus" data-menu-id="brain.work.focus">
               <h2>Focus session</h2>
               <p class="note">A timer plus Quiet. On the PC, Atlas watches which app or site is in front and says so when you drift - out loud, on the PC only. It keeps counts, never what it saw, and nothing leaves the PC. Off unless you start it.</p>
               <div id="focus"></div>
@@ -962,7 +989,7 @@
               <p class="note">Or say "focus for 30 minutes". While one runs: "lock on this", "snooze", "I'm doing research", "I need a minute", "pause", "how am I doing?".</p>
               <div id="focus-report"></div>
             </div>
-            <div class="card card-wide" id="chatbot-card" data-menu-id="brain.work.chatbot" data-menu-group="chatbots">
+            <div class="card card-wide" id="chatbot-card" data-tab="chats" data-menu-id="brain.work.chatbot" data-menu-group="chatbots">
               <h2>Talk to a chatbot for me</h2>
               <p class="note">Atlas asks an AI chatbot about something for you, and writes its own follow-up questions on this PC, within limits you set. One approval card covers the whole conversation. While it does this, Atlas knows only your goal - not your memory, email, calendar, notes or files.</p>
               <p class="note" id="chatbot-version"></p>
@@ -1016,7 +1043,7 @@
                  JARVIS-API section 65). The details rows are painted by brain.js
                  (paintSupportRows); the live chat, its offer and its transcript by
                  paintSupport. -->
-            <div class="card card-wide" id="support-card" data-menu-id="brain.work.support" data-menu-group="chatbots">
+            <div class="card card-wide" id="support-card" data-tab="chats" data-menu-id="brain.work.support" data-menu-group="chatbots">
               <h2>Chat with customer support for me</h2>
               <p class="note">Atlas chats with a company's customer support for you (Groupon first), in your name, in a browser window on the PC. One approval card lists exactly which of your details it may give. Every offer - a refund, a credit, a cancellation - gets its own card, and nothing is accepted before you approve it.</p>
               <p class="note" id="support-version"></p>
@@ -1064,7 +1091,7 @@
                  with buttons on them. No score, streak or percentage anywhere, no
                  approval card, nothing learned. The phone draws the same two cards
                  (HabitsMoodPlate.kt). -->
-            <div class="card card-wide" id="habits-card" data-menu-id="brain.work.habits">
+            <div class="card card-wide" id="habits-card" data-tab="habits" data-menu-id="brain.work.habits">
               <h2>Habits</h2>
               <p class="note" id="habits-note"></p>
               <div id="habits-list"></div>
@@ -1093,7 +1120,7 @@
                 <p class="note" id="dc-status" role="status" aria-live="polite"></p>
               </div>
             </div>
-            <div class="card card-wide" id="mood-card" data-menu-id="brain.work.mood">
+            <div class="card card-wide" id="mood-card" data-tab="habits" data-menu-id="brain.work.mood">
               <h2>Mood</h2>
               <p class="note" id="mood-note"></p>
               <div id="mood-body"></div>
@@ -1103,7 +1130,7 @@
                  money, sleep, anything. The newest entries and this month's plain
                  total, never a score. Start, log, remove one entry, rename, and
                  delete a whole tracker after an "are you sure?". No card. -->
-            <div class="card card-wide" id="trackers-card">
+            <div class="card card-wide" id="trackers-card" data-tab="habits">
               <h2>Trackers</h2>
               <p class="note" id="trackers-note"></p>
               <div id="trackers-body"></div>
@@ -1113,20 +1140,20 @@
                  own training style and the settings the coach reads. No built-in
                  plan, no approval card, nothing learned. The phone draws the same
                  card (WorkoutPlate.kt). -->
-            <div class="card card-wide" id="workout-card" data-menu-id="brain.work.workout">
+            <div class="card card-wide" id="workout-card" data-tab="habits" data-menu-id="brain.work.workout">
               <h2>Workout coach</h2>
               <p class="note" id="workout-note"></p>
               <div id="workout-body"></div>
             </div>
             <!-- The door to the Story desk's own window (stories.rs `open_stories`,
                  the same window the tray opens). Navigation only. -->
-            <div class="card card-wide" id="stories-card" data-menu-id="brain.work.stories">
+            <div class="card card-wide" id="stories-card" data-tab="study" data-menu-id="brain.work.stories">
               <h2>Story desk</h2>
               <p class="note">Record your family's stories and write them in your own words. It opens in its own window.</p>
               <button id="stories-open" data-voice-press class="btn small" type="button">Open the Story desk</button>
               <p class="note" id="stories-open-note" role="status"></p>
             </div>
-            <div class="card card-wide" id="widgets-card" data-menu-id="brain.work.widgets">
+            <div class="card card-wide" id="widgets-card" data-tab="focus" data-menu-id="brain.work.widgets">
               <h2>Widgets</h2>
               <p class="note" id="widgets-detail">Describe a small widget and Atlas makes a preview: a heading, numbers, short lists, a bar and up to four buttons, from a fixed menu. You see the preview first, and nothing is added until you tap Add. Delete removes one at once.</p>
               <div id="widgets"></div>
@@ -1140,11 +1167,11 @@
               <p class="note" id="widgets-hint">For example: "my next 3 reminders, my to-do count and a 10-minute timer button". You can also say "make me a widget showing ..." to Atlas. Show one on your desktop from the widget window's "Your widget" list, or on your phone's home screen as an Atlas widget.</p>
             </div>
             <!-- "Subscriptions and posts" (my-lists.js): the two lists, with buttons. -->
-            <div class="card card-wide" id="my-lists-card">
+            <div class="card card-wide" id="my-lists-card" data-tab="money">
               <h2>Subscriptions and posts</h2>
               <div id="my-lists"></div>
             </div>
-            <div class="card card-wide" id="quiz-card" data-menu-id="brain.work.quiz" data-menu-group="study">
+            <div class="card card-wide" id="quiz-card" data-tab="study" data-menu-id="brain.work.quiz" data-menu-group="study">
               <h2>Quiz me on a text</h2>
               <p class="note" id="quiz-intro">Paste some text and Atlas writes a few questions about it. Your answers are marked by the model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.</p>
               <p class="note" id="quiz-outside">This text is treated as outside text: Atlas never learns facts from it.</p>
@@ -1177,12 +1204,12 @@
               <div id="watch-along-block" class="yt-block" data-menu-id="brain.work.quiz.watch" data-menu-group="study" hidden></div>
               <div id="quiz-run" aria-live="polite"></div>
             </div>
-            <div class="card card-wide" id="decks-card" data-menu-id="brain.work.decks" data-menu-group="study">
+            <div class="card card-wide" id="decks-card" data-tab="study" data-menu-id="brain.work.decks" data-menu-group="study">
               <h2>My study decks</h2>
               <p class="note" id="decks-intro"></p>
               <div id="decks-body"></div>
             </div>
-            <div class="card card-wide" id="retirement-card" data-menu-id="brain.work.retirement" data-menu-group="finance">
+            <div class="card card-wide" id="retirement-card" data-tab="money" data-menu-id="brain.work.retirement" data-menu-group="finance">
               <h2 id="retirement-title">Retirement what-if</h2>
               <div id="retirement-body"></div>
             </div>
@@ -1240,6 +1267,12 @@
           </div>
         </section>
 
+        <!-- ── Privacy (privacy-page.js draws it) ────────────────── -->
+        <section class="view view-panes" id="view-privacy" role="tabpanel"
+                 aria-labelledby="tab-privacy" hidden>
+          <div class="panes" id="privacy-root"></div>
+        </section>
+
         <!-- ── Tutorials and the FAQ (tutorials.js draws it, the owner's own
              request of 2026-10-05: the same tutorials the phone shows, with
              reading progress kept on this PC). It is the ONE Help place since
@@ -1250,8 +1283,24 @@
              (`brain.tab.tutorials`). ─────────────────────────────────────── -->
         <section class="view view-panes" id="view-tutorials" role="tabpanel"
                  aria-labelledby="tab-tutorials" hidden>
-          <div class="panes">
-            <div id="tutorials-root"></div>
+          <!-- Help (the owner's screen rework of 2026-12-30): four tabs
+               (view-tabs.js); help-page.js draws "Start here" and "Rules". The
+               view's key stays `tutorials`, so every door to it still works. -->
+          <div class="view-tabs" role="group" aria-label="Show">
+            <button type="button" data-tab-pick="start" aria-pressed="true">Start here</button>
+            <button type="button" data-tab-pick="everything" aria-pressed="false">Everything Atlas can do</button>
+            <button type="button" data-tab-pick="tutorials" aria-pressed="false">Tutorials and the FAQ</button>
+            <button type="button" data-tab-pick="rules" aria-pressed="false">Rules</button>
+          </div>
+          <div class="panes" data-tab="start" id="help-start-root"></div>
+          <div class="panes" data-tab="rules">
+            <p class="note card-wide page-note" id="help-rules-note"></p>
+            <div class="help-rules card-wide" id="help-rules-root"></div>
+          </div>
+          <div class="panes" data-tab="tutorials">
+            <div id="tutorials-root" class="card-wide"></div>
+          </div>
+          <div class="panes" data-tab="everything">
             <!-- "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, the
                  owner's request of 2026-10-08): PR #106's read-only page, opened
                  from here since 2026-10-08, when the Settings card that used to
@@ -1273,6 +1322,7 @@
                 <span class="status" id="features-status" role="status"></span>
               </div>
             </section>
+            <div class="card card-wide" id="help-everything-root"></div>
           </div>
         </section>
 
@@ -1382,5 +1432,6 @@
 
     <script type="module" src="brain.js"></script>
     <script type="module" src="screen-target.js"></script>
+    <script type="module" src="liquid-follow.js"></script>
   </body>
 </html>

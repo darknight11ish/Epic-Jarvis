@@ -118,13 +118,17 @@ RULES = (
        why_asks=r"(?:open|make|create|use)\b.{0,20}\b(?:public (?:links?|tunnels?)|tunnels?|ngrok)"),
     _r("keys", "fixed", "Keys are kept secret",
        "Atlas may hold keys for services you connect. A key goes only to the service "
-       "it belongs to, is never written in a log, and is never saved as plain text.",
+       "it belongs to, and is never saved as plain text. Atlas also keeps keys out of "
+       "its logs by design and with scrubbers that look for known key shapes, but those "
+       "scrubbers are a safety net, not a guarantee.",
        "A leaked key would let someone use your account.",
        "you", "You decided on 17 September 2026 to allow keys. Before that they were "
        "banned completely.", _KEEP,
        ("CLAUDE.md", "the owner reversed the old blanket ban on 2026-09-17"),
        r"api keys?|\bkeys?\b|access tokens?",
-       changed=(("2026-09-17", "You allowed keys. Before that they were banned."),)),
+       changed=(("2026-09-17", "You allowed keys. Before that they were banned."),
+                ("2026-12-30", "The promise about logs was made accurate: the scrubbers "
+                               "are a safety net, not a guarantee."))),
     _r("no_self_approve", "fixed", "Atlas never approves its own requests",
        "When something needs your yes, only you can give it. A yes can cover one named "
        "job, or trusted mode for one hour; it expires, ends on restart and lists what "
@@ -243,13 +247,15 @@ RULES = (
        ("CLAUDE.md", "is kept on the PC by default"),
        r"chat history|keeping (?:my )?chats|sav(?:e|ing) (?:my )?chats|voice transcripts?",
        now=("Chat history", _history)),
-    _r("temporary", "memory", "Temporary chats leave nothing behind",
-       "A temporary chat uses none of your memory, saves none, and is not kept in chat "
-       "history.",
+    _r("temporary", "memory", "Temporary chats are not kept in history or learned from",
+       "A temporary chat uses none of your saved memory, is not kept in chat history, and "
+       "is never learned from. Other local records may still note that a turn happened.",
        "So you can talk about something without it being remembered.",
        "you", "The record calls it your decision, from 25 September 2026.", _KEEP,
        ("docs/ARCHITECTURE.md", "A temporary chat uses and makes no memory"),
-       r"(?:temporary|private|incognito) chats?"),
+       r"(?:temporary|private|incognito) chats?",
+       changed=(("2026-12-30", "The promise was made accurate: other local records may "
+                               "still note that a turn happened."),)),
     _r("growth", "asking", "Chores off you, not your choices",
        "I take chores off you, not your choices. I offer and you decide. I teach when "
        "you want to learn, stay honest, never guilt you or act like a person who needs "

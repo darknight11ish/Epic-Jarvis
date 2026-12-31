@@ -854,10 +854,11 @@ def main(argv=None):
     # 2026-12-27: Modes joined too, 116 -> 117; 212 features.
     # 2026-12-28: the Permissions page joined as Command-Only, 117 -> 118.
     # 2026-12-29: Free up space joined as Command-Only, 118 -> 119; 214 features.
-    # 2026-12-30: screen control joined as Command-Only, 119 -> 120; 215 features.
+    # 2026-12-30: the Privacy page joined as Command-Only, 119 -> 120; 215 features.
+    # 2026-12-30: screen control joined as Command-Only, 120 -> 121; 216 features.
     expected_label_counts = {
         LAB_SWITCH: 66, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
-        LAB_COMMAND: 120, LAB_ALWAYS: 12,
+        LAB_COMMAND: 121, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

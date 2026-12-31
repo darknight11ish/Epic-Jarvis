@@ -3166,6 +3166,19 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+**Privacy, Help and the tabs (2026-12-30, the owner's screen rework).** Privacy and Help are on both apps; no route and no setting is new, and every switch stays where it was. Differences: (a) **the tabs on Memory and Work are the PC's only** - the phone has no separate Memory or Work screen, its Brain page already groups the same cards under headings that fold, so tabs would be a second way to do one thing; (b) Privacy shows "Hands off, you take over" on the PC and "App control" on the phone, because each app has only its own of the two, and each shows a state (On, Off) only where that app can read it without a new permission, otherwise "Open"; (c) on Help, the PC's "Something is wrong" opens the hang and crash notes and the startup logs, which only the PC has, and the phone's opens its own setup checks; the phone's "Tutorials and the FAQ" tab is two doors (the FAQ screen and the tutorials) where the PC draws them in place. The PC's "Show or hide menus" and Find still call Help's menu "Tutorials and the FAQ". The Privacy page's own note says it gathers the main privacy controls and links, not every record Atlas keeps on the PC; the Rules tab shows the corrected promises about temporary chats and keys (`backend/jarvis_rules.py`).
+
+**One-sided for now: Liquid Glass** (2026-12-30). Aurora Glass is on both apps; Liquid Glass
+(bending bars and tabs, the draggable drop) is the desktop's only. On the desktop it bends only
+what is inside Atlas's own windows (Windows does not let a page read the desktop behind the Atlas
+bar). The phone version is not built: its tabs row sits above the list rather than over it, so there
+is nothing under it to bend without rearranging Home, and it could not be looked at where this was
+written (no emulator). It waits until the owner has approved the look on the PC.
+
+Its movements are all multiplied by one CSS variable, `--motion-slow` (1 by default), which is where
+an animation speed setting plugs in. No frame rate is capped: they run at the screen's own rate. Nothing the glass
+draws goes on or over Atlas's face or mark (`FACE_SELECTOR` in `liquid.js`).
+
 **Atlas's own screens by voice and chat (2026-12-30, JARVIS-API §294), on both sides**, with these differences: on the PC the Atlas bar, Settings, Brain and Story desk windows are covered; the HUD page (its typed commands are handed to the bar), the widget, floating face, faces, features and lab windows are not. On the phone "close that" and "go back" both do what the back button does, and a dialog or fingerprint prompt on top stops everything.
 
 **The notice for a late update check (2026-12-27, JARVIS-API §158.6) is the PC's only.** It is about the PC's own update; the phone hears of it through the progress updates, when those are on.

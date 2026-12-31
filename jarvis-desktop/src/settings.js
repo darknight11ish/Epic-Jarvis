@@ -134,6 +134,10 @@ import {
   GLASS_INFO, GLASS_LEVEL_LABELS, GLASS_LEVELS, GLASS_MODES, HIGH_CONTRAST_NOTE, readGlass,
   readGlassLevel, saveGlass, saveGlassLevel,
 } from "./glass-look.js";
+import {
+  LIQUID_CONTRAST_NOTE, LIQUID_INFO, LIQUID_MODES, readClear, readLiquid, saveClear,
+  saveLiquid,
+} from "./liquid.js";
 // The pilot's ONE generated binding call (2026-11-16). It is a module of its
 // own because the page is plain JavaScript: nothing reads the generated JSDoc
 // types unless a type-checked file calls them, and this file is far too big to
@@ -1111,6 +1115,63 @@ if (glassLevelBox) {
     glassLevelBox.append(b);
   }
 }
+
+/* The two glass themes (liquid.js, 2026-12-30): one choice and one
+   slider. The page follows other windows' changes through liquid-follow.js. */
+const liquidBox = $("liquid-look");
+const liquidNote = $("liquid-note");
+const liquidSlider = $("liquid-clear");
+const liquidValue = $("liquid-clear-value");
+const LIQUID_NOTE = liquidNote ? liquidNote.textContent.trim().replace(/\s+/g, " ") : "";
+const NOT_SAVED = "This computer would not save that. Nothing changed.";
+
+function paintLiquidRow() {
+  const now = readLiquid();
+  const clear = readClear();
+  if (liquidSlider) liquidSlider.value = String(clear);
+  if (liquidValue) liquidValue.textContent = `${clear}%`;
+  for (const b of liquidBox?.querySelectorAll("button") ?? []) {
+    b.setAttribute("aria-pressed", String(b.dataset.liquid === now));
+  }
+  if (!liquidNote) return;
+  const contrast = document.documentElement.getAttribute("data-theme") === "high-contrast";
+  liquidNote.textContent = contrast && now !== "off" ? LIQUID_CONTRAST_NOTE : LIQUID_NOTE;
+}
+
+if (liquidBox) {
+  for (const mode of LIQUID_MODES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.liquid = mode;
+    b.textContent = LIQUID_INFO[mode].label;
+    b.title = LIQUID_INFO[mode].line;
+    b.addEventListener("click", () => {
+      if (!saveLiquid(mode)) {
+        if (liquidNote) liquidNote.textContent = NOT_SAVED;
+        return;
+      }
+      paintLiquidRow();
+      announce(`Glass theme ${LIQUID_INFO[mode].label}.`);
+    });
+    liquidBox.append(b);
+  }
+}
+if (liquidSlider) {
+  // Painted as the slider moves, so the owner sees what each step looks like.
+  liquidSlider.addEventListener("input", () => {
+    if (!saveClear(liquidSlider.value)) {
+      if (liquidNote) liquidNote.textContent = NOT_SAVED;
+      return;
+    }
+    paintLiquidRow();
+  });
+}
+new MutationObserver(paintLiquidRow).observe(document.documentElement, {
+  attributes: true,
+  attributeFilter: ["data-theme", "data-liquid", "style"],
+});
+paintLiquidRow();
 
 /* The floating "Atlas needs you" card (needs-you-card.js): Off or On. Saving
    tells this window's card and "Open the card" line at once - the browser's

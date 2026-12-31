@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
 import androidx.compose.foundation.clickable
 import com.jarvis.client.net.ReplyQuote
 import android.content.Intent
@@ -1122,6 +1124,8 @@ data class HomeActions(
      */
     val onOpenSettings: () -> Unit,
     val onOpenFaq: () -> Unit,
+    /** The Privacy screen (2026-12-30), from More. */
+    val onOpenPrivacy: () -> Unit = {},
     /**
      * One of this phone's own Home cards, opened from the Home HUD
      * (2026-11-02). The id is a [HudLayout][com.jarvis.client.net.HudLayout]
@@ -1673,7 +1677,7 @@ fun HomeScreen(
     Column(
         modifier
             .fillMaxSize()
-            .background(LocalChrome.current.surface0)
+            .background(LocalChrome.current.surface0).liquidField(LocalLiquid.current, LocalAccent.current, LocalChrome.current.cloudInk)
             .navigationBarsPadding()
             .imePadding(),
     ) {
@@ -2973,7 +2977,7 @@ internal fun hudCardPlace(id: String): Pair<Screen, String?>? {
         "entry.appearance" -> return Screen.APPEARANCE to null
         "entry.voice-check" -> return Screen.VOICE_CHECK to null
         "entry.settings" -> return Screen.SETTINGS to null
-        "entry.help" -> return Screen.FAQ to null
+        "entry.help" -> return Screen.HELP to null
         "entry.history" -> return Screen.HISTORY to null
         "entry.checks" -> return Screen.CHECKS to null
     }
@@ -3130,7 +3134,7 @@ private fun HomeCardsDialog(
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(chrome.surface0)
+                .background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
@@ -7891,6 +7895,9 @@ private fun HomeMoreMain(
         // Help left the tabs row on 2026-12-27 (five buttons), so it is here.
         MoreRow(MoreMenuWords.HELP, detail = MoreMenuWords.HELP_DETAIL) {
             onDismiss(); actions.onOpenFaq()
+        }
+        MoreRow(MoreMenuWords.PRIVACY, detail = MoreMenuWords.PRIVACY_DETAIL) {
+            onDismiss(); actions.onOpenPrivacy()
         }
         MoreRow(
             MoreMenuWords.HISTORY,

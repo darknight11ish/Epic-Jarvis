@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
 import com.jarvis.client.ui.parts.rememberSwitchMove
 import com.jarvis.client.ui.parts.chargeSparks
 import com.jarvis.client.ui.parts.chargeSweep
@@ -445,7 +447,7 @@ fun LiveScreen(
     val liveAccent = LocalAccent.current
 
     Column(
-        modifier.fillMaxSize().background(chrome.surface0).chargeSweep(liveMove)
+        modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk).chargeSweep(liveMove)
             .chargeSparks(liveMove, liveAccent).navigationBarsPadding().imePadding(),
     ) {
         TopBar(

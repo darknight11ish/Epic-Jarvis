@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 215 rows from features/features.json.
+The owner's feature list, as data: 216 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 05dca1f299b28f950f2236c80e334e89175830e02b44f0d123cd95171fa76a10); the apps' Features pages read their own
+`features/features.json` (sha256 927a356768627c096b0273bdf39274b1cb38e5e12de1323ff0b4ad4de3e57050); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "05dca1f299b28f950f2236c80e334e89175830e02b44f0d123cd95171fa76a10"
+SOURCE_SHA256 = "927a356768627c096b0273bdf39274b1cb38e5e12de1323ff0b4ad4de3e57050"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -940,7 +940,7 @@ FEATURES = (
         "group": "Notes and files",
         "title": "Tutorials and the FAQ",
         "what": "Step-by-step tutorials with your place kept, and the usual questions answered.",
-        "where": "PC: Brain, Tutorials and the FAQ. Phone: Brain, Tutorials and the FAQ. On the PC that one place also holds the \"Everything Atlas can do\" button.",
+        "where": "PC: Brain, Help, then Tutorials and the FAQ. Phone: More, then Help. On both, Help also holds \"Everything Atlas can do\".",
         "asks": "No card - reading works even while the connection is catching up.",
         "limit": "The two apps answer different questions, because they run into different problems. On the PC the two halves are drawn on one page: the questions both apps answer, then the ones only this computer's program has.",
         "surface": "both",
@@ -2556,5 +2556,16 @@ FEATURES = (
         "surface": "both",
         "aliases": ["plugins", "drop-in plugins", "plugin list", "turns one of your drop-in plugins on or off when i ask in chat"],
         "covers": [],
+    },
+    {
+        "id": "privacy-page",
+        "group": "Safety",
+        "title": "The Privacy page",
+        "what": "One page that gathers the main privacy controls and links: what may leave your PC, what Atlas remembers, what it may do, and where your locks and backups are. It is not every record Atlas keeps on this PC. It only shows and opens: every switch stays where it was.",
+        "where": "PC: Brain, then Privacy. Phone: More, then Privacy.",
+        "asks": "No. It changes nothing.",
+        "limit": "Some lines say Open instead of On or Off; the place it opens shows the state.",
+        "surface": "both",
+        "covers": ["brain.tab.privacy"],
     },
 )

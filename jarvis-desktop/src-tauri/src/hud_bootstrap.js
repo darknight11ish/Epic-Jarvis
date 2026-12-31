@@ -1216,6 +1216,17 @@
     // The Brain window and its own places: `open_brain` is the field the apps
     // already read for "Earlier chats" and "Forget a time frame".
     var brain = route.open_brain;
+    // A place inside the Brain ("open my notes"): left for brain.js to read.
+    if (brain === "brain" && typeof route.open_place === "string" && route.open_place) {
+      try {
+        localStorage.setItem(
+          "jarvis.brain.place",
+          JSON.stringify({ place: route.open_place, at: Date.now() })
+        );
+      } catch (err) {
+        /* no storage: the Brain opens where it was, and the answer says where */
+      }
+    }
     if (brain === "brain" || brain === "history" || brain === "tutorials" || brain === "projects" ||
         brain === "stories") {
       shellInvoke("open_fix_place", { place: brain }).catch(function () {});
@@ -3790,3 +3801,18 @@
     /* An older shell without event.listen: the header button still edits. */
   }
 })();
+/* The Liquid Glass theme (liquid.js). Added here, not in the page: the page is
+   also served to a browser, and the PC's server does not hand out these two
+   files. The top frame only - the face's own frame stays as it is. */
+if (window.top === window) {
+  document.addEventListener("DOMContentLoaded", function () {
+    var sheet = document.createElement("link");
+    sheet.rel = "stylesheet";
+    sheet.href = "liquid.css";
+    document.head.appendChild(sheet);
+    var follow = document.createElement("script");
+    follow.type = "module";
+    follow.src = "liquid-follow.js";
+    document.head.appendChild(follow);
+  });
+}

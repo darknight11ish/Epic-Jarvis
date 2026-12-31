@@ -125,6 +125,7 @@ object MenuCatalog {
         Menu("brain.tab.myday", "My day", "Today, the briefing, the calendar and Coming up.", true, false, "brain", "myday", "tab", null, null, false, false, "A reminder that is due shows here; it must stay reachable.", listOf("my day")),
         Menu("brain.tab.work", "Work", "Focus, chatbots, coaches, quiz and the rest.", true, false, "brain", "work", "tab", null, null, true, false, "", listOf("work")),
         Menu("brain.tab.projects", "Projects", "Projects, their notes, benchmarks and goals.", true, true, "brain", "projects", "tab", "group.goals-projects", null, true, false, "", listOf("projects")),
+        Menu("brain.tab.privacy", "Privacy", "The main privacy controls: what may leave this PC, what Atlas remembers, and what it may do.", true, false, "brain", "privacy", "tab", null, null, true, false, "", listOf("privacy", "the privacy page")),
         Menu("brain.tab.tutorials", "Tutorials and the FAQ", "How Atlas works, step by step, and the answers to the usual questions.", true, false, "brain", "tutorials", "tab", null, null, true, false, "", listOf("tutorials", "tutorials and the faq", "faq", "the faq", "frequently asked questions")),
         Menu("brain.tab.modes", "Modes", "One mode for this PC and the phone.", true, false, "brain", "modes", "tab", null, null, true, false, "", listOf("modes")),
         Menu("brain.tab.galaxy", "Galaxy", "The map of what Atlas knows.", true, false, "brain", "galaxy", "tab", null, null, true, false, "", listOf("galaxy")),

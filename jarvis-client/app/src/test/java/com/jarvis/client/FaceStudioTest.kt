@@ -120,9 +120,9 @@ class FaceStudioTest {
     }
 
     @Test
-    fun it_is_the_newest_screen_and_can_be_asked_for_by_name() {
+    fun it_stays_after_the_older_screens_and_can_be_asked_for_by_name() {
         // Screens are only ever added at the end (the back stack is saved as names).
-        assertEquals(Screen.MODES, Screen.entries.last())
+        assertTrue(Screen.FACE_STUDIO.ordinal > Screen.EDIT_HUD.ordinal)
         assertEquals(OpenPlace.Where.Go(Screen.FACE_STUDIO, null), OpenPlace.whereFor("face-studio"))
     }
 }

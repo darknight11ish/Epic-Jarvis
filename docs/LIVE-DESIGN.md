@@ -174,9 +174,12 @@ a card; everything else
 that acts or writes is refused; private answers are shown, not read aloud; a
 spoken "yes" decides no card and cards are not read out; "more time" and "hold
 on" are not obeyed; background errands are refused. Both apps say so for the
-whole session and show a reason to train at first use, then at most weekly,
-with "Not now" and "Don't remind me". Rule A below holds whenever the switch is
-off.
+whole session and show a reason to train at first use, then at most weekly
+while the PC stays running - a restart may show the first reminder again. Only
+the owner's reminder choice is saved (as the `off` boolean in
+`live/voice-reminder.json` and nothing else); when it was last shown and how
+many times live in memory. Turning the switch on or off and its card add no
+audit events. Rule A below holds whenever the switch is off.
 
 **The rules review (A-M), as built:** A - no Live without a trained voice
 print and the better voice model ("Atlas Live didn't start: it needs your

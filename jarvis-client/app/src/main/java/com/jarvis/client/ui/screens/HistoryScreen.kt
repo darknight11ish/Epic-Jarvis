@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
 import com.jarvis.client.net.ShareCopy
 import com.jarvis.client.net.ChatFile
 import com.jarvis.client.ui.voiceTypable
@@ -30,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.jarvis.client.ui.parts.ScrollToKeyOnce
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -255,6 +258,9 @@ fun HistoryScreen(
     onOpenPins: () -> Unit = {},
     /** "Needs input": answer a chat Atlas is waiting on (id, words); why not, or null. */
     onAnswerNeedsInput: suspend (String, String) -> String? = { _, _ -> null },
+    /** The item to bring into view once ("settings": the history switch), or null. */
+    initialSection: String? = null,
+    onSectionConsumed: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
@@ -266,6 +272,7 @@ fun HistoryScreen(
     // The list keeps its place when a conversation is opened and closed again
     // (the second chat audit, phone C8: Back used to land at the top).
     val mainList = rememberLazyListState()
+    ScrollToKeyOnce(mainList, initialSection, onDone = onSectionConsumed)
     // "Show": one kind of conversation, or "" for every kind (the owner's
     // decision, 2026-09-28: History can be filtered to Live sessions only).
     var kind by rememberSaveable { mutableStateOf("") }
@@ -367,6 +374,10 @@ fun HistoryScreen(
     }
     // "History settings", folded until opened: the list comes first.
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    // Sent here for the history switch (Privacy): the settings are shown open.
+    LaunchedEffect(initialSection) {
+        if (initialSection == "settings") settingsOpen = true
+    }
     var status by remember { mutableStateOf<ChatLog.Status?>(null) }
     // Recently deleted (2026-12-13, the undo window): folded until opened, and
     // read only then. What it shows is the PC's own list; nothing is kept here.
@@ -802,7 +813,7 @@ fun HistoryScreen(
     }
 
     CompositionLocalProvider(LocalUndoMinutes provides status?.undoMinutes) {
-    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk).navigationBarsPadding()) {
         TopBar(
             if (open != null) "Conversation" else if (editorOpen) ChatTags.EDITOR_TITLE else "History",
             onBack = { if (openId != null) openId = null else if (editorOpen) editorOpen = false else onBack() },

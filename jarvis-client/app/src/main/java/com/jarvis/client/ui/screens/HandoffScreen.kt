@@ -1,5 +1,8 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
+import com.jarvis.client.ui.theme.LocalAccent
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.Image
@@ -172,7 +175,7 @@ fun HandoffScreen(
     val site = offer?.site ?: ""
     val subtitle = offer?.let { "${it.site}: ${Handoff.reasonWords(it.reason)}" }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding().imePadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk).navigationBarsPadding().imePadding()) {
         TopBar(Handoff.TITLE, onBack = onBack, subtitle = subtitle)
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),

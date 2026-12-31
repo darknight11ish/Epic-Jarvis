@@ -3460,6 +3460,22 @@ export const FEATURE_DIRECTORY = {
       "where_phone": "desktop: no row (phone-only); phone: Settings, Phone settings backup",
       "note": "",
       "not_a_control": true
+    },
+    {
+      "id": "privacy-page",
+      "title": "The Privacy page",
+      "group": "Safety",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on The Privacy page",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
     }
   ]
 }

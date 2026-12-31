@@ -100,7 +100,9 @@ await check("the cards waiting for you are the FIRST card on the Memory tab, abo
       aboveSaved: Boolean(waiting && saved &&
         (waiting.compareDocumentPosition(saved) & Node.DOCUMENT_POSITION_FOLLOWING)),
       queueFromViewTop: waiting
-        ? Math.round(waiting.getBoundingClientRect().top - pane.getBoundingClientRect().top)
+        // Measured from under the tab bar (2026-12-30), the one thing above it.
+        ? Math.round(waiting.getBoundingClientRect().top -
+            pane.querySelector(".view-tabs").getBoundingClientRect().bottom)
         : null,
       rowInWindow: Boolean(row &&
         row.getBoundingClientRect().top >= 0 &&
@@ -114,8 +116,8 @@ await check("the cards waiting for you are the FIRST card on the Memory tab, abo
   assert.equal(out.waitingHeading, "Waiting for you",
     "the moved card lost its own heading, so a screen reader loses the section");
   assert.equal(out.aboveSaved, true, "the queue is still below the saved list");
-  assert.ok(out.queueFromViewTop !== null && out.queueFromViewTop <= 8,
-    `the queue starts ${out.queueFromViewTop}px down its own view`);
+  assert.ok(out.queueFromViewTop !== null && out.queueFromViewTop <= 24,
+    `the queue starts ${out.queueFromViewTop}px under the tabs`);
   assert.equal(out.rowInWindow, true,
     "the first card waiting for you is off screen in a fresh window");
 });

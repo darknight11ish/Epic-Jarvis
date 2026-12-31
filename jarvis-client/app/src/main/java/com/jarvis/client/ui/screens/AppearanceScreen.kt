@@ -1,5 +1,8 @@
 package com.jarvis.client.ui.screens
 
+import androidx.compose.runtime.mutableFloatStateOf
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
 import com.jarvis.client.ui.parts.rememberSwitchMove
 import com.jarvis.client.ui.parts.chargeSweep
 import androidx.compose.runtime.key
@@ -28,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Slider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
@@ -416,7 +420,7 @@ fun AppearanceScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk).navigationBarsPadding()) {
         TopBar("Appearance", onBack)
 
         LazyColumn(
@@ -1033,6 +1037,46 @@ fun AppearanceScreen(
                                     label = { it.label },
                                     onPick = { onLookChange(look.copy(glassLevel = it)) },
                                 )
+                            }
+                            // The Liquid Glass theme (2026-12-30, Liquid.kt).
+                            Setting(
+                                title = com.jarvis.client.ui.theme.LiquidWords.TITLE,
+                                caption = if (
+                                    look.liquid &&
+                                    LocalChrome.current.id == com.jarvis.client.ui.theme.Themes.CONTRAST.id
+                                ) {
+                                    com.jarvis.client.ui.theme.LiquidWords.CONTRAST_NOTE
+                                } else {
+                                    com.jarvis.client.ui.theme.LiquidWords.CAPTION
+                                },
+                            ) {
+                                Choices(
+                                    options = listOf(false, true),
+                                    isSelected = { it == look.liquid },
+                                    label = { if (it) "On" else "Off" },
+                                    onPick = { onLookChange(look.copy(liquid = it)) },
+                                )
+                            }
+                            if (look.liquid) {
+                                Setting(
+                                    title = com.jarvis.client.ui.theme.LiquidWords.CLEAR_TITLE +
+                                        ": ${look.liquidClear}%",
+                                    caption = com.jarvis.client.ui.theme.LiquidWords.CLEAR_CAPTION,
+                                ) {
+                                    // Saved when the finger lifts, not on every
+                                    // step of the drag.
+                                    var dragged by remember(look.liquidClear) {
+                                        mutableFloatStateOf(look.liquidClear.toFloat())
+                                    }
+                                    Slider(
+                                        value = dragged,
+                                        onValueChange = { dragged = it },
+                                        onValueChangeFinished = {
+                                            onLookChange(look.copy(liquidClear = dragged.roundToInt()))
+                                        },
+                                        valueRange = 0f..100f,
+                                    )
+                                }
                             }
                             // How switches move (2026-12-20, SwitchStyle.kt).
                             Setting(

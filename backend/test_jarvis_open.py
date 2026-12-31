@@ -510,6 +510,25 @@ def t_the_route_carries_the_brain_place_the_apps_already_open():
           phone.reply == O.ON_PC, phone.reply)
 
 
+def t_a_place_inside_the_brain_and_the_privacy_page():
+    def route(said, **kw):
+        return Q.route_fields(Q.run(Q.match(said), None, 0.0, **kw))
+
+    for said, place in (("open my notes", "brain.memory.notes"),
+                        ("open reminders", "coming-up"),
+                        ("open the privacy page", "privacy")):
+        r = route(said)
+        check(f"{said!r} opens the Brain at {place!r}",
+              r.get("open_brain") == "brain" and r.get("open_place") == place, r)
+    for said in ("open privacy", "open privacy settings"):
+        r = route(said)
+        check(f"{said!r} is still Windows' own page",
+              r.get("open_app") == "ms-settings:privacy" and "open_brain" not in r, r)
+    phone = route("open the privacy page", peer="100.64.0.9", local="100.64.0.1")
+    check("from the phone, the privacy page is the phone's own screen",
+          phone.get("open_brain") == "privacy" and "open_place" not in phone, phone)
+
+
 def t_settings_section_forms_and_the_honest_no_route_answer():
     # "open settings, <section>" / "open Atlas settings, <section>": the
     # section words go through the registry, so they land on its real id.

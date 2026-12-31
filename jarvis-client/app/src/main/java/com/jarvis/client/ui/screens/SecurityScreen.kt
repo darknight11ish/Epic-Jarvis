@@ -1,5 +1,8 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LocalLiquid
+import com.jarvis.client.ui.theme.LocalAccent
 import androidx.compose.material3.TextButton
 import com.jarvis.client.voice.WayAction
 import com.jarvis.client.voice.WaysIn
@@ -88,7 +91,7 @@ fun SecurityScreen(
         }
         onSectionConsumed()
     }
-    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk).navigationBarsPadding()) {
         TopBar("Security", onBack, subtitle = "Lock and fingerprint, on this phone only")
 
         LazyColumn(
@@ -364,7 +367,7 @@ fun LockedScreen(
 ) {
     val chrome = LocalChrome.current
     Column(
-        modifier.fillMaxSize().background(chrome.surface0).padding(24.dp),
+        modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
