@@ -2411,6 +2411,9 @@ pub(crate) fn add_chat_mode_flags(
     }
     if cloud_yes {
         body.insert("cloud_yes".into(), serde_json::json!(true));
+        // Only the "Send it" press sets `cloud_yes`, so say it was a press:
+        // the PC then counts it with the standing cloud switch off.
+        body.insert("cloud_tap".into(), serde_json::json!(true));
     }
 }
 
@@ -8968,6 +8971,7 @@ mod turn_tests {
         assert_eq!(temporary["temporary"], serde_json::json!(true));
         assert!(!temporary.contains_key("private"), "{temporary:?}");
         assert_eq!(temporary["cloud_yes"], serde_json::json!(true));
+        assert_eq!(temporary["cloud_tap"], serde_json::json!(true));
 
         let mut ordinary = serde_json::Map::new();
         super::add_chat_mode_flags(&mut ordinary, false, false, false);

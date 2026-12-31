@@ -51,7 +51,7 @@ check("the bar's card words: draws with textContent, sends only on Send it, no a
 check("the HUD page: no automatic cloud_yes, a one-shot set only by Send it, words via textContent", () => {
   const h = read("src/jarvis_hud.html");
   assert.ok(!/if\(S\.cloudEscalate\) body\.cloud_yes = true/.test(h), "the automatic yes is back");
-  assert.match(h, /if\(S\.cloudYesOnce\)\{ body\.cloud_yes = true; S\.cloudYesOnce = false; \}/);
+  assert.match(h, /if\(S\.cloudYesOnce\)\{ body\.cloud_yes = true; body\.cloud_tap = true; S\.cloudYesOnce = false; \}/);
   assert.match(h, /words\.textContent = question/);
   assert.match(h, /This exact text would be sent to the cloud:/);
 });

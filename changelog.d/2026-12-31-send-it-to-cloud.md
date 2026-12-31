@@ -1,0 +1,1 @@
+- **"Send it" to the cloud now sends** - pressing it did nothing unless the standing cloud switch was also on, so the question was answered on the PC and offered again. Your press now counts by itself. Every privacy check still runs first. The PC and phone apps both need updating. Also fixed: follow-up questions could wrongly refuse to set a timer or add a to-do.
