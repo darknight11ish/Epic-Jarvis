@@ -93,18 +93,29 @@ def t_phrases_are_balanced_varied_and_separate_from_wake_words():
               and 5 <= p["seconds"][0] < p["seconds"][1] <= 60 for p in free), free)
     check("free speech asks for real speaking style, not reading only",
           any("own words" in p["text"] for p in free), free)
-    # 2026-11-25: the phrase that ships is "hey Atlas" (WAKE_PHRASES, the same
-    # one the detector and both apps use), so the pins below name it. The
-    # training prompts still must not BE the wake words, so both phrases are
-    # checked against them.
-    check("the wake words are a SEPARATE fixed set", wake == ["hey Atlas"], wake)
-    check("...and no training prompt is only the wake words",
-          all("hey jarvis" not in p["text"].lower()
-              and "hey atlas" not in p["text"].lower() for p in read + free),
-          read + free)
-    check("the plan says its limits and that the wake words are separate",
+    # 2026-11-25: the phrase that ships is "hey Atlas" (WAKE_PHRASES).
+    check("the wake words are named", wake == ["hey Atlas"], wake)
+    # 2026-12-30: the phone records read_phrases and nothing else, so the "Hey
+    # Atlas" sentences the wake check is built from must be among them.
+    said = [p["text"] for p in read if p["text"].startswith("Hey Atlas, ")]
+    check("four reading phrases start with the wake phrase (an installed phone reads "
+          "only this list, and the wake check needs at least two)",
+          len(said) == 4 and len(read) == 12, said)
+    check("...each is a whole sentence after it, never the wake words alone",
+          all(len(t.split()) >= 5 for t in said), said)
+    check("...the old name is in none",
+          all("jarvis" not in p["text"].lower() for p in read + free), read + free)
+    import jarvis_wakeword
+    old_title = jarvis_wakeword.phrase_title
+    jarvis_wakeword.phrase_title = lambda: "Hey Example"
+    try:
+        check("...and they use the phrase THIS PC is set to",
+              sum(p["text"].startswith("Hey Example, ") for p in T.plan()["read_phrases"]) == 4)
+    finally:
+        jarvis_wakeword.phrase_title = old_title
+    check("the plan says its limits, and why some sentences start with the phrase",
           plan["max_clips_per_round"] == 12 and plan["min_clips"] == 3
-          and "wake words are kept separate" in plan["words"], plan["words"])
+          and "wake phrase" in plan["words"], plan["words"])
 
 
 # ============================================================ 2. conditions/rounds

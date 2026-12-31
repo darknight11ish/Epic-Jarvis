@@ -20,7 +20,15 @@ WHAT IS KEPT (and nothing else): the minute, the feature (named from the
 never a header - the socket does not even see those), whether it was the
 internet or the home network, how many connections, and bytes out and in. Never
 a word of what was said, never a key or a token. Kept in `outside-log.jsonl`
-beside the other settings, 30 days, on this PC only, and never sent anywhere.
+beside the other settings, on this PC only, and never sent anywhere. The stated
+30-day/20,000-row cap is not enforced; with recording off, old rows stay until
+the owner deletes them.
+
+RECORDING IS OFF BY DEFAULT (the owner, 2026-12-30: no logs unless consented to
+or essential). `install()` only wires the read-only route; it does not call
+`start()`. The hook remains here for tests and a future explicit opt-in, and no
+production caller starts it. The screen says the list is not being kept. Old
+rows stay in `outside-log.jsonl` until the owner deletes them.
 
 WHAT IT CANNOT SEE (`CANNOT_SEE`, shown under the list in both apps, and
 `docs/OUTSIDE-EXITS.md` is the inventory those sentences come from):
@@ -63,11 +71,10 @@ MAX_ITEMS = 300
 FLUSH_EVERY = 15.0
 
 TITLE = "What left this PC"
-NOTE = ("Every time Atlas reached outside this PC: when, which feature, which service and "
-        "how much. Never what was said, and never a password or key. This list stays on "
-        "this PC.")
+NOTE = ("This list is off. Atlas is not recording outside connections. Old rows stay on "
+        "this PC until you delete them.")
 NONE = "Nothing has left this PC in this time."
-NOT_RUNNING = "The list is not being kept right now (the hook is not running)."
+NOT_RUNNING = "Atlas is not keeping this list. Nothing new is recorded."
 
 #: Said under the list in both apps. Plain words; each is a real limit.
 CANNOT_SEE = (
@@ -302,7 +309,7 @@ def view(days: int = DEFAULT_DAYS, now: Optional[float] = None) -> dict:
                       "bytes_out": m["out"], "bytes_in": m["in"]})
     items.sort(key=lambda i: i["at"], reverse=True)
     return {"ok": True, "title": TITLE, "note": NOTE, "days": days,
-            "running": _STARTED, "total": len(items),
+            "running": _STARTED, "available": bool(_STARTED), "total": len(items),
             "bytes_out": sum(i["bytes_out"] for i in items),
             "bytes_in": sum(i["bytes_in"] for i in items),
             "items": items[:MAX_ITEMS], "cannot_see": list(CANNOT_SEE),
@@ -401,7 +408,12 @@ _ORIG: dict = {}
 
 
 def start() -> bool:
-    """Install the hook once. True when it is running."""
+    """Install the hook once. True when it is running.
+
+    EXPLICIT ONLY (2026-12-30). No production caller starts the hook any more;
+    `install()` wires the read screen without starting it. This stays for the
+    module's own tests and for a future, separately consented opt-in.
+    """
     global _STARTED
     with _LOCK:
         if _STARTED:
@@ -504,12 +516,16 @@ def _install() -> None:
 
 
 def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
-    """Start the hook and answer `GET /api/outside-log` (same token and origin
-    checks as every other route). Every other request goes straight on."""
-    start()
+    """Answer `GET /api/outside-log` (same token and origin checks as every
+    other route) without starting the recording hook.
+
+    Every other request goes straight on. The hook is started only by an
+    explicit `start()` (tests, or a future opt-in); the answer-style drop-in
+    calls this function and no production caller starts the hook.
+    """
     get0 = handler_cls.do_GET
     if getattr(get0, "_jarvis_outside_log", False):
-        return "outside-log   what left this PC (already on)"
+        return "outside-log   what left this PC (read-only screen already wired; recording off)"
     from urllib.parse import urlsplit
 
     def do_GET(self):
@@ -531,7 +547,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 
     do_GET._jarvis_outside_log = True
     handler_cls.do_GET = do_GET
-    return "outside-log   what left this PC (GET /api/outside-log)"
+    return "outside-log   what left this PC (read-only route; recording off)"
 
 
 def stop() -> None:

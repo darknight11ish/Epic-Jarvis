@@ -11334,8 +11334,9 @@ call in the shipped code passes its kind.
   email row is on even while the password is wrong.
 - **The code-hiding is a pattern list and misses things**: a code with no
   code word near it and none in the subject, codes written in words or in
-  pictures, code words in other languages, links without `http://` or
-  `www.`, and anything past the first 1,600 characters of the text.
+  pictures, code words in other languages, and links without `http://` or
+  `www.`. (Since 2026-12-30 the message is unpacked first and 6,000
+  characters are looked at; `docs/JARVIS-API.md` section 25.)
 - The phone's Mind screen has not been seen running: there is no Android
   build here (`CLAUDE.md`), so it is checked by CI. Its pure part
   (`Reach.kt`) was compiled and tested on a plain JVM here.

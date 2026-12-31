@@ -48,14 +48,16 @@ WHAT IT HIDES THAT IT NEED NOT
 WHAT IT CANNOT CATCH - said plainly
   * A code with no code word anywhere near it and none in the subject
     ("482913" alone on a line under an unhelpful subject).
-  * A code written in words ("four eight two..."), split up oddly, in a
-    picture, or only in an HTML-only email (those get no preview at all).
+  * A code written in words ("four eight two..."), letters drawn one per box
+    ("X 7 K 9"), or shown in a picture.
+  * In a text-only email, the end of a long link that was wrapped onto the
+    next line and looks like an ordinary word.
   * Code words in languages other than English.
   * A link written without http:// or www. ("example.com/reset/abc"), and a
     sign-in link whose address has neither a telling word nor a long random
     piece.
-  * Anything after the first 1,600 characters of the text part (the preview
-    shows 400 of them anyway).
+  * (Nothing after the first MAX_CHARS characters is ever shown: it is
+    dropped, not passed through unchecked.)
 A pattern list never recognises everything. This lowers the risk; it does
 not make an email safe to send anywhere.
 
@@ -76,8 +78,14 @@ TOKEN_LINK_MARK = "[a link with a private code, hidden]"
 #: What stands in for text this module could not check.
 WITHHELD = "[not shown: Atlas could not check this text for codes and sign-in links]"
 
-#: How much of a text is looked at. The preview keeps 400 characters of it.
-MAX_CHARS = 1600
+#: How much of a text is looked at; the rest is dropped. More than the 3,000
+#: characters a preview may show, because markers can be shorter than what
+#: they replace.
+MAX_CHARS = 6000
+#: When a text is longer than MAX_CHARS, this much of the end of what was
+#: looked at is dropped too: a code or link cut in half there is not
+#: recognised, so it must not be shown.
+_EDGE = 80
 
 # --------------------------------------------------------------------------
 #   Code words
@@ -102,6 +110,13 @@ _SUBJECT_WORDS = re.compile(
     r"your\s+code|the\s+code|code\s+is)\b",
     re.I)
 
+#: Words in the BODY that say the whole message is about a code. A formatted
+#: email often puts the code in a big box far below them.
+_BODY_WORDS = re.compile(
+    r"\b(?:(?:one[\s-]?time|verification|security|confirmation|login|log[\s-]?in|"
+    r"sign[\s-]?in|access|authentication)\s+(?:pass)?codes?|one[\s-]?time\s+password|"
+    r"passcode|otp)\b", re.I)
+
 #: How far (in characters) a code word may be from a number.
 NEAR = 60
 
@@ -113,10 +128,12 @@ NEAR = 60
 # thousands group, a date ("2024-10-05"), a time or an amount.
 _DIGITS = r"(?<![\w.,:/$£€#+-])\d{4,8}(?![\w%]|[.,:/-]\d)"
 # "123-456" or "123 456", not inside a phone number.
-_SPLIT = r"(?<![\w.,:/$£€#+-])(?<!\d )\d{3}[- ]\d{3}(?![\w%-]|[.,:/]\d| \d)"
+_SPLIT = r"(?<![\w.,:/$£€#+-])(?<!\d )\d{3}[- \u2010-\u2015]\d{3}(?![\w%-]|[.,:/]\d| \d)"
 # "G-482913" (Google), "FB-12345".
 _PREFIXED = r"(?<![\w-])[A-Z]{1,3}-\d{4,8}(?![\w-])"
-_NUMBERISH = re.compile(f"{_PREFIXED}|{_SPLIT}|{_DIGITS}")
+# "4 8 2 9 1 3" - one box per digit, as sign-in mail often draws a code.
+_SPACED = r"(?<![\w.,:/$£€#+-])\d(?:[ \u2010-\u2015-]\d){3,7}(?![\w%]|[ -]\d|[.,:/]\d)"
+_NUMBERISH = re.compile(f"{_PREFIXED}|{_SPACED}|{_SPLIT}|{_DIGITS}")
 # Letters and digits mixed, 4-10 long, capitals only ("X7K9P2") - hidden only
 # right after a code word ("code: X7K9P2"), never on nearness alone.
 _ALNUM = r"(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{4,10}"
@@ -232,6 +249,10 @@ def _ordinary(text: str, start: int, end: int, value: str) -> bool:
     return False
 
 
+#: Under a subject that says "code", a lone "X7K9P2" is one too.
+_LONE_ALNUM = re.compile(r"(?<![\w-])" + _ALNUM + r"(?![\w-])")
+
+
 def _hide_alnum(text: str) -> str:
     return re.sub(
         r"(?i:(\b(?:codes?|otp|passcodes?|pin|token)\b[\s:#=-]*(?:is\s+|was\s+)?[\s:#=-]*))"
@@ -261,10 +282,22 @@ def hide(text, *, subject="") -> str:
         t = str(text or "")
         if not t:
             return t
-        t = t[:MAX_CHARS]
+        long = len(t) > MAX_CHARS
+        if long:
+            # End on a whole word.
+            end = max(t.rfind(ch, 0, MAX_CHARS + 1) for ch in " \n\r\t")
+            t = t[:max(end, 0)]
+        says_code = subject_says_code(subject) if subject else False
+        # A message body (a subject was passed) is also judged by its own words.
+        far_code = bool(subject) and (says_code or bool(_BODY_WORDS.search(t)))
         t = _hide_links(t)
-        t = _hide_codes_only(t, subject_says_code(subject) if subject else False)
+        t = _hide_codes_only(t, far_code)
         t = _hide_alnum(t)
+        if far_code:
+            t = _LONE_ALNUM.sub(CODE_MARK, t)
+        if long:
+            t = cap(t, max(len(t) - _EDGE, 0))
+            t = t[:max(t.rfind(" "), 0)] if not t.endswith("]") else t
         return t
     except Exception:
         return WITHHELD

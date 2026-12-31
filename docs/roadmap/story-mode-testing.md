@@ -1,6 +1,6 @@
 ---
 title: Test story mode properly
-status: planned
+status: in-progress
 area: project
 aliases: story desk testing
 updated: 2026-12-30
@@ -14,4 +14,6 @@ Test the story mode.
 
 ## Where it stands
 
-Queued. A field test found faults, and three fixes were merged; a full retest has not been done.
+Tested on the PC on 30 December. Writing, checking and the Word file worked.
+Four faults were found and are being fixed. Recording and the phone are still
+to be tested.
