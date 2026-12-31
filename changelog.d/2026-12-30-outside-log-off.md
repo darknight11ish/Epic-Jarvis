@@ -1,0 +1,1 @@
+- **"What left this PC" stops recording.** The outside-connection list is no longer kept: the answer-style drop-in wires only its read-only screen, and Atlas says the list is off. No setting or other behaviour changes; old rows stay on the PC until deleted.

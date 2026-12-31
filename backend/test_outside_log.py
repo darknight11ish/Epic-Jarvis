@@ -120,6 +120,10 @@ class _H:
 
 
 L.install(_H, origin_ok=lambda h: True, token_ok=lambda h: True, read_body=None)
+check("wiring the read screen does not start recording",
+      L.view()["running"] is False and L.view()["available"] is False
+      and L.view()["why"] == L.NOT_RUNNING,
+      L.view())
 check("every other route goes straight on", _H("/api/other").do_GET() == "other")
 check("its own route answers with the list", _H("/api/outside-log?days=2").do_GET() == 200
       and _H.sent[-1][1]["days"] == 2)
