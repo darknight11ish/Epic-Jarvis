@@ -5305,6 +5305,20 @@ title (or learn that a chat exists) from a locked PC. `POST
 below), for every id - a locked PC must not answer "found" versus "not
 found".
 
+The desktop HUD's own copy takes the same withholding: `hud_proxy.rs` runs
+`lock/rules.rs` `redact_hud_read` on every allowed read while the lists are
+hidden, and `/api/history`, `/api/conversations` and
+`/api/conversations/deleted` all share the closed list redaction (§18.11).
+It keeps only safe counts and status (booleans and whole numbers), drops
+every row and every field it does not know, and answers a body it cannot
+read with `{"available": false, "hidden": true}` rather than the original.
+The same lock hides a pending `chat_tag_suggest` card in `/api/pending`: its
+detail, prompt and summary become the card's own safe `text_hidden` sentence,
+every other card stays, and an unreadable queue fails closed. The hidden
+Brain History uses the same redactor and therefore drops `why_not`; it falls
+back to its generic "not recording" line, while the visible list is
+unchanged.
+
 `GET /api/history/conversation?id=<id>`
 
 ```json
@@ -6055,7 +6069,7 @@ can be brought back. When the window is up it is deleted for good.
 | Route | Method | Body | Answer |
 | --- | --- | --- | --- |
 | `/api/history/settings` | POST | exactly `{"undo_minutes": 0\|10\|60}` | 200, the history status with `undo_minutes` and a plain `message` |
-| `/api/conversations/deleted` | GET | | 200 `{"ok": true, "undo_minutes", "conversations": [{"id", "title", "deleted", "seconds_left"}]}`, newest first |
+| `/api/conversations/deleted` | GET | | 200 `{"ok": true, "undo_minutes", "conversations": [{"id", "title", "deleted", "seconds_left"}]}`, newest first. The desktop HUD's hidden copy adds `hidden: true`, `hidden_count` and `conversations: []` (last bullet below) |
 | `/api/conversations/restore` | POST | exactly `{"id": "<conversation id>"}` | 200 `{"ok": true, "id", "title"}` |
 
 - **Where it lives.** `jarvis_chat_log` (the bin, `hold_delete`, `restore`,
@@ -6078,6 +6092,17 @@ can be brought back. When the window is up it is deleted for good.
   by deleting it, so restoring changes nothing in memory.
 - **Desktop:** Settings -> "Undo window for deleting a chat" (a choice list);
   the HUD History sidebar's **Recently deleted** with **Restore**.
+- **While the private lists are hidden, the desktop HUD's Recently deleted
+  loses every row.** The HUD's one read path runs `redact_hud_read`; like
+  `/api/history` and `/api/conversations`, the answer keeps `ok` and
+  `undo_minutes`, adds `hidden: true` and `hidden_count`, empties
+  `conversations`, and drops every other field (audit finding H-3,
+  2026-12-31). A body that is not JSON or has no `conversations` array answers
+  `{"available": false, "hidden": true}` rather than the original. The HUD's
+  History sidebar draws the same hidden sentence as its regular list, drops
+  any rows it already held and re-reads when `private-hidden` or
+  `security-changed` fires. The backend's own `423` for a hidden list still
+  covers a direct (browser) read.
 - **Phone:** History settings -> "Undo window for deleting a chat" (three
   choices); History -> **Recently deleted** (Show), each chat with the time
   it has left and **Restore**. Both are hidden while the private lists are
@@ -38663,7 +38688,7 @@ and a caller that fails one gets the ordinary 403/401.
 |---|---|---|---|
 | `/api/self` | GET | the portrait (184.2). Optional `?app_locked=1` / `?hide_memory_lists=1` can only WITHHOLD the private counts (184.4). `X-Jarvis-Client` is echoed back in `client`; it decides nothing, the same rule `/api/version` states | none - read only |
 | `/api/self/version` | GET | the `version` block alone (184.7): `app_version`, `app_version_source`, `api_version`, `server`, **`pid`**, `started_at`, `deploy` and the `_jarvis-state.json` **`manifest`** summary (`recorded`, `written`, `files_recorded`, `files_verified`, `resealed`). Cheap on purpose - it reads no big module and is cached for 60 s | none - read only |
-| `/api/conversations` | GET | the SAME body `GET /api/history` answers, including `limit`/`before`/`kind`/`tag`/`archived`, and the same App-lock withholding. It is an adapter onto `jarvis_chat_log`'s own handler, not a second list | none - read only |
+| `/api/conversations` | GET | the SAME body `GET /api/history` answers, including `limit`/`before`/`kind`/`tag`/`archived`, and the same App-lock withholding. It is an adapter onto `jarvis_chat_log`'s own handler, not a second list. The desktop HUD's copy is redacted like `/api/history` while the private lists are hidden: every row and unknown field goes, `hidden: true`, `hidden_count` and only the safe counts/status stay, and a body that is not JSON or has no `conversations` array becomes `{"available": false, "hidden": true}` (audit finding H-3, 2026-12-31; §18.11) | none - read only |
 | `/api/conversations/<id>` | GET | the SAME body `GET /api/history/conversation?id=` answers, with the same `400`/`404`/`423`/`503` | none - read only |
 | `/api/conversations/clear` | POST | **202** `{"ok", "waiting": true, "id", "title", "messages", "action": "conversation_clear", "message"}` and ONE approval card; phase two deletes that one id only after a person approves (184.6) | **ONE** `conversation_clear` card (tier `ask`) |
 | `/api/self/refresh` | POST | re-reads the inventory NOW and answers `{ok, schema, client, counts, changed, said}` (184.9); a GET is `405 {"error": "use POST to refresh the self portrait"}` | none - it re-reads, it changes nothing |
@@ -41005,6 +41030,47 @@ The owner's own words of 2026-11-24: *"also add a full github mode that gives fu
 **The local model still answers first, and the mode does not lower the bar.** Nothing here touches `[routing] complexity_threshold` (`0.40` in `jarvis-framework.toml`) or the order of the router's gates. The one thing that lets a turn past it is the pairing already built: the local model answers, and a **coding** turn may reach the cloud only after the local model has failed **twice in the same conversation** (`STRIKES_FOR_FALLBACK = 2`). GitHub mode therefore buys fewer cards, not a shorter path to the cloud.
 
 **Where it is on screen, in the PC's own words.** Desktop: Settings, **What asks first**, under **Let the AI use this**, immediately below the master group switch - one checkbox whose two lines are the PC's `effect` and `where` (`src/asks-first.js`, `src/asks-first-settings.js`). Turning it ON needs `can_enable` (the phone and any older app say false), a live link and no other tool card waiting; ON is held on a stale link, and OFF never is. Phone: the same row, **read-only**, in the tools card (`net/AsksFirst.kt`, `ui/screens/AsksFirstPlate.kt`): it shows on/off and the same two lines, and offers **Turn off GitHub mode** only while it is on. The phone never offers ON. The app side is proved by `jarvis-desktop/tests/asks-first.mjs` and `jarvis-client/app/src/test/java/com/jarvis/client/AsksFirstTest.kt`, both of which build the payload **by hand** until the generated fixture carries the object (`tools/gen_asks_first_cases.py`, owned by the backend lane).
+
+### 190.15 The pull request worker's fix turn only changes its own pull request (added 2026-12-31)
+
+The worker's fix turn runs the local model with the standing `pr_worker_enable`
+switch as its yes, so `jarvis_pr_worker.worker_gate` is the gate for that turn.
+Audit finding H-2 showed it used to accept a fix call whenever the worker's
+repository name and `#<number>` appeared anywhere in the card or the full
+argument JSON. A decoy in an optional field (for example `message`) could
+therefore steer a `prepare`, `write` or `push` at another pull request or
+repository, under the standing yes. The gate now parses the actual
+`tool github_fix_and_push {json}` call the agent hands it and requires the
+call's own `repo` and `number` fields to be the worker's repository and pull
+request number, compared as GitHub does (case and surrounding spaces ignored).
+A missing, unreadable or different target is refused before the gate allows
+any stage, and a decoy field is never read as the target.
+
+Each stage may carry only the fields its real planner reads: `prepare` and
+`conflict` take `repo` and `number` only; `read` takes the copy, file and line
+range; `search` takes the copy, `query` and an optional `path`; `write` and
+`edit` take one file's change (`content` or `edits`) and the commit `message`;
+`check` takes the copy and optional `tests`; `push` takes the copy. Any other
+field is refused, so a decoy cannot ride along. A mapping of the arguments
+(tests and direct callers) goes through the same target and field checks. The
+existing guardrails are unchanged: Lockdown refuses everything, a check card
+that would run outside the locked box is refused, a change to an existing test
+in Atlas's own repository is refused and noted (the test/CI guard does not yet
+cover another repository - audit M-6), and a merge, comment or any non-fix
+action is refused.
+Empty or null unused optional fields are ignored rather than refusing a valid
+fix; any populated unused field is still refused.
+`jarvis_agent.py` and `jarvis_github.py` are not changed. The fix tool's
+`read`/`search` stages remain card-free local reads answered before the gate,
+confined to the prepared copy whose own marker names its repository and pull
+request; they are not a write or push path.
+
+Proved by `backend/test_pr_worker.py`: a decoy in each of `message`, `content`,
+`path`, `query`, `tests`, `edits` and `worktree` against another repository and
+another pull request number; missing, malformed and different targets; fake
+tool lines in a prefix or inside a field; a normal prepare, write, edit, check,
+push, read and search on the worker's own pull request; and the existing
+test-change, boxed-check and Lockdown cases.
 
 ## 191. Hands-free mode: every card read out, one spoken answer, and a text message the phone sends (2026-11-04)
 
@@ -48563,8 +48629,11 @@ model with no tools. Nothing is sent, pushed or changed.
 `[pr_worker] repo` (never a fork's): the pull request worker's fix turn with a
 narrower gate that allows read, search, edit and check in the copy, checks only
 inside the locked box, and refuses prepare, conflict and push. Skipped while the
-pull request worker is on or trusted mode is open. "Push the bedtime fix for pull
-request 12" raises the ordinary push card (`github_fix_and_push`).
+pull request worker is on or trusted mode is open. That narrower gate also uses
+the worker's parsed-target check: the call must name that pull request's own
+repository and number and may carry only the fields its stage uses. "Push the
+bedtime fix for pull request 12" raises the ordinary push card
+(`github_fix_and_push`).
 
 **Chat:** "what did you get done", "read bedtime item 2", "stop the bedtime work",
 "what can you do while I sleep" (starts nothing). The morning briefing carries a
