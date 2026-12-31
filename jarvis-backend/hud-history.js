@@ -2141,7 +2141,11 @@ import {
       closeMenu(true);
     });
     doc.addEventListener("click", function (event) {
-      if (state.menu && menu.contains(event.target)) return;
+      // The path, not `menu.contains(event.target)`: Rename, Merge, Delete and
+      // Export redraw the menu in their own click handler, which takes the
+      // clicked button out of the page before the click bubbles to here. The
+      // path was fixed when the click was sent, so it still names the menu.
+      if (state.menu && event.composedPath().indexOf(menu) >= 0) return;
       if (state.menu) closeMenu(false);
     });
 
