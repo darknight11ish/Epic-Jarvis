@@ -20,6 +20,8 @@ import com.jarvis.client.service.ScheduleNotifier
 class JarvisApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // Before any window exists: every one of them animates at the chosen speed.
+        com.jarvis.client.platform.AnimationClock.install(this)
 
         // Since 2026-12-24 one receiver (the phone's own alarms) runs before the
         // first unlock after a restart. Nearly everything below reads storage

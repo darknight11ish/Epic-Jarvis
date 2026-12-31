@@ -440,15 +440,12 @@ fun LiveScreen(
         }
     }
 
-    // Live starting is a big switch turning on (SwitchStyle.kt): the ring,
-    // sparks and sweep, once it is really on. Keyed on the first read, so a
-    // session that was already running plays nothing.
-    val liveMove = key(status != null) { rememberSwitchMove(on, big = true) }
     val liveAccent = LocalAccent.current
 
+    // No switch effects on this screen: it holds the face, and nothing is
+    // drawn on or over it (the owner, 2026-12-30).
     Column(
-        modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk).chargeSweep(liveMove)
-            .chargeSparks(liveMove, liveAccent).navigationBarsPadding().imePadding(),
+        modifier.fillMaxSize().background(chrome.surface0).liquidField(LocalLiquid.current, LocalAccent.current, chrome.cloudInk).navigationBarsPadding().imePadding(),
     ) {
         TopBar(
             LiveRules.TITLE,
