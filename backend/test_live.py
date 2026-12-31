@@ -2288,9 +2288,10 @@ def t_the_module_keeps_to_itself():
     # Its writer is cut out the same way, and its file is read back below to
     # prove it holds the one choice word and nothing else.
     writes_nothing_else = re.sub(r"def set_open_apps_on[\s\S]*?\n\n\ndef ", "", writes_nothing_else)
-    # 2026-12-30: and the reminder to train the voice (when it was last shown,
-    # how many times, switched off) - no words, no audio. Cut out the same way
-    # and read back below.
+    # 2026-12-30: and the reminder to train the voice. Only the owner's own
+    # "Don't remind me" choice is saved; when it was last shown and how many
+    # times live in memory, never on disk. Cut out the one writer and read the
+    # file back below to prove it holds only that choice.
     writes_nothing_else = re.sub(r"def _write_reminder[\s\S]*?\n\n\ndef ", "", writes_nothing_else)
     # And the switch "Use Atlas Live without voice training": one boolean.
     writes_nothing_else = re.sub(r"def _save_untrained[\s\S]*?\n\n\ndef ", "", writes_nothing_else)
@@ -2314,10 +2315,32 @@ def t_the_module_keeps_to_itself():
         switch = json.loads(L._untrained_path().read_text(encoding="utf-8"))
         check("...and the untrained-Live file holds only the one boolean",
               list(switch.values()) == [True], switch)
-        L._due_reminder(1800000000.0)
+        L._REMINDER_SHOWN.clear()
+        shown = L._due_reminder(1800000000.0)
+        check("...showing a reminder writes no history to disk",
+              shown == L.VOICE_REMINDERS[0] and not L._reminder_path().exists(),
+              (shown, L._reminder_path().exists()))
+        L.set_voice_reminders(False)
+        choice = json.loads(L._reminder_path().read_text(encoding="utf-8"))
+        check("...and the reminder file holds only the owner's privacy choice",
+              choice == {"off": True}, choice)
+        L.set_voice_reminders(True)
         kept = json.loads(L._reminder_path().read_text(encoding="utf-8"))
-        check("...and the reminder file holds only when and how often it was shown",
-              set(kept) == {"last", "n"}, kept)
+        check("...with no last-shown time and no count",
+              kept == {"off": False}, kept)
+        L._due_reminder(1800000000.0 + 8 * 86400)
+        kept = json.loads(L._reminder_path().read_text(encoding="utf-8"))
+        check("...and showing another reminder still writes no history",
+              kept == {"off": False}, kept)
+        L._reminder_path().write_text(
+            json.dumps({"off": True, "last": 1800000000.0, "n": 7}) + "\n",
+            encoding="utf-8")
+        check("...a file from the older build still says the reminder is off",
+              L.voice_reminders_on() is False)
+        L.set_voice_reminders(True)
+        kept = json.loads(L._reminder_path().read_text(encoding="utf-8"))
+        check("...and saving the choice removes any old last-shown history",
+              kept == {"off": False}, kept)
     finally:
         L._config_dir = real_config
         shutil.rmtree(setting_tmp, ignore_errors=True)

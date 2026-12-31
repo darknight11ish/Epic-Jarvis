@@ -3,17 +3,20 @@
     python3 backend/test_live_untrained.py
 
 THE OWNER'S PICKS (2026-12-30): a switch, off until he turns it on (with a
-card); a reminder to train at first use, then at most weekly; started by
+card); a reminder to train at first use, then at most weekly while the PC
+keeps running (its cadence is in memory only; only "Don't remind me" is
+saved); started by
 button, never "Hey Atlas"; on the phone only while unlocked; private answers on
 screen, not read aloud; nothing to the cloud; web searches and lights ask on a
 card first; timers, reminders and to-dos by voice work. Anyone near the
 microphone, a TV too, may be speaking, so nothing else may act.
 
 What it proves, with a real jarvis_voice and NO enrolled print: the switch and
-its card; every start rule; that its clips are unverified and nothing private
-is read aloud; that the chat turn is temporary, off the cloud and carries no
-earlier answers; what the fast path and the model's tools may and may not do;
-that cards cannot be answered by voice; the phone's lock; the reminder.
+its card (adding no audit events); every start rule; that its clips are
+unverified and nothing private is read aloud; that the chat turn is temporary,
+off the cloud and carries no earlier answers; what the fast path and the
+model's tools may and may not do; that cards cannot be answered by voice; the
+phone's lock; the reminder (in-session only, with only the off choice saved).
 No network, no model, no microphone.
 """
 import json
@@ -71,6 +74,7 @@ class World:
         self.words = "what time is it"
         self.checks = []
         self.noted = []
+        self.audits = []
         real_verify = V.verify
 
         def verify(*a, **k):
@@ -90,6 +94,11 @@ class World:
                               lambda *a, **k: self.noted.append(a)),
             mock.patch.object(W, "spot_stop",
                               return_value=W.Spot(True, heard=False, score=0.0)),
+            mock.patch.object(L, "_audit", lambda event, detail: self.audits.append(
+                (event, detail))),
+            # A fresh World starts like a fresh process: the reminder's
+            # in-memory cadence is empty, and only the config file is shared.
+            mock.patch.object(L, "_REMINDER_SHOWN", {"last": 0.0, "n": 0}),
         ]
         for p in self.patches:
             p.start()
@@ -126,6 +135,11 @@ def t_starting():
         check("...and the sign says so, with the first reminder",
               st["untrained"] is True and st["untrained_words"] == L.UNTRAINED_WORDS
               and st["reminder"] == L.VOICE_REMINDERS[0], st)
+        starts = [d for ev, d in w.audits
+                  if ev == "voice.live" and d.get("did") == "start"]
+        check("...and an untrained start adds no new audit field",
+              len(starts) == 1 and "untrained" not in starts[0],
+              starts[0] if starts else None)
         e.stop()
         check("by voice: still needs a trained voice",
               e.start("desktop", by="voice")["needs"] == "voice")
@@ -178,6 +192,7 @@ def t_clips():
 
 def t_the_switch():
     with World() as w:
+        before = len(w.audits)
         L._save_untrained(False)
         check("off by default wording", L.untrained_status()["on"] is False)
         out = w.engine.start("desktop")
@@ -221,6 +236,9 @@ def t_the_switch():
               code == 503 and L.untrained_setting() is False)
         check("anything but true or false is refused",
               L.request_untrained({"enabled": "yes"})[0] == 400)
+        new = [d for ev, d in w.audits[before:]
+               if str((d or {}).get("did", "")).startswith("untrained")]
+        check("the switch and its card add no audit events", not new, new)
 
 
 def t_the_chat_turn():
@@ -571,6 +589,9 @@ def t_the_reminder():
         day = 86400.0
         e.start("desktop")
         first = e.status()["reminder"]
+        check("showing a reminder writes no history to disk",
+              first == L.VOICE_REMINDERS[0] and not L._reminder_path().exists(),
+              (first, L._reminder_path().exists()))
         L.handle_post({"do": "voice_reminder", "action": "dismiss"})
         check("'Not now' takes it off the screen", e.status()["reminder"] is None)
         e.stop()
@@ -586,12 +607,29 @@ def t_the_reminder():
         check("'Don't remind me' clears it and is remembered",
               code == 200 and out["status"]["reminder"] is None
               and out["status"]["voice_reminders"] is False, out)
+        choice = json.loads(L._reminder_path().read_text(encoding="utf-8"))
+        check("only the privacy choice is saved: no last-shown time, no count",
+              choice == {"off": True}, choice)
         e.stop()
         NOW[0] += 30 * day
+        L._REMINDER_SHOWN.clear()       # a restart forgets the cadence, not the choice
         e.start("desktop")
-        check("...for good", e.status()["reminder"] is None)
+        check("...for good, and across a restart", e.status()["reminder"] is None)
         code, out = L.handle_post({"do": "voice_reminder", "action": "on"})
         check("...until switched back on", code == 200 and out["status"]["voice_reminders"], out)
+        kept = json.loads(L._reminder_path().read_text(encoding="utf-8"))
+        check("...and the file still holds only the choice",
+              kept == {"off": False}, kept)
+        e.stop()
+        L._REMINDER_SHOWN.clear()       # a restart forgets the cadence, not the choice
+        NOW[0] += day
+        e.start("desktop")
+        check("a restart may show the first reminder again",
+              e.status()["reminder"] == L.VOICE_REMINDERS[0], e.status())
+        kept = json.loads(L._reminder_path().read_text(encoding="utf-8"))
+        check("...and showing it writes no history to disk",
+              kept == {"off": False}, kept)
+        e.stop()
         check("any other action is refused",
               L.handle_post({"do": "voice_reminder", "action": "later"})[0] == 400)
 
