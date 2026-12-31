@@ -58585,6 +58585,17 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     because this module is copied to the owner's PC whole. The route is told
     apart from a direct caller by what only it passes: no scheduler of its
     own, the request's address, and the app's conversation id."""
+    # Atlas Live with no trained voice: mark the words before anything reads
+    # them (jarvis_private_chat does too; either may run first), and answer
+    # only the few things an unchecked voice may do.
+    try:
+        import jarvis_live
+        jarvis_live.mark_unverified(body)
+        unchecked = jarvis_live.is_unverified_turn(body)
+    except Exception:                                   # noqa: BLE001
+        unchecked = False
+    if unchecked:
+        return _answer_unchecked(body, sched=sched, now=now, private=private)
     peer = _asking_peer(peer, local, client_surface)
     res = _answer_turn_shown(body, sched=sched, now=now, peer=peer, local=local,
                              private=private, client_surface=client_surface,
@@ -58600,6 +58611,49 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
         except Exception:                   # noqa: BLE001 - never a failed turn
             pass
     return res
+
+
+#: THE ONLY fast-path answers an unverified voice gets (the owner's picks of
+#: 2026-12-30: timers, reminders and to-dos by voice work without training).
+#: A new one is added, or how long is left is said. Nothing is changed or
+#: removed, and nothing saved is read back. Everything else goes to the model,
+#: which has its own short list (jarvis_agent.UNCHECKED_TOOLS).
+UNCHECKED_INTENTS = frozenset({"timer_set", "timer_status", "reminder_set", "todo_add"})
+
+
+def _answer_unchecked(body, *, sched=None, now: Optional[float] = None,
+                      private: Optional[bool] = None) -> Optional[Result]:
+    """The fast path for a question said by a voice nobody checked. None: ask
+    the model. No offers, choices, routines, history or learning."""
+    try:
+        if private or _private_body(body):
+            return None
+        import jarvis_wellbeing
+        if (jarvis_wellbeing.crisis_in_turn(body.get("messages"))
+                or jarvis_wellbeing.checkin_note_in_turn(body.get("messages"))):
+            return None
+        last, text = _newest_plain_message(body)
+        if last is None or not str(text or "").strip():
+            return None
+        now = time.time() if now is None else now
+        intent = match(text, now, conversation_of(body))
+        if intent is None or intent.name not in UNCHECKED_INTENTS:
+            return None
+        # A "reminder" that opens an app or starts an update is not a reminder.
+        if any(intent.f.get(k) for k in ("open_app", "update", "allow")):
+            return None
+        if _switched_off_addon(intent.name):
+            return None
+        if sched is None:
+            import jarvis_schedule
+            sched = jarvis_schedule.get()
+        res = run(intent, sched, now, conversation=conversation_of(body), temporary=True,
+                  live=True)
+        if res is not None:
+            res.undo = []
+        return res
+    except Exception:                                   # noqa: BLE001 - the model answers
+        return None
 
 
 def _asking_peer(peer, local, client_surface: Optional[str] = None):

@@ -1980,134 +1980,140 @@ class VoiceSession(
     private suspend fun answer(turn: Turn, heard: Heard, text: String): Heard {
         turn.question = text
         setTranscript(turn, text)
-        // "Open a chat" while Floating Atlas is up: bring the real app to
-        // the front, alongside the ordinary turn below - see the
-        // constructor param's own doc for why this is additive, not a
-        // second fast path.
-        if (com.jarvis.client.net.OpenChatPhrase.matches(text)) onOpenChatPhrase()
-        // "Turn on hands-free" / "turn off hands-free" / "hands-free?"
-        // (2026-11-04): answered by the PHONE, not sent to the model. It is one
-        // sentence about one switch, and a model round trip for it would make
-        // the switch feel broken whenever the model is busy - the same reason
-        // "Open a chat" is answered here. A typed chat message goes through the
-        // same parser in MainActivity, so the two surfaces cannot drift.
-        onHandsfreeCommand?.let { ask ->
-            com.jarvis.client.net.Handsfree.command(text)?.let { wanted ->
+        // Live with no trained voice (2026-12-30): nobody checked who spoke, so
+        // THIS PHONE acts on none of the words itself - no switch, update,
+        // screen task or model command. The words go to the PC, which allows
+        // only timers, reminders, to-dos and what asks on a card.
+        if (!heard.unverifiedVoice) {
+            // "Open a chat" while Floating Atlas is up: bring the real app to
+            // the front, alongside the ordinary turn below - see the
+            // constructor param's own doc for why this is additive, not a
+            // second fast path.
+            if (com.jarvis.client.net.OpenChatPhrase.matches(text)) onOpenChatPhrase()
+            // "Turn on hands-free" / "turn off hands-free" / "hands-free?"
+            // (2026-11-04): answered by the PHONE, not sent to the model. It is one
+            // sentence about one switch, and a model round trip for it would make
+            // the switch feel broken whenever the model is busy - the same reason
+            // "Open a chat" is answered here. A typed chat message goes through the
+            // same parser in MainActivity, so the two surfaces cannot drift.
+            onHandsfreeCommand?.let { ask ->
+                com.jarvis.client.net.Handsfree.command(text)?.let { wanted ->
+                    setPhase(turn, Phase.THINKING)
+                    speaker.arm()
+                    val line = runCatching { ask(wanted) }.getOrNull()
+                    // The reply is a FIXED line of the app's own, so the phone's
+                    // own voice is allowed where the PC has none (sayLine's own
+                    // rule) - no card's words are ever synthesised here.
+                    if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                    setPhase(turn, Phase.OFF)
+                    return heard
+                }
+            }
+            // "stop reading remembered answers out loud" / "read everything out
+            // loud" / the state question (the owner's decision of 2026-11-07): the
+            // switch is THIS PHONE's, so the phone answers it from the same parser
+            // the typed box uses. Nothing is sent, so a model can never toggle it.
+            onReadMemoriesCommand?.let { ask ->
+                ReadMemoriesCommand.command(text)?.let { wanted ->
+                    setPhase(turn, Phase.THINKING)
+                    speaker.arm()
+                    val line = runCatching { ask(wanted) }.getOrNull()
+                    if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                    setPhase(turn, Phase.OFF)
+                    return heard
+                }
+            }
+            onWakeAwayCommand?.let { ask ->
+                WakeAwayCommand.command(text)?.let { wanted ->
+                    setPhase(turn, Phase.THINKING)
+                    speaker.arm()
+                    val line = runCatching { ask(wanted) }.getOrNull()
+                    if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                    setPhase(turn, Phase.OFF)
+                    return heard
+                }
+            }
+            // "update my phone": this phone's own updater; progress shows in chat.
+            if (onPhoneUpdateCommand?.invoke(text) == true) {
                 setPhase(turn, Phase.THINKING)
                 speaker.arm()
-                val line = runCatching { ask(wanted) }.getOrNull()
-                // The reply is a FIXED line of the app's own, so the phone's
-                // own voice is allowed where the PC has none (sayLine's own
-                // rule) - no card's words are ever synthesised here.
-                if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                runCatching { sayLine("Checking for a newer version of this phone's app. It shows in the chat.") }
                 setPhase(turn, Phase.OFF)
                 return heard
             }
-        }
-        // "stop reading remembered answers out loud" / "read everything out
-        // loud" / the state question (the owner's decision of 2026-11-07): the
-        // switch is THIS PHONE's, so the phone answers it from the same parser
-        // the typed box uses. Nothing is sent, so a model can never toggle it.
-        onReadMemoriesCommand?.let { ask ->
-            ReadMemoriesCommand.command(text)?.let { wanted ->
-                setPhase(turn, Phase.THINKING)
-                speaker.arm()
-                val line = runCatching { ask(wanted) }.getOrNull()
-                if (!line.isNullOrBlank()) runCatching { sayLine(line) }
-                setPhase(turn, Phase.OFF)
-                return heard
-            }
-        }
-        onWakeAwayCommand?.let { ask ->
-            WakeAwayCommand.command(text)?.let { wanted ->
-                setPhase(turn, Phase.THINKING)
-                speaker.arm()
-                val line = runCatching { ask(wanted) }.getOrNull()
-                if (!line.isNullOrBlank()) runCatching { sayLine(line) }
-                setPhase(turn, Phase.OFF)
-                return heard
-            }
-        }
-        // "update my phone": this phone's own updater; progress shows in chat.
-        if (onPhoneUpdateCommand?.invoke(text) == true) {
-            setPhase(turn, Phase.THINKING)
-            speaker.arm()
-            runCatching { sayLine("Checking for a newer version of this phone's app. It shows in the chat.") }
-            setPhase(turn, Phase.OFF)
-            return heard
-        }
-        // "update Atlas" with no device named (2026-12-26): the owner's setting.
-        onUpdateAtlasCommand?.invoke(text)?.let { line ->
-            setPhase(turn, Phase.THINKING)
-            speaker.arm()
-            runCatching { sayLine(line) }
-            setPhase(turn, Phase.OFF)
-            return heard
-        }
-        // "Read my screen", "scroll down" (2026-12-30). A line back ends the
-        // turn here; null goes on, with the screen's words held for this
-        // question when it was a read.
-        onScreenAsk?.invoke(text)?.let { line ->
-            setPhase(turn, Phase.THINKING)
-            speaker.arm()
-            runCatching { sayLine(line) }
-            setPhase(turn, Phase.OFF)
-            return heard
-        }
-        // "Open Clock and ..." (2026-12-25): a screen task in a listed app. The
-        // phone takes it on; the card still comes before anything is touched.
-        onScreenTaskCommand?.invoke(text)?.let { line ->
-            setPhase(turn, Phase.THINKING)
-            speaker.arm()
-            runCatching { sayLine(line) }
-            setPhase(turn, Phase.OFF)
-            return heard
-        }
-        onQuickStopCommand?.let { ask ->
-            QuickStop.command(text)?.let { wanted ->
-                setPhase(turn, Phase.THINKING)
-                speaker.arm()
-                val line = runCatching { ask(wanted) }.getOrNull()
-                if (!line.isNullOrBlank()) runCatching { sayLine(line) }
-                setPhase(turn, Phase.OFF)
-                return heard
-            }
-        }
-        // "turn on the phone's model" / "turn off local AI" / the state
-        // question (2026-12-12): THIS PHONE's switch, answered from the same
-        // parser the typed box uses. Nothing is sent to the model.
-        // "Help me choose a model for my phone", "test my phone model"
-        // (2026-12-27): answered on this phone; anything else goes on to the PC.
-        onPhoneModelCommand?.let { ask ->
-            runCatching { ask(text) }.getOrNull()?.takeIf { it.isNotBlank() }?.let { line ->
+            // "update Atlas" with no device named (2026-12-26): the owner's setting.
+            onUpdateAtlasCommand?.invoke(text)?.let { line ->
                 setPhase(turn, Phase.THINKING)
                 speaker.arm()
                 runCatching { sayLine(line) }
                 setPhase(turn, Phase.OFF)
                 return heard
             }
-        }
-        onLocalAiCommand?.let { ask ->
-            com.jarvis.client.localai.LocalAiCommand.command(text)?.let { wanted ->
+            // "Read my screen", "scroll down" (2026-12-30). A line back ends the
+            // turn here; null goes on, with the screen's words held for this
+            // question when it was a read.
+            onScreenAsk?.invoke(text)?.let { line ->
                 setPhase(turn, Phase.THINKING)
                 speaker.arm()
-                val line = runCatching { ask(wanted) }.getOrNull()
-                if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                runCatching { sayLine(line) }
                 setPhase(turn, Phase.OFF)
                 return heard
             }
-        }
-        // "turn on quick answers" / "keep my key facts on the phone" and the
-        // state questions (2026-12-19): this phone's switches, the same parser
-        // the typed box uses, so nothing is sent to the model.
-        onConnectedHelpCommand?.let { ask ->
-            com.jarvis.client.localai.ConnectedHelpCommand.command(text)?.let { wanted ->
+            // "Open Clock and ..." (2026-12-25): a screen task in a listed app. The
+            // phone takes it on; the card still comes before anything is touched.
+            onScreenTaskCommand?.invoke(text)?.let { line ->
                 setPhase(turn, Phase.THINKING)
                 speaker.arm()
-                val line = runCatching { ask(wanted) }.getOrNull()
-                if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                runCatching { sayLine(line) }
                 setPhase(turn, Phase.OFF)
                 return heard
+            }
+            onQuickStopCommand?.let { ask ->
+                QuickStop.command(text)?.let { wanted ->
+                    setPhase(turn, Phase.THINKING)
+                    speaker.arm()
+                    val line = runCatching { ask(wanted) }.getOrNull()
+                    if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                    setPhase(turn, Phase.OFF)
+                    return heard
+                }
+            }
+            // "turn on the phone's model" / "turn off local AI" / the state
+            // question (2026-12-12): THIS PHONE's switch, answered from the same
+            // parser the typed box uses. Nothing is sent to the model.
+            // "Help me choose a model for my phone", "test my phone model"
+            // (2026-12-27): answered on this phone; anything else goes on to the PC.
+            onPhoneModelCommand?.let { ask ->
+                runCatching { ask(text) }.getOrNull()?.takeIf { it.isNotBlank() }?.let { line ->
+                    setPhase(turn, Phase.THINKING)
+                    speaker.arm()
+                    runCatching { sayLine(line) }
+                    setPhase(turn, Phase.OFF)
+                    return heard
+                }
+            }
+            onLocalAiCommand?.let { ask ->
+                com.jarvis.client.localai.LocalAiCommand.command(text)?.let { wanted ->
+                    setPhase(turn, Phase.THINKING)
+                    speaker.arm()
+                    val line = runCatching { ask(wanted) }.getOrNull()
+                    if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                    setPhase(turn, Phase.OFF)
+                    return heard
+                }
+            }
+            // "turn on quick answers" / "keep my key facts on the phone" and the
+            // state questions (2026-12-19): this phone's switches, the same parser
+            // the typed box uses, so nothing is sent to the model.
+            onConnectedHelpCommand?.let { ask ->
+                com.jarvis.client.localai.ConnectedHelpCommand.command(text)?.let { wanted ->
+                    setPhase(turn, Phase.THINKING)
+                    speaker.arm()
+                    val line = runCatching { ask(wanted) }.getOrNull()
+                    if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                    setPhase(turn, Phase.OFF)
+                    return heard
+                }
             }
         }
         setPhase(turn, Phase.THINKING)
@@ -2204,7 +2210,8 @@ class VoiceSession(
                 // The owner's 2026-11-05 setting, and the two facts captured
                 // at the press. Off, not a talk-button question, or a locked
                 // phone at the press all leave the rule exactly as it was.
-                phoneMemoryAloud = memoryAloudOn(),
+                // Not for a voice nobody checked (Live with no trained voice).
+                phoneMemoryAloud = memoryAloudOn() && !heard.unverifiedVoice,
                 talkButton = turn.talkButton,
                 unlockedAtPress = turn.unlockedAtPress,
             )

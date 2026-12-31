@@ -158,6 +158,25 @@ talking" cuts it off) - since the review one setting with a third choice,
 typed); a test that a long answer after a tool call is spoken to the end. "Continue in Live" from History was **not** added: History
 has no per-chat action row to put it in.
 
+**Amended 2026-12-30 (the owner): an off switch for untrained Live.** "Use
+Atlas Live without voice training" is off by default. Turning it on raises one
+approval card; turning it off is immediate and ends such a session. With it on
+and no voice print at all (voice check on, "only me" mode), a button, tray or
+hotkey start gives an **untrained session**: never by voice; the PC only while
+Windows is unlocked; the phone only while unlocked, and it must keep saying so
+(the PC stops hearing it after 20 seconds of silence and ends the session after
+60, or as soon as it says it locked). Anyone near the microphone, a TV too, may
+be speaking, so the PC marks the chat turn `voice_unverified` and temporary: no
+saved memories, no chat history, no learning, no online AI, and no earlier
+answers go back to the model. By voice only timers, reminders and to-dos are
+added; web searches and lights (lights only) ask on a card; everything else
+that acts or writes is refused; private answers are shown, not read aloud; a
+spoken "yes" decides no card and cards are not read out; "more time" and "hold
+on" are not obeyed; background errands are refused. Both apps say so for the
+whole session and show a reason to train at first use, then at most weekly,
+with "Not now" and "Don't remind me". Rule A below holds whenever the switch is
+off.
+
 **The rules review (A-M), as built:** A - no Live without a trained voice
 print and the better voice model ("Atlas Live didn't start: it needs your
 voice trained first - Settings, then Voice." on the PC; "- Settings, then

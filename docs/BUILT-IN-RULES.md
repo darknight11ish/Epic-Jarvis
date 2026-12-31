@@ -50,6 +50,9 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **A schedule asks when you set it up.** When something you schedule needs your yes, one card asks as you set it up. It then runs without asking unless something differs from what you approved; then it waits and asks. You can allow some differences. A repeat asks again after 30 days. Daily backups are the one exception: one card turns them on and they stay on until you turn them off.  
   *Who and when:* You decided it on 27 December 2026.  
   *Change it:* Delete it under Coming up to stop it. Loosening what may differ takes a card.
+- **Live before your voice is trained is limited.** Atlas Live needs your voice trained first, unless you turn on "Use Atlas Live without voice training". Then I can't tell who is speaking: it starts from a button, the phone must be unlocked, and by voice I only add timers, reminders and to-dos. Web searches and lights ask on a card. Nothing goes to an online AI.  
+  *Who and when:* You picked these limits on 30 December 2026.  
+  *Change it:* It is off until you turn it on, with a card. Turning it off is immediate.
 
 ## Memory and chats
 
@@ -122,6 +125,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - 30 December 2026, Atlas never approves its own requests: You let the phone read and scroll your listed apps without a card when you ask. You can have it ask every time.
 - 30 December 2026, Atlas never approves its own requests: Turning that no-card reading and scrolling back on now asks for your fingerprint or PIN on the phone.
 - 30 December 2026, Modes never let me do more: A mode turned on by a rule now leaves what you set by hand, and never raises security.
+- 30 December 2026, Live before your voice is trained is limited: You let Atlas Live start before your voice is trained, with limits.
 - 29 December 2026, A schedule asks when you set it up: You chose one approval for daily backups: they stay on until you turn them off.
 - 27 December 2026, Screenshots never go to a cloud model: You said screenshots are never to be scanned by a cloud model.
 - 27 December 2026, Chores off you, not your choices: You added it.

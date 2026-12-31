@@ -422,6 +422,19 @@ RULES = (
        r"(?:one )?presets?(?: models?)?",
        why_asks=r"(?:run|load|use)\b.{0,20}\b(?:two|both|several) (?:presets?|models?)\b.{0,20}\b(?:at once|at the same time|together)",
        changed=(("2026-11-17", "Replaced the older plan of one model per graphics card."),)),
+    _r("live_untrained", "asking", "Live before your voice is trained is limited",
+       "Atlas Live needs your voice trained first, unless you turn on \"Use Atlas Live "
+       "without voice training\". Then I can't tell who is speaking: it starts from a "
+       "button, the phone must be unlocked, and by voice I only add timers, reminders and "
+       "to-dos. Web searches and lights ask on a card. Nothing goes to an online AI.",
+       "So a TV or someone else in the room cannot do things in your name.",
+       "you", "You picked these limits on 30 December 2026.",
+       "It is off until you turn it on, with a card. Turning it off is immediate.",
+       ("backend/jarvis_live.py", "Use Atlas Live without voice training"),
+       r"(?:atlas )?live without (?:voice )?training|untrained (?:atlas )?live",
+       why_asks=r"(?:use|start)\b.{0,30}\blive\b.{0,30}\bwithout\b.{0,20}\btrain\w*",
+       changed=(("2026-12-30", "You let Atlas Live start before your voice is trained, "
+                              "with limits."),)),
     _r("boot_mic", "limits", "Phone listening needs a tap after a restart",
        "After your phone restarts, \"Hey Atlas\" on the phone stays off until you tap "
        "the notice.",

@@ -6922,10 +6922,53 @@ def _run_github_plan(args: dict, state, **_unused) -> dict:
                     "after another. Anything not listed will ask on its own card."}
 
 
+#: THE ONLY TOOLS an unverified voice may use (Atlas Live without voice
+#: training; the owner's picks of 2026-12-30). Anyone near the microphone, a TV
+#: included, may be speaking, so this is a list of what IS allowed and every
+#: other tool - today's and any added later - is refused. Reads show on the
+#: screen (neither app reads a private tool's answer aloud). `web_search` and
+#: `home_control` (lights only) still ask on a card, every time.
+UNCHECKED_TOOLS = frozenset({
+    "set_timer", "set_reminder", "todo_add",
+    "coming_up", "calendar_read", "email_check", "notes_search", "goals_list",
+    "home_read", "calculator", "feature_guide", "atlas_abilities",
+    "web_search", "home_control",
+})
+UNCHECKED_REFUSED = (
+    "refused: the owner's voice isn't trained, so Atlas can't tell who spoke, and this "
+    "is not something it does for an unchecked voice. Nothing was changed and nobody "
+    "was asked. Tell them plainly they can type it, or train their voice.")
+UNCHECKED_LIGHTS_ONLY = (
+    "refused: the owner's voice isn't trained, so only lights can be asked for by voice, "
+    "on a card. Nothing was changed. Tell them plainly they can type it, or train their "
+    "voice.")
+
+
+def _unchecked_refusal(name, args) -> str:
+    """"" when an unverified voice may use this call, else why not."""
+    if name not in UNCHECKED_TOOLS:
+        return UNCHECKED_REFUSED
+    if name == "set_reminder" and (args or {}).get("alarm") is True:
+        return UNCHECKED_REFUSED
+    if name == "home_control":
+        targets = home_targets(args or {})
+        if str((args or {}).get("domain") or "") != "light" or not targets \
+                or any(not str(t).startswith("light.") for t in targets):
+            return UNCHECKED_LIGHTS_ONLY
+    return ""
+
+
+def _voice_unchecked(watch) -> bool:
+    """Was this turn said by a voice nobody checked (an untrained Atlas Live
+    session, jarvis_live.mark_unverified)? Then no window or grant the owner
+    opened covers it: every such step asks on its own card."""
+    return getattr(watch, "provenance", None) == "voice_unverified"
+
+
 def _github_window(watch, name: str, args: dict, state, action_name: str) -> dict:
     """Whether an open plan or trusted window covers this prepared GitHub call."""
     none = {"run": False, "new": ""}
-    if not str(name).startswith("github_") or name == PLAN_TOOL:
+    if not str(name).startswith("github_") or name == PLAN_TOOL or _voice_unchecked(watch):
         return none
     try:
         import jarvis_trusted
@@ -11106,6 +11149,21 @@ REPEAT_NOT_ASKED = (
     "or how often?")
 
 
+SCHEDULE_VOICE_UNCHECKED = (
+    "refused: the owner's voice isn't trained, so Atlas can't tell who spoke, and it "
+    "does not change their reminders or lists from this. Nothing was changed. Tell them "
+    "plainly they can type it, or train their voice.")
+
+
+def _own_add_unchecked(name: str, watch) -> bool:
+    """A new timer, reminder or to-do said by an unchecked voice, in a turn
+    that read nothing but the schedule: added without the not-your-words
+    refusal (the owner's pick: these work without training)."""
+    return (name in ("set_timer", "set_reminder", "todo_add") and _voice_unchecked(watch)
+            and not (watch.tainted or watch.app_context
+                     or any(n != "coming_up" for n in watch.read)))
+
+
 def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, say_step,
                    watch) -> None:
     """A scheduler tool: straight to jarvis_schedule, no gate (SCHEDULE_TOOLS)."""
@@ -11115,13 +11173,14 @@ def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, 
         say_step("tool_refused", name)
         step["outcome"] = "refused"
         result = {"ok": False, "error": TODO_NOT_ADDED}
-    elif name != "coming_up" and watch is not None and (
+    elif name != "coming_up" and watch is not None and not _own_add_unchecked(name, watch) and (
             watch.quieting_needs_a_person(ignore_read=("coming_up",))
             if name in SCHEDULE_QUIETING
             else watch.note_needs_a_person(ignore_read=("coming_up",))):
         say_step("tool_refused", name)
         step["outcome"] = "refused"
-        result = {"ok": False, "error": SCHEDULE_AFTER_OUTSIDE}
+        result = {"ok": False, "error": (SCHEDULE_VOICE_UNCHECKED if _voice_unchecked(watch)
+                                         else SCHEDULE_AFTER_OUTSIDE)}
     elif (name == "set_reminder" and isinstance(args.get("repeat"), dict)
           and not any(_SAID_REPEAT.search(t) for t in _newest_user_texts(convo, 3))):
         say_step("tool_refused", name)
@@ -15582,6 +15641,8 @@ _MAX_SCAN_CHARS = 250_000
 #: as not the owner's own words everywhere it matters". A value not listed
 #: here reads as "unknown".
 OWN_WORDS = frozenset({"typed", "voice"})
+#: Said out loud, checked or not (the spoken style only, never trust).
+SPOKEN_PROVENANCE = ("voice", "voice_unverified")
 _NOT_OWN_WORDS = {"pasted": "was pasted in, not typed",
                   # Never "own words" here, whatever the coach's learning
                   # setting says: that setting is about learning only.
@@ -16381,7 +16442,9 @@ class _TurnWatch:
         self.newest_raw = ""         # the newest question's words as sent (side talk)
         if users:
             i = max(j for j, m in enumerate(raw) if m.get("role") == "user")
-            self.spoken = raw[i].get("provenance") == "voice"   # with_spoken_note
+            # `voice_unverified` is spoken too (the spoken style applies); it
+            # is still not the owner's own words (_NOT_OWN_WORDS).
+            self.spoken = raw[i].get("provenance") in SPOKEN_PROVENANCE   # with_spoken_note
             self.live = self.spoken and raw[i].get("live") is True      # with_live_note
             self.screen = _screen_mark_of(raw[i])
             self.cut_off = cut_off_words(raw[i].get("interrupted"))
@@ -19061,7 +19124,8 @@ def _github_fix_write_grant(watch, name: str, action: str, args=None):
     A file or module that cannot be read answers None: a grant fails closed,
     exactly like every other standing permission in this project.
     """
-    if name != "github_fix_and_push" or action != GITHUB_MODE_GRANT_ACTION:
+    if name != "github_fix_and_push" or action != GITHUB_MODE_GRANT_ACTION \
+            or _voice_unchecked(watch):
         return None
     if _lockdown_on():
         return None
@@ -21193,7 +21257,8 @@ def _live_request(request: Optional[dict]) -> bool:
     _TurnWatch make. Anything unreadable is not Live."""
     msgs = (request or {}).get("messages") if isinstance(request, dict) else None
     users = [m for m in (msgs or []) if isinstance(m, dict) and m.get("role") == "user"]
-    return bool(users) and users[-1].get("provenance") == "voice" and users[-1].get("live") is True
+    return bool(users) and users[-1].get("provenance") in SPOKEN_PROVENANCE \
+        and users[-1].get("live") is True
 
 
 def _model_pick_switch(choice, cur: dict, *, announce=None, crisis: bool = False,
@@ -24629,12 +24694,19 @@ WARM_LAST: dict = {}
 _WARM_LAST_LOCK = threading.Lock()
 
 
+def _looks_unverified(request) -> bool:
+    """The newest user message was said by a voice nobody checked."""
+    msgs = request.get("messages") if isinstance(request, dict) else None
+    users = [m for m in (msgs or []) if isinstance(m, dict) and m.get("role") == "user"]
+    return bool(users) and users[-1].get("provenance") == "voice_unverified"
+
+
 def _looks_temporary(request) -> bool:
     """jarvis_hud._temporary_chat's test: `temporary: true`, or a game or
     role-play (jarvis_intake.game_or_roleplay, on the owner's own words)."""
     if not isinstance(request, dict):
         return False
-    if request.get("temporary") is True:
+    if request.get("temporary") is True or _looks_unverified(request):
         return True
     try:
         import jarvis_intake
@@ -28980,7 +29052,7 @@ def cloud_postscript(answer_text: str, messages=None) -> list:
         newest, messages = {}, ()
     content = newest.get("content")
     words = (content if isinstance(content, str) else _text_of(content)).lower()
-    spoken = newest.get("provenance") == "voice"
+    spoken = newest.get("provenance") in SPOKEN_PROVENANCE
     try:
         lines = postscript_lines(str(answer_text or ""), (),
                                  owner_words=words, spoken=spoken,
@@ -30066,6 +30138,15 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "content": _tool_content({"ok": False, "error": problem})})
         return
     tool = every[name]
+    if _voice_unchecked(watch):
+        # Before anything is planned or anyone asked (UNCHECKED_TOOLS).
+        why = _unchecked_refusal(name, args)
+        if why:
+            steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+            say_step("tool_refused", name)
+            convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                          "content": _tool_content({"ok": False, "error": why})})
+            return
     if _offline_refuses(name):
         # Offline mode (jarvis_offline.py): these reach the internet through a
         # helper the socket block cannot see (the search box on this PC, git,
@@ -30943,7 +31024,8 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # "Lights, plugs and fans without a card" (LIGHTS_WITHOUT_CARD): with the
     # owner's setting on, a light, plug or fan the owner named in their own
     # words, in a turn nothing from outside shaped, runs with no card.
-    lights_ok = name == "home_control" and _lights_without_card(state, watch)
+    lights_ok = (name == "home_control" and not _voice_unchecked(watch)
+                 and _lights_without_card(state, watch))
     # "Stop asking for harmless phone actions" (PHONE_WITHOUT_CARD): an app on
     # the owner's list that they named, or a media key, in a turn nothing from
     # outside shaped, runs with no card. Read like the lights setting, and
@@ -31246,6 +31328,11 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                   "error": "refused: " + NOBODY_ASKED_SANDBOX_WORDS.format(
                       name=name, action=vaction),
                   "gate": NOBODY_ASKED_WHY.format(tier=vtier, action=vaction)}
+    elif name == "home_control" and _voice_unchecked(watch) and not _a_person_said_yes(verdict):
+        # A light asked for by a voice nobody checked waits for a tap, even
+        # where this line was loosened (the owner's pick of 2026-12-30).
+        say_step("tool_refused", name)
+        result = {"ok": False, "error": UNCHECKED_LIGHTS_ONLY}
     elif out.gone:
         # Approved - but the app that asked has gone, so nobody would see
         # what it did or the answer that followed. Not run; the owner is told
@@ -31555,7 +31642,8 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     # this card is untouched: the refusals above (a secret in the words, no
     # key, ddgs missing, a card too long to show) still happen before anything
     # is sent, and every other tool still asks under its own action.
-    grant = None if _lockdown_on() else web_search_grant(watch.conversation_id)
+    grant = (None if _lockdown_on() or _voice_unchecked(watch)
+             else web_search_grant(watch.conversation_id))
     step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
     # Opening the top results too (jarvis_search.read_top). Not under
     # Lockdown, and not when the owner set page reading to "never".

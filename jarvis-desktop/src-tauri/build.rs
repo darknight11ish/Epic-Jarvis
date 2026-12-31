@@ -1502,6 +1502,7 @@ fn main() {
             "live_act",
             "live_mute",
             "live_hold",
+            "live_untrained",
             // "Look at this" and "Watch with me" (look.rs): read the session
             // (fixed words and minutes, never a word from the screen), one
             // verb on it (start - no card, held on a stale link and under App
