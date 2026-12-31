@@ -1042,7 +1042,7 @@ fun AppearanceScreen(
                             Setting(
                                 title = com.jarvis.client.ui.theme.LiquidWords.TITLE,
                                 caption = if (
-                                    look.liquid &&
+                                    (look.liquid || look.clearGlass) &&
                                     LocalChrome.current.id == com.jarvis.client.ui.theme.Themes.CONTRAST.id
                                 ) {
                                     com.jarvis.client.ui.theme.LiquidWords.CONTRAST_NOTE
@@ -1051,13 +1051,23 @@ fun AppearanceScreen(
                                 },
                             ) {
                                 Choices(
-                                    options = listOf(false, true),
-                                    isSelected = { it == look.liquid },
-                                    label = { if (it) "On" else "Off" },
-                                    onPick = { onLookChange(look.copy(liquid = it)) },
+                                    options = listOf(0, 1, 2),
+                                    isSelected = {
+                                        it == if (look.clearGlass) 2 else if (look.liquid) 1 else 0
+                                    },
+                                    label = {
+                                        listOf(
+                                            com.jarvis.client.ui.theme.LiquidWords.OFF,
+                                            com.jarvis.client.ui.theme.LiquidWords.AURORA,
+                                            com.jarvis.client.ui.theme.LiquidWords.LIQUID,
+                                        )[it]
+                                    },
+                                    onPick = {
+                                        onLookChange(look.copy(liquid = it == 1, clearGlass = it == 2))
+                                    },
                                 )
                             }
-                            if (look.liquid) {
+                            if (look.liquid || look.clearGlass) {
                                 Setting(
                                     title = com.jarvis.client.ui.theme.LiquidWords.CLEAR_TITLE +
                                         ": ${look.liquidClear}%",
@@ -1304,16 +1314,18 @@ internal fun <T> Choices(
     onPick: (T) -> Unit,
     enabled: Boolean = true,
 ) {
+    val drop = rememberChoiceDrop(options.indexOfFirst(isSelected), enabled)
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().then(drop?.ground ?: Modifier),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        options.forEach { option ->
+        options.forEachIndexed { index, option ->
             OptionChip(
                 label = label(option),
                 isSelected = isSelected(option),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).then(drop?.place(index) ?: Modifier),
                 enabled = enabled,
+                onDrop = drop?.covers(index),
                 onClick = { onPick(option) },
             )
         }
@@ -1339,6 +1351,12 @@ internal fun OptionChip(
     modifier: Modifier = Modifier,
     /** False: shown, but greyed and not tappable (e.g. while Battery saver overrides it). */
     enabled: Boolean = true,
+    /**
+     * Null: the chip paints itself. Otherwise the row paints it, with a drop
+     * of accent colour moving between chips (ChoiceDrop.kt), and this says
+     * whether the drop is over this chip now.
+     */
+    onDrop: Boolean? = null,
     onClick: () -> Unit,
 ) {
     val chrome = LocalChrome.current
@@ -1349,8 +1367,14 @@ internal fun OptionChip(
             .minimumInteractiveComponentSize()
             .semantics { selected = isSelected }
             .clip(shape)
-            .background(if (isSelected && enabled) accent else chrome.surface2)
-            .pressable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .background(
+                when {
+                    onDrop != null -> Color.Transparent
+                    isSelected && enabled -> accent
+                    else -> chrome.surface2
+                },
+            )
+            .pressable(enabled = enabled, role = Role.RadioButton, lift = onDrop != null, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -1359,7 +1383,7 @@ internal fun OptionChip(
             style = MaterialTheme.typography.labelMedium,
             color = when {
                 !enabled -> chrome.textLo
-                isSelected -> chrome.surface0
+                onDrop ?: isSelected -> chrome.surface0
                 else -> chrome.textMid
             },
             textAlign = TextAlign.Center,

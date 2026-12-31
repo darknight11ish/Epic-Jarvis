@@ -707,6 +707,7 @@ class AppearanceStore(context: Context) {
         put("glass", l.glass.id)
         put("glass_level", l.glassLevel.id)
         put("liquid", l.liquid)
+        put("clear_glass", l.clearGlass)
         put("liquid_clear", l.liquidClear)
         put("toggle_style", l.toggleStyle.id)
         put("needs_you_card", l.needsYouCard)
@@ -765,6 +766,7 @@ class AppearanceStore(context: Context) {
             glass = if (o.has("glass")) GlassPref.byId(o.optString("glass")) else d.glass,
             glassLevel = GlassLevel.byId(o.optString("glass_level")),
             liquid = b("liquid", d.liquid),
+            clearGlass = b("clear_glass", d.clearGlass),
             liquidClear = o.optInt("liquid_clear", d.liquidClear),
             toggleStyle = SwitchStylePref.byId(o.optString("toggle_style")),
             needsYouCard = b("needs_you_card", d.needsYouCard),
@@ -1100,10 +1102,12 @@ data class Look(
     val glass: GlassPref = GlassPref.ON,
     /** How see-through the glass look is. See [GlassLevel]. */
     val glassLevel: GlassLevel = GlassLevel.MEDIUM,
-    /** The Liquid Glass theme (2026-12-30, ui/theme/Liquid.kt). Off to start. */
+    /** The Aurora Glass theme (2026-12-30, ui/theme/Liquid.kt). Off to start. */
     val liquid: Boolean = false,
     /** How see-through it is, 0 to 100. */
     val liquidClear: Int = com.jarvis.client.ui.theme.LiquidGlass.CLEAR_DEFAULT,
+    /** The Liquid Glass theme. Never on together with [liquid]. */
+    val clearGlass: Boolean = false,
     /** How switches move. See [SwitchStylePref]. */
     val toggleStyle: SwitchStylePref = SwitchStylePref.PLAIN,
     /**
@@ -1160,6 +1164,7 @@ data class Look(
         glow = glow.orIfNotFinite(1f).coerceIn(MIN_GLOW, 1f),
         textScale = textScale.orIfNotFinite(1f).coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE),
         liquidClear = liquidClear.coerceIn(0, 100),
+        liquid = liquid && !clearGlass,
     )
 
     companion object {

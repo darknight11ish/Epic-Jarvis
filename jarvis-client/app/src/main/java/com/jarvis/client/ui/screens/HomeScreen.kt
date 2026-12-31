@@ -1,6 +1,7 @@
 package com.jarvis.client.ui.screens
 
 import com.jarvis.client.ui.theme.liquidField
+import com.jarvis.client.ui.theme.LiquidPane
 import com.jarvis.client.ui.theme.LocalLiquid
 import androidx.compose.foundation.clickable
 import com.jarvis.client.net.ReplyQuote
@@ -2829,6 +2830,22 @@ private fun NavToggle(shown: Boolean, onToggle: (Boolean) -> Unit) {
     }
 }
 
+/**
+ * What the tabs row sits on: a flat band with a line above it, or, with the
+ * Liquid Glass theme on, a floating pane of glass. The same buttons either way.
+ */
+@Composable
+private fun TabsGround(band: Color, row: @Composable () -> Unit) {
+    if (LocalLiquid.current.bend) {
+        LiquidPane { row() }
+    } else {
+        Column(Modifier.fillMaxWidth().background(band)) {
+            Rule()
+            row()
+        }
+    }
+}
+
 /** Mind, Inbox, Live, Reminders, Settings and Help - the part of the old bar
  *  that may hide (Settings arrived 2026-10-08; Reminders replaced Appearance
  *  on 2026-11-02, and the Appearance screen itself is now reached only from
@@ -2851,8 +2868,7 @@ private fun NavRow(state: HomeState, actions: HomeActions) {
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { com.jarvis.client.data.NavTabsStore.load(context) }
     val tabs by com.jarvis.client.data.NavTabsStore.tabs.collectAsState()
-    Column(Modifier.fillMaxWidth().background(chrome.surface1)) {
-        Rule()
+    TabsGround(chrome.surface1) {
         Row(Modifier.fillMaxWidth()) {
             for (tab in tabs) {
                 when (tab) {
@@ -4610,7 +4626,7 @@ private fun NavItem(
     Column(
         modifier
             .clip(LocalRadii.current.insetShape)
-            .pressable(onClick = onClick)
+            .pressable(onClick = onClick, lift = true)
             .padding(vertical = 4.dp)
             .heightIn(min = 48.dp)
             .minimumInteractiveComponentSize()

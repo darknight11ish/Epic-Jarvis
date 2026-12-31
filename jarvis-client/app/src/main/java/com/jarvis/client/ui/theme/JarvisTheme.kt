@@ -509,11 +509,15 @@ fun JarvisTheme(
     }
 
     // High Contrast keeps solid cards, whatever the Liquid Glass switch says.
-    val glass = if (chrome.id == Themes.CONTRAST.id) Liquid() else liquid
+    val glass = if (chrome.id == Themes.CONTRAST.id) {
+        Liquid()
+    } else {
+        liquid.copy(still = reduced || motionChoice.style == MotionStyle.STILL)
+    }
 
     CompositionLocalProvider(
         LocalLiquid provides glass,
-        LocalChrome provides if (glass.on) LiquidGlass.readable(shown, glass.clear) else shown,
+        LocalChrome provides if (glass.on || glass.bend) LiquidGlass.readable(shown, glass.clear) else shown,
         LocalAccent provides accent,
         LocalRadii provides radii,
         LocalMotion provides motion,

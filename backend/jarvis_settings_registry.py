@@ -5529,10 +5529,10 @@ APP_SETTINGS: tuple = (
                noun="the glass look"),
     # The two glass themes (2026-12-30), each app's own setting, off to start.
     # "More" or "less" moves their shared slider a step and turns that one on.
-    # Paint and movement only, like the glass look above. Liquid Glass (the
-    # one like iOS) is on the PC only until the phone can bend light; Aurora
-    # Glass is on both (desktop: liquid.js; phone: Look.liquid).
-    AppSetting("liquid_glass", "Liquid Glass theme", (APP_PC,),
+    # Paint and movement only, like the glass look above. Both are on
+    # both apps (desktop: liquid.js; phone: Look.liquid for Aurora Glass and
+    # Look.clearGlass for Liquid Glass, the one like iOS).
+    AppSetting("liquid_glass", "Liquid Glass theme", (APP_PC, APP_PHONE),
                ("liquid glass", "the liquid glass", "the liquid glass theme",
                 "liquid glass theme", "the liquid glass look", "liquid glass look",
                 "the liquid glass transparency", "liquid glass transparency"),

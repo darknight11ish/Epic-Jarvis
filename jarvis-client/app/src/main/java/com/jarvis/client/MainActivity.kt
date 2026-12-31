@@ -2747,16 +2747,28 @@ class MainActivity : FragmentActivity() {
                     if (settings.quickTiles.value.getOrNull(slot) == want) JarvisRuntime.setNotice(already)
                     else settings.setQuickTile(slot, want)
                 }
-                "aurora_glass" -> {
+                // The two glass themes: one on turns the other off; "off" leaves
+                // the other alone.
+                "aurora_glass", "liquid_glass" -> {
                     val nowLook = appearance.look.value
-                    val wantLook = when (change.value) {
-                        "more", "less" -> nowLook.copy(
-                            liquid = true,
-                            liquidClear = com.jarvis.client.ui.theme.LiquidGlass.step(
-                                nowLook.liquidClear, change.value == "more",
-                            ),
+                    val bend = change.key == "liquid_glass"
+                    val step = change.value == "more" || change.value == "less"
+                    val wantLook = if (step || on) {
+                        nowLook.copy(
+                            liquid = !bend,
+                            clearGlass = bend,
+                            liquidClear = if (step) {
+                                com.jarvis.client.ui.theme.LiquidGlass.step(
+                                    nowLook.liquidClear, change.value == "more",
+                                )
+                            } else {
+                                nowLook.liquidClear
+                            },
                         )
-                        else -> nowLook.copy(liquid = on)
+                    } else if (bend) {
+                        nowLook.copy(clearGlass = false)
+                    } else {
+                        nowLook.copy(liquid = false)
                     }
                     if (nowLook == wantLook) JarvisRuntime.setNotice(already)
                     else appearance.setLook(wantLook)
@@ -3554,7 +3566,7 @@ class MainActivity : FragmentActivity() {
             transitions = look.transitions,
             switchStyle = com.jarvis.client.ui.theme.SwitchStyle.valueOf(look.toggleStyle.name),
             motionChoice = look.motionChoice,
-            liquid = com.jarvis.client.ui.theme.Liquid(look.liquid, look.liquidClear),
+            liquid = com.jarvis.client.ui.theme.Liquid(look.liquid, look.liquidClear, bend = look.clearGlass),
         ) {
             val root = Modifier
                 .fillMaxSize()
