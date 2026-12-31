@@ -1,1 +1,0 @@
-- **Read aloud: three fixes:** on the PC's Story desk, clicking a sentence while it reads now carries on from there instead of stopping after one sentence, and playing a recording stops the read-back so two voices never talk at once. On the PC and phone, numbers and short forms like "$3.50", "a.m." or "Capt." no longer cause a pause in the middle of a sentence.
