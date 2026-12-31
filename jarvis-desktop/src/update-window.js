@@ -209,9 +209,7 @@ function viewFor(state) {
       "The installer is starting now",
       typeof s.installingLine === "string" && s.installingLine
         ? s.installingLine
-        : "Atlas closes and starts again by itself. The next start says whether the " +
-          "desktop half finished. The installer does not report its own progress, so " +
-          "the bar stops here instead of pretending to move."
+        : "Atlas closes and starts again by itself. The next start says how it went."
     );
   }
 
@@ -224,8 +222,7 @@ function viewFor(state) {
       "The download is verified",
       typeof s.verifiedLine === "string" && s.verifiedLine
         ? s.verifiedLine
-        : "The package was checked against the signing key. Atlas closes and restarts " +
-          "to install it, and the installer cannot report its own progress to Atlas."
+        : "The download was checked. Atlas closes and restarts to install it."
     );
   }
 
@@ -240,10 +237,8 @@ function viewFor(state) {
         ? "Download finished - the installer is next"
         : "Downloading Atlas Desktop",
       detail: finished
-        ? "The package was checked against the signing key before anything on this PC " +
-          "changed. Atlas closes and starts again when the installer runs; this window " +
-          "cannot show the installer's own progress."
-        : "The package is checked against the signing key before anything on this PC is changed.",
+        ? "The download was checked. Atlas closes and starts again to install it."
+        : "The download is checked before anything on this PC changes.",
       bar: total !== null && total > 0
         ? Math.max(0, Math.min(99, (downloaded / total) * 100))
         : null,
@@ -265,8 +260,7 @@ function viewFor(state) {
     if (!measured) {
       return plain(
         "Patching the backend",
-        "Nothing has been measured yet - the bar stays empty until the update tool " +
-          "reports a real number."
+        "Getting ready. The bar starts with the first number."
       );
     }
     let bar = null;
@@ -291,8 +285,7 @@ function viewFor(state) {
         detail = "The backend half is done. The desktop half starts next.";
       }
     } else {
-      detail = "The bar is the update tool's own completed work - files carried, then " +
-        "checks run. It never moves on a timer.";
+      detail = "Copying files, then checking them.";
     }
     return {
       tone: problems ? "bad" : "working",
@@ -310,8 +303,7 @@ function viewFor(state) {
   if (s.source === "desktop") {
     return plain(
       "Preparing the Atlas Desktop download",
-      "Checking the newest release and its signature before anything is downloaded. " +
-        "Nothing has been measured yet."
+      "Checking the newest release before anything is downloaded."
     );
   }
 
@@ -319,8 +311,7 @@ function viewFor(state) {
   return plain(
     "Starting the update…",
     (typeof s.startLine === "string" && s.startLine ? s.startLine + " " : "") +
-      "Nothing has been measured yet - the bar stays empty until the update tool " +
-      "reports a real number."
+      "Getting ready. The bar starts with the first number."
   );
 }
 

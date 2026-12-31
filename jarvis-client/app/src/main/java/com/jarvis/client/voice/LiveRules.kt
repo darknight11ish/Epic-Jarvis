@@ -267,11 +267,10 @@ object LiveRules {
     const val UNTRAINED_LABEL = "Use Atlas Live without voice training"
     const val UNTRAINED_TURN_ON = "Turn it on"
     const val UNTRAINED_TURN_OFF = "Turn it off"
-    const val UNTRAINED_WHAT = "Atlas Live can then start from a button before your voice is " +
-        "trained. Atlas cannot tell who is speaking, so by voice it only adds timers, " +
-        "reminders and to-dos or cancels a timer; web searches, lights, plugs and fans " +
-        "ask on a card; private answers are shown, not read aloud; and this phone has " +
-        "to be unlocked."
+    const val UNTRAINED_WHAT = "Start Live with a button before your voice is trained. " +
+        "Atlas can't tell who is speaking, so by voice it only adds timers, reminders and " +
+        "to-dos or cancels a timer. Searches and home switches ask on a card, private " +
+        "answers are only shown, and the device you use must be unlocked."
     const val UNTRAINED_UNKNOWN = "Your PC has not answered yet."
 
     fun untrainedBody(enabled: Boolean?): String =

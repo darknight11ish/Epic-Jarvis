@@ -2819,7 +2819,7 @@ function versionBannerWords(sync) {
       ? "Finishing the backend half now."
       : "Updating now.";
     return `${head} Atlas Desktop ${desktop} is installed and the backend is ` +
-      `${backend} - this line clears itself when the read-back says IN SYNC.`;
+      `${backend} - this line clears itself when the two versions match.`;
   }
   return `Updates: Atlas Desktop ${desktop} is installed and the backend is ` +
     `${backend} - the two halves do not match yet. Press Update everything on ` +

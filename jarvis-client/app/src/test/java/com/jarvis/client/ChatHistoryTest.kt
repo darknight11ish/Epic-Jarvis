@@ -322,6 +322,7 @@ class ChatHistoryTest {
             ChatHistory.requestBody(emptyList(), ChatHistory.asking("hi"), cloudYes = true),
         ).jsonObject
         assertEquals(JsonPrimitive(true), yes["cloud_yes"])
+        assertEquals(JsonPrimitive(true), yes["cloud_tap"])
         // Same rule `temporary` already follows: an ordinary question must
         // be indistinguishable from one asked before this field existed,
         // not merely "false" - a backend that treats presence itself as a
@@ -330,6 +331,7 @@ class ChatHistoryTest {
             ChatHistory.requestBody(emptyList(), ChatHistory.asking("hi")),
         ).jsonObject
         assertTrue(ordinary["cloud_yes"] == null)
+        assertTrue(ordinary["cloud_tap"] == null)
         val explicitFalse = Json.parseToJsonElement(
             ChatHistory.requestBody(emptyList(), ChatHistory.asking("hi"), cloudYes = false),
         ).jsonObject

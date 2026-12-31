@@ -1,0 +1,1 @@
+- **2026-12-31 — "open privacy" is Atlas's page:** The owner asked that "open privacy" (and "open privacy settings") open Atlas's own Privacy page on PC and phone; "open Windows privacy" opens Windows' own. This replaces the earlier note that bare "open privacy" stayed Windows'. Rules: none.
