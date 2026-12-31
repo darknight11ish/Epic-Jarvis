@@ -708,6 +708,8 @@ class AppearanceStore(context: Context) {
         put("motion_speed", l.motionChoice.speed.id)
         put("anim_theme_colours", l.motionChoice.themeColours)
         put("startup_animation", l.startupAnimation.id)
+        put("startup_speed", l.startupSpeed.toDouble())
+        put("startup_colour", l.startupColour.id)
         put("still_animal", l.stillAnimal)
         put("compact", l.compact)
         put("sharp", l.sharp)
@@ -770,6 +772,8 @@ class AppearanceStore(context: Context) {
                 themeColours = b("anim_theme_colours", true),
             ),
             startupAnimation = com.jarvis.client.ui.theme.StartupStyle.byId(o.optString("startup_animation")),
+            startupSpeed = f("startup_speed", 0f),
+            startupColour = com.jarvis.client.ui.theme.StartupColour.byId(o.optString("startup_colour")),
             stillAnimal = b("still_animal", d.stillAnimal),
             compact = b("compact", d.compact),
             sharp = b("sharp", d.sharp),
@@ -1079,7 +1083,10 @@ data class Look(
     /** The one Motion setting, 2026-12-21. See [MotionChoice]. */
     val motionChoice: MotionChoice = MotionChoice(),
     /** The start-up animation (ui/StartupAnimation.kt). This phone only. */
-    val startupAnimation: com.jarvis.client.ui.theme.StartupStyle = com.jarvis.client.ui.theme.StartupStyle.SKY,
+    val startupAnimation: com.jarvis.client.ui.theme.StartupStyle = com.jarvis.client.ui.theme.StartupStyle.RIBBON,
+    /** 0.25..2, or 0 for the picture's own usual speed. */
+    val startupSpeed: Float = 0f,
+    val startupColour: com.jarvis.client.ui.theme.StartupColour = com.jarvis.client.ui.theme.StartupColour.THEME,
     /**
      * "Keep the animal still" as this phone kept it before 2026-09-28's
      * "Animal options" made it shared with the desktop (kept on the PC now,

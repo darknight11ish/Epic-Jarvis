@@ -2832,6 +2832,22 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.startupAnimation == want) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(startupAnimation = want))
                 }
+                "startup_colour" -> {
+                    val nowLook = appearance.look.value
+                    val want = com.jarvis.client.ui.theme.StartupColour.byId(change.value)
+                    if (nowLook.startupColour == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(startupColour = want))
+                }
+                "startup_speed" -> {
+                    val nowLook = appearance.look.value
+                    val want = com.jarvis.client.ui.theme.StartupStyle.chosenSpeed(
+                        change.value, nowLook.startupSpeed, nowLook.startupAnimation,
+                    )
+                    if (want != null) {
+                        if (want == nowLook.startupSpeed) JarvisRuntime.setNotice(already)
+                        else appearance.setLook(nowLook.copy(startupSpeed = want))
+                    }
+                }
                 "animation_rate" -> {
                     val want = if (change.value == "60") {
                         com.jarvis.client.data.ScreenRate.SAVER_HZ
@@ -6688,7 +6704,10 @@ class MainActivity : FragmentActivity() {
                 ) {
                     startupPending.value = false
                 } else {
-                    com.jarvis.client.ui.StartupAnimation(style) { startupPending.value = false }
+                    val speed = com.jarvis.client.ui.theme.StartupStyle.speed(look.startupSpeed, style)
+                    com.jarvis.client.ui.StartupAnimation(style, speed, look.startupColour) {
+                        startupPending.value = false
+                    }
                 }
             }
         }

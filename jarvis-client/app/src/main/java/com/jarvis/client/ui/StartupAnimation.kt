@@ -1,5 +1,17 @@
 package com.jarvis.client.ui
 
+import android.app.Activity
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.ImageDecoder
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
+import android.graphics.Shader
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -7,7 +19,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -32,9 +46,20 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import com.jarvis.client.R
+import com.jarvis.client.platform.DisplayRate
 import com.jarvis.client.ui.theme.LocalAccent
 import com.jarvis.client.ui.theme.LocalChrome
+import com.jarvis.client.ui.theme.RibbonFrame
+import com.jarvis.client.ui.theme.StartupColour
 import com.jarvis.client.ui.theme.StartupStyle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val DrawEase = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 private val PopEase = CubicBezierEasing(0.3f, 1.6f, 0.5f, 1f)
@@ -50,48 +75,216 @@ private class Star(val x: Float, val y: Float, val r: Float, val delay: Float, v
 
 /**
  * Plays once over the app's first screen, then calls [onDone]. A tap skips.
- * The app underneath is already being built, so nothing waits for this. The
- * shapes and timing are the PC's splash.css, in the same 200 x 200 box.
+ * The app underneath is already being built and connecting, so nothing waits
+ * for this. The shapes and timing are the PC's splash.css and splash.js.
+ *
+ * Time comes from the frame clock, so it lasts as long at 60, 90 or 120 Hz.
+ * While it shows, the screen's highest rate is asked for (unless the owner
+ * picked a rate, which then holds, or the battery saver or heat say no), and
+ * given back when it ends.
  */
 @Composable
-fun StartupAnimation(style: StartupStyle, onDone: () -> Unit) {
+fun StartupAnimation(style: StartupStyle, speed: Float, colour: StartupColour, onDone: () -> Unit) {
     var t by remember { mutableFloatStateOf(0f) }
     val done by rememberUpdatedState(onDone)
+    val context = LocalContext.current
+    val view = LocalView.current
+    val ms = StartupStyle.durationMs(speed)
+    // This start's colour, picked once and remembered for next time.
+    val turn = remember {
+        if (colour != StartupColour.CHANGE) {
+            null
+        } else {
+            val kept = context.getSharedPreferences("startup", Context.MODE_PRIVATE)
+            StartupColour.next(kept.getInt("colour", -1)).also { kept.edit().putInt("colour", it).apply() }
+        }
+    }
+    DisposableEffect(Unit) {
+        val activity = context as? Activity
+        val fast = activity != null && !DisplayRate.constrained(context)
+        if (fast) DisplayRate.setHigh(activity!!, view, true)
+        onDispose { if (fast) DisplayRate.setHigh(activity!!, view, false) }
+    }
+    var art by remember { mutableStateOf<RibbonArt?>(null) }
+    val side = minOf(LocalConfiguration.current.screenWidthDp, LocalConfiguration.current.screenHeightDp)
+    val px = (side * 0.62f * LocalDensity.current.density).toInt().coerceIn(64, RIBBON_PX)
     LaunchedEffect(style) {
+        if (style == StartupStyle.RIBBON) {
+            art = withContext(Dispatchers.Default) { RibbonArt.load(context, px) }
+        }
         // The first frame is the whole app being built; the clock starts after it.
         withFrameNanos { }
         val start = withFrameNanos { it }
         while (t < 1f) {
-            t = withFrameNanos { ((it - start) / 1_000_000f / StartupStyle.MS).coerceAtMost(1f) }
+            t = withFrameNanos { ((it - start) / 1_000_000f / ms).coerceAtMost(1f) }
         }
         done()
     }
-    val back = LocalChrome.current.surface0
-    val ink = LocalChrome.current.textHi
-    val accent = LocalAccent.current
+    val chrome = LocalChrome.current
+    val back = chrome.surface0
+    val ink = chrome.textHi
+    val accent = if (turn == null) {
+        LocalAccent.current
+    } else {
+        // The PC's order: accent, amber, green, violet, rose.
+        listOf(LocalAccent.current, chrome.warnInk, chrome.okInk, Violet, chrome.badInk)[turn]
+    }
     Box(
         Modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = 1f - OutEase.transform(step(t, 0.82f, 0.18f)) }
+            .graphicsLayer { alpha = 1f - OutEase.transform(step(t, 0.88f, 0.12f)) }
             .background(back)
             .pointerInput(Unit) { detectTapGestures(onPress = { done() }) },
         contentAlignment = Alignment.Center,
     ) {
+        val icon = remember { RibbonPaints() }
         Canvas(Modifier.fillMaxSize()) {
-            val side = minOf(size.width, size.height) * 0.62f
-            val unit = side / 200f
-            translate((size.width - side) / 2f, (size.height - side) / 2f) {
+            val box = minOf(size.width, size.height) * 0.62f
+            val left = (size.width - box) / 2f
+            val top = (size.height - box) / 2f
+            if (style == StartupStyle.RIBBON) {
+                val loaded = art ?: return@Canvas
+                val glow = if (chrome.dark) Violet.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.22f)
+                ribbon(icon, loaded, RibbonFrame.at(t), RectF(left, top, left + box, top + box),
+                    StartupColour.HUES[turn ?: 0], glow, if (chrome.dark) 0f else 8.dp.toPx(), ink)
+                return@Canvas
+            }
+            val unit = box / 200f
+            translate(left, top) {
                 scale(unit, unit, pivot = Offset.Zero) {
                     when (style) {
                         StartupStyle.SKY -> sky(t, ink, accent)
                         StartupStyle.MAP -> map(t, ink, accent)
                         StartupStyle.PLEIADES -> pleiades(t, ink, accent)
-                        StartupStyle.OFF -> Unit
+                        StartupStyle.RIBBON, StartupStyle.OFF -> Unit
                     }
                     wordmark(t, ink)
                 }
             }
         }
+    }
+}
+
+/** The PC's `--info`, one of the five start-up colours. */
+private val Violet = Color(0xFFB98BFF)
+
+/** The width of the icon art. */
+private const val RIBBON_PX = 1241
+
+/** The icon's pieces, scaled to the screen, each with its soft glow. */
+private class RibbonArt(val right: Piece, val left: Piece, val bar: Piece, val full: Piece) {
+    class Piece(val image: Bitmap, val glow: Bitmap, val glowAt: IntArray)
+
+    companion object {
+        fun load(context: Context, px: Int): RibbonArt {
+            fun piece(id: Int): Piece {
+                // Software, so its outline can be read to make the glow.
+                val image = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.resources, id)) { d, _, _ ->
+                    d.setTargetSize(px, px)
+                    d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+                val blur = Paint().apply { maskFilter = BlurMaskFilter(px * 0.03f, BlurMaskFilter.Blur.NORMAL) }
+                val at = IntArray(2)
+                return Piece(image, image.extractAlpha(blur, at), at)
+            }
+            return RibbonArt(
+                piece(R.drawable.startup_right), piece(R.drawable.startup_left),
+                piece(R.drawable.startup_bar), piece(R.drawable.startup_full),
+            )
+        }
+    }
+}
+
+private class RibbonPaints {
+    val image = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    val glow = Paint(Paint.FILTER_BITMAP_FLAG)
+    val cut = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    val layer = Paint()
+    val word = Paint(Paint.ANTI_ALIAS_FLAG)
+}
+
+/** CSS `hue-rotate(deg)` as a colour matrix. */
+private fun hue(deg: Float): ColorMatrixColorFilter {
+    val c = kotlin.math.cos(Math.toRadians(deg.toDouble())).toFloat()
+    val s = kotlin.math.sin(Math.toRadians(deg.toDouble())).toFloat()
+    return ColorMatrixColorFilter(
+        floatArrayOf(
+            0.213f + c * 0.787f - s * 0.213f, 0.715f - c * 0.715f - s * 0.715f, 0.072f - c * 0.072f + s * 0.928f, 0f, 0f,
+            0.213f - c * 0.213f + s * 0.143f, 0.715f + c * 0.285f + s * 0.140f, 0.072f - c * 0.072f - s * 0.283f, 0f, 0f,
+            0.213f - c * 0.213f - s * 0.787f, 0.715f - c * 0.715f + s * 0.715f, 0.072f + c * 0.928f + s * 0.072f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    )
+}
+
+/**
+ * The Atlas icon at one moment: the right leg, the left stroke and the
+ * crossbar wipe in with soft edges, then the finished icon fades over them.
+ * Drawn by the graphics card (the phone's render thread).
+ */
+private fun DrawScope.ribbon(
+    paints: RibbonPaints, art: RibbonArt, frame: RibbonFrame, box: RectF,
+    turn: Float, glow: Color, drop: Float, ink: Color,
+) {
+    val canvas = drawContext.canvas.nativeCanvas
+    val room = RectF(box).apply { inset(-box.width() * 0.12f, -box.width() * 0.12f) }
+    paints.image.colorFilter = if (turn == 0f) null else hue(turn)
+    paints.glow.color = glow.toArgb()
+
+    fun one(piece: RibbonArt.Piece) {
+        val unit = box.width() / piece.image.width
+        val gx = box.left + piece.glowAt[0] * unit
+        val gy = box.top + piece.glowAt[1] * unit + drop
+        canvas.drawBitmap(
+            piece.glow, null,
+            RectF(gx, gy, gx + piece.glow.width * unit, gy + piece.glow.height * unit), paints.glow,
+        )
+        canvas.drawBitmap(piece.image, null, box, paints.image)
+    }
+
+    /** One piece wiped in as far as [p], along the CSS gradient angle [deg]. */
+    fun wipe(piece: RibbonArt.Piece, p: Float, deg: Double) {
+        if (p <= 0f) return
+        val dx = kotlin.math.sin(Math.toRadians(deg)).toFloat()
+        val dy = -kotlin.math.cos(Math.toRadians(deg)).toFloat()
+        val half = box.width() * (kotlin.math.abs(dx) + kotlin.math.abs(dy)) / 2f
+        val solid = (p - 0.12f).coerceIn(0f, 1f)
+        paints.cut.shader = LinearGradient(
+            box.centerX() - dx * half, box.centerY() - dy * half,
+            box.centerX() + dx * half, box.centerY() + dy * half,
+            intArrayOf(android.graphics.Color.BLACK, android.graphics.Color.TRANSPARENT),
+            floatArrayOf(solid, p.coerceAtMost(1f)), Shader.TileMode.CLAMP,
+        )
+        val saved = canvas.saveLayer(room, null)
+        one(piece)
+        canvas.drawRect(room, paints.cut)
+        canvas.restoreToCount(saved)
+    }
+
+    val whole = canvas.save()
+    canvas.scale(frame.scale, frame.scale, box.centerX(), box.centerY())
+    if (frame.pieces) {
+        wipe(art.right, frame.right, 160.0)
+        wipe(art.left, frame.left, 20.0)
+        wipe(art.bar, frame.bar, 90.0)
+    }
+    if (frame.full > 0f) {
+        paints.layer.alpha = (frame.full * 255).toInt().coerceIn(0, 255)
+        val saved = canvas.saveLayer(room, paints.layer)
+        one(art.full)
+        canvas.restoreToCount(saved)
+    }
+    canvas.restoreToCount(whole)
+
+    if (frame.word > 0f) {
+        val unit = box.width() / 200f
+        paints.word.apply {
+            color = ink.copy(alpha = frame.word).toArgb()
+            textSize = 15f * unit
+            letterSpacing = 5f / 15f
+            textAlign = Paint.Align.CENTER
+        }
+        canvas.drawText("ATLAS", box.centerX(), box.bottom + 26f * unit, paints.word)
     }
 }
 

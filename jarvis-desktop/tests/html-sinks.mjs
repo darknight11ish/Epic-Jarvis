@@ -21,6 +21,12 @@ export const SAFE_SITES = [
   {
     file: "splash.js",
     target: "box.innerHTML",
+    rhs: /^'<canvas class="icon"><\/canvas><div class="word">ATLAS<\/div>'$/,
+    exprs: [],
+  },
+  {
+    file: "splash.js",
+    target: "box.innerHTML",
     rhs: /^`<svg viewBox="0 0 200 200">\$\{STARTUP_ART\[style\]\}`/,
     // startup-anim.js's own constant drawings; `style` is one of STARTUP_STYLES.
     exprs: ["STARTUP_ART[style]"],

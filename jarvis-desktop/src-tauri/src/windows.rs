@@ -1473,8 +1473,10 @@ pub const SPLASH_LABEL: &str = "splash";
 
 /// The start-up animation (the owner, 2026-12-31). Made HIDDEN and never
 /// focused: `splash.js` shows it only if it has something to play, and closes
-/// it under a second later. Nothing else waits for it. The thread is the net
-/// for a page that never runs: the window cannot be left behind.
+/// it when it ends (3 s at its usual speed, 3.6 s at the slowest). Nothing else
+/// waits for it: this returns as soon as the window is made, and the page loads
+/// on its own. The thread is the net for a page that never runs: the window
+/// cannot be left behind.
 pub fn show_splash(app: &AppHandle) -> Result<(), String> {
     let window = tauri::WebviewWindowBuilder::new(
         app,
@@ -1497,7 +1499,7 @@ pub fn show_splash(app: &AppHandle) -> Result<(), String> {
     .build()
     .map_err(|e| format!("unable to open the start-up animation: {e}"))?;
     std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_secs(5));
+        std::thread::sleep(std::time::Duration::from_secs(10));
         let _ = window.close();
     });
     Ok(())

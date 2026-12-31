@@ -980,6 +980,37 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(startupAnimation = it)) },
                                 )
                             }
+                            Setting(title = com.jarvis.client.ui.theme.StartupStyle.COLOUR_TITLE) {
+                                Choices(
+                                    options = com.jarvis.client.ui.theme.StartupColour.entries,
+                                    isSelected = { it == look.startupColour },
+                                    label = { it.label },
+                                    onPick = { onLookChange(look.copy(startupColour = it)) },
+                                )
+                            }
+                            // Saved when the finger lifts.
+                            var startupSpeed by remember(look.startupSpeed, look.startupAnimation) {
+                                mutableFloatStateOf(
+                                    com.jarvis.client.ui.theme.StartupStyle.speed(
+                                        look.startupSpeed, look.startupAnimation,
+                                    ),
+                                )
+                            }
+                            Setting(
+                                title = com.jarvis.client.ui.theme.StartupStyle.SPEED_TITLE + ": " +
+                                    com.jarvis.client.ui.theme.StartupStyle.speedText(startupSpeed),
+                                caption = com.jarvis.client.ui.theme.StartupStyle.SPEED_CAPTION,
+                            ) {
+                                Slider(
+                                    value = startupSpeed,
+                                    onValueChange = { startupSpeed = it },
+                                    onValueChangeFinished = {
+                                        onLookChange(look.copy(startupSpeed = startupSpeed))
+                                    },
+                                    valueRange = com.jarvis.client.ui.theme.StartupStyle.SPEED_MIN..
+                                        com.jarvis.client.ui.theme.StartupStyle.SPEED_MAX,
+                                )
+                            }
                             if (look.motionChoice.style == com.jarvis.client.ui.theme.MotionStyle.CUSTOM) {
                                 for (area in com.jarvis.client.ui.theme.MotionArea.entries) {
                                     Setting(title = area.label) {

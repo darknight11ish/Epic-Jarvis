@@ -27,7 +27,7 @@ import { saveSteps } from "./answer-steps.js";
 import { saveUsage } from "./answer-usage.js";
 import { BOARD_KEY, saveBoard } from "./task-board.js";
 import { saveJob } from "./job-card.js";
-import { saveStartup } from "./startup-anim.js";
+import { saveColour, saveSpeed, saveStartup } from "./startup-anim.js";
 
 /** The PC app's own keys, and what each may be set to. */
 export const PC_KEYS = Object.freeze({
@@ -46,7 +46,10 @@ export const PC_KEYS = Object.freeze({
   animation_rate: ["screen", "60"],
   animation_theme_colours: ["on", "off"],
   // The start-up animation (2026-12-31): startup-anim.js.
-  startup_animation: ["sky", "map", "pleiades", "off"],
+  startup_animation: ["ribbon", "sky", "map", "pleiades", "off"],
+  startup_colour: ["theme", "change"],
+  startup_speed: ["x025", "x030", "x050", "x075", "x100", "x125", "x150", "x175", "x200",
+    "faster", "slower", "default"],
   motion_faces: ["on", "off"],
   motion_switches: ["on", "off"],
   motion_pages: ["on", "off"],
@@ -329,6 +332,14 @@ export async function applyAppSetting(change, deps) {
       }
       case "startup_animation": {
         const save = typeof deps.saveStartup === "function" ? deps.saveStartup : saveStartup;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "startup_colour": {
+        const save = typeof deps.saveColour === "function" ? deps.saveColour : saveColour;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "startup_speed": {
+        const save = typeof deps.saveSpeed === "function" ? deps.saveSpeed : saveSpeed;
         return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
       }
       case "motion_faces":
