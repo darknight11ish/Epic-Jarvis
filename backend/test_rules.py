@@ -63,6 +63,20 @@ for r in R.RULES:
 check("planned changes are never called built", all(
     "not built yet" in R.explain(i) for i in ("old_chats", "modes")))
 
+# ---- the Rules tab shows these exact words, so they must not promise more ----
+_temp = R.by_id("temporary")
+_keys = R.by_id("keys")
+_temp_words = (_temp["title"] + " " + _temp["what"]).lower()
+_keys_words = _keys["what"].lower()
+check("a temporary chat is not said to leave nothing behind",
+      "leave nothing behind" not in _temp_words and "saves none" not in _temp_words)
+check("... it says other local records may still note that a turn happened",
+      "other local records may still note that a turn happened" in _temp_words)
+check("a key is not said never to be written in a log",
+      "never written in a log" not in _keys_words)
+check("... its scrubbers are called a safety net, not a guarantee",
+      "safety net, not a guarantee" in _keys_words)
+
 
 # ---- the right rule for everyday questions ----
 def rule_of(said):
@@ -218,7 +232,9 @@ bullet = "- **2026-12-30 — Example:** text."
 check("a new decision with no tag fails", untagged(bullet))
 check("one that says none passes", not untagged(bullet + " Rules: none."))
 check("an unknown rule id fails", untagged(bullet + " Rules: nope."))
-check("a named rule with no new history fails", untagged(bullet + " Rules: keys."))
+_quiet = next(r["id"] for r in R.RULES
+              if all(d < "2026-12-30" for d, _w in r["changed"]))
+check("a named rule with no new history fails", untagged(bullet + f" Rules: {_quiet}."))
 texts = [(ROOT / "docs" / "DECISIONS.md")] + sorted((ROOT / "decisions.d").glob("2*.md"))
 problems = [p for f in texts for p in untagged(f.read_text(encoding="utf-8"))]
 check("every new decision is reflected in the rules", not problems, "; ".join(problems))

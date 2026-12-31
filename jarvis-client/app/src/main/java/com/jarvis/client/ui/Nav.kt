@@ -236,9 +236,10 @@ enum class Screen {
 
     /**
      * "Privacy" (ui/screens/PrivacyScreen.kt, the owner's screen rework of
-     * 2026-12-30): what Atlas keeps and may send, with a way to where each is
-     * changed. Opened from Home's More menu and Find. Added at the end, for the
-     * same reason as every entry above it.
+     * 2026-12-30): the main privacy controls, including what may leave the PC
+     * and what Atlas remembers, with a way to where each is changed. Opened
+     * from Home's More menu and Find. Added at the end, for the same reason as
+     * every entry above it.
      */
     PRIVACY,
 

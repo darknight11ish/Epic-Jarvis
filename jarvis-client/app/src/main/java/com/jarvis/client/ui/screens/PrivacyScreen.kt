@@ -34,8 +34,9 @@ import kotlinx.serialization.json.booleanOrNull
 
 /**
  * The Privacy screen (the owner's screen rework of 2026-12-30): one place to
- * see what Atlas keeps and what may leave the PC. It only reads, and a row only
- * opens where that thing is already changed - see [PrivacyPage].
+ * see the main privacy controls: what may leave the PC, what Atlas remembers
+ * and what it may do. It only reads, and a row only opens where that thing is
+ * already changed - see [PrivacyPage].
  */
 @Composable
 fun PrivacyScreen(

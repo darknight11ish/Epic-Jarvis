@@ -17,7 +17,7 @@
     },
     {
      "title": "Keys are kept secret",
-     "what": "Atlas may hold keys for services you connect. A key goes only to the service it belongs to, is never written in a log, and is never saved as plain text."
+     "what": "Atlas may hold keys for services you connect. A key goes only to the service it belongs to, and is never saved as plain text. Atlas also keeps keys out of its logs by design and with scrubbers that look for known key shapes, but those scrubbers are a safety net, not a guarantee."
     },
     {
      "title": "Atlas never approves its own requests",
@@ -98,8 +98,8 @@
      "what": "Chats and what you say by voice are saved on your PC, encrypted, which means scrambled so other programs cannot read them."
     },
     {
-     "title": "Temporary chats leave nothing behind",
-     "what": "A temporary chat uses none of your memory, saves none, and is not kept in chat history."
+     "title": "Temporary chats are not kept in history or learned from",
+     "what": "A temporary chat uses none of your saved memory, is not kept in chat history, and is never learned from. Other local records may still note that a turn happened."
     },
     {
      "title": "Habits and moods are never learned",

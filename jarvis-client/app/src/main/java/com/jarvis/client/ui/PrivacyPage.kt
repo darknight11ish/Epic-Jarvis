@@ -9,9 +9,11 @@ import kotlinx.serialization.json.JsonPrimitive
  * screen rework of 2026-12-30; the desktop's half is
  * `jarvis-desktop/src/privacy-page.js`).
  *
- * The page adds no ability: a row opens the place where that thing is already
- * changed. Pure - no Android - so `PrivacyPageTest` can hold every
- * destination to a real screen and section on a plain JVM.
+ * The page gathers the main privacy controls and links; its note says plainly
+ * that it is not every record Atlas keeps on the PC. It adds no ability: a row
+ * opens the place where that thing is already changed. Pure - no Android - so
+ * `PrivacyPageTest` can hold every destination to a real screen and section on
+ * a plain JVM.
  */
 object PrivacyPage {
 
@@ -21,10 +23,14 @@ object PrivacyPage {
     data class Card(val title: String, val rows: List<Row>)
 
     const val TITLE = "Privacy"
-    const val SUBTITLE = "What Atlas keeps, what may leave your PC, and what it may do."
+    const val SUBTITLE =
+        "The main privacy controls: what may leave your PC, what Atlas remembers, " +
+            "and what it may do."
     const val NOTE =
-        "Nothing is changed on this page. Each line opens the place where it is changed, " +
-            "and every switch also stays where it was."
+        "This page gathers the main privacy controls and links. It is not a complete list of " +
+            "every record Atlas keeps on your PC: other records Atlas writes by itself are not " +
+            "shown here. Nothing is changed on this page. Each line opens the place where it " +
+            "is changed, and every switch also stays where it was."
 
     /** The word on the right before a state is read, and when none can be. */
     const val OPEN = "Open"

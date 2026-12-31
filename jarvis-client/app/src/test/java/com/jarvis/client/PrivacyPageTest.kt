@@ -78,4 +78,18 @@ class PrivacyPageTest {
         assertEquals("Not kept", PrivacyPage.historyWord(false, true))
         assertEquals("Kept, encrypted", PrivacyPage.historyWord(true, true))
     }
+
+    @Test
+    fun `the page says it gathers the main controls, not every record`() {
+        assertTrue("the subtitle still claims everything Atlas keeps",
+            !PrivacyPage.SUBTITLE.contains("What Atlas keeps", ignoreCase = true))
+        assertTrue("the subtitle does not name the main controls",
+            PrivacyPage.SUBTITLE.contains("main privacy controls", ignoreCase = true))
+        assertTrue("the note does not say it is not a complete list",
+            PrivacyPage.NOTE.contains("not a complete list of every record Atlas keeps on your PC"))
+        assertTrue("the note does not say other records are not shown",
+            PrivacyPage.NOTE.contains("other records Atlas writes by itself are not shown here"))
+        assertTrue("the note no longer says nothing is changed",
+            PrivacyPage.NOTE.contains("Nothing is changed on this page"))
+    }
 }

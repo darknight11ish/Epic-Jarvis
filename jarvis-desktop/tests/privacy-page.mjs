@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PRIVACY_CARDS, learningWords, historyWord } from "../src/privacy-page.js";
+import { PRIVACY_CARDS, PRIVACY_NOTE, learningWords, historyWord } from "../src/privacy-page.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const read = (f) => readFileSync(join(HERE, "..", "src", f), "utf8");
@@ -60,6 +60,18 @@ await check("the states read what the PC says", () => {
     { learning: "On", sensitive: "Off" });
   assert.equal(historyWord({ enabled: true, encrypted: true }), "Kept, encrypted");
   assert.equal(historyWord({ enabled: false }), "Not kept");
+});
+
+await check("the page says it gathers the main controls, not every record", () => {
+  assert.match(PRIVACY_NOTE, /main privacy controls/i);
+  assert.match(PRIVACY_NOTE, /not a complete list of every record Atlas keeps on your PC/i);
+  assert.match(PRIVACY_NOTE, /other records Atlas writes by itself are not shown here/i);
+  assert.doesNotMatch(PRIVACY_NOTE, /what Atlas keeps/i);
+  const feature = JSON.parse(read("features.json")).find((f) => f.id === "privacy-page");
+  assert.match(feature.what, /main privacy controls/i);
+  assert.match(feature.what, /not every record Atlas keeps on this PC/i);
+  assert.doesNotMatch(feature.what, /shows what Atlas keeps/i);
+  assert.match(js, /privacy: \{ title: "Privacy", sub: "the main privacy controls/i);
 });
 
 await check("the page is wired into the rail and the views", () => {
