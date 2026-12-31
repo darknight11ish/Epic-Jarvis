@@ -83,6 +83,42 @@ object ScreenRate {
     const val FOLLOW_PHONE = "follow"
 
     /**
+     * "Screen's full rate", the default since 2026-12-30 (the owner: animations
+     * run at the phone's native rate unless he changes it or Battery Saver is
+     * on). A stand-in number, never sent to the panel: [choose] turns it into
+     * the panel's highest rate. Saved as [FULL_PICK].
+     */
+    const val FULL = -1000f
+    const val FULL_PICK = "full"
+
+    /** What "60" and Battery Saver hold the screen to. */
+    const val SAVER_HZ = 60f
+
+    /**
+     * The pick that is really asked for: under Battery Saver (or heat) a full
+     * or faster pick drops to 60. "Follow the phone" is left to the phone.
+     */
+    fun effective(pick: Float?, constrained: Boolean): Float? = when {
+        pick == null -> null
+        constrained && (pick == FULL || pick > SAVER_HZ) -> SAVER_HZ
+        else -> pick
+    }
+
+    /** Said while Battery Saver or heat holds the pick back. */
+    fun saverNote(asked: Float): String =
+        "Battery Saver is on or the phone is hot, so Atlas asks for ${label(asked)} Hz."
+
+    /** The readback sentence; the saver's reason stays in front of it. */
+    fun readNote(asked: Float, actual: Float, saving: Boolean): String =
+        if (saving) "${saverNote(asked)} ${tookNote(asked, actual)}" else tookNote(asked, actual)
+
+    /**
+     * True when the panel did not take what was asked. Judged against the ask,
+     * not the pick: under Battery Saver a full pick asks for 60.
+     */
+    fun refused(asked: Float, panelHz: Float): Boolean = asked > 0f && !took(asked, panelHz)
+
+    /**
      * The distinct rates [modes] offers, in Hz, ascending.
      *
      * Every real panel reports floats that are almost but not exactly a whole
@@ -134,6 +170,10 @@ object ScreenRate {
      */
     fun choose(pick: Float?, available: List<Float>): Ask {
         val list = rates(available)
+        if (pick == FULL) {
+            val top = list.lastOrNull() ?: return Ask(null, Settled.NOTHING, nothingNote())
+            return Ask(top, Settled.EXACT, exactNote(top))
+        }
         if (pick == null || !pick.isFinite() || pick <= 0f) {
             return Ask(null, Settled.FOLLOW_PHONE, followNote())
         }
@@ -228,11 +268,15 @@ object ScreenRate {
      * of Hz. Anything unreadable is [FOLLOW_PHONE] - a corrupt preference must
      * never turn into a wrong request.
      */
-    fun encode(hz: Float?): String =
-        if (hz == null || !hz.isFinite() || hz <= 0f) FOLLOW_PHONE else label(hz)
+    fun encode(hz: Float?): String = when {
+        hz == FULL -> FULL_PICK
+        hz == null || !hz.isFinite() || hz <= 0f -> FOLLOW_PHONE
+        else -> label(hz)
+    }
 
     /** [encode]'s other half. */
     fun decode(raw: String?): Float? {
+        if (raw == FULL_PICK) return FULL
         if (raw.isNullOrBlank() || raw == FOLLOW_PHONE) return null
         val hz = raw.trim().toFloatOrNull() ?: return null
         return if (hz.isFinite() && hz > 0f) hz else null
