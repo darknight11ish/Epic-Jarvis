@@ -1585,6 +1585,32 @@ class Screen:
         self._emit()
         return {"ok": True, "looked": True, "note": looked_note(g)}
 
+    def words_for_reader(self) -> dict:
+        """The Reader's "Read my screen" (2026-12-30): the words of the look
+        just taken with "look", once, and the look is dropped. Secrets are
+        already hidden; a look that could not be checked for them gives
+        nothing. A Watch-with-me look belongs to its question and is left
+        alone. {"ok", "text", "note"} or {"ok": False, "said"}."""
+        with self._lock:
+            g = self._look
+        if g is None or g.mode != "look" or self.clock() - g.at > FOLLOW_UP_S:
+            return {"ok": False, "said": TEXT_NONE_HELD}
+        g.ready.wait(READ_WAIT_S)
+        if not g.ready.is_set():
+            return {"ok": False, "said": "Reading that window is taking too long. Try again."}
+        if g.unchecked:
+            self.drop_look()
+            return {"ok": False, "said": SCREEN_TEXT_UNCHECKED}
+        text = g.ocr_text or g.ui_text
+        if looks_money_or_pin(" ".join((g.title, g.site, text))):
+            self.drop_look()
+            return {"ok": False, "said": TEXT_MONEY}
+        note = looked_note(g)
+        self.drop_look()
+        if not text:
+            return {"ok": False, "said": TEXT_NO_WORDS}
+        return {"ok": True, "text": text, "note": note}
+
     def take_for_turn(self) -> dict:
         """For the chat turn (jarvis_agent, through `with_screen`): what this
         question may read of the screen. {"part": text or None, "note",
@@ -1851,7 +1877,24 @@ PICTURE_MISSING = ("This PC's Atlas does not have picture mode: jarvis_screen_pi
 #: The verbs POST /api/screen takes. "look", "ask", "start" and "extend" can
 #: only come from THIS PC; "stop" (and "drop") from anywhere, because they
 #: only ever make Atlas look LESS.
-LOCAL_DOS = ("look", "ask", "start", "extend", "heartbeat")
+LOCAL_DOS = ("look", "ask", "start", "extend", "heartbeat", "text")
+TEXT_MONEY = "That looks like a bank, payment or PIN page, so Atlas is not reading it aloud."
+#: Words that mark a money or PIN page, for reading aloud only (asking about
+#: the screen is unchanged). A guess, not a guarantee: the phone's Reader uses
+#: the same list (ReaderText.MONEY).
+_MONEY_PAGE = re.compile(
+    r"\bbank(?:ing)?\b|\bpaypal\b|\bvenmo\b|\brevolut\b|\b(?:credit|debit) card\b|\bcard number\b"
+    r"|\bcvv\b|\bcvc\b|\bsort code\b|\brouting number\b|\baccount (?:number|balance)\b"
+    r"|\bavailable balance\b|\biban\b|\bcheckout\b|\bpayment method\b|\bpasscode\b"
+    r"|(?-i:\bPIN\b)", re.I)
+
+
+def looks_money_or_pin(words: str) -> bool:
+    return bool(_MONEY_PAGE.search(words or ""))
+#: "text" (2026-12-30): the Reader window's "Read my screen" - the words of the
+#: held look, for reading aloud. The one answer that carries screen words.
+TEXT_NONE_HELD = "Atlas has no look at your screen to read. Try Read my screen again."
+TEXT_NO_WORDS = "Atlas found no words it could read in that window."
 ANY_DOS = ("stop", "drop")
 LOCAL_ONLY_SAYS = ("Atlas can only look at the screen of the PC it runs on, and only when it "
                    "is asked from that PC. Press the Look at this key on the PC.")
@@ -1948,8 +1991,10 @@ def _answer(out: dict, extra: Optional[dict] = None) -> dict:
 
 
 def handle_post(path: str, body, local: bool) -> tuple:
-    """(status code, body). Never puts a word from the screen in the body:
-    a look's words go only to the chat turn (`with_screen`)."""
+    """(status code, body). A look's words go only to the chat turn
+    (`with_screen`), with one exception: "text", this PC only, hands them to
+    the Reader window to be read aloud (off until the owner turns it on
+    there; decisions.d/2026-12-30-reader.md)."""
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "the request is not an object"}
     if path == ROUTE_PICTURE:
@@ -1973,6 +2018,9 @@ def handle_post(path: str, body, local: bool) -> tuple:
         return 404, {"error": "not a screen route"}
     if do in LOCAL_DOS and not local:
         return 403, {"ok": False, "error": LOCAL_ONLY_SAYS}
+    if do == "text":
+        out = ENGINE.words_for_reader()
+        return (200 if out.get("ok") else 409), out
     if do not in LOCAL_DOS + ANY_DOS:
         return 400, {"ok": False, "error": "say look, ask, start, extend, heartbeat, stop or drop"}
     if do in ("look", "start") and not ENGINE.built():

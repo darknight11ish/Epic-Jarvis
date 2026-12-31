@@ -271,6 +271,15 @@ class ReadAloudTest {
     }
 
     @Test
+    fun `short forms and numbers do not end a sentence`() {
+        assertEquals(
+            listOf("Capt. Lee paid $3.50 at 6 a.m. in June.", "Then Mrs. Ito left."),
+            ReadAloud.sentences("Capt. Lee paid $3.50 at 6 a.m. in June. Then Mrs. Ito left."),
+        )
+        assertEquals(listOf("one.", "two"), ReadAloud.sentences("one.\ntwo"))
+    }
+
+    @Test
     fun `a paragraph with no stop punctuation stays one sentence`() {
         assertEquals(listOf("just some words"), ReadAloud.sentences("  just some words \n"))
     }

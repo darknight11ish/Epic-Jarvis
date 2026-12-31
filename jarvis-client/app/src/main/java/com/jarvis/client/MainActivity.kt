@@ -2582,6 +2582,14 @@ class MainActivity : FragmentActivity() {
         LaunchedEffect(screenshotsAsked) {
             if (screenshotsAsked != null && nav.current != Screen.SCREENSHOTS) nav.go(Screen.SCREENSHOTS)
         }
+        // "Read this aloud" on the assistant panel: show the Reader with the words.
+        val showReader by JarvisRuntime.reader.show.collectAsState()
+        LaunchedEffect(showReader) {
+            if (showReader) {
+                if (nav.current != Screen.READER) nav.go(Screen.READER)
+                JarvisRuntime.reader.shown()
+            }
+        }
         // "Hide the finance menu" by voice or chat (X-Jarvis-Route `menu_visibility`,
         // docs/JARVIS-API.md section 109.2): per device, so the PC changed nothing and this phone
         // applies it to its own list - once, then it is consumed, like face_tuning below. Hiding
@@ -4662,6 +4670,7 @@ class MainActivity : FragmentActivity() {
                             // beside Tutorials.
                             onOpenFeatures = { nav.go(Screen.FEATURES) },
                             onOpenStories = { nav.go(Screen.STORY) },
+                            onOpenReader = { nav.go(Screen.READER) },
                             // "Open the morning briefing", "hardware", ... by
                             // voice or chat (OpenPlace).
                             initialSection = sectionFor(Screen.BRAIN),
@@ -4999,6 +5008,12 @@ class MainActivity : FragmentActivity() {
                             liveMicPermission.launch(Manifest.permission.RECORD_AUDIO)
                         },
                         onOpenAppPermissionSettings = { openAppPermissionSettings() },
+                        modifier = root,
+                    )
+
+                    Screen.READER -> com.jarvis.client.ui.screens.ReaderScreen(
+                        canAct = link == LinkState.CONNECTED && !stale,
+                        onBack = { nav.back() },
                         modifier = root,
                     )
 

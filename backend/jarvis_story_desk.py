@@ -1855,8 +1855,12 @@ def _pieces(raw: str, start: int, end: int, limit: int = 320) -> list:
     out = []
     for m in re.finditer(r"[^.!?\u2026]+(?:[.!?\u2026]+[\"'\u201d\u2019)]*)?|[.!?\u2026]+", raw[start:end]):
         a, b = start + m.start(), start + m.end()
-        # "Mr." does not end a sentence, and a lone mark belongs to what came before.
-        if out and (re.search(r"\b(?:Mr|Mrs|Ms|Dr|St|Jr|Sr|vs)\.$", raw[out[-1][0]:out[-1][1]])
+        # A sentence goes on after "Mr." or "Capt.", inside "3.50" or "e.g." (no
+        # space after the stop), and after "a.m." or "U.S." when the next word is
+        # small. A lone mark belongs to what came before.
+        if out and (re.search(r"\b(?:Mr|Mrs|Ms|Dr|St|Jr|Sr|vs|Capt|Prof|Mt|Lt|Col|Gen|Sgt|Rev|Fr|Gov)\.$",
+                              raw[out[-1][0]:out[-1][1]])
+                    or (raw[a - 1] == "." and (not raw[a].isspace() or raw[a:b].lstrip()[:1].islower()))
                     or not re.search(r"\w", raw[a:b])) and b - out[-1][0] <= limit:
             out[-1] = (out[-1][0], b)
             continue

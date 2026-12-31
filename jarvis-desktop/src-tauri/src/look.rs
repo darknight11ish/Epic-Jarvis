@@ -436,7 +436,7 @@ pub(crate) fn stale(app: &AppHandle) -> bool {
 
 /// Looking is held on a stale link and while App lock would ask; `None` when
 /// it may go ahead. (Stopping is never held.)
-fn held(app: &AppHandle) -> Option<&'static str> {
+pub(crate) fn held(app: &AppHandle) -> Option<&'static str> {
     if stale(app) {
         return Some(STALE_HELD);
     }

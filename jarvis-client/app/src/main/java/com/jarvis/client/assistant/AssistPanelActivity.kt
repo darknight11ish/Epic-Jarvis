@@ -262,6 +262,13 @@ class AssistPanelActivity : ComponentActivity() {
                 Text(it, style = MaterialTheme.typography.labelMedium, color = chrome.textMid)
                 Gap(4)
                 Secondary("Forget what it saw") { ScreenLook.drop() }
+                val readScreen by JarvisRuntime.reader.screenAllowed.collectAsState()
+                if (readScreen) {
+                    Secondary("Read this aloud") {
+                        val words = ScreenLook.peekWords()
+                        if (words != null && JarvisRuntime.reader.readScreen(words)) openAtlas()
+                    }
+                }
             }
             Gap(8)
             Column(

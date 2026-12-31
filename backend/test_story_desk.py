@@ -327,6 +327,11 @@ check("a real quotation points at the person's own voice", len(real) == 1 and re
       and real[0]["real"]["from"] == 11, real)
 check("a paragraph rests longer than a sentence, a scene break longest",
       sorted({r["rest"] for r in rows}) == [0.25, 0.8, 1.6], [r["rest"] for r in rows])
+_said = lambda s: [s[a:b].strip() for a, b in D._pieces(s, 0, len(s))]
+check("numbers and short forms do not cut a sentence", all(_said(s) == [s] for s in (
+    "It cost 3.50 dollars.", "We moved to the U.S. in June.", "She paid $1.25 at 6 a.m. on Mondays.",
+    "Capt. Lee and Prof. Ito met Mt. Fuji.", "Bring one, e.g. the red one.")))
+check("real sentences still part", _said("I left. She stayed! Did he?") == ["I left.", "She stayed!", "Did he?"])
 check("their own voice can be turned off", not any(r.get("real") for r in do("aloud", person=P, page=G, real=False)[1]["pieces"]))
 smile = "One \U0001F600 here. Two there."
 last = do("aloud", person=P, text=smile)[1]["pieces"][-1]

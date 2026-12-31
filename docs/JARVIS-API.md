@@ -16209,6 +16209,14 @@ Both wrap the server's `Handler` after its own origin and token checks.
     an address that cannot be read are NOT local - looking at a screen fails
     closed). The words say so: "Atlas can only look at the screen of the PC
     it runs on, and only when it is asked from that PC."
+  - **`text`** (added 2026-12-30; **this PC only**) - the words of the look
+    just taken with `look`, for the Reader window to read aloud (the owner
+    turns "Let the Reader read my screen aloud" on there first; off by
+    default). `200 {"ok": true, "text", "note"}`, once: the look is dropped.
+    `409 {"ok": false, "said"}` when no look is held, it is over 2 minutes
+    old, it could not be checked for secrets, or it held no words. Secrets
+    are already hidden in the words, and every refusal of `look` applies.
+    **The one answer of this route that carries words from the screen.**
   - `stop` and `drop` - accepted from **anywhere**, because they only make
     Atlas look less. The phone's "Stop watching" on Home is `stop`.
   - **`heartbeat`** (added 2026-09-30; **this PC only**, like `start`) - "the
@@ -16226,8 +16234,8 @@ Both wrap the server's `Handler` after its own origin and token checks.
     `note` (the "Looked at: ..." line, never a word from the screen), `said`
     (the plain reason for a refusal), `why` (the pause reason of a refused
     look - named `why` so it can never be mistaken for the status's own
-    `paused`), `stopped`. **Never a word from the screen, never a program, a
-    site or a title.** `part` (what was read) is removed before the answer
+    `paused`), `stopped`. Apart from `text`, **never a word from the screen,
+    never a program, a site or a title.** `part` (what was read) is removed before the answer
     leaves.
   - 503 with the words in `not_built_words()` when the PC's Windows readers
     are not there (`available: false`): the routes still answer, so both apps
@@ -23280,6 +23288,7 @@ The two routes `backend/screen.patch` installs (`jarvis_screen.install`), for a 
 | `POST /api/screen` `{"do":"ask"}` | **this PC only** | a question is starting: take the look now if none is held | none |
 | `POST /api/screen` `{"do":"start","minutes":N}` | **this PC only** | starts "Watch with me" (1 to 120 minutes, 30 by default) | none - the sign is the safeguard |
 | `POST /api/screen` `{"do":"extend","minutes":N}` | **this PC only** | more time, never past 2 hours from now | none |
+| `POST /api/screen` `{"do":"text"}` | **this PC only** | the words of the look just taken, once, for the Reader to read aloud | none - the owner's own act, after switching it on |
 | `POST /api/screen` `{"do":"stop"}` | any paired device | ends "Watch with me" | none, never held on a stale link |
 | `POST /api/screen` `{"do":"drop"}` | any paired device | throws away a held look (the bar closed) | none |
 | `GET /api/screen/never-look` | **this PC only** | the list of programs and websites, and the last removal | none |

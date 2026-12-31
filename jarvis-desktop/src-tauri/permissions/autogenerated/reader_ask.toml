@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-reader-ask"
+description = "Enables the reader_ask command without any pre-configured scope."
+commands.allow = ["reader_ask"]
+
+[[permission]]
+identifier = "deny-reader-ask"
+description = "Denies the reader_ask command without any pre-configured scope."
+commands.deny = ["reader_ask"]

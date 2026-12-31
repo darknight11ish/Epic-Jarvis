@@ -638,6 +638,38 @@ def t_follow_up_window():
           first["ok"] and refused["ok"] is False and e.follow_up() is None)
 
 
+def t_the_reader_takes_the_words_of_one_look():
+    """The Reader window's "Read my screen" (2026-12-30): "text", this PC only."""
+    w = World()
+    e = w.engine
+    nothing = e.words_for_reader()
+    check("no look held: nothing to read", nothing["ok"] is False and "text" not in nothing)
+    e.look_at_this()
+    got = e.words_for_reader()
+    check("the held look's words, once, and then the look is gone",
+          got["ok"] is True and got["text"] and e.status()["look_held"] is False
+          and e.words_for_reader()["ok"] is False, got)
+    e.look_at_this()
+    w.clock.t += SC.FOLLOW_UP_S + 1
+    check("an old look is not read", e.words_for_reader()["ok"] is False)
+    engine, SC.ENGINE = SC.ENGINE, e
+    try:
+        e.look_at_this()
+        code, out = SC.handle_post(SC.ROUTE, {"do": "text"}, False)
+        check("never from another device", code == 403 and "text" not in out, out)
+        code, out = SC.handle_post(SC.ROUTE, {"do": "text"}, True)
+        check("this PC gets the words", code == 200 and out["text"], out)
+    finally:
+        SC.ENGINE = engine
+    w.front_now = snap(password_focused=True)
+    e.look_at_this()
+    check("a refused look leaves nothing to read", e.words_for_reader()["ok"] is False)
+    check("money and PIN pages are not read aloud", all(SC.looks_money_or_pin(t) for t in (
+        "My Bank - Home", "Enter your PIN", "Available balance 12.00", "PayPal checkout")))
+    check("ordinary pages are", not any(SC.looks_money_or_pin(t) for t in (
+        "How to bake bread", "a pin on the map", "The riverbank walk")))
+
+
 def t_not_built_yet():
     e = SC.Screen(run_loop=False, never=SC.NeverLook(_TMP / "nb" / "never.json"),
                   publish=lambda k, d: None)

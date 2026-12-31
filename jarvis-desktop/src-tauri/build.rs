@@ -451,6 +451,9 @@ fn main() {
             "stories_do",
             "stories_family",
             "open_stories",
+            // The Reader window (reader.rs).
+            "reader_ask",
+            "reader_screen_text",
             // View copy (view_copy.rs): a read, and preview or make, for the Brain only.
             "view_copy_get",
             "view_copy_do",

@@ -5887,6 +5887,26 @@ listen("continue-chat", (event) => {
   if (id) continueChat(id);
 });
 
+/* "Ask about this" in the Reader window (reader.rs): the passage rides as a
+   FILE (outside text, never learned from) and the message is only the
+   question the owner typed there. */
+listen("reader-ask", (event) => {
+  const got = (event && event.payload) || {};
+  if (typeof got.text !== "string" || !got.text) return;
+  if (typeof got.question !== "string" || !got.question.trim()) return;
+  const bytes = new TextEncoder().encode(got.text);
+  attachFile = { name: "reading.txt", mime: "text/plain", size: bytes.length,
+    data: btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join("")) };
+  // Busy: the question waits in the box, with the file, for the owner to send.
+  if (state.inFlight || state.abort) {
+    dom.prompt.value = got.question;
+    attachShow("reading.txt goes with your question. Press Enter to send it.", false);
+    focusInput({ selectAll: false });
+    return;
+  }
+  send(got.question, "typed");
+});
+
 /* "Ask Atlas about this" on a reply pasted back onto a shared copy
    (share-copy.js): the reply arrives as a FILE on the next question, so the
    model reads it as material, never as instructions. Nothing is sent here. */

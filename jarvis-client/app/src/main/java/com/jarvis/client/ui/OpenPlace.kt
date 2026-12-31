@@ -411,6 +411,7 @@ object OpenPlace {
         "reminders" to Where.Go(Screen.REMINDERS, Reminders.TAB_JOBS),
         "stories" to Where.Go(Screen.STORY, null),
         "story-desk" to Where.Go(Screen.STORY, null),
+        "reader" to Where.Go(Screen.READER, null),
         "approvals" to Where.Go(Screen.APPROVALS, null),
         "past-approvals" to Where.Go(Screen.APPROVALS, null),
         "history" to Where.Go(Screen.HISTORY, null),

@@ -365,7 +365,7 @@ object ReadAloud {
         if (cleaned.isEmpty()) return emptyList()
         val pieces = ArrayList<String>()
         var budget = READ_ALOUD_MAX_CHARS
-        for (sentence in cleaned.split(BREAK).map { it.trim() }.filter { it.isNotEmpty() }) {
+        for (sentence in split(cleaned)) {
             for (piece in cut(sentence)) {
                 if (pieces.size >= limit || budget <= 0) return pieces
                 pieces.add(piece)
@@ -397,6 +397,28 @@ object ReadAloud {
         }
         return keep.joinToString("\n").trim()
     }
+
+    /** [BREAK]'s sentences, joined again where the stop was only a short form's. */
+    private fun split(text: String): List<String> {
+        val out = ArrayList<String>()
+        for (line in text.split('\n')) {
+            var first = true
+            for (part in line.split(BREAK).map { it.trim() }.filter { it.isNotEmpty() }) {
+                val before = if (first) null else out.lastOrNull()
+                if (before != null && (SHORT_FORM.containsMatchIn(before) ||
+                        (before.endsWith('.') && part.first().isLowerCase()))
+                ) {
+                    out[out.size - 1] = "$before $part"
+                } else {
+                    out.add(part)
+                }
+                first = false
+            }
+        }
+        return out
+    }
+
+    private val SHORT_FORM = Regex("\\b(?:Mr|Mrs|Ms|Dr|St|Jr|Sr|vs|Capt|Prof|Mt|Lt|Col|Gen|Sgt|Rev|Fr|Gov)\\.$")
 
     /** One sentence, cut into request-sized pieces at word boundaries. */
     private fun cut(sentence: String): List<String> {

@@ -35,7 +35,7 @@ use std::sync::Mutex;
 use tauri::{AppHandle, LogicalSize, Manager, PhysicalSize, Runtime, WebviewWindow};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags, WindowExt};
 
-use crate::windows::{BRAIN_LABEL, FACES_LABEL, SETTINGS_LABEL, STORIES_LABEL};
+use crate::windows::{BRAIN_LABEL, FACES_LABEL, READER_LABEL, SETTINGS_LABEL, STORIES_LABEL};
 use crate::HUD_LABEL;
 
 /// What is remembered: size, position and maximised. Never `VISIBLE` (App
@@ -46,16 +46,17 @@ pub const REMEMBERED: StateFlags = StateFlags::SIZE
 
 /// The windows whose size and place are remembered.
 ///
-/// The five fixed windows, plus every extra chat window (2026-11-03): a chat
+/// The six fixed windows, plus every extra chat window (2026-11-03): a chat
 /// window is the same surface as the HUD, so it opens where it was left too.
 /// `chat_windows.rs` owns that fixed label set (fixed on purpose: the plugin's
 /// filter and the sweep below take `&'static str`s).
-pub const TRACKED: [&str; 5] = [
+pub const TRACKED: [&str; 6] = [
     HUD_LABEL,
     SETTINGS_LABEL,
     BRAIN_LABEL,
     FACES_LABEL,
     STORIES_LABEL,
+    READER_LABEL,
 ];
 
 /// Where the sizes are kept, in the app's config folder. The plugin's own
@@ -140,6 +141,7 @@ fn builder_minimum(label: &str) -> Option<(f64, f64)> {
         BRAIN_LABEL => Some((880.0, 600.0)),
         FACES_LABEL => Some((900.0, 620.0)),
         STORIES_LABEL => Some((900.0, 640.0)),
+        READER_LABEL => Some((560.0, 480.0)),
         other => minimum_inner(other),
     }
 }
@@ -515,7 +517,7 @@ mod tests {
         ] {
             assert!(!is_tracked(label), "{label} places itself");
         }
-        for label in ["hud", "settings", "brain", "faces", "stories"] {
+        for label in ["hud", "settings", "brain", "faces", "stories", "reader"] {
             assert!(is_tracked(label), "{label} is remembered");
         }
         // The extra chat windows are the HUD's page in another window, so they

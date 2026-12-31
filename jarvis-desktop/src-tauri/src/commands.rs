@@ -4153,6 +4153,7 @@ pub fn stop_everything_now(app: &AppHandle) {
     // `stop_push_to_talk`).
     crate::voice::stop_push_to_talk(app);
     crate::emit_all(app, crate::events::STOP_EVERYTHING, ());
+    crate::windows::stop_reader(app);
     // The HUD window's read-aloud is AUDIO it plays itself (the PC's own voice,
     // `speak_reply`; TASK-51, 2026-11-09), and that page stops it on the same
     // `stop-everything` event emitted just above. This eval is the other half:
