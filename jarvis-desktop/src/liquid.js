@@ -436,6 +436,10 @@ function followPointer(doc) {
 
 export const TOUCH_MS = 1100;
 
+/** Atlas's faces and mark. They are animation already, so nothing the glass
+ *  adds may be drawn on or over them (the owner, 2026-12-30). */
+export const FACE_SELECTOR = ".reactor, .reactor-wrap, .face-wrap, .now-face, .rail-mark";
+
 /**
  * A press lights the glass from under the pointer and the light spreads through
  * THAT pane only - never its neighbours, so one thing lights at a time.
@@ -448,18 +452,22 @@ function followTouch(doc) {
     if (doc.documentElement.getAttribute("data-theme") === "high-contrast") return;
     const el = event.target?.closest?.(CLEAR_REFRACT_SELECTOR);
     if (!el || el.matches(".shell, .widget-shell")) return;
+    if (event.target.closest(FACE_SELECTOR)) return;
     const rect = el.getBoundingClientRect();
+    // A pane with a face in it is lit only below the face.
+    const face = el.querySelector(FACE_SELECTOR)?.getBoundingClientRect();
+    const top = face && face.height ? Math.min(rect.bottom, Math.max(rect.top, face.bottom + 6)) : rect.top;
     const pane = doc.createElement("div");
     pane.className = "lg-touch";
     pane.setAttribute("aria-hidden", "true");
     Object.assign(pane.style, {
-      left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`,
+      left: `${rect.left}px`, top: `${top}px`, width: `${rect.width}px`, height: `${rect.bottom - top}px`,
       borderRadius: win.getComputedStyle(el).borderRadius,
     });
     const light = doc.createElement("i");
     const size = Math.min(260, Math.max(rect.width, rect.height));
     Object.assign(light.style, {
-      left: `${event.clientX - rect.left - size / 2}px`, top: `${event.clientY - rect.top - size / 2}px`,
+      left: `${event.clientX - rect.left - size / 2}px`, top: `${event.clientY - top - size / 2}px`,
       width: `${size}px`, height: `${size}px`,
     });
     pane.appendChild(light);

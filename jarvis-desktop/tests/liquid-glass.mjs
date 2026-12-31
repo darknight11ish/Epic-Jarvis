@@ -128,6 +128,13 @@ await check("one variable slows every glass movement, and nothing caps the frame
   }
 });
 
+await check("nothing the glass draws goes over a face", () => {
+  for (const s of [".reactor", ".face-wrap", ".now-face", ".rail-mark"]) assert.ok(L.FACE_SELECTOR.includes(s), s);
+  const js = read("src/liquid.js");
+  assert.ok(js.includes("event.target.closest(FACE_SELECTOR)") && js.includes("el.querySelector(FACE_SELECTOR)"));
+  assert.ok(!/(\.reactor|\.face-wrap|\.now-face|\.rail-mark)/.test(read("src/liquid.css")));
+});
+
 /* ---- contrast -------------------------------------------------------- */
 
 const css = read("src/theme.css");
