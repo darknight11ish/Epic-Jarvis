@@ -41902,8 +41902,9 @@ def _run_working_now() -> Result:
     except Exception:
         return Result("I cannot read what is running on this PC.", "working_now")
     if not items:
-        return Result("Nothing is running in the background right now.",
-                      "working_now")
+        return Result("Nothing is running in the background on your PC "
+                      "right now. Downloads on your phone are not listed "
+                      "here: ask on the phone.", "working_now")
     lines = []
     for i in items:
         said = i["title"]

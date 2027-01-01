@@ -149,6 +149,11 @@ object PhoneLocalCommands {
     /** True when the phone itself answers [text], so nothing is sent to the PC. */
     fun matches(text: String?): Boolean =
         LocalAiCommand.command(text) != null ||
+            // "How far is the download?": this phone's own, with the PC off too.
+            com.jarvis.client.modeldl.DownloadStatus.kind(text).let {
+                it == com.jarvis.client.modeldl.DownloadStatus.Kind.DOWNLOAD ||
+                    it == com.jarvis.client.modeldl.DownloadStatus.Kind.DOWNLOAD_ALSO_PC
+            } ||
             com.jarvis.client.offline.PhoneChatsCommand.command(text)?.let {
                 // "search my chats" is the PC's to answer while there is one.
                 it !is com.jarvis.client.offline.PhoneChatsCommand.Ask.Search || it.onlyPhone

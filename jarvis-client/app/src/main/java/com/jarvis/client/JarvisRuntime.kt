@@ -768,6 +768,19 @@ object JarvisRuntime {
         }
     }
 
+    /**
+     * "How far is the download?" about THIS PHONE's own downloads (models and
+     * the speech model), or null when it is not ours to answer
+     * ([com.jarvis.client.modeldl.DownloadStatus]). The PC cannot see them.
+     */
+    fun downloadStatusAnswer(text: String?): String? = com.jarvis.client.modeldl.DownloadStatus.answer(
+        text,
+        com.jarvis.client.modeldl.ModelDownloadAndroid.now(),
+        com.jarvis.client.modeldl.SpeechModelDownload.now(),
+        pcReachable = _link.value == LinkState.CONNECTED && !phoneOnlyNow(),
+        nowMillis = System.nanoTime() / 1_000_000,
+    )
+
     private val phoneUpdating = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /**
@@ -1376,6 +1389,7 @@ object JarvisRuntime {
         com.jarvis.client.offline.PhoneToolsCommand.command(text)?.let { return phoneToolsCommand(it) }
         text?.let { com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(it) }?.let { return phoneSpeechCommand(it) }
         com.jarvis.client.localai.LocalAiCommand.command(text)?.let { return localAiCommand(it) }
+        downloadStatusAnswer(text)?.let { return it }
         com.jarvis.client.offline.PhoneChatsCommand.command(text)?.let { asked ->
             phoneChatsCommand(asked)?.let { return it }
         }
@@ -3344,6 +3358,8 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onLocalAiCommand = { change -> localAiCommand(change) },
+            // "How far is the download?" about this phone's own downloads.
+            onDownloadAsk = { words -> downloadStatusAnswer(words) },
             // "Help me choose a model for my phone", "test my phone model": the
             // same handler the typed box uses, so a model answer never reaches it.
             onPhoneModelCommand = { words -> phoneModelAnswer(words) },
@@ -14850,6 +14866,9 @@ object JarvisRuntime {
         if (text.isEmpty() && held == null) return
         if (held == null && startPhoneUpdate(text)) return
         if (held == null && phoneModelTyped(text)) return
+        if (held == null) {
+            downloadStatusAnswer(text)?.let { chat.showPhoneAnswer(text, it); return }
+        }
         // This is a typed question too, and it does not go through
         // [sendTypedChat]: a read-aloud of the previous typed answer stops here
         // for the same reason (the review's F2), and the offer is cleared by

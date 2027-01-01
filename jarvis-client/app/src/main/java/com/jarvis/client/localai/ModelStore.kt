@@ -149,6 +149,7 @@ class ModelStore(
         var finished = false
         val step = if (total != null) maxOf(PROGRESS_MIN_STEP, total / PROGRESS_STEPS) else PROGRESS_MIN_STEP
         var lastReported = 0L
+        var lastReportedAt = System.nanoTime()
         try {
             part.outputStream().buffered().use { output ->
                 val buffer = ByteArray(COPY_BUFFER_BYTES)
@@ -162,8 +163,11 @@ class ModelStore(
                     }
                     output.write(buffer, 0, got)
                     copied += got
-                    if (copied - lastReported >= step) {
+                    // By size, and at least once a second, so a slow download of a
+                    // big file does not look frozen between steps.
+                    if (copied - lastReported >= step || System.nanoTime() - lastReportedAt >= 1_000_000_000L) {
                         lastReported = copied
+                        lastReportedAt = System.nanoTime()
                         onProgress(copied, total)
                     }
                 }
