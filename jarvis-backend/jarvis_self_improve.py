@@ -1100,6 +1100,20 @@ PROTECTED: Tuple[str, ...] = (
     "jarvis_approval_policy.py",  # the rules an approval card follows
     "jarvis_self_improve.py",     # THIS file, which holds these very lists
     "run_suites.py",              # backend/run_suites.py, which runs every suite
+    # Added 2026-12-30 (the owner's plan for Atlas fixing itself): the rules,
+    # the locked box, the cloud review, the three-tries loop, the standing and
+    # time-window approvals, the code that pushes and merges, and the
+    # instructions an assistant reads.
+    "jarvis_rules.py",
+    "jarvis_card_words.py",
+    "jarvis_trusted.py",
+    "jarvis_preapproval.py",
+    "jarvis_code_box.py",
+    "jarvis_cloud_review.py",
+    "jarvis_fix_loop.py",
+    "jarvis_github.py",
+    "jarvis_pr_worker.py",
+    "CLAUDE.md",
 )
 
 #: Files that hold a tier or risk table - "any tier/risk table" in section 5.1.
@@ -1121,7 +1135,9 @@ TIER_TABLE_NAMES: Tuple[str, ...] = (
 #: "Disable, weaken or delete a test". Matched case-insensitively: `TEST_A.py`
 #: is the same test file as `test_a.py` on a Windows workspace (2026-10-20
 #: audit, Area 8A).
-TEST_FILE_RE = re.compile(r"(^|/)test_[^/]*\.py$", re.IGNORECASE)
+TEST_FILE_RE = re.compile(
+    r"(^|/)test_[^/]*\.py$|(^|/)jarvis-desktop/tests/|(^|/)src/(test|androidTest)/",
+    re.IGNORECASE)
 
 #: Files protected by WHERE they are rather than by name (2026-12-13): the
 #: repository's own checkers (`tools/check_*.py`) and its CI workflows
@@ -1130,8 +1146,30 @@ TEST_FILE_RE = re.compile(r"(^|/)test_[^/]*\.py$", re.IGNORECASE)
 #: the path with `/` separators, case-insensitively for a Windows workspace.
 PROTECTED_PATHS: Tuple["re.Pattern[str]", ...] = (
     re.compile(r"(^|/)tools/check_[^/]*\.py$", re.IGNORECASE),
-    re.compile(r"(^|/)\.github/workflows/[^/]+$", re.IGNORECASE),
+    # All of .github (2026-12-30: actions and CI settings as well as workflows),
+    # the assistant's own settings, the patches that change the live gate and
+    # its repair tool, and what decides which tests run.
+    re.compile(r"(^|/)\.github/.+$", re.IGNORECASE),
+    re.compile(r"(^|/)\.claude/.+$", re.IGNORECASE),
+    re.compile(r"(^|/)backend/[^/]+\.patch$", re.IGNORECASE),
+    re.compile(r"(^|/)tools/(repair_live_backend_gaps|gen_base_from_backend)\.py$",
+               re.IGNORECASE),
+    re.compile(r"(^|/)jarvis-desktop/package\.json$", re.IGNORECASE),
 )
+
+
+def protected_file(path: str) -> bool:
+    """Is this a file that never merges by itself: PROTECTED, PROTECTED_PATHS,
+    a tier table or the sealed test set. (Tests are not: almost every change
+    adds or touches one, and Atlas's own test changes already need a card.)"""
+    name = _target_name(path)
+    if not name:
+        return False
+    return bool(name in {str(n).lower() for n in PROTECTED}
+                or name in {str(n).lower() for n in TIER_TABLE_NAMES}
+                or name in SEALED_FILES
+                or is_sealed_test_path(_posix_target(path))
+                or _protected_path(path))
 
 
 def _target_name(target: str) -> str:
