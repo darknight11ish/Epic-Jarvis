@@ -3276,6 +3276,8 @@ $SHIPPED = @(
     # monkey face?" and "quiz yourself" (2026-12-21) - no patch.
     'jarvis_self_catalogue.py'
     'jarvis_self_catalogue_data.py'
+    # "What can't you do yet?" (jarvis_ability_check.py, 2026-12-31) - no patch.
+    'jarvis_ability_check.py'
 'jarvis_phone_apps.py'
     # The storage self-scan and the safe temporary-file cleanup
     # (jarvis_storage_health.py, 2026-11-03; the owner's own request: "take

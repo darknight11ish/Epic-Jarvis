@@ -104,6 +104,7 @@ SCREENS = (
     ('Screen Notes', 'desktop'),
     ('Settings', 'desktop'),
     ('Show Where', 'desktop'),
+    ('Splash', 'desktop'),
     ('Stories', 'desktop'),
     ('Update window', 'desktop'),
     ('Watching badge', 'desktop'),
