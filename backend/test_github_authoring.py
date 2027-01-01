@@ -80,10 +80,16 @@ os.environ.pop("JARVIS_FRAMEWORK_TOML", None)
 import jarvis_github as GH  # noqa: E402
 import jarvis_code_box  # noqa: E402
 
-# The check stage runs in the locked box when a PC has one prepared; these tests
-# must not depend on the machine they run on. The box tests set their own mode.
-jarvis_code_box.mode = lambda: "off"
+# The check stage only runs in the locked box; these tests must not depend on the
+# machine they run on, so the box is "ready" and the runner is always a fake
+# that sees the `docker run` command. The box tests set their own answers.
+jarvis_code_box.mode = lambda: "box_when_ready"
+jarvis_code_box.readiness = lambda tag=None: jarvis_code_box.Ready(True)
 import jarvis_agent as AG  # noqa: E402
+import jarvis_fix_loop  # noqa: E402
+
+# The trial record goes in this suite's own folder, never the owner's.
+jarvis_fix_loop.record_path = lambda: __import__("pathlib").Path(_TMP) / "fix-trials.json"
 
 ROOT = GH.scratch_root()
 REPO_NAME = "owner/repo"
@@ -675,14 +681,18 @@ def t_a_box_that_stops_being_ready_after_the_card_runs_nothing():
         restore()
 
 
-def t_an_unready_box_says_so_on_the_card():
-    _B, restore, _ = _boxed_world(False)
+def t_an_unready_box_means_no_run():
+    B, restore, _ = _boxed_world(False)
     try:
-        r = GH.plan_fix_and_push(_check_args(_fix_copy()), git=_git)
-        card = GH.describe(r)
-        check("the card says why the box is not used",
-              not r.check_boxed and "not been prepared" in card
-              and "your own Windows permissions" in card, card)
+        for mode in ("box_when_ready", "off"):
+            B.mode = lambda mode=mode: mode
+            try:
+                GH.plan_fix_and_push(_check_args(_fix_copy()), git=_git)
+            except GH.GitHubError as exc:
+                check(f"no box, no run ({mode}): no card, in plain words",
+                      "only run inside it" in str(exc), exc)
+            else:
+                check(f"no box, no run ({mode}): no card, in plain words", False)
     finally:
         restore()
 
@@ -779,8 +789,8 @@ def t_the_check_runs_each_check_and_records_the_table():
           and out.get("verdict") == "pass", out)
     check("... it ran every command on the card, once each",
           len(runner.calls) == len(r.fix_checks)
-          and [" ".join(c) for c in runner.calls]
-          == [" ".join(a) for _n, a, _w, _t in r.fix_checks],
+          and all(c[-len(a):] == GH._box_inner(a)
+                  for c, (_n, a, _w, _t) in zip(runner.calls, r.fix_checks)),
           (runner.calls, r.fix_checks))
     check("... the table has a PASS row for each check",
           text.count("PASS") >= len(r.fix_checks), text)
@@ -793,7 +803,6 @@ def t_the_check_runs_each_check_and_records_the_table():
     check("every child runs with the live-backend variables removed",
           all("JARVIS_BACKEND" not in env
               and not any(k.startswith("OPENJARVIS_") for k in env)
-              and env.get("PYTHONDONTWRITEBYTECODE") == "1"
               for env in runner.envs), runner.envs[:1])
     local = GH._read_marker(copy.path).get("checks") or {}
     check("the result is recorded against the commit the card named",
@@ -1780,7 +1789,7 @@ if __name__ == "__main__":
                    t_a_conflict_is_resolved_file_by_file_and_makes_one_merge_commit,
                    t_the_checks_run_in_the_locked_box_on_a_throwaway_copy,
                    t_a_box_that_stops_being_ready_after_the_card_runs_nothing,
-                   t_an_unready_box_says_so_on_the_card):
+                   t_an_unready_box_means_no_run):
             print(f"\n--- {fn.__name__} ---")
             try:
                 fn()

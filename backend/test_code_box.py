@@ -505,9 +505,9 @@ def t_the_test_box_says_when_it_is_not_ready():
     set_mode(None)
     with FakeDocker(image=False):
         c = B.tests_choice()
-        check("default mode, not prepared: runs as before and says why",
-              not c.boxed and not c.refused and "not been prepared" in c.line
-              and "prepare" in c.line, c)
+        check("default mode, not prepared: refused, and says why (no box, no run)",
+              not c.boxed and "not been prepared" in c.refused
+              and "prepare" in c.refused, c)
     with FakeDocker() as d:
         c = B.tests_choice()
         check("ready: boxed", c.boxed and "locked box" in c.line, c)
@@ -520,8 +520,8 @@ def t_the_test_box_says_when_it_is_not_ready():
               bool(c.refused) and "not running" in c.refused, c)
     set_mode('{"mode": "off"}')
     with FakeDocker():
-        check("off: not boxed, and says so", not B.tests_choice().boxed
-              and "turned off" in B.tests_choice().line)
+        check("off: refused, and says so", not B.tests_choice().boxed
+              and "turned off" in B.tests_choice().refused)
     set_mode(None)
 
 

@@ -1042,7 +1042,7 @@ def t_the_prohibited_names_really_are_those_files():
         check(f"{name} really holds a tier/risk table ({mark!r})", mark in body, mark)
     missing = []
     for name in M.PROTECTED:
-        places = (root / "jarvis-backend" / name, HERE / name,
+        places = (root / name, root / "jarvis-backend" / name, HERE / name,
                   root / "scripts" / name, root / "backend" / name)
         if not any(p.is_file() for p in places):
             missing.append(name)

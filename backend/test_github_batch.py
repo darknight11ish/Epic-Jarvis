@@ -43,7 +43,11 @@ os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
 import jarvis_github as GH  # noqa: E402
 import jarvis_code_box  # noqa: E402
 
-jarvis_code_box.mode = lambda: "off"
+jarvis_code_box.mode = lambda: "box_when_ready"
+jarvis_code_box.readiness = lambda tag=None: jarvis_code_box.Ready(True)
+import jarvis_fix_loop  # noqa: E402
+
+jarvis_fix_loop.record_path = lambda: Path(tempfile.gettempdir()) / "jarvis-batch-trials.json"
 import jarvis_agent as AG  # noqa: E402
 import jarvis_trusted  # noqa: E402
 

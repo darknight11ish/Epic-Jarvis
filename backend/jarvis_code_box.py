@@ -62,6 +62,9 @@ THE SETTING
 
 `code-box.json` in the owner's settings folder, ``{"mode": ...}``:
 
+(This is the Android build's rule. A repository's own checks always need the
+box: see below.)
+
   * ``"box_when_ready"`` (the default, also when the file is missing or
     damaged): use the box whenever it is ready; when it is not (no Docker, the
     engine not running, the image not prepared), the build runs as it did
@@ -91,8 +94,9 @@ the same packages CI installs), built by the same `prepare`. The box is given a
 THROWAWAY copy of the scratch copy, made for that one run and deleted after it
 (`check_test_folder`), so code inside cannot plant a hook or a setting in the
 copy that is later pushed. Every other flag is the same as an Android build's.
-When the test box is not ready, the card says so in one plain sentence; the
-owner's mode decides what happens then, the same as for a build.
+The checks have NO way outside the box (2026-12-30): when it is not ready, or
+its mode is "off", they are refused in words, whatever the mode says. The mode
+still decides what an Android build does.
 
 Standard library only. It runs only the `docker` program.
 """
@@ -470,22 +474,20 @@ TEST_BOXED_LINE = ("The checks run inside Atlas's locked box: it sees only a thr
 
 
 def tests_choice() -> Choice:
-    """Box or not, for one check run, and the words that say which. The same
-    mode setting as a build."""
-    chosen = mode()
-    if chosen == "off":
-        return Choice(False, line="The locked box is turned off in your settings, so these "
-                                  "checks run with your own Windows permissions.")
+    """The box, or a refusal. NO BOX, NO RUN (the owner's plan of 2026-12-30):
+    the checks run code from a pull request or from a model, so no mode setting
+    lets them run with this PC's own permissions."""
+    if mode() == "off":
+        return Choice(False, refused="The locked box is turned off in your settings, and "
+                                     "code checks only run inside it, so nothing was run. "
+                                     "On the PC: python jarvis_code_box.py mode "
+                                     "box_when_ready")
     ready = readiness(test_image())
     if ready.ready:
         return Choice(True, line=TEST_BOXED_LINE)
-    if chosen == "box_only":
-        return Choice(False, refused=f"The locked box is not ready ({ready.why}), and your "
-                                     f"setting says to run code only inside it, so nothing "
-                                     f"was run. {PREPARE_HINT}.")
-    return Choice(False, line=f"The locked box is not ready ({ready.why}), so these checks "
-                              f"run with your own Windows permissions, as before. "
-                              f"{PREPARE_HINT}.")
+    return Choice(False, refused=f"The locked box is not ready ({ready.why}), and code "
+                                 f"checks only run inside it, so nothing was run. "
+                                 f"{PREPARE_HINT}.")
 
 
 # --------------------------------------------------------------------------

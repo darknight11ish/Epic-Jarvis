@@ -21545,3 +21545,16 @@ sentences for every tool, setting and feature against `jarvis_quick.match`,
 typed and as Live hears them, and runs nothing. The scheduler starts it once per
 version, and it answers "what can't you do yet?". `test_ability_check.py` fails
 when something new has no words and no written reason (`WHY`).
+
+# Atlas's own fixes: a careful loop (2026-12-30)
+
+## In plain words
+
+When Atlas fixes code it now checks that the change still reads as code before
+showing you a card, runs the tests only inside the locked box, stops after three
+failed tries, and leaves its own safety files to you (it will not change them or
+merge a pull request that does). Ask "how are your fixes going?" for the count.
+
+**To use it you need the box set up once** (in the backend folder, on the PC):
+`python jarvis_code_box.py prepare`. Until then code checks are refused.
+Nothing here has been tried with a real model yet.
