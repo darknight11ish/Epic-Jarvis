@@ -48927,3 +48927,56 @@ at most; anything else is dropped by each client.
   controls and text boxes marked for it. Approval cards, password, key and
   token boxes are never on it. Typed words are put in the box, never sent.
 - The client says what it did or why not.
+
+## 296. Default apps and directions (added 2026-12-31)
+
+`backend/jarvis_default_apps.py` (shipped whole; its route is added by
+`jarvis_answer_style.install`, so there is no patch). Atlas opens the apps the
+device already uses unless the owner names another.
+
+**Chat and Atlas Live** (the fast path in `jarvis_quick.py`: the owner's own
+words only, no model tool, no card, so no web page, email or note can set a
+destination):
+
+- "open up my default maps app and take me to A and then to B", "directions to A
+  then B", "walk me to A", "... by bike", "... using Waze". At most 10 places.
+  "take me there" is asked back, never guessed.
+- "open my browser / email app / music app / texting app / default calendar /
+  maps". "open my calendar" still means Atlas's calendar.
+- "use Waze for driving" (also email, music, texting, calendar, browsing), "use
+  my default maps app again". Kept on the PC; no card.
+- "what are my default apps", "keep a list of my default apps", "refresh / delete
+  my default apps list", "ask Windows for my default apps each time".
+
+**Route fields.** On the PC a trip answers as `quick: "open_app"` with
+`open_app_kind: "maps"` and the link in `open_app` (the desktop opens only
+`https://www.google.com/maps` or a `.../maps/dir/?api=1&...` link). For a phone:
+`default_apps: {"do": "directions", "stops": [...], "mode": "driving" |
+"walking" | "bicycling" | "transit", "app": ""}`, or `{"do": "open", "category":
+..., "app": ""}`, or `{"do": "show" | "refresh" | "delete" | "ask"}`. An app
+that does not know the key shows the words and does nothing.
+
+**Several stops.** Only Google Maps' directions link takes them
+([Google's page](https://developers.google.com/maps/documentation/urls/get-started):
+`waypoints`, `|`-separated, up to 9, up to 3 in a mobile web browser). A `geo:`
+link and a Waze link carry one place, so with another maps app the phone opens
+the first stop and says which are still to go. Windows has no maps app of its
+own, so the PC uses Google Maps in the default browser. Opening the link sends
+the place names to Google, and the answer says so on the PC.
+
+**`GET /api/default-apps`** (token, same origin checks):
+`{"available", "mode": "ask"|"scan", "scanned_at", "categories": [{"id",
+"title", "kept", "yours"}]}`.
+
+**`POST /api/default-apps`** `{"do": "keep" | "refresh" | "ask" | "delete" |
+"forget_exception", "category"}`. `keep` raises one `change_own_config` card and
+looks nothing up before a yes; `ask` and `delete` remove the list at once. 409
+with the PC's sentence when nothing changed.
+
+**The setting** ("ask the system each time" or "keep a list") ships as **ask**:
+the owner has not picked a default between the two. Each device keeps its own
+choice and list (PC: `default-apps.json` in Atlas's settings folder; phone: its
+private storage, Settings, beside App control). Neither list is sent anywhere or
+read by a model. Apps are only opened: Atlas does not read or tap in them, and
+the `[phone_apps]` list (§176), which is about controlling apps over adb, is
+unchanged.

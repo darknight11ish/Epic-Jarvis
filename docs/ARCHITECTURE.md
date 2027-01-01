@@ -4267,6 +4267,14 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   prompts, and the phone's radio is its own setting, never a copy of the
   PC's.
 
+- **Default apps and directions (2026-12-31, JARVIS-API §296) are on both apps,
+  and each device keeps its own.** The PC reads which programs Windows uses and
+  opens directions as a Google Maps link in the default browser; the phone asks
+  Android and hands the stops to its maps app. The "ask each time / keep a list"
+  setting and the list are per device on purpose: a list stays on the device it
+  describes. Exceptions ("use Waze for driving") are kept on the PC and apply to
+  both. With the PC off the phone has no chat grammar for these, only its
+  Settings card.
 - **Opening a listed app on the phone and starting a media search: the ability
   is on both apps' chats, the SETTINGS are the PC's alone, and that is
   one-sided on purpose** (2026-11-01; the owner's words: *"id like jarvis live

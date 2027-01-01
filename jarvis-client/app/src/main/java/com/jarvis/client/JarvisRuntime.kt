@@ -3456,6 +3456,16 @@ object JarvisRuntime {
             }
         }
 
+        // Directions and default apps by chat or Live (DefaultAppsRoute):
+        // applied once, here, so a Live answer with the screen off still works.
+        scope.launch {
+            chatSession.defaultAppsRequest.collect { request ->
+                if (request == null) return@collect
+                chatSession.consumeDefaultAppsRequest()
+                com.jarvis.client.service.PhoneDefaultApps.run(app, request)?.let(::setNotice)
+            }
+        }
+
         // The sun, moon and weather behind the animals (SkySettings): this
         // phone's last copy first, so the sky shows at once and while the PC
         // cannot be reached; then the PC's, every POLL_MS while connected.
