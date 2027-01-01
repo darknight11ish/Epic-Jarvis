@@ -704,7 +704,7 @@ fun VoiceTrainingScreen(
 /** The first of the PC's condition rounds: what to do now. */
 private const val ROUND_FIRST =
     "Hold the phone the way you usually do and read each sentence in your normal voice. " +
-        "Tap Record, read it, then tap Stop."
+        "Tap Record and read it. It stops by itself when you finish, or tap Stop."
 
 /** Between rounds: what to do now. */
 private const val ROUND_AGAIN =
@@ -1008,7 +1008,7 @@ internal fun SentencePlate(
             )
             Gap(4)
             Text(
-                "Recording. Read the sentence, then tap Stop.",
+                "Recording. Read the sentence - it stops by itself when you finish, or tap Stop.",
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textMid,
             )

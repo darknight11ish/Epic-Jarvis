@@ -1156,11 +1156,18 @@ class VoiceSession(
         // A "Try it" clip playing would be recorded as the owner's voice.
         turnStarting()
         releasing?.join()
+        // It stops by itself once the sentence has been said (field test
+        // 2026-12-31: takes left to run to the 10 s cap added up to more than
+        // one request may carry). Stop still works.
+        val end = VoiceTraining.autoStop()
         return when (
             val r = recorder.record(
                 maxSeconds = VoiceTraining.MAX_SECONDS,
                 onLevel = onLevel,
                 stopWhen = stopWhen,
+                onBuffer = { buffer, n, _, _, rate ->
+                    VoiceTraining.saidIt(end, Wav.rms(buffer, n), n.toFloat() / rate)
+                },
             )
         ) {
             is Recorder.Result.Captured -> VoiceTraining.Take.Captured(r.wav, r.seconds)
