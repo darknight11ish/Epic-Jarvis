@@ -5726,6 +5726,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # BEFORE the tidied sentence, because "can you add something to my
     # calendar?" loses its "can you" on the way in and would otherwise be
     # treated as an action request. See _feature_capability_question.
+    # "what does the Dictate button do?" (2026-12-31): fixed words about the
+    # buttons by the chat box, never the model's guess.
+    got = _chat_button_question(text)
+    if got is not None:
+        return got
+
     got = _feature_capability_question(text)
     if got is not None:
         return got
@@ -14358,6 +14364,64 @@ def _run_screen_control(f: dict, private: bool = False) -> "Result":
     return Result(said, "screen_control", screen_control=actions)
 
 
+# The buttons by the chat box, in words checked against the two apps' code.
+_CHAT_BUTTONS = {
+    "mic": "The mic button is for talking to Atlas: what you say is sent, and Atlas "
+           "answers. It is always shown.",
+    "dictate": "Dictate types your words into the chat box and does not send them. Read "
+               "them, change what you like, then press Send. Tap it again to finish.",
+    "draft": "Voice draft, on the phone, records your message in pieces. You can play each "
+             "one back, remove the bad ones and record more, then press Write it down to "
+             "put the words in the chat box. Nothing is sent until you press Send.",
+    "tidy": "Tidy up has your PC fix the spelling, grammar and punctuation of the words in "
+            "the chat box. It lists what changed and gives you Undo. It sends nothing.",
+}
+_CHAT_BUTTONS_WHO = (" Your PC, not your phone, turns the speech into words; the one "
+                     "exception is the phone's mic button while your PC cannot be reached.")
+_CHAT_BUTTONS_WHERE = (" On the phone, Dictate, Voice draft and Tidy up are under More; say "
+                       "\"hide the Dictate button\" to take one away, or \"show\" it again.")
+_CHAT_BUTTON_NAMES = {
+    "mic": "mic", "microphone": "mic", "talk": "mic",
+    "dictate": "dictate", "dictation": "dictate",
+    "voice draft": "draft",
+    "tidy up": "tidy", "tidy": "tidy",
+}
+_CHAT_BUTTON_ONE = re.compile(
+    r"(?:what(?: does|'s| is)|explain|tell me (?:about|what))\s+(?:the |my )?"
+    r"(mic|microphone|talk|dictate|dictation|voice draft|tidy up|tidy)"
+    r"(?:\s+(button|link|option))?(?:\s+(?:do|does|for))?")
+_CHAT_BUTTON_ALL = re.compile(
+    r"(?:what do|explain)\s+(?:all\s+)?(?:of\s+)?(?:the|these|those)\s+"
+    r"(?:buttons|links)\s*(?:(?:under|by|next to|below)\s+(?:the\s+)?(?:chat|typing|text|"
+    r"ask atlas)\s*(?:box|bar)?)?(?:\s+do)?(?:\s+on their own)?")
+
+
+def _chat_button_question(raw) -> Optional[Intent]:
+    text = " ".join(str(raw or "").lower().replace("\u2019", "'").split()).rstrip("?.! ")
+    text = re.sub(r"^(?:(?:hey |ok |okay )?atlas[,: ]+)?(?:(?:can|could) you )?", "", text)
+    if _CHAT_BUTTON_ALL.fullmatch(text):
+        keys = ("mic", "dictate", "draft", "tidy")
+    else:
+        m = _CHAT_BUTTON_ONE.fullmatch(text)
+        if not m:
+            return None
+        # "what is dictation" or "what is tidy" may be about something else: the
+        # ordinary words need "button" (or "do"), the button names do not.
+        word = m.group(1)
+        if word not in ("dictate", "voice draft", "tidy up") and not m.group(2):
+            return None
+        keys = (_CHAT_BUTTON_NAMES[word],)
+    said = " ".join(_CHAT_BUTTONS[k] for k in keys)
+    if len(keys) > 1:
+        said += _CHAT_BUTTONS_WHO + _CHAT_BUTTONS_WHERE
+    return Intent("chat_buttons", {"said": said})
+
+
+_MENU_BUTTON = re.compile(
+    r"(hide|unhide|show)\s+(?:me\s+)?(?:the\s+|my\s+)?"
+    r"(dictate|dictation|voice draft|tidy up|tidy|mic|microphone)(\s+(?:button|link))?")
+
+
 def _menu_visibility(s: str) -> Optional[Intent]:
     try:
         import jarvis_menus as MV
@@ -14367,6 +14431,14 @@ def _menu_visibility(s: str) -> Optional[Intent]:
         return Intent("menu_visibility", {"action": "reset", "name": ""})
     if MV.EDIT_PHRASES.fullmatch(s):
         return Intent("menu_visibility", {"action": "edit", "name": ""})
+    m = _MENU_BUTTON.fullmatch(s)
+    if m:
+        verb, name = m.group(1), m.group(2)
+        if name in ("mic", "microphone"):
+            if verb == "hide" and m.group(3):
+                return Intent("chat_buttons", {"said": "The mic button is always shown."})
+            return None
+        return Intent("menu_visibility", {"action": _MENU_VERB[verb], "name": name})
     m = _MENU_ONE.fullmatch(s)
     if not m:
         return None
@@ -54792,6 +54864,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_screenshot_set(f)
     if n == "screen_control":
         return _run_screen_control(f)
+    if n == "chat_buttons":
+        return Result(f["said"], n)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
     if n == "study_cards_ask":
@@ -56350,6 +56424,8 @@ READ_ONLY_INTENTS = frozenset({
     "show_where", "show_where_clear",
     # "What commands did you miss?" only reads the list (2026-12-27).
     "missed_commands",
+    # "What does the Dictate button do?": fixed words (2026-12-31).
+    "chat_buttons",
 
     # "Repeat that" and "carry on" (2026-12-13, Atlas Live): both only read the
     # conversation the app sent and say part of the last answer again.

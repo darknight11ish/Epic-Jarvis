@@ -35,6 +35,8 @@ fun VoiceDraftBar(
     onHeard: (Dictated.Words) -> Unit = {},
     /** The whole draft was an edit command ("shorter", "undo"), for a [TidyBar]. */
     onCommand: (String) -> Unit = {},
+    /** Picked from More: show the recorder, not a second button to open it. */
+    startOpen: Boolean = false,
 ) {
     val voice = JarvisRuntime.voice
     val status by voice.status.collectAsState()
@@ -43,7 +45,7 @@ fun VoiceDraftBar(
     val state by draft.state.collectAsState()
     val scope = rememberCoroutineScope()
     val chrome = LocalChrome.current
-    var open by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf(startOpen) }
     var phase by remember { mutableStateOf(DraftPhase.IDLE) }
     var playing by remember { mutableStateOf<Long?>(null) }
     var said by remember { mutableStateOf<String?>(null) }

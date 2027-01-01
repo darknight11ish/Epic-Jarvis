@@ -1540,6 +1540,10 @@ fun HomeScreen(
     // bar (the owner's ask of 2026-10-25: one shared menu rather than two that
     // can drift apart). Hoisted here, so both surfaces open the same dialog.
     var moreOpen by rememberSaveable { mutableStateOf(false) }
+    // The writing tool picked in More ([com.jarvis.client.ui.parts.ChatTool]),
+    // shown under the box; "fresh" until it has been started once.
+    var chatTool by remember { mutableStateOf<com.jarvis.client.ui.parts.ChatTool?>(null) }
+    var chatToolFresh by remember { mutableStateOf(false) }
     // "Chat only" (the owner's ask of 2026-12-11: full-screen chat that keeps the
     // box and the chat's options but drops everything else). A visit-long
     // switch like "Show chat", not a saved setting, and saveable so turning the
@@ -2126,6 +2130,10 @@ fun HomeScreen(
                     // happened instead of opening a menu on half a reply.
                     onOpenAnswerMenu = { answerMenuTick += 1 },
                     hasFinishedAnswer = hasFinishedAnswer,
+                    chatTool = chatTool,
+                    chatToolFresh = chatToolFresh,
+                    onChatToolStarted = { chatToolFresh = false },
+                    onChatToolClose = { chatTool = null; chatToolFresh = false },
                 )
             }
         }
@@ -2146,6 +2154,8 @@ fun HomeScreen(
             onCoachThis = { coachTick += 1 },
             onChatOnly = { chatOnly = true },
             onOpenCards = { cardsOpen = true },
+            // The tools write into the composer's box, which full screen has not got.
+            onChatTool = if (voiceMode) null else { tool -> chatTool = tool; chatToolFresh = true },
         )
     }
     if (cardsOpen) {
@@ -6575,6 +6585,11 @@ private fun Composer(
      * chevron: words, and nothing still streaming.
      */
     hasFinishedAnswer: () -> Boolean = { false },
+    /** The writing tool picked in More, and whether it still has to be started. */
+    chatTool: com.jarvis.client.ui.parts.ChatTool? = null,
+    chatToolFresh: Boolean = false,
+    onChatToolStarted: () -> Unit = {},
+    onChatToolClose: () -> Unit = {},
 ) {
     val chrome = LocalChrome.current
     val accent = LocalAccent.current
@@ -7094,29 +7109,52 @@ private fun Composer(
             )
         }
     }
-    // Dictate (2026-12-10, "phone mic to PC"): speak into the box instead of
-    // typing. The PC writes the words down; they are added to the box and
-    // NOT sent - the owner reads them and taps Send. Not a voice turn.
-    if (state.voiceOffered && !handsfreeNow.listening && !state.streaming) {
+    // Only the microphone is under the box (the owner, 2026-12-31). Dictate,
+    // Voice draft and Tidy up are picked in More and then appear here; each
+    // writes into the box and sends nothing. Recorded voice-draft pieces stay
+    // on screen until they are written down or removed.
+    val draftPieces by com.jarvis.client.JarvisRuntime.voiceDraft.state.collectAsState()
+    val hasDraft = draftPieces.pieces.isNotEmpty()
+    LaunchedEffect(state.streaming) { if (state.streaming) onChatToolClose() }
+    if (state.voiceOffered && !handsfreeNow.listening && !state.streaming && (chatTool != null || hasDraft)) {
         var heardWords by remember { mutableStateOf<com.jarvis.client.voice.Dictated.Words?>(null) }
         var tidyAsk by remember { mutableStateOf<com.jarvis.client.ui.parts.TidyAsk?>(null) }
-        // Side by side, not a row each: every row here is a row the chat and
-        // an approval card do not get. An open voice draft takes its own line.
+        val addWords: (String) -> Unit = {
+            actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(draft(), it))
+        }
+        LaunchedEffect(chatTool, chatToolFresh) {
+            if (chatToolFresh && chatTool == com.jarvis.client.ui.parts.ChatTool.TIDY) {
+                tidyAsk = com.jarvis.client.ui.parts.TidyAsk(null)
+                onChatToolStarted()
+            }
+        }
         FlowRow(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            com.jarvis.client.ui.parts.DictateButton(
-                onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
-                onHeard = { heardWords = it },
-                onCommand = { tidyAsk = com.jarvis.client.ui.parts.TidyAsk(it) },
-            )
-            com.jarvis.client.ui.parts.VoiceDraftBar(
-                onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
-                onHeard = { heardWords = it },
-                onCommand = { tidyAsk = com.jarvis.client.ui.parts.TidyAsk(it) },
-            )
-            com.jarvis.client.ui.parts.TidyBar(text, actions.onDraftChange, ask = tidyAsk)
+            if (chatTool == com.jarvis.client.ui.parts.ChatTool.DICTATE) {
+                com.jarvis.client.ui.parts.DictateButton(
+                    onWords = addWords,
+                    onHeard = { heardWords = it },
+                    onCommand = { tidyAsk = com.jarvis.client.ui.parts.TidyAsk(it) },
+                    startNow = chatToolFresh,
+                    onStarted = onChatToolStarted,
+                )
+            }
+            if (chatTool == com.jarvis.client.ui.parts.ChatTool.VOICE_DRAFT || hasDraft) {
+                com.jarvis.client.ui.parts.VoiceDraftBar(
+                    onWords = addWords,
+                    onHeard = { heardWords = it },
+                    onCommand = { tidyAsk = com.jarvis.client.ui.parts.TidyAsk(it) },
+                    startOpen = true,
+                )
+            }
+            if (chatTool == com.jarvis.client.ui.parts.ChatTool.TIDY || tidyAsk != null) {
+                com.jarvis.client.ui.parts.TidyBar(text, actions.onDraftChange, ask = tidyAsk)
+            }
+            if (chatTool != null) {
+                Quiet("Close", color = chrome.textLo, onClick = onChatToolClose)
+            }
         }
         com.jarvis.client.ui.parts.HeardWordsStrip(heardWords, text, actions.onDraftChange)
     }
@@ -7984,6 +8022,8 @@ private fun HomeMoreMenu(
     onCoachThis: () -> Unit,
     onChatOnly: () -> Unit,
     onOpenCards: () -> Unit = {},
+    /** Picks a writing tool; null where there is no box to write into. */
+    onChatTool: ((com.jarvis.client.ui.parts.ChatTool) -> Unit)? = null,
 ) {
     // The chat's three modes moved one tap further on 2026-10-30, behind ONE
     // "Modes" row. The flag swaps the dialog's own content instead of opening a
@@ -8008,6 +8048,7 @@ private fun HomeMoreMenu(
                 onOpenModes = { modesOpen = true },
                 onChatOnly = onChatOnly,
                 onOpenCards = onOpenCards,
+                onChatTool = onChatTool,
             )
         }
     }
@@ -8027,8 +8068,27 @@ private fun HomeMoreMain(
     onOpenModes: () -> Unit,
     onChatOnly: () -> Unit,
     onOpenCards: () -> Unit = {},
+    onChatTool: ((com.jarvis.client.ui.parts.ChatTool) -> Unit)? = null,
 ) {
     val chrome = LocalChrome.current
+    val voiceStatus by com.jarvis.client.JarvisRuntime.voice.status.collectAsState()
+    val handsfree by com.jarvis.client.JarvisRuntime.handsfreeNow.collectAsState()
+    val tools = if (onChatTool == null) {
+        emptyList()
+    } else {
+        com.jarvis.client.ui.parts.ChatTool.offered(
+            voiceOffered = state.voiceOffered,
+            busy = state.streaming || handsfree.listening,
+            canDictate = voiceStatus.dictateUsable,
+            canTidy = voiceStatus.dictate.tidy,
+        ) {
+            when (it) {
+                com.jarvis.client.ui.parts.ChatTool.DICTATE -> menus.shows("entry.dictate")
+                com.jarvis.client.ui.parts.ChatTool.VOICE_DRAFT -> menus.shows("entry.voice-draft")
+                com.jarvis.client.ui.parts.ChatTool.TIDY -> menus.shows("entry.tidy-up")
+            }
+        }
+    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -8069,6 +8129,17 @@ private fun HomeMoreMain(
                     card.title,
                     detail = card.about,
                 ) { onDismiss(); actions.onOpenHudCard(id) }
+            }
+            Gap(8)
+            Rule()
+            Gap(4)
+        }
+
+        if (tools.isNotEmpty()) {
+            Kicker(com.jarvis.client.ui.parts.ChatTool.SECTION, color = chrome.textLo)
+            Gap(6)
+            for (tool in tools) {
+                MoreRow(tool.title, detail = tool.about) { onDismiss(); onChatTool?.invoke(tool) }
             }
             Gap(8)
             Rule()

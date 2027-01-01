@@ -1,6 +1,8 @@
 package com.jarvis.client.ui.parts
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +32,9 @@ fun DictateButton(
     onHeard: (Dictated.Words) -> Unit = {},
     /** The whole clip was an edit command ("shorter", "undo"), for a [TidyBar]. */
     onCommand: (String) -> Unit = {},
+    /** Picked from More: start listening at once, once. */
+    startNow: Boolean = false,
+    onStarted: () -> Unit = {},
 ) {
     val voice = JarvisRuntime.voice
     val status by voice.status.collectAsState()
@@ -40,6 +45,32 @@ fun DictateButton(
     var said by remember { mutableStateOf<String?>(null) }
     // Read by the recorder's loop on its own thread, so it is a plain flag.
     val stop = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+
+    fun record() {
+        stop.set(false)
+        said = null
+        phase = Phase.RECORDING
+        scope.launch {
+            val got = voice.dictate(onLevel = {}, stopWhen = { stop.get() })
+            phase = Phase.IDLE
+            when (got) {
+                is Dictated.Words -> {
+                    onWords(got.text)
+                    onHeard(got)
+                }
+                is Dictated.Command -> onCommand(got.how)
+                is Dictated.Nothing -> said = got.why
+            }
+        }
+    }
+    LaunchedEffect(startNow) {
+        if (startNow && phase == Phase.IDLE) {
+            onStarted()
+            record()
+        }
+    }
+    // Closed or hidden mid-clip: let the recorder close the microphone.
+    DisposableEffect(Unit) { onDispose { stop.set(true) } }
 
     Quiet(
         text = when (phase) {
@@ -57,21 +88,7 @@ fun DictateButton(
                 phase = Phase.WORKING
                 return@Quiet
             }
-            stop.set(false)
-            said = null
-            phase = Phase.RECORDING
-            scope.launch {
-                val got = voice.dictate(onLevel = {}, stopWhen = { stop.get() })
-                phase = Phase.IDLE
-                when (got) {
-                    is Dictated.Words -> {
-                        onWords(got.text)
-                        onHeard(got)
-                    }
-                    is Dictated.Command -> onCommand(got.how)
-                    is Dictated.Nothing -> said = got.why
-                }
-            }
+            record()
         },
     )
     said?.let {

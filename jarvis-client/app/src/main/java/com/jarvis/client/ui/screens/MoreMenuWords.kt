@@ -39,7 +39,7 @@ internal object MoreMenuWords {
      * is why the sentence names the two halves it has.
      */
     const val SUBTITLE =
-        "The Home cards that are not safety controls, then the chat's own " +
+        "The Home cards that are not safety controls, the writing tools, then the chat's own " +
             "controls, the modes, and what you can send with a question. Only " +
             "what this PC offers is listed. The Local AI row is the phone's own " +
             "model, which needs no PC at all."

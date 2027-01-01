@@ -249,6 +249,9 @@ object MenuPlaces {
      * place without one of the two failing.
      */
     val INSIDE: Map<String, String> = mapOf(
+        "entry.dictate" to "HomeScreen: the Dictate row under More",
+        "entry.voice-draft" to "HomeScreen: the Voice draft row under More",
+        "entry.tidy-up" to "HomeScreen: the Tidy up row under More",
         // The phone's Home row drew an Appearance button until 2026-11-02. The
         // owner then asked for Appearance to be Settings-only and for a Reminders
         // button in its place, so the button is gone - and the id is no longer a

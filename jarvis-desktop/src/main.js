@@ -2226,6 +2226,7 @@ function menuVisibilityFromRoute(route) {
   const st = loadMenuState();
   applyMenuVisibility(st, parsed.action, parsed.target, "desktop");
   saveMenuState(st);
+  paintWritingButtons();
 }
 
 /**
@@ -7778,14 +7779,24 @@ function joinDictated(existing, words) {
   return /\s$/.test(existing) ? existing + w : `${existing} ${w}`;
 }
 
+/** What the PC offers; "Show or hide menus" decides what is drawn. */
+let offeredWriting = { dictate: false, tidy: false };
+function paintWritingButtons() {
+  const menus = loadMenuState();
+  if (dom.dictate) dom.dictate.hidden = !offeredWriting.dictate || isHidden(menus, "entry.dictate");
+  if ($("tidy")) $("tidy").hidden = !offeredWriting.tidy || isHidden(menus, "entry.tidy-up");
+}
+// Changed in Settings' own window.
+window.addEventListener("storage", paintWritingButtons);
+
 async function showDictateIfOffered() {
   if (!dom.dictate || !IS_TAURI) return;
   try {
     // The flow answer carries `dictate` (voice_flow.rs flow_answer): the bar
     // may not read the whole voice status, only Settings may.
     const flow = await invokeStrict("get_voice_flow");
-    dom.dictate.hidden = !(flow && flow.dictate === true);
-    if ($("tidy")) $("tidy").hidden = !(flow && flow.tidy === true);
+    offeredWriting = { dictate: !!(flow && flow.dictate === true), tidy: !!(flow && flow.tidy === true) };
+    paintWritingButtons();
   } catch {
     dom.dictate.hidden = true;
   }

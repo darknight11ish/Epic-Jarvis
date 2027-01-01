@@ -24838,6 +24838,8 @@ The answer's `X-Jarvis-Route` gains, **only when there is something to apply**:
 
 The "Things you can say" list is **not** changed (the owner's Q3 answer: no; `jarvis_sayable.SENTENCES` is at its limit of 10). The phrase is documented in the Show-or-hide screen's own help line.
 
+**The buttons by the chat box (2026-12-31).** `entry.dictate`, `entry.tidy-up` (both apps) and `entry.voice-draft` (phone) are on the same list, so "hide the Dictate button", "hide voice draft" and Settings, "Show or hide menus", work as for any menu. The phone shows only the microphone under the box; the three are rows under More, "Writing tools". The PC app keeps Dictate and Tidy up on its bar and hides them there. "What does the Dictate button do?" and "explain these buttons" are answered with fixed words (`chat_buttons`, read-only, no model). The microphone is never hidden.
+
 ### 109.3 What each app does (design sections 6 to 9)
 
 * **Storage** (per device): a set of hidden ids and a set of folded ids, plus a version (`1`). Desktop `jarvis.menus.hidden`, `jarvis.menus.collapsed`, `jarvis.menus.v`; phone `SharedPreferences` file `jarvis_menus`. Everything visible and unfolded by default. Nothing to migrate from. A stored id that no longer exists (or is another app's, or is never-hideable) is ignored and dropped on the next save. A version other than 1 reads as empty. Unreadable storage shows everything.

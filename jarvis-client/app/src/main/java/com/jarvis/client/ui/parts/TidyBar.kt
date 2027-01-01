@@ -24,7 +24,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.launch
 
 /** A spoken edit command for a box; a new [at] runs the same word again. */
-data class TidyAsk(val how: String, val at: Long = System.nanoTime())
+data class TidyAsk(val how: String?, val at: Long = System.nanoTime())
 
 private data class Tidied(val before: String, val after: String)
 
