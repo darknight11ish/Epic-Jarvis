@@ -59045,6 +59045,12 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     if (sched is None and peer is not None and isinstance(body, dict)
             and isinstance(body.get("conversation_id"), str)):
         if res is not None:
+            if res.intent != "confidence":
+                try:                        # "how sure" must not rate an older answer
+                    import jarvis_confidence
+                    jarvis_confidence.not_rated()
+                except Exception:           # noqa: BLE001
+                    pass
             _keep_in_history(body, res, now, private)
         try:
             if not (private or _private_body(body) or _temporary_body(body)):

@@ -115,7 +115,9 @@ object PhoneFallbackPolicy {
         return if (purpose == Purpose.QUICK) fitting.minByOrNull { it.bytes } else fitting.maxByOrNull { it.bytes }
     }
 
-    fun label(answer: String): String = PhoneFallbackWords.PREFIX + answer.trim()
+    /** The prefix, and under a risky question the rule-based warning (offline/PhoneSure.kt). */
+    fun label(answer: String, question: String): String =
+        com.jarvis.client.offline.PhoneSure.withWarning(question, PhoneFallbackWords.PREFIX + answer.trim())
 }
 
 /**
@@ -155,7 +157,7 @@ class PhoneFallback(
         // The tool line is for the app, never shown (offline/PhoneSuggest.kt).
         val (words, tool) = PhoneSuggest.split(reply)
         tool?.let(onTool)
-        words.takeIf { it.isNotBlank() }?.let { PhoneFallbackPolicy.label(it) }
+        words.takeIf { it.isNotBlank() }?.let { PhoneFallbackPolicy.label(it, question) }
     }
 
     /**

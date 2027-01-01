@@ -27071,7 +27071,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     convo.append({"role": "system", "content": _JV.retry_note(_verdict)})
                     _retried = True
                     one_round(offer_tools=False)
-                _conf_verdict = _verdict
+                # Shadow means quiet: its verdict never reaches the score.
+                _conf_verdict = _verdict if _vmode == "on" else None
                 verify_receipt = _JV.receipt(_verdict, mode_used=_vmode, retried=_retried)
         except ClientGone:
             raise
@@ -27102,6 +27103,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     tell_owner(_jc_line)
             except ClientGone:
                 raise
+            except Exception:                              # noqa: BLE001
+                pass
+        else:
+            # Not rated: "how sure are you?" must not answer about an older one.
+            try:
+                import jarvis_confidence as _JC
+                _JC.not_rated()
             except Exception:                              # noqa: BLE001
                 pass
         finish = (last.finish if last else None) or ("stop" if last and last.ended else None)
