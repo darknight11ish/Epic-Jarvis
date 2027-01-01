@@ -172,7 +172,7 @@ private val Violet = Color(0xFFB98BFF)
 private const val RIBBON_PX = 1241
 
 /** The icon's pieces, scaled to the screen, each with its soft glow. */
-private class RibbonArt(val right: Piece, val left: Piece, val bar: Piece, val full: Piece) {
+private class RibbonArt(val right: Piece, val left: Piece, val bar: Piece) {
     class Piece(val image: Bitmap, val glow: Bitmap, val glowAt: IntArray)
 
     companion object {
@@ -189,7 +189,7 @@ private class RibbonArt(val right: Piece, val left: Piece, val bar: Piece, val f
             }
             return RibbonArt(
                 piece(R.drawable.startup_right), piece(R.drawable.startup_left),
-                piece(R.drawable.startup_bar), piece(R.drawable.startup_full),
+                piece(R.drawable.startup_bar),
             )
         }
     }
@@ -199,7 +199,6 @@ private class RibbonPaints {
     val image = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     val glow = Paint(Paint.FILTER_BITMAP_FLAG)
     val cut = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
-    val layer = Paint()
     val word = Paint(Paint.ANTI_ALIAS_FLAG)
 }
 
@@ -219,7 +218,7 @@ private fun hue(deg: Float): ColorMatrixColorFilter {
 
 /**
  * The Atlas icon at one moment: the right leg, the left stroke and the
- * crossbar wipe in with soft edges, then the finished icon fades over them.
+ * crossbar wipe in with soft edges; together they are the finished icon.
  * Drawn by the graphics card (the phone's render thread).
  */
 private fun DrawScope.ribbon(
@@ -263,17 +262,11 @@ private fun DrawScope.ribbon(
 
     val whole = canvas.save()
     canvas.scale(frame.scale, frame.scale, box.centerX(), box.centerY())
-    if (frame.pieces) {
-        wipe(art.right, frame.right, 160.0)
-        wipe(art.left, frame.left, 20.0)
-        wipe(art.bar, frame.bar, 90.0)
-    }
-    if (frame.full > 0f) {
-        paints.layer.alpha = (frame.full * 255).toInt().coerceIn(0, 255)
-        val saved = canvas.saveLayer(room, paints.layer)
-        one(art.full)
-        canvas.restoreToCount(saved)
-    }
+    // The pieces stay to the end. A second, finished icon used to fade in over
+    // them, which doubled the glow for a moment: a pulse after the A had formed.
+    wipe(art.right, frame.right, 160.0)
+    wipe(art.left, frame.left, 20.0)
+    wipe(art.bar, frame.bar, 90.0)
     canvas.restoreToCount(whole)
 
     if (frame.word > 0f) {

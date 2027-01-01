@@ -35,7 +35,6 @@ class StartupStyleTest {
     fun `the ribbon starts empty and ends whole, then gone`() {
         assertEquals(0f, RibbonFrame.at(0f).left)
         assertEquals(1.12f, RibbonFrame.at(0.84f).bar, 0.001f)
-        assertEquals(1f, RibbonFrame.at(0.87f).full, 0.001f)
         assertEquals(0f, RibbonFrame.at(1f).alpha, 0.001f)
     }
 
