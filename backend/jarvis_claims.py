@@ -163,6 +163,14 @@ _MEMORY_CHANGED = re.compile(
     r"(forgotten|forgot|removed|deleted|erased|wiped|cleared|updated|corrected|changed)\b",
     re.I)
 
+#: "I've changed Friday to Monday in your Trip note." with no edit made (field
+#: test, 2026-12-31). Only sentences that name a note.
+CLAIMS_NOTE_CHANGED = re.compile(
+    r"\b(?:i'?ve|i\s+have|i)\s+(?:just\s+|now\s+|successfully\s+|also\s+)?"
+    r"(?:changed|replaced|edited)\b[^.?!]*\bnote\b"
+    r"|\bnote\b[^.?!]{0,40}\b(?:has|have)\s+been\s+(?:changed|updated|edited|replaced)\b",
+    re.I)
+
 #: The SAME claim with no "I" in front, or with the job first - the shape an
 #: 8B model actually used in the owner's HUD bug of 2026-10-27 ("Added a
 #: reminder to take your pills at 6pm."), which they read as done while no row
@@ -729,6 +737,7 @@ def sentence_claims_action(sentence: str) -> bool:
         return False
     delegated = CLAIMS_DELEGATED.search(sentence)
     if not (CLAIMS_DONE.search(sentence)
+            or CLAIMS_NOTE_CHANGED.search(sentence)
             or CLAIMS_PUT.search(sentence)
             or CLAIMS_SCHEDULE_DONE.search(sentence)
             or _PROPOSED_SCHEDULE.search(sentence)

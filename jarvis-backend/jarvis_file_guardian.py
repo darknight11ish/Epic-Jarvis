@@ -1326,20 +1326,27 @@ def _record_restore(real: str, now_sha: str, put_back_sha: str, reason: str,
 # --------------------------------------------------------------------------
 
 
-def card_text(path: str, sha_before: str) -> str:
-    """The words on the one card. The file's NAME and a short hash only.
+def card_text(path: str, sha_before: str, change: str = "") -> str:
+    """The words on the one card. The file's NAME and what will change.
 
-    No contents and no full path: the card says enough to decide - which file,
+    `change` is the caller's own plain words about the change; without it the
+    card gives the size of the change. No full path: the card says enough to decide - which file,
     and that the current version is saved first - and nothing the owner's
     private words could leak through.
     """
     name = os.path.basename(str(path or "")) or "a file"
-    short = str(sha_before or "")[:12]
     lines = [CARD_HEAD, "", f"File: {name}"]
-    if short:
-        lines.append(f"The version to put back: {short}")
+    if change:
+        lines += ["", change]
     lines += ["", CARD_NOTE, "", CARD_TAIL]
     return "\n".join(lines)
+
+
+def _size_change(saved: bytes, current: bytes) -> str:
+    """How big a restore is, in words, without showing what the file says."""
+    now_n, then_n = current.count(b"\n"), saved.count(b"\n")
+    return (f"The file goes from {len(current)} bytes ({now_n} lines) to "
+            f"{len(saved)} bytes ({then_n} lines).")
 
 
 def _gate(action: str, detail: dict, prompt: str):
@@ -1621,7 +1628,7 @@ def _discard_receipt(receipt_id) -> None:
 
 
 def restore_version(path, sha_before, *, gate=None, roots=None, reason: str = "",
-                    now=None) -> dict:
+                    now=None, describe=None) -> dict:
     """Put one saved version back, on a person's yes and nothing less.
 
     The order is the whole safety story (F1-F5, 2026-10-18):
@@ -1664,7 +1671,12 @@ def restore_version(path, sha_before, *, gate=None, roots=None, reason: str = ""
                     "words": WORDS["same"]}
         detail = {"file_name": os.path.basename(real), "sha256": sha[:12],
                   "size": len(old)}
-        verdict, why = _ask(gate, detail, card_text(real, sha))
+        try:
+            change = (describe(old, current) if describe
+                      else _size_change(old, current))
+        except Exception:
+            change = _size_change(old, current)
+        verdict, why = _ask(gate, detail, card_text(real, sha, change))
         if verdict is None:
             words = WORDS["gate_failed"].format(why=why or "no way to ask")
             return {"ok": False, "refused": True, "gated": True, "path": real,
