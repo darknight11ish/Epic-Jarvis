@@ -113,8 +113,9 @@ ROUTES_POST = (PLAN_PATH, APPLY_PATH, PROGRESS_PATH)
 #: file records `completed_version`, and the first launch after a bump offers
 #: the quiz once more (`completed_version < version`), with the old answers
 #: still pre-filled. Version 1 was the original fourteen questions; version 2 is
-#: the 25-question "Personalize Atlas" set.
-QUIZ_VERSION = 2
+#: the 25-question "Personalize Atlas" set. Version 3 (2026-12-31) adds the
+#: usage history choice, so an owner who finished version 2 is told once.
+QUIZ_VERSION = 3
 
 #: The FILE's own schema version (`setup.json`'s `version` key), not the
 #: question set's. 1 is the old three-key file; 2 adds `completed_version`,
@@ -744,6 +745,26 @@ QUESTIONS: tuple = (
         ),
     },
     {
+        "id": "usage_history",
+        "section": "learning",
+        "version": 3,
+        "title": "Should Atlas keep a usage history on your PC?",
+        "help": ("Nothing is recorded unless you turn this on. It would keep numbers "
+                 "only, never your words or audio: when each answer or voice turn "
+                 "happened, which AI model answered, how long each step took, how much "
+                 "text it handled and how often speech was missed. Nothing from private "
+                 "or Incognito chats, and it stays on your PC. Turn it off or delete it "
+                 "at any time under \"How Atlas is doing\" in the Brain window."),
+        "multi": False,
+        "options": (
+            {"id": "off", "label": "No, record nothing (default)",
+             "changes": (_b("usage_history", False),)},
+            {"id": "on", "label": "Yes, keep the numbers on my PC",
+             "detail": "Turning this on raises its own card once.",
+             "changes": (_b("usage_history", True),)},
+        ),
+    },
+    {
         "id": "chat_history",
         "section": "learning",
         "version": 2,
@@ -1063,6 +1084,8 @@ def _bool_action(key: str) -> Optional[str]:
         # copy of the tier.
         if key == "learn_paraphrase":
             return _module("jarvis_auto_learn").PARAPHRASE_ACTION
+        if key == "usage_history":
+            return _module("jarvis_speed").ACTION_ON
         if key == "chat_history":
             return _module("jarvis_chat_log").ACTION
         if key == "media_index":
@@ -1107,6 +1130,7 @@ BOOL_CARDED = {
     "story_backup": "on",              # the same shape (the Story desk folder in backups)
     "learn_sensitive_topics": "on",
     "learn_paraphrase": "on",          # AL.request(kind="paraphrase"): ON is one card
+    "usage_history": "on",             # jarvis_speed.request_recording: ON is one card
     "web_search": "on",
     "ask_before_every_search": "off",
     "smartwatch_notifications": "on",
@@ -1190,6 +1214,7 @@ BOOL_LABELS = {
     "antislop": "Avoid AI-sounding writing",
     "one_moment": "Say \"One moment\" while it thinks",
     "learn_paraphrase": "Save facts Atlas had to reword",
+    "usage_history": "Keep usage history (numbers only)",
     "chat_history": "Keep chats and voice transcripts on this PC",
     "media_index": "Searchable recordings and videos",
     "lights_without_card": "Lights, plugs and fans without a card",
@@ -1308,6 +1333,8 @@ def _read_bool(key: str):
     if key == "prompt_coach":
         s = _module("jarvis_prompt_coach").status()
         return bool(s.get("on", s.get("enabled")))
+    if key == "usage_history":
+        return bool(_module("jarvis_speed").recording_on())
     if key in ("web_search", "ask_before_every_search"):
         s = _module("jarvis_search").settings()
         return bool(s["enabled"] if key == "web_search" else s["ask_every_time"])
@@ -1356,7 +1383,7 @@ def _read_bool(key: str):
 
 #: The BoolSettings this module reads through jarvis_feature_guide's table.
 _FEATURE_GUIDE_BOOLS = ("antislop", "one_moment", "learn_paraphrase", "chat_history",
-                        "media_index", "lights_without_card",
+                        "media_index", "lights_without_card", "usage_history",
                         "second_card_suggest_struggle",
                         "second_card_suggest_correction")
 

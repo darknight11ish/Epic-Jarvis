@@ -160,6 +160,8 @@ class VoiceSession(
      * before. A model ANSWER never reaches this.
      */
     private val onLocalAiCommand: (suspend (com.jarvis.client.localai.LocalAiCommand.Change) -> String?)? = null,
+    /** The answer about this phone's own downloads, or null (modeldl/DownloadStatus.kt). */
+    private val onDownloadAsk: ((String) -> String?)? = null,
     /** A sentence about the model on this phone; null when it is not one (phonemodel/). */
     private val onPhoneModelCommand: (suspend (String) -> String?)? = null,
     /** "turn on quick answers" / "keep my key facts on the phone" (2026-12-19): THIS PHONE's switches. */
@@ -2138,6 +2140,13 @@ class VoiceSession(
                     return heard
                 }
             }
+            onDownloadAsk?.invoke(text)?.let { line ->
+                setPhase(turn, Phase.THINKING)
+                speaker.arm()
+                runCatching { sayLine(line) }
+                setPhase(turn, Phase.OFF)
+                return heard
+            }
             onLocalAiCommand?.let { ask ->
                 com.jarvis.client.localai.LocalAiCommand.command(text)?.let { wanted ->
                     setPhase(turn, Phase.THINKING)
@@ -2383,6 +2392,8 @@ class VoiceSession(
                 val done = t.copy(soundAt = SystemClock.elapsedRealtime())
                 turn.timing = done
                 _liveTiming.value = done.line()
+                // For the PC's stats page: milliseconds only, never words.
+                scope.launch { runCatching { api.voiceTiming(com.jarvis.client.net.VoiceStats.phoneBody(done)) } }
                 Log.i(TIMING_TAG, done.logLine())
             }
         }

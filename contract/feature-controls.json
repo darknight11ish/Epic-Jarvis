@@ -12845,6 +12845,25 @@
      "reason": "typed switch works but neither app draws a job helper Settings card yet, so asking is the switch's only control"
     },
     {
+     "key": "usage_history",
+     "names": [
+      "usage history",
+      "keeping usage history",
+      "speed history",
+      "timing history",
+      "usage stats",
+      "recording usage"
+     ],
+     "section": null,
+     "desktop_row": null,
+     "turn_on": "turn on usage history",
+     "turn_off": "turn off usage history",
+     "resolved": true,
+     "status": "planned",
+     "owner": "setup-ui",
+     "reason": "the switch sits on the How Atlas is doing page in both apps and in the setup questions, not on a Settings card"
+    },
+    {
      "key": "story_backup",
      "names": ["story backup", "story folder backup", "story folders backup", "back up my story folders", "backup of my stories"],
      "section": null,

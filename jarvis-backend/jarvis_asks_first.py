@@ -1938,7 +1938,11 @@ GROUPS = (
                                       # Screen history (jarvis_screen_history.py, 2026-12-12):
                                       # OFF by default; ON is ONE card, the module refuses any
                                       # tier but "ask"; off, pause and delete need no card.
-                                      "screen_history_on"]),
+                                      "screen_history_on",
+                                      # Usage history (jarvis_speed.py, 2026-12-31):
+                                      # all analytics logging is opt-in; ON is ONE
+                                      # card, off and delete need none.
+                                      "usage_history_on"]),
     # Atlas Live (the owner's decision of 2026-09-28; jarvis_live.py): the
     # page promises every action, and starting Live is one (the review of
     # 2026-09-28). Decided in the code: no card, ever.

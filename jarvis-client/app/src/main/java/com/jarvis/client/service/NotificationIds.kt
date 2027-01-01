@@ -113,6 +113,14 @@ object NotificationIds {
     const val PLAY_QUEUE = 0x320F
     const val PLAY_QUEUE_TAP = 0x3210
 
+    // This phone's own downloads (modeldl/DownloadService.kt): the progress
+    // notice while one runs, and one line when it ends. 0x3211 is left for the
+    // "open an app" notice.
+    const val PHONE_DOWNLOAD = 0x3212
+    const val PHONE_DOWNLOAD_ENDED = 0x3213
+    // "Open my maps app" from the background (PhoneDefaultApps): the one to tap.
+    const val OPEN_APP = 0x3211
+
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
     const val APPROVAL_FIRST = 0x4B00
@@ -150,6 +158,9 @@ object NotificationIds {
         "BATTERY_SETUP" to BATTERY_SETUP,
         "PLAY_QUEUE" to PLAY_QUEUE,
         "PLAY_QUEUE_TAP" to PLAY_QUEUE_TAP,
+        "PHONE_DOWNLOAD" to PHONE_DOWNLOAD,
+        "PHONE_DOWNLOAD_ENDED" to PHONE_DOWNLOAD_ENDED,
+        "OPEN_APP" to OPEN_APP,
         "COUNTER" to COUNTER,
         "PLACE_REMINDER" to PLACE_REMINDER,
         "UNKNOWN_CALLER" to UNKNOWN_CALLER,

@@ -768,6 +768,19 @@ object JarvisRuntime {
         }
     }
 
+    /**
+     * "How far is the download?" about THIS PHONE's own downloads (models and
+     * the speech model), or null when it is not ours to answer
+     * ([com.jarvis.client.modeldl.DownloadStatus]). The PC cannot see them.
+     */
+    fun downloadStatusAnswer(text: String?): String? = com.jarvis.client.modeldl.DownloadStatus.answer(
+        text,
+        com.jarvis.client.modeldl.ModelDownloadAndroid.now(),
+        com.jarvis.client.modeldl.SpeechModelDownload.now(),
+        pcReachable = _link.value == LinkState.CONNECTED && !phoneOnlyNow(),
+        nowMillis = System.nanoTime() / 1_000_000,
+    )
+
     private val phoneUpdating = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /**
@@ -1376,6 +1389,7 @@ object JarvisRuntime {
         com.jarvis.client.offline.PhoneToolsCommand.command(text)?.let { return phoneToolsCommand(it) }
         text?.let { com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(it) }?.let { return phoneSpeechCommand(it) }
         com.jarvis.client.localai.LocalAiCommand.command(text)?.let { return localAiCommand(it) }
+        downloadStatusAnswer(text)?.let { return it }
         com.jarvis.client.offline.PhoneChatsCommand.command(text)?.let { asked ->
             phoneChatsCommand(asked)?.let { return it }
         }
@@ -2055,7 +2069,8 @@ object JarvisRuntime {
             // The PC cannot be reached: the phone's own update still works.
             if (startPhoneUpdate(text)) return "Checking for a newer version of this phone's app."
             updateAtlasWords(text)?.let { return it }
-            val line = phoneModelAnswer(text)
+            val line = phoneSureAnswer(text, pcAway = true)
+                ?: phoneModelAnswer(text)
                 ?: (if (phoneOnlyNow()) {
                     phoneOnlyOwn(text, com.jarvis.client.net.Provenance.VOICE, chat.temporary.value)
                 } else {
@@ -2068,6 +2083,7 @@ object JarvisRuntime {
                         com.jarvis.client.offline.MyDayWords.isPlaceReminder(text, java.time.LocalDateTime.now())
                 }
                 ?: phoneToolAnswer(text, spoken = true)
+                ?: com.jarvis.client.offline.PhoneSure.cannot(text, noPc = phoneOnlyNow())
                 ?: run {
                     val on = com.jarvis.client.localai.LocalAiSettings(
                         com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
@@ -2078,6 +2094,7 @@ object JarvisRuntime {
                     val system = if (phoneOnlyNow()) phoneOnlySystem() else phoneSystem(app)
                     runCatching { phoneFallback(app).answer(text, system) { tool = it } }
                         .getOrNull()?.takeIf { it.isNotBlank() }
+                        ?.also { notePhoneAnswer(text) }
                         // Spoken words are never kept for the PC, so no such offer.
                         .also { offerPhoneTool(tool, text, com.jarvis.client.net.Provenance.VOICE, chat.temporary.value, false) }
                 }
@@ -2093,6 +2110,26 @@ object JarvisRuntime {
      * none of these. Callers decide that the PC cannot be reached first.
      */
     private val crisisShown = com.jarvis.client.offline.PhoneCrisis.Shown()
+
+    /** The newest question the phone's own model answered. In memory only. */
+    @Volatile private var phoneAnswered: String? = null
+
+    private fun notePhoneAnswer(question: String) {
+        phoneAnswered = question
+    }
+
+    /**
+     * "How sure are you?" when the phone is the one to say it: the newest
+     * answer is its own model's (it carries the prefix), there is no PC, or
+     * [pcAway]. Fixed words (offline/PhoneSure.kt); a PC would rate an older
+     * answer of its own.
+     */
+    private fun phoneSureAnswer(text: String, pcAway: Boolean = false): String? {
+        if (!com.jarvis.client.offline.PhoneSure.asksHowSure(text)) return null
+        val ownIsNewest = chat.reply.value.contains(com.jarvis.client.localai.PhoneFallbackWords.PREFIX)
+        if (!ownIsNewest && !pcAway && !phoneOnlyNow()) return null
+        return com.jarvis.client.offline.PhoneSure.howSure(phoneAnswered.takeIf { ownIsNewest })
+    }
 
     /**
      * The crisis check on the phone (offline/PhoneCrisis.kt, 2026-12-26), run
@@ -2201,6 +2238,10 @@ object JarvisRuntime {
         incognito: Boolean,
     ): String {
         phoneCrisisAnswer(message, spoken = false)?.let { return it }
+        phoneSureAnswer(message)?.let { line ->
+            chat.showPhoneAnswer(message, line)
+            return line
+        }
         phoneModelAnswer(message)?.let { line ->
             chat.showPhoneAnswer(message, line)
             return line
@@ -2242,6 +2283,10 @@ object JarvisRuntime {
                 setNotice(com.jarvis.client.cloud.PhoneOnlyCloud.fellBack(result))
             }
         }
+        com.jarvis.client.offline.PhoneSure.cannot(message, noPc = true)?.let { line ->
+            chat.showPhoneAnswer(message, line)
+            return line
+        }
         val on = app != null && com.jarvis.client.localai.LocalAiSettings(
             com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
         ).enabled
@@ -2264,7 +2309,8 @@ object JarvisRuntime {
                 if (said.isNotBlank()) {
                     // A timer, alarm or note the model suggests still needs the owner's tap.
                     offerPhoneTool(tool, message, provenance, incognito, mayKeep = false)
-                    val shown = com.jarvis.client.localai.PhoneFallbackPolicy.label(said)
+                    val shown = com.jarvis.client.localai.PhoneFallbackPolicy.label(said, message)
+                    notePhoneAnswer(message)
                     chat.showPhoneAnswer(message, shown, picture = photo != null)
                     return shown
                 }
@@ -3344,6 +3390,8 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onLocalAiCommand = { change -> localAiCommand(change) },
+            // "How far is the download?" about this phone's own downloads.
+            onDownloadAsk = { words -> downloadStatusAnswer(words) },
             // "Help me choose a model for my phone", "test my phone model": the
             // same handler the typed box uses, so a model answer never reaches it.
             onPhoneModelCommand = { words -> phoneModelAnswer(words) },
@@ -3453,6 +3501,16 @@ object JarvisRuntime {
                 if (event == null) return@collect
                 chatSession.consumeCallRecordDirective()
                 com.jarvis.client.call.CallRecordNow.onDirective(event, app)
+            }
+        }
+
+        // Directions and default apps by chat or Live (DefaultAppsRoute):
+        // applied once, here, so a Live answer with the screen off still works.
+        scope.launch {
+            chatSession.defaultAppsRequest.collect { request ->
+                if (request == null) return@collect
+                chatSession.consumeDefaultAppsRequest()
+                com.jarvis.client.service.PhoneDefaultApps.run(app, request)?.let(::setNotice)
             }
         }
 
@@ -6338,6 +6396,41 @@ object JarvisRuntime {
 
     /** `GET /api/chat-fullness`. A read: never held. */
     suspend fun chatFullness(): ApiResult<JsonObject> = api.chatFullness()
+
+    // "How Atlas is doing" ([com.jarvis.client.net.VoiceStats]). The read is
+    // never held; the delete is, like every change (rule 4).
+
+    /** The page, or why there is none: (view, sentence). */
+    suspend fun voiceStats(): Pair<com.jarvis.client.net.VoiceStats.View?, String?> =
+        when (val r = api.voiceStats()) {
+            is ApiResult.Ok -> com.jarvis.client.net.VoiceStats.parse(r.value)
+                ?.let { it to null } ?: (null to com.jarvis.client.net.VoiceStats.MISSING)
+            is ApiResult.Failed -> null to
+                (com.jarvis.client.net.VoiceStats.PC_OFF + " " + describe(r.error))
+        }
+
+    /** The usage history switch, or null if the PC cannot be asked. */
+    suspend fun usageRecording(): com.jarvis.client.net.VoiceStats.Recording? =
+        (api.voiceStats() as? ApiResult.Ok)?.let { com.jarvis.client.net.VoiceStats.recording(it.value) }
+
+    /** Turn the usage history on (one card) or off (at once). @return the sentence to show. */
+    suspend fun setUsageRecording(on: Boolean): String {
+        actionBlocker()?.let { return it }
+        return when (val r = writeNoticingCards { api.setVoiceRecording(on) }) {
+            is ApiResult.Ok ->
+                if (on) com.jarvis.client.net.VoiceStats.WAITING else com.jarvis.client.net.VoiceStats.OFF
+            is ApiResult.Failed -> "Nothing was changed. " + describe(r.error)
+        }
+    }
+
+    /** Delete the timing history. @return the sentence to show. */
+    suspend fun deleteVoiceStats(): String {
+        actionBlocker()?.let { return it }
+        return when (val r = writeNoticingCards { api.deleteVoiceStats() }) {
+            is ApiResult.Ok -> "The timing history is deleted."
+            is ApiResult.Failed -> "Not deleted. " + describe(r.error)
+        }
+    }
 
     /** "Show how full the chat is" on or off. @return the sentence to show. */
     suspend fun setChatFullnessEnabled(on: Boolean): String {
@@ -14850,6 +14943,9 @@ object JarvisRuntime {
         if (text.isEmpty() && held == null) return
         if (held == null && startPhoneUpdate(text)) return
         if (held == null && phoneModelTyped(text)) return
+        if (held == null) {
+            downloadStatusAnswer(text)?.let { chat.showPhoneAnswer(text, it); return }
+        }
         // This is a typed question too, and it does not go through
         // [sendTypedChat]: a read-aloud of the previous typed answer stops here
         // for the same reason (the review's F2), and the offer is cleared by
@@ -15172,7 +15268,11 @@ object JarvisRuntime {
         // Shown only while the PC still has not answered: a quick answer that
         // arrives after the real one would only get in the way.
         if (chat.reply.value.isEmpty() && chat.streaming.value) {
-            setNotice(com.jarvis.client.localai.ConnectedHelpWords.quickLabel(words))
+            setNotice(
+                com.jarvis.client.offline.PhoneSure.withWarning(
+                    question, com.jarvis.client.localai.ConnectedHelpWords.quickLabel(words),
+                ),
+            )
         }
         firstWord.join()
     }
@@ -15626,6 +15726,13 @@ object JarvisRuntime {
                 return line
             }
         }
+        // "How sure are you?" about an answer this phone gave: answered here.
+        if (!fromPcWait && picture == null && attachment == null && shared == null) {
+            phoneSureAnswer(message)?.let { line ->
+                chat.showPhoneAnswer(message, line)
+                return line
+            }
+        }
         // "Just this phone": no PC to try first, so straight to the phone's own answers.
         if (!fromPcWait && phoneOnlyNow()) {
             return phoneOnlyAnswer(message, provenance, picture, attachment != null, incognito)
@@ -15707,11 +15814,25 @@ object JarvisRuntime {
                     chat.showPhoneAnswer(message, line)
                     return line
                 }
+                phoneSureAnswer(message, pcAway = true)?.let { line ->
+                    chat.showPhoneAnswer(message, line)
+                    return line
+                }
             }
             // Kept for the PC (offline/PcWait.kt) when it surely did not get
             // it. The phone's own model may still give a quick answer now; the
             // PC answers the kept message properly when it is back.
             val kept = keepForPc(message, provenance, picture != null, attachment != null, shared != null, incognito)
+            // A job only the PC can do: said plainly, with no model and no cloud.
+            if (picture == null && attachment == null &&
+                com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(chat.problem.value?.kind)
+            ) {
+                com.jarvis.client.offline.PhoneSure.cannot(message)?.let { line ->
+                    val shown = kept?.let { "$line\n\n$it" } ?: line
+                    chat.showPhoneAnswer(message, shown)
+                    return shown
+                }
+            }
             // The free cloud (cloud/PhoneCloud.kt): offered only for a typed,
             // not-private question with the backup on and a key saved, and
             // sent only after the owner's tap (or their "Yes for this
@@ -15723,6 +15844,7 @@ object JarvisRuntime {
             if (cloudOffer != null && cloudFirst) return cloudOfferOrAnswer(message, cloudOffer, kept)
             var tool: com.jarvis.client.offline.PhoneSuggest.Tool? = null
             phoneFallbackAnswer(message, picture, attachment != null) { tool = it }?.let { labelled ->
+                notePhoneAnswer(message)
                 if (kept != null && !incognito) {
                     pcWait.noteAnswer(message, labelled.removePrefix(com.jarvis.client.localai.PhoneFallbackWords.PREFIX))
                 }

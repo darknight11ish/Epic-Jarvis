@@ -27,13 +27,23 @@ object SpeechModelDownload {
 
     sealed interface State {
         data object Idle : State
-        data class Downloading(val copied: Long, val total: Long) : State
+        data class Downloading(val copied: Long, val total: Long, val pace: DownloadPace? = null) : State
         data class Done(val words: String) : State
         data class Failed(val words: String) : State
     }
 
     private val _state = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = _state.asStateFlow()
+
+    @Volatile private var meter = DownloadMeter()
+
+    /** This download, in the status answers' own shape. */
+    fun now(): DownloadNow = when (val s = _state.value) {
+        is State.Downloading -> DownloadNow.Running("Atlas's speech model", s.copied, s.total, s.pace)
+        is State.Done -> DownloadNow.Ended(s.words)
+        is State.Failed -> DownloadNow.Ended(s.words)
+        State.Idle -> DownloadNow.Nothing
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var job: Job? = null
@@ -69,7 +79,9 @@ object SpeechModelDownload {
         val total = SpeechModelFiles.bytesToGet(missing)
         SpeechModelFiles.spaceProblem(total, folder.usableSpace)?.let { _state.value = State.Failed(it); pass = null; return }
         cancelled = false
+        meter = DownloadMeter()
         _state.value = State.Downloading(0L, total)
+        DownloadService.start(app)
         job = scope.launch {
             var before = 0L
             var result: State = State.Done(SpeechModelWords.DONE)
@@ -96,7 +108,7 @@ object SpeechModelDownload {
     }
 
     private fun showProgress(copied: Long, total: Long) {
-        if (!cancelled) _state.value = State.Downloading(copied, total)
+        if (!cancelled) _state.value = State.Downloading(copied, total, meter.add(copied, total, System.nanoTime() / 1_000_000))
     }
 
     /** Stops a running download; the half file is removed. */

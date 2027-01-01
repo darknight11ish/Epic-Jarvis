@@ -76,7 +76,7 @@ data class Security(
      * What holding the assistant button does. A choice that opens the
      * microphone loosens, so it asks for the fingerprint or PIN.
      */
-    val assistantAction: WayAction = WayAction.CHAT,
+    val assistantAction: WayAction = WayAction.LISTEN,
     /**
      * The apps the owner never wants looked at, on top of the built-in ones
      * ([ScreenNever]: Atlas itself, password managers, bank-looking apps).
@@ -897,7 +897,12 @@ object SecurityRules {
         // Missing or unreadable reads as OFF: the press only opens the screen.
         headsetStartsLive = get(KEY_HEADSET_LIVE) == "true",
         headsetAction = WayAction.fromWire(get(KEY_HEADSET_ACTION), WayAction.BACKGROUND),
-        assistantAction = WayAction.fromWire(get(KEY_ASSISTANT_ACTION), WayAction.CHAT),
+        // A stored "chat" under the old key was usually only the old default
+        // being saved with everything else, so it does not count as a choice.
+        assistantAction = WayAction.fromWire(
+            get(KEY_ASSISTANT_ACTION) ?: get(KEY_ASSISTANT_ACTION_OLD)?.takeIf { it != WayAction.CHAT.wire },
+            WayAction.LISTEN,
+        ),
         neverApps = ScreenNever.fromStored(get(KEY_NEVER_APPS)),
         // Missing or unreadable reads as OFF: screenshots stay blocked.
         allowCapture = get(KEY_ALLOW_CAPTURE) == "true",
@@ -915,7 +920,10 @@ object SecurityRules {
     const val KEY_SCREEN_READ = "security_screen_read"
     const val KEY_HEADSET_LIVE = "headset_starts_live"
     const val KEY_HEADSET_ACTION = "security_headset_action"
-    const val KEY_ASSISTANT_ACTION = "security_assistant_action"
+    const val KEY_ASSISTANT_ACTION = "security_assistant_call"
+
+    /** The key before 2026-12-31, when "Open Atlas" was the default. Read only. */
+    const val KEY_ASSISTANT_ACTION_OLD = "security_assistant_action"
     const val KEY_NEVER_APPS = "security_never_apps"
     const val KEY_ALLOW_CAPTURE = "security_allow_capture"
     const val KEY_ATLAS_FINGERPRINT = "security_atlas_fingerprint"

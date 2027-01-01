@@ -104,6 +104,9 @@
     <!-- §3.1(2). specialUse is uncapped; dataSync is not. See strings.xml. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- A model download the owner started keeps going with the app out of
+         sight (modeldl/DownloadService.kt). Install-time, no dialog. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <!-- Installing an update from inside the app (the owner's request of
          2026-10-11; platform/UpdateChecker.kt). Install-time permission, no
@@ -772,6 +775,12 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="@string/fgs_special_use_reason" />
         </service>
+        <!-- A download the owner started on this phone (2026-12-31): runs only
+             while one is going, and carries its progress notification. -->
+        <service
+            android:name=".modeldl.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <!-- "Play this, then that, then pause" (2026-12-27,
              service/PlayQueuePhone.kt): watches the phone's media controls
              while a queue runs, with Skip and Stop on its notification. -->

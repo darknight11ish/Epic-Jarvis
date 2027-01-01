@@ -213,6 +213,7 @@ class WakeWordService : Service() {
     private fun bump(change: (WakeStats) -> WakeStats) {
         runCatching {
             val st = JarvisRuntime.settings
+            if (!st.wakeCountingOn) return@runCatching
             st.wakeStats = change(WakeStats.decode(st.wakeStats)).encode()
         }
     }

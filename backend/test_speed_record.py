@@ -37,6 +37,10 @@ sys.path.insert(0, str(HERE))
 from _where import require_shipped  # noqa: E402
 require_shipped("jarvis_speed.py")
 import jarvis_speed as S  # noqa: E402
+
+# Usage history is opt-in (2026-12-31). These checks are about what is written
+# once it is on; test_voice_stats.py proves that off writes nothing.
+S.recording_on = lambda log_path=None: True
 import _skeleton  # noqa: E402
 
 SRC = BACKEND / "jarvis_hud.py"

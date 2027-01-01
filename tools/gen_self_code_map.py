@@ -345,7 +345,7 @@ SUBSYSTEMS = (
                    "Assistant and customer support - each behind the same gate.",
         "modules": (
             "jarvis_ui_control", "jarvis_app_control", "jarvis_app_workspace",
-            "jarvis_apps", "jarvis_open", "jarvis_front", "jarvis_screen",
+            "jarvis_apps", "jarvis_open", "jarvis_default_apps", "jarvis_front", "jarvis_screen",
             "jarvis_screen_win", "jarvis_screen_attach", "jarvis_screen_picture",
             "jarvis_clipboard", "jarvis_sandbox_exec", "jarvis_media", "jarvis_play_queue",
             "jarvis_pc_facts", "jarvis_pc_help", "jarvis_docker", "jarvis_code_box", "jarvis_fix_loop",
@@ -643,7 +643,7 @@ SUBSYSTEMS = (
         "key_modules": ("jarvis_speech", "jarvis_wakeword", "jarvis_live",
                         "jarvis_voices"),
         "tests": ("backend/test_speech.py", "backend/test_wakeword.py",
-                  "backend/test_live.py", "backend/test_live_untrained.py", "backend/test_voice_flow.py", "backend/test_polish.py",
+                  "backend/test_live.py", "backend/test_live_untrained.py", "backend/test_voice_flow.py", "backend/test_voice_stats.py", "backend/test_polish.py",
                   "backend/test_tidy.py",
                   "backend/test_voices.py", "backend/test_read_aloud.py",
                   "backend/test_mic_press.py"),

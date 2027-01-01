@@ -70,6 +70,19 @@ def no_note():
     R.configure(note_on=lambda: False)
 
 
+def test_lasting_power():
+    no_note()
+    for action in R.POWER_ACTIONS:
+        r = R.rate(row(action, "yes", "local"))
+        check(f"{action} is High, never 'easy to undo'",
+              r["level"] == "high" and "Easy to undo" not in json.dumps(r), r)
+    for action in R.RECORD_ACTIONS:
+        r = R.rate(row(action, "yes", "local"))
+        check(f"{action} is not Low", r["level"] == "medium" and "Easy to undo" not in json.dumps(r), r)
+    check("an ordinary local switch is still Low",
+          R.rate(row("switch_model", "yes", "local"))["level"] == "low")
+
+
 def test_levels():
     no_note()
     check("a public read is Low", R.rate(row("news_read", "yes", "outbound"))["level"] == "low")

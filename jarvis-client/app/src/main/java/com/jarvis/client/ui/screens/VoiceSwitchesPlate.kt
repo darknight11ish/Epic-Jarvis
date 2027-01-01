@@ -208,6 +208,10 @@ internal fun WakeWordSwitchesCard(
             }
         }
 
+        // Counting is opt-in (the owner, 2026-12-31). What was counted before
+        // stays until Reset.
+        if (onPhone != null) WakeCountingSwitch()
+
         // Numbers from this phone's own pocket (voice/WakeStats.kt): whole
         // counts only, kept here, never sent. Re-read whenever the listener
         // changes state, which is when they change.

@@ -23,8 +23,8 @@ import kotlinx.coroutines.withContext
  * suggestions in [RecommendedModels], each with one Download button that
  * shows its size. A tap runs the same size and fit check as a pasted link and
  * downloads straight after when it fits ([ModelDownloadAndroid.getRecommended]).
- * Progress, cancel and the result show in the "Get a model from a link" plate
- * below, which reads the same download state.
+ * Progress, Cancel and the result show under the button that was tapped
+ * (2026-12-31: below, in the link plate, it looked as if nothing happened).
  */
 @Composable
 fun RecommendedModelsPlate(enabled: Boolean, refresh: Long) {
@@ -33,6 +33,7 @@ fun RecommendedModelsPlate(enabled: Boolean, refresh: Long) {
     val offlineGate = com.jarvis.client.offline.rememberOfflineGate()
     val chrome = LocalChrome.current
     val state by ModelDownloadAndroid.state.collectAsState()
+    val about by ModelDownloadAndroid.link.collectAsState()
     val tier = remember(context) { DeviceTiersAndroid.read(context) }
     // Re-read the folder only when a download lands, not on every progress tick.
     val landed = (state as? ModelDownloadAndroid.State.Done)?.name
@@ -79,7 +80,26 @@ fun RecommendedModelsPlate(enabled: Boolean, refresh: Long) {
                         color = chrome.textMid,
                     )
                 }
+                // What the tap did, right here: checking, progress with Cancel, or why not.
+                if (about == row.entry.link) {
+                    when (val current = state) {
+                        ModelDownloadAndroid.State.Checking -> Status(RecommendedModelWords.CHECKING)
+                        is ModelDownloadAndroid.State.Downloading -> {
+                            Gap(6)
+                            DownloadProgress(current)
+                        }
+                        is ModelDownloadAndroid.State.Failed -> Status(current.words)
+                        is ModelDownloadAndroid.State.Done -> Status(current.words)
+                        else -> Unit
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun Status(words: String) {
+    Gap(6)
+    Text(words, style = MaterialTheme.typography.bodyMedium, color = LocalChrome.current.textHi)
 }
