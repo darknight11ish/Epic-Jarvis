@@ -255,6 +255,11 @@ object ModelDownloadWords {
         "The file is ${DeviceTiers.bytesText(bytes)}. It fits: this phone can run a model of about " +
             "${DeviceTiers.bytesText(maxModelBytes)}, and has ${DeviceTiers.bytesText(freeBytes)} free."
 
+    /** [progress] with the speed and time left after it, once they are steady. */
+    fun progressWithPace(copied: Long, total: Long?, pace: DownloadPace?): String =
+        progress(copied, total) +
+            pace?.words(System.nanoTime() / 1_000_000)?.let { " $it." }.orEmpty()
+
     fun progress(copied: Long, total: Long?): String =
         if (total != null && total > 0) {
             "Downloading: ${DeviceTiers.bytesText(copied)} of ${DeviceTiers.bytesText(total)} (${copied * 100 / total}%)."

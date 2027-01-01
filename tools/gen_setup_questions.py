@@ -62,7 +62,7 @@ def questions() -> list:
 def doc() -> dict:
     rows = questions()
     return {
-        "version": 2,
+        "version": S.QUIZ_VERSION,
         "generated_by": "tools/gen_setup_questions.py",
         "source": "backend/jarvis_setup.py",
         "note": "both apps render these same questions; regenerate, never hand-edit",

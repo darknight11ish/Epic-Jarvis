@@ -60,7 +60,7 @@ const load = async (name) => {
 /** The Atlas icon: returns the function that paints it at a share of the whole. */
 async function ribbon(box, colour) {
   const size = Math.round(220 * (window.devicePixelRatio || 1));
-  const names = [...RIBBON_LAYERS.map((l) => l.name), "full"];
+  const names = RIBBON_LAYERS.map((l) => l.name);
   // Scaled down once, from the 1241 pixel art, to what the screen shows.
   const art = await Promise.all(names.map(async (name) => createImageBitmap(await load(name), {
     resizeWidth: size, resizeHeight: size, resizeQuality: "high",
@@ -77,32 +77,25 @@ async function ribbon(box, colour) {
   return (share) => {
     const at = ribbonAt(share);
     ctx.clearRect(0, 0, size, size);
-    if (at.pieces) {
-      RIBBON_LAYERS.forEach((layer, i) => {
-        const p = at.wipes[i];
-        if (p <= 0) return;
-        // The sketch's soft edge: a CSS linear-gradient at this angle.
-        const a = (layer.angle * Math.PI) / 180;
-        const dx = Math.sin(a);
-        const dy = -Math.cos(a);
-        const half = (size * (Math.abs(dx) + Math.abs(dy))) / 2;
-        const mask = cut.createLinearGradient(size / 2 - dx * half, size / 2 - dy * half,
-          size / 2 + dx * half, size / 2 + dy * half);
-        mask.addColorStop(Math.min(1, Math.max(0, p - 0.12)), "black");
-        mask.addColorStop(Math.min(1, p), "transparent");
-        cut.globalCompositeOperation = "copy";
-        cut.drawImage(art[i], 0, 0);
-        cut.globalCompositeOperation = "destination-in";
-        cut.fillStyle = mask;
-        cut.fillRect(0, 0, size, size);
-        ctx.drawImage(piece, 0, 0);
-      });
-    }
-    if (at.full > 0) {
-      ctx.globalAlpha = at.full;
-      ctx.drawImage(art[3], 0, 0);
-      ctx.globalAlpha = 1;
-    }
+    RIBBON_LAYERS.forEach((layer, i) => {
+      const p = at.wipes[i];
+      if (p <= 0) return;
+      // The sketch's soft edge: a CSS linear-gradient at this angle.
+      const a = (layer.angle * Math.PI) / 180;
+      const dx = Math.sin(a);
+      const dy = -Math.cos(a);
+      const half = (size * (Math.abs(dx) + Math.abs(dy))) / 2;
+      const mask = cut.createLinearGradient(size / 2 - dx * half, size / 2 - dy * half,
+        size / 2 + dx * half, size / 2 + dy * half);
+      mask.addColorStop(Math.min(1, Math.max(0, p - 0.12)), "black");
+      mask.addColorStop(Math.min(1, p), "transparent");
+      cut.globalCompositeOperation = "copy";
+      cut.drawImage(art[i], 0, 0);
+      cut.globalCompositeOperation = "destination-in";
+      cut.fillStyle = mask;
+      cut.fillRect(0, 0, size, size);
+      ctx.drawImage(piece, 0, 0);
+    });
     canvas.style.transform = `scale(${at.scale})`;
     word.style.opacity = String(at.word);
     box.style.opacity = String(at.alpha);

@@ -673,6 +673,11 @@ def _read_lights_without_card():
     return (M.view().get("lights") or {}).get("on") is True
 
 
+def _read_usage_history():
+    import jarvis_speed as M
+    return M.recording_on()
+
+
 def _read_search(flag: str):
     import jarvis_search as M
     return M.settings().get(flag) is True
@@ -913,6 +918,7 @@ STATE_READERS = {
     "learn_sensitive_topics": lambda: _read_auto_learn("auto_sensitive"),
     # 2026-11-02: "Save facts even when Atlas had to reword them".
     "learn_paraphrase": lambda: _read_auto_learn("auto_paraphrase"),
+    "usage_history": _read_usage_history,
     "lights_without_card": _read_lights_without_card,
     "prompt_coach": _read_prompt_coach,
     "handsfree": _read_handsfree,
@@ -4329,6 +4335,7 @@ CARD_ON_LOOSENING = frozenset({
     # 2026-11-02: ON is one card (learning_paraphrase_enable), OFF is
     # immediate - the same shape exactly.
     "learn_paraphrase",      # jarvis_auto_learn.py PARAPHRASE_ACTION
+    "usage_history",         # jarvis_speed.request_recording: ON is one card, OFF at once
     "job_helper",            # jarvis_settings_registry.py: ON gets the registry's one card
     "story_backup",          # the same shape (jarvis_backup.py's switch)
     "briefing_senders",      # "ON through ONE approval card" jarvis_briefing.py:2116

@@ -126,6 +126,8 @@ object RecommendedModelWords {
 
     fun button(entry: RecommendedModels.Entry): String = "Download (${DeviceTiers.bytesText(entry.bytes)})"
 
+    const val CHECKING = "Checking the size and whether it fits this phone..."
+
     const val HERE = "Already on this phone."
 
     fun tooBig(entry: RecommendedModels.Entry, maxModelBytes: Long): String =

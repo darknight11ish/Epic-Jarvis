@@ -4774,6 +4774,51 @@ html:not([data-tabs="all"]) .tab-off {
 .view .panes > [data-tab] {
   scroll-margin-top: 72px;
 }
+
+/* "How Atlas is doing" (voice-stats.js). */
+.stats-table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.stats-table th,
+.stats-table td {
+  padding: 3px 8px 3px 0;
+  text-align: left;
+  font-weight: normal;
+  border-bottom: var(--stroke-hair) solid var(--border-strong);
+}
+
+.stats-days {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.stats-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.stats-bar {
+  width: 22px;
+  min-height: 2px;
+  background: var(--accent);
+}
+
+.stats-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: var(--text-sm);
+}
+
 /* Edit mode (menu-edit.js): Pin and Hide on each non-essential card. */
 .menu-edit-tools {
   display: flex;

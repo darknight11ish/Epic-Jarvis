@@ -3199,7 +3199,7 @@ PROFILES: dict = {
         "id": "setup_quiz",
         "title": "Explain the Personalize Atlas quiz",
         "what": "Explains the questions in the \"Personalize Atlas\" questionnaire "
-                "- 25 questions in seven sections - and can record ONE answer as a "
+                "- 26 questions in seven sections - and can record ONE answer as a "
                 "draft of the owner's choice. It records the draft; it never "
                 "applies a setting.",
         "gives": [

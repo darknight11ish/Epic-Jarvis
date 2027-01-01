@@ -294,6 +294,10 @@ SAFE_DIRECTION_ONLY_UI: Mapping[str, Mapping[str, str]] = {
         "off": "backend/jarvis_auto_learn.py:571-596 - applies, no gate",
         "on": "backend/jarvis_auto_learn.py:618 -> _decide, gate at :526",
     },
+    "usage_history": {
+        "off": "backend/jarvis_speed.py request_recording(), the \"if not enabled\" branch",
+        "on": "backend/jarvis_speed.py request_recording -> _decide, gate action usage_history_on",
+    },
     "phone_notifications": {
         "off": "backend/jarvis_phone_notifications.py request(), the "
                "\"if not enabled\" branch",

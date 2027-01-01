@@ -16,8 +16,6 @@ object PhoneExtrasCommand {
     data class Asked(val switch: PhoneExtras.Switch, val change: Change)
 
     private val NAMES: List<Pair<PhoneExtras.Switch, String>> = listOf(
-        PhoneExtras.Switch.PANEL to "(?:the )?(?:atlas |small |pop-?up )(?:panel|pop-?up)|(?:the )?pop-?up",
-        PhoneExtras.Switch.PANEL_LISTEN to "(?:the )?panel listening|listening (?:as|when) the panel opens",
         PhoneExtras.Switch.CAR_AUTO to "atlas (?:in|on) (?:the car|android auto)",
         PhoneExtras.Switch.CAR_BRIEF to "(?:the )?car brief|(?:the )?brief when (?:my|the) car connects",
         PhoneExtras.Switch.HEADPHONES_MISSED to
@@ -61,9 +59,6 @@ object PhoneExtrasCommand {
     }
 
     private fun onNote(switch: PhoneExtras.Switch): String = when (switch) {
-        PhoneExtras.Switch.PANEL ->
-            "It works once Atlas is this phone's assistant (Settings, Reach Atlas from anywhere)."
-        PhoneExtras.Switch.PANEL_LISTEN -> ""
         PhoneExtras.Switch.CAR_BRIEF ->
             "Choose your car in Settings, Reach Atlas from anywhere. Anyone in the car hears it."
         PhoneExtras.Switch.HEADPHONES_MISSED ->

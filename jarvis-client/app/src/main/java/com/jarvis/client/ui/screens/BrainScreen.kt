@@ -2139,6 +2139,7 @@ private fun LiveModelsBody(
             Gap(4)
             Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
         }
+        VoiceStatsSection(canAct = canAct)
         // Old speed against new, word for word from the backend, beside
         // the button that undoes the switch.
         models.speed?.lastSwitchNote?.let {
@@ -2571,7 +2572,9 @@ private fun NumberStepper(
             valueWords,
             style = MaterialTheme.typography.titleSmall,
             color = chrome.textHi,
+            // Weighted so long words wrap here and "+" stays on screen.
             modifier = Modifier
+                .weight(1f, fill = false)
                 .padding(horizontal = 10.dp)
                 .semantics { contentDescription = valueWords },
         )

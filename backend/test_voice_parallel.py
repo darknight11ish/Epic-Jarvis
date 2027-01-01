@@ -323,6 +323,13 @@ def t_the_delay_number_is_the_transcriptions_own_length():
 SECRET = "SECRET STRANGER SENTENCE THAT MUST NEVER ESCAPE"
 
 
+def only_missed_counts(flows):
+    """The stats page counts speech that became no question (2026-12-31): a
+    closed reason word, the button and the app. Never the words."""
+    return (all(a[0] == "note_missed" and not k for a, k in flows)
+            and SECRET not in str(flows))
+
+
 def t_a_stranger_is_transcribed_beside_the_check_and_the_words_are_discarded():
     printed = io.StringIO()
     with World(owner=False, transcribe_seconds=0.3, transcribe_text=SECRET) as w:
@@ -339,7 +346,8 @@ def t_a_stranger_is_transcribed_beside_the_check_and_the_words_are_discarded():
           SECRET not in wire and SECRET not in str(heard)
           and SECRET not in heard.as_dict().get("reason", ""), wire[:300])
     check("NOT STORED OR LEARNED: _note_for_history was never called", w.noted == [], w.noted)
-    check("NOT IN THE DELAY TABLE: _flow was never called", w.flows == [], w.flows)
+    check("NOT IN THE DELAY TABLE: _flow only counts the miss, never with words",
+          only_missed_counts(w.flows), w.flows)
     check("NOT LOGGED: nothing was printed", SECRET not in printed.getvalue(),
           printed.getvalue()[:300])
     check("JOINED: hear() returned after the worker's transcription ended",
@@ -526,7 +534,7 @@ def t_a_clear_refusal_on_the_window_still_costs_the_transcription():
           wall >= 0.24, f"wall {wall:.3f}s vs transcription stand-in 0.30 s")
     check("NOT RETURNED / STORED / LOGGED: the existing sinks are empty",
           not any(SECRET in json.dumps(h.as_dict()) for h in [heard])
-          and w.noted == [] and w.flows == [], (w.noted, w.flows))
+          and w.noted == [] and only_missed_counts(w.flows), (w.noted, w.flows))
 
 
 def t_a_failing_window_worker_falls_back_to_the_full_clip():

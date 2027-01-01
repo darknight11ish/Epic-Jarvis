@@ -5,6 +5,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 ## In progress
 
 - [A truer Liquid Glass theme](liquid-glass.md)
+- [Default apps, and directions with several stops](default-apps.md)
 - [Analytics: simple and detailed](analytics-pages.md)
 - [Floating icon, side panel and pictures-in-picture](floating-icon.md)
 - [One backup section, one recovery code](backups-one-code.md)

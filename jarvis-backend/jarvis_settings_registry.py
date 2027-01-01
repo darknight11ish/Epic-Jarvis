@@ -1060,6 +1060,17 @@ def set_learn_paraphrase(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- usage history (jarvis_speed.py, 2026-12-31: all analytics is opt-in) --
+
+def set_usage_history(on: bool, *, peer=None, local=None) -> Outcome:
+    try:
+        import jarvis_speed as SP
+    except Exception:
+        return _missing("usage history")
+    code, out = SP.request_recording(bool(on))
+    return _say(code, out)
+
+
 # --- lights, plugs and fans without a card (jarvis_asks_first.py) ---------
 
 def set_lights_without_card(on: bool, *, peer=None, local=None) -> Outcome:
@@ -4167,7 +4178,10 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("learn_sensitive_topics",
                ("remembering sensitive topics automatically",
                 "also remember sensitive topics automatically",
-                "sensitive topics automatically", "auto-remembering sensitive topics"),
+                "sensitive topics automatically", "auto-remembering sensitive topics",
+                "remembering sensitive topics", "remember sensitive topics",
+                "also remember sensitive topics",
+                "remember sensitive topics automatically"),
                "learning", set_learn_sensitive),
     # 2026-11-02, "Save facts even when Atlas had to reword them" (off by
     # default). A spoken name like the other two, so "turn on saving facts in
@@ -4179,6 +4193,12 @@ BOOL_SETTINGS: tuple = (
                 "saving facts even when Atlas had to reword them",
                 "facts in Atlas's own words", "reworded facts"),
                "learning", set_learn_paraphrase),
+    # Usage history (2026-12-31). The switch itself sits on the "How Atlas is
+    # doing" stats in the Brain window on both apps; ON is one card.
+    BoolSetting("usage_history",
+               ("usage history", "keeping usage history", "speed history",
+                "timing history", "usage stats", "recording usage"),
+               None, set_usage_history),
     BoolSetting("lights_without_card",
                ("lights without asking", "lights, plugs and fans without a card",
                 "lights without a card", "switching lights without asking"),
@@ -5428,7 +5448,7 @@ APP_SETTINGS: tuple = (
     AppSetting("heard_sound", "Play a short sound when I finish speaking", (APP_PC, APP_PHONE),
                ("the i heard you sound", "i heard you sound",
                 "the short sound when i finish speaking", "the listening sound",
-                "the heard you sound"),
+                "the heard you sound", "heard sound", "the heard sound"),
                pc_row="voice-heard-sound",
                noun='the "I heard you" sound'),
     # "Tidy what I say" (2026-12-27): dictation arrives tidied by the PC's model.
@@ -5696,7 +5716,9 @@ APP_SETTINGS: tuple = (
     AppSetting("answer_thumbs", "Thumbs under answers", (APP_PC, APP_PHONE),
                ("thumbs under answers", "the thumbs under answers", "answer thumbs",
                 "the answer thumbs", "thumbs on answers", "the thumbs on answers",
-                "thumbs up and down", "the thumbs"),
+                "thumbs up and down", "the thumbs", "thumbs up and down buttons",
+                "the thumbs up and down buttons", "thumbs buttons", "the thumbs buttons",
+                "thumb buttons", "the thumb buttons"),
                noun="thumbs under answers"),
     # Steps under answers (2026-12-19, another of the owner's Duet picks): a
     # short checklist of the tools an answer used, by name, folded from the
@@ -5850,8 +5872,14 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
         for _sp, v in setting.choices:
             if v != value and setting.value_words(v) not in others:
                 others.append(setting.value_words(v))
-        undo = (f" To change it back, say \"set {setting.names[0]} to ...\" with "
-                f"one of: {', '.join(others)}.") if others else ""
+        if setting.off_value == "off" and value in (setting.off_value, setting.on_value):
+            # An on/off request: listing the other levels read as "those are
+            # all you can have" (the field test of 2026-12-31, haptics).
+            back = "on" if value == setting.off_value else "off"
+            undo = f" To undo it, say \"turn {back} {setting.names[0]}\"."
+        else:
+            undo = (f" To change it back, say \"set {setting.names[0]} to ...\" with "
+                    f"one of: {', '.join(others)}.") if others else ""
     else:
         lead = f"On {place}, turning {shown} {setting.said()}."
         back = setting.say_off() if value else setting.say_on()
@@ -5863,6 +5891,9 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
         lead += (" Your phone asks for your current lock first, and a new PIN or "
                  "pattern is typed on the phone, never here - nothing changes unless "
                  "you confirm.")
+    if setting.key == "assistant_call" and value in ("listen", "live_background"):
+        lead += (" If that lets the button open the microphone when it did not before, "
+                 "your phone asks for your fingerprint or PIN first.")
     if setting.key == "theme":
         lead += (" A theme you name turns off following the system light or dark mode. "
                  "To go back, say \"undo that\".")
@@ -10319,6 +10350,10 @@ def explain_setting_words(found: dict) -> str:
 #: On/off rows whose own setter raises an approval card on the way ON (each
 #: setter's docstring says so: "OFF at once, ON is ONE approval card").
 _CARDS_ITSELF_ON = frozenset({
+    # The three learning switches: jarvis_auto_learn raises each one's own card
+    # on the way ON. Without them here the owner got a generic settings card
+    # first and the real one after it (field test 2026-12-31).
+    "background_learning", "learn_sensitive_topics", "learn_paraphrase",
     "screenshot_search",
     "handsfree", "web_search", "web_archive", "sandbox_exec", "media_index", "big_coder",
     "better_voice", "talk_to_type", "voice_check_locked", "chat_history", "chat_topic_notes", "email_notes",
@@ -10416,6 +10451,23 @@ def _number_chat_change(setting, value):
     return (not own_card), str(row.words(now)), str(row.words(want))
 
 
+def chat_title(setting) -> str:
+    """The setting's name as a settings card says it."""
+    title = setting.title() if callable(getattr(setting, "title", None)) else (
+        setting.names[0] if getattr(setting, "names", ()) else setting.key)
+    title = str(title)
+    return title[:1].upper() + title[1:]
+
+
+def chat_title_for_key(key: str) -> str:
+    """`chat_title` of the setting called `key`, or "" for no such setting."""
+    for table in (BOOL_SETTINGS, CHOICE_SETTINGS, NUMBER_SETTINGS):
+        for setting in table:
+            if setting.key == key:
+                return chat_title(setting)
+    return ""
+
+
 def chat_change_needs_card(setting, value) -> tuple:
     """(needs a card first, the value now in words, the value asked for in
     words) for one change asked for in chat. False when the row's own setter
@@ -10459,7 +10511,10 @@ def _chat_card_gate(action: str, detail: dict, prompt: str):
 #: after 90 seconds and says Atlas took too long (field test 2026-12-23: a Deny
 #: tapped after 130 seconds), so the answer goes out well before that.
 CHAT_CARD_WAIT_SECONDS = 60.0
-CHAT_CARD_STILL_WAITING = ("The card is still waiting on your approvals list. Nothing "
+#: Said in the past tense of what was done, so it stays true after the card is
+#: answered: the chat keeps this line, and "still waiting" was still on screen
+#: after a Deny (field test 2026-12-31).
+CHAT_CARD_STILL_WAITING = ("I put that change on a card in your approvals list. Nothing "
                            "changes unless you approve it.")
 _APPROVED_LATE = threading.local()
 
@@ -10481,9 +10536,7 @@ def chat_change_card(setting, value, again: Optional[Callable] = None) -> str:
         needs, was, now = True, "", str(value)
     if not needs:
         return ""
-    title = setting.title() if callable(getattr(setting, "title", None)) else (
-        setting.names[0] if getattr(setting, "names", ()) else setting.key)
-    title = str(title)[:1].upper() + str(title)[1:]
+    title = chat_title(setting)
     if was:
         prompt = (f"{title}: change it from {was} to {now}? Nothing changes "
                   f"until you approve it.")
@@ -10853,6 +10906,27 @@ _PHONE_LOCK_SETTINGS: tuple = (
                         ("atlas pattern", "atlas_pattern"),
                         ("its own pattern", "atlas_pattern")),
                noun="what counts as you"),
+    # "When I call the assistant (power button)" (2026-12-31). The phone only:
+    # the PC has no such button. "Turn on/off the small panel" are the old
+    # switch's sentences. The phone itself asks for its fingerprint or PIN when
+    # the new choice opens the microphone and the old one did not.
+    AppSetting("assistant_call", "When I call the assistant (power button)", (APP_PHONE,),
+               ("what the power button does", "the power button", "power button",
+                "the assistant button", "assistant button",
+                "what happens when i call the assistant", "when i call the assistant",
+                "the small panel", "small panel", "the atlas panel", "atlas panel",
+                "the atlas panel over other apps", "the pop up", "the popup",
+                "the pop-up", "pop-up"),
+               choices=(("small panel", "listen"), ("the small panel", "listen"),
+                        ("a small panel", "listen"), ("panel", "listen"),
+                        ("listen", "listen"), ("atlas live", "live_background"),
+                        ("live", "live_background"),
+                        ("start atlas live", "live_background"),
+                        ("live screen", "live_screen"), ("the live screen", "live_screen"),
+                        ("open atlas", "chat"), ("just open atlas", "chat"),
+                        ("just open the app", "chat"), ("open the app", "chat")),
+               on_value="listen", off_value="chat",
+               noun="what the power button does"),
 )
 
 APP_SETTINGS = APP_SETTINGS + _PHONE_LOCK_SETTINGS

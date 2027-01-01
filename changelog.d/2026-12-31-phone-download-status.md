@@ -1,0 +1,1 @@
+- **See how far a download on your phone is.** Progress, speed and time left now show right under the button you tapped, with Cancel. Ask "how far is the download?" in chat or Atlas Live, and a notification shows a progress bar. The download keeps going when you leave the app; if Android stops the app, tap Download again.

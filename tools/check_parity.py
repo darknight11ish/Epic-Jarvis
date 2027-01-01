@@ -155,6 +155,9 @@ PHONE_TEXT_ONLY = {
 #                  API on loopback under the same /api/ prefix
 # "planned"      - on the backend, for both apps, and neither calls it yet
 CLASSIFICATION = {
+    "/api/voice-stats": ("ported", "\"How Atlas is doing\" (2026-12-31): the voice and Live timing totals, numbers only. Desktop: a button under the speed lines in the Brain (src/voice-stats.js, src-tauri/src/voice_stats.rs). Phone: the same button in the model card (net/VoiceStats.kt, ui/screens/VoiceStatsSection.kt)."),
+    "/api/voice-stats/delete": ("ported", "Delete the timing history, after an are-you-sure, on both apps; held on a stale link."),
+    "/api/voice-stats/recording": ("ported", "The usage history opt-in (2026-12-31): off by default, ON is one card, off at once. Desktop: the switch on the How Atlas is doing page (set_voice_stats_recording). Phone: the same switch and a one-time notice (ui/screens/VoiceStatsSection.kt)."),
     "/api/find": ("ported", "One search, \"Search my stuff\" in Find anything, on both apps: find-my-stuff.js and ui/screens/FindScreen.kt."),
     "/api/find/settings": ("ported", "Find old chats by meaning, one switch on both apps' Search everywhere section."),
     "/api/update/status": ("ported", "The PC's update state. The phone's Update Atlas plate reads it (ui/screens/UpdatePlate.kt); since 2026-12-24 the desktop's Updates card reads the failed-check choice and problem from it (update_care.rs). JARVIS-API sections 226 and 158.6."),
@@ -216,6 +219,7 @@ CLASSIFICATION = {
     "/api/outside-log": ("ported", "The list of every outside connection the PC's Atlas made (when, which feature, which service, how big; never content, never a secret) is kept on the PC and read-only on both apps, with the PC's own sentences about what it cannot see. Desktop: Brain, Trust, What left this PC (outside_log.rs get_outside_log, outside-log.js). Phone: Settings, What left this PC (net/OutsideLog.kt, OutsideLogSection.kt). Each app's own connections (the desktop's update check, the phone's update download) are not in it, and the screen says so."),
     # Atlas Live's cloud and speak-up options (2026-12-19; jarvis_live_cloud.py,
     # src-tauri/src/live_cloud.rs). Both apps draw the groups in Settings.
+    "/api/default-apps": ("deliberate", "This PC's default apps list and its one setting (2026-12-31; backend/jarvis_default_apps.py; JARVIS-API section 296). The list describes the PC and stays on it. Phone: its own list, kept on the phone and never sent (service/PhoneDefaultApps.kt, Settings beside App control), so it never calls this route (ARCHITECTURE section 8)."),
     "/api/live/cloud": ("ported", "Atlas Live's six cloud and speak-up settings (2026-12-19; backend jarvis_live_cloud.py): where Live thinks, who hears and answers, how a cloud question is approved, and when Atlas may speak up on its own. GET reads all six in the PC's own words; POST is ONE {setting, choice}: toward more cloud the PC raises its ONE change_own_config card and writes nothing before the yes, toward less is instant. Desktop: Settings, Voice, under Atlas Live (src-tauri/src/live_cloud.rs get_live_cloud/set_live_cloud, live-cloud-settings.js). Phone: Settings, under Atlas Live (net/LiveCloud.kt, ui/screens/LiveCloudPlate.kt), the loosening change held on a stale link. The same values change by chat in both apps. Both apps show the PC's own sentence saying what is not connected yet."),
 
     # The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on
@@ -1161,6 +1165,7 @@ STATUSES = {"ported", "deliberate", "todo", "not-backend", "planned"}
 # "phone-only"    - kept off the desktop on purpose; the reason is the point
 # "desktop-todo"  - the desktop should have it too, and nobody has built it
 PHONE_ONLY = {
+    "/api/voice-stats/phone": ("phone-only", "The phone sends the milliseconds of the Live answer it just played (net/VoiceStats.kt); only the phone can measure them (docs/ARCHITECTURE.md section 8)."),
     "/api/connect-account/challenge": ("phone-only", "The one-use nonce a phone signs before it saves a connect card (2026-12-23). The desktop is the PC and needs no signature. Phone: ui/screens/ConnectAccountDialog.kt (docs/ARCHITECTURE.md section 8)."),
     # NOT an Atlas route (2026-12-19): OpenRouter's own chat address, which
     # the phone's "free cloud when the PC is off" (cloud/PhoneCloud.kt) calls
@@ -1177,7 +1182,7 @@ PHONE_ONLY = {
     # (a `battery` key on a phone's row), which both apps already call.
     "/api/devices/battery": ("phone-only", "The phone tells the PC how full its battery is (a whole number and charging or not; memory only on the PC). The desktop is the PC, so it reads the result from GET /api/devices instead (docs/ARCHITECTURE.md section 8). One of the per-phone switches, on by default."),
     "/api/pc/battery": ("phone-only", "The phone asks how full the PC's battery is (most desktops answer 'no battery'). The PC's own screen reads its own battery locally, so the desktop has no use for the route (docs/ARCHITECTURE.md section 8). One of the per-phone switches, on by default."),
-    "/api/phone/close": "Closing apps on the phone (jarvis_close_apps.py, JARVIS-API section 295): the switch, the list and the runs. Only the phone knows what is installed, so only it has the screen; asking by chat, Live and schedules work from both apps. Phone: net/CloseApps.kt, ui/screens/CloseAppsPlate.kt. ARCHITECTURE section 8.",
+    "/api/phone/close": "Closing apps on the phone (jarvis_close_apps.py, JARVIS-API section 297): the switch, the list and the runs. Only the phone knows what is installed, so only it has the screen; asking by chat, Live and schedules work from both apps. Phone: net/CloseApps.kt, ui/screens/CloseAppsPlate.kt. ARCHITECTURE section 8.",
     "/api/update/request": ("phone-only", "Ask for the update from the phone (2026-12-08; backend/jarvis_update.py request()): raises ONE `desktop_update` card at tier ask, the SAME action and card the chat raises, and answers 202. It is approved on the PC with Windows Hello or on the phone with its own fingerprint or PIN; nothing is downloaded or changed before that yes. The body is a fixed empty object: no field can carry a command, a path or a version. Phone: net/PhoneUpdate.kt, ui/screens/UpdatePlate.kt. Desktop: deliberately not called - the chat fast path in jarvis_quick.py and Settings -> Updates reach the same updater. ARCHITECTURE section 8."),
     "/api/notifications/watch": ("phone-only", "The smartwatch notification setting (the owner's decision, 2026-09-25, reconfirmed 2026-09-27, Q17). A smartwatch pairs with a phone, never a Windows PC; the setting still lives on the PC, like every other approval-card switch, but only the phone ever reads or writes it (docs/ARCHITECTURE.md §8)."),
     # "Solve it here" (the owner's decision of 2026-09-28): a captcha or

@@ -130,6 +130,10 @@ await check("what a control sends is the value, never a direction", async () => 
   assert.equal(typeof valueFor(normaliseLimits(VIEW).rows[0], 24), "number");
   assert.equal(rowWords({ ...choice, kind: "bool", value: true, words: "" }), "on");
   assert.equal(rowWords({ ...choice, words: "" }), "24 hours");
+  // A switch's own words are only its name again (field test 2026-12-31).
+  const sw = { ...choice, kind: "bool", title: "Quiet hours" };
+  assert.equal(rowWords({ ...sw, value: false, words: "no: Quiet hours" }), "off");
+  assert.equal(rowWords({ ...sw, value: true, words: "Quiet hours" }), "on");
 });
 
 await check("a clock time stays a clock string, and is never a number of minutes", async () => {

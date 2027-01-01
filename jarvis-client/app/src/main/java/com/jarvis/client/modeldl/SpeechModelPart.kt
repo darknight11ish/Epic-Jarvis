@@ -45,7 +45,8 @@ fun SpeechModelPart() {
                 )
                 Gap(4)
                 Text(
-                    SpeechModelWords.progress(current.copied, current.total),
+                    SpeechModelWords.progress(current.copied, current.total) +
+                        current.pace?.words(System.nanoTime() / 1_000_000)?.let { " $it." }.orEmpty(),
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textHi,
                 )

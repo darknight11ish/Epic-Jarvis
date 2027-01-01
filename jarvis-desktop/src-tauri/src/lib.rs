@@ -40,6 +40,8 @@ pub mod answer_style;
 // GET/POST /api/live/cloud). Settings window only; toward more cloud the PC
 // raises its one card.
 pub mod live_cloud;
+// Default apps on this PC (jarvis_default_apps.py, GET/POST /api/default-apps).
+pub mod default_apps;
 // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py, GET/POST
 // /api/memory/smart). Settings window only; cardless both ways.
 pub mod smart_memory;
@@ -182,12 +184,14 @@ pub mod prompt_coach;
 // "How full is this chat" (2026-12-13): the switch for the line under the
 // chat (chat_fullness.rs). The line itself is drawn by the page.
 pub mod chat_fullness;
+// "How Atlas is doing": the voice and Live timing page (voice_stats.rs).
 pub mod protected;
 pub mod pyfind;
 pub mod reach;
 pub mod reading_new;
 pub mod search_everywhere;
 pub mod setting_preview;
+pub mod voice_stats;
 
 pub mod routines;
 // "Show me where to click" (2026-12-13): the outline round one control, drawn
@@ -1933,6 +1937,10 @@ pub fn run() {
             // once, no card and never held on a stale link.
             chat_fullness::get_chat_fullness,
             chat_fullness::set_chat_fullness,
+            // "How Atlas is doing" (voice_stats.rs): the Brain window only.
+            voice_stats::get_voice_stats,
+            voice_stats::delete_voice_stats,
+            voice_stats::set_voice_stats_recording,
             // Settings' "Show me where to click" (2026-12-13; backend
             // jarvis_show_where.py): the switch, read and changed - at once,
             // no card and never held on a stale link. Settings window only.
@@ -1955,6 +1963,8 @@ pub fn run() {
             answer_style::set_answer_style,
             live_cloud::get_live_cloud,
             live_cloud::set_live_cloud,
+            default_apps::get_default_apps,
+            default_apps::change_default_apps,
             smart_memory::get_smart_memory,
             smart_memory::set_smart_memory,
             coaching::get_coaching,

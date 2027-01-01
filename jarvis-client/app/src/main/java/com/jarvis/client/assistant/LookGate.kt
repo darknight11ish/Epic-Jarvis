@@ -32,7 +32,7 @@ object LookGate {
         object Off : Outcome()
 
         /** Not looked at, with the plain sentence saying why. */
-        data class Refused(val said: String) : Outcome()
+        data class Refused(val said: String, val own: Boolean = false) : Outcome()
 
         /** Looked: the app's name and the words (possibly none). */
         data class Looked(val app: String, val words: ScreenText.Words) : Outcome()
@@ -60,7 +60,9 @@ object LookGate {
         if (!readingOn()) return Outcome.Off
         val pkg = AssistReader.packageOf(structure)
         val category = pkg?.let { categoryOf(context, it) }
-        ScreenNever.blocked(pkg, neverApps(), category)?.let { return Outcome.Refused(ScreenNever.said(it)) }
+        ScreenNever.blocked(pkg, neverApps(), category)?.let {
+            return Outcome.Refused(ScreenNever.said(it), own = it == ScreenNever.Why.JARVIS)
+        }
         val words = ScreenText.flattenAll(AssistReader.nodes(structure))
         return Outcome.Looked(labelOf(context, pkg), words)
     }

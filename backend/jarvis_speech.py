@@ -195,6 +195,7 @@ available" in status(), never a crash.
 """
 from __future__ import annotations
 
+import functools
 import io
 import json
 import math
@@ -3727,6 +3728,56 @@ def _phone_already_heard(spot, mic: str) -> bool:
     return thr > 0.0 and score >= PHONE_WAKE_RECHECK_SHARE * thr
 
 
+def _missed_reason(heard, source: str) -> str:
+    """Why this clip became no question, as a closed word for the stats page
+    (jarvis_speed.MISSED_WORDS), or "" when it did, or when it was never meant
+    to be one. Reads the answer only; the words are never looked at beyond
+    whether there are any."""
+    if source not in ("push_to_talk", "wake_word", SOURCE_LIVE):
+        return ""
+    if heard.stop or heard.other_device:
+        return ""
+    if heard.silent:
+        return "mic_silent"
+    why = str(heard.reason or "")
+    if why == "no speech in that recording":
+        return "no_speech"
+    if why == ECHO_REFUSAL:
+        return "echo"
+    if heard.too_short:
+        return "too_short"
+    if why.startswith("transcription failed") or why.startswith("the voice check could not"):
+        return "failed"
+    if heard.ignored_unmatched_speaker:
+        return "not_owner"
+    if not heard.available:
+        return ""                       # switched off or not installed
+    if not heard.is_owner:
+        # A real refusal carries a score or the print it was checked against;
+        # "no hey Atlas in that recording" (not for Atlas) carries neither.
+        return "not_owner" if (heard.score or heard.voice_print or heard.strictness) else ""
+    if (not heard.text and not why and not heard.wake_heard and not getattr(heard, "live", "")):
+        return "no_words"
+    return ""
+
+
+def _counting_missed(fn):
+    """Counts speech that became no question (jarvis_voice_flow.note_missed).
+    A wrapper, so hear()'s many returns each stay as they are."""
+    @functools.wraps(fn)
+    def wrapped(raw, source="push_to_talk", mic="", waited_ms=None):
+        heard = fn(raw, source=source, mic=mic, waited_ms=waited_ms)
+        try:
+            reason = _missed_reason(heard, source)
+            if reason:
+                _flow("note_missed", reason, source, str(mic or "").strip().lower())
+        except Exception:
+            pass
+        return heard
+    return wrapped
+
+
+@_counting_missed
 def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
          waited_ms=None) -> Heard:
     """One complete WAV utterance in. Never USES a transcript before the

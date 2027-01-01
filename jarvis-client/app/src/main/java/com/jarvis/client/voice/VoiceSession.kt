@@ -160,6 +160,8 @@ class VoiceSession(
      * before. A model ANSWER never reaches this.
      */
     private val onLocalAiCommand: (suspend (com.jarvis.client.localai.LocalAiCommand.Change) -> String?)? = null,
+    /** The answer about this phone's own downloads, or null (modeldl/DownloadStatus.kt). */
+    private val onDownloadAsk: ((String) -> String?)? = null,
     /** A sentence about the model on this phone; null when it is not one (phonemodel/). */
     private val onPhoneModelCommand: (suspend (String) -> String?)? = null,
     /** "turn on quick answers" / "keep my key facts on the phone" (2026-12-19): THIS PHONE's switches. */
@@ -471,7 +473,11 @@ class VoiceSession(
                 speaker.duck(false)
                 speaker.resume()
             }
-            VoiceFlow.Action.STOP -> stopSpeaking()
+            // Only the PC's answer to a barge-in clip says STOP: the owner's voice.
+            VoiceFlow.Action.STOP -> {
+                current?.takeIf { !it.silenced }?.cutByOwner = true
+                stopSpeaking()
+            }
             VoiceFlow.Action.NONE -> Unit
         }
     }
@@ -677,6 +683,9 @@ class VoiceSession(
 
         /** "Stop" was said: nothing more of this turn's reply is spoken. See [stopSpeaking]. */
         @Volatile var silenced = false
+
+        /** The owner's voice stopped this reply (a barge-in the PC confirmed). */
+        @Volatile var cutByOwner = false
 
         /** Where this Live answer's seconds went, on this phone (LiveTiming). */
         @Volatile var timing: LiveTiming? = null
@@ -1019,8 +1028,29 @@ class VoiceSession(
         runCatching { api.utterance(wav, JarvisApi.SOURCE_LIVE_DRAFT) }
     }
 
-    /** Atlas Live: the reply being spoken was stopped (the owner's voice over it). */
-    fun replyStopped(): Boolean = current?.silenced == true
+    /** Atlas is making a sound the Live microphone can hear right now ([LiveEcho]). */
+    val audible: Boolean
+        get() {
+            val turn = current
+            return LiveEcho.audible(
+                speakingPhase = _phase.value == Phase.SPEAKING,
+                replySounded = turn?.sounded == true,
+                replySilenced = turn?.silenced == true,
+                lineSpeaking = lineSpeaking,
+                momentPlaying = momentJob?.isActive == true,
+            )
+        }
+
+    /**
+     * For a Live window that starts while Atlas is making a sound: did the
+     * OWNER's voice stop the reply that was sounding then? Always false for a
+     * fixed line ("Okay, I'll wait.") - it cannot be interrupted by voice, so
+     * what the microphone heard over it is Atlas.
+     */
+    fun ownerCutCheck(): () -> Boolean {
+        val turn = current?.takeIf { !lineSpeaking && it.sounded && !it.silenced }
+        return { turn?.cutByOwner == true }
+    }
 
     /** A fixed line is being said ([sayLine]): the Live listener treats it like Atlas talking. */
     @Volatile var lineSpeaking: Boolean = false
@@ -1036,10 +1066,14 @@ class VoiceSession(
     suspend fun sayLine(text: String): Boolean {
         if (text.isBlank()) return true
         if (_phase.value == Phase.SPEAKING) return false
+        if (_phase.value == Phase.OFF) speaker.arm()
+        // The PC makes the sound first: nothing is heard yet, so the Live
+        // microphone must not throw away what the owner says meanwhile.
+        val said = api.say(text)
+        if (_phase.value == Phase.SPEAKING) return false
         lineSpeaking = true
         try {
-            if (_phase.value == Phase.OFF) speaker.arm()
-            playLine(text, api.say(text))
+            playLine(text, said)
         } finally {
             lineSpeaking = false
         }
@@ -1069,9 +1103,9 @@ class VoiceSession(
      * just before the sound starts (the wake timing log). Like [sayLine],
      * false too when a reply is being spoken.
      *
-     * [lineSpeaking] goes up only once [ready] said yes, exactly where
-     * [sayLine] would have raised it, so the Live microphone treats the line
-     * the same way it always did.
+     * [lineSpeaking] goes up only once [ready] said yes and the sound is
+     * made, exactly where [sayLine] raises it, so the Live microphone treats
+     * both lines the same way.
      */
     suspend fun sayLineAfter(
         text: String,
@@ -1095,10 +1129,10 @@ class VoiceSession(
             sound.cancel()
             return false
         }
+        if (_phase.value == Phase.OFF) speaker.arm()
+        val said = sound.await()
         lineSpeaking = true
         try {
-            if (_phase.value == Phase.OFF) speaker.arm()
-            val said = sound.await()
             onPlaying()
             playLine(text, said)
         } finally {
@@ -1156,11 +1190,18 @@ class VoiceSession(
         // A "Try it" clip playing would be recorded as the owner's voice.
         turnStarting()
         releasing?.join()
+        // It stops by itself once the sentence has been said (field test
+        // 2026-12-31: takes left to run to the 10 s cap added up to more than
+        // one request may carry). Stop still works.
+        val end = VoiceTraining.autoStop()
         return when (
             val r = recorder.record(
                 maxSeconds = VoiceTraining.MAX_SECONDS,
                 onLevel = onLevel,
                 stopWhen = stopWhen,
+                onBuffer = { buffer, n, _, _, rate ->
+                    VoiceTraining.saidIt(end, Wav.rms(buffer, n), n.toFloat() / rate)
+                },
             )
         ) {
             is Recorder.Result.Captured -> VoiceTraining.Take.Captured(r.wav, r.seconds)
@@ -2099,6 +2140,13 @@ class VoiceSession(
                     return heard
                 }
             }
+            onDownloadAsk?.invoke(text)?.let { line ->
+                setPhase(turn, Phase.THINKING)
+                speaker.arm()
+                runCatching { sayLine(line) }
+                setPhase(turn, Phase.OFF)
+                return heard
+            }
             onLocalAiCommand?.let { ask ->
                 com.jarvis.client.localai.LocalAiCommand.command(text)?.let { wanted ->
                     setPhase(turn, Phase.THINKING)
@@ -2344,6 +2392,8 @@ class VoiceSession(
                 val done = t.copy(soundAt = SystemClock.elapsedRealtime())
                 turn.timing = done
                 _liveTiming.value = done.line()
+                // For the PC's stats page: milliseconds only, never words.
+                scope.launch { runCatching { api.voiceTiming(com.jarvis.client.net.VoiceStats.phoneBody(done)) } }
                 Log.i(TIMING_TAG, done.logLine())
             }
         }

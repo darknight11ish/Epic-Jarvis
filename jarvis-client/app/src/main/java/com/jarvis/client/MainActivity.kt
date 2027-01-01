@@ -3061,6 +3061,14 @@ class MainActivity : FragmentActivity() {
                         else -> changeSecurity(now.copy(method = want, atlasFingerprint = false))
                     }
                 }
+                // "Set the power button to Atlas Live". A choice that opens the
+                // microphone when it did not before asks first (changeSecurity).
+                "assistant_call" -> {
+                    val now = currentSecurity()
+                    val want = com.jarvis.client.voice.WayAction.fromWire(change.value, now.assistantAction)
+                    if (want == now.assistantAction) JarvisRuntime.setNotice(already)
+                    else changeSecurity(now.copy(assistantAction = want))
+                }
                 // The phone's own voice, look and update settings (2026-12-20,
                 // the settings review): each through the same setter its
                 // Settings row calls. None of them touches security.
@@ -3526,8 +3534,8 @@ class MainActivity : FragmentActivity() {
         }
 
         // "Talk about this in Live": the shared text waits on the Live
-        // screen as a "Shared text" chip, and Live starts (once unlocked).
-        // Nothing is sent until the owner taps Send there.
+        // screen as a "Shared text" chip. Live does NOT start by itself (see
+        // below), and nothing is sent until the owner taps Send there.
         var liveSharedHeld by rememberSaveable { mutableStateOf<String?>(null) }
         LaunchedEffect(liveSharedText.value) {
             val text = liveSharedText.value ?: return@LaunchedEffect
@@ -3576,6 +3584,9 @@ class MainActivity : FragmentActivity() {
         LaunchedEffect(openBriefingRequested.value) {
             if (!openBriefingRequested.value) return@LaunchedEffect
             openBriefingRequested.value = false
+            // The briefing itself, not the top of the page.
+            pendingSection = "briefing"
+            pendingSectionScreen = Screen.BRAIN.name
             nav.resetTo(Screen.HOME)
             nav.go(Screen.BRAIN)
         }
@@ -6793,6 +6804,7 @@ class MainActivity : FragmentActivity() {
             if (!pipNow.value && nav.current != Screen.LIVE) com.jarvis.client.ui.parts.StatusMomentHost()
             // What changed in the last update, once (2026-12-27). Never over a
             // waiting approval card. Not reached while the app is locked.
+            com.jarvis.client.ui.screens.UsageHistoryNoticeHost(wait = pending.isNotEmpty())
             com.jarvis.client.ui.screens.WhatsNewPopupHost(wait = pending.isNotEmpty())
             // Last, so it lies over everything while it plays (under a second).
             if (startupPending.value) {

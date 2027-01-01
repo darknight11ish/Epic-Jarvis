@@ -144,8 +144,6 @@ export const RIBBON_LAYERS = Object.freeze([
 export function ribbonAt(t) {
   return {
     wipes: RIBBON_LAYERS.map((l) => 1.12 * WIPE(share(t, l.delay, 0.4))),
-    pieces: t < 0.87,
-    full: IN_OUT(share(t, 0.75, 0.12)),
     scale: 0.95 + 0.05 * SETTLE(share(t, 0, 0.85)),
     word: IN_OUT(share(t, 0.55, 0.25)),
     alpha: 1 - IN(share(t, 0.88, 0.12)),

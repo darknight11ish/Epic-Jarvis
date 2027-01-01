@@ -1963,7 +1963,9 @@ def t_the_route_is_post_only_and_a_get_cannot_mutate():
     check("... and POST_PATHS holds the restore route, the Today switch, the pin route "
           "and the phone's texts answer",
           B.POST_PATHS == (B.COCKPIT_PATH, B.GUARDIAN_RESTORE_PATH,
-                           B.MESSAGE_PIN_PATH, B.PHONE_TEXTS_PATH), B.POST_PATHS)
+                           B.MESSAGE_PIN_PATH, B.PHONE_TEXTS_PATH,
+                           B.VOICE_STATS_DELETE_PATH, B.VOICE_STATS_PHONE_PATH,
+                           B.VOICE_STATS_RECORDING_PATH), B.POST_PATHS)
 
 
 def t_the_http_door_passes_the_two_strings_and_names_no_gate():

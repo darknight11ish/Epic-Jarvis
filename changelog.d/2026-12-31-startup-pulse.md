@@ -1,0 +1,1 @@
+- **Start-up animation: no more pulse at the end.** On the phone and the PC, the finished A no longer brightens for a moment after it has formed.

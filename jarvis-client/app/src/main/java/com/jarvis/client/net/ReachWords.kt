@@ -19,19 +19,19 @@ object ReachWords {
     fun home(assistant: Boolean, readsScreen: Boolean): String = when {
         !assistant -> "Atlas is not this phone's assistant yet."
         !readsScreen ->
-            "On: it opens Atlas. It does not read the screen, so you cannot ask about " +
-                "what is in front of you."
+            "On: it does what you chose below. It does not read the screen, so you cannot " +
+                "ask about what is in front of you."
         else ->
-            "On: it opens Atlas with the screen in front, so you can ask about it. " +
-                "\"Show what Atlas sees\" lists what it read."
+            "On: the small panel and Open Atlas read the screen in front first, so you can " +
+                "ask about it. \"Show what Atlas sees\" lists what it read."
     }
 
-    const val PANEL_TITLE = "Small panel over other apps"
-    const val PANEL =
-        "Holding the button opens a small Atlas panel instead of the whole app. It never " +
-            "shows over the lock screen and never answers approval cards."
-    const val PANEL_LISTEN_TITLE = "Listen as it opens"
-    const val PANEL_LISTEN = "The microphone starts by itself and stops when you pause."
+    const val CHOOSE_CALL = "Choose what it does"
+
+    /** The choice now, in the words its own button uses (voice/WaysIn.kt). */
+    fun chosen(label: String): String =
+        "When I call the assistant (power button): $label. The small panel never shows " +
+            "over the lock screen and never answers approval cards."
 
     const val READS_TITLE = "Atlas reads to you"
     const val READS =

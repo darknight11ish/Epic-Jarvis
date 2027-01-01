@@ -52,13 +52,34 @@ object ModelDownloadAndroid {
             val fits: Boolean,
             val words: String,
         ) : State
-        data class Downloading(val name: String, val copied: Long, val total: Long?) : State
+        data class Downloading(
+            val name: String,
+            val copied: Long,
+            val total: Long?,
+            val pace: DownloadPace? = null,
+        ) : State
         data class Done(val name: String, val words: String) : State
         data class Failed(val words: String) : State
     }
 
     private val _state = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = _state.asStateFlow()
+
+    /** The link the state above is about, so a screen shows it beside the button that started it. */
+    private val _link = MutableStateFlow<String?>(null)
+    val link: StateFlow<String?> = _link.asStateFlow()
+
+    /** The name being checked or downloaded now, for the status answers. */
+    @Volatile private var checkingName = ""
+
+    /** This phone's model download, in the status answers' own shape. */
+    fun now(): DownloadNow = when (val s = _state.value) {
+        State.Checking -> DownloadNow.Checking(checkingName)
+        is State.Downloading -> DownloadNow.Running(s.name, s.copied, s.total, s.pace)
+        is State.Done -> DownloadNow.Ended(s.words)
+        is State.Failed -> DownloadNow.Ended(s.words)
+        else -> DownloadNow.Nothing
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var job: Job? = null
@@ -125,6 +146,7 @@ object ModelDownloadAndroid {
     fun reset() {
         if (_state.value !is State.Downloading && _state.value != State.Checking) {
             _state.value = State.Idle
+            _link.value = null
             pass = null
         }
     }
@@ -158,6 +180,7 @@ object ModelDownloadAndroid {
         if (_state.value is State.Downloading || _state.value == State.Checking) return
         val app = context.applicationContext
         val clean = link.trim()
+        _link.value = clean
         ModelDownloadRules.linkProblem(clean)?.let { _state.value = State.Failed(it); return }
         val fp = if (fingerprintText.isBlank()) null else {
             ModelDownloadRules.fingerprint(fingerprintText)
@@ -169,7 +192,9 @@ object ModelDownloadAndroid {
         PhoneOfflineAndroid.remember(app)
         pass = PhoneOfflineAndroid.takeNext(PhoneOffline.Use.MODEL_DOWNLOAD)
         networkProblem(app, pass)?.let { _state.value = State.Failed(it); pass = null; return }
+        checkingName = name
         _state.value = State.Checking
+        DownloadService.start(app)
         job = scope.launch {
             val tier = DeviceTiersAndroid.read(app)
             val store = ModelStoreAndroid.forApp(app)
@@ -212,6 +237,8 @@ object ModelDownloadAndroid {
         networkProblem(app, pass)?.let { _state.value = State.Failed(it); pass = null; return }
         cancelled = false
         _state.value = State.Downloading(checked.name, 0L, checked.bytes)
+        DownloadService.start(app)
+        val meter = DownloadMeter()
         job = scope.launch {
             val tier = DeviceTiersAndroid.read(app)
             val cap = ModelDownloadRules.byteCap(checked.bytes, tier.maxModelBytes)
@@ -236,7 +263,8 @@ object ModelDownloadAndroid {
                             val checkedStream = CheckedStream(bytes, cap, checked.fingerprint)
                             stream = checkedStream
                             val result = ModelStoreAndroid.forApp(app).import(checked.name, total, checkedStream) { copied, all ->
-                                _state.value = State.Downloading(checked.name, copied, all)
+                                val at = System.nanoTime() / 1_000_000
+                                _state.value = State.Downloading(checked.name, copied, all, meter.add(copied, all, at))
                             }
                             when (result) {
                                 is ModelStore.ImportResult.Ok ->
