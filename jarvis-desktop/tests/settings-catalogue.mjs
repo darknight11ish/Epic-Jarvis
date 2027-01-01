@@ -151,11 +151,11 @@ await check("the catalogue is the fixture, row for row and in order", async () =
   }
 });
 
-await check("the fixture says how many rows there are, and it is 46 desktop toggles", async () => {
-  assert.equal(FIX.counts.desktop, 46);
-  assert.equal(FIX.rows.filter((r) => r.owner === "desktop").length, 46);
+await check("the fixture says how many rows there are, and it is 47 desktop toggles", async () => {
+  assert.equal(FIX.counts.desktop, 47);
+  assert.equal(FIX.rows.filter((r) => r.owner === "desktop").length, 47);
   assert.equal(FIX.counts.phone, 3);
-  assert.equal(FIX.counts.all, 49);
+  assert.equal(FIX.counts.all, 50);
   // The number this whole feature was briefed with was wrong once already
   // ("all 19"): the 19 is the count of rows with a BARE `<label class="toggle">`,
   // and the seven rows that also carry a label id were left out of it.
@@ -188,7 +188,8 @@ await check("the fixture says how many rows there are, and it is 46 desktop togg
   // "Look up old pages in the web archive" (2026-12-21) is bare: 35 to 36, 43 to 44.
   // "Start web search by itself" (2026-12-23) is bare: 36 to 37, 44 to 45.
   // "Block ads and trackers" (2026-12-27) is bare: 37 to 38, 45 to 46.
-  assert.equal(bare, 38, "the bare-label count moved - re-read the 46 claim");
+  // "Tell me less" (2026-12-31) is bare: 38 to 39, 46 to 47.
+  assert.equal(bare, 39, "the bare-label count moved - re-read the 47 claim");
   assert.equal(FIX.counts.desktop, bare + 8);
 });
 
@@ -327,13 +328,13 @@ await check("every row's id, span ids, label, detail and attributes match the pa
 
 /* ── 3. The rows the PC owns keep their words as a FALLBACK only ─────────── */
 
-await check("eighteen rows are marked as PC-worded, and they are the right eighteen", async () => {
+await check("nineteen rows are marked as PC-worded, and they are the right eighteen", async () => {
   const fallback = FIX.rows.filter((r) => r.fallback).map((r) => r.id);
   assert.deepEqual(fallback, [
     // In page order (moved with the seven Settings groups, 2026-12-27).
     "voice-one-moment", "voice-heard-sound", "cv-face-switch", "hf-enabled", "mn-humor",
     "mn-match-style", "mn-read-moment", "mn-pick-up", "mn-learn-corrections",
-    "mn-follow-through", "coach-enabled", "ws-enabled", "ws-archive", "ws-ask",
+    "mn-follow-through", "mn-just-results", "coach-enabled", "ws-enabled", "ws-archive", "ws-ask",
     "dk-auto-box", "sky-show", "sec-app-lock", "sec-private",
     // Why some are here: "mn-match-style"'s detail line is the PC's own words
     // (2026-12-12); "dk-auto-box" is painted by docker.js (2026-12-23); the PC
@@ -351,7 +352,7 @@ await check("eighteen rows are marked as PC-worded, and they are the right eight
   // If this fails with 12, someone has re-added one of them. The list is a
   // claim about which rows the PC words, so it is worth being exact about.
   // THIRTEEN since "Read the moment" (2026-12-12).
-  assert.equal(fallback.length, 18);
+  assert.equal(fallback.length, 19);
   assert.ok(!fallback.includes("spd-accept"));
   assert.ok(!fallback.includes("cv-better-switch"));
 });
@@ -371,6 +372,7 @@ await check("every fallback row still reads its words from the PC, not from here
     "mn-pick-up": "manner-settings.js",
     "mn-learn-corrections": "manner-settings.js",
     "mn-follow-through": "manner-settings.js",
+    "mn-just-results": "manner-settings.js",
     "coach-enabled": "prompt-coach-settings.js",
     "sec-app-lock": "settings.js",
     "sec-private": "settings.js",

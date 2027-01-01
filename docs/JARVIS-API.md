@@ -1027,27 +1027,26 @@ never one round each box, and none where a face is shown (nothing is drawn on or
 everywhere", "turn off switch animations" means `"plain"`). Each app keeps its own: the
 desktop in localStorage `jarvis.switches` (`switch-style.js`), the phone in
 `Look.toggleStyle`. Movement only: no card, nothing leaves the device.
-**`glass`** (2026-12-19; Off or On since 2026-12-22; strength since 2026-12-23), on both
-apps: `"off"`, `"on"`, `"low"`, `"medium"`, `"high"`, `"more"` or `"less"` - the optional
-glass look, on floating things only ("turn on the glass widgets with medium transparency";
-an older "full" or "lite" means on). `low`/`medium`/`high` set how see-through it is and
-turn it on; `more`/`less` move one step and turn it on. Each app keeps its own: the desktop
-in localStorage `jarvis.glass` and `jarvis.glassLevel` (`glass-look.js`, painted as
-`data-glass` and `data-glass-level` on the bar and the widget window), the phone in its Look
-record (`Look.glass`, `Look.glassLevel`), where it dresses the home screen widgets.
-Settings, the Brain, the phone's screens and approval cards stay solid. Every strength keeps
-text at 4.5:1 or better over a white or black background (the desktop draws small text
-stronger when the glass is more see-through). Paint only: no card, nothing leaves the device.
+**`glass`** (2026-12-19; one setting with the themes since 2026-12-31), on both apps:
+`"off"`, `"on"`, `"frosted"`, `"aurora"`, `"liquid"`, `"low"`, `"medium"`, `"high"`, `"more"`
+or `"less"`. The apps show one **Glass** choice (Off, Frosted, Aurora, Liquid) and one **How
+see-through** slider (0-100). *Frosted* is the floating things (the PC's bar and widget, the
+phone's home screen widgets; three strengths, from the slider). *Aurora* adds see-through panels
+and cards over soft colour. *Liquid* adds clear glass on the bars and tabs, which bends what is
+under it. `"on"` keeps the glass already picked, or Frosted; `low`/`medium`/`high` set the slider
+to 20/50/80 and `more`/`less` move it 25, turning the glass on if it was off.
+**`liquid_glass` and `aurora_glass`** (2026-12-30) are the same setting by name ("turn on liquid
+glass"): `"on"` picks it, `"off"` drops back to Frosted if it was the one showing, `more`/`less`
+move the slider and pick it. Each app keeps its own: the desktop in localStorage `jarvis.glass`,
+`jarvis.glassLevel`, `jarvis.liquid` and `jarvis.liquidClear` (`glass-choice.js`), the phone in
+its Look record (`Look.glassChoice`). Choices saved before the merge carry over. Approval cards
+and High Contrast stay solid. Paint and movement only: no card, nothing leaves the device.
 
-**`liquid_glass` and `aurora_glass`** (2026-12-30): `off`, `on`, `more`, `less` ("turn on liquid
-glass", "turn on aurora glass", "make the aurora glass more transparent"). `liquid_glass` (clear
-glass on the bars and tabs, like iOS) is the desktop's only; `aurora_glass` (see-through panels
-over a soft colour field) is on both. Each app keeps its own: the desktop in localStorage
-`jarvis.liquid` (`off`/`aurora`/`liquid`) and `jarvis.liquidClear` (0-100, `liquid.js`), the phone
-in its Look record (`Look.liquid`, `Look.liquidClear`). `more` and `less` move the slider 25 and
-turn that theme on; `off` leaves the other theme alone. For `liquid_glass` the slider runs from
-tinted and frosted (0) to ultra clear (100). The words "liquid glass" mean this from
-this date; before, they meant `glass`. Paint and movement only.
+**`tabs_position`** (2026-12-31), the phone only: `"top"` (the default) or `"bottom"` - where
+Home's row of tabs sits ("move the tabs to the bottom", "set the tabs position to top").
+Bottom is the foot of the chat, above the message box; on the full-screen face the tabs stay at
+the top. The phone keeps it in its Look record (`Look.tabsAtBottom`). No card, nothing leaves
+the device.
 
 **Faces and the glass look in everyday words** (2026-12-23). "load the dragon model",
 "switch to the dragon", "load the dragon atlas face model" pick the face, for every face in
@@ -1155,7 +1154,7 @@ was painted as cloud.
 
 **`show_words` and `gate: "checked"` in `X-Jarvis-Route`** (2026-12-11, the owner's two cloud choices). `show_words: true` appears ONLY on a turn that was held as an offer because the owner has not yet seen the exact words that would leave: they asked for the cloud (the standing switch, "send this to the cloud", or GitHub mode) and the PC answered locally instead. The app shows its "what leaves" card (the newest question word for word, plus what is never sent), and on the owner's "Send it" resends with `cloud_yes: true`. It is absent on every other turn. A plain `gate: "offer"` (no `show_words`) is shown only if the app's own copy of the answer check says the local answer failed. No setting turns the hold off (the old `[routing] show_words_first` line was removed on 2026-12-22 and is now ignored). `gate: "checked"` is returned only to a caller that passes the local answer to `choose()`; the live chat relay passes it only on the quiet offer's tap (below).
 
-**Asking for the cloud in the message** (2026-12-22). "send this to the cloud: <question>", "send that to the cloud" and "ask DeepSeek to ..." ask for the cloud for that one turn. When such a turn stays on the PC, the answer is one sentence written by code, not by the model: it says nothing was sent, and either to tap "Try the cloud model" (a held offer) or why it cannot go (a chat that has read outside text, a private topic, Lockdown and so on). An ask with no question in it ("send this to the cloud" on its own) is `gate: "needs_question"`: nothing is offered and the reply asks for the question in the same message. A `cloud_yes: true` resend of a held ask sends; it is not held a second time.
+**Asking for the cloud in the message** (2026-12-22). "send this to the cloud: <question>", "send that to the cloud" and "ask DeepSeek to ..." ask for the cloud for that one turn. When such a turn stays on the PC, the answer is one sentence written by code, not by the model: it says nothing was sent, and either to tap "Try the cloud model" (a held offer) or why it cannot go (a chat that has read outside text, a private topic, Lockdown and so on). An ask with no question in it ("send this to the cloud" on its own) is `gate: "needs_question"`: nothing is offered and the reply asks for the question in the same message. A `cloud_yes: true` resend of a held ask sends; it is not held a second time. The apps send `cloud_tap: true` beside `cloud_yes` when the owner pressed "Send it": from a client whose `X-Jarvis-Client` is `hud` (the HUD, the bar and the phone), `cloud_yes` counts only with `cloud_tap: true` or while the standing switch is on.
 
 **`gate: "cloud_model"` in `X-Jarvis-Route`** (security audit H1, 2026-09-25):
 the everyday model is one of Ollama's cloud models (`-cloud` / `:cloud`,
@@ -8310,7 +8309,7 @@ that real programs, the refusals and "open my calendar" are unchanged.
 
 **A place inside the Brain (2026-12-30).** With `open_brain: "brain"` an answer
 may also carry `open_place`, naming where inside the Brain: `"privacy"` ("open
-the privacy page"; "open privacy settings" stays Windows' own page),
+the privacy page", "open privacy"; "open Windows privacy" opens Windows' own),
 `"brain.memory.notes"` ("open my notes", a note opened by name) or
 `"coming-up"` ("open reminders"). The desktop switches to that page and tab; an
 app that does not read it opens the Brain as before. The phone is sent
@@ -10708,6 +10707,17 @@ never a sensitive topic raised unprompted. One boolean in `manner.json`
 - **Not measured**: how often a real week's messages match, and how the line
   feels. `backend/test_follow_through.py` proves what is noted and what is
   not, the asking once, the switch, the turn rules and both doors.
+
+**"Tell me less"** (`just_results`, the owner, 2026-12-31; OFF by default), in
+the same `jarvis_manner.TOUCHES` table. `POST /api/manner`
+`{"just_results": true|false}`, at once, no card either way; `GET /api/manner`
+lists it in `touches`, so both apps draw the switch. While on, the local model
+is told to give the result only (`jarvis_manner.JUST_NOTE`: failures, things
+needing a yes and safety matters are still said; a chosen personality gets the
+same note; crisis turns never) and the "how sure" line is added by itself only
+for a warning or an unsure answer. By chat or Atlas Live: "tell me less", "just the result",
+"turn off tell me less". "Show me every step" turns on "Steps under answers".
+It changes wording only: never a card, a warning or what Atlas does.
 
 ## 28. Stop everything (added 2026-09-25)
 
@@ -28759,7 +28769,9 @@ yes for that one question.
 just `OLLAMA_URL`) and on the model chat asks for. Two fields say why:
 `ollama_state` is `ok`, `server_down` (nothing answered), `model_missing` (it
 answered without that model) or `unknown` (it answered with nothing readable, or
-no model is named); `ollama_model` is the model checked. `ollama` is `true` for
+no model is named), or `loading` (a preset's model is being loaded right
+now; `ollama` is `null`, so neither app says the model isn't running);
+`ollama_model` is the model checked. `ollama` is `true` for
 `ok`, `false` for `server_down` and `model_missing`, and `null` for `unknown`.
 The read is one `/api/tags`; no model is loaded.
 
@@ -41043,6 +41055,47 @@ The owner's own words of 2026-11-24: *"also add a full github mode that gives fu
 
 **Where it is on screen, in the PC's own words.** Desktop: Settings, **What asks first**, under **Let the AI use this**, immediately below the master group switch - one checkbox whose two lines are the PC's `effect` and `where` (`src/asks-first.js`, `src/asks-first-settings.js`). Turning it ON needs `can_enable` (the phone and any older app say false), a live link and no other tool card waiting; ON is held on a stale link, and OFF never is. Phone: the same row, **read-only**, in the tools card (`net/AsksFirst.kt`, `ui/screens/AsksFirstPlate.kt`): it shows on/off and the same two lines, and offers **Turn off GitHub mode** only while it is on. The phone never offers ON. The app side is proved by `jarvis-desktop/tests/asks-first.mjs` and `jarvis-client/app/src/test/java/com/jarvis/client/AsksFirstTest.kt`, both of which build the payload **by hand** until the generated fixture carries the object (`tools/gen_asks_first_cases.py`, owned by the backend lane).
 
+### 190.15 The pull request worker's fix turn only changes its own pull request (added 2026-12-31)
+
+The worker's fix turn runs the local model with the standing `pr_worker_enable`
+switch as its yes, so `jarvis_pr_worker.worker_gate` is the gate for that turn.
+Audit finding H-2 showed it used to accept a fix call whenever the worker's
+repository name and `#<number>` appeared anywhere in the card or the full
+argument JSON. A decoy in an optional field (for example `message`) could
+therefore steer a `prepare`, `write` or `push` at another pull request or
+repository, under the standing yes. The gate now parses the actual
+`tool github_fix_and_push {json}` call the agent hands it and requires the
+call's own `repo` and `number` fields to be the worker's repository and pull
+request number, compared as GitHub does (case and surrounding spaces ignored).
+A missing, unreadable or different target is refused before the gate allows
+any stage, and a decoy field is never read as the target.
+
+Each stage may carry only the fields its real planner reads: `prepare` and
+`conflict` take `repo` and `number` only; `read` takes the copy, file and line
+range; `search` takes the copy, `query` and an optional `path`; `write` and
+`edit` take one file's change (`content` or `edits`) and the commit `message`;
+`check` takes the copy and optional `tests`; `push` takes the copy. Any other
+field is refused, so a decoy cannot ride along. A mapping of the arguments
+(tests and direct callers) goes through the same target and field checks. The
+existing guardrails are unchanged: Lockdown refuses everything, a check card
+that would run outside the locked box is refused, a change to an existing test
+in Atlas's own repository is refused and noted (the test/CI guard does not yet
+cover another repository - audit M-6), and a merge, comment or any non-fix
+action is refused.
+Empty or null unused optional fields are ignored rather than refusing a valid
+fix; any populated unused field is still refused.
+`jarvis_agent.py` and `jarvis_github.py` are not changed. The fix tool's
+`read`/`search` stages remain card-free local reads answered before the gate,
+confined to the prepared copy whose own marker names its repository and pull
+request; they are not a write or push path.
+
+Proved by `backend/test_pr_worker.py`: a decoy in each of `message`, `content`,
+`path`, `query`, `tests`, `edits` and `worktree` against another repository and
+another pull request number; missing, malformed and different targets; fake
+tool lines in a prefix or inside a field; a normal prepare, write, edit, check,
+push, read and search on the worker's own pull request; and the existing
+test-change, boxed-check and Lockdown cases.
+
 ## 191. Hands-free mode: every card read out, one spoken answer, and a text message the phone sends (2026-11-04)
 
 The owner's own request of 2026-11-04:
@@ -48600,8 +48653,11 @@ model with no tools. Nothing is sent, pushed or changed.
 `[pr_worker] repo` (never a fork's): the pull request worker's fix turn with a
 narrower gate that allows read, search, edit and check in the copy, checks only
 inside the locked box, and refuses prepare, conflict and push. Skipped while the
-pull request worker is on or trusted mode is open. "Push the bedtime fix for pull
-request 12" raises the ordinary push card (`github_fix_and_push`).
+pull request worker is on or trusted mode is open. That narrower gate also uses
+the worker's parsed-target check: the call must name that pull request's own
+repository and number and may carry only the fields its stage uses. "Push the
+bedtime fix for pull request 12" raises the ordinary push card
+(`github_fix_and_push`).
 
 **Chat:** "what did you get done", "read bedtime item 2", "stop the bedtime work",
 "what can you do while I sleep" (starts nothing). The morning briefing carries a

@@ -702,6 +702,13 @@
     "id": "follow_through",
     "on": true,
     "title": "Ask how things went"
+   },
+   {
+    "default": false,
+    "detail": "Just the result: no running commentary, no extra detail and no \"Fairly sure\" line. Warnings and questions that need your yes are never cut. Off by default.",
+    "id": "just_results",
+    "on": false,
+    "title": "Tell me less"
    }
   ],
   "user_personalities": [],

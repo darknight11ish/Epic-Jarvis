@@ -6,30 +6,28 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 
 /**
- * The Aurora Glass theme (2026-12-30, the owner: "I want a true quality liquid
- * glass with adjustable transparency as a UI theme in atlas").
+ * The two glass themes on the phone (2026-12-30, the owner: "I want a true
+ * quality liquid glass with adjustable transparency as a UI theme in atlas",
+ * then "Add it to both desktop and Android app").
  *
- * On the phone: a soft, still colour field behind the screens, and cards that
- * let it through under a lit rim. It goes on top of Reactor or Daylight, is
- * off to start, and High Contrast ignores it. The desktop also bends the
- * backdrop at the edges of its floating bars (liquid.js); the phone does
- * not do that yet, and the words here do not claim it.
+ * AURORA GLASS: a soft, still colour field behind the screens, and cards that
+ * let it through under a lit rim.
+ *
+ * LIQUID GLASS: glass on controls only, never on the words. The tabs row on
+ * Home floats over the foot of the conversation, bends what scrolls under it
+ * and fades the words at the list's edges; a drop follows a finger dragged
+ * along it (LiquidPane.kt, HomeScreen.kt's UnderTabs). The chosen mark in a
+ * row of choices flows to the next one like a drop (ChoiceDrop.kt).
+ *
+ * Both go on top of Reactor or Daylight, are off to start, and High Contrast
+ * ignores them.
  */
-object LiquidWords {
-    const val TITLE = "Aurora Glass theme"
-    const val CAPTION = "See-through cards with a lit edge, on top of Reactor or Daylight. " +
-        "Approval cards stay solid. Off to start."
-    const val CLEAR_TITLE = "How see-through"
-    const val CLEAR_CAPTION = "Left is almost solid, right is the clearest. Small text is drawn " +
-        "stronger as the glass gets clearer."
-    const val CONTRAST_NOTE =
-        "High Contrast keeps solid cards, so Aurora Glass waits until you pick another theme."
-}
-
 /** The one slider, 0 to 100, and what it means for a card. Pure, for tests. */
 object LiquidGlass {
     const val CLEAR_DEFAULT = 50
@@ -52,6 +50,36 @@ object LiquidGlass {
 
     fun step(now: Int, more: Boolean): Int = clear(clear(now) + if (more) CLEAR_STEP else -CLEAR_STEP)
 
+    /* Liquid Glass alone, the same numbers as the PC (liquid.js): from
+       "tinted" (slider 0) to "ultra clear" (slider 100). */
+    const val PANE_KEEP_SOLID = 0.92f
+    const val PANE_KEEP_CLEAR = 0.08f
+    const val FROST_SOLID_DP = 11f
+    const val FROST_CLEAR_DP = 1.5f
+    const val TINT_SOLID = 0.14f
+
+    /** The strongest point of the two bands of colour behind Liquid Glass. */
+    const val BAND_PEAK = 0.16f
+
+    /** One spread of light from under a finger, at the calm default pace. */
+    const val TOUCH_MS = 1100
+
+    private fun between(solid: Float, clear: Float, value: Int) =
+        solid + (clear - solid) * (clear(value) / 100f)
+
+    fun paneKeep(value: Int): Float = between(PANE_KEEP_SOLID, PANE_KEEP_CLEAR, value)
+    fun frostDp(value: Int): Float = between(FROST_SOLID_DP, FROST_CLEAR_DP, value)
+    fun tint(value: Int): Float = between(TINT_SOLID, 0f, value)
+
+    /**
+     * A movement's length. [slow] is the one number that stretches or shortens
+     * every glass movement (1 is the default, 2 twice as slow): an animation
+     * speed setting only has to set [Liquid.slow]. 0 when nothing may move.
+     * The screen's own frame rate is used; nothing here caps it.
+     */
+    fun millis(base: Int, glass: Liquid): Int =
+        if (glass.still) 0 else (base * glass.slow.coerceIn(0.25f, 4f)).toInt()
+
     fun cardKeep(value: Int): Float =
         KEEP_SOLID + (KEEP_CLEAR - KEEP_SOLID) * (clear(value) / 100f)
 
@@ -62,38 +90,76 @@ object LiquidGlass {
     }
 }
 
-/** Whether the theme is showing, and how see-through. */
+/**
+ * Which glass theme is showing, and how see-through. [on] is Aurora Glass,
+ * [bend] is Liquid Glass; never both.
+ */
 @Immutable
-data class Liquid(val on: Boolean = false, val clear: Int = LiquidGlass.CLEAR_DEFAULT)
+data class Liquid(
+    val on: Boolean = false,
+    val clear: Int = LiquidGlass.CLEAR_DEFAULT,
+    val bend: Boolean = false,
+    /** See [LiquidGlass.millis]. */
+    val slow: Float = 1f,
+    /** Motion is Still, or Android's "Remove animations" is on. */
+    val still: Boolean = false,
+)
 
 val LocalLiquid: ProvidableCompositionLocal<Liquid> = staticCompositionLocalOf { Liquid() }
 
 /**
- * The colour field behind a screen: two soft pools of light, drawn once per
- * frame the screen draws, never animated. Does nothing while the theme is off.
+ * The colour ground behind a screen: soft pools of light for Aurora Glass, two
+ * quiet bands for Liquid Glass (so clear glass has something to bend). Drawn
+ * once per frame the screen draws, never animated. Nothing while both are off.
  * Put it straight after the screen's own ground colour.
  */
 fun Modifier.liquidField(liquid: Liquid, accent: Color, violet: Color): Modifier =
-    if (!liquid.on) {
+    if (!liquid.on && !liquid.bend) {
         this
     } else {
-        drawBehind {
-            fun pool(color: Color, peak: Float, at: Offset, radius: Float) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        0f to color.copy(alpha = peak),
-                        0.45f to color.copy(alpha = peak * 0.8f),
-                        1f to color.copy(alpha = 0f),
-                        center = at,
-                        radius = radius,
-                    ),
-                    radius = radius,
-                    center = at,
-                )
-            }
-            val r = size.maxDimension * 0.34f
-            pool(accent, LiquidGlass.ACCENT_PEAK, Offset(size.width * 0.08f, size.height * 0.16f), r)
-            pool(violet, LiquidGlass.VIOLET_PEAK, Offset(size.width * 0.96f, size.height * 0.42f), r * 0.85f)
-            pool(accent, LiquidGlass.ACCENT_PEAK * 0.7f, Offset(size.width * 0.4f, size.height * 0.94f), r)
-        }
+        drawBehind { glassGround(liquid, accent, violet, size) }
     }
+
+/**
+ * The same ground, drawn for an area of [area] size: the Liquid Glass pane
+ * draws its own copy, moved to where it sits, so the two line up.
+ */
+fun DrawScope.glassGround(liquid: Liquid, accent: Color, violet: Color, area: Size) {
+    if (liquid.bend) {
+        fun band(color: Color, from: Offset, to: Offset) {
+            drawRect(
+                brush = Brush.linearGradient(
+                    0.06f to color.copy(alpha = 0f),
+                    0.22f to color.copy(alpha = LiquidGlass.BAND_PEAK),
+                    0.34f to color.copy(alpha = 0f),
+                    0.62f to color.copy(alpha = 0f),
+                    0.74f to color.copy(alpha = LiquidGlass.BAND_PEAK),
+                    0.9f to color.copy(alpha = 0f),
+                    start = from,
+                    end = to,
+                ),
+                size = area,
+            )
+        }
+        band(violet, Offset.Zero, Offset(area.width, area.width * 0.45f))
+        band(accent, Offset(area.width * 0.1f, 0f), Offset(area.width * 0.7f, area.width * 0.9f))
+        return
+    }
+    fun pool(color: Color, peak: Float, at: Offset, radius: Float) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                0f to color.copy(alpha = peak),
+                0.45f to color.copy(alpha = peak * 0.8f),
+                1f to color.copy(alpha = 0f),
+                center = at,
+                radius = radius,
+            ),
+            radius = radius,
+            center = at,
+        )
+    }
+    val r = area.maxDimension * 0.34f
+    pool(accent, LiquidGlass.ACCENT_PEAK, Offset(area.width * 0.08f, area.height * 0.16f), r)
+    pool(violet, LiquidGlass.VIOLET_PEAK, Offset(area.width * 0.96f, area.height * 0.42f), r * 0.85f)
+    pool(accent, LiquidGlass.ACCENT_PEAK * 0.7f, Offset(area.width * 0.4f, area.height * 0.94f), r)
+}

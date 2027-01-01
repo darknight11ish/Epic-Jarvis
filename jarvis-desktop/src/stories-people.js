@@ -90,8 +90,13 @@ function check(key, label, on, onchange) {
 
 function details(key, summary, ...body) {
   const node = el("details", { class: "st-more", open: opened.has(key) },
-    el("summary", { "data-k": key }, summary), ...body);
-  node.addEventListener("toggle", () => (node.open ? opened.add(key) : opened.delete(key)));
+    el("summary", { "data-k": key, onclick: () => (node.open ? opened.delete(key) : opened.add(key)) },
+      summary), ...body);
+  // "toggle" arrives a moment late: a redraw in between would lose the click
+  // (so the click above records it at once), and a replaced node must not undo it.
+  node.addEventListener("toggle", () => {
+    if (node.isConnected) node.open ? opened.add(key) : opened.delete(key);
+  });
   return node;
 }
 
@@ -224,7 +229,6 @@ function drawRail() {
       "aria-current": p.id === me() ? "true" : null, onclick: () => S.openPerson(p.id) },
     face(p.name, p.photo, p.id, "small"),
     el("span", { class: "st-person-words" }, el("strong", {}, p.name), sub ? el("span", {}, sub) : null,
-      p.next && !state.family ? el("span", { class: "st-next" }, p.next) : null,
       p.broken ? el("span", { class: "st-next" }, "Their notes file could not be read.") : null)));
   }));
   const add = state.family ? null : details("add", "Add a person", addPersonForm("rail"));
@@ -961,8 +965,9 @@ function drawFinish() {
             }), "st-btn st-primary", { disabled: !ready })),
           quiet(ready ? "The person's own yes is what makes it finished. Atlas only checked."
             : "Finish opens when the check has nothing left that is needed. A draft can be made any time.")))),
-    window.StoriesCover ? window.StoriesCover.node() : null,
-    window.StoriesPrint ? window.StoriesPrint.node() : null);
+    // The two later jobs are folded, so the page is not four jobs long.
+    window.StoriesCover ? details("cover", "Then: the book cover", window.StoriesCover.node()) : null,
+    window.StoriesPrint ? details("print", "Then: print family copies", window.StoriesPrint.node()) : null);
 }
 
 /* ---- picking things up, and waiting on a card ------------------------- */

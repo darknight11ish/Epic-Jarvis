@@ -33,7 +33,6 @@ export const PRIVACY_CARDS = [
     title: "What Atlas remembers",
     rows: [
       { id: "learning", label: "Learning from your words", word: "Open", to: settings("learning") },
-      { id: "sensitive", label: "Sensitive topics by themselves", word: "Open", to: settings("learning") },
       { id: "history", label: "Chat history", word: "Open", to: brain("history", "history-settings") },
       { id: "forget", label: "Forget a time frame", word: "Open", to: brain("history", "forget-range-card") },
     ],
@@ -64,20 +63,19 @@ export const PRIVACY_CARDS = [
 export const PRIVACY_NOTE =
   "This page gathers the main privacy controls and links. It is not a complete list of " +
   "every record Atlas keeps on your PC: other records Atlas writes by itself are not " +
-  "shown here. Nothing is changed on this page. Each line opens the place where it is " +
-  "changed, and every switch also stays where it was.";
+  "shown here. Nothing is changed on this page.";
 
 /** The words for the learning rows, from the PC's learning status. */
 export function learningWords(status) {
   // Only a real status counts: with none, readAuto would answer from nothing.
   if (!status || status.available === false || typeof status.auto !== "boolean") {
-    return { learning: "Open", sensitive: "Open" };
+    return { learning: "Open" };
   }
   const v = readAuto(null, status);
-  return {
-    learning: v.learning === null ? "Open" : v.learning ? "On" : "Off",
-    sensitive: v.sensitive ? "On" : "Off",
-  };
+  // One row for both switches: they are changed in the same place.
+  if (v.learning === null) return { learning: "Open" };
+  if (!v.learning) return { learning: "Off" };
+  return { learning: v.sensitive ? "On, sensitive too" : "On" };
 }
 
 /** The word for the chat history row, from the history list's answer. */
@@ -108,6 +106,5 @@ export async function showPrivacy(root, { invoke, open }) {
   ]);
   const words = learningWords(learn.status === "fulfilled" ? learn.value : null);
   setRowWord(root, "learning", words.learning);
-  setRowWord(root, "sensitive", words.sensitive);
   setRowWord(root, "history", hist.status === "fulfilled" ? historyWord(hist.value) : "Open");
 }

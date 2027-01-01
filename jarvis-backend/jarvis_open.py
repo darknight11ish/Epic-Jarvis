@@ -186,7 +186,7 @@ PANELS = {
     "updates": "ms-settings:windowsupdate",
     "security": "ms-settings:windowsdefender",
     "windows security": "ms-settings:windowsdefender",
-    "privacy": "ms-settings:privacy",
+    "windows privacy": "ms-settings:privacy",
     "location": "ms-settings:privacy-location",
     "camera": "ms-settings:privacy-webcam",
     "notifications": "ms-settings:notifications",
@@ -299,7 +299,7 @@ BUILT_IN = {
 _AMBIGUOUS_SECTIONS = ("security", "notifications", "storage",
                        "accounts", "display", "language", "keyboard", "mouse",
                        "printer", "devices", "camera", "location", "backup",
-                       "updates", "sound", "network", "privacy", "apps")
+                       "updates", "sound", "network", "apps")
 
 
 # --------------------------------------------------------------------------
@@ -547,7 +547,9 @@ _BRAIN_PLACES = {
     "the help": "tutorials",
     "help page": "tutorials",
     # The Privacy page (the owner's screen rework of 2026-12-30). "open
-    # privacy" and "open privacy settings" stay Windows' own page.
+    # privacy" is Atlas's own page (field test, 2026-12-31); "open Windows
+    # privacy" is Windows'.
+    "privacy": "privacy",
     "privacy page": "privacy",
     "atlas privacy": "privacy",
     "atlas privacy page": "privacy",

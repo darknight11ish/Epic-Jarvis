@@ -4205,6 +4205,10 @@ def install_status_light(Handler) -> str:
             if "ollama_state" in cached:
                 obj = dict(obj, **{k: cached.get(k) for k in
                                    ("ollama", "ollama_state", "ollama_model")})
+                # A preset being loaded is not "the model isn't running":
+                # say so, and let neither app tell the owner to start Ollama.
+                if loading() is not None and obj.get("ollama_state") != "ok":
+                    obj.update(ollama=None, ollama_state="loading")
         return send(self, code, obj, *args, **kwargs)
 
     hud._status_probe = _status_probe

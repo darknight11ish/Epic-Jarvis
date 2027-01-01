@@ -16445,6 +16445,14 @@ class _TurnWatch:
         # it arrived still has it.
         raw = req.get("messages") if isinstance(req.get("messages"), list) else messages
         raw = [m for m in (raw or []) if isinstance(m, dict)]
+        if req and not req.get("conversation_id"):
+            try:
+                import jarvis_chat_log
+                cid = jarvis_chat_log.noted_conversation(raw)
+                if cid:
+                    req = dict(req, conversation_id=cid)
+            except Exception:
+                pass
         users = [m for m in raw if m.get("role") == "user"]
         if messages is not None:
             def _said(m) -> str:
@@ -16550,6 +16558,17 @@ class _TurnWatch:
                 pass
         self.tainted = (bool(tainted) if tainted is not None
                         else _conversation_tainted(req.get("conversation_id"), raw))
+        # ...or an earlier turn held words that were not the owner's own
+        # (pasted, shared, an app's note): still not to be acted on unasked.
+        if tainted is None and request is not None and req.get("conversation_id"):
+            try:
+                import jarvis_chat_log
+                context = isinstance(req.get("messages"), list) and any(
+                    m.get("role") == "system" for m in raw)
+                if jarvis_chat_log.other_words(req.get("conversation_id"), raw, context):
+                    self.tainted = True
+            except Exception:                                # noqa: BLE001
+                self.tainted = True
         # An earlier turn of this conversation looked at the owner's bank
         # spending: a web search then asks first, and a chatbot is not started
         # from it (money is never sent to either; docs/ARCHITECTURE.md
@@ -21951,10 +21970,16 @@ def manner_message(manner: Optional[str], *, crisis: bool = False,
     try:
         import jarvis_manner
         if jarvis_manner.personality_chosen(conversation_id):
-            return {"role": "system",
-                    "content": jarvis_manner.prompt_block(
-                        crisis_active=crisis, conversation_id=conversation_id)}
-        return {"role": "system", "content": jarvis_manner.note(manner)}
+            text = jarvis_manner.prompt_block(
+                crisis_active=crisis, conversation_id=conversation_id)
+            # "Tell me less" goes with a chosen personality too.
+            if text and jarvis_manner.touch_enabled("just_results"):
+                text += jarvis_manner.JUST_NOTE
+        else:
+            text = jarvis_manner.note(manner)
+        if crisis:  # calm support is never cut short
+            text = text.replace(jarvis_manner.JUST_NOTE, "")
+        return {"role": "system", "content": text}
     except Exception:
         return None
 

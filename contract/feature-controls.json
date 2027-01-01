@@ -649,7 +649,8 @@
           "read_moment",
           "pick_up",
           "learn_corrections",
-          "follow_through"
+          "follow_through",
+          "just_results"
         ],
         "turn_on": "turn on humour",
         "turn_off": "turn off humour",
@@ -703,7 +704,8 @@
         "read_moment",
         "pick_up",
         "learn_corrections",
-        "follow_through"
+        "follow_through",
+        "just_results"
       ],
       "own_intents": [
         "manner_from_now_on"
@@ -12184,6 +12186,24 @@
       "reason": "switch present on the desktop Settings page"
     },
     {
+      "key": "just_results",
+      "names": [
+        "tell me less",
+        "the tell me less switch",
+        "just the results",
+        "just results",
+        "shorter updates"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-just-results",
+      "turn_on": "turn on tell me less",
+      "turn_off": "turn off tell me less",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
       "key": "learn_sensitive_topics",
       "names": [
         "remembering sensitive topics automatically",
@@ -13817,6 +13837,16 @@
     {
       "id": "mn-follow-through",
       "label": "Ask how things went",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-just-results",
+      "label": "Tell me less",
       "section": "manner",
       "owner": "desktop",
       "phone_key": null,
