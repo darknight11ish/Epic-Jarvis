@@ -938,7 +938,8 @@ if __name__ == "__main__":
                t_text_is_cleaned, t_raw_json_is_strict, t_the_arrangement_is_a_closed_list,
                t_the_look_is_a_closed_list,
                t_drafts_from_own_words_only,
-               t_the_model_is_asked_only_on_this_pc, t_the_store, t_filling_in, t_chat, t_routes):
+               t_the_model_is_asked_only_on_this_pc, t_the_store, t_filling_in, t_chat, t_routes,
+               t_phone_faults_2026_12_31):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()
