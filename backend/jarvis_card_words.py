@@ -1224,6 +1224,20 @@ def _undo_change(item, notice: dict) -> dict:
         return notice
 
 
+def closing_apps(item) -> bool:
+    """A card that closes apps (jarvis_close_apps.py): "tap and type on your
+    phone", the usual words for that action, would be wrong for it."""
+    try:
+        if str(item.get("action") or "") != "control_phone":
+            return False
+        detail = item.get("detail")
+        if isinstance(detail, str):
+            detail = json.loads(detail)
+        return detail.get("what") == "close apps"
+    except Exception:                               # noqa: BLE001
+        return False
+
+
 def name_the_model(item, notice: dict) -> dict:
     """`notice` with what the card is about in the title and the short line:
     the new model on the switch card (the owner's choice, 2026-12-22: it also
@@ -1234,6 +1248,9 @@ def name_the_model(item, notice: dict) -> dict:
     if undo is not notice:
         return undo
     try:
+        if closing_apps(item):
+            return dict(notice, title=LEAD + "close apps on your phone",
+                        summary=LEAD + "close apps on your phone.")
         change = setting_change(item)
         if change:
             name, was, now = change

@@ -270,6 +270,8 @@ GITHUB_PROJECTS: tuple = (
     "AWeirdDev/flights",
     "Automattic/harper",
     "browser-use/browser-use",
+    "RikkaApps/Shizuku",
+    "RikkaApps/Shizuku-API",
     "cadsondemak/Chakra-Petch",
     "cjpais/Handy",
     "coddingtonbear/obsidian-local-rest-api",
@@ -385,6 +387,8 @@ PHONE_LIBRARIES: tuple = (
     "com.squareup.okhttp3:okhttp",
     "com.squareup.okio:okio",
     "cz.adaptech.tesseract4android:tesseract4android",
+    "dev.rikka.shizuku:api",       # "Close apps" (2026-12-31)
+    "dev.rikka.shizuku:provider",
     "org.jetbrains.kotlinx:kotlinx-coroutines-android",
     "org.jetbrains.kotlinx:kotlinx-serialization-json",
 )

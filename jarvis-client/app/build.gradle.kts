@@ -360,6 +360,8 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        // ICloseService: the one-method door to the Shizuku helper process.
+        aidl = true
     }
 
     packaging {
@@ -508,6 +510,10 @@ dependencies {
     // contracts at construction, and BiometricPrompt - the gate that rule 4
     // leans on for irreversible approvals - drives a fragment internally.
     implementation("androidx.fragment:fragment:1.3.0")
+
+    // "Close apps" (the owner, 2026-12-31): Shizuku's app library, Apache-2.0.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okio:okio:3.6.0")

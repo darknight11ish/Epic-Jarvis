@@ -325,6 +325,16 @@
   "license": ""
  },
  {
+  "name": "RikkaApps/Shizuku",
+  "url": "https://github.com/RikkaApps/Shizuku",
+  "license": ""
+ },
+ {
+  "name": "RikkaApps/Shizuku-API",
+  "url": "https://github.com/RikkaApps/Shizuku-API",
+  "license": ""
+ },
+ {
   "name": "rsms/inter",
   "url": "https://github.com/rsms/inter",
   "license": ""

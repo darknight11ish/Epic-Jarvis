@@ -28,7 +28,7 @@ THE SHAPE
     Lockdown on. Nothing in this file can approve a card.
 
 WHAT CAN BE APPROVED AHEAD (a closed list, `WHAT`): opening a program,
-a reminder's own task (your briefing, or an update), a job in your own words
+closing apps on the phone from the owner's close list (2026-12-31), a reminder's own task (your briefing, or an update), a job in your own words
 that has no card of its own, routine parts that run one of those, and a
 scheduled mode's Internet steps. Nothing that pays, sends to someone, deletes
 or changes a security setting is on it.
@@ -46,7 +46,7 @@ import re
 from typing import Optional
 
 #: The kinds of thing a record can cover.
-WHAT = ("open-app", "task", "job", "update", "steps", "mode")
+WHAT = ("open-app", "close-apps", "task", "job", "update", "steps", "mode")
 
 #: Minutes late that are fine unless he says otherwise. -1 is "any time".
 DEFAULT_LATE_MINUTES = 15
@@ -220,6 +220,11 @@ def deviations(record: dict, *, now: float, due: Optional[float], fp: str,
         elif facts.get("target") != pin.get("target"):
             out.append(("program", "\u201c{0}\u201d now opens something different."
                         .format(pin.get("app", "That program"))))
+    elif what == "close-apps":
+        if facts.get("problem"):
+            out.append(("apps", facts["problem"]))
+        elif facts.get("apps") != pin.get("apps"):
+            out.append(("apps", "Your list of apps to close changed."))
     elif what == "job":
         if facts.get("problem"):
             out.append(("job", facts["problem"]))
@@ -273,6 +278,9 @@ def pauses_words(record: dict) -> list:
     out = []
     if what == "open-app":
         out.append("the program it opens is not the one shown here")
+    elif what == "close-apps":
+        out.append("the apps it would close are not the ones shown here, or closing is "
+                   "switched off")
     elif what == "job":
         out.append("Atlas would read your words as a different job")
     elif what == "update":
