@@ -1,5 +1,8 @@
 package com.jarvis.client
 
+import kotlinx.coroutines.flow.combine
+import android.view.MotionEvent
+import android.view.KeyEvent
 import android.Manifest
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
@@ -3144,6 +3147,20 @@ class MainActivity : FragmentActivity() {
                 }
                 if (p != null && p.text == it) JarvisRuntime.setProblem(p) else JarvisRuntime.setNotice(it)
             }
+        }
+
+        // "Screen's full rate" (ScreenRate.FULL, the default): the fast rate
+        // while something moves - a touch, or an animation holding it - and
+        // for DisplayRate.SETTLE_MS after.
+        LaunchedEffect(Unit) {
+            combine(DisplayRate.holds, DisplayRate.touches) { held, touch -> held to touch }
+                .collectLatest { (held, _) ->
+                    DisplayRate.setMoving(this@MainActivity, window.peekDecorView(), true)
+                    if (held == 0) {
+                        delay(DisplayRate.SETTLE_MS)
+                        DisplayRate.setMoving(this@MainActivity, window.peekDecorView(), false)
+                    }
+                }
         }
 
         // The panel is asked for its fastest rate only while the face is on
@@ -7301,6 +7318,17 @@ class MainActivity : FragmentActivity() {
     override fun onUserInteraction() {
         super.onUserInteraction()
         FaceQuality.used(SystemClock.uptimeMillis())
+    }
+
+    /** A drag or a fling is motion: every touch keeps the fast screen rate a little longer. */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        DisplayRate.touched()
+        return super.dispatchTouchEvent(ev)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        DisplayRate.touched()
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onStop() {
