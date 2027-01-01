@@ -41085,7 +41085,8 @@ range; `search` takes the copy, `query` and an optional `path`; `write` and
 field is refused, so a decoy cannot ride along. A mapping of the arguments
 (tests and direct callers) goes through the same target and field checks. The
 existing guardrails are unchanged: Lockdown refuses everything, a check card
-that would run outside the locked box is refused, a change to an existing test
+that would run outside the locked box is refused (and since 2026-12-30 the check
+stage itself never plans one: no box, no run), a change to an existing test
 in Atlas's own repository is refused and noted (the test/CI guard does not yet
 cover another repository - audit M-6), and a merge, comment or any non-fix
 action is refused.

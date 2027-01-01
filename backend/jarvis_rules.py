@@ -392,6 +392,27 @@ RULES = (
                 ("2026-12-29", "You chose one approval for daily backups: they stay on "
                                "until you turn them off."))),
 
+    _r("code_box_only", "asking", "No locked box, no code checks",
+       "When I fix code and run its tests, the tests only run inside my locked box on "
+       "your PC: a sealed copy with no internet. If the box is not set up, I do not run "
+       "them. After three failed tries on one job I stop. (Building an Android app "
+       "still follows your locked box setting.)",
+       "So code a model wrote cannot touch your files.",
+       "picked", "It came from the plan for Atlas fixing itself, 30 December 2026.",
+       "Set the box up once on the PC: python jarvis_code_box.py prepare.",
+       ("backend/jarvis_code_box.py", "NO BOX, NO RUN"),
+       r"locked box|sandbox(?:ed)? tests?|code checks?",
+       changed=(("2026-12-30", "New: code checks run only inside the locked box."),)),
+    _r("self_protected", "asking", "I never change or merge my own safety files",
+       "In my own project I never change the approval gate, the rules, the locked box, "
+       "the cloud review, the instructions file, the test setup or the automatic checks "
+       "on GitHub. A pull request that changes one is never merged by itself: you merge "
+       "it.",
+       "So I cannot loosen my own rules.",
+       "picked", "It came from the plan for Atlas fixing itself, 30 December 2026.", _CODE,
+       ("backend/jarvis_self_improve.py", "def protected_file"),
+       r"protected files?|safety files?|merge your own (?:rules|safety)",
+       changed=(("2026-12-30", "The list grew, and it now also stops merging by itself."),)),
     _r("phone_limits", "limits", "The phone may do more than it used to",
        "The phone may browse the model list, edit the memory map and edit deep settings, "
        "with the same approval cards as the PC. Allowed does not always mean built yet. "

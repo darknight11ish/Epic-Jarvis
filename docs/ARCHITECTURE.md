@@ -6757,8 +6757,28 @@ step. No route, no card of its own.
 
 Since 2026-12-23 the same box also runs the GitHub fix-and-push check stage, on a
 throwaway copy of the pull request's folder; `python jarvis_code_box.py prepare`
-now builds that test image too. When the box is not ready and the mode is
-`box_when_ready`, the checks run as before and the card says so.
+now builds that test image too. **Since 2026-12-30 the checks have no way outside
+the box** (no box, no run): when it is not ready, or the mode is `off`, they are
+refused in words. Android app builds still follow the mode.
+
+**The careful loop for Atlas's own fixes (2026-12-30, `jarvis_fix_loop.py`).**
+A write that no longer parses (Python, JSON) is refused before any card, and a
+long file is changed with exact edits only. A failed check run feeds the exact
+error back; after three on one job (one pull request or new branch from one
+commit) no more writes or checks, and the only cloud help offered is the one the
+rules already allow: the owner asks for a DeepSeek review of that pull request by
+number. It reads GitHub, not this PC's copy, and there is nothing to send for a
+branch with no pull request yet. A project notebook (text in that module, so a
+pull request cannot rewrite it) is given at the start of each job in Atlas's own
+repository. `fix-trials.json` counts jobs, tries and results; "how are your fixes
+going?" answers from it in both apps, so nothing here is one-sided.
+**Files that never change or merge by themselves** are one list,
+`jarvis_self_improve.protected_file`: the gate, rules, approvals, locked box,
+cloud review, GitHub and pull request worker code, CLAUDE.md, the test setup,
+patches, their repair tool and `.github/`. The GitHub write and push steps refuse
+them, and the pull request worker (both its sweep and "merge by itself") reads
+every changed file of a pull request in Atlas's repository and leaves it for the
+owner if one is on the list, or if the list cannot be read in full.
 
 - **The first cloud review path is backend-only, with no screen of its own** (2026-12-18;
   `jarvis_cloud_review.py`, `docs/JARVIS-API.md` section 247). The owner's decision is a
