@@ -2055,7 +2055,8 @@ object JarvisRuntime {
             // The PC cannot be reached: the phone's own update still works.
             if (startPhoneUpdate(text)) return "Checking for a newer version of this phone's app."
             updateAtlasWords(text)?.let { return it }
-            val line = phoneModelAnswer(text)
+            val line = phoneSureAnswer(text, pcAway = true)
+                ?: phoneModelAnswer(text)
                 ?: (if (phoneOnlyNow()) {
                     phoneOnlyOwn(text, com.jarvis.client.net.Provenance.VOICE, chat.temporary.value)
                 } else {
@@ -2068,6 +2069,7 @@ object JarvisRuntime {
                         com.jarvis.client.offline.MyDayWords.isPlaceReminder(text, java.time.LocalDateTime.now())
                 }
                 ?: phoneToolAnswer(text, spoken = true)
+                ?: com.jarvis.client.offline.PhoneSure.cannot(text, noPc = phoneOnlyNow())
                 ?: run {
                     val on = com.jarvis.client.localai.LocalAiSettings(
                         com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
@@ -2078,6 +2080,7 @@ object JarvisRuntime {
                     val system = if (phoneOnlyNow()) phoneOnlySystem() else phoneSystem(app)
                     runCatching { phoneFallback(app).answer(text, system) { tool = it } }
                         .getOrNull()?.takeIf { it.isNotBlank() }
+                        ?.also { notePhoneAnswer(text) }
                         // Spoken words are never kept for the PC, so no such offer.
                         .also { offerPhoneTool(tool, text, com.jarvis.client.net.Provenance.VOICE, chat.temporary.value, false) }
                 }
@@ -2093,6 +2096,27 @@ object JarvisRuntime {
      * none of these. Callers decide that the PC cannot be reached first.
      */
     private val crisisShown = com.jarvis.client.offline.PhoneCrisis.Shown()
+
+    /**
+     * The newest question the phone's own model answered, while that is still
+     * the newest answer in the chat. In memory only.
+     */
+    @Volatile private var phoneAnswered: String? = null
+
+    private fun notePhoneAnswer(question: String) {
+        phoneAnswered = question
+    }
+
+    /**
+     * "How sure are you?" when the phone is the one to say it: its own answer
+     * is the newest, there is no PC, or [pcAway]. Fixed words
+     * (offline/PhoneSure.kt); the PC would rate an older answer of its own.
+     */
+    private fun phoneSureAnswer(text: String, pcAway: Boolean = false): String? {
+        if (!com.jarvis.client.offline.PhoneSure.asksHowSure(text)) return null
+        if (phoneAnswered == null && !pcAway && !phoneOnlyNow()) return null
+        return com.jarvis.client.offline.PhoneSure.howSure(phoneAnswered)
+    }
 
     /**
      * The crisis check on the phone (offline/PhoneCrisis.kt, 2026-12-26), run
@@ -2201,6 +2225,10 @@ object JarvisRuntime {
         incognito: Boolean,
     ): String {
         phoneCrisisAnswer(message, spoken = false)?.let { return it }
+        phoneSureAnswer(message)?.let { line ->
+            chat.showPhoneAnswer(message, line)
+            return line
+        }
         phoneModelAnswer(message)?.let { line ->
             chat.showPhoneAnswer(message, line)
             return line
@@ -2242,6 +2270,10 @@ object JarvisRuntime {
                 setNotice(com.jarvis.client.cloud.PhoneOnlyCloud.fellBack(result))
             }
         }
+        com.jarvis.client.offline.PhoneSure.cannot(message, noPc = true)?.let { line ->
+            chat.showPhoneAnswer(message, line)
+            return line
+        }
         val on = app != null && com.jarvis.client.localai.LocalAiSettings(
             com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
         ).enabled
@@ -2264,7 +2296,8 @@ object JarvisRuntime {
                 if (said.isNotBlank()) {
                     // A timer, alarm or note the model suggests still needs the owner's tap.
                     offerPhoneTool(tool, message, provenance, incognito, mayKeep = false)
-                    val shown = com.jarvis.client.localai.PhoneFallbackPolicy.label(said)
+                    val shown = com.jarvis.client.localai.PhoneFallbackPolicy.label(said, message)
+                    notePhoneAnswer(message)
                     chat.showPhoneAnswer(message, shown, picture = photo != null)
                     return shown
                 }
@@ -15172,7 +15205,11 @@ object JarvisRuntime {
         // Shown only while the PC still has not answered: a quick answer that
         // arrives after the real one would only get in the way.
         if (chat.reply.value.isEmpty() && chat.streaming.value) {
-            setNotice(com.jarvis.client.localai.ConnectedHelpWords.quickLabel(words))
+            setNotice(
+                com.jarvis.client.offline.PhoneSure.withWarning(
+                    question, com.jarvis.client.localai.ConnectedHelpWords.quickLabel(words),
+                ),
+            )
         }
         firstWord.join()
     }
@@ -15626,6 +15663,13 @@ object JarvisRuntime {
                 return line
             }
         }
+        // "How sure are you?" about an answer this phone gave: answered here.
+        if (!fromPcWait && picture == null && attachment == null && shared == null) {
+            phoneSureAnswer(message)?.let { line ->
+                chat.showPhoneAnswer(message, line)
+                return line
+            }
+        }
         // "Just this phone": no PC to try first, so straight to the phone's own answers.
         if (!fromPcWait && phoneOnlyNow()) {
             return phoneOnlyAnswer(message, provenance, picture, attachment != null, incognito)
@@ -15676,6 +15720,8 @@ object JarvisRuntime {
             onRoute = { route -> header = route },
             attachment = attachment,
         ).also { watch?.cancel(); watchEnd?.dispose() }
+        // The PC answered: its answer is now the newest one.
+        if (!answer.isNullOrBlank()) phoneAnswered = null
         // Does the question name one of the owner's projects? An offer only
         // (net/ProjectOffer.kt): a question with two buttons, never a switch.
         if (provenance == com.jarvis.client.net.Provenance.TYPED && !answer.isNullOrBlank()) {
@@ -15707,11 +15753,25 @@ object JarvisRuntime {
                     chat.showPhoneAnswer(message, line)
                     return line
                 }
+                phoneSureAnswer(message, pcAway = true)?.let { line ->
+                    chat.showPhoneAnswer(message, line)
+                    return line
+                }
             }
             // Kept for the PC (offline/PcWait.kt) when it surely did not get
             // it. The phone's own model may still give a quick answer now; the
             // PC answers the kept message properly when it is back.
             val kept = keepForPc(message, provenance, picture != null, attachment != null, shared != null, incognito)
+            // A job only the PC can do: said plainly, with no model and no cloud.
+            if (picture == null && attachment == null &&
+                com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(chat.problem.value?.kind)
+            ) {
+                com.jarvis.client.offline.PhoneSure.cannot(message)?.let { line ->
+                    val shown = kept?.let { "$line\n\n$it" } ?: line
+                    chat.showPhoneAnswer(message, shown)
+                    return shown
+                }
+            }
             // The free cloud (cloud/PhoneCloud.kt): offered only for a typed,
             // not-private question with the backup on and a key saved, and
             // sent only after the owner's tap (or their "Yes for this
@@ -15723,6 +15783,7 @@ object JarvisRuntime {
             if (cloudOffer != null && cloudFirst) return cloudOfferOrAnswer(message, cloudOffer, kept)
             var tool: com.jarvis.client.offline.PhoneSuggest.Tool? = null
             phoneFallbackAnswer(message, picture, attachment != null) { tool = it }?.let { labelled ->
+                notePhoneAnswer(message)
                 if (kept != null && !incognito) {
                     pcWait.noteAnswer(message, labelled.removePrefix(com.jarvis.client.localai.PhoneFallbackWords.PREFIX))
                 }

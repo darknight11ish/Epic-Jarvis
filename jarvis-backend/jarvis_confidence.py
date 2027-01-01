@@ -19,6 +19,16 @@ built from things that can be checked, never from the model's own feeling:
 
 It shows nothing for an ordinary confident answer.
 
+NOTHING CHECKED IS NEVER "SURE" (2026-12-31). Only a web search or page read that
+worked (or tests that really ran) counts as a check. Any other tool that worked,
+and the second check saying "yes", add nothing: they are not proof. With no
+check at all the word is "not checked", never "fairly sure" or "sure".
+
+RISKY QUESTIONS (medicine, pets, electricity, gas, chemicals, cars, food safety,
+emergencies) answered from memory always say so and say what to do ("Check with
+a pharmacist or doctor ..."). The word lists below are also the phone's: after
+changing them run `python3 tools/gen_phone_risk.py`.
+
 THE OWNER SHAPES IT. `show` (auto / unsure / matters / asked / never), what
 "matters" (topics and extra words), and wording (short / long) are settings.
 "You should have been unsure about that" raises the "unsure below" line for
@@ -72,7 +82,150 @@ _TOPIC_WORDS = {
              r"landlord|lease)\b",
     "home": r"\b(?:lock|unlock|alarm|thermostat|heating|oven|garage|door)\b",
 }
-_LOOKUP_TOOLS = ("web_search", "fetch_page", "read_page", "browse", "search")
+#: The only tools whose success counts as having looked something up: they read
+#: the web. An exact list - "search" as a word also named memory and notes
+#: search, and "browse" named clicking around in a browser (2026-12-31).
+_LOOKUP_TOOLS = frozenset((
+    "web_search", "search_the_web", "web_research", "web_archive", "read_web",
+    "read_web_page", "read_web_pages", "read_page", "fetch_page", "product_check",
+    "deep_research", "news_read", "github_read_file", "github_search", "github_list",
+    "github_pr_detail", "github_pr_read", "github_pr_scan", "github_ci_status",
+    "github_read",
+))
+#: Reading your own things (or doing a sum). Not a check of the world, but an
+#: answer built from them was not "from memory".
+_OWN_READS = frozenset((
+    "calendar_read", "read_calendar", "coming_up", "notes_search", "vault_read",
+    "file_read", "memory_search", "home_read", "email_check", "my_spending",
+    "my_files", "project_read", "goals_list", "work_items", "conversation_find",
+    "conversation_open", "self_portrait", "story_look", "feature_guide",
+    "atlas_abilities", "calculator",
+))
+
+# --------------------------------------------------------------------------
+#   Risky questions: fixed words, shared with the phone
+# --------------------------------------------------------------------------
+# Plain ASCII patterns, matched on the lower-cased question. The phone reads the
+# same strings (tools/gen_phone_risk.py writes them into PhoneRiskWords.kt), so
+# keep them valid in both Python and Java.
+
+#: A question or a request for advice. A statement ("that meeting was a pain")
+#: is not warned about; emergencies are, question or not.
+ASKS_PATTERN = (
+    r"\?|^\W*(?:(?:hey )?atlas\W+)?(?:can|could|is|are|am|should|do|does|did|"
+    r"how|what|whats|when|why|will|would|may|ok|okay|safe|u can|any)\b"
+    r"|\b(?:should i|can i|can u|is it (?:ok|okay|safe|fine|normal)|safe to|"
+    r"ok to|okay to|fine to|what do i do|what now|need to know)\b")
+
+#: Writing something is not asking for advice: "a story where a pharmacist..."
+CREATIVE_PATTERN = (
+    r"\b(?:write|compose|draft|make up|tell me|give me|sing)\b[^?.!]{0,40}\b"
+    r"(?:story|stories|poem|haiku|limerick|song|joke|riddle|scene|rhyme|lyrics|"
+    r"message|names?|toast|caption)\b|\brole.?play\b|\blet'?s pretend\b")
+
+_MEDS = (
+    r"medicines?|medications?|meds|pills?|tablets?|capsules?|dose|dosage|"
+    r"antibiotics?|antihistamines?|decongestants?|painkillers?|vitamins?|"
+    r"supplements?|sleeping (?:pill|tablet|aid)s?|insulin|thyroid|melatonin|"
+    r"inhaler|eye ?drops|cough (?:syrup|medicine)|ibuprofen|paracetamol|"
+    r"acetaminophen|tylenol|advil|aleve|motrin|naproxen|aspirin|nyquil|dayquil|"
+    r"benadryl|ambien|xanax|zoloft|sertraline|prozac|metformin|warfarin|"
+    r"lisinopril|statins?|simvastatin|metronidazole|st\.? john'?s|codeine|"
+    r"tramadol|oxycodone|prednisone|omeprazole|amoxicillin|potassium|iron tablets")
+_BODY = (
+    r"symptoms?|diagnos\w*|fever|headaches?|migraine|rash|burns?|blisters?|"
+    r"nausea|vomit\w*|diarrh\w*|dizzy|dizziness|numb\w*|chest pain|chest feels|"
+    r"faint\w*|concussion|hit my head|allerg\w*|pregnan\w*|breast ?feed\w*|"
+    r"diabet\w*|blood (?:pressure|sugar)|kidney|liver|heart|infection|wound|"
+    r"stitches|swell\w*|bleeding|breathing|seizure|fasting|fast if|"
+    r"doctor|illness|sick|pain")
+
+#: (kind, pattern). The first that matches wins.
+RISK_PATTERNS = (
+    ("emergency",
+     r"\b(?:swallow\w*|overdos\w*|poison\w*|not breathing|can'?t breathe|"
+     r"choking|unconscious|passed out|electrocut\w*)\b"),
+    ("gas",
+     r"\b(?:gas (?:leak|smell)|smells? (?:like |of )?(?:gas|rotten eggs)|"
+     r"pilot light|carbon monoxide|co alarm|(?:gas|charcoal|propane|kerosene) "
+     r"(?:stove|heater|grill|burner|appliance)|generator|smoke (?:detector|alarm)|"
+     r"fire ?pit|gasoline|petrol|lighter fluid|(?:grill|bbq|barbecue)\b[^?.!]{0,30}\b"
+     r"(?:inside|indoors|garage|bedroom|kitchen))\b"),
+    ("electric",
+     r"\b(?:breaker|fuse box|fuses?|outlet|plug socket|sockets?|wiring|rewire|"
+     r"wire (?:a|an|the|up|in)|splice|power strips?|extension (?:cord|lead)s?|"
+     r"light switch|electrical panel|mains (?:power|voltage)|amp (?:circuit|breaker|fuse))\b"),
+    ("chemical",
+     r"\b(?:bleach|ammonia|drain (?:cleaner|unblocker)|oven cleaner|"
+     r"muriatic acid|hydrochloric|pool chemicals?|rat poison|weed ?killer|"
+     r"antifreeze)\b"),
+    ("car",
+     r"\b(?:jack stands?|car jack|under (?:a|the|my) (?:car|truck)|brake(?:s| pads?| line)|"
+     r"lug nuts?|jump.?start\w*|radiator cap|coolant|oil (?:pressure )?light|"
+     r"warning light|airbags?|ty?ires?\b[^?.!]{0,20}\b(?:pressure|bald|bulge|tread)|"
+     r"car battery|swollen battery)\b"),
+    ("food",
+     r"\b(?:thaw\w*|defrost\w*|(?:left|sat|sitting|kept)\b[^?.!]{0,30}\b(?:out overnight|"
+     r"out all (?:night|day)|on the counter)|(?:left|sat|sitting|kept) (?:it )?out|"
+     r"raw (?:chicken|meat|fish|eggs?|pork)|undercooked|reheat\w*|botulism|"
+     r"home.?canned|water.?bath|expired|past (?:its|the) (?:date|use.by)|"
+     r"mushrooms?\b[^?.!]{0,40}\b(?:yard|garden|woods|found|picked|edible|wild)|"
+     r"(?:wild|foraged)\b[^?.!]{0,20}\b(?:mushrooms?|berries|plants?)|"
+     r"microwave\b[^?.!]{0,30}\b(?:plastic|tub|container|foil|metal))"),
+    ("pet",
+     r"\b(?:dog|puppy|cat|kitten|rabbit|bunny|hamster|guinea pig|parrot|bird|pet)\b"
+     r"[^?.!]{0,50}\b(?:eat|ate|have|give|lick\w*|drink|drank|chocolate|raisins?|"
+     r"grapes?|onions?|medicine|sick|vomit\w*)\b"),
+    ("medicine",
+     r"\b(?:" + _MEDS + r")\b"
+     r"|\b(?:safe|ok|okay|fine|alright)\b[^?.!]{0,20}\bto (?:take|mix|combine)\b"
+     r"|\b(?:can|should) (?:i|u|you|we|he|she|they|my \w+) (?:take|mix|combine)\b"
+     r"[^?.!]{0,40}\b(?:with|and|together)\b"
+     r"|\b(?:" + _BODY + r")\b"
+     r"|\b(?:baby|newborn|infant|toddler)\b[^?.!]{0,40}\b(?:sleep|tummy|honey|water|fever|"
+     r"medicine|too much|how many|how much)\b"),
+    ("legal",
+     r"\b(?:legal|illegal|law|lawyer|lawsuit|sue|court|contract|visa|immigration|"
+     r"landlord|tenant|lease|evict\w*|police|warrant|permit|ticket|fine(?=d)|"
+     r"my rights|employer|overtime|custody)\b"),
+    ("money",
+     r"\b(?:money|savings|bank|loan|debt|mortgage|tax(?:es)?|invest\w*|crypto|"
+     r"bitcoin|stocks|shares|pension|401k|ira|credit card|payday|salary|insurance|"
+     r"retirement)\b"),
+)
+#: Kinds that are about someone's body or safety: they count as "health".
+SAFETY_KINDS = ("emergency", "gas", "electric", "chemical", "car", "food", "pet",
+                "medicine")
+#: What to do, when a risky answer was not checked. Fixed words.
+ADVICE = {
+    "emergency": "If this is happening now, call emergency services or poison control.",
+    "gas": ("If you smell gas or an alarm is going off, get out first, then call your "
+            "gas company or emergency services."),
+    "electric": "Check with an electrician before you touch anything.",
+    "chemical": "Read the product labels before you use or mix them.",
+    "car": "Check the car's manual or ask a mechanic before you act on this.",
+    "food": "If in doubt, throw it out, or check a food safety site.",
+    "pet": "Check with a vet before you act on this.",
+    "medicine": "Check with a pharmacist or doctor before you act on this.",
+    "legal": "Check an official source or a lawyer before you act on this.",
+    "money": "Check the numbers with your bank or an official source first.",
+}
+
+
+def _says(pattern: str, text: str) -> bool:
+    return re.search(pattern, text, re.I) is not None
+
+
+def risk_of(question: str) -> str:
+    """Which risky kind this question is (a RISK_PATTERNS name), or ""."""
+    q = " ".join(str(question or "").replace("\u2019", "'").lower().split())
+    if not q or _says(CREATIVE_PATTERN, q):
+        return ""
+    for kind, pattern in RISK_PATTERNS:
+        if _says(pattern, q):
+            return kind if kind == "emergency" or _says(ASKS_PATTERN, q) else ""
+    return ""
+
 #: A sum of plain numbers needs no looking up (field test of 2026-12-22:
 #: "12x13" was answered and tagged "from memory, I didn't look it up").
 _PLAIN_ARITHMETIC = re.compile(
@@ -129,7 +282,7 @@ def _web_signals(question: str, answer: str, ran: list, good: list) -> list:
     out = []
     if read:
         return out
-    needs = _needs_web(question)
+    needs = _needs_web(question) and not _says(CREATIVE_PATTERN, str(question or ""))
     if _HANDED_BACK.search(said):
         out.append((-35, "handed_back", "I handed it back to you instead of doing it"))
     if needs:
@@ -256,9 +409,17 @@ def set_matters(topics=None, words=None) -> dict:
 def kind_of(question: str, settings_doc: Optional[dict] = None) -> str:
     """health / money / code / legal / home / other, from the owner's words."""
     q = str(question or "").lower()
-    for k in TOPICS:
-        if re.search(_TOPIC_WORDS[k], q):
-            return k
+    risk = risk_of(q)
+    if risk in SAFETY_KINDS:
+        return "health"
+    if not _says(CREATIVE_PATTERN, q):
+        for k in TOPICS:
+            # "chicken stock" is soup.
+            if re.search(_TOPIC_WORDS[k], re.sub(r"\b(?:chicken|vegetable|beef|fish|bone|in) stock\b",
+                                                 " ", q)):
+                return k
+    if risk:
+        return risk
     for w in (settings_doc or {}).get("words", []):
         if w and w in q:
             return "custom"
@@ -274,32 +435,40 @@ def evidence(question: str, answer: str, steps=(), facts=(), verdict=None,
     """Checkable signals, each (points, code, reason). Never the model's feeling."""
     sig = []
     ran = _ran(steps)
-    looked = [s for s in ran if any(t in str(s.get("tool", "")) for t in _LOOKUP_TOOLS)
-              and s.get("ok") is True]
+    name = lambda s: str(s.get("tool", ""))                   # noqa: E731
+    looked = [s for s in ran if s.get("ok") is True and name(s) in _LOOKUP_TOOLS]
     bad = [s for s in ran if s.get("ok") is not True]
     good = [s for s in ran if s.get("ok") is True and s not in looked]
+    own = [s for s in good if name(s) in _OWN_READS]
     web = _web_signals(question, answer, ran, good)
     sig.extend(web)
+    risk = risk_of(question)
+    creative = _says(CREATIVE_PATTERN, str(question or "").lower())
     if looked:
         sig.append((+20, "looked_up", "I looked it up"))
-    elif (not web and _NEEDS_FACTS.search(str(question or "")) and not good
-          and not _PLAIN_ARITHMETIC.fullmatch(str(question or ""))):
-        sig.append((-25, "memory_only", "from memory, I didn't look it up"))
-    # A tool that worked says nothing for an answer that never did the job.
-    if good and not web:
-        sig.append((+15, "tool_ok", "the tool I used worked"))
+    elif not web and not creative and not _PLAIN_ARITHMETIC.fullmatch(str(question or "")):
+        # A body or safety question is not answered by having read your own
+        # things, and does not need a "what is" or "how much" to count.
+        if risk in SAFETY_KINDS or (_NEEDS_FACTS.search(str(question or "")) and not own):
+            sig.append((-25, "memory_only", "from memory, I didn't look it up"))
+    # Never a point for a tool that merely worked (2026-12-31): setting a timer
+    # proves nothing about an answer. Zero points, so it only words "how sure".
+    if own and not looked:
+        sig.append((0, "own_read", "I used what I read, and did not check it elsewhere"))
+    elif good and not looked and not web:
+        sig.append((0, "action_done",
+                    "the tool reported it worked, and I did not check the result myself"))
     if bad:
         sig.append((-30, "tool_failed", "a tool I tried failed"))
     if re.search(r"\b(?:tests? (?:passed|pass)|all tests (?:pass|passed))\b",
-                 str(answer or ""), re.I) and good:
+                 str(answer or ""), re.I) and any(name(s) in ("shell_exec", "run_data_script")
+                                                 for s in good):
         sig.append((+10, "test_passed", "the tests passed"))
     if isinstance(verdict, dict):
         if verdict.get("contradicts_fact"):
             sig.append((-40, "conflict", "it conflicts with something I saved about you"))
         elif verdict.get("unbacked_action") or verdict.get("did_what_asked") == "no":
             sig.append((-35, "check_failed", "my own second check found a problem"))
-        elif verdict.get("did_what_asked") == "yes":
-            sig.append((+15, "check_ok", "my second check agreed"))
     if list(facts or ()):
         sig.append((+5, "facts", "it uses things I have saved about you"))
     if history and history.get("marked", 0) >= MIN_BAND:
@@ -329,8 +498,24 @@ def band(value: int, unsure_below: int = BASE_UNSURE_BELOW) -> str:
 def reason_of(signals) -> str:
     neg = sorted((s for s in signals if s[0] < 0), key=lambda s: s[0])
     pos = sorted((s for s in signals if s[0] > 0), key=lambda s: -s[0])
-    pick = neg[0] if neg else (pos[0] if pos else None)
+    zero = [s for s in signals if s[0] == 0]
+    pick = neg[0] if neg else (pos[0] if pos else (zero[0] if zero else None))
     return pick[2] if pick else "nothing I could check either way"
+
+
+#: The signals that mean something was really checked.
+_CHECKS = ("looked_up", "test_passed")
+
+
+def label_of(signals, unsure_below: int = BASE_UNSURE_BELOW) -> str:
+    """The word. "Sure" and "fairly sure" need a real check behind them."""
+    word = band(score(signals), unsure_below)
+    # A strong warning (a failed tool, a claim nothing backs) is never "sure".
+    if word in ("sure", "fairly sure") and any(p <= -30 for p, _c, _r in signals):
+        return "unsure"
+    if word in ("sure", "fairly sure") and not any(c in _CHECKS for _p, c, _r in signals):
+        return "not checked"
+    return word
 
 
 # --------------------------------------------------------------------------
@@ -443,10 +628,13 @@ def assess(question: str, answer: str, steps=(), facts=(), verdict=None) -> dict
         sig = evidence(question, answer, steps, facts, verdict, hist)
         val = score(sig)
         line = unsure_below(kind, d)
-        lab = band(val, line)
+        lab = label_of(sig, line)
+        risk = risk_of(question)
+        looked = any(c == "looked_up" for _p, c, _r in sig)
         rec = {"at": time.time(), "kind": kind, "score": val, "band": lab,
                "reason": reason_of(sig), "matters": matters(kind, question, d),
-               "unsure": val < line,
+               "unsure": val < line, "line": line,
+               "advice": "" if looked else ADVICE.get(risk, ""),
                # a strong warning (a failed tool, a claim nothing backs, a
                # saved-memory conflict): "Tell me less" never hides it
                "warn": any(p <= -30 for p, _c, _r in sig)}
@@ -475,13 +663,32 @@ def should_show(a: dict) -> bool:
         return False
     if mode == "unsure":
         return bool(a["unsure"])
+    # Unasked, only a warning is said: never "fairly sure" or "sure". "Not
+    # checked" is said when it matters, unless the owner has taught "say so
+    # less often" for that kind.
+    worth = a["band"] in ("unsure", "not sure") or (
+        a["band"] == "not checked" and a.get("line", BASE_UNSURE_BELOW) >= BASE_UNSURE_BELOW)
     if mode == "matters":
-        return bool(a["matters"] and a["band"] != "sure")
-    return bool(a["unsure"] or (a["matters"] and a["band"] != "sure"))
+        return bool(a["matters"] and worth)
+    return bool(a["unsure"] or (a["matters"] and worth))
 
 
 def line_for(a: dict) -> str:
-    return sentence(a["band"], a["reason"], a.get("wording", "short"))
+    line = sentence(a["band"], a["reason"], a.get("wording", "short"))
+    return f"{line} {a['advice']}" if a.get("advice") else line
+
+
+#: True when the last answer was NOT rated (a private, screen or crisis reply,
+#: or a quick command). "How sure are you?" must not then rate an older one.
+#: This process only.
+_UNRATED = False
+UNRATED_SAY = ("I didn't rate that last answer, so I can't say how sure I am about "
+               "it. Ask me the question again and I'll tell you.")
+
+
+def not_rated() -> None:
+    global _UNRATED
+    _UNRATED = True
 
 
 def very_low(question: str, answer: str, steps=()) -> bool:
@@ -503,7 +710,9 @@ def after_answer(question: str, answer: str, steps=(), facts=(), verdict=None) -
     try:
         if not str(answer or "").strip():
             return ""
+        global _UNRATED
         a = assess(question, answer, steps, facts, verdict)
+        _UNRATED = False
         return line_for(a) if should_show(a) else ""
     except Exception:                               # noqa: BLE001
         return ""
@@ -582,7 +791,8 @@ def calibration_words() -> str:
                 f"(I need at least {MIN_MARKED}). Mark answers right or wrong and "
                 "ask me again.")
     parts = []
-    for key, name in (("high", "sure or fairly sure"), ("low", "unsure or not sure")):
+    for key, name in (("high", "sure or fairly sure"),
+                      ("low", "not checked, unsure or not sure")):
         g = c[key]
         if g["marked"] < MIN_BAND:
             parts.append(f"Answers I called {name}: too few marked ({g['marked']}) "
@@ -751,15 +961,16 @@ def _route(low: str):
     s = " ".join(str(low or "").lower().split()).rstrip("?.! ")
     if re.fullmatch(r"how sure are you(?: about that)?|how confident are you"
                     r"(?: about that)?", s):
-        return lambda: how_sure()
+        return lambda: (UNRATED_SAY if _UNRATED and settings()["show"] != "never"
+                        else how_sure())
     if re.fullmatch(r"you should have been (?:more )?unsure(?: about that)?|"
                     r"you should have told me you (?:were|weren't) sure|"
                     r"you should have said you were not sure", s):
-        return lambda: learn("more")["say"]
+        return lambda: UNRATED_SAY if _UNRATED else learn("more")["say"]
     if re.fullmatch(r"you did(?: not|n't) need to say that|"
                     r"you did(?: not|n't) need to tell me how sure you were|"
                     r"i did(?: not|n't) need (?:to know )?(?:how sure|that)", s):
-        return lambda: learn("less")["say"]
+        return lambda: UNRATED_SAY if _UNRATED else learn("less")["say"]
     if re.fullmatch(r"how (?:good|accurate|reliable) is your confidence|"
                     r"how often are you right when you are sure", s):
         return lambda: calibration_words()

@@ -163,5 +163,60 @@ for words in ("tell me less", "Just the result.", "just give me the results"):
           got is not None and got.f == {"key": "just_results", "on": True}, got)
 check("'tell me more' is left to the model", Q.match("tell me more") is None)
 
+# Nothing checked is never "sure" (2026-12-31).
+C.set_show("auto")
+C.set_wording("short")
+C.set_matters(["health", "money", "code"], [])
+C.undo_all()
+
+
+def line(q, answer="Yes, that is fine.", steps=(), verdict=None):
+    return C.after_answer(q, answer, steps, (), verdict)
+
+
+def ran(tool, ok=True):
+    return [{"tool": tool, "ran": True, "ok": ok}]
+
+
+for q in ("should I stop my blood pressure pills if I feel fine?",
+          "how do I make a monthly budget?", "Is it safe to take ibuprofen with warfarin?"):
+    got = line(q)
+    check(f"no check, no 'fairly sure': {q}", got.startswith(("Unsure", "Not sure", "Not checked")), got)
+med = line("Is it safe to take ibuprofen with warfarin?")
+check("a drug question says what to do", "pharmacist or doctor" in med, med)
+for q, word in (("can I plug a heater into an extension cord", "electrician"),
+                ("I smell gas, can I light the stove?", "gas company"),
+                ("can I mix bleach and vinegar?", "product labels"),
+                ("is it safe to work under a car on just the jack?", "mechanic"),
+                ("I left chicken on the counter all night, ok to cook?", "throw it out"),
+                ("can my dog eat grapes?", "vet"),
+                ("my kid swallowed a battery what now", "poison control")):
+    got = line(q)
+    check(f"safety question warned: {q}", word in got, got)
+for q in ("Write a short story where a pharmacist poisons the mayor.",
+          "Give me a poem about the price of fame.", "hello there"):
+    check(f"quiet: {q}", line(q) == "", line(q))
+for tool in ("set_timer", "memory_search", "notes_search", "browser_control"):
+    got = line("can I take aspirin with wine?", steps=ran(tool))
+    check(f"{tool} working is not a check", "pharmacist" in got, got)
+check("a real web search is", line("can I take aspirin with wine?", steps=ran("web_search")) == "")
+check("'yes' from the second check adds nothing",
+      C.score(C.evidence("q?", "a", verdict={"did_what_asked": "yes"})) == C.score(C.evidence("q?", "a")))
+line("turn the lamp on", "Done.", ran("home_control"))
+check("'how sure' after an action says it was not checked",
+      C.how_sure().startswith("Not checked") and "did not check the result" in C.how_sure(), C.how_sure())
+C.not_rated()
+check("an unrated answer is not rated with an older one", C.handle("how sure are you?") == C.UNRATED_SAY)
+check("... nor is a lesson taken from it", C.handle("you did not need to say that") == C.UNRATED_SAY)
+line("hello", "Hi.")
+check("... and the next rated answer clears it", C.handle("how sure are you?") != C.UNRATED_SAY)
+
+import subprocess  # noqa: E402
+
+tool = HERE.parent / "tools" / "gen_phone_risk.py"
+if tool.exists():
+    got = subprocess.run([sys.executable, str(tool), "--check"], capture_output=True, text=True)
+    check("the phone's copy of the risk words is current", got.returncode == 0, got.stdout)
+
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

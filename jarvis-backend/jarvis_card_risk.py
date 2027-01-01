@@ -84,6 +84,43 @@ HIGH_ACTIONS = {
                       "It acts as you in whatever is on screen."),
 }
 
+#: Saying yes hands over lasting power: something can act, approve, spend or
+#: ask less from then on. The gate's table calls these easy to undo, because a
+#: switch can be set back, but what was done meanwhile cannot (2026-12-31).
+POWER_ACTIONS = {
+    "pair_device": ("Lets a new phone in",
+                    "That phone can use Atlas from now on, until you remove it."),
+    "register_approval_key": ("Lets a phone approve risky actions",
+                              "Its fingerprint can say yes to cards from now on."),
+    "unretire_shared_key": ("Brings back the old shared key",
+                            "Any device that still has it can reach Atlas again."),
+    "payments_enable": ("Turns paying on",
+                        "Atlas can offer to pay from now on; each purchase still asks."),
+    "loosen_what_asks_first": ("Atlas asks you less",
+                               "Something that asked first will just happen."),
+    "stop_asking_before_every_web_search": (
+        "Atlas asks you less", "Some web searches will run without a card."),
+    "handsfree_enable": ("A spoken yes can approve",
+                         "Someone in the room, or a recording, could answer a card."),
+    "learning_sensitive_enable": (
+        "Saves private facts by itself",
+        "Health, money and other people's details are saved without asking."),
+    "topic_loosen": ("Opens a private topic",
+                     "Atlas may learn about or use it again."),
+}
+
+#: Saying yes starts keeping or reading a record of you.
+RECORD_ACTIONS = {
+    "record_call": ("Records a call", "The call's sound is kept on this PC."),
+    "screen_history_on": ("Keeps screen history",
+                          "The words on your screen are saved as you work."),
+    "history_enable": ("Keeps your chats", "What you type and say is saved on this PC."),
+    "learning_auto_enable": ("Saves facts by itself",
+                             "Facts about you are saved without asking each time."),
+    "phone_notifications_read": ("Reads phone notifications",
+                                 "Atlas can read them from apps you choose."),
+}
+
 #: Sending a message. It cannot be unsent, but an ordinary message to someone
 #: known is Medium: a High on every message would teach people to ignore High.
 MESSAGE_ACTIONS = ("send_email", "send_message", "send_text_message")
@@ -247,6 +284,12 @@ def reasons_for(row: dict, known: Optional[Callable[[], set]] = None) -> list:
     if action in HIGH_ACTIONS:
         code, words, more = HIGH_ACTIONS[action]
         out.append(_reason(code, HIGH, words, more, keep=True))
+    if action in POWER_ACTIONS:
+        words, more = POWER_ACTIONS[action]
+        out.append(_reason("power", HIGH, words, more, keep=True))
+    elif action in RECORD_ACTIONS:
+        words, more = RECORD_ACTIONS[action]
+        out.append(_reason("record", MEDIUM, words, more, keep=True))
     cost = row.get("cost")
     if isinstance(cost, dict) and action not in HIGH_ACTIONS:
         out.append(_reason("cost", MEDIUM, "Costs money",
@@ -274,7 +317,7 @@ def reasons_for(row: dict, known: Optional[Callable[[], set]] = None) -> list:
     elif reversible == "hard":
         out.append(_reason("undo", MEDIUM, "Hard to undo",
                            "It can be put back, but it takes work.", keep=True))
-    else:
+    elif action not in POWER_ACTIONS and action not in RECORD_ACTIONS:
         out.append(_reason("undo", LOW, "Easy to undo", "You can put it back."))
 
     if reach == "local":
