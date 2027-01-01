@@ -2523,6 +2523,16 @@
             <button class="btn small" id="reach-refresh" type="button">Refresh</button>
           </div>
         </div>
+        <!-- Default apps on this PC (default-apps-settings.js,
+             src-tauri/src/default_apps.rs; backend jarvis_default_apps.py,
+             GET/POST /api/default-apps). The phone keeps its own list. -->
+        <h3 class="subhead" id="default-apps">Default apps</h3>
+        <p class="note">Atlas opens the apps Windows already uses unless you say otherwise, for example "use Waze for driving". This list is about this PC only. Your phone has its own.</p>
+        <div class="choices" id="da-mode" role="group" aria-label="How Atlas finds your default apps"></div>
+        <ul id="da-list"></ul>
+        <button type="button" id="da-refresh" hidden>Look again</button>
+        <button type="button" id="da-delete" hidden>Delete the list</button>
+        <p class="status" id="da-status" role="status"></p>
       </section>
 
       <!-- ── Skills ────────────────────────────────────────────
@@ -5471,6 +5481,7 @@
     <script type="module" src="answer-style-settings.js"></script>
     <script type="module" src="coaching-settings.js"></script>
     <script type="module" src="live-cloud-settings.js"></script>
+    <script type="module" src="default-apps-settings.js"></script>
     <script type="module" src="tutor-settings.js"></script>
     <script type="module" src="answer-buttons-settings.js"></script>
     <script type="module" src="lock-settings.js"></script>

@@ -44,7 +44,6 @@ import androidx.lifecycle.lifecycleScope
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.LinkState
 import com.jarvis.client.MainActivity
-import com.jarvis.client.data.PhoneExtras
 import com.jarvis.client.data.SecurityRules
 import com.jarvis.client.FaceState
 import com.jarvis.client.net.Handsfree
@@ -63,8 +62,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The small Atlas panel over whatever app is in front (the owner's pick of
- * 2026-12-27), opened only by [JarvisVoiceInteractionSession] when the owner
- * turned it on ([PhoneExtras.Switch.PANEL]). Off by default.
+ * 2026-12-27). It is what the assistant call does by default ("When I call
+ * the assistant", voice/WaysIn.kt); a headset button set to it opens it too.
  *
  * WHAT IT IS: the same chat and the same talk button as Home, in a sheet at
  * the bottom with the app behind still showing. It talks to the PC exactly as
@@ -73,7 +72,7 @@ import kotlinx.coroutines.launch
  * WHAT IT DELIBERATELY IS NOT: it never shows an approval card and has no way
  * to answer one (it only says one is waiting), it never shows over the lock
  * screen, and it opens the whole app instead when App lock would ask first.
- * Not exported: only the assistant gesture starts it. It closes when the owner
+ * Not exported: only Atlas itself starts it. It closes when the owner
  * leaves it.
  */
 class AssistPanelActivity : ComponentActivity() {
@@ -93,7 +92,7 @@ class AssistPanelActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val ready = runCatching { JarvisRuntime.initialize(this) }.isSuccess
-        if (!ready || !mayShow(this, intent.getBooleanExtra(EXTRA_ASKED_FOR, false))) {
+        if (!ready || !mayShow(this)) {
             openAtlas()
             return
         }
@@ -118,6 +117,21 @@ class AssistPanelActivity : ComponentActivity() {
         // The "Looked at: ... screen" line is on show from here on.
         ScreenLook.shown()
         setContent { Panel() }
+    }
+
+    /** The assistant called again while the panel is up: listen again. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (handingOver || !JarvisRuntime.isInitialized) return
+        ScreenLook.shown()
+        val voice = JarvisRuntime.voice
+        if (intent.getBooleanExtra(EXTRA_LISTEN, false) &&
+            voice.phase.value != VoiceSession.Phase.CAPTURING &&
+            voice.status.value.canPushToTalk && voice.recorder.hasPermission()
+        ) {
+            beginVoice()
+        }
     }
 
     override fun onStart() {
@@ -346,23 +360,20 @@ class AssistPanelActivity : ComponentActivity() {
     }
 
     companion object {
-        /** True: start listening as the panel opens. Set by the session only. */
+        /** True: start listening as the panel opens. */
         const val EXTRA_LISTEN = "com.jarvis.client.extra.PANEL_LISTEN"
 
-        /** A button set to "Listen once" opened the panel. This screen is not exported. */
-        const val EXTRA_ASKED_FOR = "com.jarvis.client.extra.PANEL_ASKED_FOR"
-
-        fun listenIntent(context: android.content.Context): Intent =
+        fun listenIntent(context: android.content.Context, listen: Boolean = true): Intent =
             Intent(context, AssistPanelActivity::class.java)
-                .putExtra(EXTRA_LISTEN, true)
-                .putExtra(EXTRA_ASKED_FOR, true)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(EXTRA_LISTEN, listen)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                )
 
         /** Whether the panel may show now, or the whole app must. Needs the runtime started. */
-        fun mayShow(context: android.content.Context, askedFor: Boolean = false): Boolean =
+        fun mayShow(context: android.content.Context): Boolean =
             AssistPanelRules.usePanel(
-                // "Listen once" chosen for a button is its own yes to the panel.
-                on = askedFor || JarvisRuntime.settings.extraOn(PhoneExtras.Switch.PANEL),
                 paired = JarvisRuntime.isPaired() && !JarvisRuntime.phoneOnlyNow(),
                 appWouldLock = com.jarvis.client.appLockWouldLock(
                     android.os.SystemClock.elapsedRealtime(),
