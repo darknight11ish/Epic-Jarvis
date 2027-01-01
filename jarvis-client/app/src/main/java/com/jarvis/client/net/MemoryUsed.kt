@@ -42,6 +42,9 @@ object TemporaryChat {
     const val START = "Incognito"
     const val END = "End"
 
+    /** The same, where no "Incognito" marker sits beside it (the Modes popup). */
+    const val END_NAMED = "End incognito"
+
     /** Said when the owner turns it on or off (a new conversation each time). */
     const val STARTED = "Incognito started. Nothing in it is remembered or kept."
     const val ENDED = "Incognito ended. Your next question starts a normal chat."

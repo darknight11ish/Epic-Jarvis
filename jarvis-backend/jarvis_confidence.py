@@ -228,10 +228,17 @@ def risk_of(question: str) -> str:
 
 #: A sum of plain numbers needs no looking up (field test of 2026-12-22:
 #: "12x13" was answered and tagged "from memory, I didn't look it up").
+# A number may be digits or words: speech-to-text writes "three plus four"
+# (field test 2026-12-31, Atlas Live).
+_NUMBER_WORD = (r"(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
+                r"twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|"
+                r"(?:twen|thir|for|fif|six|seven|eigh|nine)ty|hundred|thousand|million)\b")
+_NUMBER = (r"(?:\d[\d,.]*|(?:a\s+(?=hundred|thousand|million))?" + _NUMBER_WORD
+           + r"(?:(?:\s+and\s+|[\s-]+)" + _NUMBER_WORD + r")*)")
 _PLAIN_ARITHMETIC = re.compile(
-    r"\s*(?:(?:what(?:'s|s| is)|calculate)\s+)?\d[\d,.]*"
-    r"(?:\s*(?:[-+*/x\u00d7\u00f7]|times|plus|minus|divided by|multiplied by)\s*\d[\d,.]*)+"
-    r"\s*[=?.!]*\s*", re.I)
+    r"\s*(?:(?:what(?:'s|s| is)|how (?:much|many) is|calculate)\s+)?" + _NUMBER
+    + r"(?:\s*(?:[-+*/x\u00d7\u00f7]|times|plus|minus|divided by|multiplied by)\s*"
+    + _NUMBER + r")+\s*[=?.!]*\s*", re.I)
 
 _NEEDS_FACTS = re.compile(
     r"\b(?:who|when|where|how (?:many|much|old|long|far)|what(?:'s| is| was| are)|"

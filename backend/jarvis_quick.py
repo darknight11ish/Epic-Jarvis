@@ -668,7 +668,10 @@ _VOICE_SPEED = re.compile(
     r"(?:speak|talk)\s+(?:a\s+(?:bit|little)\s+)?"
     r"(?P<way>faster|more\s+quickly|slower|more\s+slowly|normally|normal)")
 _VOICE_SPEED_AT_NORMAL = re.compile(
-    r"(?:speak|talk)\s+at\s+(?:the\s+)?normal\s+speed")
+    r"(?:speak|talk)\s+at\s+(?:(?:the|a)\s+)?normal\s+speed")
+#: "voice speed faster" - the setting's own name and then the value.
+_VOICE_SPEED_NAMED = re.compile(
+    r"(?:voice|speaking|speech)\s+speed\s+(?P<way>faster|slower|normal)")
 #: "make the voice faster", "make Atlas speak faster" (2026-10-26). The same
 #: setting the reflex above changes - a wording, not a second path - added
 #: because the owner's most natural sentence ("make the voice faster") missed
@@ -685,12 +688,25 @@ _SPEED_WAY = {"faster": "faster", "more quickly": "faster",
               "normally": "normal", "normal": "normal"}
 
 
+#: "A bit slower." on its own - what Atlas Live hears of "talk a bit slower"
+#: when it catches only the end (2026-12-31: the model then said "I'll slow
+#: down" and changed nothing). Needs "a bit"/"a little", so a bare "slower"
+#: stays with whatever was being talked about.
+_VOICE_SPEED_BIT = re.compile(r"a\s+(?:bit|little)\s+(?P<way>faster|slower)(?:\s+please)?")
+
+
 def _voice_speed(s: str) -> Optional[Intent]:
+    m = _VOICE_SPEED_BIT.fullmatch(s)
+    if m:
+        return Intent("voice_speed", {"speed": m.group("way")})
     m = _VOICE_SPEED.fullmatch(s)
     if m:
         return Intent("voice_speed", {"speed": _SPEED_WAY[m.group("way")]})
     if _VOICE_SPEED_AT_NORMAL.fullmatch(s):
         return Intent("voice_speed", {"speed": "normal"})
+    m = _VOICE_SPEED_NAMED.fullmatch(s)
+    if m:
+        return Intent("voice_speed", {"speed": m.group("way")})
     m = _VOICE_SPEED_MAKE.fullmatch(s)
     if m:
         way = m.group("way") or m.group("way2") or ""
@@ -4907,6 +4923,12 @@ def match(text, now: Optional[float] = None,
     got = _roadmap_phrase(text)
     if got is not None:
         return got
+    # Directions and the device's default apps (jarvis_default_apps.py): whole
+    # sentences, read before "open ..." would take "open my default maps app
+    # and take me to ..." for one program's name.
+    got = _apps_phrase(text)
+    if got is not None:
+        return got
     got = _match(text, now, conversation, said)
     if got is None:
         # A trailing META-INSTRUCTION ("... One sentence.", "... in one
@@ -6716,6 +6738,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # to my PC". It is claimed before the settings grammar, because the words
     # name a file and a destination, not a setting.
     got = _chat_picture_save(s)
+    if got is not None:
+        return got
+    got = _reminder_when_follow_up(s, said, now)
     if got is not None:
         return got
     got = _settings_adjust(s, said)
@@ -9970,6 +9995,22 @@ def _reminder(s: str, now: float) -> Optional[Intent]:
     when = parse_when(bare, now, "reminder")
     if when is not None:
         return Intent("reminder_set", {"text": "your reminder", "when": when})
+    # "remind me in 3 mins stretch" (field test 2026-12-31): a length of time
+    # and then the words, with no "to". This was left to the model, which made a
+    # TIMER of it. The longest run of words that is wholly a time wins.
+    words = bare.split()
+    if words[:1] == ["in"]:
+        for k in range(len(words) - 1, 1, -1):
+            when = parse_when(" ".join(words[:k]), now, "reminder")
+            if when is None:
+                continue
+            text = reminder_action_words(" ".join(words[k:]), now)
+            if (text and len(text) <= 300 and text not in (
+                    "it", "this", "that", "something", "things", "stuff", "time",
+                    "or so", "please", "ish")
+                    and words[k] not in ("to", "about", "that")):
+                return Intent("reminder_set", {"text": text, "when": when})
+            break
     # "set a reminder FOR <what> AT <when>" (2026-11-28, the owner's own shape).
     # The text comes BEFORE the time and there is no "to", so every branch above
     # missed it: "set a reminder for the meeting at 3 p.m." went to the model,
@@ -13081,7 +13122,6 @@ _DESCRIBE_TAIL = re.compile(r"\s+(?:personality|persona|preset|character|mode)$"
 #: treats it as one, a dial where it is really one of the four.
 _BE_MORE_PRESET = {
     "sarcastic": "dry_wit", "deadpan": "dry_wit", "witty": "dry_wit",
-    "funny": "dry_wit", "humorous": "dry_wit",
     "calm": "calm_stoic", "gentle": "calm_stoic", "zen": "calm_stoic",
     "formal": "classic_butler", "proper": "classic_butler", "butler": "classic_butler",
     "tactical": "tactical_ops", "direct": "tactical_ops", "brief": "tactical_ops",
@@ -13090,6 +13130,11 @@ _BE_MORE_PRESET = {
     "socratic": "socratic_mentor", "critical": "devils_advocate", "skeptical": "devils_advocate",
     "skeptic": "devils_advocate", "blunt": "devils_advocate", "challenging": "devils_advocate",
 }
+#: "be more funny" turns the humour dial up one step and leaves the chosen
+#: personality alone (the field test of 2026-12-31: it swapped in Dry &
+#: Deadpan).
+_P_FUNNIER = re.compile(
+    r"(?:please\s+)?be\s+(?:(?:a\s+(?:bit|little)\s+)?(?:more\s+(?:funny|humorous)|funnier)|funny)")
 _BE_MORE_DIAL = {
     "concise": ("brevity", "concise"), "short": ("brevity", "concise"),
     "balanced": ("brevity", "balanced"),
@@ -13188,6 +13233,8 @@ def _personality(s: str) -> Optional[Intent]:
         if word in _BE_MORE_DIAL:
             name, value = _BE_MORE_DIAL[word]
             return _personality_dial(name, value)
+    if _P_FUNNIER.fullmatch(s):
+        return Intent("personality_dial", {"name": "humor", "value": "more"})
     m = _P_HUMOR_SET.fullmatch(s)
     if m:
         return _personality_dial("humor", _clean_tail(m.group(1)))
@@ -14762,14 +14809,16 @@ def _recent_changes(s: str) -> Optional[Intent]:
     return None
 
 
+_SPAN = (r"(?:week|month|few days|couple of days|several (?:days|weeks)"
+         r"|(?:\d{1,3}|two|three|four|five|six|seven|ten) (?:days|weeks|months))")
 _RECENT_PERIOD = re.compile(
     r"(?:so )?(?:what(?:'s| is| has|s)?(?: been)? (?:new|changed|added|different)"
     r"|(?:is there )?(?:anything|any) new features?|any new features?|anything new"
     r"|what (?:was|got) (?:added|changed)|what did you (?:learn|get)(?: to do)?"
     r"|what have you (?:learned|learnt|added))"
     r"(?: (?:with|in|on) (?:you|atlas|the app|my app))?"
-    r"(?: (?:since|in|over|during) (?:the )?(?:last |past )?(?:week|month|few days|couple of days|yesterday)"
-    r"| this (?:week|month)| (?:in the )?(?:last|past) (?:week|month|few days|couple of days)"
+    r"(?: (?:since|in|over|during) (?:the )?(?:last |past )?(?:" + _SPAN + r"|yesterday)"
+    r"| this (?:week|month)| (?:in the )?(?:last|past) " + _SPAN +
     r"| today| yesterday| recently| lately)")
 
 
@@ -15247,6 +15296,20 @@ def _named_setting_in(text):
     if len(named) != 1:
         return None
     return named.pop()
+
+
+#: The model asking for a reminder's time: "When should I remind you?"
+_ASKED_WHEN = re.compile(r"(?:\bwhen\b|\bwhat time\b)[^.!]*\?", re.I)
+
+
+def _reminder_when_follow_up(s, said, now: float):
+    """"in 3 mins stretch" straight after Atlas asked when to remind (field
+    test 2026-12-31). It reached the model, which did nothing and said so.
+    Only after that question, so the sentence means nothing anywhere else."""
+    if not (said and s.startswith("in ") and "remind" in said.lower()
+            and _ASKED_WHEN.search(said)):
+        return None
+    return _reminder("remind me " + s, now)
 
 
 def _settings_follow_up(s, said):
@@ -45558,6 +45621,114 @@ def _open(s: str) -> Optional[Intent]:
     return Intent("open_app", {"opened": opened})
 
 
+def _apps_phrase(text) -> Optional[Intent]:
+    """"Take me to <A> and then to <B>", "open my default browser", "use Waze
+    for driving", "what are my default apps?" (jarvis_default_apps.py)."""
+    try:
+        import jarvis_default_apps as DA
+        trip = DA.parse_trip(str(text))
+        if trip is not None:
+            if any(_atlas_section(p) for p in trip.stops):
+                return None
+            return Intent("trip", {"trip": trip})
+        got = DA.parse(str(text))
+    except Exception:                                   # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    name = {"open": "apps_open", "show": "apps_show"}.get(got["do"], "apps_change")
+    return Intent(name, got)
+
+
+def _atlas_section(words: str) -> bool:
+    """"Navigate to web search" is Atlas's own screen, not a place on a map."""
+    try:
+        import jarvis_open as OPEN
+        return OPEN._section_for(str(words).lower()) is not None
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
+def _run_apps(n: str, f: dict, peer, local, client_surface: Optional[str]) -> Result:
+    """Directions and default apps. The PC opens its own through the route's
+    `open_app` fields; the phone gets `default_apps` and opens (or keeps its
+    own list) itself. Nothing on the PC is opened for a phone's request."""
+    import jarvis_default_apps as DA
+    phone = _client_surface(peer, local, client_surface) == "phone"
+
+    if n == "trip":
+        trip = f["trip"]
+        if trip.problem:
+            return Result(trip.problem, "trip")
+        if phone:
+            return Result(DA.phone_trip_words(trip), "trip", default_apps={
+                "do": "directions", "stops": list(trip.stops), "mode": trip.mode,
+                "app": DA.trip_app(trip)})
+        return Result(DA.pc_trip_words(trip), "open_app", open_app=DA.maps_url(trip),
+                      open_app_kind="maps", open_app_built=True)
+
+    do, category = f["do"], f.get("category", "")
+    title = DA.TITLES.get(category, "").lower()
+    if n == "apps_open":
+        yours = DA.load()["exceptions"].get(category, "")
+        if phone:
+            return Result(f"Asking your phone to open your {title} app.", n,
+                          default_apps={"do": "open", "category": category, "app": yours})
+        name, _source = DA.app_for(category)
+        if not name and category == "maps":
+            return Result("Windows has no maps app of its own, so I'm opening Google Maps "
+                          "in your web browser.", "open_app",
+                          open_app="https://www.google.com/maps", open_app_kind="maps",
+                          open_app_built=True)
+        if not name:
+            return Result(f"I could not tell which program Windows uses for {title}. Say "
+                          f"its name, like \"open Spotify\", or \"use <program> for "
+                          f"{category}\".", n)
+        import jarvis_open as OPEN
+        opened = OPEN.resolve(name.lower(), False)
+        if getattr(opened, "kind", "") != "app":
+            return Result(getattr(opened, "said", "") if opened.kind == "refused"
+                          else f"I could not open {name}.", n)
+        return Result(f"I have asked this PC to open {name}.", "open_app",
+                      open_app=opened.target, open_app_kind="app",
+                      open_app_built=opened.built)
+
+    if do == "use":
+        DA.set_exception(category, f["app"])
+        return Result(f"Okay. I'll use {f['app']} for {title} from now on. Say \"use my "
+                      f"default app for {category}\" to undo.", n)
+    if do == "forget_exception":
+        had = DA.clear_exception(category)
+        return Result(f"Back to your default {title} app." if had else
+                      f"I was already using your default {title} app.", n)
+    if phone:
+        # The phone's list is the phone's own: the PC never sees it.
+        if do == "keep":
+            # Nothing to hand over: only the owner's tap on the phone starts it.
+            return Result("On your phone, open Settings, then Default apps, and tap Keep a "
+                          "list. Nothing is looked up until you do.", n)
+        said = {"show": "Your phone keeps that. I've asked it to show it.",
+                "refresh": "I've asked your phone to look again.",
+                "delete": "I've asked your phone to delete its list.",
+                "ask": "I've asked your phone to ask Android each time."}[do]
+        return Result(said, n, default_apps={"do": do})
+    if do == "show":
+        return Result(DA.words(), n)
+    if do == "keep":
+        if DA.load()["mode"] == DA.SCAN:
+            DA.refresh()
+            return Result("I already keep that list, and I've just refreshed it.", n)
+        DA.start_keeping_later()
+        return Result("I've put up a card. Nothing is looked up until you approve it.", n)
+    if do == "refresh":
+        out = DA.refresh()
+        return Result(DA.words() if out["ok"] else
+                      out["error"] + ' Say "keep a list of my default apps" to start one.', n)
+    DA.use_ask()
+    return Result("Done. The list is deleted, and I ask Windows each time." if do == "delete"
+                  else "Done. I ask Windows each time now, and the list is deleted.", n)
+
+
 def _run_folder_list() -> Result:
     """"Which folders may you look in?" - read from jarvis_documents.folders()."""
     try:
@@ -50890,7 +51061,7 @@ def _run_personality_set(f: dict, conversation: Optional[str], temporary: bool) 
     return Result(said or f"Switched to {active['title']}.", n)
 
 
-def _run_personality_dial(f: dict) -> Result:
+def _run_personality_dial(f: dict, conversation: Optional[str] = None) -> Result:
     """"Set humour to dry" / "call me sir": one of the four dials, at once, no
     card - it changes wording only. Answered in the active preset's voice."""
     n = "personality_dial"
@@ -50899,11 +51070,23 @@ def _run_personality_dial(f: dict) -> Result:
     except Exception:
         return Result("Your PC's Atlas does not have personality presets yet - run "
                       "apply-patches.ps1 on the PC.", n)
-    ok, said = jarvis_manner.set_dial(str(f.get("name") or ""), f.get("value"))
+    name, value = str(f.get("name") or ""), f.get("value")
+    # Read BEFORE the write: the receipt once took both snapshots after it.
+    before = jarvis_manner.dials()
+    if name == "humor" and value == "more":
+        level = int(jarvis_manner.dials(conversation).get("humor") or 0)
+        if level >= 3:
+            return Result("Humour is already as high as it goes.", n)
+        value = level + 1
+    ok, said = jarvis_manner.set_dial(name, value)
     if ok:
-        _personality_receipt(
-            f"Set {f.get('name')} to {said}",
-            {"dials": jarvis_manner.dials()}, {"dials": jarvis_manner.dials()}, None)
+        after = jarvis_manner.dials()
+        word = after.get(name)
+        if name == "humor":
+            word = jarvis_manner._HUMOR_WORD.get(word, word)
+        elif name == "address":
+            word = jarvis_manner._ADDRESS_WORD.get(word, word)
+        _personality_receipt(f"Set {name} to {word}", {"dials": before}, {"dials": after}, None)
     return Result(said, n)
 
 
@@ -51126,6 +51309,9 @@ class Result:
     # sensitive one stays on screen like any memory answer (route_fields).
     facts: list = field(default_factory=list)
     facts_sensitive: int = 0
+    # Directions and default apps for the phone (jarvis_default_apps.py):
+    # {"do": ...}. None for every other answer.
+    default_apps: Optional[dict] = None
     # "Show me Nana's story as a book" (2026-12-27): the Story desk person id whose
     # book view the app that asked opens. An opaque id, never a name.
     story_book: Optional[str] = None
@@ -54120,6 +54306,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     here is a carded setting change, which says one calm line instead of the
     setter's own sentence, because Live speaks the answer aloud."""
     n, f = intent.name, intent.f
+    if n in ("trip", "apps_open", "apps_show", "apps_change"):
+        return _run_apps(n, f, peer, local, client_surface)
     # "add milk to the shoping list" (2026-12-27): that used to start a second
     # list called "shoping" without a word. The list meant is used, and said.
     if n in ("todo_add", "todo_list", "todo_done", "todo_remove", "todo_note"):
@@ -55044,7 +55232,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "personality_set":
         return _run_personality_set(f, conversation, temporary)
     if n == "personality_dial":
-        return _run_personality_dial(f)
+        return _run_personality_dial(f, conversation)
     if n == "personality_status":
         return _run_personality_status()
     if n == "personality_describe":
@@ -56594,6 +56782,8 @@ READ_ONLY_INTENTS = frozenset({
     "parking_calendar", "parking_lookup",
     "make_own",
     "open_app", "project_open", "open_chat", "pc_help", "personality_create",
+    # Directions and opening a default app change nothing Atlas holds.
+    "trip", "apps_open", "apps_show",
     "personality_create_failed", "personality_create_help",
     "personality_create_refused", "personality_describe", "personality_refine",
     "personality_refine_failed", "personality_show", "personality_show_missing",
@@ -57799,6 +57989,11 @@ def answer(text, *, sched=None, now: Optional[float] = None,
                               client_surface=client_surface)
     if queued is not None:
         return queued
+    # "Take me to A and then to B" is ONE trip, so it too is read before the
+    # splitter would make two requests of it (jarvis_default_apps.py).
+    trip = _apps_phrase(text)
+    if trip is not None and trip.name == "trip":
+        return _answer_one(text, now=t, conversation=conversation, **kw)
     quiz = _quiz_turn(text, messages, t, conversation)
     if quiz is _MULTI_TO_MODEL:
         return None
@@ -59667,6 +59862,11 @@ def route_fields(res: Result) -> dict:
             out["open_place"] = res.open_place or ""
         if res.open_app_note:
             out["open_app_note"] = res.open_app_note
+    if res.default_apps:
+        # Directions, or a default-apps request, for the PHONE to act on
+        # (jarvis_default_apps.py). Additive: an app that does not know the
+        # key shows the words and does nothing.
+        out["default_apps"] = dict(res.default_apps)
     if res.story_book:
         out["story_book"] = res.story_book
     if res.screen_hiding is not None:

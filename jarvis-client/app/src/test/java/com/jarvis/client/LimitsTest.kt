@@ -393,6 +393,19 @@ class LimitsTest {
     }
 
     @Test
+    fun `a switch says On or Off, never no and its own name`() {
+        val switch = Limits.offered(body).first().copy(kind = "bool", title = "Quiet hours")
+        val off = switch.copy(value = kotlinx.serialization.json.JsonPrimitive(false), words = "no: Quiet hours")
+        val on = switch.copy(value = kotlinx.serialization.json.JsonPrimitive(true), words = "Quiet hours")
+        assertEquals("Off", Limits.valueWords(off))
+        assertEquals("On", Limits.valueWords(on))
+        assertTrue(Limits.switchSaysItAll(off))
+        // Words of its own are kept, and drawn.
+        assertEquals("only on Fridays", Limits.valueWords(on.copy(words = "only on Fridays")))
+        assertTrue(!Limits.switchSaysItAll(on.copy(words = "only on Fridays")))
+    }
+
+    @Test
     fun `the line above the rows promises no direction`() {
         // THE BUG THIS EXISTS FOR (found 2026-10-09). `Limits.LOOSEN_NOTE` is
         // drawn ONCE, above every row, and it used to end "Turning something

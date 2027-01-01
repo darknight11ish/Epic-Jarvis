@@ -27080,9 +27080,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 and not any(s.get("tool") == RETIREMENT_TOOL for s in steps)):
             try:
                 import jarvis_confidence as _JC
+                # A turn that brought its own text (shared, pasted) is answered
+                # from that text: "it uses things I have saved about you" was
+                # the wrong source (field test 2026-12-31).
                 _jc_line = _JC.after_answer(
                     _newest_user_text(messages), "".join(model_words), steps,
-                    getattr(watch, "facts", ()), _conf_verdict)
+                    () if watch.provenance else getattr(watch, "facts", ()),
+                    _conf_verdict)
                 if _jc_line and _jc_line not in "".join(model_words):
                     tell_owner(_jc_line)
             except ClientGone:

@@ -982,7 +982,8 @@ its own Settings code. A switch's value is `"on"` or `"off"`; `theme` is `"react
 PC app reads `floating_face`, `floating_click_through`, `progress_box`,
 `follow_system`, `heard_sound`, `open_bar_button` and `theme`; the phone reads
 `follow_system`, `heard_sound`, `keep_reading`, `theme`, `floating_bubble`, `pip`, `app_lock`,
-`private_lists`, `swipe_to_decide` and `unlock_method` (`"phone"`, `"fingerprint"`,
+`private_lists`, `swipe_to_decide`, `assistant_call` (`"listen"`, `"live_background"`,
+`"live_screen"` or `"chat"`: what the phone's power button does) and `unlock_method` (`"phone"`, `"fingerprint"`,
 `"atlas_pin"` or `"atlas_pattern"`; the phone asks for its current lock first, and a new
 PIN or pattern is typed on the phone only). A key the app does not keep is never sent to it
 (the answer says where the setting lives instead), and each app ignores any key or
@@ -7030,7 +7031,7 @@ repeating job then moves to its next time - never once per missed time.
 | Route | Body | Answers | Notes |
 |---|---|---|---|
 | `GET /api/schedule` | - | 200 `{"available": true, "now", "tz", "jobs": [job], "todo": [job], "went_off": [job], "lists": [{"name", "title", "open"}], "running", "limits"}`; 503 `{"available": false, "error": <exception name>}` without `jarvis_schedule.py` | Token + origin. `jobs`: timers, alarms, reminders and repeating jobs that are active, paused or waiting for a card, soonest first. `todo`: the open to-do items of every list, oldest first (each with its `list`). Since 2026-09-25 (21.9): `went_off` - timers, alarms and reminders that went off in the last hour and are not snoozed, newest first, at most five; `lists` - the named lists with open items. An older PC sends neither. Since 2026-12-03 a scheduled search's job also has `results`: up to 20 `{"found_at", "title", "url"}`, newest first, outside text to be shown as plain text only. |
-| `GET /api/schedule/upcoming` | - | 200 `{"available": true, "now", "tz", "generated_at", "days", "limit", "count", "truncated", "overdue", "today", "tomorrow", "this_week"}`; 503 `{"available": false, "error"}` | The ONE "Coming up" read both apps draw (PR-S2, 2026-11-30, 21.14): the PC decides the four groups, bounded to 40 rows; read-only behind the token, no card. |
+| `GET /api/schedule/upcoming` | - | 200 `{"available": true, "now", "tz", "generated_at", "days", "limit", "count", "truncated", "overdue", "today", "tomorrow", "this_week"}`; 503 `{"available": false, "error"}` | The ONE "Coming up" read both apps draw (PR-S2, 2026-11-30, 21.14): the PC decides the four groups, bounded to 40 rows; read-only behind the token, no card. A timer that has rung is not listed as overdue, and an overdue row always carries `when` words (2026-12-31). |
 | `GET /api/schedule?id=<id>` | - | 200 `{"available": true, "job": job}`; 404 `{"reason": "no_such_job"}` | ONE job - also one that went off in the last day (kept 24 hours). How an app reads a notification's words. |
 | `POST /api/schedule/add` | `{"kind": "todo", "text", "list"?}` (`list`: a named list, 21.9) · `{"kind": "timer", "seconds", "text"?}` · `{"kind": "alarm" \| "reminder", "at": <epoch seconds>, "text"?}` · `{"kind": "alarm" \| "reminder", "date": "YYYY-MM-DD", "time": "HH:MM", "text"?}` (since 2026-09-28, section 83: read on THIS PC's clock; 200 adds `"said"`, "Reminder set for 14:00 on Monday 12 October."; 400 for a time that has passed or a date not on the calendar) · `{"kind": "alarm" \| "reminder", "repeat": rule, "text"?}` · `{"kind": "reminder", ..., "action": {...}}` (a reminder that opens something or asks to run one task: 21.11) · `{"kind": "reminder", ..., "steps": [...]}` (a reminder with PARTS - a routine, 21.15) | 200 `{"ok": true, "job"}` - since 2026-09-26 also for a plain repeating alarm or reminder and the standby schedule, with `"waiting": false` and `"said"` naming the next times; **202** `{"ok": true, "waiting": true, "job", "said"}` for a repeat that waits for its card (a briefing), and since 2026-12-27 for anything that needs your yes before it is scheduled (21.19); 400 `{"ok": false, "error": <sentence>}`; 409 a list is full | No card for anything that goes off once, and (2026-09-26) none for a plain repeating alarm, reminder or standby schedule. A repeating briefing or "tell me when" raises ONE card and is set up only on its yes. Both apps add a to-do item here, a one-off reminder from "Photo to reminder" (section 83, the owner's tap),, and (since 2026-09-25) a morning briefing that repeats - `{"kind": "briefing", "repeat": rule}`, section 22; timers and reminders are said or typed to Atlas. Since 2026-11-03 a REMINDER may carry `"steps"` - up to twelve parts, each with its own time and its own buttons (21.15); a routine is still ONE job and still needs no card. |
 | `POST /api/schedule/act` | `{"id", "do": "pause" \| "resume" \| "delete" \| "done" \| "add_time" \| "snooze" \| "stop", "seconds"?}` · `{"do": "clear_list", "list", "count"}` · `{"do": "answer", "id", "button": <index>, "step"?: <index>}` (21.14, and 21.15 for `step`) · `{"do": "edit", "id", "steps"?: [...]\|null, "action"?: {...}\|null, ...}` (21.14) · `{"do": "allow", "id", "key", "value"}` (21.19) | 200 `{"ok": true, "id", "said"}` (`snooze` adds `"job"`: the copy, and `"already": true` when it was snoozed already; `answer` adds `"step"` for a routine); 404 `{"reason": "no_such_job"}`; 409 not possible for that job (`done` on a timer, pause on a to-do, time below nothing, snooze on something that has not gone off, a part that has not come up yet, and since 2026-10-14 every verb but `snooze` and `delete` on a job that has already gone off - "It has already gone off."); 400 anything else | `stop` (2026-12-23, the phone notification's Stop) ends this one time: a one-off that went off is deleted, a repeat keeps its schedule and leaves "Just went off", and a routine, a to-do or a "tell me when" is left alone. ONE job, at once, no card - it only makes things quieter, or (snooze) sets the same thing to go off once more. **No "delete all"**: `id` must be one job id (`s` and ten hex digits). The one other form is `clear_list` (21.9): every item on ONE named list, only with the `count` the app showed, never the to-do list. Both apps hold every one on a stale link. Deleting a repeat whose card is still up withdraws it: approving that card then sets nothing up. Since 2026-10-14 (DEF-008, the owner's decision) **`delete` also acts on a job that has gone off**: it is one the apps SHOW under "Just went off", and it is kept for `FIRED_KEEP` (a day), so the route reaches back the same day `snooze` does. `snooze` and `delete` are the two verbs routed before the scheduler's state gate; nothing else changed. |
@@ -12875,6 +12876,8 @@ shared text goes to the model as before.
   app or the settings file; changing it means editing `jarvis_sayable.py`
   and running `tools/gen_sayable_cases.py`.
 ## 42. Past approvals ("Activity") (added 2026-09-27)
+
+*Since 2026-12-31 each row also carries `notice.title`, added by `jarvis_card_risk`: the action's written title, or for a settings card asked for in chat the setting and its change (kept in `card-titles.json`, only those words, because the gate erases a card's detail once it is answered).*
 
 The owner's decision (`CLAUDE.md`, 2026-09-27, the answers to
 `docs/OWNER-QUESTIONS-2026-09-27.md`): "A read-only list of past approvals
@@ -19922,7 +19925,7 @@ and chat history":
 | Source | Block | Private | What |
 |---|---|---|---|
 | `reminders` | list | yes | the next alarms and reminders, soonest first (Coming up) |
-| `timers` | list | yes | running timers and time left |
+| `timers` | list | yes | running timers and when each ends ("ends 15:44"; a paused one shows the time left) |
 | `today` | list | yes | the Today cards showing now (§82) |
 | `todo` | list | yes | the to-do list itself (not a named list) |
 | `now_playing` | list | yes | the PC's own "Playing: ..." sentence (§74.2) |
@@ -48924,3 +48927,56 @@ at most; anything else is dropped by each client.
   controls and text boxes marked for it. Approval cards, password, key and
   token boxes are never on it. Typed words are put in the box, never sent.
 - The client says what it did or why not.
+
+## 296. Default apps and directions (added 2026-12-31)
+
+`backend/jarvis_default_apps.py` (shipped whole; its route is added by
+`jarvis_answer_style.install`, so there is no patch). Atlas opens the apps the
+device already uses unless the owner names another.
+
+**Chat and Atlas Live** (the fast path in `jarvis_quick.py`: the owner's own
+words only, no model tool, no card, so no web page, email or note can set a
+destination):
+
+- "open up my default maps app and take me to A and then to B", "directions to A
+  then B", "walk me to A", "... by bike", "... using Waze". At most 10 places.
+  "take me there" is asked back, never guessed.
+- "open my browser / email app / music app / texting app / default calendar /
+  maps". "open my calendar" still means Atlas's calendar.
+- "use Waze for driving" (also email, music, texting, calendar, browsing), "use
+  my default maps app again". Kept on the PC; no card.
+- "what are my default apps", "keep a list of my default apps", "refresh / delete
+  my default apps list", "ask Windows for my default apps each time".
+
+**Route fields.** On the PC a trip answers as `quick: "open_app"` with
+`open_app_kind: "maps"` and the link in `open_app` (the desktop opens only
+`https://www.google.com/maps` or a `.../maps/dir/?api=1&...` link). For a phone:
+`default_apps: {"do": "directions", "stops": [...], "mode": "driving" |
+"walking" | "bicycling" | "transit", "app": ""}`, or `{"do": "open", "category":
+..., "app": ""}`, or `{"do": "show" | "refresh" | "delete" | "ask"}`. An app
+that does not know the key shows the words and does nothing.
+
+**Several stops.** Only Google Maps' directions link takes them
+([Google's page](https://developers.google.com/maps/documentation/urls/get-started):
+`waypoints`, `|`-separated, up to 9, up to 3 in a mobile web browser). A `geo:`
+link and a Waze link carry one place, so with another maps app the phone opens
+the first stop and says which are still to go. Windows has no maps app of its
+own, so the PC uses Google Maps in the default browser. Opening the link sends
+the place names to Google, and the answer says so on the PC.
+
+**`GET /api/default-apps`** (token, same origin checks):
+`{"available", "mode": "ask"|"scan", "scanned_at", "categories": [{"id",
+"title", "kept", "yours"}]}`.
+
+**`POST /api/default-apps`** `{"do": "keep" | "refresh" | "ask" | "delete" |
+"forget_exception", "category"}`. `keep` raises one `change_own_config` card and
+looks nothing up before a yes; `ask` and `delete` remove the list at once. 409
+with the PC's sentence when nothing changed.
+
+**The setting** ("ask the system each time" or "keep a list") ships as **ask**:
+the owner has not picked a default between the two. Each device keeps its own
+choice and list (PC: `default-apps.json` in Atlas's settings folder; phone: its
+private storage, Settings, beside App control). Neither list is sent anywhere or
+read by a model. Apps are only opened: Atlas does not read or tap in them, and
+the `[phone_apps]` list (§176), which is about controlling apps over adb, is
+unchanged.

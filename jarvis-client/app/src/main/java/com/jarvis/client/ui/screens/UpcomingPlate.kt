@@ -83,7 +83,9 @@ fun UpcomingPlate(
     // screen that shows the list is the screen that keeps it alive.
     LaunchedEffect(Unit) { UpcomingNudge.ensure(context) }
 
-    Section(Upcoming.TITLE) {
+    // Not "Coming up": the card below it has that name, and Brain showed the
+    // same heading twice (field test 2026-12-31).
+    Section("Next 7 days") {
         Plate {
             Text(Upcoming.UNDER, style = MaterialTheme.typography.labelSmall,
                 color = chrome.textLo)

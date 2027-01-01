@@ -989,7 +989,10 @@ fun SettingsScreen(
 // always drawn. It never decides anything - every step still needs ONE card on
 // the PC. Its own line carries `drawn("app-control")`, the same search guard
 // every other section has (SettingsSearchTest holds that).
-            if (drawn("app-control")) item(key = "app-control") { AppControlSection(stale = stale) }
+            if (drawn("app-control")) item(key = "app-control") {
+                AppControlSection(stale = stale)
+                DefaultAppsSection()
+            }
 
             if (menus.shows("settings.web-search")) if (drawn("web-search")) if (menus.shows("settings.web-search")) item(key = "web-search") { MenuFrame(menus, "settings.web-search") { WebSearchSection(canAct = canAct) } }
 

@@ -94,22 +94,9 @@ internal fun ReachAtlasSection(
             if (noPc) Note(ReachWords.NEEDS_PC)
 
             if (held && !noPc) {
+                Note(ReachWords.chosen(security.assistantAction.label))
                 Gap(6)
-                val panel = PhoneExtras.Switch.PANEL in extras
-                SwitchRow(
-                    title = ReachWords.PANEL_TITLE,
-                    detail = ReachWords.PANEL,
-                    checked = panel,
-                    onChange = { JarvisRuntime.settings.setExtra(PhoneExtras.Switch.PANEL, it) },
-                )
-                if (panel) {
-                    SwitchRow(
-                        title = ReachWords.PANEL_LISTEN_TITLE,
-                        detail = ReachWords.PANEL_LISTEN,
-                        checked = PhoneExtras.Switch.PANEL_LISTEN in extras,
-                        onChange = { JarvisRuntime.settings.setExtra(PhoneExtras.Switch.PANEL_LISTEN, it) },
-                    )
-                }
+                Secondary(ReachWords.CHOOSE_CALL, modifier = Modifier.fillMaxWidth(), onClick = onOpenSecurity)
             }
 
             if (!noPc) ReadsToYou(extras)

@@ -164,7 +164,7 @@ fun ActivityPanelHost(
             steps = steps,
             current = current,
             activity = activity,
-            rows = ActivityPanel.rows(log, running = run?.endedMs == null && run != null),
+            rows = ActivityPanel.rows(ActivityPanel.ofRun(log, run), running = run?.endedMs == null && run != null),
             nowLines = taskNow.take(3).map(ActivityPanel::nowLine),
             pending = pending,
             controls = controls,

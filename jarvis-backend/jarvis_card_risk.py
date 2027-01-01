@@ -239,6 +239,80 @@ def card_words(row: dict) -> str:
     return str(row.get("prompt") or "")
 
 
+def _setting_card(row: dict) -> bool:
+    """A change_own_config card that names one settings switch."""
+    try:
+        import jarvis_card_words
+        return jarvis_card_words.setting_change(row) is not None
+    except Exception:
+        return False
+
+
+# --------------------------------------------------------------------------
+#   Past approvals: the card's name
+# --------------------------------------------------------------------------
+#
+# The gate erases a card's detail once it is answered, and `history()` sends
+# only the action name - so Past approvals read "change own config". While a
+# settings card waits, its TITLE (our own words: the setting's name and the two
+# values) is kept here under the card's id; every other row gets the action's
+# written title. Nothing else from a card is stored.
+
+_TITLES_LOCK = threading.Lock()
+_MAX_TITLES = 200
+
+
+def _titles_path() -> Path:
+    return _config_dir() / "card-titles.json"
+
+
+def _titles() -> dict:
+    try:
+        doc = json.loads(_titles_path().read_text(encoding="utf-8"))
+        return {str(k): str(v) for k, v in doc.items()}
+    except Exception:
+        return {}
+
+
+def _remember_title(row: dict) -> None:
+    try:
+        import jarvis_card_words
+        if not (_setting_card(row) or jarvis_card_words.voice_change(row)):
+            return
+        card = str(row.get("id") or "")
+        title = str((row.get("notice") or {}).get("title") or "")
+        if not (card and title):
+            return
+        with _TITLES_LOCK:
+            have = _titles()
+            if have.get(card) == title:
+                return
+            have[card] = title
+            while len(have) > _MAX_TITLES:
+                have.pop(next(iter(have)))
+            path = _titles_path()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(have), encoding="utf-8")
+            os.replace(tmp, path)
+    except Exception:
+        pass
+
+
+def name_history(rows: list) -> list:
+    """Give every past approval a `notice.title`. Never raises, drops no row."""
+    try:
+        import jarvis_card_words
+        have = _titles()
+        for row in rows:
+            title = (have.get(str(row.get("id") or ""))
+                     or jarvis_card_words.title_for(row.get("action")))
+            row.setdefault("notice", {"title": title})
+    except Exception:
+        pass
+    return rows
+
+
 def _email_facts(text: str) -> dict:
     """Recipients and attachment count from an email card's own lines. The
     header lines sit before the body mark, so an address typed inside the body
@@ -314,6 +388,12 @@ def reasons_for(row: dict, known: Optional[Callable[[], set]] = None) -> list:
             out.append(_reason("undo", HIGH if reach != "local" else MEDIUM,
                                "Can't be undone", "There is no undo for this.",
                                keep=True))
+    elif reversible == "hard" and _setting_card(row):
+        # The gate's row for change_own_config says "hard", which is about
+        # config files edited by hand. A settings switch can simply be set back.
+        out.append(_reason("undo", MEDIUM, "Can be switched back",
+                           "You can change it back in Settings. Anything done "
+                           "while it was changed stays done.", keep=True))
     elif reversible == "hard":
         out.append(_reason("undo", MEDIUM, "Hard to undo",
                            "It can be put back, but it takes work.", keep=True))
@@ -606,6 +686,7 @@ def decorate(rows: list) -> list:
     except Exception:
         pass
     for row in rows:
+        _remember_title(row)
         try:
             row["rating"] = rate(row)
         except Exception:
@@ -627,6 +708,12 @@ def install(gate=None) -> str:
 
     pending._jarvis_card_risk = True
     gate.pending = pending
+    past = getattr(gate, "history", None)
+    if callable(past):
+        def history(*args, **kwargs):
+            return name_history(past(*args, **kwargs))
+
+        gate.history = history
     return "  risk       Risk ratings on approval cards"
 
 

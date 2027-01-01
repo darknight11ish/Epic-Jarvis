@@ -157,8 +157,11 @@ export function valueFor(limit, value) {
 /** What a row says about the number it holds now. */
 export function rowWords(limit) {
   if (!limit) return "";
+  // A switch's own words from the PC are only its name again ("no: <name>"
+  // when off), so it reads on or off; a switch with words of its own keeps them.
+  const named = !limit.words || limit.words === limit.title || limit.words === `no: ${limit.title}`;
+  if (limit.kind === "bool" && named) return limit.value ? "on" : "off";
   if (limit.words) return limit.words;
-  if (limit.kind === "bool") return limit.value ? "on" : "off";
   if (limit.kind === "time") return String(limit.value || "");
   if (limit.kind === "words") return String(limit.value || "") || "none yet";
   return `${limit.value}${limit.unit ? " " + limit.unit : ""}`;
