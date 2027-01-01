@@ -6718,6 +6718,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _chat_picture_save(s)
     if got is not None:
         return got
+    got = _reminder_when_follow_up(s, said, now)
+    if got is not None:
+        return got
     got = _settings_adjust(s, said)
     if got is not None:
         return got
@@ -9970,6 +9973,22 @@ def _reminder(s: str, now: float) -> Optional[Intent]:
     when = parse_when(bare, now, "reminder")
     if when is not None:
         return Intent("reminder_set", {"text": "your reminder", "when": when})
+    # "remind me in 3 mins stretch" (field test 2026-12-31): a length of time
+    # and then the words, with no "to". This was left to the model, which made a
+    # TIMER of it. The longest run of words that is wholly a time wins.
+    words = bare.split()
+    if words[:1] == ["in"]:
+        for k in range(len(words) - 1, 1, -1):
+            when = parse_when(" ".join(words[:k]), now, "reminder")
+            if when is None:
+                continue
+            text = reminder_action_words(" ".join(words[k:]), now)
+            if (text and len(text) <= 300 and text not in (
+                    "it", "this", "that", "something", "things", "stuff", "time",
+                    "or so", "please", "ish")
+                    and words[k] not in ("to", "about", "that")):
+                return Intent("reminder_set", {"text": text, "when": when})
+            break
     # "set a reminder FOR <what> AT <when>" (2026-11-28, the owner's own shape).
     # The text comes BEFORE the time and there is no "to", so every branch above
     # missed it: "set a reminder for the meeting at 3 p.m." went to the model,
@@ -15247,6 +15266,20 @@ def _named_setting_in(text):
     if len(named) != 1:
         return None
     return named.pop()
+
+
+#: The model asking for a reminder's time: "When should I remind you?"
+_ASKED_WHEN = re.compile(r"(?:\bwhen\b|\bwhat time\b)[^.!]*\?", re.I)
+
+
+def _reminder_when_follow_up(s, said, now: float):
+    """"in 3 mins stretch" straight after Atlas asked when to remind (field
+    test 2026-12-31). It reached the model, which did nothing and said so.
+    Only after that question, so the sentence means nothing anywhere else."""
+    if not (said and s.startswith("in ") and "remind" in said.lower()
+            and _ASKED_WHEN.search(said)):
+        return None
+    return _reminder("remind me " + s, now)
 
 
 def _settings_follow_up(s, said):

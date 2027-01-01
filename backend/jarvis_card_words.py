@@ -57,6 +57,7 @@ from __future__ import annotations
 import json
 
 import re
+from typing import Optional
 
 #: What Atlas wants to do, finishing the sentence "Atlas wants to ...".
 #: Keyed on the gate's action names: jarvis_gate._RISK, [autonomy.tiers] in
@@ -1136,11 +1137,94 @@ def _short_enough(words: str) -> bool:
 _MODEL_REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}")
 
 
-def name_the_model(item, notice: dict) -> dict:
-    """`notice` with the new model's name in the title and the short line, for
-    the switch card only (the owner's choice, 2026-12-22: it also shows on the
-    lock screen). Anything that is not a plain model name leaves it unchanged."""
+#: A setting's value as the settings registry words it: "off", "on",
+#: "30 minutes". Nothing longer, and no quotes or line breaks.
+_SETTING_VALUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 .,:%'_-]{0,39}")
+
+
+def setting_change(item) -> Optional[tuple]:
+    """(setting name, value now, value asked for) for a settings card raised by
+    a chat request, else None. The NAME is looked up in the settings registry
+    by its key - our own table - never read off the card's words."""
     try:
+        if str(item.get("action") or "") != "change_own_config":
+            return None
+        detail = item.get("detail")
+        if isinstance(detail, str):
+            detail = json.loads(detail)
+        if detail.get("asked_in_chat") is not True:
+            return None
+        import jarvis_settings_registry as registry
+        name = registry.chat_title_for_key(str(detail.get("setting") or ""))
+        was, now = str(detail.get("was") or ""), str(detail.get("now") or "")
+        if not (name and _SETTING_VALUE.fullmatch(was)
+                and _SETTING_VALUE.fullmatch(now)):
+            return None
+        return name, was, now
+    except Exception:                               # noqa: BLE001
+        return None
+
+
+#: The voice check's own `detail.what` lines (jarvis_voice_enroll.py), and the
+#: words for the card's title. Looked up, never quoted: an unknown line leaves
+#: the title as it was.
+VOICE_CHANGES = {
+    "replace the enrolled owner voice print": "replace your trained voice",
+    "add to the enrolled owner voice print": "add to your trained voice",
+    "clear the saved voice training (the voice prints, the \"hey Atlas\" checks "
+    "and the live-adaptation notes)": "clear your voice training",
+    "change how closely a voice must match the owner's":
+        "change how closely a voice must match yours",
+    "turn on talk-to-type on this PC": "turn on talk-to-type on this PC",
+    "make the wake phrase more sensitive": "make the wake phrase more sensitive",
+    "use the newer, unmeasured voice-ID model": "use the newer, unmeasured voice-ID model",
+    "make the owner voice check looser": "make the voice check looser",
+}
+
+
+def voice_change(item) -> str:
+    """The title words for a voice-check card, else ""."""
+    try:
+        if str(item.get("action") or "") != "change_own_config":
+            return ""
+        detail = item.get("detail")
+        if isinstance(detail, str):
+            detail = json.loads(detail)
+        return VOICE_CHANGES.get(str(detail.get("what") or ""), "")
+    except Exception:                               # noqa: BLE001
+        return ""
+
+
+def name_the_model(item, notice: dict) -> dict:
+    """`notice` with what the card is about in the title and the short line:
+    the new model on the switch card (the owner's choice, 2026-12-22: it also
+    shows on the lock screen), and the setting and its change on a settings
+    card asked for in chat (field test 2026-12-31). Anything that is not one of
+    our own plain names leaves it unchanged."""
+    try:
+        change = setting_change(item)
+        if change:
+            name, was, now = change
+            # The gate's own line under the title is about config files
+            # ("revertible by editing back, if you know what it was"); the
+            # home-screen widget shows it, so it is replaced too.
+            body = ("Now: %s. Asked for: %s. You can change it back in "
+                    "Settings. " % (was, now))
+            if item.get("raised"):
+                body += ("Something in the text Atlas read tried to hurry you. ")
+            return dict(notice,
+                        body=body + "Nothing has happened yet.",
+                        title='%schange "%s": %s to %s' % (LEAD, name, was, now),
+                        summary='%schange "%s" from %s to %s.' % (LEAD, name, was, now))
+        words = voice_change(item)
+        if words:
+            body = "Nothing has happened yet."
+            if words.startswith(("replace ", "clear ")):
+                body = "What is saved now is deleted. " + body
+            if item.get("raised"):
+                body = "Something in the text Atlas read tried to hurry you. " + body
+            return dict(notice, title=LEAD + words, summary=LEAD + words + ".",
+                        body=body)
         if str(item.get("action") or "") != "switch_model":
             return notice
         detail = item.get("detail")

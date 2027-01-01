@@ -12876,6 +12876,8 @@ shared text goes to the model as before.
   and running `tools/gen_sayable_cases.py`.
 ## 42. Past approvals ("Activity") (added 2026-09-27)
 
+*Since 2026-12-31 each row also carries `notice.title`, added by `jarvis_card_risk`: the action's written title, or for a settings card asked for in chat the setting and its change (kept in `card-titles.json`, only those words, because the gate erases a card's detail once it is answered).*
+
 The owner's decision (`CLAUDE.md`, 2026-09-27, the answers to
 `docs/OWNER-QUESTIONS-2026-09-27.md`): "A read-only list of past approvals
 (title, Approved / Denied / Timed out, when, which device)." The ease-of-use
