@@ -29,6 +29,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -75,6 +76,7 @@ import com.jarvis.client.platform.DeviceSecure
 import com.jarvis.client.platform.PowerWatch
 import com.jarvis.client.voice.LiveRules
 import com.jarvis.client.voice.MicPress
+import com.jarvis.client.offline.speech.PhoneSpeechRules
 import com.jarvis.client.voice.VoiceSession
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
@@ -303,16 +305,44 @@ class AvatarOverlayService : Service() {
                 hideLive()
             }
         }
+        // Outside Live the face also acts out what this phone is doing itself:
+        // hearing, waiting for the answer, reading it out.
+        scope.launch {
+            combine(
+                JarvisRuntime.voice.phase,
+                JarvisRuntime.chat.streaming,
+                JarvisRuntime.face,
+                JarvisRuntime.faceOffline,
+                JarvisRuntime.liveStatus,
+            ) { phase, streaming, face, offline, live ->
+                if (LiveRules.onHere(live)) return@combine
+                val now = FloatingTalk.working(
+                    calm = !offline && face != FaceState.APPROVAL && face != FaceState.ERROR,
+                    hearing = phase == VoiceSession.Phase.CAPTURING,
+                    thinking = streaming || phase == VoiceSession.Phase.VERIFYING ||
+                        phase == VoiceSession.Phase.THINKING,
+                    speaking = phase == VoiceSession.Phase.SPEAKING,
+                )
+                faceView?.live = now?.let(::faceFor)
+            }.collect {}
+        }
         val settings = JarvisRuntime.settings
         looker = scope.launch {
             combine(
                 settings.floatingIconSize,
                 settings.floatingIconMotion,
                 WakeWordService.state,
-                JarvisRuntime.panelRun,
+                // A run on the PC, or a turn of this phone's own.
+                combine(
+                    JarvisRuntime.panelRun,
+                    JarvisRuntime.voice.phase,
+                    JarvisRuntime.chat.streaming,
+                ) { run, phase, streaming ->
+                    (run != null && run.endedMs == null) || streaming ||
+                        (phase != VoiceSession.Phase.OFF && phase != VoiceSession.Phase.CAPTURING)
+                },
                 PipPresence.up,
-            ) { size, motionOn, listening, run, pipUp ->
-                val working = run != null && run.endedMs == null
+            ) { size, motionOn, listening, working, pipUp ->
                 val move = floatingMotion(
                     motionOn = motionOn,
                     animatorsOn = ValueAnimator.areAnimatorsEnabled(),
@@ -645,6 +675,7 @@ class AvatarOverlayService : Service() {
         var here = 0.0 to 0.0
         var looks = 0
         var next = SystemClock.elapsedRealtime() + 40_000L
+        var askedWanted = 0L
         while (true) {
             if (!awake.value) {
                 // Asleep in a pocket: no timer at all until the phone is unlocked.
@@ -660,6 +691,23 @@ class AvatarOverlayService : Service() {
                 continue
             }
             delay(if (path.isEmpty()) HANG_TICK_MS else WALK_STEP_MS)
+            // The app stops this service when it is turned off, but only while
+            // one of its screens is up. It also stops itself, so no permanent
+            // notice stays behind for a figure that is Off or no longer allowed
+            // (the field test of 2026-12-31).
+            if (SystemClock.elapsedRealtime() - askedWanted >= HANG_TICK_MS) {
+                askedWanted = SystemClock.elapsedRealtime()
+                val wanted = FloatingTalk.stillWanted(
+                    canDraw = Settings.canDrawOverlays(this),
+                    iconOn = JarvisRuntime.settings.floatingAvatar.value == FloatingAvatarMode.OVERLAY,
+                    hanging = ExtrasNow.doc?.on("hang"),
+                    hangClosed = JarvisRuntime.settings.hangClosed.value,
+                )
+                if (!wanted) {
+                    stopSelf()
+                    return
+                }
+            }
             val x = ExtrasNow.doc
             val out = HangOut.wanted(x, JarvisRuntime.settings.hangClosed.value, System.currentTimeMillis()) &&
                 FloatingFaceView.faceNow() != null
@@ -1049,6 +1097,8 @@ class AvatarOverlayService : Service() {
             pcAnswered = voice.answered.value,
             canTalk = voice.status.value.canPushToTalk,
             cannotWhy = voice.status.value.listening.pushToTalkWhy,
+            linkUp = JarvisRuntime.link.value == LinkState.CONNECTED,
+            phoneHearsAway = PhoneSpeechRules.micWithoutLink(JarvisRuntime.phoneSpeechSettings(this).engine),
         )
         if (why != null) return say(why)
         // Live has the microphone already: the figure is being heard.
@@ -1141,11 +1191,19 @@ class AvatarOverlayService : Service() {
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            y = dp(CLOSE_FROM_BOTTOM_DP)
+            gravity = Gravity.TOP or Gravity.START
         }
+        // Off the figure: nothing is drawn over Atlas's face (the owner's rule).
+        // Out of sight until it has a size, so it never flashes in the corner.
+        view.alpha = 0f
         runCatching { windowManager.addView(view, lp) }
-            .onSuccess { listenChip = view }
+            .onSuccess {
+                listenChip = view
+                view.post {
+                    placeBeside(view)
+                    view.alpha = 1f
+                }
+            }
             .onFailure { Log.w(TAG, "could not add the listening line", it) }
     }
 
@@ -1198,12 +1256,7 @@ class AvatarOverlayService : Service() {
             },
             micOpen = micOpen,
         )
-        faceView?.live = when (now) {
-            FloatingTalk.Live.LISTENING -> FaceState.LISTENING
-            FloatingTalk.Live.THINKING -> FaceState.THINKING
-            FloatingTalk.Live.SPEAKING -> FaceState.SPEAKING
-            FloatingTalk.Live.WAITING -> null
-        }
+        faceView?.live = faceFor(now)
         val why = LiveRules.sign(
             JarvisRuntime.liveStatus.value,
             stale = JarvisRuntime.stale.value || JarvisRuntime.liveLinkDown,
@@ -1214,6 +1267,13 @@ class AvatarOverlayService : Service() {
         liveText?.let { if (it.text.toString() != words) it.text = words }
         liveQuiet?.visibility = if (now == FloatingTalk.Live.SPEAKING) View.VISIBLE else View.GONE
         placeLiveBar()
+    }
+
+    private fun faceFor(doing: FloatingTalk.Live): FaceState? = when (doing) {
+        FloatingTalk.Live.LISTENING -> FaceState.LISTENING
+        FloatingTalk.Live.THINKING -> FaceState.THINKING
+        FloatingTalk.Live.SPEAKING -> FaceState.SPEAKING
+        FloatingTalk.Live.WAITING -> null
     }
 
     private fun addLiveBar() {
@@ -1228,10 +1288,14 @@ class AvatarOverlayService : Service() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), 0, dp(6), 0)
             background = pill(badColor)
-            addView(words)
+            // On a narrow screen the words wrap, never the buttons.
+            addView(words, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            quiet.setSingleLine()
             addView(quiet)
             // Ending is never held and never asks.
-            addView(button(LiveRules.END_LIVE, chrome.badInk.toArgb()) { JarvisRuntime.liveEndNow() })
+            val end = button(LiveRules.END_LIVE, chrome.badInk.toArgb()) { JarvisRuntime.liveEndNow() }
+            end.setSingleLine()
+            addView(end)
         }
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -1253,7 +1317,10 @@ class AvatarOverlayService : Service() {
 
     /** Under the figure, or above it when it is low on the screen. */
     private fun placeLiveBar() {
-        val bar = liveBar ?: return
+        placeBeside(liveBar ?: return)
+    }
+
+    private fun placeBeside(bar: View) {
         val anchor = avatarParams ?: return
         val lp = bar.layoutParams as? WindowManager.LayoutParams ?: return
         val screen = resources.displayMetrics
@@ -1353,7 +1420,7 @@ class AvatarOverlayService : Service() {
         val lines = if (steps != null) TaskSteps.overlayLines(chip, steps, locked) else ActivityPanel.overlayLines(
             chip = chip,
             current = ActivityPanel.current(activity, JarvisRuntime.activityDetail.value),
-            rows = ActivityPanel.rows(JarvisRuntime.panelLog.value, running),
+            rows = ActivityPanel.rows(ActivityPanel.ofRun(JarvisRuntime.panelLog.value, run), running),
             locked = locked,
             clock = { Steps.clock(it) },
         )
