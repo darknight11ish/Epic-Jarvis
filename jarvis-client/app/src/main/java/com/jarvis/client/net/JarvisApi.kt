@@ -3215,6 +3215,10 @@ class JarvisApi(
     /** `POST /api/voice-stats/delete` - the whole timing history. Held on a stale link by the runtime. */
     suspend fun deleteVoiceStats(): ApiResult<DesktopWrite.Outcome> = postWrite(VoiceStats.DELETE_PATH, "{}")
 
+    /** `POST /api/voice-stats/recording` - off at once; on raises a card on the PC. */
+    suspend fun setVoiceRecording(enabled: Boolean): ApiResult<DesktopWrite.Outcome> =
+        postWrite(VoiceStats.RECORDING_PATH, VoiceStats.recordingBody(enabled))
+
     /**
      * `POST /api/voice-stats/phone` - the milliseconds of the Live answer this
      * phone just played ([VoiceStats.phoneBody]). The PC keeps them only for a

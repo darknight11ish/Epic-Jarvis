@@ -211,6 +211,147 @@ def _median(xs: Iterable) -> Optional[float]:
 #   The file
 # ==========================================================================
 
+# --- recording is OFF until the owner turns it on (2026-12-31) ---------------
+#
+# The owner's rule: all analytics logging is opt-in. Nothing below writes a row
+# unless `usage-history.json`, beside the log, says {"on": true}. A missing or
+# damaged file is OFF. Turning it on takes one approval card; off is immediate.
+# Nothing already recorded is deleted by turning it off (`clear()` does that).
+
+CONSENT_NAME = "usage-history.json"
+ACTION_ON = "usage_history_on"
+
+#: The same words wherever the switch is explained (both apps show them).
+EXPLAIN = ("Atlas keeps no usage history unless you turn this on. If you do, it keeps "
+           "numbers only: when each answer or voice turn happened, which AI model "
+           "answered, how long each step took, how much text it handled, and how often "
+           "speech was missed. Never your words or audio, and nothing from private or "
+           "Incognito chats. It stays on your PC. You can turn it off or delete it at "
+           "any time.")
+
+_CARD_LOCK = threading.RLock()
+_CARD: dict = {"pending": None}
+
+
+def consent_path(log_path: Optional[Path] = None) -> Path:
+    return (Path(log_path) if log_path else default_path()).with_name(CONSENT_NAME)
+
+
+def recording_on(log_path: Optional[Path] = None) -> bool:
+    try:
+        raw = json.loads(consent_path(log_path).read_text(encoding="utf-8"))
+        return isinstance(raw, dict) and raw.get("on") is True
+    except Exception:                                         # noqa: BLE001
+        return False
+
+
+def set_recording(on: bool, log_path: Optional[Path] = None) -> None:
+    p = consent_path(log_path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(json.dumps({"on": bool(on)}), encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def recording_status(log_path: Optional[Path] = None) -> dict:
+    with _CARD_LOCK:
+        waiting = _CARD["pending"] is not None
+    return {"on": recording_on(log_path), "waiting": waiting, "explain": EXPLAIN}
+
+
+def _tier(action: str) -> str:
+    try:
+        import jarvis_framework as fw
+        return str(fw.action_tier(action))
+    except Exception:                                         # noqa: BLE001
+        return "unknown"
+
+
+def _gate(action: str, detail: dict, prompt: str):
+    import jarvis_gate
+    return jarvis_gate.check(action, detail=detail, prompt=prompt)
+
+
+def _spawn(fn: Callable[[], None]) -> None:
+    threading.Thread(target=fn, name="jarvis-usage-history-card", daemon=True).start()
+
+
+def _lockdown() -> bool:
+    try:
+        import jarvis_asks_first
+        return bool(jarvis_asks_first.lockdown_on())
+    except Exception:                                         # noqa: BLE001
+        return False
+
+
+def _decide(pid: object, log_path, gate) -> None:
+    ok = False
+    try:
+        v = gate(ACTION_ON, {"what": "keep usage history (numbers only)"},
+                 "Turn on usage history. " + EXPLAIN)
+        get = (lambda k, d=None: v.get(k, d)) if isinstance(v, dict) else (
+            lambda k, d=None: getattr(v, k, d))
+        ok = (get("tier", "ask") == "ask" and get("allowed") is True
+              and get("outcome") in (None, "approved"))
+    except Exception:                                         # noqa: BLE001
+        ok = False
+    with _CARD_LOCK:
+        if _CARD["pending"] is not pid:
+            return                    # turned off while the card was up
+        try:
+            if ok and not _lockdown():
+                set_recording(True, log_path)
+        finally:
+            _CARD["pending"] = None
+
+
+def request_recording(enabled, *, path: Optional[Path] = None,
+                      gate: Optional[Callable] = None,
+                      tier_of: Optional[Callable[[str], str]] = None,
+                      spawn: Optional[Callable] = None,
+                      lockdown: Optional[Callable[[], bool]] = None) -> tuple:
+    """POST /api/voice-stats/recording {"enabled": bool}. (code, body). OFF at
+    once; ON through ONE approval card."""
+    if not isinstance(enabled, bool):
+        return 400, {"ok": False, "error": 'need {"enabled": true|false}'}
+
+    def out(code, message):
+        return code, {"ok": True, "message": message, **recording_status(path)}
+
+    if not enabled:
+        with _CARD_LOCK:
+            _CARD["pending"] = None   # approving a waiting card now does nothing
+            try:
+                set_recording(False, path)
+            except Exception as exc:                          # noqa: BLE001
+                return 500, {"ok": False,
+                             "error": f"could not save the setting ({type(exc).__name__})"}
+        return out(200, "Usage history is off. Nothing more is recorded. What was already "
+                        "kept stays until you delete it.")
+    if (lockdown or _lockdown)():
+        return 409, {"ok": False, "error": "Lockdown is on, so nothing can be loosened - "
+                                           "turn Lockdown off first."}
+    if recording_on(path):
+        return out(200, "Usage history is already on.")
+    tier = (tier_of or _tier)(ACTION_ON)
+    if tier != "ask":
+        return 503, {"ok": False, "error": (
+            f"{ACTION_ON} is tier {tier!r} in jarvis-framework.toml; this setting needs a "
+            f"person to say yes, so it must be 'ask'")}
+    with _CARD_LOCK:
+        if _CARD["pending"] is not None:
+            return out(202, "A card to turn this on is already waiting for your approval.")
+        pid = _CARD["pending"] = object()
+    try:
+        (spawn or _spawn)(lambda: _decide(pid, path, gate or _gate))
+    except Exception:                                         # noqa: BLE001
+        with _CARD_LOCK:
+            _CARD["pending"] = None
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return out(202, "Waiting for your approval. Nothing is recorded unless you approve "
+                    "the card, on your PC or phone.")
+
+
 class SpeedLog:
     """JSON lines, added at the end, oldest dropped past `MAX_BYTES`. Never raises: a speed log that can break an
     answer is worse than no speed log."""
@@ -221,6 +362,8 @@ class SpeedLog:
         self.path = Path(path) if path else default_path()
 
     def append(self, row: dict) -> bool:
+        if not recording_on(self.path):
+            return False              # usage history is opt-in: off writes nothing
         clean = _clean(row)
         if "kind" not in clean:
             return False
@@ -1576,10 +1719,12 @@ def stats(log: Optional[SpeedLog] = None, now: Optional[float] = None) -> dict:
                       "stages": _stages(_between(rows, start, end, "phone"), PHONE_WORDS)},
             "missed": [c for c in counts if c["count"]],
             "note": NOT_COUNTED,
+            "recording": recording_status((log or SpeedLog()).path),
         }
     except Exception as exc:
         return {"available": False, "why": f"The timing history could not be read "
-                                           f"({type(exc).__name__})."}
+                                           f"({type(exc).__name__}).",
+                "recording": recording_status((log or SpeedLog()).path)}
 
 
 def clear(log: Optional[SpeedLog] = None) -> tuple:

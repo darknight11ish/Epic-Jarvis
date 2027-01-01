@@ -157,6 +157,7 @@ PHONE_TEXT_ONLY = {
 CLASSIFICATION = {
     "/api/voice-stats": ("ported", "\"How Atlas is doing\" (2026-12-31): the voice and Live timing totals, numbers only. Desktop: a button under the speed lines in the Brain (src/voice-stats.js, src-tauri/src/voice_stats.rs). Phone: the same button in the model card (net/VoiceStats.kt, ui/screens/VoiceStatsSection.kt)."),
     "/api/voice-stats/delete": ("ported", "Delete the timing history, after an are-you-sure, on both apps; held on a stale link."),
+    "/api/voice-stats/recording": ("ported", "The usage history opt-in (2026-12-31): off by default, ON is one card, off at once. Desktop: the switch on the How Atlas is doing page (set_voice_stats_recording). Phone: the same switch and a one-time notice (ui/screens/VoiceStatsSection.kt)."),
     "/api/find": ("ported", "One search, \"Search my stuff\" in Find anything, on both apps: find-my-stuff.js and ui/screens/FindScreen.kt."),
     "/api/find/settings": ("ported", "Find old chats by meaning, one switch on both apps' Search everywhere section."),
     "/api/update/status": ("ported", "The PC's update state. The phone's Update Atlas plate reads it (ui/screens/UpdatePlate.kt); since 2026-12-24 the desktop's Updates card reads the failed-check choice and problem from it (update_care.rs). JARVIS-API sections 226 and 158.6."),

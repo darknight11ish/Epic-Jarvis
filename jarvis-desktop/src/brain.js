@@ -2934,6 +2934,15 @@ async function loadVoiceStats() {
     renderStats(box, view, {
       el,
       button,
+      onRecording: async (enabled) => {
+        try {
+          const done = await invoke("set_voice_stats_recording", { enabled });
+          toast((done && done.message) || (enabled ? "Waiting for your approval." : "Usage history is off."));
+        } catch (error) {
+          toast(String(error));
+        }
+        await loadVoiceStats();
+      },
       onDelete: async () => {
         try {
           const done = await invoke("delete_voice_stats");

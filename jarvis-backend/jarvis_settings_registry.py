@@ -1060,6 +1060,17 @@ def set_learn_paraphrase(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- usage history (jarvis_speed.py, 2026-12-31: all analytics is opt-in) --
+
+def set_usage_history(on: bool, *, peer=None, local=None) -> Outcome:
+    try:
+        import jarvis_speed as SP
+    except Exception:
+        return _missing("usage history")
+    code, out = SP.request_recording(bool(on))
+    return _say(code, out)
+
+
 # --- lights, plugs and fans without a card (jarvis_asks_first.py) ---------
 
 def set_lights_without_card(on: bool, *, peer=None, local=None) -> Outcome:
@@ -4179,6 +4190,12 @@ BOOL_SETTINGS: tuple = (
                 "saving facts even when Atlas had to reword them",
                 "facts in Atlas's own words", "reworded facts"),
                "learning", set_learn_paraphrase),
+    # Usage history (2026-12-31). The switch itself sits on the "How Atlas is
+    # doing" stats in the Brain window on both apps; ON is one card.
+    BoolSetting("usage_history",
+               ("usage history", "keeping usage history", "speed history",
+                "timing history", "usage stats", "recording usage"),
+               None, set_usage_history),
     BoolSetting("lights_without_card",
                ("lights without asking", "lights, plugs and fans without a card",
                 "lights without a card", "switching lights without asking"),

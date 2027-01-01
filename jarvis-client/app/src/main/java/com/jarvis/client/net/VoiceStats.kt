@@ -20,7 +20,39 @@ object VoiceStats {
     const val DELETE_PATH = "/api/voice-stats/delete"
     const val PHONE_PATH = "/api/voice-stats/phone"
 
+    const val RECORDING_PATH = "/api/voice-stats/recording"
+
     const val BUTTON = "How Atlas is doing"
+    const val TURN_ON = "Turn on usage history"
+    const val TURN_OFF = "Turn off usage history"
+    const val ON = "Usage history is on."
+    const val OFF = "Usage history is off. Nothing is recorded."
+    const val WAITING = "Waiting for your approval. Nothing is recorded until you approve the card."
+    const val NOTICE_TITLE = "Usage history is off"
+    const val WAKE_COUNT_ASK =
+        "Keep counts of how often this phone hears the wake phrase, how long it listens and the battery it uses? " +
+            "Numbers only, never audio or words. They stay on this phone, and you can reset them or stop at any time."
+
+    /** Where to find the switches, said once in the first notice. */
+    const val NOTICE_WHERE =
+        "You can turn it on, off or delete it on the Brain screen, under \"$BUTTON\". " +
+            "This phone's wake word counts are off too; their switch is with the voice settings."
+
+    /** The PC's opt-in switch and its own words for what is kept. */
+    data class Recording(val on: Boolean, val waiting: Boolean, val explain: String)
+
+    /** Null from a PC that has no opt-in switch. */
+    fun recording(body: JsonObject): Recording? {
+        val r = body["recording"] as? JsonObject ?: return null
+        val on = (r["on"] as? JsonPrimitive)?.booleanOrNull ?: return null
+        return Recording(
+            on = on,
+            waiting = (r["waiting"] as? JsonPrimitive)?.booleanOrNull == true,
+            explain = r.text("explain").orEmpty(),
+        )
+    }
+
+    fun recordingBody(enabled: Boolean): String = buildJsonObject { put("enabled", enabled) }.toString()
     const val PC_OFF = "Your PC can't be reached, so there are no figures to show. The phone keeps none."
 
     /** Byte for byte the desktop's MISSING (voice-stats.js). */
@@ -42,6 +74,7 @@ object VoiceStats {
         val figures: List<Figure>,
         val cards: List<Card>,
         val footer: List<String>,
+        val recording: Recording? = null,
     )
 
     private fun JsonObject.text(key: String): String? =
@@ -107,6 +140,7 @@ object VoiceStats {
                 body.text("records_start")?.let { "Records start on $it." } ?: "Nothing is recorded yet.",
                 body.text("note"),
             ),
+            recording = recording(body),
         )
     }
 

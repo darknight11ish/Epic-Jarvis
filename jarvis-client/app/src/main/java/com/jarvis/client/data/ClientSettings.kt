@@ -594,6 +594,16 @@ class ClientSettings(context: Context) : HostSource {
         get() = prefs.getString(KEY_WAKE_STATS, null)
         set(value) = prefs.edit { if (value == null) remove(KEY_WAKE_STATS) else putString(KEY_WAKE_STATS, value) }
 
+    /** "Hey Atlas" counting on this phone is opt-in: off until turned on. */
+    var wakeCountingOn: Boolean
+        get() = prefs.getBoolean("wake_counting_on", false)
+        set(value) = prefs.edit { putBoolean("wake_counting_on", value) }
+
+    /** The one-time "usage history is off" notice has been shown on this phone. */
+    var usageNoticeSeen: Boolean
+        get() = prefs.getBoolean("usage_notice_seen", false)
+        set(value) = prefs.edit { putBoolean("usage_notice_seen", value) }
+
     private val _wakeAway = MutableStateFlow(prefs.getBoolean(KEY_WAKE_AWAY, true))
 
     /**

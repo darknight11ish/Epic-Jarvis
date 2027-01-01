@@ -10,6 +10,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VoiceStatsTest {
+    @Test
+    fun theSwitchIsReadAndOnlyASentSwitchCounts() {
+        fun read(json: String) = com.jarvis.client.net.VoiceStats.recording(
+            kotlinx.serialization.json.Json.parseToJsonElement(json) as kotlinx.serialization.json.JsonObject,
+        )
+        org.junit.Assert.assertNull(read("""{"available": true}"""))
+        val off = read("""{"recording": {"on": false, "explain": "numbers only"}}""")!!
+        org.junit.Assert.assertFalse(off.on)
+        org.junit.Assert.assertEquals("numbers only", off.explain)
+        org.junit.Assert.assertEquals("""{"enabled":true}""", com.jarvis.client.net.VoiceStats.recordingBody(true))
+    }
+
     private fun parse(s: String) = VoiceStats.parse(Json.parseToJsonElement(s).jsonObject)
 
     @Test

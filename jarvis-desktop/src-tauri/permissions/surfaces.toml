@@ -1825,6 +1825,7 @@ description = "\"How Atlas is doing\": read the totals of the voice and answer t
 permissions = [
   "allow-get-voice-stats",
   "allow-delete-voice-stats",
+  "allow-set-voice-stats-recording",
 ]
 
 [[set]]

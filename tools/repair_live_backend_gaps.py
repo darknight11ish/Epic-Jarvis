@@ -2243,6 +2243,35 @@ SCREEN_HISTORY_NO_RULE = Repair(
 )
 
 
+#: Usage history (jarvis_speed.py, 2026-12-31): its one card row and its denial entry.
+USAGE_HISTORY_RISK = Repair(
+    name="usage-history-risk",
+    filename="jarvis_gate.py",
+    probes=('"usage_history_on": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-31): usage history, one card.\n"
+        '    "usage_history_on": ("yes", "local", "turns on usage history: this PC keeps numbers only about each answer and voice turn (when, which model, how long each step took, how much text, missed speech), never words or audio and nothing from private or Incognito chats; nothing is sent anywhere, and you can turn it off or delete it at any time"),\n'
+    ),
+    why="without this row the usage history card is classified as an unclassified action",
+)
+
+USAGE_HISTORY_NO_RULE = Repair(
+    name="usage-history-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"usage_history_on",  # jarvis_speed.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-31): a denied usage history card\n"
+        "    # answers that ONE card, never a standing rule.\n"
+        '    "usage_history_on",  # jarvis_speed.py acts only on tier "ask": ONE card to turn it on (2026-12-31)\n'
+    ),
+    why="without this entry a denied usage history card would offer to remember 'no' as a standing rule",
+)
+
+
 #: Booking and buying (jarvis_payments.py, 2026-12-12): its three card rows and its two
 #: denial entries. Same shape as the deep research rows below.
 PAYMENTS_RISK = Repair(
@@ -3872,7 +3901,7 @@ ROADMAP_PUSH_NO_RULE = Repair(
 
 REPAIRS = {r.name: r for r in (ROADMAP_PUSH_RISK, ROADMAP_PUSH_NO_RULE, MISSING_ROUTES, CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
                               VIEW_COPY_RISK, VIEW_COPY_NO_RULE, FILE_CLEANUP_RISK, FILE_CLEANUP_NO_RULE, STORY_LOOK_RISK, STORY_LOOK_TOOL_ACTION, STORY_ADD_RISK, STORY_ADD_NO_RULE, STORY_ADD_TOOL_ACTION,
-                              DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_CLOUD_RISK, HELPERS_CLOUD_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, BEDTIME_RISK, BEDTIME_NO_RULE, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+                              DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, USAGE_HISTORY_RISK, USAGE_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_CLOUD_RISK, HELPERS_CLOUD_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, BEDTIME_RISK, BEDTIME_NO_RULE, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

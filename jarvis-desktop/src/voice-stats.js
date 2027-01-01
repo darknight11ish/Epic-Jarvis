@@ -11,6 +11,28 @@ export const DELETE_ASK =
   "Delete the whole timing history on your PC? It also empties the speed lines " +
   "and token counts Atlas works out from it. This cannot be undone.";
 
+export const TURN_ON = "Turn on usage history";
+export const TURN_OFF = "Turn off usage history";
+
+/** The opt-in block: the PC's own words for what is kept, and the switch. */
+function recordingBlock(host, recording, { el, button, onRecording }) {
+  if (!recording || typeof recording.on !== "boolean") return;
+  const state = recording.waiting
+    ? "Waiting for your approval. Nothing is recorded until you approve the card."
+    : recording.on
+      ? "Usage history is on."
+      : "Usage history is off. Nothing is recorded.";
+  host.append(el("p", "model-speed", state), el("p", "model-speed", recording.explain || ""));
+  if (recording.waiting) return;
+  const row = el("div", "row-actions");
+  row.append(
+    button(recording.on ? TURN_OFF : TURN_ON, async () => {
+      await onRecording(!recording.on);
+    }, { live: !recording.on }),
+  );
+  host.append(row);
+}
+
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** "1.2 s", or a dash when there is nothing to show. */
@@ -50,8 +72,13 @@ export function headline(view) {
  * the Brain window's own, so the buttons grey out on a stale link like every
  * other. `onDelete` runs after the owner says yes.
  */
-export function renderStats(host, view, { el, button, onDelete, ask = (q) => window.confirm(q) }) {
+export function renderStats(
+  host,
+  view,
+  { el, button, onDelete, onRecording = async () => {}, ask = (q) => window.confirm(q) },
+) {
   host.replaceChildren();
+  recordingBlock(host, view && view.recording, { el, button, onRecording });
   if (!view || view.available !== true) {
     host.append(el("p", "empty", (view && view.why) || MISSING));
     return;

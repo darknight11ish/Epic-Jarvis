@@ -16,6 +16,7 @@ use crate::commands::{
 
 pub(crate) const STATS_PATH: &str = "/api/voice-stats";
 pub(crate) const DELETE_PATH: &str = "/api/voice-stats/delete";
+pub(crate) const RECORDING_PATH: &str = "/api/voice-stats/recording";
 
 /// What a backend without the page is told. `voice-stats.js` holds the same
 /// words (`MISSING`).
@@ -85,6 +86,30 @@ pub async fn delete_voice_stats(app: AppHandle) -> Result<serde_json::Value, Str
         .map_err(|e| backend_unreachable(&e, &base))?;
     let status = response.status().as_u16();
     let body = response.text().await.unwrap_or_default();
+    delete_answer(status, &body)
+}
+
+/// `POST /api/voice-stats/recording`. Off is immediate; on raises an approval
+/// card on the PC, so turning on is held on a stale link.
+#[tauri::command]
+pub async fn set_voice_stats_recording(
+    app: AppHandle,
+    enabled: bool,
+) -> Result<serde_json::Value, String> {
+    if enabled {
+        require_link_live(&app)?;
+    }
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(TIMEOUT))?
+        .post(format!("{base}{RECORDING_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .json(&serde_json::json!({ "enabled": enabled }))
+        .send()
+        .await
+        .map_err(|e| backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    // The same shape as the delete: `ok`, or the PC's own refusal.
     delete_answer(status, &body)
 }
 

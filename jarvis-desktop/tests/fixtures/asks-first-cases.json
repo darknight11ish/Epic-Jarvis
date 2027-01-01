@@ -3267,6 +3267,24 @@
        "tier": "ask",
        "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
+      },
+      {
+       "action": "usage_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "usage_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep usage history (numbers only, no words)",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -8675,6 +8693,24 @@
        "tier": "ask",
        "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
+      },
+      {
+       "action": "usage_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "usage_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep usage history (numbers only, no words)",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -14078,6 +14114,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep a searchable history of the words on your screen",
+       "windows_hello": false
+      },
+      {
+       "action": "usage_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "usage_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep usage history (numbers only, no words)",
        "windows_hello": false
       }
      ],
@@ -19498,6 +19552,24 @@
        "tier": "ask",
        "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
+      },
+      {
+       "action": "usage_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "usage_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep usage history (numbers only, no words)",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -24917,6 +24989,24 @@
        "tier": "ask",
        "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
+      },
+      {
+       "action": "usage_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "usage_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep usage history (numbers only, no words)",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -30328,6 +30418,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep a searchable history of the words on your screen",
+       "windows_hello": false
+      },
+      {
+       "action": "usage_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "usage_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep usage history (numbers only, no words)",
        "windows_hello": false
       }
      ],
@@ -35743,6 +35851,24 @@
        "tier": "ask",
        "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
+      },
+      {
+       "action": "usage_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "usage_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep usage history (numbers only, no words)",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -41154,6 +41280,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep a searchable history of the words on your screen",
+       "windows_hello": false
+      },
+      {
+       "action": "usage_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "usage_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep usage history (numbers only, no words)",
        "windows_hello": false
       }
      ],
@@ -46578,6 +46722,24 @@
        "tier": "ask",
        "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
+      },
+      {
+       "action": "usage_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "usage_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep usage history (numbers only, no words)",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -51997,6 +52159,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep a searchable history of the words on your screen",
+       "windows_hello": false
+      },
+      {
+       "action": "usage_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "usage_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep usage history (numbers only, no words)",
        "windows_hello": false
       }
      ],
@@ -57421,6 +57601,24 @@
        "tier": "ask",
        "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
+      },
+      {
+       "action": "usage_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "usage_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep usage history (numbers only, no words)",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -62832,6 +63030,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Keep a searchable history of the words on your screen",
+       "windows_hello": false
+      },
+      {
+       "action": "usage_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "usage_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep usage history (numbers only, no words)",
        "windows_hello": false
       }
      ],

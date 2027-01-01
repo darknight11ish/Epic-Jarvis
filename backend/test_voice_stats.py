@@ -41,6 +41,7 @@ import jarvis_voice_flow as F  # noqa: E402
 import jarvis_brain_reads as B  # noqa: E402
 
 SP._config_dir = lambda: Path(TMP)        # never the real settings folder
+SP.set_recording(True)                    # opt-in; section 6 tests it off
 
 FAILED, PASSED = [], []
 
@@ -193,6 +194,58 @@ check("deleting nothing is fine", SP.clear()[0] == 200)
 check("the paths the server listens on",
       B.VOICE_STATS_PATH in B.PATHS and B.VOICE_STATS_DELETE_PATH in B.POST_PATHS
       and B.VOICE_STATS_PHONE_PATH in B.POST_PATHS)
+
+# 6. opt-in: off writes nothing, on takes one card ------------------------------
+SP.consent_path().unlink()
+fresh()
+log = SP.SpeedLog()
+check("off by default", SP.recording_on() is False)
+check("off writes nothing, not even the file",
+      log.append({"kind": "voice", "first_audio_ms": 900}) is False
+      and not SP.default_path().exists())
+spoken()
+F.chat_started(keep=True)
+F.say_started().audio_ready(120)
+F.note_missed("too_short", "talk", "phone")
+check("off: a spoken turn and missed speech leave no file", not SP.default_path().exists())
+check("the page says it is off and what would be kept",
+      SP.stats()["recording"]["on"] is False and "unless you turn this on" in SP.EXPLAIN)
+
+cards = []
+
+
+def card(outcome):
+    def gate(action, detail, prompt):
+        cards.append((action, prompt))
+        return {"tier": "ask", "allowed": outcome == "approved", "outcome": outcome}
+    return gate
+
+
+now_run = dict(tier_of=lambda a: "ask", spawn=lambda fn: fn(), lockdown=lambda: False)
+SP.request_recording(True, gate=card("denied"), **now_run)
+check("a denied card leaves it off", SP.recording_on() is False and len(cards) == 1)
+code, out = SP.request_recording(True, gate=card("approved"), **now_run)
+check("an approved card turns it on", SP.recording_on() is True and cards[-1][0] == SP.ACTION_ON)
+check("the card carries the plain words", SP.EXPLAIN in cards[-1][1])
+log.append({"kind": "voice", "first_audio_ms": 900})
+code, out = SP.request_recording(False)
+check("off at once, no card, history kept",
+      code == 200 and out["on"] is False and len(cards) == 2 and len(rows()) == 1)
+waiting = []
+SP.request_recording(True, gate=card("approved"), tier_of=lambda a: "ask",
+                     spawn=waiting.append, lockdown=lambda: False)
+SP.request_recording(False)
+waiting[0]()
+check("approving a withdrawn card does nothing", SP.recording_on() is False)
+check("not a yes-or-no is refused", SP.request_recording("yes")[0] == 400)
+check("refused unless the tier is ask",
+      SP.request_recording(True, tier_of=lambda a: "auto", lockdown=lambda: False)[0] == 503)
+check("Lockdown refuses", SP.request_recording(True, lockdown=lambda: True)[0] == 409)
+SP.consent_path().write_text("not json", encoding="utf-8")
+check("a damaged file reads as off", SP.recording_on() is False)
+code, out = B.handle_post(B.VOICE_STATS_RECORDING_PATH, {"enabled": False})
+check("the route answers", code == 200 and out["on"] is False
+      and B.VOICE_STATS_RECORDING_PATH in B.POST_PATHS, out)
 
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

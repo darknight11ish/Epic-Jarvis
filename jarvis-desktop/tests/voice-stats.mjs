@@ -46,6 +46,18 @@ said = true;
 await del.click();
 assert.deepEqual(calls, ["del"]);
 
+const flips = [];
+const rec = { on: false, waiting: false, explain: "numbers only" };
+const opts = { el: node, button, onDelete: async () => {}, onRecording: async (on) => flips.push(on) };
+renderStats(host, { ...view, recording: rec }, opts);
+assert.ok(words(host).includes("Nothing is recorded"));
+assert.ok(words(host).includes("numbers only"));
+await host.children[2].children[0].click();
+assert.deepEqual(flips, [true]);
+renderStats(host, { ...view, recording: { ...rec, on: true } }, opts);
+await host.children[2].children[0].click();
+assert.deepEqual(flips, [true, false]);
+
 renderStats(host, { available: false }, { el: node, button, onDelete: async () => {} });
 assert.ok(words(host).includes(MISSING));
 console.log("voice-stats: ok");

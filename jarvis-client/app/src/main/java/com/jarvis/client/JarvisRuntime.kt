@@ -6351,6 +6351,20 @@ object JarvisRuntime {
                 (com.jarvis.client.net.VoiceStats.PC_OFF + " " + describe(r.error))
         }
 
+    /** The usage history switch, or null if the PC cannot be asked. */
+    suspend fun usageRecording(): com.jarvis.client.net.VoiceStats.Recording? =
+        (api.voiceStats() as? ApiResult.Ok)?.let { com.jarvis.client.net.VoiceStats.recording(it.value) }
+
+    /** Turn the usage history on (one card) or off (at once). @return the sentence to show. */
+    suspend fun setUsageRecording(on: Boolean): String {
+        actionBlocker()?.let { return it }
+        return when (val r = writeNoticingCards { api.setVoiceRecording(on) }) {
+            is ApiResult.Ok ->
+                if (on) com.jarvis.client.net.VoiceStats.WAITING else com.jarvis.client.net.VoiceStats.OFF
+            is ApiResult.Failed -> "Nothing was changed. " + describe(r.error)
+        }
+    }
+
     /** Delete the timing history. @return the sentence to show. */
     suspend fun deleteVoiceStats(): String {
         actionBlocker()?.let { return it }

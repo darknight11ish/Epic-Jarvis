@@ -1929,6 +1929,7 @@ pub fn run() {
             // "How Atlas is doing" (voice_stats.rs): the Brain window only.
             voice_stats::get_voice_stats,
             voice_stats::delete_voice_stats,
+            voice_stats::set_voice_stats_recording,
             // Settings' "Show me where to click" (2026-12-13; backend
             // jarvis_show_where.py): the switch, read and changed - at once,
             // no card and never held on a stale link. Settings window only.

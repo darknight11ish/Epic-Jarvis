@@ -188,6 +188,7 @@ PHONE_TEXTS_PATH = "/api/phone/texts"
 VOICE_STATS_PATH = "/api/voice-stats"
 VOICE_STATS_DELETE_PATH = "/api/voice-stats/delete"
 VOICE_STATS_PHONE_PATH = "/api/voice-stats/phone"
+VOICE_STATS_RECORDING_PATH = "/api/voice-stats/recording"
 PATHS = (SEARCH_PATH, FACT_HISTORY_PATH, CONVERSATION_FACTS_PATH, PC_HELP_PATH,
          FACT_CHAT_PATH, COCKPIT_PATH, GUARDIAN_SNAPSHOTS_PATH,
          GUARDIAN_DIFF_PATH, SELECTION_PATH, PEOPLE_DOSSIER_PATH,
@@ -235,12 +236,14 @@ MAX_TEXTS_BYTES = 128 * 1024
 #: behind the EXISTING undo_action card; from the phone too since 2026-12-12).
 #: The message pin route (MESSAGE_PIN_PATH) joined 2026-12-12.
 POST_PATHS = (COCKPIT_PATH, GUARDIAN_RESTORE_PATH, MESSAGE_PIN_PATH,
-              PHONE_TEXTS_PATH, VOICE_STATS_DELETE_PATH, VOICE_STATS_PHONE_PATH)
+              PHONE_TEXTS_PATH, VOICE_STATS_DELETE_PATH, VOICE_STATS_PHONE_PATH,
+              VOICE_STATS_RECORDING_PATH)
 
 #: The POST routes whose refusals are a plain {"ok": false} (the others are
 #: the file guardian's restore, which answers in its own shape).
 JSON_POSTS = (COCKPIT_PATH, MESSAGE_PIN_PATH, PHONE_TEXTS_PATH,
-              VOICE_STATS_DELETE_PATH, VOICE_STATS_PHONE_PATH)
+              VOICE_STATS_DELETE_PATH, VOICE_STATS_PHONE_PATH,
+              VOICE_STATS_RECORDING_PATH)
 
 
 def _from_this_pc(peer, local) -> bool:
@@ -556,6 +559,14 @@ def handle_post(path: str, body, *, peer=None, local=None, gate=None) -> tuple:
         try:
             import jarvis_speed
             return jarvis_speed.clear()
+        except Exception as exc:
+            return 503, {"ok": False, "error": type(exc).__name__}
+    if path == VOICE_STATS_RECORDING_PATH:
+        # Off at once; on raises one card (the owner's opt-in rule).
+        try:
+            import jarvis_speed
+            enabled = body.get("enabled") if isinstance(body, dict) else None
+            return jarvis_speed.request_recording(enabled, gate=gate)
         except Exception as exc:
             return 503, {"ok": False, "error": type(exc).__name__}
     if path == VOICE_STATS_PHONE_PATH:
