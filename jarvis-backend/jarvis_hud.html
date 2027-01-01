@@ -10760,7 +10760,8 @@ async function boot(){
         : '<b>Not connected.</b> Atlas on your PC is not answering yet. '
           + 'The map and replies shown are samples until it does.';
     }
-    addMessage("system", status
+    // Kept, so `hostWarn` can correct it once the model answers.
+    S.offlineNote = addMessage("system", status
       ? "The PC is up, but its local model is not running yet. Everything below is sample data until it is."
       : "Not connected to Atlas on your PC yet. Check that Atlas is running there. Everything below is sample data until it is.");
   } else {
@@ -11024,6 +11025,11 @@ function hostWarn(){
   paintLaneConnectNow();
   const banner = document.getElementById("banner");
   if(banner && S.ollama === true) banner.classList.remove("on");
+  // The conversation's own note goes out of date the same way (2026-12-31).
+  if(S.ollama === true && S.offlineNote){
+    S.offlineNote.textContent = "The local model is running now. Any sample reply above was not from Atlas.";
+    S.offlineNote = null;
+  }
   const sub = document.getElementById("brand-sub");
   if(!sub) return;
   const modelUp = S.ollama !== false;
