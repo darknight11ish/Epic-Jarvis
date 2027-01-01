@@ -6885,7 +6885,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
 
     # --- "ring my phone" (jarvis_find_phone.py) and Lockdown (jarvis_asks_first.py) ----
-    got = _find_phone(s) or _lockdown(s) or _trusted(s)
+    got = _find_phone(s) or _close_apps(s, now) or _lockdown(s) or _trusted(s)
     if got is not None:
         return got
 
@@ -10662,6 +10662,139 @@ def _find_phone(s: str) -> Optional[Intent]:
         return None
     name = (m.group("name") or m.group("name2") or m.group("name3") or "").strip()
     return Intent("phone_ring", {"named": bool(name) and name not in ("own", "android")})
+
+
+#: Closing apps on the phone (jarvis_close_apps.py, 2026-12-31). Whole
+#: sentences only, and the phone must be named ("on my phone", "phone apps",
+#: "background apps"): "close Spotify" alone is left to the model.
+_ON_PHONE = r"(?:\s+on\s+(?:my|the)\s+phone)"
+_CLOSE_ALL = re.compile(
+    r"(?:(?:please|can you|could you)\s+)*(?:close|force[- ]?stop|kill|shut down)\s+"
+    r"(?:all\s+)?(?:of\s+)?(?:(?:my|the)\s+)?"
+    r"(?:(?:phone(?:'s)?\s+(?:background\s+)?apps?)|(?:background\s+apps?)" + _ON_PHONE + r"?"
+    r"|(?:apps?" + _ON_PHONE + r"))(?:\s+(?:now|please))?")
+_CLOSE_ONE = re.compile(
+    r"(?:(?:please|can you|could you)\s+)*(?:close|force[- ]?stop|kill)\s+"
+    r"(?P<app>[a-z0-9' .+&-]{1,40}?)" + _ON_PHONE + r"(?:\s+(?:now|please))?")
+_CLOSE_LIST = re.compile(
+    r"(?:which|what)\s+apps\s+can\s+you\s+close(?:" + _ON_PHONE + r")?"
+    r"|(?:show|list)\s+(?:me\s+)?(?:my\s+)?(?:close\s+list|apps\s+you\s+can\s+close)")
+_CLOSE_DID = re.compile(
+    r"(?:what|which\s+apps)\s+(?:did|have)\s+you\s+close[d]?(?:" + _ON_PHONE + r")?(?:\s+today)?")
+_BATTERY = re.compile(
+    r"(?:what(?:'s|\s+is)?|which\s+apps?(?:\s+(?:is|are))?)\s+(?:using|draining|eating|killing)\s+"
+    r"(?:up\s+)?(?:my|the)\s+(?:phone(?:'s)?\s+)?battery(?:\s+on\s+my\s+phone)?"
+    r"|why\s+is\s+(?:my|the)\s+(?:phone(?:'s)?\s+)?battery\s+(?:draining|going\s+so\s+fast)")
+#: "close my phone apps every night at 11": the same shapes as "open X at 5pm".
+_CLOSE_LATER_WHAT = (r"(?:close|force[- ]?stop)\s+(?:all\s+)?(?:(?:my|the)\s+)?"
+                     r"(?:(?P<all>phone\s+apps|background\s+apps|apps" + _ON_PHONE + r"|"
+                     r"apps\s+on\s+my\s+close\s+list)|(?P<app>[a-z0-9' .+&-]{1,40}?)"
+                     + _ON_PHONE + r")")
+_CLOSE_LATER = (
+    re.compile(r"(?:please\s+)?" + _CLOSE_LATER_WHAT + r"\s+(?P<when>(?:at|in|every|tonight|"
+               r"tomorrow|on|daily|each)\b.+)"),
+    re.compile(r"(?:please\s+)?(?P<when>(?:at|in|every|tonight|tomorrow|on|daily|each)\b.+?),?\s+"
+               + _CLOSE_LATER_WHAT),
+)
+
+
+def _close_later(s: str, now: float) -> Optional[Intent]:
+    import jarvis_preapproval as PA
+    text, allow = PA.split_allow(s)
+    if "newer_version" in allow:
+        return None
+    for pattern in _CLOSE_LATER:
+        m = pattern.fullmatch(text)
+        if not m:
+            continue
+        which = "all" if m.group("all") else (m.group("app") or "").strip()
+        timed = _reminder(f"remind me to close phone apps {m.group('when')}", now)
+        if timed is None or timed.f.get("text") != "close phone apps" or "when" not in timed.f:
+            continue
+        f = {"text": "close phone apps", "when": timed.f["when"], "close_apps": which}
+        if allow:
+            f["allow"] = allow
+        return Intent("reminder_set", f)
+    return None
+
+
+def _close_apps(s: str, now: float) -> Optional[Intent]:
+    text = s.strip(" .!?")
+    if _CLOSE_LIST.fullmatch(text):
+        return Intent("close_apps_list")
+    if _CLOSE_DID.fullmatch(text):
+        return Intent("close_apps_did")
+    if _BATTERY.fullmatch(text):
+        return Intent("phone_battery")
+    later = _close_later(text, now)
+    if later is not None:
+        return later
+    if _CLOSE_ALL.fullmatch(text):
+        return Intent("close_apps_now", {"which": "all"})
+    m = _CLOSE_ONE.fullmatch(text)
+    if m:
+        app = m.group("app").strip()
+        # "close the window on my phone" is not an app: only a listed name.
+        try:
+            import jarvis_close_apps
+            if not jarvis_close_apps.known(app):
+                return None
+        except Exception:
+            return None
+        return Intent("close_apps_now", {"which": app})
+    return None
+
+
+BATTERY_SAID = ("Atlas cannot see what is using your phone's battery - Android keeps that to "
+                "itself. On the phone, open Atlas, Settings, Close apps and press Battery "
+                "use, or open Android's Settings, then Battery.")
+CLOSE_APPS_MISSING = ("This PC's Atlas is missing this feature. In PowerShell on the PC, in "
+                      "the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.")
+
+
+def _run_close_apps(intent: Intent) -> Result:
+    n = intent.name
+    if n == "phone_battery":
+        return Result(BATTERY_SAID, n)
+    try:
+        import jarvis_close_apps as CA
+    except Exception:
+        return Result(CLOSE_APPS_MISSING, n)
+    if n == "close_apps_did":
+        return Result(CA.last_words(), n, private=True)
+    if n == "close_apps_list":
+        got = CA.view()
+        if not got["apps"]:
+            return Result(CA.EMPTY if got["on"] else CA.OFF, n)
+        said = "I can close " + CA.names(got["apps"]) + " on your phone."
+        return Result(said if got["on"] else said + " Closing apps is switched off just now.", n)
+    _started, said = CA.request(str(intent.f.get("which") or "all"))
+    return Result(said, n)
+
+
+def _set_close_apps(w: When, which: str, sched, now: float, n: str,
+                    allow: Optional[dict] = None) -> Result:
+    """"close my phone apps every night at 11": one card now, none then."""
+    import jarvis_schedule as S
+    action = {"kind": "close-apps", "apps": which}
+    text = "close phone apps" if which == "all" else f"close {which} on the phone"
+    extra = {"allow": allow} if allow else {}
+    try:
+        if w.rule is not None:
+            j = sched.add_repeat("reminder", w.rule, text, source="quick", action=action,
+                                 **extra)
+            when = S.rule_words(j.get("rule") or w.rule)
+        elif w.passed:
+            return Result(f"{S.when_words(w.at, now)} has already passed. Say another time.", n)
+        else:
+            j = sched.add_at("reminder", w.at, text, source="quick", action=action, **extra)
+            when = S.when_words(w.at, now)
+    except (ValueError, OverflowError) as exc:
+        return Result(S._sentence(exc), n)
+    return Result(f"{when}: there is a card on your screen. Approve it now and the apps are "
+                  "closed then without asking again, unless your list changes. The phone "
+                  "has to be connected at that time.", n, [j["id"]], made=[j["id"]],
+                  what="closing apps on your phone", nouns=("reminder",))
 
 
 #: "Watch with me" (jarvis_screen.py, 2026-09-29). Whole sentences only.
@@ -55749,6 +55882,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_storage_cleanup(intent)
     if n == "medical_status":
         return _run_medical_status(intent)
+    if n in ("close_apps_now", "close_apps_list", "close_apps_did", "phone_battery"):
+        return _run_close_apps(intent)
     if n in ("phone_ring", "phone_stop"):
         return _run_find_phone(intent)
     if n.startswith("lockdown_"):
@@ -55864,6 +55999,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return Result(("One alarm: " if len(alarms) == 1 else f"{len(alarms)} alarms: ")
                       + words + ".", n, [a["id"] for a in alarms[:5]])
     if n == "reminder_set":
+        if f.get("close_apps"):
+            return _set_close_apps(f["when"], f["close_apps"], sched, now, n,
+                                   f.get("allow"))
         if f.get("open_app"):
             return _set_open_app(f["when"], f["text"], f["open_app"], sched, now, n,
                                  allow=f.get("allow"))
@@ -59092,7 +59230,7 @@ def _answer_unchecked(body, *, sched=None, now: Optional[float] = None,
         if intent is None or intent.name not in UNCHECKED_INTENTS:
             return None
         # A "reminder" that opens an app or starts an update is not a reminder.
-        if any(intent.f.get(k) for k in ("open_app", "update", "allow")):
+        if any(intent.f.get(k) for k in ("open_app", "close_apps", "update", "allow")):
             return None
         if _switched_off_addon(intent.name):
             return None

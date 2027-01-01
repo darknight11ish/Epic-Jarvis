@@ -68,6 +68,8 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- "Close apps" (platform/CloseAppsShizuku.kt): is Shizuku installed? -->
+        <package android:name="moe.shizuku.privileged.api" />
         <!-- Telephony.Sms.getDefaultSmsPackage (§61's SMS exclusion,
              NotificationAllowListStore.kt / PhoneNotificationListenerService
              .kt): Android 11+ package visibility hides which app answers
@@ -1157,5 +1159,16 @@
             </intent-filter>
         </activity-alias>
         <!-- APPLE-WATCH-BRIDGE (end: components) -->
+        <!-- Shizuku (dev.rikka.shizuku, Apache-2.0) hands Atlas its connection
+             here. Only the shell user holds the permission, so no other app can
+             call it. Used for "Close apps" only. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
     </application>
 </manifest>

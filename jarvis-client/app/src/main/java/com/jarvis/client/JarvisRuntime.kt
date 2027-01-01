@@ -4982,6 +4982,9 @@ object JarvisRuntime {
             // only while the switch here is on; see [answerTextsRequest].
             com.jarvis.client.net.PhoneTexts.EVENT -> answerTextsRequest(event.data)
 
+            // An approved close (net/CloseApps.kt). See [onCloseApps].
+            com.jarvis.client.net.CloseApps.EVENT -> onCloseApps(event.data)
+
             com.jarvis.client.net.Handsfree.EVENT_CARD,
             com.jarvis.client.net.Handsfree.EVENT_COMMAND,
             com.jarvis.client.net.Handsfree.EVENT_RESULT,
@@ -12193,6 +12196,82 @@ object JarvisRuntime {
      * outbox replay relies on.
      */
     private val jobsShown = LinkedHashSet<String>()
+
+    /** `GET /api/phone/close`, or null when the PC cannot answer. */
+    suspend fun closeAppsView(): com.jarvis.client.net.CloseApps.View? =
+        (api.probe(com.jarvis.client.net.CloseApps.PATH) as? ApiResult.Ok)
+            ?.let { com.jarvis.client.net.CloseApps.view(it.value) }
+
+    /** One change or one close, and the PC's own sentence about it. */
+    suspend fun closeAppsChange(body: String): String {
+        if (!linkLive()) return com.jarvis.client.net.CloseApps.STALE
+        val (status, answer) = api.closeApps(body)
+        val said = listOf("said", "error").firstNotNullOfOrNull {
+            (answer?.get(it) as? JsonPrimitive)?.takeIf { p -> p.isString }?.content
+        }
+        return said ?: if (status == 0) "Your PC did not answer." else "Your PC's Atlas cannot do this yet. Update it."
+    }
+
+    /** Why this phone will never close [pkg], or null: the fixed list, then
+     * banks, password managers and Atlas, then the home screen and keyboard. */
+    fun closeRefusal(context: android.content.Context, store: com.jarvis.client.data.AppControlStore, pkg: String): String? {
+        com.jarvis.client.net.CloseApps.never(pkg)?.let { return it }
+        store.neverRead(pkg, emptySet())?.let { return it }
+        val home = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+        if (context.packageManager.resolveActivity(home, 0)?.activityInfo?.packageName == pkg) return "your home screen"
+        val keyboard = android.provider.Settings.Secure.getString(
+            context.contentResolver,
+            android.provider.Settings.Secure.DEFAULT_INPUT_METHOD,
+        )
+        if (keyboard?.substringBefore('/') == pkg) return "your keyboard"
+        if (android.provider.Telephony.Sms.getDefaultSmsPackage(context) == pkg) return "your messages app"
+        val telecom = context.getSystemService(android.telecom.TelecomManager::class.java)
+        if (telecom?.defaultDialerPackage == pkg) return "the phone dialer"
+        // A part of Android with no icon of its own (Bluetooth, NFC and so on).
+        val info = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull()
+        if (info == null) return "not installed on this phone"
+        val system = info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
+        if (system && context.packageManager.getLaunchIntentForPackage(pkg) == null) return "a part of Android"
+        return null
+    }
+
+    /** The close ids already collected here. */
+    private val closesHeard = LinkedHashSet<String>()
+
+    /**
+     * An approved close: collect it once from the PC and force-stop only what
+     * it names and this phone allows. Nothing runs on a stale link or for an
+     * old event; a failure is said in a notification.
+     */
+    private fun onCloseApps(data: kotlinx.serialization.json.JsonElement?) {
+        val ring = com.jarvis.client.net.CloseApps.parseRing(data as? JsonObject) ?: return
+        val context = appContext ?: return
+        if (!linkLive() || !com.jarvis.client.net.CloseApps.fresh(ring, System.currentTimeMillis() / 1000.0)) return
+        val fresh = synchronized(closesHeard) {
+            if (closesHeard.size > 100) closesHeard.clear()
+            closesHeard.add(ring.id)
+        }
+        if (!fresh) return
+        scope.launch(Dispatchers.IO) {
+            val (status, job) = api.closeApps(com.jarvis.client.net.CloseApps.claim(ring.id))
+            if (status != 200) return@launch
+            val apps = com.jarvis.client.net.CloseApps.apps(job)
+            val store = com.jarvis.client.data.AppControlStore(context)
+            val refused = apps.associateWith { closeRefusal(context, store, it.packageName) }
+            val allowed = apps.filter { refused[it] == null }
+            val done = allowed.zip(
+                com.jarvis.client.platform.CloseAppsShizuku.forceStop(context, allowed.map { it.packageName }),
+            ).toMap()
+            val results = apps.map { it to (done[it] ?: com.jarvis.client.net.CloseApps.REFUSED) }
+            api.closeApps(com.jarvis.client.net.CloseApps.report(ring.id, results))
+            val failed = results.firstOrNull { it.second.isNotEmpty() } ?: return@launch
+            com.jarvis.client.service.ScheduleNotifier.post(
+                context, ring.id, com.jarvis.client.net.CloseApps.EVENT,
+                "Atlas could not close an app", "${failed.first.name}: ${failed.second}",
+                "Atlas could not close an app.",
+            )
+        }
+    }
 
     /** The "ring my phone" ids already rung here - a replayed event never rings twice. */
     private val ringsHeard = LinkedHashSet<String>()

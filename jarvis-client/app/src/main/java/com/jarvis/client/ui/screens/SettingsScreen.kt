@@ -990,8 +990,10 @@ fun SettingsScreen(
 // the PC. Its own line carries `drawn("app-control")`, the same search guard
 // every other section has (SettingsSearchTest holds that).
             if (drawn("app-control")) item(key = "app-control") {
+                // A lazy item stacks its children itself.
                 AppControlSection(stale = stale)
                 DefaultAppsSection()
+                CloseAppsSection(stale = stale)
             }
 
             if (menus.shows("settings.web-search")) if (drawn("web-search")) if (menus.shows("settings.web-search")) item(key = "web-search") { MenuFrame(menus, "settings.web-search") { WebSearchSection(canAct = canAct) } }

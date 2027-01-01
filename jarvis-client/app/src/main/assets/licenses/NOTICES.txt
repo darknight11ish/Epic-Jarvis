@@ -54,6 +54,11 @@ https://github.com/Kotlin/kotlinx.serialization
 OkHttp 4.12.0 and Okio 3.6.0 - Apache License 2.0. Copyright Square, Inc.
 https://square.github.io/okhttp/  https://square.github.io/okio/
 
+Shizuku-API 13.1.5 (dev.rikka.shizuku:api and :provider) - Apache License
+2.0. Copyright RikkaApps. https://github.com/RikkaApps/Shizuku-API
+  Used only for "Close apps": it connects Atlas to the separate Shizuku app,
+  which you install yourself and which Atlas does not include.
+
 ONNX Runtime 1.22.0 (com.microsoft.onnxruntime:onnxruntime-android) - MIT
 License. Copyright (c) Microsoft Corporation.
 https://github.com/microsoft/onnxruntime

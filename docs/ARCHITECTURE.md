@@ -3400,6 +3400,9 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   phone and, when it hits a switched-off thing, shows the PC's own sentence (the PC answers 423, not
   401/403, so the phone does not tell the owner to pair again). Ring my phone and the PC's reads of
   the phone are PC-to-phone and are not covered in this first slice.
+- **Closing apps is phone-only** (2026-12-31). The switch and the list are set on the phone, which is
+  the only place that knows which apps are installed; the PC has no screen for them. Asking by chat,
+  Atlas Live and schedules work from both, and the approval cards appear in both as usual.
 - **Home-screen widget slots are phone-only: six of them** (2026-12-11, up from three). A
   slot is an Android widget class and a manifest receiver, a thing only a phone has; the
   desktop shows ONE saved widget in its own widget window, chosen under Brain, Widgets. What
