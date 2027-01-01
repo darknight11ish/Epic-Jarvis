@@ -642,7 +642,7 @@ SUBSYSTEMS = (
         "key_modules": ("jarvis_speech", "jarvis_wakeword", "jarvis_live",
                         "jarvis_voices"),
         "tests": ("backend/test_speech.py", "backend/test_wakeword.py",
-                  "backend/test_live.py", "backend/test_live_untrained.py", "backend/test_voice_flow.py", "backend/test_polish.py",
+                  "backend/test_live.py", "backend/test_live_untrained.py", "backend/test_voice_flow.py", "backend/test_voice_stats.py", "backend/test_polish.py",
                   "backend/test_tidy.py",
                   "backend/test_voices.py", "backend/test_read_aloud.py",
                   "backend/test_mic_press.py"),

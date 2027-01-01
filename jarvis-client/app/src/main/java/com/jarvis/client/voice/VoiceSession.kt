@@ -2383,6 +2383,8 @@ class VoiceSession(
                 val done = t.copy(soundAt = SystemClock.elapsedRealtime())
                 turn.timing = done
                 _liveTiming.value = done.line()
+                // For the PC's stats page: milliseconds only, never words.
+                scope.launch { runCatching { api.voiceTiming(com.jarvis.client.net.VoiceStats.phoneBody(done)) } }
                 Log.i(TIMING_TAG, done.logLine())
             }
         }

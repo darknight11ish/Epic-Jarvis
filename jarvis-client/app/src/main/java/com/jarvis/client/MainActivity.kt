@@ -6804,6 +6804,7 @@ class MainActivity : FragmentActivity() {
             if (!pipNow.value && nav.current != Screen.LIVE) com.jarvis.client.ui.parts.StatusMomentHost()
             // What changed in the last update, once (2026-12-27). Never over a
             // waiting approval card. Not reached while the app is locked.
+            com.jarvis.client.ui.screens.UsageHistoryNoticeHost(wait = pending.isNotEmpty())
             com.jarvis.client.ui.screens.WhatsNewPopupHost(wait = pending.isNotEmpty())
             // Last, so it lies over everything while it plays (under a second).
             if (startupPending.value) {

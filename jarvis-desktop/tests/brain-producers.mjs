@@ -50,6 +50,7 @@ import json, os, tempfile
 from pathlib import Path
 import jarvis_speed as S
 log = S.SpeedLog(Path(tempfile.mkdtemp()) / "speed.jsonl")
+S.set_recording(True, log.path)   # usage history is opt-in
 for i in range(30):
     slow = i >= 20
     log.append({"kind": "answer", "model": "qwen3:8b", "first_word_ms": 900 if slow else 800,

@@ -52,6 +52,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 
 import jarvis_speed  # noqa: E402
+jarvis_speed.recording_on = lambda log_path=None: True   # usage history is opt-in
 import jarvis_widgets as W  # noqa: E402
 
 PASSED, FAILED = [], []

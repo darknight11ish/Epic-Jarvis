@@ -27976,6 +27976,9 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-11-02: "Save facts even when Atlas had to reword them" - ON is one
     # card (learning_paraphrase_enable), OFF is immediate.
     "learn_paraphrase",
+    # 2026-12-31: usage history is opt-in - ON is one card
+    # (usage_history_on), OFF is immediate.
+    "usage_history",
     # 2026-11-03: "Only check my voice on a locked phone". ON is the LOOSER
     # direction - it grants the exemption - so ON is ONE card through
     # jarvis_live.request_voice_check; OFF takes the exemption away, is the
