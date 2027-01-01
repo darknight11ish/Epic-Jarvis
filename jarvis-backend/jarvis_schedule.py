@@ -269,7 +269,8 @@ ACTION_SCHEDULE = "schedule_action"
 #: the only one that is a QUESTION rather than a target: see the ASK block
 #: below. It is additive like every other kind - a reminder written before it
 #: has `action` NULL and grows no key at all.
-ACTION_KINDS = ("show-note", "open-webpage", "open-file", "run-task", "ask", "open-app")
+ACTION_KINDS = ("show-note", "open-webpage", "open-file", "run-task", "ask", "open-app",
+                "close-apps")
 
 #: The ONE payload key each kind carries, and no other. `app` (open-app) is
 #: reserved by the design and deliberately NOT shipped: the only resolver for a
@@ -281,10 +282,14 @@ ACTION_KINDS = ("show-note", "open-webpage", "open-file", "run-task", "ask", "op
 #: own shape and `_clean_ask` is its own check. `question` is named here because
 #: it is the one word both apps show first.
 ACTION_PAYLOAD = {"show-note": "note", "open-webpage": "url", "open-file": "path",
-                  "run-task": "task", "ask": "question", "open-app": "app"}
+                  "run-task": "task", "ask": "question", "open-app": "app",
+                  "close-apps": "apps"}
 
 #: The kinds that ACT, and therefore raise the one card at fire time.
-ACTING_ACTION_KINDS = ("run-task", "open-app")
+ACTING_ACTION_KINDS = ("run-task", "open-app", "close-apps")
+#: `close-apps` (2026-12-31): force-stop apps on the phone from the owner's own
+#: close list (jarvis_close_apps.py). Its `apps` is "all" or one listed app.
+#: It is always approved when it is set up; there is no card at fire time.
 
 # ---- opening a program at a set time (2026-12-26) ---------------------------
 #
@@ -4096,6 +4101,18 @@ class Scheduler:
         if action.get("kind") == "open-app":
             self._offer_open(jid, str(action.get("app") or ""))
             return
+        if action.get("kind") == "close-apps":
+            # What was done is listed by jarvis_close_apps itself.
+            try:
+                import jarvis_close_apps
+                jarvis_close_apps.send(str(action.get("apps") or ""))
+            except Exception as exc:                        # noqa: BLE001
+                _audit("schedule.action_failed",
+                       {"id": jid, "what": "close-apps", "error": type(exc).__name__})
+                self._notice("Atlas could not close the apps you approved.")
+                return
+            _audit("schedule.action_ran", {"id": jid, "what": "close-apps", "ahead": True})
+            return
         task, job = str(action.get("task") or ""), str(action.get("job") or "")
         what = task or "job"
         try:
@@ -6880,8 +6897,8 @@ def _lockdown() -> bool:
 
 def _ahead_what(action, steps) -> Optional[str]:
     """What a job would need a yes for when it goes off, or None."""
-    if action and action.get("kind") == "open-app":
-        return "open-app"
+    if action and action.get("kind") in ("open-app", "close-apps"):
+        return action["kind"]
     if action and action.get("kind") == "run-task":
         if action.get("task") == "update":
             return "update"
@@ -6901,6 +6918,9 @@ def _one_pin(action: dict) -> dict:
         if why:
             raise ValueError(why)
         return {"what": "open-app", "app": action.get("app"), "target": str(opened.target)}
+    if action.get("kind") == "close-apps":
+        import jarvis_close_apps
+        return jarvis_close_apps.pin(str(action.get("apps") or ""))
     if action.get("task") == "update":
         try:
             import jarvis_update
@@ -6925,6 +6945,9 @@ def _one_facts(pin: dict, action: dict) -> dict:
         if pin.get("what") == "open-app":
             opened, why = _app_target(action.get("app"))
             return {"problem": why} if why else {"target": str(opened.target)}
+        if pin.get("what") == "close-apps":
+            import jarvis_close_apps
+            return jarvis_close_apps.facts(str(action.get("apps") or ""))
         if pin.get("what") == "update":
             import jarvis_update
             return jarvis_update.facts_for(pin)
@@ -6941,6 +6964,8 @@ def _pin_words(pin: dict, action: dict) -> str:
     what = pin.get("what")
     if what == "open-app":
         return f"open the program \u201c{pin.get('app')}\u201d on this PC"
+    if what == "close-apps":
+        return f"close {pin.get('names')} on your phone (force-stop)"
     if what == "update":
         if pin.get("to"):
             return (f"update Atlas on this PC from {pin.get('from')} to "
@@ -7009,7 +7034,16 @@ def _app_problem(name) -> str:
     return _app_target(name)[1]
 
 
+def _close_problem(which) -> str:
+    try:
+        import jarvis_close_apps
+    except Exception:                                       # noqa: BLE001
+        return "Closing apps is not set up on this PC."
+    return jarvis_close_apps.problem(which)
+
+
 _ACTION_CHECKS = {"open-app": ("app", _app_problem),
+                  "close-apps": ("apps", _close_problem),
                   "show-note": ("note", _note_problem),
                   "open-webpage": ("url", _url_problem),
                   "open-file": ("path", _path_problem),
@@ -7682,6 +7716,8 @@ def _action_problem(action: dict) -> str:
     kind = action.get("kind")
     if kind == "open-app":
         return _app_problem(action.get("app"))
+    if kind == "close-apps":
+        return _close_problem(action.get("apps"))
     if kind == "open-webpage":
         return _url_problem(action.get("url"))
     if kind == "open-file":

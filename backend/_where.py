@@ -2406,6 +2406,7 @@ SHIPPED = (
     "jarvis_chat_meaning.py",       # sealed meaning fingerprints so old chats are found by what they mean (2026-12-27)
     "jarvis_setting_preview.py",  # what would this sentence change (the Settings box); reads only (2026-12-22)
 
+    "jarvis_close_apps.py",   # closing apps on the phone: the owner's list, one card per close, the phone does it with Shizuku (2026-12-31)
     "jarvis_routines.py",   # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)
     "jarvis_timeline.py",   # timeline: what was I doing on Tuesday, read from chats, habits and mood on request, nothing kept (2026-12-08)
     "jarvis_memory_fix.py", # corrects an everyday fact at once, with Undo, and the everyday memory sentences (2026-12-22)

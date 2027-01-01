@@ -48924,3 +48924,43 @@ at most; anything else is dropped by each client.
   controls and text boxes marked for it. Approval cards, password, key and
   token boxes are never on it. Typed words are put in the box, never sent.
 - The client says what it did or why not.
+
+## 295. Closing apps on the phone (added 2026-12-31)
+
+`jarvis_close_apps.py`. The owner's choice: Atlas force-stops apps they put on a
+list. Off by default. The phone does the closing with Shizuku; the PC holds the
+switch, the list and the yes. Token and origin checks as every route.
+
+**`GET /api/phone/close`** - `{"ok", "available", "on", "apps": [{"name",
+"package"}], "count", "runs": [{"id", "at", "state": "sent" | "done" |
+"no_answer", "asked", "closed", "failed", "said"}], "warning"}`. Newest run
+first; `said` is the sentence to show.
+
+**`POST /api/phone/close`** - one change or close per call, `{"action": ...}`:
+
+| action | body | what happens |
+|---|---|---|
+| `on` | | ONE `change_own_config` card; waits for it |
+| `off` | | at once |
+| `add` | `name`, `package` | ONE card naming both; never a list; refused for the hard list with no card |
+| `remove` | `package` | at once |
+| `close` | `app` (a listed name, or `all`) | ONE `control_phone` card; answers 202 at once |
+| `claim` | `id` | the phone collects an approved job, once, within 120 s; returns `apps` still on the list |
+| `report` | `id`, `closed`, `failed: [{name, why}]` | what the phone did |
+
+**Event `close_apps`** `{"id": "c" + 12 hex, "at"}` - a doorbell with no words.
+The phone acts only on a live link and a fresh event.
+
+**Never closed** (PC and phone, whatever the list says): Atlas, Android's own
+system screens and storage, Google Play services, home screens, keyboards,
+password managers, banks and payment apps, authenticators, Tailscale, NordVPN,
+other VPNs, the dialer, messages, and Shizuku.
+
+**Schedules** - a reminder action `{"kind": "close-apps", "apps": "all" | name}`
+is approved when it is set up (section on approve-ahead; 30 days for a repeat)
+and pauses if the listed apps change or the switch is off.
+
+**By words** (no AI model): "close my phone apps", "close Spotify on my phone",
+"close my phone apps every night at 11", "which apps can you close", "what did
+you close", "what is using my battery". "Close Spotify" with no phone in it is
+not taken.

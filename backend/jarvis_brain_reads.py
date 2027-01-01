@@ -913,6 +913,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
     styles += _install_routines(handler_cls, origin_ok, token_ok, read_body)
 
     styles += _install_chat_fullness(handler_cls, origin_ok, token_ok, read_body)
+    styles += _install_close_apps(handler_cls, origin_ok, token_ok, read_body)
     styles += _install_show_where(handler_cls, origin_ok, token_ok, read_body)
     styles += _install_visuals(handler_cls, origin_ok, token_ok, read_body)
     if (getattr(handler_cls.do_GET, "_jarvis_brain_reads", False)
@@ -1101,6 +1102,18 @@ def _install_routines(handler_cls, origin_ok, token_ok, read_body) -> str:
     except Exception as exc:
         return (f"\n  routines   NOT ON ({type(exc).__name__}) - Routines are off until "
                 "jarvis_routines.py is back: run apply-patches.ps1 again")
+
+def _install_close_apps(handler_cls, origin_ok, token_ok, read_body) -> str:
+    """Closing apps on the phone (jarvis_close_apps.py, 2026-12-31): GET and
+    POST /api/phone/close, wrapped round the same Handler. Never raises."""
+    try:
+        import jarvis_close_apps
+        return "\n" + jarvis_close_apps.install(handler_cls, origin_ok=origin_ok,
+                                                 token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        return (f"\n  closeapps  NOT ON ({type(exc).__name__}) - Closing apps is off until "
+                "jarvis_close_apps.py is back: run apply-patches.ps1 again")
+
 
 def _install_chat_fullness(handler_cls, origin_ok, token_ok, read_body) -> str:
     """How full is this chat (jarvis_chat_fullness.py, 2026-12-13): GET and POST

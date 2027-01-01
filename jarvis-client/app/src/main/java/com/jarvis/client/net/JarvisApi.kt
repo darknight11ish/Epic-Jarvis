@@ -5817,6 +5817,27 @@ class JarvisApi(
         appControlPost(AppControl.STEP_PATH, json)
 
     /**
+     * `POST /api/phone/close` (backend jarvis_close_apps.py): one change to the
+     * close list, a close to ask for, or the phone collecting and reporting a
+     * job. Raw status and body; status 0 means nothing answered. Turning it on
+     * and adding wait for a card, so this uses the long client.
+     */
+    suspend fun closeApps(json: String): Pair<Int, JsonObject?> =
+        withContext(Dispatchers.IO) {
+            val target = url(com.jarvis.client.net.CloseApps.PATH) ?: return@withContext 0 to null
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                cardCall.newCall(req).execute().use { resp ->
+                    val obj = runCatching {
+                        JarvisJson.parseToJsonElement(resp.body?.string().orEmpty()) as? JsonObject
+                    }.getOrNull()
+                    resp.code to obj
+                }
+            }.getOrElse { 0 to null }
+        }
+
+    /**
      * `POST /api/app-control/plan` - the owner's words and the phone's masked
      * screen go to the PC's local model, which proposes ONE step. Raw status
      * and body for the same reason as [appControlRun]; a 404 with "no such
