@@ -5428,7 +5428,7 @@ APP_SETTINGS: tuple = (
     AppSetting("heard_sound", "Play a short sound when I finish speaking", (APP_PC, APP_PHONE),
                ("the i heard you sound", "i heard you sound",
                 "the short sound when i finish speaking", "the listening sound",
-                "the heard you sound"),
+                "the heard you sound", "heard sound", "the heard sound"),
                pc_row="voice-heard-sound",
                noun='the "I heard you" sound'),
     # "Tidy what I say" (2026-12-27): dictation arrives tidied by the PC's model.
@@ -5696,7 +5696,9 @@ APP_SETTINGS: tuple = (
     AppSetting("answer_thumbs", "Thumbs under answers", (APP_PC, APP_PHONE),
                ("thumbs under answers", "the thumbs under answers", "answer thumbs",
                 "the answer thumbs", "thumbs on answers", "the thumbs on answers",
-                "thumbs up and down", "the thumbs"),
+                "thumbs up and down", "the thumbs", "thumbs up and down buttons",
+                "the thumbs up and down buttons", "thumbs buttons", "the thumbs buttons",
+                "thumb buttons", "the thumb buttons"),
                noun="thumbs under answers"),
     # Steps under answers (2026-12-19, another of the owner's Duet picks): a
     # short checklist of the tools an answer used, by name, folded from the
@@ -5850,8 +5852,14 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
         for _sp, v in setting.choices:
             if v != value and setting.value_words(v) not in others:
                 others.append(setting.value_words(v))
-        undo = (f" To change it back, say \"set {setting.names[0]} to ...\" with "
-                f"one of: {', '.join(others)}.") if others else ""
+        if setting.off_value == "off" and value in (setting.off_value, setting.on_value):
+            # An on/off request: listing the other levels read as "those are
+            # all you can have" (the field test of 2026-12-31, haptics).
+            back = "on" if value == setting.off_value else "off"
+            undo = f" To undo it, say \"turn {back} {setting.names[0]}\"."
+        else:
+            undo = (f" To change it back, say \"set {setting.names[0]} to ...\" with "
+                    f"one of: {', '.join(others)}.") if others else ""
     else:
         lead = f"On {place}, turning {shown} {setting.said()}."
         back = setting.say_off() if value else setting.say_on()

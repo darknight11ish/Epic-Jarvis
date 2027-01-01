@@ -463,11 +463,22 @@ def search(question: str, limit: int = MAX_ENTRIES, strict: bool = False) -> lis
 #   What is new, by date
 # --------------------------------------------------------------------------
 
+_COUNT = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "ten": 10}
+
+
 def _days_asked(s: str) -> int:
     if re.search(r"\b(today|yesterday|last day|past day)\b", s):
         return 1
     if re.search(r"\b(few|couple of) days\b", s):
         return 4
+    m = re.search(r"\b(\d{1,3}|two|three|four|five|six|seven|ten) (day|week|month)s\b", s)
+    if m:
+        n = _COUNT.get(m.group(1)) or int(m.group(1))
+        return max(1, n) * {"day": 1, "week": 7, "month": 31}[m.group(2)]
+    if re.search(r"\bseveral days\b", s):
+        return 6
+    if re.search(r"\bseveral weeks\b", s):
+        return 22
     if re.search(r"\b(month|30 days)\b", s):
         return 31
     return 8
