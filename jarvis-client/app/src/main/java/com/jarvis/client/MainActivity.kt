@@ -3576,6 +3576,9 @@ class MainActivity : FragmentActivity() {
         LaunchedEffect(openBriefingRequested.value) {
             if (!openBriefingRequested.value) return@LaunchedEffect
             openBriefingRequested.value = false
+            // The briefing itself, not the top of the page.
+            pendingSection = "briefing"
+            pendingSectionScreen = Screen.BRAIN.name
             nav.resetTo(Screen.HOME)
             nav.go(Screen.BRAIN)
         }

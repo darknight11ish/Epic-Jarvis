@@ -149,6 +149,13 @@ object ActivityPanel {
     }
 
     /**
+     * Only what happened in [run]. The log holds earlier jobs too, and showing
+     * them under "Working" made hours-old steps read as the current ones.
+     */
+    fun ofRun(log: List<Entry>, run: Run?): List<Entry> =
+        if (run == null) emptyList() else log.filter { it.atMs >= run.startedMs }
+
+    /**
      * The rows the panel draws, oldest first. A tool's start and finish fold
      * into one row that turns from running to a tick or a cross; a device step
      * is ticked once the next step of the same run arrives; "asking the model"
