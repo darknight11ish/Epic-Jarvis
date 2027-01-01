@@ -52,6 +52,10 @@ for said, key, value in (
     ("set the atlas lock to same as this phone", "unlock_method", "phone"),
     ("set the unlock method to fingerprint only", "unlock_method", "fingerprint"),
     ("set what counts as me to an atlas pattern", "unlock_method", "atlas_pattern"),
+    ("set the power button to atlas live", "assistant_call", "live_background"),
+    ("set the power button to the small panel", "assistant_call", "listen"),
+    ("set the assistant button to open atlas", "assistant_call", "chat"),
+    ("turn off the small panel", "assistant_call", "chat"),
     ("set the atlas lock to an atlas pin", "unlock_method", "atlas_pin"),
     ("set picture in picture to the conversation", "pip", "thread"),
     # The small floating icon and its size, on both apps (2026-12-16).

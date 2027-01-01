@@ -3061,6 +3061,14 @@ class MainActivity : FragmentActivity() {
                         else -> changeSecurity(now.copy(method = want, atlasFingerprint = false))
                     }
                 }
+                // "Set the power button to Atlas Live". A choice that opens the
+                // microphone when it did not before asks first (changeSecurity).
+                "assistant_call" -> {
+                    val now = currentSecurity()
+                    val want = com.jarvis.client.voice.WayAction.fromWire(change.value, now.assistantAction)
+                    if (want == now.assistantAction) JarvisRuntime.setNotice(already)
+                    else changeSecurity(now.copy(assistantAction = want))
+                }
                 // The phone's own voice, look and update settings (2026-12-20,
                 // the settings review): each through the same setter its
                 // Settings row calls. None of them touches security.
