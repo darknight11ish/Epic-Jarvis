@@ -215,7 +215,6 @@ if __name__ == "__main__":
                 FAILED.append(fn.__name__)
                 traceback.print_exc()
     shutil.rmtree(_TMP, ignore_errors=True)
-    shutil.rmtree(T._TMP, ignore_errors=True)
     print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILED)} failed")
     if FAILED:
         print("failed: " + ", ".join(FAILED))
