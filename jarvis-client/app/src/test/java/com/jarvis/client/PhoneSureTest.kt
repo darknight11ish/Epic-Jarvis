@@ -51,7 +51,8 @@ class PhoneSureTest {
             "what's the weather tomorrow", "turn off the kitchen light", "unlock the front door",
             "text mum that I'm late",
         ).forEach { assertNotNull(it, PhoneSure.cannot(it)) }
-        listOf("how do I send an email?", "set a timer for ten minutes", "tell me a joke", "what is an inbox")
+        listOf("how do I send an email?", "set a timer for ten minutes", "tell me a joke", "what is an inbox",
+            "message history is full of typos", "search my notes for milk")
             .forEach { assertNull(it, PhoneSure.cannot(it)) }
         assertTrue(PhoneSure.cannot("search for tyres", noPc = true)!!.contains("this phone has none"))
     }

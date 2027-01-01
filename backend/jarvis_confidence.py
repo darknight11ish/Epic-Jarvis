@@ -454,7 +454,7 @@ def evidence(question: str, answer: str, steps=(), facts=(), verdict=None,
     # Never a point for a tool that merely worked (2026-12-31): setting a timer
     # proves nothing about an answer. Zero points, so it only words "how sure".
     if own and not looked:
-        sig.append((0, "own_read", "I used what I read, and did not check it elsewhere"))
+        sig.append((0, "own_read", "I used what I read or worked out, and did not check it elsewhere"))
     elif good and not looked and not web:
         sig.append((0, "action_done",
                     "the tool reported it worked, and I did not check the result myself"))
@@ -635,6 +635,8 @@ def assess(question: str, answer: str, steps=(), facts=(), verdict=None) -> dict
                "reason": reason_of(sig), "matters": matters(kind, question, d),
                "unsure": val < line, "line": line,
                "advice": "" if looked else ADVICE.get(risk, ""),
+               # a tool did the job (a read of your own things, or an action)
+               "grounded": any(c in ("own_read", "action_done") for _p, c, _r in sig),
                # a strong warning (a failed tool, a claim nothing backs, a
                # saved-memory conflict): "Tell me less" never hides it
                "warn": any(p <= -30 for p, _c, _r in sig)}
@@ -664,10 +666,12 @@ def should_show(a: dict) -> bool:
     if mode == "unsure":
         return bool(a["unsure"])
     # Unasked, only a warning is said: never "fairly sure" or "sure". "Not
-    # checked" is said when it matters, unless the owner has taught "say so
-    # less often" for that kind.
+    # checked" is said when it matters and nothing did the job (a line after
+    # every routine read or action would be noise), unless the owner has taught
+    # "say so less often" for that kind.
     worth = a["band"] in ("unsure", "not sure") or (
-        a["band"] == "not checked" and a.get("line", BASE_UNSURE_BELOW) >= BASE_UNSURE_BELOW)
+        a["band"] == "not checked" and not a.get("grounded")
+        and a.get("line", BASE_UNSURE_BELOW) >= BASE_UNSURE_BELOW)
     if mode == "matters":
         return bool(a["matters"] and worth)
     return bool(a["unsure"] or (a["matters"] and worth))

@@ -2097,10 +2097,7 @@ object JarvisRuntime {
      */
     private val crisisShown = com.jarvis.client.offline.PhoneCrisis.Shown()
 
-    /**
-     * The newest question the phone's own model answered, while that is still
-     * the newest answer in the chat. In memory only.
-     */
+    /** The newest question the phone's own model answered. In memory only. */
     @Volatile private var phoneAnswered: String? = null
 
     private fun notePhoneAnswer(question: String) {
@@ -2108,14 +2105,16 @@ object JarvisRuntime {
     }
 
     /**
-     * "How sure are you?" when the phone is the one to say it: its own answer
-     * is the newest, there is no PC, or [pcAway]. Fixed words
-     * (offline/PhoneSure.kt); the PC would rate an older answer of its own.
+     * "How sure are you?" when the phone is the one to say it: the newest
+     * answer is its own model's (it carries the prefix), there is no PC, or
+     * [pcAway]. Fixed words (offline/PhoneSure.kt); a PC would rate an older
+     * answer of its own.
      */
     private fun phoneSureAnswer(text: String, pcAway: Boolean = false): String? {
         if (!com.jarvis.client.offline.PhoneSure.asksHowSure(text)) return null
-        if (phoneAnswered == null && !pcAway && !phoneOnlyNow()) return null
-        return com.jarvis.client.offline.PhoneSure.howSure(phoneAnswered)
+        val ownIsNewest = chat.reply.value.contains(com.jarvis.client.localai.PhoneFallbackWords.PREFIX)
+        if (!ownIsNewest && !pcAway && !phoneOnlyNow()) return null
+        return com.jarvis.client.offline.PhoneSure.howSure(phoneAnswered.takeIf { ownIsNewest })
     }
 
     /**
@@ -15720,8 +15719,6 @@ object JarvisRuntime {
             onRoute = { route -> header = route },
             attachment = attachment,
         ).also { watch?.cancel(); watchEnd?.dispose() }
-        // The PC answered: its answer is now the newest one.
-        if (!answer.isNullOrBlank()) phoneAnswered = null
         // Does the question name one of the owner's projects? An offer only
         // (net/ProjectOffer.kt): a question with two buttons, never a switch.
         if (provenance == com.jarvis.client.net.Provenance.TYPED && !answer.isNullOrBlank()) {

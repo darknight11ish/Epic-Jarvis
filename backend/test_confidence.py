@@ -205,6 +205,9 @@ check("'yes' from the second check adds nothing",
 line("turn the lamp on", "Done.", ran("home_control"))
 check("'how sure' after an action says it was not checked",
       C.how_sure().startswith("Not checked") and "did not check the result" in C.how_sure(), C.how_sure())
+check("a routine read or action on a money question adds no line",
+      line("how much did I spend on insurance?", "12 dollars.", ran("my_spending")) == ""
+      and line("pay my loan reminder", "Done.", ran("set_reminder")) == "")
 C.not_rated()
 check("an unrated answer is not rated with an older one", C.handle("how sure are you?") == C.UNRATED_SAY)
 check("... nor is a lesson taken from it", C.handle("you did not need to say that") == C.UNRATED_SAY)

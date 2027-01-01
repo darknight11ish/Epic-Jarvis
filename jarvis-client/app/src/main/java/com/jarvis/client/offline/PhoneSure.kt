@@ -65,10 +65,10 @@ object PhoneSure {
     // phone's calendar are done before this is reached (PhoneTools).
     private const val LEAD = "(?:(?:hey )?atlas[, ]+)?(?:please )?(?:(?:can|could|will|would) you )?(?:please )?"
     private val PC_JOBS: List<Pair<Regex, String>> = listOf(
-        "(?:send|reply to|forward)\\b.*\\b(?:e-?mails?|messages?|texts?)\\b.*|(?:e-?mail|text|message) \\w+.*" to
+        "(?:send|reply to|forward)\\b.*\\b(?:e-?mails?|messages?|texts?)\\b.*|(?:e-?mail|text|message) \\w+(?: (?:that|saying|to say|and say)\\b.*)?" to
             "send anything",
         "(?:check|read|show|open|search)\\b.*\\b(?:e-?mails?|inbox)\\b.*" to "read your email",
-        "(?:search|browse|google)\\b.*|look (?:it |this |that )?up\\b.*|look up .*" to "search the web",
+        "(?:search|browse|google)(?! (?:my|this|the phone)\\b)\\b.*|look (?:it |this |that )?up\\b.*|look up .*" to "search the web",
         "(?:what(?:'s| is) (?:the )?(?:weather|forecast|news)|(?:show|read|tell) me the (?:weather|news))\\b.*" to
             "get the weather or news",
         "(?:turn|switch) (?:on|off) .*\\b(?:lights?|lamp|fan|heater|heating|plug|tv)\\b.*|" +
