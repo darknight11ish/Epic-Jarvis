@@ -84,10 +84,28 @@ class VoiceTrainingTest {
     }
 
     @Test
+    fun `a take ends by itself after the sentence, never before it`() {
+        val quiet = 0.001f
+        val loud = 0.2f
+        val waiting = VoiceTraining.autoStop()
+        // Nothing said yet: it waits for the owner, right up to the cap.
+        repeat(90) { assertFalse(VoiceTraining.saidIt(waiting, quiet, 0.1f)) }
+        val end = VoiceTraining.autoStop()
+        repeat(20) { assertFalse(VoiceTraining.saidIt(end, loud, 0.1f)) }
+        // A short pause inside the sentence does not end it.
+        repeat(8) { assertFalse(VoiceTraining.saidIt(end, quiet, 0.1f)) }
+        repeat(10) { assertFalse(VoiceTraining.saidIt(end, loud, 0.1f)) }
+        val stoppedAfter = (1..40).first { VoiceTraining.saidIt(end, quiet, 0.1f) }
+        assertTrue("stopped after ${stoppedAfter / 10f} s of quiet", stoppedAfter in 15..17)
+    }
+
+    @Test
     fun `the intro is the plain one`() {
         assertEquals(
-            "Atlas only listens to your voice. Read these 12 short sentences so it learns what " +
-                "you sound like, and how you say \"Hey Atlas\". It takes about two minutes.",
+            "Read these 12 short sentences so Atlas learns what you sound like, and how you say " +
+                "\"Hey Atlas\", and can check that it is you. Not every time: by default, Atlas " +
+                "Live started on an unlocked phone does not check (Voice settings, \"Checking your " +
+                "voice\"). It takes about two minutes.",
             VoiceTraining.INTRO,
         )
         assertEquals(

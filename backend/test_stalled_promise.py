@@ -116,6 +116,21 @@ def t_the_field_test_sentences_are_caught():
               sentence)
 
 
+def t_a_timer_nobody_set_is_not_promised():
+    """Field test 2026-12-31: Atlas Live answered a lost-first-word "give me
+    20 more minutes" with a promise no timer could keep."""
+    said = "Twenty minutes. I'll let you know when the time is up."
+    check("the promise with nothing run is named",
+          CL.promised_but_not_done(said, [], 0) is True)
+    check("also with the minutes named",
+          CL.promised_but_not_done("I will tell you when 20 minutes are up.", [], 0) is True)
+    check("after a timer was really set it is left alone",
+          CL.promised_but_not_done(said, [{"tool": "set_timer", "ok": True}], 0) is False)
+    check("a condition is not a promise",
+          CL.promised_but_not_done("If you set a timer, I'll let you know when the time is up.",
+                                  [], 0) is False)
+
+
 def t_everything_else_is_left_alone():
     for why, sentence in FINE:
         check(f"left alone ({why})",
@@ -216,6 +231,7 @@ if __name__ == "__main__":
                t_postscript_lines_says_it_once_after_the_answer,
                t_the_real_turn_keeps_the_words_and_adds_the_truth,
                t_the_real_turn_leaves_a_question_alone,
+               t_a_timer_nobody_set_is_not_promised,
                t_the_real_turn_after_a_tool_ran_gets_no_line):
         print(f"\n--- {fn.__name__} ---")
         try:
